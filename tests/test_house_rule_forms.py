@@ -606,8 +606,14 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
 
     # Out-of-play source Virtue keeps unlisted grants, modifier targets, spell_mastery,
     # unexposed house blank most_alike, and advanced creation_xp intact on prose edit.
-    off_ab = {**FEN_LORE, "id": "vale:ab_marsh", "name": "Marsh Craft"}
+    off_ab = {**FEN_LORE, "id": "vale:ab_marsh", "name": "Marsh Craft: {fen}"}
     off_vf = {**MARSH_BORN, "id": "vale:vf_kin", "name": "Fen Kin"}
+    off_or_cat = {
+        **MARSH_BORN,
+        "id": "vale:vf_dual",
+        "name": "Dual Nature",
+        "or_categories": ["story"],
+    }
     off_cat = {
         **MARSH_BORN,
         "id": "vale:vf_split",
@@ -637,15 +643,25 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
         "blanks": [
             {"name": "craft", "kind": "ability", "types": ["spell_mastery", "arcane"]},
         ],
-        "modifiers": [{"total": "ability", "target": "vale:ab_marsh", "amount": 2}],
+        "modifiers": [
+            {
+                "total": "ability",
+                "target": "vale:ab_marsh",
+                "detail": "Reeds",
+                "amount": 2,
+            }
+        ],
         "grants": {
-            "abilities": [{"id": "vale:ab_marsh"}],
-            "entries": [{"id": "vale:vf_kin"}, {"id": "vale:vf_split"}],
+            "abilities": [
+                {"id": "vale:ab_marsh", "detail": "Reeds"},
+                {"id": "ab_awareness"},
+            ],
+            "entries": [{"id": "vale:vf_split"}, {"id": "vf_second_sight"}],
         },
         "creation_xp": {
             "xp": 20,
             "ability_types": ["spell_mastery"],
-            "abilities": [{"id": "vale:ab_marsh"}],
+            "abilities": [{"id": "vale:ab_marsh", "detail": "Reeds"}],
         },
     }
     with_sources(
@@ -654,7 +670,7 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
         (
             "HV",
             "The Vale",
-            pack(tmp_path, off_ab, off_vf, off_cat, off_main, name="vale"),
+            pack(tmp_path, off_ab, off_vf, off_or_cat, off_cat, off_main, name="vale"),
         ),
     )
     vale_id = ids(path)["vale"]
@@ -664,6 +680,17 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
                 writer, SwitchSource(actor=Desk(), source_id=vale_id, in_play=False)
             ),
             Applied,
+        )
+        dual_form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_dual"),
+        )
+        assert "Different choice each time" not in labels(
+            dual_form, {"repeatable": True}
+        )
+        assert isinstance(
+            answer(writer, filled(dual_form, {"repeatable": True})), Applied
         )
         split_form = asked(
             writer,
@@ -680,9 +707,10 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
             EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_elder"),
         )
         assert "Creation experience" not in labels(off_form, {})
-        assert isinstance(
-            answer(writer, filled(off_form, {"text": "Elder of the fen."})), Applied
-        )
+        # Prose edit keeps unlisted grants in original position (no rule change).
+        prose_cmd = filled(off_form, {"text": "Elder of the fen."})
+        assert not prose_cmd.confirmed
+        assert isinstance(answer(writer, prose_cmd), Applied)
         with SagaReader.open(path) as saga:
             entries_by_id = {
                 e.id: json.loads(e.entry)
@@ -690,13 +718,18 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
                 if s.id == vale_id
                 for e in s.entries
             }
+        assert entries_by_id["vale:vf_dual"]["most_alike"] is None
         assert entries_by_id["vale:vf_split"]["most_alike"] == 1
         saved_off = entries_by_id["vale:vf_elder"]
-        assert saved_off["text"] == "Elder of the fen."
-        assert saved_off["modifiers"] == off_main["modifiers"]
-        assert saved_off["grants"] == off_main["grants"]
-        assert saved_off["creation_xp"] == off_main["creation_xp"]
-        assert saved_off["blanks"][0]["types"] == ["spell_mastery", "arcane"]
+        assert (saved_off["text"], saved_off["modifiers"], saved_off["grants"]) == (
+            "Elder of the fen.",
+            off_main["modifiers"],
+            off_main["grants"],
+        )
+        assert (
+            saved_off["creation_xp"],
+            saved_off["blanks"][0]["types"],
+        ) == (off_main["creation_xp"], ["spell_mastery", "arcane"])
 
 
 def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full: Path):

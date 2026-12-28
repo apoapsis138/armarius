@@ -8,7 +8,7 @@ filled.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Final, Protocol, cast, get_args
 
 from ..catalog import (
@@ -42,7 +42,11 @@ from ..commands import (
     OpenableType,
     VirtueFlawDraft,
 )
-from ..commands.virtue_drafts import is_editable_blank, is_simple_creation_xp
+from ..commands.virtue_drafts import (
+    has_both_hermetic,
+    is_editable_blank,
+    is_simple_creation_xp,
+)
 from ..records import (
     BLANK_NAME,
     SUPERNATURAL_REALMS,
@@ -226,6 +230,23 @@ def _active_words_blanks(
     return tuple(names)
 
 
+def _restore_unlisted[T](
+    original: Sequence[T],
+    is_unlisted: Callable[[T], bool],
+    edited: Sequence[T],
+) -> tuple[T, ...]:
+    """Combine `edited` items with items from `original` that the picker did
+    not list, keeping original order untouched when nothing listed changed."""
+    listed_orig = [item for item in original if not is_unlisted(item)]
+    if list(edited) == listed_orig:
+        return tuple(original)
+    result = list(edited)
+    for index, item in enumerate(original):
+        if is_unlisted(item):
+            result.insert(min(index, len(result)), item)
+    return tuple(result)
+
+
 def _several_choices[K: str](
     box: FormBox,
     key: str,
@@ -357,6 +378,65 @@ def _ask_blanks(box: FormBox, old: VirtueFlawDraft | None) -> tuple[BlankDraft, 
     return tuple(blanks)
 
 
+def _ask_modifier_target(
+    box: FormBox,
+    idx: int,
+    total: TotalKind,
+    was_mod: ModifierDraft | None,
+    blanks: tuple[BlankDraft, ...],
+    abilities: tuple[Ability, ...],
+    by_id: Mapping[str, Ability],
+) -> tuple[str | None, str, str]:
+    spec = TARGETS.get(total)
+    if spec is None:
+        return None, "", ""
+    choices: dict[str, str] = {}
+    if not spec.required:
+        choices[ANY] = "Any Ability"
+    aimed = AIMED_BY.get(total, frozenset())
+    matching = [b for b in blanks if b.kind in aimed and b.name]
+    for blank in matching:
+        choices[f"chosen:{blank.name}"] = f"Chosen: {blank.name}"
+    if spec.allowed is not None:
+        for value in spec.allowed:
+            choices[value] = value.capitalize()
+    elif spec.entry_kind is Ability:
+        for ab in abilities:
+            choices[ab.id] = ab.name
+    start_target = ANY if not spec.required else ""
+    if was_mod and was_mod.total == total:
+        if was_mod.chosen:
+            start_target = f"chosen:{was_mod.chosen}"
+        elif was_mod.target is not None:
+            start_target = was_mod.target
+            if start_target not in choices:
+                choices[start_target] = start_target
+    note = "Pick a fixed target or one of this entry's choices." if matching else ""
+    picked_target = box.pick(
+        f"m{idx}_target", f"Modifier {idx} target", choices, start_target, note=note
+    )
+    if picked_target.startswith("chosen:"):
+        return None, picked_target.removeprefix("chosen:"), ""
+    if not picked_target or picked_target == ANY:
+        return None, "", ""
+    ab = by_id.get(picked_target)
+    detail = ""
+    if ab is not None and ab.has_blank and spec.allows_detail:
+        start_detail = (
+            was_mod.detail if was_mod and was_mod.target == picked_target else ""
+        )
+        detail = box.words(
+            f"m{idx}_detail",
+            f"Modifier {idx} detail",
+            start_detail,
+            example="Leave blank for any",
+            note="Only for one choice of that Ability, or leave blank for all.",
+        )
+    elif ab is None and was_mod and was_mod.target == picked_target:
+        detail = was_mod.detail
+    return picked_target, "", detail
+
+
 def _ask_modifiers(
     box: FormBox,
     old: VirtueFlawDraft | None,
@@ -380,60 +460,9 @@ def _ask_modifiers(
         if picked_total == NONE or picked_total not in EDITABLE_TOTALS:
             continue
         total = picked_total
-        spec = TARGETS.get(total)
-        target: str | None = None
-        chosen = ""
-        detail = ""
-        if spec is not None:
-            choices: dict[str, str] = {}
-            if not spec.required:
-                choices[ANY] = "Any Ability"
-            aimed = AIMED_BY.get(total, frozenset())
-            matching = [b for b in blanks if b.kind in aimed and b.name]
-            for blank in matching:
-                choices[f"chosen:{blank.name}"] = f"Chosen: {blank.name}"
-            if spec.allowed is not None:
-                for value in spec.allowed:
-                    choices[value] = value.capitalize()
-            elif spec.entry_kind is Ability:
-                for ab in abilities:
-                    choices[ab.id] = ab.name
-            start_target = ANY if not spec.required else ""
-            if was_mod and was_mod.total == total:
-                if was_mod.chosen:
-                    start_target = f"chosen:{was_mod.chosen}"
-                elif was_mod.target is not None:
-                    start_target = was_mod.target
-                    if start_target not in choices:
-                        choices[start_target] = start_target
-            note = (
-                "Pick a fixed target or one of this entry's choices."
-                if matching
-                else ""
-            )
-            picked_target = box.pick(
-                f"m{idx}_target",
-                f"Modifier {idx} target",
-                choices,
-                start_target,
-                note=note,
-            )
-            if picked_target.startswith("chosen:"):
-                chosen = picked_target.removeprefix("chosen:")
-            elif picked_target and picked_target != ANY:
-                target = picked_target
-                ab = by_id.get(target)
-                if ab is not None and ab.has_blank and spec.allows_detail:
-                    start_detail = (
-                        was_mod.detail if was_mod and was_mod.target == target else ""
-                    )
-                    detail = box.words(
-                        f"m{idx}_detail",
-                        f"Modifier {idx} detail",
-                        start_detail,
-                        example="Leave blank for any",
-                        note="Only for one choice of that Ability, or leave blank for all.",
-                    )
+        target, chosen, detail = _ask_modifier_target(
+            box, idx, total, was_mod, blanks, abilities, by_id
+        )
         amount = box.number(
             f"m{idx}_amount",
             f"Modifier {idx} amount",
@@ -472,11 +501,9 @@ def _ask_granted_abilities(
 ) -> tuple[GivenAbilityDraft, ...]:
     by_id = {ab.id: ab for ab in abilities}
     start_ticks: list[Ticked] = []
-    unlisted: list[GivenAbilityDraft] = []
     if old:
         for ref in old.granted_abilities:
             if ref.id not in by_id:
-                unlisted.append(ref)
                 continue
             if ref.chosen:
                 start_ticks.append(
@@ -521,7 +548,11 @@ def _ask_granted_abilities(
         chosen = str(ans["chosen"]) if isinstance(ans.get("chosen"), str) else ""
         detail = str(ans["detail"]) if isinstance(ans.get("detail"), str) else ""
         out.append(GivenAbilityDraft(id=tick.value, detail=detail, chosen=chosen))
-    return (*out, *unlisted)
+    return _restore_unlisted(
+        old.granted_abilities if old else (),
+        lambda ref: ref.id not in by_id,
+        out,
+    )
 
 
 def _ask_granted_entries(
@@ -543,7 +574,6 @@ def _ask_granted_entries(
     by_id = {vf.id: vf for vf in vfs}
     prior = old.granted_entries if old else ()
     start = tuple(eid for eid in prior if eid in by_id)
-    unlisted = tuple(eid for eid in prior if eid not in by_id)
     raw = box.given.get("g_entries", tuple(Ticked(value=v) for v in start))
     ticks = raw if isinstance(raw, tuple) else ()
     ticks = tuple(t for t in ticks if t.value in by_id)
@@ -574,7 +604,7 @@ def _ask_granted_entries(
             ticked=", ".join(by_id[v].name for v in selected),
         )
     )
-    return (*selected, *unlisted)
+    return _restore_unlisted(prior, lambda eid: eid not in by_id, selected)
 
 
 def _ask_reputations(
@@ -593,7 +623,6 @@ def _ask_reputations(
     rep_choices = {NONE: "(none)", **{t.id: t.name for t in tables}}
     all_prior = old.granted_reputations if old else ()
     prior = tuple(rep for rep in all_prior if rep.type in rep_choices)
-    unlisted = tuple(rep for rep in all_prior if rep.type not in rep_choices)
     limit = _slot_limit(box.given, "r", "_type", len(prior))
     out: list[GivenReputationDraft] = []
     for idx in range(1, limit + 1):
@@ -632,7 +661,7 @@ def _ask_reputations(
                 content=content,
             )
         )
-    return (*out, *unlisted)
+    return _restore_unlisted(all_prior, lambda rep: rep.type not in rep_choices, out)
 
 
 def _ask_creation_xp(
@@ -661,7 +690,7 @@ def _ask_creation_xp(
 
 
 def _ask_facts(
-    box: FormBox, old: VirtueFlawDraft | None
+    box: FormBox, old: VirtueFlawDraft | None, *, ask_hermetic: bool = True
 ) -> tuple[
     tuple[OpenableType, ...],
     HermeticFact,
@@ -678,15 +707,17 @@ def _ask_facts(
     for key, label, target_id in open_labels:
         if box.yes(key, label, bool(old and target_id in old.opens)):
             opens.append(target_id)
-    start_hermetic = old.hermetic_magic if (old and old.hermetic_magic) else NONE
-    picked_hermetic = box.pick(
-        "hermetic", "Hermetic magic", _HERMETIC_CHOICES, start_hermetic
-    )
-    hermetic: HermeticFact = (
-        picked_hermetic
-        if picked_hermetic != NONE and picked_hermetic in _HERMETIC_FACTS
-        else ""
-    )
+    hermetic: HermeticFact = ""
+    if ask_hermetic:
+        start_hermetic = old.hermetic_magic if (old and old.hermetic_magic) else NONE
+        picked_hermetic = box.pick(
+            "hermetic", "Hermetic magic", _HERMETIC_CHOICES, start_hermetic
+        )
+        hermetic = (
+            picked_hermetic
+            if picked_hermetic != NONE and picked_hermetic in _HERMETIC_FACTS
+            else ""
+        )
     no_untrained = box.yes(
         "no_untrained",
         "Can't use Abilities untrained",
@@ -728,17 +759,14 @@ def virtue_asked(
     """Ask every Virtue/Flaw question progressively and build `VirtueFlawDraft`."""
     old = was if isinstance(was, VirtueFlawDraft) else None
     has_unexposed_telling = bool(
-        entry
-        and (
-            any(b.tells_apart and not is_editable_blank(b) for b in entry.blanks)
-            or entry.or_categories
-        )
+        entry and any(b.tells_apart and not is_editable_blank(b) for b in entry.blanks)
     )
     has_unexposed_xp = bool(
         entry
         and entry.creation_xp is not None
         and not is_simple_creation_xp(entry.creation_xp)
     )
+    has_both_hermetic_facts = bool(entry and has_both_hermetic(entry.facts))
     if not adding:
         picked_kind = box.pick("kind", "Kind", _VF_KINDS, old.kind if old else kind)
         kind = "flaw" if picked_kind == "flaw" else "virtue"
@@ -802,7 +830,9 @@ def virtue_asked(
     granted_entries = _ask_granted_entries(box, old, catalog, editing_id)
     granted_reputations = _ask_reputations(box, old, catalog)
     creation_xp = None if has_unexposed_xp else _ask_creation_xp(box, old)
-    opens, hermetic, no_untrained, bars_pos_rep, allowed_types = _ask_facts(box, old)
+    opens, hermetic, no_untrained, bars_pos_rep, allowed_types = _ask_facts(
+        box, old, ask_hermetic=not has_both_hermetic_facts
+    )
     return VirtueFlawDraft(
         kind=kind,
         name=name,

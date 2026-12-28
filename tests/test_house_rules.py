@@ -6,7 +6,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from conftest import assert_refused_unchanged, writer_on
@@ -571,6 +571,20 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
         new_opts = written(own(path), "practice:vf_signs")["blanks"][0]["options"]
         assert len({opt["id"] for opt in new_opts}) == 2
 
+        bad_opens = VirtueFlawDraft(
+            kind="virtue",
+            name="Bad Open",
+            size="minor",
+            category="general",
+            opens=cast("tuple[Any, ...]", ("abtype_nope",)),
+        )
+        assert_refused_unchanged(
+            writer,
+            path,
+            SaveHouseRule(actor=Desk(), source_id=own(path).id, draft=bad_opens),
+            match="abtype_nope",
+        )
+
 
 def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sections(
     tmp_path: Path, path: Path
@@ -679,6 +693,7 @@ def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sectio
         ]
         assert raw["grants"] == {"traits": [{"name": "Protective", "score": 2}]}
         assert any(f.get("name") == "removes_confidence" for f in raw["facts"])
+        assert any(f.get("name") == "trained_in" for f in raw["facts"])
         assert any(f.get("name") == "barred_from" for f in raw["facts"])
         assert len(raw["modifiers"]) == 2
         assert raw["creation_xp"] == pack_virtue["creation_xp"]

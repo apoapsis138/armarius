@@ -227,19 +227,26 @@ def _allowed_types(requires: Sequence[Requirement]) -> tuple[CharacterType, ...]
     return tuple(each for each in CHARACTER_TYPES if each in allowed)
 
 
-def _primary_hermetic(facts: Sequence[Fact]) -> Fact | None:
-    for fact in facts:
-        if is_editable_fact(fact) and isinstance(fact, TrainedIn | BarredFrom):
-            return fact
-    return None
+def has_both_hermetic(facts: Sequence[Fact]) -> bool:
+    editable = [
+        f
+        for f in facts
+        if is_editable_fact(f) and isinstance(f, TrainedIn | BarredFrom)
+    ]
+    return any(isinstance(f, TrainedIn) for f in editable) and any(
+        isinstance(f, BarredFrom) for f in editable
+    )
 
 
 def _hermetic_fact(facts: Sequence[Fact]) -> HermeticFact:
-    first = _primary_hermetic(facts)
-    if isinstance(first, TrainedIn):
-        return "trained"
-    if isinstance(first, BarredFrom):
-        return "barred"
+    if has_both_hermetic(facts):
+        return ""
+    for fact in facts:
+        if is_editable_fact(fact):
+            if isinstance(fact, TrainedIn):
+                return "trained"
+            if isinstance(fact, BarredFrom):
+                return "barred"
     return ""
 
 
@@ -359,7 +366,9 @@ def unexposed_virtue_parts(entry: VirtueOrFlaw) -> tuple[str, ...]:
         or any(not is_editable_reputation(r) for r in entry.grants.reputations)
     ):
         parts.append("extra grants")
-    if any(not is_editable_fact(f) for f in entry.facts):
+    if any(not is_editable_fact(f) for f in entry.facts) or has_both_hermetic(
+        entry.facts
+    ):
         parts.append("extra facts")
     if any(not is_editable_requirement(r) for r in entry.requires):
         parts.append("extra requirements")
@@ -535,11 +544,9 @@ def _write_copies(
 def _has_telling_blank(fields: Mapping[str, object], entry: VirtueOrFlaw) -> bool:
     raw = fields.get("blanks")
     if not isinstance(raw, list):
-        return bool(entry.or_categories)
+        return False
     items = cast("list[dict[str, object]]", raw)
-    return any(item.get("tells_apart", True) is not False for item in items) or bool(
-        entry.or_categories
-    )
+    return any(item.get("tells_apart", True) is not False for item in items)
 
 
 def _write_blanks(
@@ -783,9 +790,7 @@ def _write_creation_xp(gives: CreationXpDraft) -> Written:
 
 def _write_facts(draft: VirtueFlawDraft) -> list[Written]:
     facts: list[Written] = [
-        {"name": "opens", "target": target}
-        for target in OPENABLE_TYPES
-        if target in draft.opens
+        {"name": "opens", "target": target} for target in dict.fromkeys(draft.opens)
     ]
     if draft.hermetic_magic == "trained":
         facts.append({"name": "trained_in", "target": "hermetic_magic"})
@@ -801,14 +806,15 @@ def _write_facts(draft: VirtueFlawDraft) -> list[Written]:
 def _merge_facts(fields: Written, entry: VirtueOrFlaw, draft: VirtueFlawDraft) -> None:
     raw = fields.get("facts")
     stored_list = cast("list[dict[str, object]]", raw) if isinstance(raw, list) else []
-    primary = _primary_hermetic(entry.facts)
+    both_hermetic = has_both_hermetic(entry.facts)
     kept_unexposed = [
         item
         for fact, item in zip(entry.facts, stored_list, strict=False)
         if not is_editable_fact(fact)
-        or (isinstance(fact, TrainedIn | BarredFrom) and fact is not primary)
+        or (both_hermetic and isinstance(fact, TrainedIn | BarredFrom))
     ]
-    merged = [*_write_facts(draft), *kept_unexposed]
+    effective = replace(draft, hermetic_magic="") if both_hermetic else draft
+    merged = [*_write_facts(effective), *kept_unexposed]
     if merged:
         fields["facts"] = merged
     else:
