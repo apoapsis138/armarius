@@ -549,6 +549,30 @@ def test_a_tradition_is_switched_off_on_its_card_and_on_in_the_inspector(
     assert "In play." in inspected(window)
 
 
+def test_a_click_on_a_switch_or_its_word_flips_it(window: MainWindow, sagas: Path):
+    """The click lands on the side it stands at."""
+    path = traditions(window, sagas)
+    [switch] = card(page(window), "Beast Masters").findChildren(StateSwitch)
+    on_the_knob = QPoint(switch.width() * 3 // 4, switch.height() // 2)
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton, pos=on_the_knob)
+    QApplication.processEvents()
+    assert unoffered(path) == ("tradition_beast_masters",)
+
+    one = card(page(window), "Beast Masters")
+    [word] = [each for each in one.findChildren(QLabel) if each.text() == "Out of play"]
+    assert word.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    QTest.mouseClick(word, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert not unoffered(path)
+
+    click_rail(page(window).codex, "Books")
+    one = card(page(window), "The Winter Road")
+    [word] = [each for each in one.findChildren(QLabel) if each.text() == "In play"]
+    QTest.mouseClick(word, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert not sources(path)["The Winter Road"].in_play
+
+
 def test_a_tradition_of_a_source_out_of_play_has_a_switch_that_says_why(
     window: MainWindow, sagas: Path
 ):

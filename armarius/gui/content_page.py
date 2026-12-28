@@ -108,8 +108,11 @@ class SagaContentPage(QWidget):
         top.setSpacing(XS)
         top.addWidget(as_written(badge(source.abbreviation, tone, p)))
         top.addStretch(1)
-        top.addWidget(text(state, p[TONES[state]], serif(HINT, italic=True)))
-        top.addWidget(self._switch(source, state))
+        word = text(state, p[TONES[state]], serif(HINT, italic=True))
+        switch = self._switch(source, state)
+        switch.beside(word)
+        top.addWidget(word)
+        top.addWidget(switch)
         card.column.addLayout(top)
         title = text(
             source.title, p["foreground"], serif(HEADING, bold=True), wrap=True

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QEvent, QObject, QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QLabel, QWidget
 
 from ..plain_text import set_plain_tooltip
 from ..themes import Palette
@@ -16,8 +16,10 @@ READ_ONLY_SWITCH = "{}: only the storyguide changes it."
 
 
 class StateSwitch(QWidget):
-    """A small drawn switch with two stops or more, left to right: a click on
-    a stop picks it, as do the arrow keys. Its track takes the tone of the
+    """A small drawn switch with two stops or more, left to right. With two,
+    a click anywhere on it or on the word `beside` it picks the other one; with
+    more, or standing at none, a click on a stop picks it. So do the arrow
+    keys. Its track takes the tone of the
     stop it stands at; standing at none (`state` not one of `stops`, its
     books in different states) it is an outline with a dot at each stop.
     With no `on_pick` it is read only: drawn as it stands, with no hand or
@@ -49,6 +51,32 @@ class StateSwitch(QWidget):
         if self.on_pick is not None and self.stops[stop] != self.state:
             self.on_pick(self.stops[stop])
 
+    def beside(self, word: QLabel) -> None:
+        """Have a click on `word` flip this two-stop switch."""
+        if self.read_only:
+            return
+        word.setCursor(Qt.CursorShape.PointingHandCursor)
+        word.installEventFilter(self)
+
+    def _flip(self) -> None:
+        self._pick(1 - self.stops.index(self.state))
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if not (
+            isinstance(watched, QLabel)
+            and isinstance(event, QMouseEvent)
+            and event.type()
+            in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)
+            and event.button() == Qt.MouseButton.LeftButton
+        ):
+            return False
+        event.accept()
+        if event.type() == QEvent.Type.MouseButtonRelease and watched.rect().contains(
+            event.position().toPoint()
+        ):
+            self._flip()
+        return True
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if self.read_only or event.button() != Qt.MouseButton.LeftButton:
             event.ignore()
@@ -60,7 +88,11 @@ class StateSwitch(QWidget):
             event.ignore()
             return
         event.accept()
-        if self.rect().contains(event.position().toPoint()):
+        if not self.rect().contains(event.position().toPoint()):
+            return
+        if len(self.stops) == 2 and self.state in self.stops:
+            self._flip()
+        else:
             self._pick(int(event.position().x() * len(self.stops) / self.width()))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
