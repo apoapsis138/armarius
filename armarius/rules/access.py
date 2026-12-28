@@ -40,7 +40,7 @@ from .context import RuleContext
 from .counted_xp import ability_score, counted_when_spent
 from .creation import Check, Concern, Mark
 from .ledger import count, label_of, listed, spends_from
-from .modifiers import facts_in_force, has_the_gift, held_entries
+from .modifiers import created_house, facts_in_force, has_the_gift, held_entries
 from .openings import SaidBy, closer, is_of, kinds_named, opener, openers_so_far
 from .stage_years import is_open_to, replacement_of
 from .supernatural import SUPERNATURAL_CITATION, may_learn
@@ -218,7 +218,7 @@ def _access(
             citation=shut.citation,
         )
     said = (
-        _barred(context, ability, name)
+        _barred(context, ability, at, name)
         or (None if at == "in_play" else _off_stage(context, ability, at, detail, name))
         or _open_to_them(context, ability, at, detail, name)
         or _by_type(context, ability, at, detail, name)
@@ -467,10 +467,16 @@ def _kinds(context: RuleContext, ability: Ability, at: TimeOfLife) -> tuple[str,
     return "", *sorted((held | kinds_named(context, ability)) - {""})
 
 
-def _barred(context: RuleContext, ability: Ability, name: str) -> Access | None:
+def _barred(
+    context: RuleContext, ability: Ability, at: TimeOfLife, name: str
+) -> Access | None:
     """No if only another House, or another type of character, ever learns it,
-    even with something that opens it (DE pp. 158, 165)."""
-    if ability.house and ability.house != context.character.house:
+    even with something that opens it (DE pp. 158, 165). In Play, both their
+    House and the one they were created in are theirs (DE p. 84)."""
+    theirs = {created_house(context)}
+    if at == "in_play":
+        theirs.add(context.character.house)
+    if ability.house and ability.house not in theirs:
         house = context.catalog.get(ability.house)
         whose = f"House {house.name}" if isinstance(house, House) else "another House"
         return Access(

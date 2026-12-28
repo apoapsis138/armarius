@@ -267,12 +267,21 @@
       "verified": true,
       "text": "You have been trained in the ability to manipulate raw elemental Forms (Aquam, Auram, Ignem, and Terram), and view them as a connected whole rather than four separate Arts. Whenever you gain experience from a source dedicated to one of these Arts, you gain half the Source Quality (rounded up) in experience points in each of the other three Arts. For example, if you studied Ignem from a book with a Source Quality of 13, you would gain 7 experience points in each of Aquam, Auram, and Terram.\n\nDuring character creation, assign all your experience points in Arts. Then assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms. Do not actually add these experience points to the Form in question until you have finished calculating all the bonus experience points. For example, if you assign 10 experience points to each of Aquam, Auram, and Terram, and 21 experience points to Ignem, then you should assign 15 bonus experience points to Ignem (5 from each of Aquam, Auram, and Terram), and 21 bonus experience points to each of Aquam, Auram, and Terram (11 from Ignem, and 5 each from the other two Forms).\n\nIn addition, if a spell with one of these Forms as its primary Form has another element as a requisite, you use the primary Form to calculate totals, even if the requisite is lower.",
       "summary": "Studying any elemental Form (Aq, Au, Ig, Te) gives half the Source Quality in each of the other three; elemental requisites use the primary Form.",
+      "creation": {
+        "shared_xp": [
+          {
+            "arts": [
+              "aquam",
+              "auram",
+              "ignem",
+              "terram"
+            ],
+            "numerator": 1,
+            "denominator": 2
+          }
+        ]
+      },
       "not_applied": [
-        {
-          "effect": "At creation, assign half the xp put into each elemental Form (Aquam, Auram, Ignem, Terram) as bonus xp to each of the other three",
-          "moment": "Make a magus",
-          "rules": "Character basics and creation"
-        },
         {
           "effect": "When studying one elemental Form, gain half the Source Quality (rounded up) in each of the other three",
           "moment": "Play a season",
@@ -568,10 +577,25 @@
       "page": 84,
       "verified": true,
       "text": "Magi with this Virtue are, politically, members of House Criamon, but may be created using the rules for any other House. Guests are offered membership, which Criamon see as a political formality, for many reasons. The troupe and player should determine why the character found it necessary to find sanctuary with this House.",
-      "not_applied": [
+      "blanks": [
         {
-          "effect": "Politically a member of House Criamon while built using another House's rules",
-          "at_table": "Political House sanctuary and background are agreed with the troupe."
+          "name": "house of origin",
+          "kind": "house",
+          "tells_apart": false,
+          "or_none": "Choose their House of Origin.",
+          "leaves_out": [
+            "house_criamon"
+          ]
+        }
+      ],
+      "beside_name": [
+        "house of origin"
+      ],
+      "facts": [
+        {
+          "name": "created_as_another_house",
+          "house": "house_criamon",
+          "chosen": "house of origin"
         }
       ]
     },

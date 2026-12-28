@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal
 
-from ..records import CharacterType, NonBlankText, Purchase, check_catalog_id
+from ..records import Art, CharacterType, NonBlankText, Purchase, check_catalog_id
 from .abilities import Ability, ScoreOf, check_abilities, is_among
 from .effects import Answer
 from .shapes import (
@@ -153,6 +153,28 @@ class XpIncrease(CreationChange):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SharedXp(Authored):
+    """Arts that share what is spent on them as their holder is made: a part of
+    what was spent on each, rounded up, counts for every other as well (DE p.
+    77)."""
+
+    arts: tuple[Art, ...]
+    numerator: int
+    denominator: int
+
+    def __post_init__(self) -> None:
+        check_counts(self, "numerator", "denominator", least=1)
+        if len(self.arts) < 2:
+            raise BadField("it needs two Arts or more", "arts")
+        if len(set(self.arts)) != len(self.arts):
+            raise BadField("each is named once", "arts")
+
+    @property
+    def part(self) -> Fraction:
+        return Fraction(self.numerator, self.denominator)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class AbilityCap(CreationChange):
     """One change to the highest score an Ability may start with (DE p. 48). An
     Ability they put any experience of the stage it is `apart_from` in is left
@@ -181,6 +203,7 @@ class CreationRules(Authored):
     """What an entry changes of the rules its holder is made by."""
 
     xp_increases: tuple[XpIncrease, ...] = ()
+    shared_xp: tuple[SharedXp, ...] = ()
     ability_caps: tuple[AbilityCap, ...] = ()
     #: Whether it halves the experience each stage gives, rounded down.
     halves_xp: bool = False

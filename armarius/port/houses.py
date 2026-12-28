@@ -8,11 +8,18 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Catalog, House, MythicCompanionKind, VirtueOrFlaw
+from ..catalog import (
+    Catalog,
+    CreatedAsAnotherHouse,
+    House,
+    MythicCompanionKind,
+    VirtueOrFlaw,
+)
 from ..commands import ChooseHouse, ChooseMythicKind, Put, RecordsRead
-from ..records import Character, Grant, TakenEntry
+from ..records import Character, Chosen, Grant, TakenEntry
 from ..rules import (
     Check,
+    Pick,
     RuleContext,
     check_house,
     choose_kind,
@@ -23,6 +30,7 @@ from ..rules import (
     join_house,
     open_houses,
     open_kinds,
+    other_house,
     remove_grants,
     with_copy_ids,
 )
@@ -30,7 +38,7 @@ from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
 from .creation import Subject, called, character_read, subject
-from .description import house_marked, house_summary
+from .description import ORIGIN, house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
@@ -74,14 +82,10 @@ class EditHouseForm:
             ),
         )
         before = _given_for(character, lambda grant: grant.by_house)
-        # A House's gift needs no room beside its last one, or beside a copy
-        # they paid for, which becomes the House's.
-        without = remove_grants(character, lambda grant: grant.by_house)
-        rest = tuple(held for held in without.virtues_and_flaws if held.grant)
-        room = replace(context, character=replace(without, virtues_and_flaws=rest))
+        other = other_house(context)
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
-            asking = Asking(room, given, had=character.virtues_and_flaws)
+            asking = _asking_of_a_house(context, given)
             now = held_house or NONE
             question = Question(
                 key="house",
@@ -96,23 +100,32 @@ class EditHouseForm:
                     "Choose an available House, or (none selected) to leave it."
                 )
             house = houses.get(picked)
-            given_now = given_by_house(context, house) if house else ()
-            picks = asking.all_given(given_now, before(picked), picked)
+            origin = (
+                _asked_origin(asking, context, other.house, other.origin)
+                if other and other.house == picked
+                else None
+            )
+            giver = origin or house
+            given_now = given_by_house(context, giver) if giver else ()
+            by = giver.id if giver else picked
+            picks = asking.all_given(given_now, before(by), by)
             return asking, ChooseHouse(
                 actor=found.actor,
                 read=found.read,
                 character_id=character.id,
                 house=house.id if house else None,
                 picks=picks,
+                origin=origin.id if origin else None,
             )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             asking, chosen = answered(given)
             house = houses.get(chosen.house or "")
+            origin = houses.get(chosen.origin or "")
 
             def says() -> Iterator[str]:
-                after = join_house(context, house, chosen.picks)
-                yield from _told(context, after)
+                after = join_house(context, house, chosen.picks, origin)
+                yield from told(context, after)
                 for check in still_to_come(replace(context, character=after)):
                     page = check.citation.printed
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
@@ -190,7 +203,7 @@ class StatusVirtueForm:
             kind = kinds.get(chosen.kind or "")
             asked = _asked(
                 asking,
-                lambda: _told(context, choose_kind(context, kind, chosen.picks), kind),
+                lambda: told(context, choose_kind(context, kind, chosen.picks), kind),
             )
             # The list is on its own, so it says what its box asks next.
             later = [each.label for each in asked.questions[1:]]
@@ -398,6 +411,49 @@ def still_to_come(context: RuleContext) -> Iterator[Check]:
             yield Check(step="House", mark="☞", words=words, citation=line.citation)
 
 
+def origin_asked(
+    context: RuleContext,
+    fact: CreatedAsAnotherHouse,
+    given: Mapping[str, Answer],
+    under: str,
+) -> tuple[Asking, Chosen | None, tuple[Pick, ...]]:
+    """What taking the Virtue with `fact` asks: which House they were created
+    in, and what that one has them choose. Nothing of someone in another House,
+    who was created in that, of someone who may join none, or once they are In
+    Play. Every question's key starts with `under`."""
+    asking = _asking_of_a_house(context, given)
+    joins = any(house.id == fact.house for house in open_houses(context))
+    making = context.character.play_state == "In Creation"
+    if not (joins and making) or context.character.house not in (None, fact.house):
+        return asking, None, ()
+    origin = _asked_origin(asking, context, fact.house, under=under)
+    if origin is None:
+        return asking, None, ()
+    before = _given_for(context.character, lambda grant: grant.by_house)
+    gifts = given_by_house(context, origin)
+    picks = asking.all_given(gifts, before(origin.id), f"{under}{origin.id}")
+    return asking, Chosen(blank=fact.chosen, value=origin.id), picks
+
+
+def _asked_origin(
+    asking: Asking, context: RuleContext, house: str, now: str = "", under: str = ""
+) -> House | None:
+    """Ask in which House one of `house` was created; None while in no other."""
+    others = {each.id: each for each in open_houses(context) if each.id != house}
+    names = {NONE: "(none selected)"} | {id: h.label() for id, h in others.items()}
+    return others.get(asking.pick(f"{under}origin", ORIGIN, names, now or NONE))
+
+
+def _asking_of_a_house(context: RuleContext, given: Mapping[str, Answer]) -> Asking:
+    """What asks for a House's gifts, which need no room beside what the last
+    one gave, or beside a copy they paid for, which becomes the House's."""
+    character = context.character
+    without = remove_grants(character, lambda grant: grant.by_house)
+    rest = tuple(held for held in without.virtues_and_flaws if held.grant)
+    room = replace(context, character=replace(without, virtues_and_flaws=rest))
+    return Asking(room, given, had=character.virtues_and_flaws)
+
+
 def _with_ids(context: RuleContext) -> RuleContext:
     """`context` with each copy they hold known by an id, to be told from what
     a choice would bring."""
@@ -441,7 +497,7 @@ def _asked(asking: Asking, says: Callable[[], Iterable[str]]) -> Asked:
     )
 
 
-def _told(
+def told(
     context: RuleContext, after: Character, kind: MythicCompanionKind | None = None
 ) -> Iterator[str]:
     """What becoming `after` gives them and takes back. What `kind` requires of
@@ -449,7 +505,7 @@ def _told(
     label = context.catalog.label
     had = {held.copy_id: held for held in context.character.virtues_and_flaws}
     has = {held.copy_id: held for held in after.virtues_and_flaws}
-    new = [held for id, held in has.items() if id not in had]
+    new = [held for id, held in has.items() if id not in had and held.grant]
     asked = [
         held
         for held in new

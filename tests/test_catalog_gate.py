@@ -380,6 +380,7 @@ ONE_SO_FAR: dict[FactName, str] = {
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
+    "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
     "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
@@ -506,16 +507,8 @@ PINNED_APPROVED_AT_TABLE = 297
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 1
-RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
-    {
-        (
-            "vf_guest_of_house_criamon",
-            "Politically a member of House Criamon while built using another House's "
-            "rules",
-        ),
-    }
-)
+MAX_RESCUING_IN_MOMENT_2 = 0
+RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset()
 
 
 def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:

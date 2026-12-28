@@ -8,9 +8,11 @@ from typing import Final
 from ..records import BLANK_NAME, MAX_CHOICE_LENGTH, Chosen, check_plain_id
 from .abilities import Ability
 from .effects import Answer
+from .entries import House
 from .shapes import (
     Authored,
     BadField,
+    CatalogEntry,
     check_counts,
     check_non_blank,
     check_texts,
@@ -56,9 +58,9 @@ class Blank(Authored):
     several: bool = False
     #: How many must fill it, where it takes several; one or more, if None.
     count: int | None = None
-    #: What to say while none fills it, where it takes several or none.
+    #: What to say while none fills it, where it may be left empty.
     or_none: str = ""
-    #: The ids of the Abilities that may not fill it.
+    #: The ids of the Abilities or Houses that may not fill it.
     leaves_out: tuple[str, ...] = ()
     #: The words it starts from, which stand for the answer of a copy saved
     #: with none.
@@ -86,10 +88,15 @@ class Blank(Authored):
             raise BadField("only a blank that takes several has a count", "count")
         check_counts(self, "count", least=2)
         check_texts(self, "or_none", "starts")
-        if self.or_none and (self.count is not None or not self.several):
-            raise BadField("only a blank for any number may take none", "or_none")
-        if self.leaves_out and self.kind != "ability":
-            raise BadField("only an Ability blank leaves some out", "leaves_out")
+        any_number = self.several and self.count is None
+        if self.or_none and not (any_number or self.kind == "house"):
+            raise BadField(
+                "only a blank for a House or any number may take none", "or_none"
+            )
+        if self.leaves_out and not self.asks_for_an_entry:
+            raise BadField(
+                "only a blank for an Ability or a House leaves some out", "leaves_out"
+            )
         if len(set(self.leaves_out)) != len(self.leaves_out):
             raise BadField("each is named once", "leaves_out")
         if self.starts and self.kind != "words":
@@ -100,14 +107,18 @@ class Blank(Authored):
     @property
     def asks_for_an_entry(self) -> bool:
         """Whether what fills it is the id of a catalog entry."""
-        return self.kind == "ability"
+        return self.kind in ("ability", "house")
 
-    def takes(self, ability: Ability) -> bool:
-        """Whether an Ability blank may be filled with that one."""
+    def takes(self, entry: CatalogEntry | None) -> bool:
+        """Whether a blank for a catalog entry may be filled with that one."""
+        if entry is None or entry.id in self.leaves_out:
+            return False
+        if self.kind == "house":
+            return isinstance(entry, House)
         return (
-            (not self.types or ability.type in self.types)
-            and not (self.no_languages and ability.is_language)
-            and ability.id not in self.leaves_out
+            isinstance(entry, Ability)
+            and (not self.types or entry.type in self.types)
+            and not (self.no_languages and entry.is_language)
         )
 
     @property

@@ -227,6 +227,18 @@ def choose_again(
     return replace(context.character, virtues_and_flaws=now)
 
 
+def with_choices(
+    character: Character, copy_id: str, choices: tuple[Chosen, ...]
+) -> Character:
+    """The character with their copy with `copy_id` chosen as `choices`, which
+    the caller has checked."""
+    held = tuple(
+        replace(each, choices=choices) if each.copy_id == copy_id else each
+        for each in character.virtues_and_flaws
+    )
+    return replace(character, virtues_and_flaws=held)
+
+
 def in_place_of(before: Character, copy_id: str, after: Character) -> Character:
     """`after` with what it holds that `before` didn't moved to where the copy
     with that id was, which it no longer holds."""

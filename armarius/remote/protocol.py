@@ -488,6 +488,8 @@ class ChooseHouseMsg(_WireModel):
     #: The House's catalog id, or None to be in no House.
     house: CatalogIdStr | None
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    #: The catalog id of the House they were created in, if that is another.
+    origin: CatalogIdStr | None = None
     as_role: Role
 
 
@@ -943,6 +945,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 house=message.house,
                 picks=_picks(message),
+                origin=message.origin,
             )
         case ChooseMythicKindMsg():
             return ChooseMythicKind(

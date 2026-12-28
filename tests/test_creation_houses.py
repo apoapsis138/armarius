@@ -3,11 +3,23 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pytest
-from conftest import INFO, bare, ref, taken_as, value_of, writer_on
+from conftest import (
+    INFO,
+    assert_refused_unchanged,
+    bare,
+    made_up_pack,
+    ref,
+    taken_as,
+    value_of,
+    writer_on,
+)
 from creation_kit import (
     ANA,
     APART,
@@ -45,6 +57,9 @@ from armarius.catalog import (
 from armarius.commands import (
     Applied,
     ChooseHouse,
+    ChooseMythicKind,
+    Command,
+    Desk,
     FinishCreation,
     Put,
     Refused,
@@ -53,6 +68,7 @@ from armarius.commands import (
 )
 from armarius.records import (
     AbilityXp,
+    ArtXp,
     Character,
     Grant,
     TakenEntry,
@@ -728,3 +744,255 @@ def test_each_house_carries_its_book_metadata_and_refuses_bad_fields(
         )
         with pytest.raises(CatalogError, match=field_name):
             load_catalog(sub, require_verified=True, allowed_books=(DE_BOOK,))
+
+
+GUEST = "vf_guest_of_house_criamon"
+
+
+def of_house(path: Path) -> tuple[str | None, set[str], str]:
+    """Their House, the ids of what a House gave them and their House of Origin."""
+    now, _ = held(path)
+    given = {t.id for t in now.virtues_and_flaws if t.grant and t.grant.by_house}
+    origins = [value_of(t) for t in now.virtues_and_flaws if t.id == GUEST]
+    return now.house, given, "".join(origins)
+
+
+def house_check(writer: SingleWriter, path: Path) -> tuple[Mark, str]:
+    (check,) = (c for c in checks_of(writer, path) if c.step == "House")
+    return check.mark, check.words
+
+
+def refused(
+    writer: SingleWriter, path: Path, command: Callable[..., Command], **asked: Any
+) -> str:
+    """Why asking it is refused, with nothing written."""
+    return assert_refused_unchanged(
+        writer, path, lambda: send(writer, path, command, **asked)
+    ).words
+
+
+def test_a_guest_of_criamon_keeps_the_house_they_were_made_in(
+    path: Path, chooser: SingleWriter
+):
+    """DE p. 84: politically of House Criamon, made by another House's rules."""
+    edit(chooser, path, type="magus")
+    picks = picked(("virtue", "vf_puissant_ability", "ab_intrigue"))
+    send(chooser, path, ChooseHouse, house="house_bonisagus", picks=picks)
+    before, _ = held(path)
+
+    refused(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST, "house_flambeau"))
+
+    assert isinstance(send(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+    now, _ = held(path)
+    assert of_house(path) == (
+        "house_criamon",
+        {"vf_puissant_ability"},
+        "house_bonisagus",
+    )
+    assert now.virtues_and_flaws[:-1] == before.virtues_and_flaws
+    assert house_check(chooser, path) == ("✔", "")
+
+    assert isinstance(drop(chooser, path, GUEST, of_house(path)[2]), Applied)
+    assert held(path)[0] == before
+
+
+def test_a_criamon_magus_names_the_house_they_were_made_in(
+    path: Path, chooser: SingleWriter
+):
+    edit(chooser, path, type="magus")
+    send(chooser, path, ChooseHouse, house="house_criamon")
+    criamon = held(path)[0]
+    ignem = picked(("virtue", "vf_puissant_art", "ignem"))
+
+    # Only a guest has one, and it is a House other than Criamon.
+    house, origin = "house_criamon", "house_bjornaer"
+    refused(chooser, path, ChooseHouse, house=house, origin=origin)
+    for entry, picks in (
+        (ref(GUEST, "house_criamon"), ()),
+        (ref(GUEST, "ab_brawl"), ()),
+        (ref(GUEST), ignem),
+    ):
+        refused(chooser, path, TakeVirtueOrFlaw, entry=entry, picks=picks)
+
+    # Until one is named, they have what Criamon gives.
+    assert isinstance(send(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+    assert of_house(path) == ("house_criamon", {"vf_the_enigma"}, "")
+    assert house_check(chooser, path) == ("○", "Choose their House of Origin.")
+    assert isinstance(drop(chooser, path, GUEST, of_house(path)[2]), Applied)
+    assert held(path)[0] == criamon
+
+    entry = ref(GUEST, "house_flambeau")
+    send(chooser, path, TakeVirtueOrFlaw, entry=entry, picks=ignem)
+    assert of_house(path) == ("house_criamon", {"vf_puissant_art"}, "house_flambeau")
+    assert held(path)[0].abilities == ()
+    for house, origin in (
+        ("house_criamon", "house_criamon"),
+        ("house_criamon", "ab_brawl"),
+        ("house_tytalus", "house_bjornaer"),
+    ):
+        words = refused(chooser, path, ChooseHouse, house=house, origin=origin)
+        assert origin not in words
+
+    # The House they were made in may be changed, and is theirs again after.
+    send(chooser, path, ChooseHouse, house="house_criamon", origin="house_bjornaer")
+    assert of_house(path) == ("house_criamon", {"vf_heartbeast"}, "house_bjornaer")
+    assert house_check(chooser, path) == ("✔", "")
+    drop(chooser, path, GUEST, of_house(path)[2])
+    assert of_house(path) == ("house_bjornaer", {"vf_heartbeast"}, "")
+
+
+@pytest.fixture(name="guests")
+def guests_fixture(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with a House and a kind of Mythic Companion that
+    give the Virtue outright, and another Virtue like it."""
+    origin = {"name": "thing", "kind": "house"}
+    given = {"entries": [{"id": GUEST}]}
+    made_in = {"name": "created_as_another_house"}
+    slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
+    entries: tuple[dict[str, Any], ...] = (
+        {"id": "house_hosts", "kind": "house", "name": "Hosts", "grants": given},
+        {"id": "vf_scholar", "kind": "virtue", "name": "Scholar"}
+        | {"size": "minor", "category": "general"},
+        {"id": "kind_guest", "kind": "mythic_companion_kind", "name": "Guest"}
+        | {"type_virtue": "vf_scholar"}
+        | {"free": {"entries": [{"id": "vf_scholar"}, {"id": GUEST}]}},
+        {"id": "house_own", "kind": "house", "name": "Own"}
+        | {"grants": {"slots": [slot | {"key": "gift", "name": "Gift"}]}},
+        {"id": "vf_of_own", "name": "Of Own", **slot}
+        | {"blanks": [origin | {"leaves_out": ["house_own"], "or_none": "None."}]}
+        | {"facts": [made_in | {"house": "house_own", "chosen": "thing"}]},
+    )
+    return made_up_pack(tmp_path / "guests", *entries, base=load_definitive_edition())
+
+
+@pytest.mark.parametrize(
+    ("house", "slot"), [("house_ex_miscellanea", "minor_virtue"), ("house_hosts", "")]
+)
+def test_a_house_may_give_what_makes_them_a_guest(
+    path: Path, guests: Catalog, house: str, slot: str
+):
+    """As the Minor Hermetic Virtue of House Ex Miscellanea (DE p. 46), or
+    outright, in place of one they took themselves."""
+    guest = picked((slot, GUEST, "")) if slot else ()
+    with writer_on(path, catalog=guests) as writer:
+        send_it = partial(send, writer, path, ChooseHouse, actor=Desk())
+        edit(writer, path, type="magus")
+        if slot:
+            named = picked((slot, GUEST, "house_flambeau"))
+            other = partial(send_it, house=house, picks=named)
+            assert_refused_unchanged(writer, path, other)
+        else:
+            send_it(house="house_criamon")
+            paid = ref(GUEST, "house_flambeau")
+            fill = picked(("virtue", "vf_puissant_art", "ignem"))
+            take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+            assert isinstance(take(entry=paid, picks=fill), Applied)
+
+        assert isinstance(send_it(house=house, picks=guest), Applied)
+        assert of_house(path) == ("house_criamon", {GUEST}, house)
+        before, _ = held(path)
+        again = send_it(house="house_criamon", origin=house, picks=guest)
+        assert isinstance(again, Applied)
+        assert held(path)[0] == before
+
+        # It goes with the House that gave it, so it can't name another.
+        if slot:
+            away = partial(send_it, house="house_criamon", origin="house_bjornaer")
+            assert_refused_unchanged(writer, path, away)
+            send_it(house="house_bjornaer")
+            assert of_house(path) == ("house_bjornaer", {"vf_heartbeast"}, "")
+
+
+def test_only_who_may_join_a_house_is_moved_to_one(path: Path, guests: Catalog):
+    """However they come by the Virtue, and by one such Virtue alone."""
+    with writer_on(path, catalog=guests) as writer:
+        ask = partial(send, writer, path, actor=Desk())
+        edit(writer, path, type="companion")
+        named = ref(GUEST, "house_tytalus")
+        assert_refused_unchanged(
+            writer, path, lambda: ask(TakeVirtueOrFlaw, entry=named)
+        )
+        assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+        assert of_house(path) == (None, set(), "")
+
+        edit(writer, path, type="Mythic Companion", virtues_and_flaws=())
+        assert isinstance(ask(ChooseMythicKind, kind="kind_guest"), Applied)
+        assert GUEST in {t.id for t in held(path)[0].virtues_and_flaws}
+        assert of_house(path) == (None, set(), "")
+
+        edit(writer, path, type="magus", mythic_kind=None, virtues_and_flaws=())
+        ask(ChooseHouse, house="house_bjornaer")
+        assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+        second = partial(ask, TakeVirtueOrFlaw, entry=ref("vf_of_own"))
+        assert_refused_unchanged(writer, path, second)
+
+        # A House that makes them its own by one can't have another named.
+        drop(writer, path, GUEST, "house_bjornaer", actor=Desk())
+        own = partial(ask, ChooseHouse, house="house_own")
+        named = picked(("gift", "vf_of_own", "house_tytalus"))
+        assert_refused_unchanged(writer, path, partial(own, picks=named))
+        assert isinstance(own(picks=picked(("gift", "vf_of_own", ""))), Applied)
+
+
+def test_an_older_sagas_guest_stays_as_it_was_saved(path: Path, houses: Catalog):
+    """Nothing is moved or worked in until their House is chosen again."""
+    saved = replace(
+        MAKING,
+        type="magus",
+        house="house_flambeau",
+        virtues_and_flaws=(
+            TakenEntry(id=GUEST, detail="Flambeau", copy_id="g"),
+            TakenEntry(id="vf_elemental_magic", copy_id="e"),
+        ),
+        arts=(ArtXp(art="ignem", xp=10),),
+    )
+    seed(path, saved)
+    with writer_on(path, catalog=houses) as writer:
+        assert held(path)[0] == saved
+        take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+        assert isinstance(take(entry=ref("vf_quiet")), Applied)
+        now, _ = held(path)
+        assert (now.house, now.arts) == (saved.house, saved.arts)
+        assert now.virtues_and_flaws[:2] == saved.virtues_and_flaws
+
+
+def test_a_guest_in_play_changes_house_and_nothing_a_house_gave(
+    path: Path, houses: Catalog
+):
+    """What they were created with stays as it was."""
+    house = "house_bjornaer"
+    seed(path, replace(MAKING, type="magus"))
+    with writer_on(path, catalog=houses) as writer:
+        send(writer, path, ChooseHouse, actor=Desk(), house=house)
+    seed(path, replace(held(path)[0], play_state="In Play"))
+    gifts = of_house(path)[1]
+    assert gifts
+    with writer_on(path, catalog=houses) as writer:
+        take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+        for origin_named in ("house_tytalus", house):
+            named = partial(take, entry=ref(GUEST, origin_named))
+            assert_refused_unchanged(writer, path, named)
+        assert isinstance(take(entry=ref(GUEST)), Applied)
+        assert of_house(path) == ("house_criamon", gifts, house)
+        assert isinstance(drop(writer, path, GUEST, house, actor=Desk()), Applied)
+        assert of_house(path) == (house, gifts, "")
+
+
+def test_a_guest_is_checked_as_of_the_house_they_were_made_in(
+    path: Path, chooser: SingleWriter
+):
+    """What only a House's own may take or learn asks the House of Origin."""
+    edit(chooser, path, type="magus")
+    send(chooser, path, ChooseHouse, house="house_verditius")
+    tools = EntryRef(id="vf_consumed_casting_tools")
+    send(chooser, path, TakeVirtueOrFlaw, entry=tools)
+
+    def amiss() -> list[str]:
+        checks = checks_of(chooser, path)
+        return [c.words for c in checks if "Consumed Casting Tools is" in c.words]
+
+    assert not amiss()
+    send(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST))
+    assert held(path)[0].house == "house_criamon" and not amiss()
+    send(chooser, path, ChooseHouse, house="house_criamon", origin="house_tytalus")
+    assert amiss()

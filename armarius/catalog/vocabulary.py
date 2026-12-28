@@ -166,6 +166,7 @@ BlankKind = Literal[
     "technique",
     "characteristic",
     "realm",
+    "house",
     "list",
     "words",
 ]

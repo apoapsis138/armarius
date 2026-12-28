@@ -14,6 +14,7 @@ from .conditions import (
     BarredFrom,
     BarsPositiveReputation,
     Closes,
+    CreatedAsAnotherHouse,
     FeltAs,
     HasCharacteristic,
     HasFact,
@@ -49,6 +50,7 @@ from .creation import (
     KnownAdvice,
     LabWork,
     MustSpend,
+    SharedXp,
     StageAdvice,
     XpIncrease,
 )
@@ -228,6 +230,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
+            CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),
             Closes: _f(
                 "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"
@@ -278,7 +281,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             AbilityCap: _f(
                 "ability_groups apart_from", plain="most halved lifted chosen"
             ),
-            CreationRules: _f(nested="xp_increases ability_caps", plain="halves_xp"),
+            SharedXp: _f(plain="arts numerator denominator"),
+            CreationRules: _f(
+                nested="xp_increases shared_xp ability_caps", plain="halves_xp"
+            ),
             VirtueOrFlaw: _f(
                 "replaces_stages same_as",
                 "citation blanks not_applied modifiers grants facts requires "

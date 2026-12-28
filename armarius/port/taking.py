@@ -7,7 +7,14 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Catalog, EntryRef, Held, VirtueKind, VirtueOrFlaw
+from ..catalog import (
+    Catalog,
+    CreatedAsAnotherHouse,
+    EntryRef,
+    Held,
+    VirtueKind,
+    VirtueOrFlaw,
+)
 from ..commands import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, Take
 from ..records import PlayState, TakenEntry
 from ..rules import (
@@ -16,13 +23,16 @@ from ..rules import (
     drop_entry,
     held_copy,
     limit_reached,
+    other_house,
     points_held,
 )
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import Subject, checks_of, subject
+from .description import ORIGIN, house_fact
 from .entry_choices import Asking, given_by_copy, listing, tick_from, unfilled
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
+from .houses import origin_asked, told
 
 SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 
@@ -78,6 +88,17 @@ def asked_of(
     )
     realm = asking.realm(entry, ref, held, under)
     outright = asking.outright(entry, ref, realm, held, under)
+    for fact in entry.facts_of(CreatedAsAnotherHouse):
+        if held:
+            # Edit House changes it, with what that House gives.
+            kept = entry.answer(context.catalog.as_chosen(held), fact.chosen)
+            ref = replace(ref, choices=(*ref.choices, *([kept] if kept else ())))
+            continue
+        of_house, origin, chosen = origin_asked(context, fact, given, under)
+        asking.take_in(of_house)
+        asking.wrong(of_house.problem)
+        ref = replace(ref, choices=(*ref.choices, *([origin] if origin else ())))
+        picks = (*picks, *chosen)
     if not whole or asking.problem or asking.unmade:
         return asking, None
     return asking, Take(
@@ -134,7 +155,11 @@ class AddVirtuesForm:
             )
             return Asked(
                 questions=(question,),
-                says=_standing(now.then, names or "Tick the entries to add."),
+                says=_standing(
+                    now.then,
+                    names or "Tick the entries to add.",
+                    *_moved(found.context, now.then),
+                ),
                 confirm=f"Add {len(now.takes)}",
             )
 
@@ -194,8 +219,25 @@ def _taken(
     return _Taken(ticks=tuple(ticks), takes=tuple(takes), then=then)
 
 
-def _standing(context: RuleContext, first: str) -> str:
-    """How their Virtues and Flaws stand, under the `first` line: their points,
+def _moved(context: RuleContext, then: RuleContext) -> Iterator[str]:
+    """Which House what they take makes them of, if it does."""
+    house, origin = then.character.house, _origin(then)
+    if (house, origin) == (context.character.house, _origin(context)):
+        return
+    facts = {"House": house} | ({ORIGIN: origin} if origin else {})
+    yield " ".join(
+        f"{label}: {house_fact(then.catalog, id, empty='(none)').value}."
+        for label, id in facts.items()
+    )
+
+
+def _origin(context: RuleContext) -> str:
+    other = other_house(context)
+    return other.origin if other else ""
+
+
+def _standing(context: RuleContext, *first: str) -> str:
+    """How their Virtues and Flaws stand, under the `first` lines: their points,
     and what the creation rules say while those apply. Once they are In Play,
     what was gained since counts here as it does on the sheet."""
     making = context.character.play_state == "In Creation"
@@ -208,7 +250,7 @@ def _standing(context: RuleContext, first: str) -> str:
         for check in (checks_of(context, "virtues") if making else ())
         if check.mark in ("✘", "☞")
     )
-    return "\n".join((first, points, *checks))
+    return "\n".join((*first, points, *checks))
 
 
 def _ticking(
@@ -219,7 +261,15 @@ def _ticking(
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         asking, take = asked_of(context, entry, given)
-        return asking.asked(refusal(context, changing(found, take)) if take else "")
+        if take is None:
+            return asking.asked()
+        try:
+            after = changing(found, take).changed(context)
+        except ValueError as error:
+            return asking.asked(str(error))
+        if entry.facts_of(CreatedAsAnotherHouse):
+            asking.says += told(context, after)
+        return asking.asked()
 
     return FormRequest(
         title=unfilled(entry),
@@ -307,7 +357,10 @@ class EditVirtueForm:
 
 
 def _asks(catalog: Catalog, entry: VirtueOrFlaw) -> bool:
-    if entry.asks or entry.grants.choices:
+    """Whether it asks anything to be changed on its own. Which House they were
+    created in is changed with their House."""
+    asks = any(blank.kind != "house" for blank in entry.asks)
+    if asks or entry.grants.choices:
         return True
     refs = (EntryRef(id=entry.id), *entry.grants.entries)
     return any(
@@ -332,22 +385,26 @@ class DeleteVirtueForm:
         if found is None or own is None:
             return None
         character = found.character
-        kept = drop_entry(character, self.copy_id).virtues_and_flaws
-        left = {each.copy_id for each in kept}
-        lost = " and ".join(
-            sized(catalog, each)
-            for each in character.virtues_and_flaws
-            if each.copy_id not in left
-        )
         command = DropVirtueOrFlaw(
             actor=found.actor,
             read=found.read,
             character_id=character.id,
             copy_id=self.copy_id,
         )
+        after = command.changed(found.context)
+        left = {each.copy_id for each in after.virtues_and_flaws}
+        lost = " and ".join(
+            sized(catalog, each)
+            for each in character.virtues_and_flaws
+            if each.copy_id not in left
+        )
+        says = f"{character.name} loses {lost}."
+        if after.house != character.house:
+            back = house_fact(catalog, after.house).value
+            says += f"\nTheir House goes back to {back}."
         return FormRequest(
             title=f"Delete {catalog.label(own)}?",
-            asks=lambda _: Asked(questions=(), says=f"{character.name} loses {lost}."),
+            asks=lambda _: Asked(questions=(), says=says),
             build=lambda _: command,
             confirm="Delete",
         )

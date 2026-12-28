@@ -152,7 +152,7 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
-The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. No one else's sheet has it. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
+The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. A Guest of House Criamon also has their **House of Origin** here. No one else's sheet has this section. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
 
 **Voting Sigil held by** shows **Self** when they cast their own vote, or the holder's name and House when another member of the Order holds it (DE p. 224). Only the storyguide can change who holds it, with **Edit**.
 
@@ -278,6 +278,8 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 **Form Bonus.** By the book, each Form score also helps a magus resist spells of that Form and mundane harm tied to it, adding one fifth of the Form score rounded up; Form bonuses do not stack, using only the highest that applies (DE pp. 206–207).
 
+**Elemental Magic.** At character creation, "assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms" (DE p. 77): Aquam, Auram, Ignem and Terram. Armarius adds this for you, rounding up each Form's half as the book's example does, and the Inspector says how much came from each. The book doesn't say how it combines with Affinity with (Art). Armarius increases only the points you assigned, not the shared ones.
+
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 
 ### Casting Scores
@@ -393,6 +395,10 @@ Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeshi
 Once a House is chosen, click its name on the Concept step or in [Hermetic Background](help:section-hermetic-background) to read its summary in the Inspector, with [More](help:read-in-full) for the full text.
 
 Someone who isn't a magus can join only the House a Virtue opens to them: a Redcap belongs to House Mercere. They get none of its benefits as a magus would.
+
+**Guest of House Criamon.** Magi with this Virtue "are, politically, members of House Criamon, but may be created using the rules for any other House" (DE p. 84). Give it to a magus of another House and they join Criamon: the House they were in becomes their **House of Origin**, and they keep what it gave. Give it to a magus of Criamon and Armarius asks for their House of Origin. **Edit House** changes it, and dropping the Virtue puts them back in it.
+
+The book doesn't say which rules are those "for any other House". Armarius reads them as that House's benefits, in place of Criamon's, and what creation asks of its members. In Play, a magus of another House may still take the Virtue, but one of Criamon can't, as they are a member already. A Guest In Play goes on improving Heartbeast or Faerie Magic if their House of Origin is Bjornaer or Merinita. For everything else they are of House Criamon.
 
 **Choose status Virtue** says which kind of Mythic Companion a character is. If that kind has a free Virtue or a Flaw to choose, or gives something Supernatural whose realm the book doesn't name, a second window asks for it.
 

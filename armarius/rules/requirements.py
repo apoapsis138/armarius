@@ -24,6 +24,7 @@ from ..catalog import (
     HasScore,
     Holds,
     IsAged,
+    IsOfHouse,
     JudgedAtTable,
     Modifier,
     Not,
@@ -39,6 +40,7 @@ from .creation import Check, Concern, Mark, left_empty
 from .modifiers import (
     Standing,
     amounts_added,
+    created_house,
     facts_in_force,
     given_reputations,
     held_entries,
@@ -363,6 +365,9 @@ def _part_stands(
             return made_of(
                 asked, context, lambda part: _part_stands(context, part, asking)
             )
+        case IsOfHouse():
+            made = replace(context.character, house=created_house(context))
+            return standing(asked, replace(context, character=made))
         case _:
             return standing(asked, context)
 
