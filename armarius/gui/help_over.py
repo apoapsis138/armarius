@@ -140,6 +140,7 @@ class HelpOver:
         window = self.window
         if self.page is not None or window.steps.open():
             return
+        window.flush_page()
         below = window.page()
         where = window.crumb_names()[-1]
         self._stale, self._place = False, widgets.focused(below)

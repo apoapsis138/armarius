@@ -34,8 +34,10 @@ from ..port import (
     Meter,
     Passage,
     Phrase,
+    Picked,
     SectionView,
     StepView,
+    Typed,
     WorksheetView,
     XpRows,
 )
@@ -48,7 +50,7 @@ from .places import at
 from .plain_text import set_plain_tooltip
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
-from .step_abilities import AbilitiesTable, Drafts, xp_entries
+from .step_abilities import AbilitiesTable, TableActions, xp_entries
 from .style.pieces import scrolling_page, serif, text
 from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
@@ -67,13 +69,14 @@ class WorksheetPage(QWidget):
         sheet: WorksheetView,
         p: Palette,
         ask: Callable[[Act], None],
-        drafts: Drafts,
+        actions: TableActions,
         before: QWidget | None = None,
     ) -> None:
         super().__init__()
-        self.sheet, self.p, self.ask, self.drafts = sheet, p, ask, drafts
+        self.sheet, self.p, self.ask, self.table_actions = sheet, p, ask, actions
         self.header = PageHeader(sheet.name, sheet.subtitle, p, "character")
         self.codex = Codex(p, sheet.summary)
+        self.codex.set_before_turn(self._flush_on_turn)
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
         self._tables: dict[str, XpRows] = {}
@@ -96,7 +99,7 @@ class WorksheetPage(QWidget):
                 bought = Manner(bold=True, together=2, source="none", under=step.title)
                 shown[step.key] = Shown(manner=bought)
                 stage_id = step.table.stage_id
-                current = drafts.initial.get(stage_id) or step.table.initial_rows()
+                current = actions.initial.get(stage_id) or step.table.initial_rows()
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)
         self.picks = Picks(self.codex, entries, shown)
@@ -147,6 +150,51 @@ class WorksheetPage(QWidget):
     def _turn_to(self, title: str) -> None:
         self.codex.open_chapter(title)
 
+    def _active_table(self) -> AbilitiesTable | None:
+        current = self.codex.pages.currentWidget()
+        return None if current is None else current.findChild(AbilitiesTable)
+
+    def _flush_on_turn(self) -> None:
+        self.flush_edit()
+        table = self._active_table()
+        if table is None or not table.editing.added:
+            return
+        old = self.codex.pages.currentIndex()
+        if 0 <= old < len(self.sheet.steps):
+            step = self.sheet.steps[old]
+            if step.table is not None:
+                table.detach()
+                self._tables[step.table.stage_id] = step.table.initial_rows()
+                self.codex.rebuild_later(old, partial(self._step, step))
+
+    def flush_edit(self) -> bool:
+        """Commit any open in-place edit on the active step; False if refused."""
+        table = self._active_table()
+        return True if table is None else table.flush_all()
+
+    def transient_state(self) -> dict[str, Typed]:
+        """The active step's live edit and held 0-xp rows, to carry across an
+        in-place redraw on the same step."""
+        table = self._active_table()
+        if table is None:
+            return {}
+        if not (table.editing.xp or table.editing.specialties or table.editing.added):
+            return {}
+        return {table.table.stage_id: table.editing}
+
+    def hold_added(self, stage_id: str, picked: Picked) -> bool:
+        """Keep a newly picked 0-xp Ability on the active step if it matches."""
+        table = self._active_table()
+        if table is None or table.table.stage_id != stage_id:
+            return False
+        table.hold_added(picked)
+        return True
+
+    def detach(self) -> None:
+        """Disable teardown focus saves before this page is replaced."""
+        for table in self.findChildren(AbilitiesTable):
+            table.detach()
+
     def _step(self, step: StepView) -> QWidget:
         p = self.p
         points = BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
@@ -166,7 +214,7 @@ class WorksheetPage(QWidget):
                     step.table,
                     current,
                     p,
-                    self.drafts,
+                    self.table_actions,
                     self.picks,
                     points.show_budget,
                     self._remove,

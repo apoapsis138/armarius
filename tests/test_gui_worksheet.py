@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from functools import partial
 from html import unescape
 from pathlib import Path
 from typing import Any
@@ -143,8 +142,15 @@ def _table(window: MainWindow) -> AbilitiesTable:
 
 def _type_xp(window: MainWindow, row: str, xp: str) -> None:
     box = _table(window).boxes[row]
+    box.setFocus()
     box.selectAll()
     QTest.keyClicks(box, xp)
+
+
+def _enter_xp(window: MainWindow, row: str, xp: str) -> None:
+    _type_xp(window, row, xp)
+    QTest.keyClick(_table(window).boxes[row], Qt.Key.Key_Return)
+    QApplication.processEvents()
 
 
 def _elsewhere(window: MainWindow, command: Command) -> None:
@@ -154,26 +160,25 @@ def _elsewhere(window: MainWindow, command: Command) -> None:
 
 
 def _gives_way(window: MainWindow, path: Path, key: str) -> None:
-    """What was typed gives way to what is saved since, and doesn't come back
-    once that is undone."""
+    """A half-typed edit gives way when another seat changes that same value."""
     _type_xp(window, "ab_swim", "7")
-    for version, amount in ((3, 20), (4, 5)):
-        swim = AbilitySpend(target="ab_swim", amount=amount, specialty="diving")
-        _elsewhere(
-            window,
-            SetCreationXp(
-                actor=Desk(),
-                read=RecordsRead({"ch-nova": version}),
-                character_id="ch-nova",
-                budget=key,
-                spends=(swim,),
-            ),
-        )
-        QApplication.processEvents()
-        assert _table(window).boxes["ab_swim"].value() == amount
-        press_on(_step(window), "Save")
-        held = {each.id: each for each in _saved(path).abilities}
-        assert held["ab_swim"].xp == amount
+    swim = AbilitySpend(target="ab_swim", amount=20, specialty="diving")
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, "ch-nova").version
+    _elsewhere(
+        window,
+        SetCreationXp(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": version}),
+            character_id="ch-nova",
+            budget=key,
+            spends=(swim,),
+        ),
+    )
+    QApplication.processEvents()
+    assert _table(window).boxes["ab_swim"].value() == 20
+    held = {each.id: each for each in _saved(path).abilities}
+    assert held["ab_swim"].xp == 20
 
 
 @pytest.mark.shows("page/character | creation_worksheet (More action)")
@@ -290,14 +295,10 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     "tab/worksheet/Later Life | Abilities table (xp boxes, scores, Specialty)"
 )
 @pytest.mark.shows("tab/worksheet/Later Life | Add an Ability…")
-@pytest.mark.shows("tab/worksheet/Later Life | Save")
-@pytest.mark.shows("tab/worksheet/Later Life | Undo changes")
 @pytest.mark.shows("tab/worksheet/Later Life | Change its xp")
 @pytest.mark.shows("tab/worksheet/Later Life | Take it back")
 @pytest.mark.shows("tab/worksheet/Later Life | Experience So Far")
 @pytest.mark.shows("tab/worksheet/Early Childhood | Add an Ability…")
-@pytest.mark.shows("tab/worksheet/Early Childhood | Save")
-@pytest.mark.shows("tab/worksheet/Early Childhood | Undo changes")
 @pytest.mark.shows("tab/worksheet/Early Childhood | Change its xp")
 @pytest.mark.shows("tab/worksheet/Early Childhood | Take it back")
 @pytest.mark.parametrize(
@@ -305,7 +306,7 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     [("Early Childhood", "stage_childhood"), ("Later Life", LATER)],
     ids=["childhood", "later"],
 )
-def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
+def test_a_steps_table_saves_each_row_as_you_go_and_reverts_on_escape(
     window: MainWindow, sagas: Path, title: str, key: str
 ):
     path = _sheet_of(window, sagas)
@@ -318,58 +319,88 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
         press(box, "Add")
 
     refusals: list[list[str]] = []
-    drives = add_swim, add_swim, lambda box: refusals.append(words(box))
-    asked = answers(window, *drives)
+    asked = answers(window, add_swim, add_swim, lambda box: refusals.append(words(box)))
 
-    type_xp = partial(_type_xp, window)
+    # No manual Save or Undo changes buttons exist on the table.
+    labels = {b.text().strip() for b in _step(window).findChildren(QPushButton)}
+    assert "Save" not in labels and "Undo changes" not in labels
 
-    # An Ability added and what is typed show what they would come to, and
-    # nothing is saved until Save; Undo drops them all.
+    # Live totals update while typing; Esc restores the saved value.
     click_row(_step(window), "Awareness")
     assert _worksheet(window).codex.inspector.title.text() == "Awareness"
     press_on(_step(window), "Add an Ability…")
-    type_xp("ab_swim", "5")
-    type_xp("ab_awareness", "0")
-    left = "220 left" if key == LATER else "40 left"
+    _type_xp(window, "ab_swim", "5")
+    left = "215 left" if key == LATER else "30 left"
     assert left in _table(window).points.text()
     assert "0 → 1" in words(_step(window))
-    press_on(_step(window), "Undo changes")
+    QTest.keyClick(_table(window).boxes["ab_swim"], Qt.Key.Key_Escape)
+    assert _table(window).boxes["ab_swim"].value() == 0
+    assert _saved(path) == NOVA
+    # Leaving the step drops a held 0-xp row without saving it.
+    click_rail(_worksheet(window).codex, "Concept")
+    click_rail(_worksheet(window).codex, title)
     assert "Swim" not in words(_step(window)) and _saved(path) == NOVA
 
-    # What is typed outlasts leaving the page.
+    # Add Swim again: typing Specialty first holds it until xp > 0 is typed,
+    # and survives saving another row (Awareness).
     press_on(_step(window), "Add an Ability…")
-    type_xp("ab_swim", "5")
-    window.open_character("ch-nova")
-    window.open_worksheet("ch-nova")
-    line = _table(window).specialties["ab_swim"]
-    QTest.keyClicks(line, "diving")
-    type_xp("ab_awareness", "0")
-    # Changed by another seat since, it is refused, and stays typed.
+    spec = _table(window).specialties["ab_swim"]
+    spec.setFocus()
+    QTest.keyClicks(spec, "diving")
+    QTest.keyClick(spec, Qt.Key.Key_Return)
+    QApplication.processEvents()
+    assert not refusals and _saved(path) == NOVA
+
+    # Another seat renames Nova (version 1 -> 2): saving Awareness reads
+    # version 2 afresh and succeeds since Awareness's baseline still matches.
     renamed = replace(NOVA, name="Nova the Elder")
     read = RecordsRead({"ch-nova": 1})
     _elsewhere(window, Put(actor=Desk(), read=read, record=renamed, words="Renamed."))
-    press_on(_step(window), "Save")
-    assert _saved(path).abilities == NOVA.abilities and refusals
+    _enter_xp(window, "ab_awareness", "0")
+    assert "ab_swim" in _table(window).boxes
+    assert _table(window).specialties["ab_swim"].text() == "diving"
+
+    # More than the step has is marked while typing, and may be saved all the same.
+    _type_xp(window, "ab_swim", "999")
+    assert "✘" in unescape(_table(window).points.text())
+    _enter_xp(window, "ab_swim", "5")
+    held = {each.id: each for each in _saved(path).abilities}
+    assert (held["ab_swim"].xp, held["ab_swim"].specialty) == (5, "diving")
+    assert held["ab_awareness"].xp == (10 if key == LATER else 5)
+    assert not any("→" in said for said in words(_step(window)))
+    with SagaReader.open(path) as reader:
+        assert [entry.words for entry in reader.diary()] == ["Renamed."]
+
+    # Concurrent edit to the same value before redraw arrives refuses as stale,
+    # explains why, and restores the saved value.
+    _check_stale_row_refusal(window, path, key, refusals)
     assert asked == [
         "Add an Ability",
         "Add an Ability",
         "These Changes Weren't Saved",
     ]
-
-    # The page was drawn again since, with what was typed. More than the step
-    # has is marked, and may be saved all the same.
-    type_xp("ab_swim", "999")
-    assert "✘" in unescape(_table(window).points.text())
-    type_xp("ab_swim", "5")
-    press_on(_step(window), "Save")
-    held = {each.id: each for each in _saved(path).abilities}
-    assert (held["ab_swim"].xp, held["ab_swim"].specialty) == (5, "diving")
-    assert held["ab_awareness"].xp == (10 if key == LATER else 5)
-    # Drawn again from what is saved: nothing is left to change.
-    assert not _worksheet(window).drafts.typed
-    assert not any("→" in said for said in words(_step(window)))
-
     _gives_way(window, path, key)
+
+
+def _check_stale_row_refusal(
+    window: MainWindow, path: Path, key: str, refusals: list[list[str]]
+) -> None:
+    _type_xp(window, "ab_swim", "12")
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, "ch-nova").version
+    _elsewhere(
+        window,
+        SetCreationXp(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": version}),
+            character_id="ch-nova",
+            budget=key,
+            spends=(AbilitySpend(target="ab_swim", amount=15, specialty="diving"),),
+        ),
+    )
+    QTest.keyClick(_table(window).boxes["ab_swim"], Qt.Key.Key_Return)
+    QApplication.processEvents()
+    assert refusals and _table(window).boxes["ab_swim"].value() == 15
 
 
 @pytest.mark.shows("tab/worksheet/Later Life | Spend (Virtue) xp")
@@ -391,9 +422,7 @@ def test_what_a_virtue_gives_is_spent_on_a_step_of_its_own(
 
     answers(window, add_sword)
     press_on(_step(window), "Add an Ability…")
-    _type_xp(window, "ab_single_weapon", "15")
-    assert "35 left" in _table(window).points.text()
-    press_on(_step(window), "Save")
+    _enter_xp(window, "ab_single_weapon", "15")
 
     spent = _saved(path).creation_ledger[-1]
     assert (spent.budget, spent.target, spent.amount) == (
@@ -588,11 +617,12 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
 
     def yes(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        assert "Later Life's 5 xp stays." in unescape(box.says.text())
+        assert "Later Life's 9 xp stays." in unescape(box.says.text())
         press(box, "Delete")
 
     asked = answers(window, rename, no, yes)
     click_rail(_worksheet(window).codex, "Early Childhood")
+    QApplication.processEvents()
     (edit,) = _edits(window)
     click_row(_step(window), "Awareness")
     assert not edit.isEnabled() and edit.toolTip() == "Not for Awareness."
@@ -600,7 +630,7 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
     edit.click()
     QApplication.processEvents()
     assert "Area Lore: Danube" in words(_step(window))
-    # What was typed on another step is there under the new name, unsaved.
+    # Leaving Later Life already saved the 9 xp, now under the new name.
     click_rail(_worksheet(window).codex, "Later Life")
     assert "Area Lore: Danube" in words(_step(window))
     assert "9" in [box.text() for box in _table(window).boxes.values()]
@@ -618,7 +648,7 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
         "Delete Area Lore: Danube?",
     ]
     held = {each.id: each.xp for each in _saved(path).abilities}
-    assert held[lore] == 5
+    assert held[lore] == 9
     assert list(_removes(window)) == ["Remove Awareness"]
 
 
@@ -746,58 +776,155 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
     assert window.crumb_names()[-1] == "Creation Worksheet"
 
 
-def test_what_is_typed_and_not_saved_is_asked_about_before_in_play(
-    window: MainWindow, sagas: Path
-):
-    path = _sheet_of(window, sagas)
-
-    def refuses(box: QDialog) -> None:
-        """Changed by another seat while the box is open, nothing is saved."""
-        read = RecordsRead({"ch-nova": 1})
-        elder = replace(NOVA, name="Nova the Elder")
-        _elsewhere(window, Put(actor=Desk(), read=read, record=elder, words="Renamed."))
-        _choose("Save and Move")(box)
-
-    # Enter cancels, and so does a save that is refused: what was typed stays.
-    _type_awareness(window, "20")
-    for drive in (lambda box: QTest.keyClick(box, Qt.Key.Key_Return), refuses):
-        assert _moved(window, drive) == ["Move Nova to In Play?"]
-        assert _saved(path).play_state == "In Creation"
-        assert _saved(path).abilities == NOVA.abilities
-        click_rail(_worksheet(window).codex, "Later Life")
-        assert _table(window).boxes["ab_awareness"].text() == "20"
-
-    # Saved, and still held by a saga that enforces the rules.
-    for strict in (True, False):
-        rule = SwitchRule(actor=Desk(), key="strict_creation", on=strict)
-        _elsewhere(window, rule)
-        QApplication.processEvents()
-        if strict:
-            titles = _moved(window, _choose("Save and Move"), lambda _box: None)
-            assert titles[1] == "Nova the Elder can't move to In Play yet"
-            assert _saved(path).play_state == "In Creation"
-            assert _awareness(path) == 30
-
-    # Saved, they are still asked about what is left unspent.
-    _type_awareness(window, "5")
-    assert len(_moved(window, _choose("Save and Move"), _move_anyway)) == 2
-    assert _saved(path).play_state == "In Play" and _awareness(path) == 15
-
-    # From the sheet's own switch too, and what isn't saved is gone for good.
-    unsaved = _choose("Move Without Saving")
-    answers(window, lambda box: press(box, "Yes"), unsaved, _move_anyway)
-    press_on(window.page(), "In Play")
-    _type_awareness(window, "40")
-    window.open_character("ch-nova")
-    press_on(window.page(), "In Creation")
-    assert _saved(path).play_state == "In Play" and _awareness(path) == 15
-    assert not window.changes.typed
+def _ten_abilities_nova() -> tuple[tuple[str, ...], Character]:
+    ten = (
+        "ab_athletics",
+        "ab_awareness",
+        "ab_brawl",
+        "ab_charm",
+        "ab_folk_ken",
+        "ab_guile",
+        "ab_hunt",
+        "ab_ride",
+        "ab_stealth",
+        "ab_swim",
+    )
+    nova = replace(
+        NOVA,
+        abilities=(NOVA.abilities[0], *(AbilityXp(id=ab, xp=5) for ab in ten)),
+        creation_ledger=(
+            NOVA.creation_ledger[0],
+            *(CreationSpend(budget=LATER, target=ab, amount=5) for ab in ten),
+        ),
+    )
+    return ten, nova
 
 
-def _type_awareness(window: MainWindow, xp: str) -> None:
+def test_tabbing_arrows_and_blank_boxes_save_as_you_go(window: MainWindow, sagas: Path):
+    """Leaving unchanged sends nothing; tabbing through ten boxes, adjusting
+    with arrows, and clearing a box to blank all save cleanly."""
+    ten, nova = _ten_abilities_nova()
+    path = _sheet_of(window, sagas, nova)
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Later Life")
-    _type_xp(window, "ab_awareness", xp)
+
+    with SagaReader.open(path) as reader:
+        before_counter = reader.change_counter
+    box = _table(window).boxes["ab_athletics"]
+    box.setFocus()
+    QTest.keyClick(box, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == before_counter
+
+    for index, ab in enumerate(ten, start=1):
+        spin = _table(window).boxes[ab]
+        spin.setFocus()
+        spin.selectAll()
+        QTest.keyClicks(spin, str(5 + index))
+        QTest.keyClick(spin, Qt.Key.Key_Tab)
+        QApplication.processEvents()
+    saved_xp = {a.id: a.xp for a in _saved(path).abilities}
+    for index, ab in enumerate(ten, start=1):
+        assert saved_xp[ab] == 5 + index
+
+    spin = _table(window).boxes["ab_swim"]
+    spin.setFocus()
+    QTest.keyClick(spin, Qt.Key.Key_Up)
+    assert spin.value() == 16
+    QTest.keyClick(spin, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    assert {a.id: a.xp for a in _saved(path).abilities}["ab_swim"] == 16
+
+    spin = _table(window).boxes["ab_swim"]
+    spin.setFocus()
+    spin.selectAll()
+    QTest.keyClick(spin, Qt.Key.Key_Backspace)
+    assert spin.lineEdit().text() == ""
+    QTest.keyClick(spin, Qt.Key.Key_Escape)
+    assert spin.value() == 16 and spin.lineEdit().text() == "16"
+
+    spin.selectAll()
+    QTest.keyClick(spin, Qt.Key.Key_Backspace)
+    QTest.keyClick(spin, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    assert "ab_swim" not in {a.id for a in _saved(path).abilities}
+
+
+def test_redraw_while_typing_help_click_play_and_close_preserve_edits(
+    window: MainWindow, sagas: Path
+):
+    """Another seat's redraw keeps focus, selection, scroll and half-typed
+    text; Help, mid-click button press, Move to In Play, and closing the
+    window all flush dirty edits cleanly."""
+    _, nova = _ten_abilities_nova()
+    path = _sheet_of(window, sagas, nova)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+
+    window.resize(1100, 560)
+    QApplication.processEvents()
+    area = _step(window)
+    assert isinstance(area, QScrollArea) and area.verticalScrollBar().maximum()
+    area.verticalScrollBar().setValue(40)
+    typing = _table(window).boxes["ab_awareness"]
+    typing.setFocus()
+    typing.selectAll()
+    QTest.keyClicks(typing, "25")
+    typing.lineEdit().setSelection(0, 1)
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, "ch-nova").version
+    _elsewhere(
+        window,
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": version}),
+            record=replace(_saved(path), name="Nova Redrawn"),
+            words="Renamed.",
+        ),
+    )
+    QApplication.processEvents()
+    again = _table(window).boxes["ab_awareness"]
+    assert again.value() == 25 and again.hasFocus()
+    assert (again.lineEdit().cursorPosition(), again.lineEdit().selectedText()) == (
+        1,
+        "2",
+    )
+    assert isinstance(_step(window), QScrollArea)
+    assert _step(window).verticalScrollBar().value() == 40
+
+    window.help.open()
+    QApplication.processEvents()
+    assert _awareness(path) == 25
+    window.help.close()
+    QApplication.processEvents()
+
+    window.resize(1100, 900)
+    QApplication.processEvents()
+    _type_xp(window, "ab_awareness", "30")
+    asked = answers(window, lambda box: box.reject())
+    add_btn = next(
+        b
+        for b in _step(window).findChildren(QPushButton)
+        if b.text() == "Add an Ability…"
+    )
+    QTest.mousePress(add_btn, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    QTest.mouseRelease(add_btn, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert asked == ["Add an Ability"] and _awareness(path) == 30
+
+    _type_xp(window, "ab_awareness", "20")
+    titles = _moved(window, _move_anyway)
+    assert titles == ["Move Nova Redrawn to In Play?"]
+    assert _saved(path).play_state == "In Play" and _awareness(path) == 20
+
+    answers(window, lambda box: press(box, "Yes"))
+    press_on(window.page(), "In Play")
+    click_rail(_worksheet(window).codex, "Later Life")
+    _type_xp(window, "ab_awareness", "35")
+    window.close()
+    assert _awareness(path) == 35
 
 
 def _awareness(path: Path) -> int:
@@ -816,19 +943,8 @@ def _moved(window: MainWindow, *drives: Callable[[QDialog], Any]) -> list[str]:
 def _move_anyway(box: QDialog) -> None:
     assert isinstance(box, FormWindow)
     said = box.says.text()
-    assert "Later Life: 2" in said and "leaves them unspent" in said
+    assert "Later Life:" in said and "leaves them unspent" in said
     press(box, "Move Anyway")
-
-
-def _choose(button: str) -> Callable[[QDialog], None]:
-    def drive(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        said = box.says.text()
-        assert "Later Life: Awareness" in said and "Against the rules" in said
-        assert box.says.height() >= box.says.heightForWidth(box.says.width())
-        press(box, button)
-
-    return drive
 
 
 @pytest.mark.parametrize("dark", [False, True])
@@ -920,7 +1036,7 @@ def _caret_stays(window: MainWindow) -> None:
         assert again is not typing and again.hasFocus()
         line = again.lineEdit()
         assert (line.cursorPosition(), line.selectedText()) == (caret, selected)
-    press_on(_step(window), "Undo changes")
+    QTest.keyClick(_table(window).boxes["ab_awareness"], Qt.Key.Key_Escape)
 
 
 def test_the_wheel_over_a_box_scrolls_the_page_and_changes_nothing(

@@ -30,6 +30,7 @@ from ..catalog import Catalog
 from ..paths import APP_NAME
 from ..port import (
     PageView,
+    Picked,
     SheetView,
     WorksheetView,
     character_sheet,
@@ -165,12 +166,30 @@ class MainWindow(QMainWindow):
         elif not self.help.close() and len(self._trail) > 1:
             self._up_to(len(self._trail) - 2)
 
+    def flush_page(self) -> bool:
+        """Commit any open in-place edit on the page on show; False if refused."""
+        if isinstance(self._page, WorksheetPage):
+            return self._page.flush_edit()
+        return True
+
+    def hold_worksheet_ability(
+        self, character_id: str, stage_id: str, picked: Picked
+    ) -> None:
+        """Hold a newly added 0-xp Ability on the open Worksheet step and redraw."""
+        if (
+            isinstance(self._page, WorksheetPage)
+            and self._page.sheet.id == character_id
+            and self._page.hold_added(stage_id, picked)
+        ):
+            self.redraw_in_place()
+
     def _up_to(self, level: int) -> None:
         """Show the page `level` crumbs along the trail: the Saga list is 0,
         which closes the saga, the saga's own page 1, and a character's sheet
         2, under their Worksheet. The last is the page Help is over."""
         if level == len(self._trail) - 1 and self.help.close():
             return
+        self.flush_page()
         self._remember_chapter()
         self._slot, self._making = None, False
         if level < 2:
@@ -182,6 +201,7 @@ class MainWindow(QMainWindow):
 
     def open_character(self, character_id: str) -> None:
         """Show the sheet of the open saga's character with that id."""
+        self.flush_page()
         self._remember_chapter()
         self._character, self._slot, self._making = character_id, None, False
         self.redraw_in_place(keep_place=False)
@@ -189,6 +209,7 @@ class MainWindow(QMainWindow):
     def open_worksheet(self, character_id: str) -> None:
         """Show the Creation Worksheet of the open saga's character with that
         id; their sheet if they have none."""
+        self.flush_page()
         self._remember_chapter()
         self._character, self._slot, self._making = character_id, None, True
         self.redraw_in_place(keep_place=False)
@@ -196,6 +217,7 @@ class MainWindow(QMainWindow):
     def open_page(self, key: str) -> None:
         """Show, over the open saga, `SAGA_CONTENT` or the page a feature added
         to `SHELL_PAGES` under `key`; the saga's own page if there is none."""
+        self.flush_page()
         self._remember_chapter()
         self._character, self._slot, self._making = None, key, False
         self.redraw_in_place(keep_place=False)
@@ -236,6 +258,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.flush_page()
         self.steps.cancel()
         self._close_saga()
         joined.close_session(self)
@@ -246,6 +269,7 @@ class MainWindow(QMainWindow):
     def open_saga(self, path: Path) -> None:
         """Open the saga at `path` and show its page; if it can't be opened
         or its page can't be read, say why over the Saga list."""
+        self.flush_page()
         self._close_saga()
         self.in_joined = False
         try:
@@ -379,12 +403,23 @@ class MainWindow(QMainWindow):
                     acts = self.open_character, changes.ask_new, portrait
                     to_content = partial(self.open_page, SAGA_CONTENT)
                     return SagaPage(front, p, *acts, to_content)
-                tables = changes.evaluate_drafts(made, reader, catalog) if made else {}
+                transient = (
+                    before.transient_state()
+                    if made is not None
+                    and isinstance(before, WorksheetPage)
+                    and before.sheet.id == made.id
+                    else {}
+                )
+                tables = (
+                    changes.evaluate_tables(made, reader, catalog, transient)
+                    if made
+                    else {}
+                )
             if made is not None:
                 self._head(made, made.name, "Creation Worksheet")
                 ask = partial(changes.ask_making, made)
-                drafts = changes.drafts(made.id, tables)
-                return WorksheetPage(made, p, ask, drafts, before)
+                actions = changes.table_actions(made.id, tables)
+                return WorksheetPage(made, p, ask, actions, before)
             assert sheet is not None
             self._head(sheet, sheet.name)
             asks = changes.switch_mode, changes.ask_act, changes.change_portrait
@@ -437,6 +472,8 @@ class MainWindow(QMainWindow):
         was on, unless the page is `turned`, or no longer has it."""
         lost = widgets.has_focus(self._page)
         place = widgets.Place() if turned else widgets.focused(self._page)
+        if isinstance(self._page, WorksheetPage):
+            self._page.detach()
         widgets.clear_layout(self.sheet_layout)
         self._page = page
         self.sheet_layout.addWidget(page)

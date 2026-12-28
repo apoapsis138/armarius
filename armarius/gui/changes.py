@@ -11,20 +11,20 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtWidgets import QFileDialog
 
 from ..catalog import Catalog
-from ..commands import Applied, Command, NeedsConfirmation, Refused, RenameAbility
+from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import (
     OUT_OF_DATE,
     Act,
     ActForm,
+    Edit,
     FormRequest,
     Picked,
     PortraitEdits,
-    SaveBeforePlayForm,
     SheetView,
     Told,
     Typed,
@@ -32,9 +32,8 @@ from ..port import (
     XpRows,
     bring_in,
     read_picture,
-    renamed_rows,
+    xp_row_command,
     xp_table_add,
-    xp_table_command,
     xp_table_rows,
 )
 from ..seats import DESKTOP, Viewer
@@ -43,7 +42,7 @@ from . import medallions, motion
 from .eval_seam import sync_eval
 from .form_window import FormWindow
 from .pictures import why_not_drawn
-from .step_abilities import Drafts
+from .step_abilities import SaveResult, TableActions
 from .widgets.reading import close_readings
 
 if TYPE_CHECKING:
@@ -55,13 +54,9 @@ class Changes:
 
     def __init__(self, window: MainWindow) -> None:
         self.window = window
-        #: What was typed on each character's Worksheet and not saved, by step.
-        self.typed: dict[str, dict[str, Typed]] = {}
 
     def let_go(self) -> None:
-        """Forget what was typed in the saga, and close what is open to read
-        from it."""
-        self.typed.clear()
+        """Close what is open to read from the saga."""
         close_readings(self.window)
 
     def ask_act(self, act: Act) -> Applied | None:
@@ -191,98 +186,59 @@ class Changes:
 
     def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
         """Have a Command applied to the open saga. One refused as out of date
-        is said in plain words, as the writer's own name records by their ids.
-        What was typed in an Ability's rows goes with its new name."""
+        is said in plain words, as the writer's own name records by their ids."""
         assert self.window.saga is not None  # a page of it asked
         result = self.window.saga.writer.submit(command).result()
         if isinstance(result, Refused) and result.reason == "stale":
             return replace(result, words=OUT_OF_DATE)
-        if isinstance(command, RenameAbility) and isinstance(result, Applied):
-            typed = self.typed.get(command.character_id, {})
-            moved = partial(renamed_rows, command, typed)
-            typed |= self.window.reading(self._reads(moved)) or {}
         return result
 
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the
         Worksheet opens, as that is where they are changed."""
-        if sheet.move is None or not self._ask_move(sheet.id, sheet.move):
+        if sheet.move is None or not self.ask_act(sheet.move):
             return
         if sheet.play_state == "In Play":
             self.window.open_worksheet(sheet.id)
 
     def ask_making(self, made: WorksheetView, act: Act) -> None:
-        """Make a change from their Worksheet. Moved to In Play, their sheet
-        gets a wax seal with their initial."""
-        if self._ask_move(made.id, act) and act.intent == "move_to_play":
+        """Make a change from their Worksheet, flushing any open table edit
+        first. Moved to In Play, their sheet gets a wax seal with their
+        initial."""
+        if not self.window.flush_page():
+            return
+        if self.ask_act(act) and act.intent == "move_to_play":
             initial = made.name.strip()[:1].upper() or "A"
             motion.press_seal(
                 self.window.body,
                 lambda g, c, r: medallions.member_seal(g, c, r, None, initial),
             )
 
-    def _ask_move(self, character_id: str, act: Act) -> Applied | None:
-        """`ask_act`, and for one that moves them to In Play, first ask about
-        what is typed on their Worksheet, which goes once they have moved."""
-        if act.intent != "move_to_play":
-            return self.ask_act(act)
-        if not self._settle_typed(character_id):
-            return None
-        if (moved := self.ask_act(act)) is not None:
-            self.typed.pop(character_id, None)
-        return moved
-
-    def _settle_typed(self, character_id: str) -> bool:
-        """Ask whether to save what is typed on their Worksheet, and save it if
-        so; whether to go on. Nothing is asked with nothing to save."""
-        window, typed = self.window, self.typed.get(character_id, {})
-        form = SaveBeforePlayForm(character_id=character_id, typed=typed)
-        make = self._reads(form.request)
-        request = window.reading(make)
-        if request is None:
-            return window.saga is not None  # closed, if it couldn't be read
-        box = FormWindow[Command, Applied | Literal["unsaved"]](
-            request,
-            partial(window.reading, make),
-            self._submit,
-            window.palette_,
-            window,
-            window.ask,
-        )
-        box.offer(request.instead, "unsaved")
-        window.ask(box)
-        if isinstance(box.outcome, Applied):
-            typed.clear()
-        return box.outcome is not None
-
-    def evaluate_drafts(
-        self, made: WorksheetView, saga: SagaReads, catalog: Catalog
+    def evaluate_tables(
+        self,
+        made: WorksheetView,
+        saga: SagaReads,
+        catalog: Catalog,
+        transient: Mapping[str, Typed],
     ) -> dict[str, XpRows]:
-        """Evaluate open drafts for `made` inside the caller's snapshot,
-        dropping closed steps and stale edits."""
+        """Evaluate the active step's transient edits for `made` inside the
+        caller's snapshot, dropping closed steps and stale edits."""
         tables = {s.table.stage_id: s.table for s in made.steps if s.table is not None}
-        held = self.typed.get(made.id)
-        if held is not None:
-            for gone in [sid for sid in held if sid not in tables]:
-                held.pop(gone, None)
         initial: dict[str, XpRows] = {}
         for sid, t in tables.items():
-            draft = held.get(sid) if held else None
+            draft = transient.get(sid)
             ev = (
                 xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft)
                 if draft
                 else None
             )
-            if ev is not None and held is not None:
-                held[sid], initial[sid] = ev.typed, ev
-            else:
-                initial[sid] = t.initial_rows()
+            initial[sid] = ev if ev is not None else t.initial_rows()
         return initial
 
     def _eval_rows(
         self, character_id: str, stage_id: str, typed: Typed
     ) -> XpRows | None:
-        """Evaluate without closing the saga on a read error, keeping drafts."""
+        """Evaluate without closing the saga on a read error."""
         try:
             return self._reads(
                 lambda s, v, c: xp_table_rows(s, v, character_id, stage_id, c, typed)
@@ -290,10 +246,10 @@ class Changes:
         except StoreError:
             return None
 
-    def drafts(
+    def table_actions(
         self, character_id: str, initial: Mapping[str, XpRows] | None = None
-    ) -> Drafts:
-        """What was typed on their Worksheet, and what its tables ask."""
+    ) -> TableActions:
+        """What their Worksheet's Abilities tables ask of the window."""
         win = self.window
 
         def evaluate(
@@ -317,29 +273,55 @@ class Changes:
             win.ask(box)
             deliver(box.outcome)
 
-        def save(stage_id: str, version: int, typed: Typed) -> bool:
-            reader = self._reads(
-                lambda s, v, c: xp_table_command(
-                    s, v, character_id, stage_id, c, typed, version=version
-                )
-            )
-            if (prepared := win.reading(reader)) is None:
-                return False
-            if prepared.refused is not None:
-                win.tell("These Changes Weren't Saved", prepared.refused.words)
-                return False
-            if prepared.command is None:
-                return False
-            result = self._submit(prepared.command)
-            if not isinstance(result, Applied):
-                win.tell("These Changes Weren't Saved", result.words)
-            return isinstance(result, Applied)
+        def on_added(stage_id: str, picked: Picked) -> None:
+            win.hold_worksheet_ability(character_id, stage_id, picked)
 
-        return Drafts(
-            typed=self.typed.setdefault(character_id, {}),
+        def save_row(
+            stage_id: str,
+            key: str,
+            xp: Edit[int] | None,
+            specialty: Edit[str] | None,
+            added: tuple[Picked, ...],
+        ) -> SaveResult:
+            for attempt in range(2):
+                reader = self._reads(
+                    lambda s, v, c: xp_row_command(
+                        s,
+                        v,
+                        character_id,
+                        stage_id,
+                        c,
+                        key=key,
+                        xp=xp,
+                        specialty=specialty,
+                        added=added,
+                    )
+                )
+                if (prepared := win.reading(reader)) is None:
+                    return "refused"
+                if prepared.refused is not None:
+                    win.tell("These Changes Weren't Saved", prepared.refused.words)
+                    return "refused"
+                if prepared.command is None:
+                    return "unchanged"
+                result = self._submit(prepared.command)
+                if isinstance(result, Applied):
+                    return "saved"
+                if (
+                    attempt == 0
+                    and isinstance(result, Refused)
+                    and result.reason == "stale"
+                ):
+                    continue
+                win.tell("These Changes Weren't Saved", result.words)
+                return "refused"
+            return "refused"
+
+        return TableActions(
             evaluate=evaluate,
             add=add,
-            save=save,
+            on_added=on_added,
+            save_row=save_row,
             redraw=win.redraw_in_place,
             initial={} if initial is None else initial,
         )

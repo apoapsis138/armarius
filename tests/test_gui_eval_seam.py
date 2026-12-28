@@ -29,7 +29,7 @@ from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.picks import Picks
-from armarius.gui.step_abilities import AbilitiesTable, Drafts
+from armarius.gui.step_abilities import AbilitiesTable, SaveResult, TableActions
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.port import (
@@ -563,11 +563,11 @@ def _check_table_timeout(
     window: MainWindow, step: StepView, table_view: XpTableView
 ) -> None:
     dropped: list[tuple[str, Typed, Callable[[XpRows | None], None]]] = []
-    drafts = Drafts(
-        typed={},
+    actions = TableActions(
         evaluate=lambda s, d, cb: dropped.append((s, d, cb)),
         add=lambda _s, _d, _cb: None,
-        save=lambda _s, _v, _d: True,
+        on_added=lambda _s, _p: None,
+        save_row=lambda _s, _k, _x, _sp, _a: "saved",
         redraw=lambda: None,
         delay_ms=0,
         timeout_ms=35,
@@ -578,7 +578,7 @@ def _check_table_timeout(
         table_view,
         table_view.initial_rows(),
         window.palette_,
-        drafts,
+        actions,
         Picks(codex, {}, {}),
         lambda _b: None,
         lambda _act: QPushButton("x"),
@@ -609,7 +609,7 @@ def _check_closed_stage_and_store_error(
     path = new_saga(tmp_path, creating, info=INFO)
     window.open_saga(path)
     assert window.saga is not None
-    window.changes.typed["ch-prune"] = {
+    transient = {
         "stage_later_life": Typed().with_xp("ab_awareness", 5, 15),
         "stage_educated": Typed().with_xp("ab_latin", 0, 15),
     }
@@ -625,9 +625,10 @@ def _check_closed_stage_and_store_error(
     with SagaReader.open(path) as reader:
         made = character_worksheet(reader, DESKTOP, "ch-prune", catalog)
         assert made is not None
-        window.changes.evaluate_drafts(made, reader, catalog)
-    assert "stage_educated" not in window.changes.typed["ch-prune"]
-    assert "stage_later_life" in window.changes.typed["ch-prune"]
+        tables = window.changes.evaluate_tables(made, reader, catalog, transient)
+    assert "stage_educated" not in tables
+    assert "stage_later_life" in tables
+    assert tables["stage_later_life"].typed.xp["ab_awareness"].now == 15
 
     monkeypatch.setattr(
         window.saga.reader,
@@ -635,12 +636,11 @@ def _check_closed_stage_and_store_error(
         lambda: (_ for _ in ()).throw(StoreError("disk")),
     )
     results: list[XpRows | None] = []
-    window.changes.drafts("ch-prune").evaluate(
+    window.changes.table_actions("ch-prune").evaluate(
         "stage_later_life", Typed().with_xp("ab_awareness", 5, 20), results.append
     )
     assert results == [None]
     assert window.saga is not None
-    assert "stage_later_life" in window.changes.typed["ch-prune"]
 
 
 def test_coalescer_debounces_coalesces_and_drops_stale_and_cancelled_replies(
@@ -832,14 +832,26 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     )
     in_flight: list[tuple[str, Typed, Callable[[XpRows | None], None]]] = []
     add_callbacks: list[Callable[[Picked | None], None]] = []
-    saved: list[tuple[str, int, Typed]] = []
+    added_picks: list[tuple[str, Picked]] = []
+    saved: list[tuple[str, str, int | None]] = []
     budgets_seen: list[Budget] = []
     redraws: list[bool] = []
-    drafts = Drafts(
-        typed={},
+
+    def save_row(
+        stage: str,
+        key: str,
+        xp: Any,
+        _spec: Any,
+        _added: tuple[Picked, ...],
+    ) -> SaveResult:
+        saved.append((stage, key, None if xp is None else xp.now))
+        return "saved"
+
+    actions = TableActions(
         evaluate=lambda s, d, cb: in_flight.append((s, d, cb)),
         add=lambda _s, _d, cb: add_callbacks.append(cb),
-        save=lambda s, v, d: (saved.append((s, v, d)), True)[1],
+        on_added=lambda s, p: added_picks.append((s, p)),
+        save_row=save_row,
         redraw=lambda: redraws.append(True),
         delay_ms=20,
         timeout_ms=40,
@@ -850,7 +862,7 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
         table_view,
         table_view.initial_rows(),
         window.palette_,
-        drafts,
+        actions,
         Picks(codex, {}, {}),
         budgets_seen.append,
         lambda _act: QPushButton("x"),
@@ -859,7 +871,7 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     box = widget.boxes["ab_swim"]
     box.setValue(10)
     box.setValue(15)
-    assert in_flight == [] and drafts.typed["stage_later_life"].xp["ab_swim"].now == 15
+    assert in_flight == [] and widget.editing.xp["ab_swim"].now == 15
     _wait_until(lambda: len(in_flight) == 1)
     assert in_flight[0][1].xp["ab_swim"].now == 15
 
@@ -897,11 +909,9 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     )
     assert budgets_seen[-1].meters[0].spent == 35
 
-    widget.save()
-    assert len(saved) == 1
-    assert saved[0][0] == "stage_later_life" and saved[0][1] == 7
-    assert saved[0][2].xp["ab_swim"].now == 35
-    assert "stage_later_life" not in drafts.typed
+    assert widget.flush_all()
+    assert saved == [("stage_later_life", "ab_swim", 35)]
+    assert not widget.editing.xp
 
     add_btn = next(
         b for b in widget.findChildren(QPushButton) if b.text() == "Add an Ability…"
@@ -912,8 +922,7 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     widget.deleteLater()
     QTest.qWait(10)
     add_callbacks[0](("ab_brawl", ""))
-    assert drafts.typed["stage_later_life"].added == (("ab_brawl", ""),)
-    assert redraws == [True]
+    assert added_picks == [("stage_later_life", ("ab_brawl", ""))]
 
     _check_table_timeout(window, step, table_view)
     _check_closed_stage_and_store_error(window, monkeypatch, tmp_path)

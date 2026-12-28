@@ -1,26 +1,20 @@
 """The Abilities a creation step's experience is spent on, as a table to type
 in: what each earlier step gave, what this one gives, and the score that
-makes. Nothing typed is saved until its one Command is.
+makes. Each box saves its one row when left, reading the character's version
+afresh while checking its baseline value.
 
-Pattern: Presentation Model. A front-end keeps only what was typed, and asks
-for the rows afresh after each change.
+Pattern: Presentation Model. A front-end keeps only live in-step edits and
+held 0-xp rows, and asks for the rows afresh after each change.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from ..catalog import Ability, Catalog, CreationStage
-from ..commands import (
-    AbilitySpend,
-    Command,
-    Refused,
-    RenameAbility,
-    SetAllCreationXp,
-    SetCreationXp,
-)
+from ..commands import Command, Refused
 from ..records import AbilityXp, check_catalog_id, check_int
 from ..rules import (
     RuleContext,
@@ -54,6 +48,7 @@ from .creation import (
     Meter,
     Picked,
     Subject,
+    called,
     goes_into_one,
     row_spend,
     stage_meter,
@@ -340,46 +335,23 @@ class Typed:
             self, specialties={**self.specialties, key: Edit(over=over, now=words)}
         )
 
-    def renamed(self, was: Picked, now: Picked, others: Collection[Picked]) -> Typed:
-        """What was typed in the row of an Ability, in the row of its new
-        name, in place of any typed for one added by that name. `others` are
-        the names of the rest of their Abilities."""
-        old, new = ability_key(*was), ability_key(*now)
-        added = [now if ability_key(*each) == old else each for each in self.added]
-        mine, theirs = _key(was), {_key(now), _key(new.canonical)}
-        # Added here before another step saved it, it is keyed as it compares,
-        # unless that is the name of another.
-        was_added = old in {ability_key(*each) for each in self.added}
-        is_free = old.canonical not in others
-        compared = _key(old.canonical) if was_added and is_free else mine
+    def without_xp(self, key: str) -> Typed:
+        return replace(self, xp={k: v for k, v in self.xp.items() if k != key})
 
-        def moved[T](edits: Mapping[str, Edit[T]]) -> dict[str, Edit[T]]:
-            source = mine if mine in edits else compared
-            left = {k: e for k, e in edits.items() if k not in theirs | {source}}
-            return left | ({_key(now): edits[source]} if source in edits else {})
-
-        return Typed(
-            xp=moved(self.xp),
-            specialties=moved(self.specialties),
-            added=tuple(dict.fromkeys(added)),
+    def without_specialty(self, key: str) -> Typed:
+        return replace(
+            self, specialties={k: v for k, v in self.specialties.items() if k != key}
         )
 
-
-def renamed_rows(
-    command: RenameAbility,
-    typed: Mapping[str, Typed],
-    saga: SagaReads,
-    viewer: Viewer,
-    catalog: Catalog,
-) -> dict[str, Typed]:
-    """What was typed on each step, once `command` has given an Ability
-    another name."""
-    found = subject(saga, viewer, command.character_id, catalog)
-    if found is None:
-        return {}
-    was, now = (command.target, command.detail), (command.target, command.to)
-    others = {(a.id, a.detail) for a in found.character.abilities} - {now}
-    return {step: each.renamed(was, now, others) for step, each in typed.items()}
+    def without_added(self, key: str) -> Typed:
+        return replace(
+            self,
+            added=tuple(
+                each
+                for each in self.added
+                if _key(each) != key and _key(ability_key(*each).canonical) != key
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -419,20 +391,6 @@ class XpTableView:
             version=self.version,
             columns=self.columns,
         )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Changed:
-    """A row that differs from what is saved."""
-
-    #: The Ability, the same on every step.
-    row: tuple[str, str]
-    ability: AbilityXp
-    #: What the step pays for in it, as saved and as typed.
-    was: int
-    xp: int
-    #: The Specialty typed; None if it is as saved.
-    specialty: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -537,29 +495,51 @@ class _XpTable:
         shown = frozenset(map(self._row, self._held(typed.added).values()))
         return which_ability(self.found, self.step.stage, shown)
 
-    def command(self, typed: Typed) -> SetCreationXp | None:
-        """What saves the rows that were changed, all of them or none; None
-        for no change."""
-        spends = tuple(
-            row_spend(each.ability, each.was, each.xp, each.specialty)
-            for each in self.changed(typed)
+    def row_command(
+        self,
+        key: str,
+        *,
+        xp: Edit[int] | None = None,
+        specialty: Edit[str] | None = None,
+        added: tuple[Picked, ...] = (),
+    ) -> XpTableSave:
+        """Prepare a one-row `SetCreationXp` against this fresh read, or an
+        explicit stale refusal if the row vanished or its baseline changed."""
+        xp_changed = xp is not None and xp.now != xp.over
+        spec_changed = specialty is not None and specialty.now.strip() != specialty.over
+        if not (xp_changed or spec_changed):
+            return XpTableSave()
+        held, paid = self._held(added), self.found.pays(self.step.stage)
+        added_map = {
+            _key(ability_key(*each).canonical): _key(self._named(*each))
+            for each in added
+        }
+        resolved = key if key in held else added_map.get(key, key)
+        if resolved not in held:
+            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+        ability = held[resolved]
+        saved_xp = paid.get(self._row(ability), 0)
+        if (xp is not None and saved_xp != xp.over) or (
+            specialty is not None and ability.specialty != specialty.over
+        ):
+            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+        target_xp = xp.now if xp is not None else saved_xp
+        said = (
+            specialty.now.strip()
+            if specialty is not None and specialty.now.strip() != ability.specialty
+            else None
         )
-        return self.found.spend(self.step.stage, spends) if spends else None
-
-    def changed(self, typed: Typed) -> tuple[Changed, ...]:
-        """The rows that saving `typed` would change."""
-        typed, paid = self.current(typed), self.found.pays(self.step.stage)
-        changed: list[Changed] = []
-        for key, ability in self._held(typed.added).items():
-            row = self._row(ability)
-            was = paid.get(row, 0)
-            xp = typed.xp_of(key, was)
-            specialty = typed.specialty_of(key, ability.specialty).strip()
-            said = specialty if specialty != ability.specialty else None
-            if xp != was or said is not None:
-                each = Changed(row=row, ability=ability, was=was, xp=xp, specialty=said)
-                changed.append(each)
-        return tuple(changed)
+        # On a held 0-xp row, keep a typed Specialty until xp is typed too.
+        if (
+            target_xp == 0
+            and saved_xp == 0
+            and ability.xp == 0
+            and ability.granted_xp == 0
+            and said is not None
+        ):
+            return XpTableSave()
+        spend = row_spend(ability, saved_xp, target_xp, said)
+        return XpTableSave(command=self.found.spend(self.step.stage, (spend,)))
 
     def _held(self, added: tuple[Picked, ...]) -> dict[str, AbilityXp]:
         """The Abilities the table lists, by key: those the steps up to this
@@ -662,66 +642,34 @@ def xp_table_add(
     return table.add(typed or Typed()) if table else None
 
 
-def xp_table_command(
+def xp_row_command(
     saga: SagaReads,
     viewer: Viewer,
     character_id: str,
     stage_id: str,
     catalog: Catalog,
-    typed: Typed,
     *,
-    version: int,
+    key: str,
+    xp: Edit[int] | None = None,
+    specialty: Edit[str] | None = None,
+    added: tuple[Picked, ...] = (),
 ) -> XpTableSave:
-    """Prepare the save Command against `version`, or a stale refusal."""
-    table = _table_for(saga, viewer, character_id, stage_id, catalog)
-    if table is None or version != table.found.read.versions[character_id]:
-        changed = any(e.now != e.over for e in typed.xp.values()) or any(
-            e.now.strip() != e.over for e in typed.specialties.values()
-        )
-        return XpTableSave(refused=Refused("stale", OUT_OF_DATE) if changed else None)
-    return XpTableSave(command=table.command(typed))
-
-
-#: Steps with rows changed and not saved, in their order.
-Unsaved = tuple[tuple[CreationStage, tuple[Changed, ...]], ...]
-
-
-def unsaved(found: Subject, typed: Mapping[str, Typed]) -> Unsaved:
-    """The steps with rows that differ from what is saved, by what was `typed`
-    under each one's id."""
-    changed = [
-        (step.stage, _xp_table(found, step).changed(typed[step.stage.id]))
-        for step in xp_steps(found.viewed)
-        if step.is_typed and step.stage.id in typed
-    ]
-    return tuple((stage, rows) for stage, rows in changed if rows)
-
-
-def save_all(found: Subject, steps: Unsaved) -> Command:
-    """What saves the rows changed on several steps, all of them or none, as
-    saving each step in turn would. A Specialty typed on a step before the one
-    that gives its Ability experience waits for it."""
-    last = {each.row: each for _, rows in steps for each in rows}
-    now: dict[tuple[str, str], AbilityXp] = {}
-    budgets: dict[str, tuple[AbilitySpend, ...]] = {}
-    for stage, rows in steps:
-        spends: list[AbilitySpend] = []
-        for each in rows:
-            held = now.get(each.row, each.ability)
-            if each.specialty is not None:
-                held = replace(held, specialty=each.specialty)
-            # Only the last step to change it can say there is no xp under it.
-            said = each.specialty if each is last[each.row] else None
-            spends.append(row_spend(held, each.was, each.xp, said))
-            xp = max(held.xp + each.xp - each.was, held.granted_xp)
-            now[each.row] = replace(held, xp=xp)
-        budgets[stage.id] = tuple(spends)
-    return SetAllCreationXp(
-        actor=found.actor,
-        read=found.read,
-        character_id=found.character.id,
-        budgets=budgets,
-    )
+    """Prepare one row's save Command against the character's current version,
+    or a refusal if the character moved to In Play or that value changed."""
+    xp_changed = xp is not None and xp.now != xp.over
+    spec_changed = specialty is not None and specialty.now.strip() != specialty.over
+    if not (xp_changed or spec_changed):
+        return XpTableSave()
+    with saga.snapshot():
+        table = _table_for(saga, viewer, character_id, stage_id, catalog)
+        if table is None:
+            found = subject(saga, viewer, character_id, catalog, play_state=None)
+            if found is not None and found.character.play_state == "In Play":
+                return XpTableSave(
+                    refused=Refused("invalid", f"{called(found.seen)} is In Play now.")
+                )
+            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+        return table.row_command(key, xp=xp, specialty=specialty, added=added)
 
 
 def _column(stage: CreationStage) -> XpColumn:

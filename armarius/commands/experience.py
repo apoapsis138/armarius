@@ -5,7 +5,6 @@ is saved and marked."""
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
@@ -116,38 +115,6 @@ class SetCreationXp(CreationCommand):
         character, words = _set_budget(context, self.budget, self.spends)
         _keep(change, context, character)
         return words
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SetAllCreationXp(CreationCommand):
-    """`SetCreationXp` for several budgets, all of them or none, each on what
-    the one before it left."""
-
-    #: What each budget is to pay for, by its catalog id.
-    budgets: Mapping[str, tuple[AbilitySpend, ...]]
-
-    def apply(self, change: Change) -> str:
-        context = self.subject(change.saga, change.catalog)
-        character, said = context.character, list[str]()
-        place = {(a.id, a.detail): at for at, a in enumerate(character.abilities)}
-        for budget, spends in self.budgets.items():
-            # One a step emptied keeps its place, or one in another case gets its xp.
-            left = {(a.id, a.detail) for a in character.abilities}
-            gone = place.keys() - left
-            empty = [AbilityXp(id=id, detail=detail, xp=0) for id, detail in gone]
-            rows = sorted(
-                (*character.abilities, *empty),
-                key=lambda a: place.get((a.id, a.detail), len(place)),
-            )
-            then = replace(character, abilities=tuple(rows))
-            then, words = _set_budget(replace(context, character=then), budget, spends)
-            kept = tuple(a for a in then.abilities if a not in empty)
-            character = replace(then, abilities=kept)
-            said.append(words)
-        if not said:
-            raise Refusal("No step was named.")
-        _keep(change, context, character)
-        return " ".join(said)
 
 
 def _set_budget(
