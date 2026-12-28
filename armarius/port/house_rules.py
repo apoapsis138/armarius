@@ -1052,7 +1052,8 @@ class MoveHouseRulesForm:
 
         def build(answers: Mapping[str, Answer]) -> Command:
             dest = by_source[str(answers["dest"])]
-            ticks = cast("tuple[Ticked, ...]", answers["entries"])
+            raw = answers["entries"]
+            ticks = raw if isinstance(raw, tuple) else ()
             moving = tuple(
                 MovingEntry(
                     from_source_id=by_entry[t.value][0].id,
