@@ -42,6 +42,7 @@ from .creation import (
     CreationRules,
     CreationStage,
     CreationXp,
+    KnownAdvice,
     LabWork,
     MustSpend,
     StageAdvice,
@@ -148,7 +149,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "arts abilities creation_ledger spells virtues_and_flaws "
                 "personality_traits reputations secrets",
                 f"id name covenant_id owner portrait concept type play_state "
-                f"year_of_birth apprenticed_at {' '.join(CHARACTERISTICS)} "
+                f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
                 "armor_protection encumbrance sigil_holder_id wizard_sigil "
                 "confidence_gained "
                 "confidence_spent confidence_raises states known storyguide_id "
@@ -219,7 +220,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
-            Opens: _f("target stage", _FACT, "detail most_score"),
+            Opens: _f("target stage", _FACT, "detail most_score share"),
             Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
             ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),
             IsOfType: _f(plain="type"),
@@ -241,6 +242,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="condition if_chosen citation", plain="strength words name"
             ),
             CitedWords: _f(nested="citation", plain="words"),
+            KnownAdvice: _f(entry_id="ability", plain="words"),
             GainAdvice: _f(nested="gained citation", plain="called words"),
             Option: _f(plain="id name"),
             Blank: _f(
@@ -264,7 +266,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             VirtueOrFlaw: _f(
                 "replaces_stages same_as",
                 "citation blanks not_applied modifiers grants facts requires "
-                "creation_xp must_spend trait_limit creation",
+                "creation_xp must_spend trait_limit creation advise_if_known",
                 f"{_HEAD} kind size category and_categories or_categories "
                 "choices_differ choice_groups text summary status_class most_copies "
                 "most_alike realm tainted handler",
@@ -288,7 +290,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             StageAdvice: _f(nested="citation recommended seldom_above"),
             LabWork: _f(nested="citation", plain="season_points vis_per_score"),
             CreationStage: _f(
-                "until follows interrupts abilities apart_from lab_ability",
+                "until follows interrupts during abilities apart_from lab_ability",
                 "citation lab_work minimums advice",
                 f"{_HEAD} character_types only_if_opened short buys xp yearly_xp "
                 "after_age years ability_types one_ability refused_details lab_specialty",

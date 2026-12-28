@@ -19,7 +19,7 @@ from ..catalog import (
     VirtueOrFlaw,
 )
 from ..records import Art, Character, PlayState, SagaInfo, Season
-from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext
+from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext, hermetic_arts_open
 from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act
 
@@ -281,5 +281,6 @@ class Section:
 
 
 def for_magi(context: SeenContext) -> bool:
-    """`Section.given` for what only a magus has."""
-    return context.character.type == "magus"
+    """`Section.given` for Hermetic magic sections (DE pp. 270-271): shown to
+    any character whose Hermetic Arts are open."""
+    return hermetic_arts_open(context.rules)

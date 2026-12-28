@@ -144,7 +144,7 @@
 {"screen": "tab/covenant/Secrets", "help": "covenant", "moment": 8},
 {"screen": "tab/covenant/Sketch", "help": "tab-cov-sketch", "moment": 8},
 {"screen": "tab/covenant/Treasury", "help": "tab-cov-economics", "moment": 8},
-{"screen": "tab/worksheet/Apprenticeship", "help": "creation-worksheet", "moment": 2},
+{"screen": "tab/worksheet/Apprenticeship", "help": "creation-worksheet", "on_screen": true, "test": "tests/test_gui_apprentices.py::test_apprentice_worksheet_abandoned_age_and_hermetic_sheet_offscreen"},
 {"screen": "tab/worksheet/Baseline", "help": "creation-worksheet", "moment": 8},
 {"screen": "tab/worksheet/Boons & Hooks", "help": "creation-worksheet", "moment": 8},
 {"screen": "tab/worksheet/Characteristics", "help": "creation-worksheet", "on_screen": true, "test": "tests/test_gui_worksheet.py::test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed"},

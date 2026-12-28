@@ -41,6 +41,7 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-CHARACTER": (SG,),
     "Mythic Companion": (SG,),
     "733": (SG,),
+    "987": (SG,),
     "UNKNOWN-REPUTATION": (SG,),
     "UNKNOWN-TRAIT": (SG,),
     "ANA-TRAIT": VIEWERS,
@@ -97,6 +98,7 @@ def path(tmp_path: Path) -> Path:
                 storyguide_id="sg",
                 type="Mythic Companion",
                 year_of_birth=733,
+                abandoned_at=987,
                 personality_traits=(PersonalityTrait(name="UNKNOWN-TRAIT", score=1),),
                 reputations=(_known_for("UNKNOWN-REPUTATION"),),
                 biography="UNKNOWN-BIOGRAPHY",
@@ -134,6 +136,7 @@ def path(tmp_path: Path) -> Path:
                 private_notes="BEN-NOTES",
                 type="magus",
                 year_of_birth=1190,
+                abandoned_at=17,
                 creation_ledger=(
                     CreationSpend(
                         budget="stage_childhood",
@@ -199,7 +202,11 @@ def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
     assert notes == {BEN, SG}
     for viewer in VIEWERS:
         ben = seen_record(views[viewer], "ben-magus")
-        assert (ben["type"], ben["year_of_birth"]) == ("magus", 1190)
+        assert (ben["type"], ben["year_of_birth"], ben["abandoned_at"]) == (
+            "magus",
+            1190,
+            17,
+        )
         ana = seen_record(views[viewer], "ana-magus")
         (known,) = cast("list[Mapping[str, object]]", ana["reputations"])
         assert (known["content"], known["bad"]) == ("ANA-REPUTATION", True)

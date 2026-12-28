@@ -757,6 +757,9 @@ class Character(Record):
     year_of_birth: int | None = None
     #: The age a magus was apprenticed at; None while it isn't known.
     apprenticed_at: int | None = None
+    #: Age they were abandoned; stays saved if the Flaw is dropped, and only
+    #: applies while an abandoned apprenticeship is open.
+    abandoned_at: int | None = None
     #: Characteristics and combat inputs (DE p. 44, p. 394).
     intelligence: int = 0
     perception: int = 0
@@ -839,6 +842,8 @@ class Character(Record):
                 )
         if self.apprenticed_at is not None:
             check_int(self.apprenticed_at, "apprenticed_at", minimum=0)
+        if self.abandoned_at is not None:
+            check_int(self.abandoned_at, "abandoned_at", minimum=0)
         check_int(self.armor_protection, "armor_protection", minimum=0)
         check_int(self.encumbrance, "encumbrance", minimum=0)
         check_int(self.confidence_gained, "confidence_gained", minimum=0)

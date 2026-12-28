@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import replace
+from fractions import Fraction
 
 from ..catalog import (
     DE_BOOK,
@@ -58,14 +59,18 @@ from .ledger import (
     spends_of,
 )
 from .modifiers import held_entries
+from .scores import multiplied
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
+    SharedApprenticeship,
     check_years,
     given_once,
+    is_abandoned_apprentice,
     is_open_to,
     is_theirs,
     lab_work_lines,
     replacement_of,
+    shared_apprenticeship,
     yearly_xp,
     years_given,
 )
@@ -76,6 +81,7 @@ from .starting_spells import (
 from .supernatural import check_supernatural_abilities
 
 LATER_LIFE_CITATION = Citation(book=DE_BOOK, page=49, verified=True)
+ABANDONED_CITATION = Citation(book=DE_BOOK, page=119, verified=True)
 #: P. 52 has the rolls start "from the age of 35"; p. 43, the rule itself, has
 #: them for "over 35".
 AGING_ROLLS_CITATION = Citation(book=DE_BOOK, page=43, verified=True)
@@ -247,14 +253,55 @@ def check_apprenticeship(context: RuleContext) -> Check | None:
     )
 
 
+def check_abandoned_age(context: RuleContext) -> Check | None:
+    """That an abandoned age is neither before apprenticeship began nor after
+    their current age; None if they are not an abandoned apprentice, or the
+    date is unset or valid."""
+    abandoned = context.character.abandoned_at
+    if abandoned is None or not is_abandoned_apprentice(context):
+        return None
+    begun = context.character.apprenticed_at
+    if begun is not None and abandoned < begun:
+        return Check(
+            step="Age Abandoned At",
+            mark="✘",
+            words=(
+                "The age they were abandoned at can't be before they began "
+                "Apprenticeship."
+            ),
+            citation=ABANDONED_CITATION,
+        )
+    born = context.character.year_of_birth
+    if born is not None and born + abandoned > context.saga.year:
+        return Check(
+            step="Age Abandoned At",
+            mark="✘",
+            words=(
+                "They can't have been abandoned in the future. They reach "
+                f"{abandoned} in {born + abandoned}, and it is {context.saga.year}."
+            ),
+            citation=ABANDONED_CITATION,
+        )
+    return None
+
+
 def check_apprenticeship_years(context: RuleContext) -> Check | None:
     """That their apprenticeship starts after the saga's year, or that not all
-    its years are served by then; None as `check_apprenticeship`."""
+    its years are served by then; None as `check_apprenticeship`. Shared
+    apprenticeships are exempt from the full-years check, and an abandoned
+    apprentice's apprenticeship date is checked on the Apprenticeship step."""
+    if is_abandoned_apprentice(context):
+        return None
     if late := check_apprenticeship(context):
         return late
     reached, begun = age(context), context.character.apprenticed_at
     stage = _apprenticeship(context)
-    if reached is None or begun is None or stage is None:
+    if (
+        reached is None
+        or begun is None
+        or stage is None
+        or shared_apprenticeship(context, stage) is not None
+    ):
         return None
     served = reached - begun
     if served >= stage.years:
@@ -282,6 +329,66 @@ def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:
             yield entry_line(entry, label, gives.yearly_xp * years)
 
 
+def _scaled_lines(
+    stage: CreationStage,
+    modifiers: tuple[Line, ...],
+    part: Fraction,
+    label_suffix: str = "",
+) -> tuple[list[Line], tuple[Line, ...]]:
+    """Base and modifier lines scaled by `part`."""
+    lines: list[Line] = []
+    if stage.xp:
+        amount = multiplied(stage.xp, part)
+        if amount:
+            lines.append(
+                Line(
+                    source_id=stage.id,
+                    label=f"{stage.unit.capitalize()}s to spend{label_suffix}",
+                    amount=amount,
+                    citation=stage.citation,
+                )
+            )
+    scaled = tuple(
+        replace(line, amount=multiplied(line.amount, part))
+        for line in modifiers
+        if multiplied(line.amount, part)
+    )
+    return lines, scaled
+
+
+def prorated_rate(
+    context: RuleContext, stage: CreationStage, shared: SharedApprenticeship
+) -> Fraction:
+    """Exact per-year rate of a shared apprenticeship stage, matching the
+    prorated meter total (`rate * served == budget`) when years are served."""
+    modifiers = given_once(context, stage)
+    if shared.served:
+        base, mods, _ = _prorated(stage, shared, modifiers)
+        divisor = shared.served
+    else:
+        base, mods = _scaled_lines(stage, modifiers, Fraction(1))
+        divisor = shared.parent.years
+    lines = [*base, *mods]
+    if not stage.follows:
+        lines.extend(halvings(context, stage, lines))
+    return Fraction(max(0, sum(line.amount for line in lines)), divisor)
+
+
+def _prorated(
+    stage: CreationStage,
+    shared: SharedApprenticeship,
+    modifiers: tuple[Line, ...],
+) -> tuple[list[Line], tuple[Line, ...], tuple[str, ...]]:
+    """Base and modifier lines scaled to `shared.served / shared.parent.years`."""
+    if shared.served is None:
+        return [], (), shared.notes
+    part = Fraction(shared.served, shared.parent.years)
+    lines, scaled = _scaled_lines(
+        stage, modifiers, part, f" ({count(shared.served, 'year')})"
+    )
+    return lines, scaled, ()
+
+
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
@@ -290,8 +397,12 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     _, unknown = held_entries(context)
     lines: list[Line] = []
     replaced = replacement_of(context, stage)
+    notes: tuple[str, ...] = ()
+    shared = None if replaced else shared_apprenticeship(context, stage)
     if isinstance(stage, GivenStage):
         lines.extend(_given(context, stage))
+    elif shared is not None:
+        lines, modifiers, notes = _prorated(stage, shared, modifiers)
     elif stage.xp and not replaced:
         lines.append(
             Line(
@@ -301,10 +412,9 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
                 citation=stage.citation,
             )
         )
-    notes: tuple[str, ...] = ()
     if replaced:
         modifiers = ()
-    elif yearly := yearly_xp(context, stage).lines:
+    elif shared is None and (yearly := yearly_xp(context, stage).lines):
         years, notes = years_given(context, stage)
         # No budget yet, or no year of one, so nothing to add to.
         if (notes and not stage.xp) or (stage.follows and not years):
@@ -343,6 +453,15 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
             about.extend(check_starting_spells(context, stage))
         if theirs:
             about.extend(check_stage_abilities(context, stage))
+        if (
+            stage.years
+            and (shared := shared_apprenticeship(context, stage)) is not None
+            and shared.share == "abandoned"
+        ):
+            if bad_begun := check_apprenticeship(context):
+                about.append(bad_begun)
+            if bad_abandoned := check_abandoned_age(context):
+                about.append(bad_abandoned)
         checks.extend(replace(check, stage=stage.id) for check in about)
     checks += check_access(context, creation_stages(context))
     checks += check_must_spend(context, creation_stages(context))

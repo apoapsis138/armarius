@@ -1,0 +1,1 @@
+**Apprentices on the Creation Worksheet.** Current and abandoned apprentices get prorated Apprenticeship experience (16 xp/year) and spell levels (8 levels/year), Skilled or Weak Parens shared per year, resumed Later Life after abandonment, Parma Magica advice, and Hermetic Magic on the sheet when Arts are open (DE pp. 49–50, 70, 108, 119, 152, 270–271).

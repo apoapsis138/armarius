@@ -28,7 +28,7 @@ from .conditions import (
     ZeroAlwaysBotches,
     check_facts,
 )
-from .creation import CreationRules, CreationXp, MustSpend, XpIncrease
+from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend, XpIncrease
 from .effects import (
     AIMED_BY,
     AmountModifier,
@@ -335,6 +335,8 @@ class VirtueOrFlaw(CatalogEntry):
     must_spend: MustSpend | None = None
     trait_limit: TraitLimit | None = None
     creation: CreationRules = field(default_factory=CreationRules)
+    #: Advice raised on a shared creation stage when the holder knows an Ability.
+    advise_if_known: tuple[KnownAdvice, ...] = ()
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)

@@ -569,7 +569,7 @@ SECTIONS: dict[str, Section] = {
     "arts": Section(
         title="Magical Arts",
         columns=("Art", "Score", "Experience"),
-        reads=("arts", *_SCORED),
+        reads=("arts", "spells", *_SCORED),
         entries=arts,
         groups=lambda _: (
             Group(key="technique", title="Technique"),
@@ -580,7 +580,7 @@ SECTIONS: dict[str, Section] = {
     "casting_scores": Section(
         title="Casting Scores",
         columns=("Technique", "Form", "Casting Score"),
-        reads=_CAST,
+        reads=("spells", *_CAST),
         entries=casting_scores,
         given=for_magi,
     ),

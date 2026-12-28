@@ -38,6 +38,7 @@ from .vocabulary import (
     BeingKind,
     GiftKind,
     GiftManner,
+    StageShare,
     StatusClass,
     Strength,
     TotalKind,
@@ -65,7 +66,7 @@ FactName = Literal[
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
-_HOW_FAR: Final = frozenset({"creation_only", "most_score"})
+_HOW_FAR: Final = frozenset({"creation_only", "most_score", "share"})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -230,12 +231,19 @@ class Opens(AbilityFact):
     #: The highest score it opens an Ability to, and then only as they are made;
     #: None for any score, in play as well.
     most_score: int | None = None
+    #: How it opens a multi-year creation stage as a prorated share by years
+    #: served; None for the full stage.
+    share: StageShare | None = None
 
     def __post_init__(self) -> None:
         if self.stage is not None:
             check_catalog_id(self.stage, "stage")
             if self.most_score is not None:
                 raise ValueError("it has either a stage or a most_score")
+        if self.share is not None and (
+            self.stage is not None or self.most_score is not None or self.detail
+        ):
+            raise ValueError("share applies only to an opened creation stage")
         check_counts(self, "most_score", least=1)
         AbilityFact.__post_init__(self)
 
@@ -321,6 +329,7 @@ _NOT_OF_ALL: Final[Mapping[str, tuple[object, str, str]]] = MappingProxyType(
         "creation_only": (False, "bool", "is never for creation only"),
         "apart_from": (None, "str", "is apart from no stage"),
         "most_score": (None, "int", "takes no most_score"),
+        "share": (None, "str", "takes no share"),
         "target": (None, "str", "takes no target"),
     }
 )

@@ -107,6 +107,15 @@
         {
           "name": "trained_in",
           "target": "hermetic_magic"
+        },
+        {
+          "name": "opens",
+          "target": "stage_apprenticeship",
+          "share": "abandoned"
+        },
+        {
+          "name": "opens",
+          "target": "stage_starting_spells"
         }
       ],
       "requires": [
@@ -120,12 +129,13 @@
           "words": "An Abandoned Apprentice must have The Gift."
         }
       ],
-      "not_applied": [
+      "advise_if_known": [
         {
-          "effect": "Hermetic magic up to the age they were abandoned",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
-        },
+          "ability": "ab_parma_magica",
+          "words": "An abandoned apprentice who knows Parma Magica must join the Order or be slain."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "How the Order and their parens treat them",
           "at_table": "It makes stories, which the storyguide tells."

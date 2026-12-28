@@ -482,6 +482,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     catalog = load_definitive_edition()
     head: dict[str, Any] = {"book": "House Rules", "page": 1, "verified": False}
     virtue = {**head, "kind": "virtue", "size": "minor", "category": "general"}
+    stage = {**head, "kind": "creation_stage", "xp": 45}
     target_id = f"{PREFIX}:ab_target"
     stage_id = f"{PREFIX}:stage_target"
     vf_id = f"{PREFIX}:vf_target"
@@ -763,19 +764,15 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "minimums": [{"id": target_id, "score": 1}],
         },
         (shapes.CreationStage, "abilities", "abilities"): {
-            **head,
+            **stage,
             "id": "use:stage_ab",
-            "kind": "creation_stage",
             "name": "Stage Ab",
-            "xp": 45,
             "abilities": [target_id],
         },
         (shapes.CreationStage, "until", "until"): {
-            **head,
+            **stage,
             "id": "use:stage_until",
-            "kind": "creation_stage",
             "name": "Stage Until",
-            "xp": 45,
             "until": stage_id,
         },
         (shapes.CreationStage, "follows", "follows"): {
@@ -787,13 +784,17 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "follows": stage_id,
         },
         (shapes.CreationStage, "interrupts", "interrupts"): {
-            **head,
+            **stage,
             "id": "use:stage_interrupts",
-            "kind": "creation_stage",
             "name": "Stage Interrupts",
-            "xp": 45,
             "years": 3,
             "interrupts": stage_id,
+        },
+        (shapes.CreationStage, "during", "during"): {
+            **stage,
+            "id": "use:stage_during",
+            "name": "Stage During",
+            "during": stage_id,
         },
         (shapes.XpIncrease, "ability_groups", "ability_groups"): {
             **virtue,
@@ -841,19 +842,15 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             },
         },
         (shapes.CreationStage, "apart_from", "apart_from"): {
-            **head,
+            **stage,
             "id": "use:stage_apart",
-            "kind": "creation_stage",
             "name": "Stage Apart",
-            "xp": 45,
             "apart_from": stage_id,
         },
         (shapes.CreationStage, "lab_ability", "lab_ability"): {
-            **head,
+            **stage,
             "id": "use:stage_lab_ab",
-            "kind": "creation_stage",
             "name": "Stage Lab Ab",
-            "xp": 45,
             "lab_ability": target_id,
         },
         (shapes.ScoreOf, "id", "required_score"): {
@@ -871,28 +868,28 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             ],
         },
         (shapes.ScoreOf, "id", "stage_minimums"): {
-            **head,
+            **stage,
             "id": "use:stage_min",
-            "kind": "creation_stage",
             "name": "Stage Min",
-            "xp": 45,
             "minimums": [{"id": target_id, "score": 1}],
         },
         (shapes.ScoreOf, "id", "advice_recommended"): {
-            **head,
+            **stage,
             "id": "use:stage_rec",
-            "kind": "creation_stage",
             "name": "Stage Rec",
-            "xp": 45,
             "advice": {"page": 1, "recommended": [{"id": target_id, "score": 1}]},
         },
         (shapes.ScoreOf, "id", "advice_seldom_above"): {
-            **head,
+            **stage,
             "id": "use:stage_seldom",
-            "kind": "creation_stage",
             "name": "Stage Seldom",
-            "xp": 45,
             "advice": {"page": 1, "seldom_above": [{"id": target_id, "score": 1}]},
+        },
+        (shapes.KnownAdvice, "ability", "advise_if_known"): {
+            **virtue,
+            "id": "use:vf_known_advice",
+            "name": "Known Advice",
+            "advise_if_known": [{"ability": target_id, "words": "Watch out."}],
         },
     }
 

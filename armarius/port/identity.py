@@ -18,7 +18,7 @@ from ..records import (
     CharacterType,
     Covenant,
 )
-from ..rules import has_apprenticeship
+from ..rules import has_apprenticeship, is_abandoned_apprentice
 from ..seats import Viewer, readable, seen
 from ..store import SagaReads
 from .biography import AgeForm, ApprenticeshipAgeForm, may_write
@@ -245,7 +245,7 @@ def concept_step_acts(found: Subject) -> Iterator[Act]:
     who = found.character.id
     yield Act(label="Edit type", form=CharacterInfoForm(character_id=who))
     yield Act(label="Edit Age", form=AgeForm(character_id=who))
-    if has_apprenticeship(found.context):
+    if has_apprenticeship(found.context) and not is_abandoned_apprentice(found.context):
         form = ApprenticeshipAgeForm(character_id=who)
         yield Act(label="Edit Age of Apprenticeship", form=form)
     yield from concept_acts(found)

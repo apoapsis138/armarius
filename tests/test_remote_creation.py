@@ -15,6 +15,7 @@ from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
+    recv_answer,
     recv_json,
     recv_result,
     saga_path_fixture,  # noqa: F401
@@ -36,7 +37,7 @@ from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
 from armarius.remote.secure import SecureChannel
-from armarius.seats import Role
+from armarius.seats import Role, Viewer, seat_view
 from armarius.store import SagaReader, Stored
 
 IGNEM = {"blank": "art", "value": "ignem"}
@@ -664,3 +665,85 @@ async def test_taking_and_dropping_over_wire(
     assert kept() == before
     ana_pipe.close_peer()
     sg_pipe.close_peer()
+
+
+async def test_abandoned_at_wire_validation_and_in_play_closure(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Over the wire, malformed abandoned_at values are refused at the decoder,
+    impossible ages (< apprenticed_at or > current age) are refused with nothing
+    written, and abandoned_at is closed to a player's plain edit In Play."""
+    edit_ana(
+        writer,
+        saga_path,
+        play_state="In Creation",
+        type="companion",
+        year_of_birth=1198,
+        apprenticed_at=10,
+        virtues_and_flaws=(
+            TakenEntry(id="vf_the_gift"),
+            TakenEntry(id="vf_abandoned_apprentice"),
+        ),
+    )
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+
+    async def put_fields(req_id: str, **changed: Any) -> dict[str, Any]:
+        with SagaReader.open(saga_path) as saga:
+            stored = saga.get(Character, "ch-ana")
+            view = seat_view(saga, Viewer("ana", "player"))
+        seen = next(r.fields for r in view.records if r.fields["id"] == "ch-ana")
+        base = {k: v for k, v in seen.items() if k != "id"}
+        await send_json(
+            ana_ch,
+            {
+                "type": "put",
+                "request_id": req_id,
+                "kind": "character",
+                "id": "ch-ana",
+                "fields": {**base, **changed},
+                "read": {"ch-ana": stored.version},
+                "words": "Updated.",
+                "as_role": "player",
+            },
+        )
+        return await recv_answer(ana_ch)
+
+    before = saga_snapshot(saga_path)
+    for idx, bad_val in enumerate((-1, True, 17.5, "17")):
+        got = await put_fields(f"mal-{idx}", abandoned_at=bad_val)
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    assert saga_snapshot(saga_path) == before
+
+    for idx, bad_fields in enumerate(
+        (
+            {"abandoned_at": 9},  # before apprenticed_at (10)
+            {"abandoned_at": 23},  # past age (22)
+        )
+    ):
+        got = await put_fields(f"inv-{idx}", **bad_fields)
+        assert (got["status"], got["reason"]) == ("refused", "invalid")
+    assert saga_snapshot(saga_path) == before
+
+    ok = await put_fields("ok-1", abandoned_at=17)
+    assert ok["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        assert saga.get(Character, "ch-ana").record.abandoned_at == 17
+
+    # Move In Play; player can no longer edit abandoned_at.
+    with SagaReader.open(saga_path) as saga:
+        version = saga.get(Character, "ch-ana").version
+    fin = FinishCreation(
+        actor=Desk(), read=RecordsRead({"ch-ana": version}), character_id="ch-ana"
+    )
+    assert isinstance(writer.submit(fin).result(5), Applied)
+    before = saga_snapshot(saga_path)
+    closed = await put_fields("closed-1", abandoned_at=18)
+    assert (closed["status"], closed["reason"]) == ("refused", "invalid")
+    assert "'abandoned_at'" in closed["words"]
+    assert saga_snapshot(saga_path) == before
+    ana_pipe.close_peer()
