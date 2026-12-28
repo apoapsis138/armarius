@@ -103,7 +103,7 @@ class GiverPolicy:
 
 _BY_A_COPY: Final = GiverPolicy(
     gave=lambda catalog, gifts, mark: (
-        mark.by_copy in {gift.mark.by_copy for gift in gifts}
+        bool(mark.by_copy) and mark.by_copy in {gift.mark.by_copy for gift in gifts}
     )
 )
 GIVERS: Final[Mapping[GiverName, GiverPolicy]] = {
@@ -159,11 +159,14 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
 def check_picks(
     catalog: Catalog, giver: GiverName, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
 ) -> CheckedPicks:
-    """Those picks for `give`. ValueError for a pick that answers none of the choices and is of nothing
-    given outright, for one answered more often than it can be, or for a pick
-    that isn't a Virtue or Flaw the catalog knows or the choice names, or can't
-    be of the realm it says. One with a choice of its own is refused too, as
-    nothing could answer that, and so is one whose own picks are refused."""
+    """Those picks for `give`. ValueError for a pick that answers none of the
+    choices and is of nothing given outright, for one answered more often than
+    it can be, or for a pick that isn't a Virtue or Flaw the catalog knows or
+    the choice names, or can't be of the realm it says. One with a choice of its
+    own is refused too, as nothing could answer that, and so is one whose own
+    picks are refused. TypeError for gifts whose mark isn't of such a giver."""
+    if not all(GIVERS[giver].gave(catalog, gifts, gift.mark) for gift in gifts):
+        raise TypeError(f"Those gifts aren't marked as a {giver}'s.")
     _check_against(catalog, giver, [gift.grants for gift in gifts], picks)
     return CheckedPicks(giver=giver, gifts=gifts, picks=picks, seal=_CHECKED)
 
@@ -389,24 +392,19 @@ def give(
     """The character with all that `checked` gives in place of what any giver of
     its sort gave them before. What they are given once more stays just as it
     was, with its copy id or specialty and all it gave in turn, and the rest
-    goes, with all that gave. Where its policy `keeps_held`, each copy they hold
-    already stands for one gift, and is neither marked nor replaced.
-    Where what they hold leaves no room for what a House or their type gives, a
-    copy of it they paid for becomes the giver's, or goes if they have the
-    giver's already. Of the rest that is new, what is given outright is left out where
-    there is no room for it, and so is a required Flaw however it was picked.
-    ValueError for any other pick they can't take again."""
+    goes, with all that gave. Where its policy `keeps_held`, each copy left that
+    it didn't give stands for one gift that is new, and is neither marked nor
+    replaced. Where what they hold leaves no room for what a House or their type
+    gives, a copy of it they paid for becomes the giver's, or goes if they have
+    the giver's already. Of the rest that is new, what is given outright is left
+    out where there is no room for it, and so is a required Flaw however it was
+    picked. ValueError for any other pick they can't take again."""
     gifts, policy = checked.gifts, GIVERS[checked.giver]
 
     def among(mark: Grant) -> bool:
         return policy.gave(context.catalog, gifts, mark)
 
     before = with_copy_ids(context.character)
-    own = [
-        t
-        for t in before.virtues_and_flaws
-        if policy.keeps_held and not (t.grant and (among(t.grant) or t.grant.by_house))
-    ]
     new: list[Given] = []
     stays: list[Given] = []
     same_givers = {_giver(gift.mark) for gift in gifts}
@@ -422,10 +420,6 @@ def give(
         )
     ]
     for given in all_given(context.catalog, gifts, checked.picks):
-        alike = (t for t in own if context.catalog.are_alike(t, given.entry))
-        if (held := next(alike, None)) is not None:
-            own.remove(held)
-            continue
         if (again := given.held_in(context.catalog, goes)) is None:
             new.append(given)
         else:
@@ -442,6 +436,17 @@ def give(
         ),
         copy_ids={taken.copy_id for taken in goes},
     )
+    if policy.keeps_held:
+        own = [
+            taken
+            for taken in character.virtues_and_flaws
+            if not (taken.grant and (among(taken.grant) or taken.grant.by_house))
+        ]
+        for given in tuple(new):
+            alike = (t for t in own if context.catalog.are_alike(t, given.entry))
+            if (held := next(alike, None)) is not None:
+                own.remove(held)
+                new.remove(given)
     for given in stays:
         character = _without_spare_copies(context, character, given)
     # Those they paid for come last, as one of those needs no room of its own.

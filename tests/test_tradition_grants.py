@@ -42,6 +42,7 @@ from armarius.rules import (
     RuleContext,
     check_house,
     check_tradition,
+    choose_tradition,
     similar_entries,
 )
 from armarius.rules.grants import CheckedPicks
@@ -142,7 +143,7 @@ def test_a_similar_entry_fits_the_houses_slot_as_well(tmp_path: Path) -> None:
 
         for slot, entry, said in (
             ("minor_virtue", "vf_tough", "Only a Minor Hermetic Virtue"),
-            ("major_virtue", "vf_storm_blood", "Only a Major Supernatural Virtue"),
+            ("major_virtue", "vf_storm_blood", "Virtue that isn't Hermetic can"),
         ):
             asked = partial(join, slot, entry)
             assert_refused_unchanged(writer, path, asked, match=said)
@@ -259,6 +260,56 @@ def test_joining_uses_each_copy_they_held_once(tmp_path: Path) -> None:
                 if taken.id == "vf_reed"
             ]
             assert marked == [False, True]
+
+
+def test_choosing_again_keeps_the_copies_it_still_counts(tmp_path: Path) -> None:
+    """One the tradition gave stays for its own choice, and what that gave in
+    turn stays with it to answer another."""
+    entry = {"kind": "virtue", "size": "minor", "category": "general"}
+    reed = {"id": "vf_reed", "name": "Reed", **entry}
+    lute = {
+        "id": "vf_lute",
+        "name": "Lute",
+        **entry,
+        "most_copies": None,
+        "most_alike": None,
+        "grants": {"entries": [{"id": "vf_reed"}]},
+    }
+    catalog = _fen(tmp_path, reed, lute, required=ANY_MINOR)
+    fen = catalog.get("fen")
+    assert isinstance(fen, MagicalTradition)
+    theirs = replace(BY_FEN, choice="first", reason="required by Fen")
+    lute_gave = Grant(by="vf_lute", by_copy="a" * 32, reason="Lute", book="House")
+    holds = replace(
+        MEMBER,
+        virtues_and_flaws=(
+            TakenEntry(id="vf_lute", copy_id="a" * 32, grant=theirs),
+            TakenEntry(id="vf_reed", copy_id="b" * 32, grant=lute_gave),
+            TakenEntry(id="vf_lute", copy_id="c" * 32),
+        ),
+    )
+    for second in ("vf_reed", "vf_lute"):
+        picks = (
+            Pick(choice="first", entry=EntryRef(id="vf_lute")),
+            Pick(choice="second", entry=EntryRef(id=second)),
+        )
+        after = choose_tradition(_context(catalog, holds), fen, picks=picks)
+        assert after.virtues_and_flaws == holds.virtues_and_flaws
+
+
+def test_a_marked_copy_that_does_not_fit_leaves_the_rest_alone(tmp_path: Path) -> None:
+    """A Minor one kept for a Major Hermetic slot it can't fill doesn't have
+    that slot take a Virtue that another needs."""
+    slots = [
+        _slot(key, size="major", category="hermetic", or_minors=2)
+        for key in ("first", "second")
+    ]
+    catalog = _fen(tmp_path, required={"slots": slots})
+    holds = _holding("vf_tough", "vf_quiet_magic", "vf_subtle_magic")
+    tough, *rest = holds.virtues_and_flaws
+    marked = replace(tough, grant=replace(BY_FEN, choice="first"))
+    found = _stands(catalog, replace(holds, virtues_and_flaws=(marked, *rest)))
+    assert (found.mark, found.words) == ("✘", "first: Tough isn't one.")
 
 
 def test_a_required_ability_is_a_paid_minimum(tmp_path: Path) -> None:

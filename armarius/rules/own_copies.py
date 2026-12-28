@@ -120,12 +120,16 @@ def _wants_more(
     choice: Choice, answers: Mapping[str, list[TakenEntry]], catalog: Catalog
 ) -> bool:
     """Whether what is kept for `choice` leaves it to be met: none is, or fewer
-    Minor ones than take a Major one's place."""
-    kept = [catalog.get(taken.id) for taken in answers[choice.key]]
+    Minor ones that fit it than take a Major one's place."""
+    kept = [(catalog.get(taken.id), taken) for taken in answers[choice.key]]
     return not kept or (
         isinstance(choice, OpenSlot)
         and len(kept) < choice.or_minors
-        and all(isinstance(e, VirtueOrFlaw) and e.size == "minor" for e in kept)
+        and all(
+            isinstance(entry, VirtueOrFlaw)
+            and _meets(catalog, choice, (entry, taken), True, direct=True)
+            for entry, taken in kept
+        )
     )
 
 

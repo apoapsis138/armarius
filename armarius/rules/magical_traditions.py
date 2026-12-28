@@ -227,9 +227,11 @@ def resolve_house_picks(
             default = catalog.get(gift.entry.id)
             if isinstance(default, VirtueOrFlaw):
                 size = default.size.capitalize()
-                of_slot = TRADITION_HOUSE_SLOTS[gift.slot].category
-                cat = (of_slot or default.category).replace("_", " ").title()
+                slot = TRADITION_HOUSE_SLOTS[gift.slot]
+                cat = (slot.category or default.category).replace("_", " ").title()
                 kind = default.kind.capitalize()
+                if slot.outside_category:
+                    kind += f" that isn't {slot.outside_category.capitalize()}"
                 raise ValueError(f"Only a {size} {cat} {kind} can take its place.")
             raise ValueError("That Virtue or Flaw cannot take its place.")
         chosen = catalog.get(override.entry.id)
