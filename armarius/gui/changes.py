@@ -24,6 +24,7 @@ from ..port import (
     ActForm,
     Edit,
     FormRequest,
+    LabSeasonsSave,
     Picked,
     PortraitEdits,
     SheetView,
@@ -31,7 +32,9 @@ from ..port import (
     Typed,
     WorksheetView,
     XpRows,
+    XpTableSave,
     bring_in,
+    lab_seasons_command,
     read_picture,
     xp_row_command,
     xp_table_add,
@@ -58,10 +61,16 @@ class Changes:
     def __init__(self, window: MainWindow) -> None:
         self.window = window
         self._redraw_after_menu = False
+        self._chosen_years: dict[str, dict[str, int | None]] = {}
+
+    def chosen_years_for(self, character_id: str) -> Mapping[str, int | None]:
+        """Selected year per yearly stage for `character_id` in this sitting."""
+        return self._chosen_years.get(character_id, {})
 
     def let_go(self) -> None:
         """Close what is open to read from the saga."""
         self._redraw_after_menu = False
+        self._chosen_years.clear()
         close_readings(self.window)
 
     def on_saga_changed(self) -> None:
@@ -252,7 +261,10 @@ class Changes:
         before: QWidget | None,
     ) -> WorksheetPage:
         ask = partial(self.ask_making, made)
-        actions = self.table_actions(made.id, tables)
+        ages = {
+            s.table.stage_id: s.table.age for s in made.steps if s.table is not None
+        }
+        actions = self.table_actions(made.id, tables, ages)
         window = self.window
         return WorksheetPage(
             made, window.palette_, ask, actions, before, window_height=window.height()
@@ -292,8 +304,10 @@ class Changes:
                     ),
                 )
             return {}
+        held_ages: Mapping[str, int | None] = {}
         if isinstance(transient, WorksheetPage) and transient.sheet.id == made.id:
             held: Mapping[str, Typed] = transient.transient_state()
+            held_ages = transient.transient_ages()
         elif isinstance(transient, Mapping):
             held = transient
         else:
@@ -302,9 +316,10 @@ class Changes:
         initial: dict[str, XpRows] = {}
         superseded = False
         for sid, t in tables.items():
-            draft = held.get(sid)
+            same_year = sid not in held_ages or held_ages[sid] == t.age
+            draft = held.get(sid) if same_year else None
             ev = (
-                xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft)
+                xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft, age=t.age)
                 if draft
                 else None
             )
@@ -324,32 +339,65 @@ class Changes:
         return initial
 
     def _eval_rows(
-        self, character_id: str, stage_id: str, typed: Typed
+        self, character_id: str, stage_id: str, age: int | None, typed: Typed
     ) -> XpRows | None:
         """Evaluate without closing the saga on a read error."""
         try:
             return self._reads(
-                lambda s, v, c: xp_table_rows(s, v, character_id, stage_id, c, typed)
+                lambda s, v, c: xp_table_rows(
+                    s, v, character_id, stage_id, c, typed, age=age
+                )
             )()
         except StoreError:
             return None
 
+    def _run_prepared(
+        self,
+        prepare: Callable[[SagaReads, Viewer, Catalog], XpTableSave | LabSeasonsSave],
+    ) -> SaveOutcome:
+        for attempt in range(2):
+            if (prepared := self.window.reading(self._reads(prepare))) is None:
+                return SaveOutcome("refused")
+            if prepared.refused is not None:
+                return SaveOutcome("refused", prepared.refused.words)
+            if prepared.command is None:
+                return SaveOutcome("unchanged")
+            result = self._submit(prepared.command)
+            if isinstance(result, Applied):
+                return SaveOutcome("saved")
+            if (
+                attempt == 0
+                and isinstance(result, Refused)
+                and result.reason == "stale"
+            ):
+                continue
+            return SaveOutcome("refused", result.words)
+        return SaveOutcome("refused")
+
     def table_actions(
-        self, character_id: str, initial: Mapping[str, XpRows] | None = None
+        self,
+        character_id: str,
+        initial: Mapping[str, XpRows] | None = None,
+        ages: Mapping[str, int | None] | None = None,
     ) -> TableActions:
-        """What their Worksheet's Abilities tables ask of the window."""
-        win = self.window
+        """What their Worksheet's tables and year controls ask of the window."""
+        win, by_stage = self.window, ages or {}
 
         def evaluate(
             stage_id: str, typed: Typed, deliver: Callable[[XpRows | None], None]
         ) -> None:
-            sync_eval(partial(self._eval_rows, character_id, stage_id))(typed, deliver)
+            sync_eval(
+                partial(self._eval_rows, character_id, stage_id, by_stage.get(stage_id))
+            )(typed, deliver)
 
         def add(
             stage_id: str, typed: Typed, deliver: Callable[[Picked | None], None]
         ) -> None:
+            age = by_stage.get(stage_id)
             reader = self._reads(
-                lambda s, v, c: xp_table_add(s, v, character_id, stage_id, c, typed)
+                lambda s, v, c: xp_table_add(
+                    s, v, character_id, stage_id, c, typed, age=age
+                )
             )
             make = partial(win.reading, reader)
             if (request := make()) is None:
@@ -377,37 +425,35 @@ class Changes:
             specialty: Edit[str] | None,
             added: tuple[Picked, ...],
         ) -> SaveOutcome:
-            for attempt in range(2):
-                reader = self._reads(
-                    lambda s, v, c: xp_row_command(
-                        s,
-                        v,
-                        character_id,
-                        stage_id,
-                        c,
-                        key=key,
-                        xp=xp,
-                        specialty=specialty,
-                        added=added,
-                    )
+            age = by_stage.get(stage_id)
+            return self._run_prepared(
+                lambda s, v, c: xp_row_command(
+                    s,
+                    v,
+                    character_id,
+                    stage_id,
+                    c,
+                    key=key,
+                    xp=xp,
+                    specialty=specialty,
+                    added=added,
+                    age=age,
                 )
-                if (prepared := win.reading(reader)) is None:
-                    return SaveOutcome("refused")
-                if prepared.refused is not None:
-                    return SaveOutcome("refused", prepared.refused.words)
-                if prepared.command is None:
-                    return SaveOutcome("unchanged")
-                result = self._submit(prepared.command)
-                if isinstance(result, Applied):
-                    return SaveOutcome("saved")
-                if (
-                    attempt == 0
-                    and isinstance(result, Refused)
-                    and result.reason == "stale"
-                ):
-                    continue
-                return SaveOutcome("refused", result.words)
-            return SaveOutcome("refused")
+            )
+
+        def choose_year(stage_id: str, age: int | None) -> bool:
+            if not self.flush_page():
+                return False
+            self._chosen_years.setdefault(character_id, {})[stage_id] = age
+            win.redraw_in_place()
+            return True
+
+        def save_lab(stage_id: str, age: int, seasons: Edit[int]) -> SaveOutcome:
+            return self._run_prepared(
+                lambda s, v, c: lab_seasons_command(
+                    s, v, character_id, stage_id, c, age=age, seasons=seasons
+                )
+            )
 
         def on_refused(words: str) -> None:
             def show() -> None:
@@ -424,6 +470,8 @@ class Changes:
             on_added=on_added,
             save_row=save_row,
             on_refused=on_refused,
+            choose_year=choose_year,
+            save_lab=save_lab,
             initial={} if initial is None else initial,
         )
 

@@ -1,0 +1,310 @@
+"""Year-by-year stepping, lab seasons, and vis allowance in the pinned strip
+on a Creation Worksheet step (After Apprenticeship).
+
+Pattern: Composite (assembles the picker, lab spinbox, vis line, and
+`PointsStrip` into the pinned strip) talking to the window Mediator via
+`TableActions`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from functools import partial
+
+from PySide6.QtCore import (
+    QModelIndex,
+    QPersistentModelIndex,
+    QPointF,
+    QRectF,
+    QSize,
+    Qt,
+)
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QLinearGradient,
+    QPainter,
+    QPen,
+)
+from PySide6.QtWidgets import (
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSpinBox,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..port import Meter, YearStripView
+from ..rules import Mark
+from .choices import CHOSEN_WASH, HOVER_WASH, MARGIN, ROW_HEIGHT, OwnRows, choice_ink
+from .markup_html import MARK_COLOURS
+from .places import at
+from .plain_text import set_plain_tooltip
+from .points_strip import PointsStrip
+from .step_edits import TableActions
+from .step_lab_years import LabBoxBinder
+from .style.paper import shade
+from .style.pieces import serif, text
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
+from .themes import Palette, murex
+
+#: Minimum width of the closed year drop-down, and of its open slip.
+_COMBO_WIDTH, _SLIP_WIDTH = 190, 310
+#: Width of the inline lab-seasons spinbox.
+_LAB_SPIN_WIDTH = 54
+#: Fixed square size for the ‹ and › year buttons.
+_ARROW_SIZE = 28
+
+
+def _row_wash(colour: str, left: float, right: float, alpha: int) -> QLinearGradient:
+    gradient = QLinearGradient(left, 0, right, 0)
+    gradient.setColorAt(0, shade(colour, alpha))
+    gradient.setColorAt(1, shade(colour, 0))
+    return gradient
+
+
+class _YearSlipDelegate(QStyledItemDelegate):
+    """Ruled slip rows for the year picker, with colour-coded marks."""
+
+    def __init__(self, combo: QComboBox, p: Palette) -> None:
+        super().__init__(combo)
+        self._combo, self._p = combo, p
+
+    def sizeHint(
+        self,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> QSize:
+        hint = super().sizeHint(option, index)
+        return QSize(hint.width() + MARGIN + 36, max(hint.height(), ROW_HEIGHT))
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        p = self._p
+        purple = murex(p)
+        row = QRectF(option.rect)
+        state = option.state
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        margin = row.left() + MARGIN
+        chosen = index.row() == self._combo.currentIndex()
+        under = bool(
+            state & (QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_MouseOver)
+        )
+        if chosen or under:
+            band = QRectF(margin, row.top(), row.right() - 4 - margin, row.height())
+            alpha = CHOSEN_WASH if chosen else HOVER_WASH
+            painter.fillRect(band, _row_wash(purple, band.left(), band.right(), alpha))
+        painter.setPen(QPen(QColor(purple), 0.9))
+        painter.drawLine(QPointF(margin, row.top()), QPointF(margin, row.bottom() + 1))
+
+        raw_mark = index.data(Qt.ItemDataRole.UserRole)
+        mark: Mark = raw_mark if raw_mark in MARK_COLOURS else "☞"
+        label = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+
+        painter.setFont(serif(VALUE, symbols=True))
+        painter.setPen(QColor(p[MARK_COLOURS[mark]]))
+        mark_rect = QRectF(margin + 8, row.top(), 20, row.height())
+        painter.drawText(
+            mark_rect,
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignCenter,
+            mark,
+        )
+
+        font = QFont(option.font)
+        font.setItalic(False)
+        painter.setFont(font)
+        painter.setPen(QColor(p["text-error"] if mark == "✘" else p["foreground"]))
+        painter.drawText(
+            row.adjusted(MARGIN + 32, 0, -8, 0),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            label,
+        )
+        painter.restore()
+
+
+class _YearCombo(OwnRows):
+    """Drop-down drawing the short closed label over a ruled slip with marks."""
+
+    def __init__(self, closed_labels: tuple[str, ...], p: Palette) -> None:
+        super().__init__()
+        self._closed, self._p = closed_labels, p
+
+    def paint_choice_row(self, painter: QPainter, room: QRectF) -> None:
+        idx = self.currentIndex()
+        closed = self._closed[idx] if 0 <= idx < len(self._closed) else ""
+        font = serif(VALUE)
+        painter.setFont(font)
+        painter.setPen(QColor(choice_ink(self, self._p)))
+        words = QFontMetricsF(font).elidedText(
+            closed, Qt.TextElideMode.ElideRight, room.width() - 4
+        )
+        painter.drawText(
+            room.adjusted(4, 0, 0, 0),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            words,
+        )
+
+
+class YearStrip(QWidget):
+    """Two-row pinned strip for year-by-year After Apprenticeship."""
+
+    def __init__(
+        self,
+        step_key: str,
+        view: YearStripView,
+        p: Palette,
+        *,
+        has_bars: bool,
+        actions: TableActions,
+    ) -> None:
+        super().__init__()
+        self.view = view
+        self._actions = actions
+        self._binder = LabBoxBinder(
+            self, view.stage_id, actions.save_lab, actions.on_refused
+        )
+
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setSpacing(M)
+
+        picker = QHBoxLayout()
+        picker.setContentsMargins(0, 0, 0, 0)
+        picker.setSpacing(XS)
+        self.prev_button = self._arrow(
+            "‹",
+            "Previous year",
+            enabled=view.can_prev,
+            step_key=step_key,
+            name="prev_year",
+            on_click=partial(self._pick_index, view.selected_index - 1),
+        )
+        self.combo = at(
+            _YearCombo(tuple(c.closed_label for c in view.choices), p),
+            step_key,
+            "year_picker",
+        )
+        self.combo.setAccessibleName("Year")
+        self.combo.setItemDelegate(_YearSlipDelegate(self.combo, p))
+        for choice in view.choices:
+            self.combo.addItem(choice.list_label, choice.mark)
+        self.combo.setCurrentIndex(view.selected_index)
+        self.combo.setMinimumWidth(_COMBO_WIDTH)
+        self.combo.view().setMinimumWidth(_SLIP_WIDTH)
+        self.combo.activated.connect(self._pick_index)
+        self.next_button = self._arrow(
+            "›",
+            "Next year",
+            enabled=view.can_next,
+            step_key=step_key,
+            name="next_year",
+            on_click=partial(self._pick_index, view.selected_index + 1),
+        )
+        picker.addWidget(self.prev_button)
+        picker.addWidget(self.combo)
+        picker.addWidget(self.next_button)
+        top.addLayout(picker)
+        top.addStretch(1)
+
+        self.lab_spin: QSpinBox | None = None
+        self.vis_label: QLabel | None = None
+        if view.vis_pawns is not None or view.lab_editable or view.lab_seasons > 0:
+            top.addLayout(self._build_lab_row(step_key, view, p, has_bars=has_bars))
+
+        self.points = PointsStrip(p, has_bars=has_bars)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, XS, 0, 0)
+        column.setSpacing(S)
+        column.addLayout(top)
+        column.addWidget(self.points)
+
+    def _build_lab_row(
+        self, step_key: str, view: YearStripView, p: Palette, *, has_bars: bool
+    ) -> QHBoxLayout:
+        lab_row = QHBoxLayout()
+        lab_row.setContentsMargins(0, 0, 0, 0)
+        lab_row.setSpacing(S)
+        lab_row.addWidget(text("Lab seasons", p["label"], serif(LABEL, caps=True)))
+        spin = at(QSpinBox(), step_key, "lab_seasons")
+        spin.setRange(0, view.lab_max)
+        spin.setValue(view.lab_seasons)
+        spin.setEnabled(view.lab_editable)
+        spin.setFixedWidth(_LAB_SPIN_WIDTH)
+        spin.setAccessibleName("Lab seasons")
+        if view.selected_age is not None and view.lab_editable:
+            self._binder.watch(spin, view.selected_age, view.lab_seasons)
+        self.lab_spin = spin
+        lab_row.addWidget(spin)
+        if view.lab_taken > 0:
+            lab_row.addWidget(
+                text(f"(−{view.lab_taken} pts)", p["label"], serif(HINT, italic=True))
+            )
+        if view.vis_text:
+            lab_row.addSpacing(S if not has_bars else M)
+            vis = text(
+                view.vis_text if has_bars else view.vis_short,
+                p["foreground"],
+                serif(VALUE),
+            )
+            set_plain_tooltip(vis, view.vis_tooltip)
+            self.vis_label = vis
+            lab_row.addWidget(vis)
+        return lab_row
+
+    def _arrow(
+        self,
+        symbol: str,
+        label: str,
+        *,
+        enabled: bool,
+        step_key: str,
+        name: str,
+        on_click: Callable[[], None],
+    ) -> QPushButton:
+        btn = at(QPushButton(symbol), step_key, name)
+        btn.setFixedSize(_ARROW_SIZE, _ARROW_SIZE)
+        btn.setEnabled(enabled)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setFont(serif(HEADING))
+        btn.setAccessibleName(label)
+        set_plain_tooltip(btn, label)
+        btn.clicked.connect(lambda _checked=False: on_click())
+        return btn
+
+    def _pick_index(self, index: int) -> None:
+        if not 0 <= index < len(self.view.choices):
+            return
+        age = self.view.choices[index].age
+        if age == self.view.selected_age:
+            return
+        if not self._actions.choose_year(self.view.stage_id, age):
+            self.combo.blockSignals(True)
+            self.combo.setCurrentIndex(self.view.selected_index)
+            self.combo.blockSignals(False)
+
+    def show_meters(self, meters: tuple[Meter, ...]) -> None:
+        self.points.show_meters(meters)
+
+    def show_bars(self, has_bars: bool) -> None:
+        self.points.show_bars(has_bars)
+        if self.vis_label is not None:
+            self.vis_label.setText(
+                self.view.vis_text if has_bars else self.view.vis_short
+            )
+
+    def flush_lab(self) -> bool:
+        return self._binder.flush_all()
+
+    def detach(self) -> None:
+        self._binder.detach()

@@ -48,6 +48,10 @@ class TableActions:
         SaveOutcome,
     ]
     on_refused: Callable[[str], None] = lambda _words: None
+    choose_year: Callable[[str, int | None], bool] = lambda _stage, _age: True
+    save_lab: Callable[[str, int, Edit[int]], SaveOutcome] = (
+        lambda _stage, _age, _seasons: SaveOutcome("unchanged")
+    )
     initial: Mapping[str, XpRows] = field(default_factory=dict[str, XpRows])
     delay_ms: int = 0
     timeout_ms: int | None = DEFAULT_TIMEOUT_MS

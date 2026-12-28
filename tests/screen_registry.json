@@ -160,7 +160,7 @@
 {"screen": "tab/worksheet/Setting Up", "help": "creation-worksheet", "moment": 5},
 {"screen": "tab/worksheet/Tradition Training", "help": "creation-worksheet", "left": "supplement only, waits for Hedge Magic"},
 {"screen": "tab/worksheet/Virtues and Flaws", "help": "creation-worksheet", "on_screen": true, "test": "tests/test_gui_worksheet.py::test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed"},
-{"screen": "tab/worksheet/Years past Gauntlet", "help": "creation-worksheet", "moment": 2},
+{"screen": "tab/worksheet/Years past Gauntlet", "help": "creation-worksheet", "on_screen": true, "test": "tests/test_gui_after_apprenticeship.py::test_year_picker_carry_over_arts_abilities_and_spells"},
 {"screen": "tab/creature/Combat", "help": "tab-cr-combat", "moment": 6},
 {"screen": "tab/creature/Description", "help": "tab-cr-description", "moment": 6},
 {"screen": "tab/creature/Manage", "help": "creature", "moment": 6},

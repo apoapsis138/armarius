@@ -194,14 +194,15 @@ def under_table(
     column.setContentsMargins(0, 0, 0, 0)
     column.setSpacing(S)
     column.addWidget(view)
-    adding = QHBoxLayout()
-    for words, on_click in adds:
-        button = at(QPushButton(words), step, words)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        button.clicked.connect(partial(_run, on_click))
-        adding.addWidget(button)
-    adding.addStretch(1)
-    column.addLayout(adding)
+    if adds:
+        adding = QHBoxLayout()
+        for words, on_click in adds:
+            button = at(QPushButton(words), step, words)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(partial(_run, on_click))
+            adding.addWidget(button)
+        adding.addStretch(1)
+        column.addLayout(adding)
     return box
 
 

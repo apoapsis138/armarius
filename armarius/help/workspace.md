@@ -353,7 +353,7 @@ Each Technique paired with each Form as a Casting Score (Technique + Form + Stam
 ### Known Spells
 <!-- help: section-known-spells -->
 
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) step.
+The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -571,6 +571,19 @@ An Ability should have a specialty, so the last experience step lists those with
 - **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique and Form, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
 - **Edit…** is greyed out, as these spells have nothing to change.
+
+### After Apprenticeship
+<!-- help: creation-worksheet-after-apprenticeship -->
+
+A magus who begins play older than the end of apprenticeship has **After Apprenticeship** years to spend (DE pp. 44, 50–51). Set **Age** and **Age of Apprenticeship** on the Concept step first; until a magus has at least one year past apprenticeship, the step shows a note pointing back to Concept.
+
+**Book rules.** Each year after apprenticeship gives **30 points** to divide among Arts, Abilities and spell levels (1 point per spell level), and every season spent in the laboratory takes **10 points** from that year's allowance (down to 0, up to 4 seasons in a year; DE pp. 50–51). Each year also gives raw vis up to **Magic Theory × 5** pawns, which does not carry over from year to year (DE p. 51). Starting spells taken in a year are checked against the character's Arts and Magic Theory as they stood in that year (`Technique + Form + Intelligence + Magic Theory + 3`; DE p. 50).
+
+**Stepping through the years.** Use **Previous year** (**‹**), **Next year** (**›**) or the **Year** drop-down to move between years. The drop-down lists every year with its mark (**✔** spent in full, **☞** points left, **✘** overspent or outside the age range) and any lab seasons declared. The Arts, Abilities and Spells tables show `Before` as it stood through the prior year, and `Score` as it stands in the chosen year, ignoring spends from later years. Changing an earlier year updates later years and marks any that go over. If changing a magus's ages leaves saved spends outside the range, those years stay listed with **✘** so you can open them and take the spends back.
+
+**Carrying points and Lump-sum years (troupe choices).** By default, unspent points (or overspent points) carry from each year into the next, noted in the year's bar (such as "21 points left (12 carried in)" or "22 points left (8 over earlier)"). When the saga turns on **Lump-sum years** (as in the book's worked example for Darius on DE p. 51), the year picker is hidden, all years pool into one combined bar, and **Lab years** lists only the years with declared lab seasons: edit a row's **Lab seasons** box inline (setting it to 0 removes the year), choose a row for **Delete**, or click **Add lab year…** to declare another.
+
+**Lab seasons** save as soon as you leave the box (with `Enter`, `Tab`, clicking elsewhere, or switching year; `Esc` restores what was saved) and never clutter the saga's Diary.
 
 ### Apprentices
 <!-- help: creation-worksheet-apprentices -->

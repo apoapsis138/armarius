@@ -402,7 +402,11 @@ class MainWindow(QMainWindow):
         if self.saga is None or self._character is None or not self._making:
             return None
         made = character_worksheet(
-            self.saga.reader, DESKTOP, self._character, self.loaded_catalog()
+            self.saga.reader,
+            DESKTOP,
+            self._character,
+            self.loaded_catalog(),
+            chosen_years=self.changes.chosen_years_for(self._character),
         )
         self._making = made is not None
         return made
