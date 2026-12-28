@@ -467,8 +467,7 @@ def _edit_sigil_as_player(
 ) -> None:
     assert window.saga is not None
     window.saga.writer.admit("ana", "player")
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
-    monkeypatch.setattr("armarius.gui.changes.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(pia_id)
     assert "Voting Sigil held by" not in words(_shown(window))
 
@@ -486,8 +485,7 @@ def _edit_sigil_as_player(
     assert saved.wizard_sigil == "A scent of lavender and ozone."
     assert saved.sigil_holder_id == namesake_id
 
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ben", "player"))
-    monkeypatch.setattr("armarius.gui.changes.DESKTOP", Viewer("ben", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ben", "player"))
     window.open_character(pia_id)
     assert not buttons_of(_shown(window), "hermetic_background")
 

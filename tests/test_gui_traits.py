@@ -154,8 +154,7 @@ def _as_their_player(
     assert window.saga is not None
     writer = window.saga.writer
     writer.admit("ana", "player")
-    for drawn in ("window", "changes"):
-        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(PIA.id)
     assert list(buttons_of(_shown(window), REPUTATIONS)) == ["Roll"]
     _choose(window, "Brave")
@@ -360,8 +359,7 @@ def test_player_on_finishing_touches_sees_no_reputation_edit_controls(
     window.open_saga(path)
     assert window.saga is not None
     window.saga.writer.admit("ana", "player")
-    for drawn in ("window", "changes"):
-        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_worksheet(PIA.id)
     click_rail(_codex(window), "Finishing Touches")
     assert list(buttons_of(_shown(window), TRAITS)) == [

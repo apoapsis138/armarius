@@ -918,7 +918,7 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
     window.show()
 
     for viewer in (DESKTOP, Viewer("ana", "player")):
-        monkeypatch.setattr("armarius.gui.window.DESKTOP", viewer)
+        monkeypatch.setattr(window, "viewer", viewer)
         window.redraw()
         codex = _codex(window)
         codex.open_chapter("Hermetic Magic")

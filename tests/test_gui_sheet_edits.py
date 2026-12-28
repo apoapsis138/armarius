@@ -230,8 +230,7 @@ def _as_their_player(
     """In Play, their player writes all of it but when they were born."""
     assert window.saga is not None
     window.saga.writer.admit("ana", "player")
-    for drawn in ("window", "changes"):
-        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(PIA.id)
 
     def not_the_year(box: FormWindow) -> None:
@@ -503,7 +502,7 @@ def _typed_over_in_play(
 
     assert window.saga is not None
     window.saga.writer.admit("ana", "player")
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(PIA.id)
     QTest.mouseDClick(_card(window, "stamina"), Qt.MouseButton.LeftButton)
     assert _open(window) == []
@@ -636,7 +635,7 @@ def _a_seat_changes_no_portrait(
         assert_refused_unchanged(writer, path, sent, reason="not permitted")
     sent = SetPortrait(actor=Desk(), read=unread, character_id=PIA.id, picture=None)
     assert_refused_unchanged(writer, path, sent, reason="invalid")
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.redraw()
 
 
@@ -726,7 +725,7 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     assert "A Secret of Pia's was deleted." in diary
     assert not any(each in diary for each in ("Lineage", "Debt", "sea", "wolves"))
 
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(PIA.id)
     codex = window.page().findChild(Codex)
     assert codex is not None and codex.open_chapter("Known")
@@ -946,8 +945,7 @@ def test_a_player_changes_only_a_specialty_until_creation_is_over(
 
     assert window.saga is not None
     window.saga.writer.admit("ana", "player")
-    for drawn in ("window", "changes"):
-        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.redraw()
     _chapter(window, "Abilities")
     assert list(buttons_of(_shown(window), "abilities")) == ["Edit"]

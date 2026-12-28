@@ -80,8 +80,7 @@ def _ask(window: MainWindow, label: str, *drives: Callable[[QDialog], None]) -> 
 
 
 def _as_player(window: MainWindow, monkeypatch: pytest.MonkeyPatch, who: str) -> None:
-    for each in ("window", "changes"):
-        monkeypatch.setattr(f"armarius.gui.{each}.DESKTOP", Viewer(who, "player"))
+    monkeypatch.setattr(window, "viewer", Viewer(who, "player"))
 
 
 def _choosing(name: str, then: str = "Save") -> Callable[[QDialog], None]:

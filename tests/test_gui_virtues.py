@@ -233,7 +233,7 @@ def test_a_side_of_the_sheet_is_added_to_changed_and_taken_from(
     assert "How it was gained" in " ".join(words(window.page()))
 
     # In Play it is for their storyguide alone.
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.redraw()
     assert not _chapter(window).findChildren(QPushButton)
 
@@ -321,7 +321,7 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
 
     # The player of a character reads what their storyguide does.
     for viewer in (DESKTOP, Viewer("ana", "player")):
-        monkeypatch.setattr("armarius.gui.window.DESKTOP", viewer)
+        monkeypatch.setattr(window, "viewer", viewer)
         window.redraw()
         cards = {
             card.accessibleName(): words(card)
@@ -355,7 +355,7 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
     (line,) = opening_lines("x" * 200, metrics, 120)
     assert line.endswith("…") and metrics.horizontalAdvance(line) <= 120
 
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", DESKTOP)
+    monkeypatch.setattr(window, "viewer", DESKTOP)
     window.redraw()
 
     def reads(box: QDialog) -> None:
