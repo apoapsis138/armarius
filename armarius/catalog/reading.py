@@ -4,7 +4,7 @@ of any that doesn't fit (ADR 0049)."""
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import fields, is_dataclass, replace
 from functools import partial
 from typing import Annotated, Final, cast
@@ -238,21 +238,44 @@ def parse_entries(text: str, label: str) -> tuple[CatalogEntry, ...]:
         raise CatalogError(f"{label}: {problem_in(error)}") from None
 
 
+def citations_in(
+    value: object, path: tuple[str | int, ...] = ()
+) -> Iterator[tuple[tuple[str | int, ...], Citation]]:
+    """Every `Citation` on `value`, with the field path leading to it."""
+    if isinstance(value, Citation):
+        yield path, value
+        return
+    if isinstance(value, tuple):
+        for index, item in enumerate(cast("tuple[object, ...]", value)):
+            yield from citations_in(item, (*path, index))
+        return
+    if not is_dataclass(value) or isinstance(value, type):
+        return
+    for each in fields(value):
+        yield from citations_in(getattr(value, each.name), (*path, each.name))
+
+
 def unverified[T](written: T) -> T:
     """`written` with no page of it marked as checked against a book, which only
     an entry that comes with Armarius is, whatever its author says."""
+    if not any(citation.verified for _, citation in citations_in(written)):
+        return written
+    return _strip_verified(written)
+
+
+def _strip_verified[T](written: T) -> T:
     if isinstance(written, Citation):
         return replace(written, verified=False) if written.verified else written
     if isinstance(written, tuple):
         parts = cast("tuple[object, ...]", written)
-        return cast(T, tuple(map(unverified, parts)))
+        return cast(T, tuple(map(_strip_verified, parts)))
     if not is_dataclass(written) or isinstance(written, type):
         return written
     now = {each.name: getattr(written, each.name) for each in fields(written)}
     changed = {
         name: after
         for name, before in now.items()
-        if (after := unverified(before)) != before
+        if (after := _strip_verified(before)) != before
     }
     return replace(written, **changed) if changed else written
 
