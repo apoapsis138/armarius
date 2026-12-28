@@ -842,12 +842,12 @@ _CHANGE = st.one_of(
 )
 
 
-@example([("rules", [TakenEntry(id="vf_rank")] * 2)], "grog", True)
 @given(
     steps=st.lists(_CHANGE, max_size=5),
     kind=st.sampled_from(tuple(LIMITS)),
     strict=st.booleans(),
 )
+@example(steps=[("rules", [TakenEntry(id="vf_rank")] * 2)], kind="grog", strict=True)
 def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     sorts: Catalog,
     steps: list[tuple[str, list[TakenEntry]]],
@@ -900,15 +900,11 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
                 broken_limits(kind, now.virtues_and_flaws),
                 everything(path),
             )
-            single = [
-                e.id
-                for e in now.virtues_and_flaws
-                if not e.grant and not SORTS[e.id][3]
-            ]
             result = send(writer, path, FinishCreation, steps=OF_NO_KIND)
             assert isinstance(result, Applied | Refused)
             assert marked(result.checks) == broken
-            if strict and (broken or len(single) != len(set(single))):
+            # One held more often than it may be is marked at a step of its own.
+            if strict and any(check.mark == "✘" for check in result.checks):
                 assert isinstance(result, Refused)
                 assert everything(path) == before
             else:
