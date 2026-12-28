@@ -10,6 +10,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Bound Magic, Brutal Artist, Ceremonial Spontaneous Magic: pp. 120-122
 - Clumsy Magic, Consumed Casting Tools, Cyclic Magic (negative): pp. 122-124
 - Deficient Form, Deficient Technique, Deleterious Circumstances: p. 125
+- Elemental Magic, and the Tremere template that has it: pp. 77-78, 42
 - Environmental Magic Condition, Fettered Magic, Flawed Parma Magica: pp. 127, 130
 - Hedge Wizard, Incompatible Arts, Inconstant Magic, Infamous Master: pp. 132, 134
 - Poor Formulaic Magic, Short-Ranged Magic, Spontaneous Casting Tools: pp. 141, 144-145
@@ -66,8 +67,11 @@ from armarius.port.entry_choices import Asking
 from armarius.records import (
     AbilityXp,
     Art,
+    ArtXp,
     Character,
     Chosen,
+    CreationSpend,
+    Grant,
     TakenEntry,
 )
 from armarius.rules import (
@@ -721,3 +725,64 @@ def test_affinity_with_art_increases_creation_art_xp_rounded_up_once(
     # Drop Affinity with Ignem -> 2 xp counts as 2 xp (score 1).
     assert isinstance(drop(writer, path, "vf_affinity_with_art", "ignem"), Applied)
     assert art_state("ignem") == (2, 2, 1)
+
+
+ELEMENTAL = _taken("vf_elemental_magic")
+
+
+@pytest.mark.parametrize(
+    ("entries", "assigned", "counts"),
+    [
+        # The book's own numbers (DE pp. 77-78): 15 more for Ignem, 21 for each other.
+        ((ELEMENTAL,), (10, 10, 21, 10), (31, 31, 36, 31)),
+        # Affinity adds half of what was assigned, and of nothing shared (p. 69).
+        (
+            (ELEMENTAL, _taken("vf_affinity_with_art", art="ignem")),
+            (10, 10, 21, 10),
+            (31, 31, 47, 31),
+        ),
+        (
+            (_taken("vf_affinity_with_art", art="aquam"), ELEMENTAL),
+            (10, 10, 21, 10),
+            (36, 31, 36, 31),
+        ),
+        # The Tremere template's Forms, at 8, 9, 9 and 9 (p. 42).
+        ((ELEMENTAL,), (6, 21, 21, 21), (39, 46, 46, 46)),
+        ((ELEMENTAL,), (0, 0, 1, 0), (1, 1, 1, 1)),
+        ((), (10, 10, 21, 10), (10, 10, 21, 10)),
+        # Gained In Play, it adds nothing to what they were made with.
+        (
+            (
+                replace(
+                    ELEMENTAL,
+                    grant=Grant(gained="In Play", reason="a story", book="DE", page=77),
+                ),
+            ),
+            (10, 10, 21, 10),
+            (10, 10, 21, 10),
+        ),
+    ],
+)
+def test_elemental_magic_shares_half_of_what_each_form_was_assigned(
+    entries: tuple[TakenEntry, ...], assigned: tuple[int, ...], counts: tuple[int, ...]
+) -> None:
+    forms: tuple[Art, ...] = ("aquam", "auram", "ignem", "terram")
+    paid: dict[Art, int] = {**dict(zip(forms, assigned, strict=True)), "creo": 15}
+    who = replace(
+        MAKING,
+        type="magus",
+        virtues_and_flaws=entries,
+        # 4 of the Art's points came later, and count for themselves alone.
+        arts=tuple(ArtXp(art=art, xp=xp + 4) for art, xp in paid.items()),
+        creation_ledger=tuple(
+            CreationSpend(budget=APPRENTICE, buys="arts", target=art, amount=xp)
+            for art, xp in paid.items()
+            if xp
+        ),
+    )
+    context = RuleContext(
+        saga=INFO, character=who, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert tuple(counted_art_xp(context, art) - 4 for art in forms) == counts
+    assert counted_art_xp(context, "creo") == 19
+    assert counted_art_xp(context, "herbam") == 0

@@ -65,6 +65,7 @@ from .creation import (
     KnownAdvice,
     LabWork,
     MustSpend,
+    SharedXp,
     StageAdvice,
     XpIncrease,
 )
@@ -326,6 +327,7 @@ __all__ = [
     "RequiredFlaw",
     "Requirement",
     "ScoreOf",
+    "SharedXp",
     "Spell",
     "StageAdvice",
     "StageShare",

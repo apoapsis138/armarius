@@ -46,6 +46,7 @@ from .counted_xp import (
     counted_xp,
     next_ability_score_xp,
     next_art_score_xp,
+    shared_art_xp,
 )
 from .creation import (
     CHARACTERISTIC_COSTS,
@@ -363,6 +364,7 @@ __all__ = [
     "set_xp",
     "settled",
     "shared_apprenticeship",
+    "shared_art_xp",
     "short_arts",
     "size_total",
     "soak_total",

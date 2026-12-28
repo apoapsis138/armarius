@@ -1,0 +1,1 @@
+**Elemental Magic at creation.** Half the experience a new magus spends on each of Aquam, Auram, Ignem and Terram also counts towards the other three. On the sheet's Magical Arts, the Inspector says how much came from each (DE pp. 77-78).

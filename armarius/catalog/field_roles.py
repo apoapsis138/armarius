@@ -50,6 +50,7 @@ from .creation import (
     KnownAdvice,
     LabWork,
     MustSpend,
+    SharedXp,
     StageAdvice,
     XpIncrease,
 )
@@ -280,7 +281,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             AbilityCap: _f(
                 "ability_groups apart_from", plain="most halved lifted chosen"
             ),
-            CreationRules: _f(nested="xp_increases ability_caps", plain="halves_xp"),
+            SharedXp: _f(plain="arts numerator denominator"),
+            CreationRules: _f(
+                nested="xp_increases shared_xp ability_caps", plain="halves_xp"
+            ),
             VirtueOrFlaw: _f(
                 "replaces_stages same_as",
                 "citation blanks not_applied modifiers grants facts requires "

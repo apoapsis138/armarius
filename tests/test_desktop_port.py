@@ -51,6 +51,7 @@ from armarius.records import (
     Character,
     Chosen,
     Covenant,
+    CreationSpend,
     Grant,
     PersonalityTrait,
     Secret,
@@ -628,6 +629,33 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     )
     keys = [entry.key for entry in _section(theirs, "virtues_and_flaws").entries]
     assert len(set(keys)) == 2
+
+
+def test_an_art_says_what_others_shared_with_it(tmp_path: Path) -> None:
+    # Half of each of the other three's 21 or 22 goes to Aquam (DE p. 77).
+    spent = {"auram": 21, "ignem": 22, "terram": 21}
+    aelia = Character(
+        id="ch-aelia",
+        name="Aelia",
+        type="magus",
+        arts=tuple(ArtXp(art=art, xp=xp) for art, xp in spent.items()),
+        virtues_and_flaws=(TakenEntry(id="vf_elemental_magic"),),
+        creation_ledger=tuple(
+            CreationSpend(
+                budget="stage_apprenticeship", buys="arts", target=art, amount=xp
+            )
+            for art, xp in spent.items()
+        ),
+    )
+    with SagaReader.open(new_saga(tmp_path, aelia)) as reader:
+        sheet = character_sheet(reader, DESKTOP, aelia.id, CATALOG)
+    assert sheet is not None
+    aquam = next(e for e in _section(sheet, "arts").entries if e.cells[0] == "Aquam")
+    assert aquam.details is not None
+    assert aquam.details.facts[1:3] == (
+        Fact(label="XP", value="33 (score 8 at 36 xp)"),
+        Fact(label="Elemental Magic", value="+33 xp (Auram 11, Ignem 11, Terram 11)"),
+    )
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
