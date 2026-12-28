@@ -89,6 +89,11 @@ def asked_of(
     realm = asking.realm(entry, ref, held, under)
     outright = asking.outright(entry, ref, realm, held, under)
     for fact in entry.facts_of(CreatedAsAnotherHouse):
+        if held:
+            # Edit House changes it, with what that House gives.
+            kept = entry.answer(context.catalog.as_chosen(held), fact.chosen)
+            ref = replace(ref, choices=(*ref.choices, *([kept] if kept else ())))
+            continue
         of_house, origin, chosen = origin_asked(context, fact, given, under)
         asking.take_in(of_house)
         asking.wrong(of_house.problem)

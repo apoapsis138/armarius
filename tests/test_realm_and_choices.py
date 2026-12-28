@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, writer_on
+from conftest import INFO, assert_refused_unchanged, made_up_pack, writer_on
 from creation_kit import MAKING, edit, held, saga_at, send
 
 from armarius.catalog import (
@@ -21,7 +21,9 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
+    ChooseHouse,
     ChooseMythicKind,
+    Desk,
     Result,
     SingleWriter,
     TakeVirtueOrFlaw,
@@ -114,6 +116,51 @@ def change(
     answers = {q.key: q.now for q in request.asked(given).questions} | dict(given)
     assert isinstance(writer.submit(request.command(answers)).result(10), Applied)
     return started
+
+
+def test_changing_another_answer_leaves_their_house_of_origin(
+    path: Path, tmp_path: Path
+):
+    """Edit House changes that one, with what that House gives (DE p. 84)."""
+    origin = {"name": "house of origin", "kind": "house", "or_none": "None."}
+    sworn = {
+        "id": "vf_sworn",
+        "kind": "virtue",
+        "name": "Sworn to {patron}",
+        "size": "minor",
+        "category": "hermetic",
+        "blanks": [
+            {"name": "patron", "kind": "words"},
+            {**origin, "leaves_out": ["house_criamon"]},
+        ],
+        "facts": [
+            {"name": "created_as_another_house", "house": "house_criamon"}
+            | {"chosen": "house of origin"}
+        ],
+    }
+    catalog = made_up_pack(tmp_path / "sworn", sworn, base=SHIPPED)
+    with writer_on(path, catalog=catalog) as writer:
+        edit(writer, path, type="magus")
+        send(writer, path, ChooseHouse, actor=Desk(), house="house_bjornaer")
+        patron = Chosen(blank="patron", value="Ana")
+        taken = EntryRef(id="vf_sworn", choices=(patron,))
+        send(writer, path, TakeVirtueOrFlaw, actor=Desk(), entry=taken)
+        before, _ = held(path)
+        (copy,) = (t for t in before.virtues_and_flaws if t.id == "vf_sworn")
+        assert len(copy.choices) == 2
+        with SagaReader.open(path) as saga:
+            form = EditVirtueForm(character_id="ch", copy_id=copy.copy_id)
+            request = form.request(saga, DESKTOP, catalog)
+        assert request is not None
+        assert [q.key for q in request.asked().questions] == ["patron"]
+        command = request.command({"patron": "Bran"})
+        assert isinstance(writer.submit(command).result(10), Applied)
+
+    now, _ = held(path)
+    (changed,) = (t for t in now.virtues_and_flaws if t.id == "vf_sworn")
+    said = {each.blank: each.value for each in changed.choices}
+    assert said == {"patron": "Bran", "house of origin": "house_bjornaer"}
+    assert now.house == "house_criamon"
 
 
 def realms(path: Path) -> dict[str, str | None]:
