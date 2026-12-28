@@ -955,42 +955,29 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
         ):
             assert_refused_unchanged(writer, path, cmd, reason="not permitted")
 
+        def sg1_join(cid: str, version: int) -> SaveTraditionAndJoin:
+            return SaveTraditionAndJoin(
+                actor=Seat("sg1"),
+                read=RecordsRead({cid: version}),
+                character_id=cid,
+                source_id=hr.id,
+                draft=MIST_WALKERS,
+            )
+
         ref_hidden = assert_refused_unchanged(
             writer,
             path,
-            SaveTraditionAndJoin(
-                actor=Seat("sg1"),
-                read=RecordsRead({"ch-hidden": _version(path, "ch-hidden")}),
-                character_id="ch-hidden",
-                source_id=hr.id,
-                draft=MIST_WALKERS,
-            ),
+            sg1_join("ch-hidden", _version(path, "ch-hidden")),
             reason="not permitted",
         )
         ref_absent = assert_refused_unchanged(
-            writer,
-            path,
-            SaveTraditionAndJoin(
-                actor=Seat("sg1"),
-                read=RecordsRead({"ch-missing": 1}),
-                character_id="ch-missing",
-                source_id=hr.id,
-                draft=MIST_WALKERS,
-            ),
-            reason="not permitted",
+            writer, path, sg1_join("ch-missing", 1), reason="not permitted"
         )
         assert ref_hidden.words == ref_absent.words
-
         assert_refused_unchanged(
             writer,
             path,
-            SaveTraditionAndJoin(
-                actor=Seat("sg1"),
-                read=RecordsRead({"ch-other-known": _version(path, "ch-other-known")}),
-                character_id="ch-other-known",
-                source_id=hr.id,
-                draft=MIST_WALKERS,
-            ),
+            sg1_join("ch-other-known", _version(path, "ch-other-known")),
             reason="not permitted",
         )
 

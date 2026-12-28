@@ -108,7 +108,7 @@ def _slot_listing(
     )
     entries = (
         Entry(key=NONE, cells=(_NONE_HOUSE_LABEL,)),
-        *(listed_entry(entry) for entry in fitting),
+        *(listed_entry(entry, catalog) for entry in fitting),
     )
     listing = SectionView(
         key=f"house_{slot}",
@@ -304,7 +304,7 @@ def _ask_ref_list(
                 key=key,
                 title=label,
                 columns=("Name", "Sort"),
-                entries=tuple(listed_entry(vf) for vf in vfs),
+                entries=tuple(listed_entry(vf, catalog) for vf in vfs),
             ),
             again=again,
             may_be_empty=True,
