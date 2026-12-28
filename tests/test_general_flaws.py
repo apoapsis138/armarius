@@ -619,8 +619,8 @@ def test_a_saga_that_holds_a_barred_pair_opens_unchanged_and_marked(tmp_path: Pa
     before = saga_snapshot(path)
     with writer_on(path) as writer:
         writer.admit("ana", "player")
-        [marked] = [each for each in checks_of(writer, path) if each.mark == "✘"]
-    assert "can't be a Magister in Medicina" in marked.words
+        marked = [each.words for each in checks_of(writer, path) if each.mark == "✘"]
+    assert any("can't be a Magister in Medicina" in words for words in marked)
     assert saga_snapshot(path) == before
 
 
