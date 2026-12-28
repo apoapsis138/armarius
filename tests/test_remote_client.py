@@ -38,7 +38,14 @@ from armarius.remote.host import RemoteHost
 from armarius.remote.identity import MemoryStore, NoKeychainError
 from armarius.remote.invites import encode_invite
 from armarius.remote.limits import Limits
-from armarius.remote.protocol import ChunkMsg
+from armarius.remote.protocol import (
+    BotchDiceMsg,
+    ChecklistMsg,
+    CheckMsg,
+    ChunkMsg,
+    LineMsg,
+    encode_server_message,
+)
 from armarius.remote.secure import (
     MAX_MESSAGE,
     ChannelClosed,
@@ -597,3 +604,142 @@ def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
     ):
         client.redeem(invite3, "Laptop")
     assert drop_vault.load_pending(identity.pin, "s-drop") is not None
+
+
+def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
+    """LineMsg.page and CheckMsg.page accept absent, None, or positive int,
+    refuse <= 0 or non-int (including bool), and omit None optional fields on encode."""
+    unpaged_line = LineMsg(
+        source_id="mypack:vf_luck",
+        label="House Luck",
+        amount=2,
+        book="House Rules",
+        page=None,
+        verified=False,
+    )
+    paged_line = LineMsg(
+        source_id="base",
+        label="Base botch die",
+        amount=1,
+        book="Ars Magica Fifth Edition: Definitive Edition",
+        page=7,
+        verified=True,
+    )
+    botch_encoded = encode_server_message(
+        BotchDiceMsg(request_id="q1", lines=[unpaged_line, paged_line], can_botch=True)
+    )
+    botch_payload = json.loads(botch_encoded)
+    assert "page" not in botch_payload["lines"][0]
+    assert botch_payload["lines"][1]["page"] == 7
+    decoded_botch = decode_server_message(botch_encoded)
+    assert isinstance(decoded_botch, BotchDiceMsg)
+    assert [line.page for line in decoded_botch.lines] == [None, 7]
+
+    unpaged_check = CheckMsg(
+        step="House",
+        mark="✔",
+        words="",
+        book="House Rules",
+        page=None,
+        verified=False,
+        budget=None,
+        pending=[unpaged_line],
+    )
+    checks_encoded = encode_server_message(
+        ChecklistMsg(request_id="c1", checks=[unpaged_check])
+    )
+    checks_payload = json.loads(checks_encoded)
+    check_dict = checks_payload["checks"][0]
+    assert "page" not in check_dict
+    assert "limit" not in check_dict
+    assert check_dict["budget"] is None
+    assert "page" not in check_dict["pending"][0]
+    decoded_checks = decode_server_message(checks_encoded)
+    assert isinstance(decoded_checks, ChecklistMsg)
+    assert decoded_checks.checks[0].page is None
+    assert decoded_checks.checks[0].pending[0].page is None
+
+    # Explicit null page also decodes cleanly as None.
+    explicit_null_line = json.dumps(
+        {
+            "type": "botch_dice",
+            "request_id": "q2",
+            "can_botch": True,
+            "lines": [
+                {
+                    "source_id": "mypack:vf_a",
+                    "label": "A",
+                    "amount": 1,
+                    "book": "House Rules",
+                    "page": None,
+                    "verified": False,
+                }
+            ],
+        }
+    ).encode("utf-8")
+    parsed_null = decode_server_message(explicit_null_line)
+    assert isinstance(parsed_null, BotchDiceMsg)
+    assert parsed_null.lines[0].page is None
+
+    explicit_null_check = json.dumps(
+        {
+            "type": "creation_checks",
+            "request_id": "c2",
+            "checks": [
+                {
+                    "step": "House",
+                    "mark": "✔",
+                    "words": "",
+                    "book": "House Rules",
+                    "page": None,
+                    "verified": False,
+                    "budget": None,
+                }
+            ],
+        }
+    ).encode("utf-8")
+    parsed_null_check = decode_server_message(explicit_null_check)
+    assert isinstance(parsed_null_check, ChecklistMsg)
+    assert parsed_null_check.checks[0].page is None
+
+    # Invalid page values are refused at the host-to-seat decoder.
+    for bad_page in (0, -1, True, False, 1.5, "42", [], {}):
+        bad_line_msg = json.dumps(
+            {
+                "type": "botch_dice",
+                "request_id": "q-bad",
+                "can_botch": True,
+                "lines": [
+                    {
+                        "source_id": "x",
+                        "label": "X",
+                        "amount": 1,
+                        "book": "House Rules",
+                        "page": bad_page,
+                        "verified": False,
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        with pytest.raises(UnreadableReply):
+            decode_server_message(bad_line_msg)
+
+        bad_check_msg = json.dumps(
+            {
+                "type": "creation_checks",
+                "request_id": "c-bad",
+                "checks": [
+                    {
+                        "step": "House",
+                        "mark": "✔",
+                        "words": "",
+                        "book": "House Rules",
+                        "page": bad_page,
+                        "verified": False,
+                        "budget": None,
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        with pytest.raises(UnreadableReply):
+            decode_server_message(bad_check_msg)

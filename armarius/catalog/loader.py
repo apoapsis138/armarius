@@ -9,10 +9,10 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
-from typing import Final
+from typing import Final, cast
 
 from .. import DATA_DIR
 from ..records import parse_catalog_id
@@ -31,7 +31,7 @@ from .references import (
     virtues_given,
 )
 from .same_as import with_copied
-from .shapes import DE_BOOK, CatalogEntry
+from .shapes import DE_BOOK, CatalogEntry, Citation
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 
@@ -39,6 +39,23 @@ DATA_DE = DATA_DIR / "de"
 #: The books whose advice on what is gained in play an entry may quote, though
 #: no entry comes from them.
 ADVISING_BOOKS: Final = frozenset({"Grogs"})
+
+
+def _citations_in(
+    value: object, path: tuple[str | int, ...] = ()
+) -> Iterator[tuple[tuple[str | int, ...], Citation]]:
+    """Every `Citation` on `value`, with the field path leading to it."""
+    if isinstance(value, Citation):
+        yield path, value
+        return
+    if isinstance(value, tuple):
+        for index, item in enumerate(cast("tuple[object, ...]", value)):
+            yield from _citations_in(item, (*path, index))
+        return
+    if not is_dataclass(value) or isinstance(value, type):
+        return
+    for each in fields(value):
+        yield from _citations_in(getattr(value, each.name), (*path, each.name))
 
 
 def _check_source(
@@ -52,6 +69,13 @@ def _check_source(
         raise CatalogError(
             f"{source}: entry {entry.id!r} is not verified (verified: true required)."
         )
+    for path, citation in _citations_in(entry):
+        if citation.page is None:
+            where = ".".join(str(part) for part in path[:-1])
+            at = f" {where}" if where else ""
+            raise CatalogError(
+                f"{source}: entry {entry.id!r}{at} requires a printed page."
+            )
     if allowed_books is not None and entry.citation.book not in allowed_books:
         raise CatalogError(f"{source}: entry {entry.id!r} names an unlisted book.")
     advice = entry.gain_advice if isinstance(entry, VirtueFlawAllowance) else ()

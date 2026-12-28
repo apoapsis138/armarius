@@ -323,8 +323,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
   Content pack folders (read via `read_pack`) are validated whole at the
   boundary by `armarius/catalog/`, which reads each shape strictly into the
-  one dataclass that defines it (non-blank `book`, printed `page >= 1`,
-  boolean `verified`, no duplicates across loaded folders or subfolders). A Content pack folder carries one
+  one dataclass that defines it (non-blank `book`, optional `page >= 1`
+  required on shipped books, boolean `verified`, no duplicates across loaded
+  folders or subfolders). A Content pack folder carries one
   root `pack.json` (`name`, a plain id up to 64 characters, and
   `format_version`, a whole number starting at 1; newer versions are refused
   with `NewerPack` and a message to update) plus lowercase `.json` entry
