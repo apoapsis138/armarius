@@ -32,6 +32,7 @@ from .house_rules import (
     DeleteHouseRuleForm,
     EditHouseRuleForm,
     HouseRuleView,
+    MoveHouseRulesForm,
     RuleKind,
 )
 from .identity import ScoreEdits
@@ -113,6 +114,7 @@ __all__ = [
     "HouseRuleView",
     "MarkdownForm",
     "Meter",
+    "MoveHouseRulesForm",
     "MoveToCreationForm",
     "MoveToPlayForm",
     "NamedView",

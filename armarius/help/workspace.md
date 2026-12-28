@@ -117,7 +117,14 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
 
-**Import the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has. It also refuses one for a source with House rules you wrote or changed here, since replacing them would lose them. To have both, give the pack another name.
+**Import the same pack again** to bring in a newer copy. The app merges each rule against the copy the pack last delivered:
+
+- **Updated:** untouched rules take the pack's changes, keeping the source's title if you renamed it.
+- **Kept as edited:** rules you edited stay as you wrote them when the pack didn't change them.
+- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again.
+- **New** and **Stayed deleted:** new rules are added unless you deleted or moved them out.
+- **Gone from pack:** rules removed from the pack stay in the saga as your own.
+- **Refused updates:** local rules with the same id as a new pack rule, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
 
 **The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
@@ -176,6 +183,8 @@ Write Virtues, Flaws, Abilities and spells of your own here. A new one is offere
 When characters hold a House rule, the box warns who has it. Wording, name, summary and page edits save straight away; rule changes ask for confirmation before applying updated rules across the saga (new grants apply when taken again). Character sheets are never rewritten: unfitting choices show **✘** In Creation, and In Play keeps what they have.
 
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
+
+**Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; any that came from a Content pack stays deleted from its old pack when that pack updates. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
 
 # The Character sheet: Description
 <!-- help: tab-description -->

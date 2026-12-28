@@ -3,15 +3,13 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field, replace
-from typing import cast
 
 from .. import catalog as catalog_queries
-from ..catalog import MagicalTradition
+from ..catalog import CONFLICT_CHOICES, ConflictChoice, MagicalTradition
 from ..records import (
     MAX_PACK_NAME_LENGTH,
     Character,
@@ -158,7 +156,8 @@ class EditSource(SourceCommand):
             abbreviation=abbreviation,
             title=title,
             entries=tuple(
-                _citing(entry, source.title, title) for entry in source.entries
+                catalog_queries.with_book(entry, source.title, title)
+                for entry in source.entries
             ),
         )
         if edited != source:
@@ -169,20 +168,24 @@ class EditSource(SourceCommand):
         )
 
 
-def _citing(entry: SourceEntry, was: str, now: str) -> SourceEntry:
-    """`entry` citing the book `now` if it cites `was`, whatever spaces are
-    around it. One that can't be read or written again is left as it is: the
-    checks give no reason against it while the books have a pack of its name."""
-    try:
-        raw: object = json.loads(entry.entry)
-        fields = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
-        book = fields.get("book")
-        if was == now or not isinstance(book, str) or book.strip() != was.strip():
-            return entry
-        text = json.dumps({**fields, "book": now}, ensure_ascii=False, allow_nan=False)
-    except ValueError, RecursionError:
-        return entry
-    return replace(entry, entry=text)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SourceSnapshot:
+    """The parts of a Saga source whose concurrent edit makes a queued
+    `ReplaceSource` stale."""
+
+    entries: tuple[SourceEntry, ...]
+    deleted_ids: tuple[str, ...]
+    abbreviation: str
+    title: str
+
+    @classmethod
+    def of(cls, source: SagaSource) -> SourceSnapshot:
+        return cls(
+            entries=source.entries,
+            deleted_ids=source.deleted_ids,
+            abbreviation=source.abbreviation,
+            title=source.title,
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -211,43 +214,77 @@ class SwitchSource(SourceCommand):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReplaceSource(SourceCommand):
-    """Have a Content pack's entries in place of those it brought before. One the
-    pack has no more stays as it was while a character has it, or something they
-    have needs it."""
+    """Apply a three-way update from a newer Content pack copy onto an existing
+    source: untouched entries take updates, locally edited entries stay or
+    resolve conflicts via `choices`, deleted pack ids stay deleted, entries gone
+    from the pack stay as local rules, and local-only entries stay untouched."""
 
     source_id: str
-    #: The source's entries as whoever asked saw them, for them to be asked
-    #: again if they have changed.
-    instead_of: tuple[SourceEntry, ...]
+    #: The source's state as whoever asked saw it, so any concurrent edit asks
+    #: them to look it over again.
+    instead_of: SourceSnapshot
     entries: tuple[SourceEntry, ...]
-    #: The ids of those that stay though the pack has them no more, as whoever
-    #: asked was told, for the same reason.
-    keeping: tuple[str, ...]
+    #: Per-conflict choices, each `(entry_id, "saga" | "pack")`.
+    choices: tuple[tuple[str, ConflictChoice], ...] = ()
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
         source = called(sources, self.source_id)
-        if why := catalog_queries.written_here(source):
-            raise Refusal(why)
+        if SourceSnapshot.of(source) != self.instead_of:
+            raise Refusal(f"{source.title} has changed since. Look it over again.")
+        _check_incoming_entries(source, self.entries)
+        choice_map = _validated_choices(self.choices)
         held = held_from(source, change)
         now = catalog_queries.replacement(
-            source, self.entries, catalog_queries.copies_held(held), change.catalog
+            source, self.entries, catalog_queries.copies_held(held), choice_map
         )
+        if why := catalog_queries.collision_message(source, now.collisions):
+            raise Refusal(why)
+        conflict_ids = {conflict.saga.id for conflict in now.conflicts}
+        if choice_map.keys() != conflict_ids:
+            raise Refusal(
+                "Choose whether to keep the saga's copy or take the pack's for "
+                "each conflicting House rule."
+            )
         unfit = catalog_queries.unfit_holdings(now, held)
         lines = catalog_queries.told_of(unfit, lambda who: can_read(change.viewer, who))
         if why := catalog_queries.unfit_message(lines):
             raise Refusal(why)
-        if (source.entries, tuple(entry.id for entry in now.kept)) != (
-            self.instead_of,
-            self.keeping,
-        ):
-            raise Refusal(f"{source.title} has changed since. Look it over again.")
         others = [s for s in sources if s.id != source.id]
-        source = source.with_entries(now.entries)
-        if why := catalog_queries.problem_beside(source, others, change.catalog):
+        updated = replace(source, entries=now.entries)
+        if why := catalog_queries.problem_beside(updated, others, change.catalog):
             raise Refusal(why)
-        change.write.keep_source(source)
+        if updated != source:
+            change.write.keep_source(updated)
         return f"{source.title} was replaced by a newer copy of its pack."
+
+
+def _check_incoming_entries(
+    source: SagaSource, entries: tuple[SourceEntry, ...]
+) -> None:
+    prefix = f"{source.prefix}:"
+    seen: set[str] = set()
+    for entry in entries:
+        if entry.id in seen:
+            raise Refusal("The pack lists the same entry id twice.")
+        seen.add(entry.id)
+        if not entry.id.startswith(prefix):
+            raise Refusal(
+                f"Every entry of {source.title} must start with {source.prefix}:."
+            )
+
+
+def _validated_choices(
+    choices: tuple[tuple[str, ConflictChoice], ...],
+) -> dict[str, ConflictChoice]:
+    seen: dict[str, ConflictChoice] = {}
+    for entry_id, pick in choices:
+        if entry_id in seen:
+            raise Refusal("Each conflict may only be answered once.")
+        if pick not in CONFLICT_CHOICES:
+            raise Refusal("Choose whether to keep the saga's copy or take the pack's.")
+        seen[entry_id] = pick
+    return seen
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
