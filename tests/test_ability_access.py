@@ -32,6 +32,7 @@ from creation_kit import (
     edit,
     everything,
     path_fixture,  # noqa: F401
+    place,
     send,
     stands,
     strict_fixture,  # noqa: F401
@@ -759,7 +760,7 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
     holds = (*SUITED, TakenEntry(id="vf_sheltered"), TakenEntry(id="vf_child"))
     with writer_on(path, catalog=ours) as writer:
         writer.admit("ana", "player")
-        edit(
+        place(
             writer,
             path,
             type="magus",
@@ -767,7 +768,7 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
             year_of_birth=SERVED,
             stamina=1,
         )
-        edit(writer, path, abilities=LEAST, virtues_and_flaws=holds)
+        place(writer, path, abilities=LEAST, virtues_and_flaws=holds)
 
         def spend(budget: str, ability: str, step: str | None, words: str = "") -> None:
             asked = partial(SpendCreationXp, budget=budget, amount=5, target=ability)
@@ -951,7 +952,7 @@ def test_an_ability_with_no_specialty_is_named_unless_it_takes_none(ours: Catalo
 def test_advice_on_what_they_learned_never_holds_them_back(path: Path, ours: Catalog):
     with writer_on(path, catalog=ours) as writer:
         writer.admit("ana", "player")
-        edit(
+        place(
             writer,
             path,
             type="magus",
@@ -959,7 +960,7 @@ def test_advice_on_what_they_learned_never_holds_them_back(path: Path, ours: Cat
             year_of_birth=SERVED,
             stamina=1,
         )
-        edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
+        place(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
         asked = partial(SpendCreationXp, budget=APPRENTICE, amount=5, target=ARTES.id)
         assert isinstance(send(writer, path, asked), Applied)
         advised = {each.step for each in checks_of(writer, path) if each.mark == "☞"}

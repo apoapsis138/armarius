@@ -20,6 +20,7 @@ from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
+    place_ana,
     recv_json,
     saga_path_fixture,  # noqa: F401
     seat_player,
@@ -908,7 +909,7 @@ async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
             ).result(5),
             Applied,
         )
-        edit_ana(
+        place_ana(
             writer,
             saga_path,
             type="magus",

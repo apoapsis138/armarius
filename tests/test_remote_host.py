@@ -513,7 +513,17 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, **LEARN_NONE}),
         ("submit", {**of_ana, **WORK_NONE}),
         ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
-        ("submit", {**of_ana, "type": "take_virtue_or_flaw", "id": "vf_none"}),
+        ("submit", {**of_ana, "type": "change_virtues_and_flaws"}),
+        (
+            "submit",
+            {
+                **of_ana,
+                "type": "rename_ability",
+                "target": "ab_a",
+                "detail": "",
+                "to": "b",
+            },
+        ),
         ("submit", {**of_ana, "type": "drop_virtue_or_flaw", "copy_id": "none"}),
         ("submit", {**SIGIL_LENT, "type": "create"}),
         ("submit", {**SIGIL_LENT, **PUT_IN_PLAY}),

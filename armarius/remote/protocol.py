@@ -33,6 +33,7 @@ from ..commands import (
     AwardConfidence,
     BuyCharacteristics,
     CastSpell,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseMythicKind,
     ChooseTradition,
@@ -46,6 +47,7 @@ from ..commands import (
     RecordsRead,
     RefundCreationXp,
     RefusedFor,
+    RenameAbility,
     RollAbility,
     RollPersonality,
     RollReputation,
@@ -54,14 +56,15 @@ from ..commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    Take,
     TakeStartingSpell,
-    TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
     XpSpend,
 )
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand, With, WithCharacter
+from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
     Characteristic,
@@ -631,11 +634,22 @@ class RefundCreationXpMsg(_WireModel):
     as_role: Role
 
 
-class TakeVirtueOrFlawMsg(_WireModel):
-    type: Literal["take_virtue_or_flaw"]
+class RenameAbilityMsg(_WireModel):
+    type: Literal["rename_ability"]
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
+    #: The Ability's catalog id, and what fills its blank before and after. What
+    #: is saved may be longer than a new name may be, and is only looked for.
+    target: CatalogIdStr
+    detail: str
+    to: str = Field(min_length=1, max_length=200)
+    as_role: Role
+
+
+class TakeMsg(_WireModel):
+    """One Virtue or Flaw to be taken, or chosen in place of a copy they hold."""
+
     #: The Virtue or Flaw's catalog id, and what fills each of its blanks.
     id: CatalogIdStr
     choices: Choices = Field(default_factory=list[Chosen])
@@ -644,6 +658,28 @@ class TakeVirtueOrFlawMsg(_WireModel):
     realm: SupernaturalRealm | None = None
     #: What answers the choices the entry offers, as for a House.
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    #: The copy it is chosen in place of, by its own id. Empty for one more.
+    instead_of: PlainId | Literal[""] = ""
+    #: Whether that copy is of another entry, which this is exchanged for.
+    exchange: bool = False
+
+    @model_validator(mode="after")
+    def _exchanged_for_a_copy(self) -> TakeMsg:
+        if self.exchange and not self.instead_of:
+            raise ValueError("instead_of is required for an exchange.")
+        return self
+
+
+class ChangeVirtuesAndFlawsMsg(_WireModel):
+    """Drops, then takes. The Command limits how many there are together."""
+
+    type: Literal["change_virtues_and_flaws"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The copies to drop, each by its own id.
+    drops: list[PlainId] = Field(default_factory=list[str], max_length=MOST_CHANGES)
+    takes: list[TakeMsg] = Field(default_factory=list[TakeMsg], max_length=MOST_CHANGES)
     as_role: Role
 
 
@@ -709,7 +745,8 @@ CommandMessage = (
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
     | RefundCreationXpMsg
-    | TakeVirtueOrFlawMsg
+    | RenameAbilityMsg
+    | ChangeVirtuesAndFlawsMsg
     | DropVirtueOrFlawMsg
     | FinishCreationMsg
     | GetLatestRollMsg
@@ -865,7 +902,7 @@ def build_finish(
 
 
 def _entry(
-    message: PickMsg | GivenMsg | SuggestedPickMsg | TakeVirtueOrFlawMsg | _GivenBy,
+    message: PickMsg | GivenMsg | SuggestedPickMsg | TakeMsg | _GivenBy,
 ) -> EntryRef:
     return EntryRef(id=message.id, choices=tuple(message.choices))
 
@@ -886,10 +923,7 @@ def _pick_list(picks: list[PickMsg]) -> tuple[Pick, ...]:
 
 
 def _picks(
-    message: ChooseHouseMsg
-    | ChooseMythicKindMsg
-    | ChooseTraditionMsg
-    | TakeVirtueOrFlawMsg,
+    message: ChooseHouseMsg | ChooseMythicKindMsg | ChooseTraditionMsg | TakeMsg,
 ) -> tuple[Pick, ...]:
     return _pick_list(message.picks)
 
@@ -911,11 +945,12 @@ def _ledger_command(
     | SetCreationXpMsg
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
-    | RefundCreationXpMsg,
+    | RefundCreationXpMsg
+    | RenameAbilityMsg,
     actor: Seat,
 ) -> Request:
-    """`build_command` for the messages that add or take back a line of a
-    character's creation ledger."""
+    """`build_command` for the messages that change the lines of a character's
+    creation ledger."""
     match message:
         case SpendCreationXpMsg():
             return SpendCreationXp(
@@ -972,6 +1007,15 @@ def _ledger_command(
                 character_id=message.character_id,
                 line=message.line,
             )
+        case RenameAbilityMsg():
+            return RenameAbility(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                target=message.target,
+                detail=message.detail,
+                to=message.to,
+            )
 
 
 def _creation_command(
@@ -979,7 +1023,7 @@ def _creation_command(
     | ChooseHouseMsg
     | ChooseMythicKindMsg
     | ChooseTraditionMsg
-    | TakeVirtueOrFlawMsg
+    | ChangeVirtuesAndFlawsMsg
     | DropVirtueOrFlawMsg,
     actor: Seat,
 ) -> Request:
@@ -1025,14 +1069,22 @@ def _creation_command(
                 house_picks=_pick_list(message.house_picks),
                 suggested=_suggested(message.suggested),
             )
-        case TakeVirtueOrFlawMsg():
-            return TakeVirtueOrFlaw(
+        case ChangeVirtuesAndFlawsMsg():
+            return ChangeVirtuesAndFlaws(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
-                entry=_entry(message),
-                picks=_picks(message),
-                realm=message.realm,
+                drops=tuple(message.drops),
+                takes=tuple(
+                    Take(
+                        entry=_entry(each),
+                        picks=_picks(each),
+                        realm=each.realm,
+                        instead_of=each.instead_of,
+                        exchange=each.exchange,
+                    )
+                    for each in message.takes
+                ),
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(
@@ -1087,7 +1139,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | ChooseHouseMsg()
             | ChooseMythicKindMsg()
             | ChooseTraditionMsg()
-            | TakeVirtueOrFlawMsg()
+            | ChangeVirtuesAndFlawsMsg()
             | DropVirtueOrFlawMsg()
         ):
             return _creation_command(message, actor)
@@ -1097,6 +1149,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | TakeStartingSpellMsg()
             | DeclareLabSeasonsMsg()
             | RefundCreationXpMsg()
+            | RenameAbilityMsg()
         ):
             return _ledger_command(message, actor)
         case FinishCreationMsg():

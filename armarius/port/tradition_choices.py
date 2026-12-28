@@ -201,7 +201,7 @@ def _ask_swaps(
             f"{tradition.id}+{gift.slot}",
             names[gift.slot],
             gift.entry,
-            similar_entries(catalog, gift.entry),
+            similar_entries(catalog, gift),
             held,
             f"The book gives {catalog.label(gift.entry)} or a similar Virtue. "
             f"Change it only for {gift.or_similar} ({page}).",

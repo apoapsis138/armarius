@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from conftest import bare, holding
+from creation_kit import take_one
 from seat_permissions_kit import (
     ANA,
     AWARE,
@@ -82,7 +83,6 @@ from armarius.commands import (
     Take,
     TakeStartingSpell,
     TakeStartingSpells,
-    TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
     XpSpend,
@@ -174,7 +174,6 @@ from armarius.store import SagaReader
         (ANA, replace(MAKING, house=None), 1, "invalid"),
         (ANA, replace(MAKING, house="house_b"), 1, "invalid"),
         (ANA, replace(MAKING, mythic_kind="kind_devil_child"), 1, "invalid"),
-        (SG, replace(MAKING, mythic_kind="kind_devil_child"), 1, "applied"),
         (ANA, replace(MAKING, virtues_and_flaws=()), 1, "invalid"),
         (ANA, replace(MAKING, abilities=()), 1, "invalid"),
         (ANA, replace(SEEN, virtues_and_flaws=(GIVEN_ENTRY,)), 1, "invalid"),
@@ -196,7 +195,7 @@ from armarius.store import SagaReader
         (SG, replace(BENS, virtues_and_flaws=(OWN_ENTRY,)), 1, "applied"),
         (
             SG,
-            replace(MAKING, house=None, virtues_and_flaws=(), abilities=()),
+            replace(MAKING, virtues_and_flaws=(), abilities=()),
             1,
             "applied",
         ),
@@ -238,7 +237,6 @@ from armarius.store import SagaReader
         (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
         (ANA, replace(SEEN, abilities=(AbilityXp(id="ab_gone", xp=5),)), 1, "invalid"),
         (ANA, replace(SEEN, spells=(PILUM, OWN_ENTRY)), 1, "invalid"),
-        (SG, replace(BENS, house="house_gone"), 1, "invalid"),
         # A Trait is the player's own, In Creation and In Play.
         (ANA, replace(MAKING, personality_traits=(BRAVE,)), 1, "applied"),
         (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
@@ -798,7 +796,7 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
     path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
 ):
     tough = EntryRef(id="vf_tough")
-    take = TakeVirtueOrFlaw(
+    take = take_one(
         actor=actor,
         read=RecordsRead({character_id: SEEDED}),
         character_id=character_id,

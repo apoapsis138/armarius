@@ -21,8 +21,10 @@ from creation_kit import (
     houses_fixture,  # noqa: F401
     path_fixture,  # noqa: F401
     picked,
+    place,
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     xp_of,
 )
 
@@ -41,7 +43,6 @@ from armarius.commands import (
     Refused,
     SingleWriter,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
 )
 from armarius.port.houses import StatusVirtueForm
 from armarius.records import (
@@ -351,7 +352,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     # Chosen again, each copy stays with what it gave, and another kind takes both.
     by_it = from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
     more = TakenEntry(id="vf_tough", grant=by_it)
-    edit(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
+    place(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
     then, _ = held(path)
     send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert held(path)[0] == then
@@ -365,7 +366,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
 
     # A kind given up by hand leaves what it gave, marked till it is chosen again.
     send(chooser, path, ChooseMythicKind, kind="kind_ours")
-    edit(chooser, path, mythic_kind="kind_devil_child")
+    place(chooser, path, mythic_kind="kind_devil_child")
     assert checks_of(chooser, path)[0].mark == "✘"
     without_it = Catalog({k: e for k, e in houses.entries.items() if k != "kind_ours"})
     now, _ = held(path)
@@ -376,7 +377,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
         )
     )
     assert lost and lost[0].mark == "✘"
-    edit(chooser, path, mythic_kind=None)
+    place(chooser, path, mythic_kind=None)
     assert "still have" in checks_of(chooser, path)[0].words
 
     # What it gave is still known, and can go, once its pack is gone.
@@ -389,7 +390,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
         assert (check.mark, "ours" in check.words) == ("☞", False)
         # Known still once another, or one gone too, is put in its place by hand.
         for other in ("kind_devil_child", None):
-            edit(without, path, mythic_kind=other)
+            place(without, path, mythic_kind=other)
             assert "still have" in checks_of(without, path)[0].words
         assert isinstance(send(without, path, ChooseMythicKind, kind=None), Applied)
     assert held(path)[0] == before
@@ -435,7 +436,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
 ):
     edit(chooser, path, type="Mythic Companion")
     for own in ("vf_scholar", "vf_slip"):
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id=own))
+        send(chooser, path, take_one, entry=EntryRef(id=own))
     result = send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✘"
     # Naming the Flaw it requires asks for no more than leaving it to the kind.
@@ -477,7 +478,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         else taken
         for taken in now.virtues_and_flaws
     )
-    edit(chooser, path, virtues_and_flaws=kept)
+    place(chooser, path, virtues_and_flaws=kept)
     check = checks_of(chooser, path)[0]
     assert (check.mark, "vf_glow, which can be" in check.words) == ("✘", True)
     # Three alike in all but which copy each is count once too.
@@ -606,7 +607,7 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
     )
     edit(chooser, path, type="companion")
     refused("kind_ours")
-    edit(chooser, path, mythic_kind="kind_ours")
+    place(chooser, path, mythic_kind="kind_ours")
     assert "Only a Mythic Companion" in checks_of(chooser, path)[0].words
     edit(chooser, path, type="Mythic Companion")
     assert isinstance(

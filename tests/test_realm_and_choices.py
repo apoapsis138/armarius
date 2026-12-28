@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from conftest import INFO, assert_refused_unchanged, made_up_pack, writer_on
-from creation_kit import MAKING, edit, held, saga_at, send
+from creation_kit import MAKING, edit, held, saga_at, send, take_one
 
 from armarius.catalog import (
     Ability,
@@ -26,7 +26,6 @@ from armarius.commands import (
     Desk,
     Result,
     SingleWriter,
-    TakeVirtueOrFlaw,
 )
 from armarius.port.forms import Answer, FormRequest, Question, Ticked
 from armarius.port.houses import StatusVirtueForm
@@ -144,7 +143,7 @@ def test_changing_another_answer_leaves_their_house_of_origin(
         send(writer, path, ChooseHouse, actor=Desk(), house="house_bjornaer")
         patron = Chosen(blank="patron", value="Ana")
         taken = EntryRef(id="vf_sworn", choices=(patron,))
-        send(writer, path, TakeVirtueOrFlaw, actor=Desk(), entry=taken)
+        send(writer, path, take_one, actor=Desk(), entry=taken)
         before, _ = held(path)
         (copy,) = (t for t in before.virtues_and_flaws if t.id == "vf_sworn")
         assert len(copy.choices) == 2
@@ -526,7 +525,7 @@ def test_schooled_in_crime_takes_any_other_abilities_or_none(
         assert_refused_unchanged(
             writer,
             path,
-            lambda entry=entry: send(writer, path, TakeVirtueOrFlaw, entry=entry),
+            lambda entry=entry: send(writer, path, take_one, entry=entry),
             reason="invalid",
         )
 

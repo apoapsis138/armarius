@@ -16,6 +16,7 @@ from conftest import (
     write_content_pack,
     writer_on,
 )
+from creation_kit import take_one
 
 from armarius.catalog import (
     Catalog,
@@ -43,7 +44,6 @@ from armarius.commands import (
     SpendCreationXp,
     SwitchSource,
     SwitchTradition,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     AbilityXp,
@@ -214,7 +214,7 @@ def test_paid_required_entry_ownership_and_leave_preserves_preexisting_and_xp(
         with SagaReader.open(path) as saga:
             v = saga.get(Character, "ch-ana").version
         bought = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-ana": v}),
                 character_id="ch-ana",
@@ -433,8 +433,7 @@ def test_tradition_fields_and_grants_are_closed_to_plain_edits(
     tmp_path: Path,
 ) -> None:
     """Threat-model control: tradition_id, tradition_name, and Grant.by_tradition
-    cannot be forged by a player's Put/Create; Character enforces mutual exclusion;
-    storyguide edits refuse unknown or wrong-kind tradition_id."""
+    cannot be forged by a player's Put/Create; Character enforces mutual exclusion."""
     with pytest.raises(ValueError, match="both"):
         Character(
             id="ch-bad",
@@ -491,20 +490,6 @@ def test_tradition_fields_and_grants_are_closed_to_plain_edits(
                     actor=Seat("ana"),
                     record=replace(bad_record, id=""),
                     words="Create.",
-                ),
-                reason="invalid",
-            )
-
-        # Storyguide Put refuses unknown or wrong-kind tradition_id.
-        for bad_id in ("tpack:does_not_exist", "house_ex_miscellanea"):
-            assert_refused_unchanged(
-                writer,
-                path,
-                Put(
-                    actor=Seat("sg"),
-                    read=RecordsRead({"ch-ana": stored.version}),
-                    record=replace(stored.record, tradition_id=bad_id),
-                    words="Edit.",
                 ),
                 reason="invalid",
             )
@@ -879,7 +864,7 @@ def test_tradition_before_house_required_slot_flaw_and_unloaded_house(
         for vid in ("vf_quiet_magic", "vf_inventive_genius"):
             assert isinstance(
                 writer.submit(
-                    TakeVirtueOrFlaw(
+                    take_one(
                         actor=Desk(),
                         read=RecordsRead({"ch-m": v}),
                         character_id="ch-m",

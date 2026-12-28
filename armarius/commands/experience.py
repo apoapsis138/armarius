@@ -342,9 +342,10 @@ class RenameAbility(CreationCommand):
         held = ability_held(character, self.target, self.detail)
         name = label_of(context, "abilities", self.target, self.detail)
         now = label_of(context, "abilities", held.id, self.to)
-        # One that differs only in case isn't the one meant.
+        # One that differs only in case isn't the one meant. What was asked for
+        # may be of any length, so it isn't repeated.
         if held not in character.abilities or held.detail != self.detail:
-            raise Refusal(f"They have no {name}.")
+            raise Refusal("They have no such Ability.")
         if renameable(context, held) is None:
             raise Refusal(f"{name} can't be given another name.")
         row = held.id, held.detail

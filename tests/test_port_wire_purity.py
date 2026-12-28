@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+import importlib
+import inspect
+import itertools
 import json
-from dataclasses import fields, is_dataclass, replace
+import pkgutil
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import MISSING, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 from conftest import new_saga, writer_on
+from sources_kit import FEN_LORE, MARSH_BORN, NIGHT_LORE, pack, played, with_sources
 
+import armarius.port
 from armarius.catalog import Catalog, load_definitive_edition
-from armarius.commands import Applied, Desk, RecordsRead, SetPortrait
+from armarius.commands import (
+    Applied,
+    Desk,
+    RecordsRead,
+    SaveHouseRule,
+    SetPortrait,
+)
 from armarius.port import (
     Answer,
     Asked,
@@ -24,11 +37,8 @@ from armarius.port import (
     character_worksheet,
     saga_content_view,
     saga_view,
+    switch_rule,
 )
-from armarius.port.biography import AgeForm, BiographyForm
-from armarius.port.houses import EditHouseForm
-from armarius.port.in_play import GainOrLoseForm
-from armarius.port.new_character import NewCharacterForm
 from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
     AbilityXp,
@@ -37,6 +47,10 @@ from armarius.records import (
     Chosen,
     Covenant,
     CreationSpend,
+    PersonalityTrait,
+    Reputation,
+    Secret,
+    SourceEntry,
     TakenEntry,
 )
 from armarius.seats import DESKTOP
@@ -145,51 +159,192 @@ def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
         _assert_json_roundtrip(view, name)
 
 
-def test_asked_and_questions_hold_no_callables(tmp_path: Path) -> None:
-    """`Asked` and every `Question` round-trip through JSON/wire encoding, and
-    a `several` question without a `tick` builder is rejected."""
-    block = TakenEntry(
-        id="vf_ability_block",
-        copy_id="c-block",
-        choices=(
-            Chosen(blank="abilities", value="named"),
-            Chosen(blank="name of the group", value="Street"),
-            Chosen(blank="abilities in it", value="ab_guile"),
-        ),
+PILUM = TakenEntry(id="spell_pilum_of_fire")
+BRAVE = PersonalityTrait(name="Brave", score=3)
+FAMED = Reputation(content="Fiery", type="reputation_local", bad=False, xp=5)
+LATER, SPELLS = "stage_later_life", "stage_starting_spells"
+RHINE = AbilityXp(id="ab_area_lore", detail="Rhine", xp=5)
+BLOCK = TakenEntry(
+    id="vf_ability_block",
+    copy_id="c-block",
+    choices=(
+        Chosen(blank="abilities", value="named"),
+        Chosen(blank="name of the group", value="Street"),
+        Chosen(blank="abilities in it", value="ab_guile"),
+    ),
+)
+PLAYED = replace(
+    FLAMMA,
+    secrets=(Secret(id="s-1", title="Diabolist", text="One.\n\nTwo."),),
+    personality_traits=(BRAVE,),
+    reputations=(FAMED,),
+)
+CREATING = replace(
+    FLAMMA,
+    id="ch-creating",
+    name="Creating",
+    play_state="In Creation",
+    abilities=(RHINE,),
+    spells=(PILUM,),
+    virtues_and_flaws=(BLOCK,),
+    creation_ledger=(
+        CreationSpend(budget=LATER, target=RHINE.id, detail=RHINE.detail, amount=5),
+        CreationSpend(budget=SPELLS, buys="spells", target=PILUM.id, amount=20),
+    ),
+)
+MYTHIC = Character(
+    id="ch-mythic", name="Mythic", type="Mythic Companion", play_state="In Creation"
+)
+ABANDONED = Character(
+    id="ch-abandoned",
+    name="Abandoned",
+    play_state="In Creation",
+    year_of_birth=1198,
+    apprenticed_at=10,
+    virtues_and_flaws=(
+        TakenEntry(id="vf_the_gift", copy_id="c-gift"),
+        TakenEntry(id="vf_abandoned_apprentice", copy_id="c-abandoned"),
+    ),
+)
+CAST = (PLAYED, CREATING, MYTHIC, ABANDONED)
+
+
+def _form_classes() -> Iterator[type[Any]]:
+    """Every form a page may open: each dataclass of `armarius.port` that has a
+    `request` of its own."""
+    for found in pkgutil.walk_packages(armarius.port.__path__, "armarius.port."):
+        module = importlib.import_module(found.name)
+        for each in vars(module).values():
+            if (
+                inspect.isclass(each)
+                and each.__module__ == module.__name__
+                and is_dataclass(each)
+                and inspect.isfunction(getattr(each, "request", None))
+            ):
+                yield each
+
+
+def _form_functions() -> list[Callable[..., FormRequest[Any] | None]]:
+    """Every form the port gives a page as a plain function."""
+    given = (getattr(armarius.port, name) for name in armarius.port.__all__)
+    return [
+        each
+        for each in given
+        if inspect.isfunction(each)
+        and str(inspect.signature(each).return_annotation).startswith("FormRequest")
+    ]
+
+
+def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[Any]:
+    """The form about each thing `values` has for its fields, by the field's
+    name, or by its class and name where two forms mean different things."""
+    tried: dict[str, tuple[Any, ...]] = {}
+    for field in fields(form):
+        named = f"{form.__name__}.{field.name}"
+        said = values.get(named, values.get(field.name))
+        if said is not None:
+            tried[field.name] = said
+        elif field.default is MISSING:
+            raise AssertionError(f"Say in `values` what {named} may be.")
+    for picked in itertools.product(*tried.values()):
+        yield form(**dict(zip(tried, picked, strict=True)))
+
+
+def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
+    """What each form in the port asks round-trips through JSON, whoever it is
+    asked of. A form added later is found here, and fails until it is opened."""
+    path = new_saga(tmp_path, KNOWN, *CAST)
+    marsh = pack(tmp_path, MARSH_BORN, FEN_LORE)
+    with_sources(
+        path,
+        tmp_path,
+        ("PP", "Practice Pack", marsh),
+        ("VA", "Vale", pack(tmp_path, {**FEN_LORE, "id": "vale:lore"}, name="vale")),
     )
-    creating = replace(
-        FLAMMA,
-        id="ch-creating",
-        name="Creating",
-        play_state="In Creation",
-        virtues_and_flaws=(block,),
-    )
-    path = new_saga(tmp_path, KNOWN, FLAMMA, creating)
-    with SagaReader.open(path) as reader:
-        forms = {
-            "AddVirtuesForm": AddVirtuesForm(
-                character_id=creating.id, kind="virtue", play_state="In Creation"
-            ).request(reader, DESKTOP, CATALOG),
-            "EditVirtueForm": EditVirtueForm(
-                character_id=creating.id, copy_id="c-block"
-            ).request(reader, DESKTOP, CATALOG),
-            "BiographyForm": BiographyForm(character_id=creating.id).request(
-                reader, DESKTOP, CATALOG
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        catalog = played(writer, path)
+        first = saga.saga_sources()[0]
+        rule = first.entries[0].id
+        values: dict[str, tuple[Any, ...]] = {
+            "character_id": tuple(who.id for who in CAST),
+            "copy_id": (BLOCK.copy_id,),
+            "secret_id": ("s-1",),
+            "SecretForm.secret_id": ("", "s-1"),
+            "reveal": (True, False),
+            "stage": (LATER, SPELLS, "stage_native_language"),
+            "ability": (RHINE.id,),
+            "ability_id": (RHINE.id, "ab_awareness"),
+            "detail": ("", RHINE.detail),
+            "new": (True, False),
+            "DeleteSpellForm.spell": (PILUM, PILUM.id),
+            "version": (1,),
+            "SetScoreForm.name": ("stamina",),
+            "score": (2,),
+            "picture": (None,),
+            "folder": (tmp_path,),
+            "kind": ("virtue", "flaw"),
+            "play_state": ("In Creation", "In Play"),
+            "trait": (None, BRAVE),
+            "TraitRollForm.trait": ("", BRAVE.name),
+            "reputation": (None, FAMED),
+            "DeleteTraitForm.trait": (BRAVE,),
+            "DeleteReputationForm.reputation": (FAMED,),
+            "ReputationRollForm.reputation": ("", FAMED.content),
+            "source_id": (first.id,),
+            "in_play": (True, False),
+            "entry_id": (rule,),
+            "ConfirmHouseRuleEdit.name": ("Marsh-Born",),
+            "is_virtue": (True,),
+            "names": (("Flamma",),),
+            "command": (
+                SaveHouseRule(actor=Desk(), source_id=first.id, draft=NIGHT_LORE),
             ),
-            "AgeForm": AgeForm(character_id=creating.id).request(
-                reader, DESKTOP, CATALOG
-            ),
-            "NewCharacterForm": NewCharacterForm().request(reader, DESKTOP, CATALOG),
-            "EditHouseForm": EditHouseForm(character_id=creating.id).request(
-                reader, DESKTOP, CATALOG
-            ),
-            "GainOrLoseForm": GainOrLoseForm(character_id=FLAMMA.id).request(
-                reader, DESKTOP, CATALOG
-            ),
+            "PackForm.name": ("practice", "unseen"),
+            "entries": ((SourceEntry(id=rule, entry=json.dumps(MARSH_BORN)),),),
+            "tradition_id": ("tradition_beast_masters",),
+            "offered": (True, False),
         }
-    for name, form in forms.items():
-        assert form is not None, name
-        _assert_json_roundtrip(form.asked(), f"{name}.asked")
+        unopened = set[str]()
+        for form in _form_classes():
+            name = f"{form.__module__}.{form.__name__}"
+            unopened.add(name)
+            for made in _made(form, values):
+                asks = made.request(saga, DESKTOP, catalog)
+                if asks is not None:
+                    unopened.discard(name)
+                    _assert_json_roundtrip(asks.asked(), name)
+        asked_for: dict[str, Any] = {
+            "info": saga.info(),
+            "key": "magical_focus",
+            "actor": Desk(),
+            "saga": saga,
+            "viewer": DESKTOP,
+            "character_id": CREATING.id,
+            "stage_id": LATER,
+            "catalog": catalog,
+            "typed": None,
+        }
+        functions = _form_functions()
+        assert switch_rule in functions
+        for made_by in functions:
+            needed = inspect.signature(made_by).parameters
+            request = made_by(**{name: asked_for[name] for name in needed})
+            assert request is not None, made_by.__name__
+            _assert_json_roundtrip(request.asked(), made_by.__name__)
+    assert unopened == set()
+
+
+def test_what_a_tick_asks_holds_no_callables(tmp_path: Path) -> None:
+    """What ticking an entry asks round-trips through JSON too, and a
+    `several` question without a `tick` builder is rejected."""
+    path = new_saga(tmp_path, KNOWN, CREATING)
+    with SagaReader.open(path) as reader:
+        add_virtues = AddVirtuesForm(
+            character_id=CREATING.id, kind="virtue", play_state="In Creation"
+        ).request(reader, DESKTOP, CATALOG)
+        edit_block = EditVirtueForm(
+            character_id=CREATING.id, copy_id=BLOCK.copy_id
+        ).request(reader, DESKTOP, CATALOG)
 
     listing = SectionView(
         key="items",
@@ -211,11 +366,9 @@ def test_asked_and_questions_hold_no_callables(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="nothing to tick"):
         missing_tick.asked()
 
-    add_virtues = forms["AddVirtuesForm"]
     assert add_virtues is not None
     sub = add_virtues.tick_request({}, "entries", "vf_puissant_ability", ())
     _assert_json_roundtrip(sub.asked(), "AddVirtuesForm.tick.asked")
-    edit_block = forms["EditVirtueForm"]
     assert edit_block is not None
     craft = edit_block.tick_request(
         {"abilities": "named"}, "abilities in it", "ab_craft", ()

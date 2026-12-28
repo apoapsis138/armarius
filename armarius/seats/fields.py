@@ -220,10 +220,12 @@ FIELDS: Table = {
             "portrait": Field("anyone", change="player", picture=True),
             "concept": Field("anyone", change="player"),
             "type": Field("anyone", change="player", closed=_in_play),
-            "house": Field("anyone", closed=_always),
-            "tradition_id": Field("anyone", closed=_always),
-            "tradition_name": Field("anyone", closed=_always),
-            "mythic_kind": Field("anyone", closed=_always),
+            # Choosing one of these gives and takes other things, so a
+            # storyguide's edit keeps the saga's too.
+            "house": Field("anyone", change=None, closed=_always),
+            "tradition_id": Field("anyone", change=None, closed=_always),
+            "tradition_name": Field("anyone", change=None, closed=_always),
+            "mythic_kind": Field("anyone", change=None, closed=_always),
             "year_of_birth": Field("anyone", change="player", closed=_in_play),
             "apprenticed_at": Field("anyone", change="player", closed=_in_play),
             "abandoned_at": Field("anyone", change="player", closed=_in_play),

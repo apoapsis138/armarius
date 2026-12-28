@@ -26,10 +26,12 @@ from creation_kit import (
     held,
     houses_fixture,  # noqa: F401
     path_fixture,  # noqa: F401
+    place,
     saga_at,
     seed,
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 from hypothesis import example, given
@@ -60,7 +62,6 @@ from armarius.commands import (
     Result,
     SingleWriter,
     Take,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     AbilityXp,
@@ -96,7 +97,7 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
     seed(path, replace(held(path)[0], virtues_and_flaws=(gone,)))
     chooser: SingleWriter = request.getfixturevalue("chooser")
     assert isinstance(
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")), Applied
+        send(chooser, path, take_one, entry=EntryRef(id="vf_tough")), Applied
     )
     before = everything(path)
     change = partial(send, chooser, path, ChangeVirtuesAndFlaws)
@@ -105,14 +106,14 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
     with pytest.raises(ValueError, match="which copy"):
         replace(large, exchange=True)
     for refused in (
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_elsewhere")),
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="ab_awareness")),
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="house_flambeau")),
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")),
+        send(chooser, path, take_one, entry=EntryRef(id="vf_elsewhere")),
+        send(chooser, path, take_one, entry=EntryRef(id="ab_awareness")),
+        send(chooser, path, take_one, entry=EntryRef(id="house_flambeau")),
+        send(chooser, path, take_one, entry=EntryRef(id="vf_tough")),
         send(
             chooser,
             path,
-            TakeVirtueOrFlaw,
+            take_one,
             entry=ref("vf_berserk", "hide"),
         ),
         drop(chooser, path, "vf_elsewhere"),
@@ -169,7 +170,7 @@ def test_a_supernatural_entry_keeps_its_realm(
             *(("vf_sin", None, "infernal"), ("vf_debt", None, None)),
         ):
             entry = EntryRef(id=key)
-            result = send(writer, path, TakeVirtueOrFlaw, entry=entry, realm=asked)
+            result = send(writer, path, take_one, entry=entry, realm=asked)
             assert isinstance(result, Applied)
             kept.append((key, given))
             assert realms() == kept
@@ -182,7 +183,7 @@ def test_a_supernatural_entry_keeps_its_realm(
         )
         for key, asked in wrong:
             entry = EntryRef(id=key)
-            result = send(writer, path, TakeVirtueOrFlaw, entry=entry, realm=asked)
+            result = send(writer, path, take_one, entry=entry, realm=asked)
             assert isinstance(result, Refused) and result.reason == "invalid"
             assert "_" not in result.words and everything(path) == before
         # A storyguide's edit can choose no more than a take can.
@@ -233,8 +234,7 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
             ("magus", "major_virtue", ChooseHouse, {"house": "house_ex_miscellanea"}),
             ("Mythic Companion", "supernatural_virtue", ChooseMythicKind)
             + ({"kind": "kind_spirit_votary"},),
-            ("companion", "gift", TakeVirtueOrFlaw)
-            + ({"entry": EntryRef(id="vf_giver")},),
+            ("companion", "gift", take_one) + ({"entry": EntryRef(id="vf_giver")},),
         ):
 
             def choose(
@@ -247,8 +247,8 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
                 pick = Pick(choice=choice, entry=EntryRef(id=entry), realm=realm)
                 return send(writer, path, command, picks=(pick,), **chosen)
 
-            edit(writer, path, type=kind, virtues_and_flaws=(), house=None)
-            edit(writer, path, mythic_kind=None)
+            place(writer, path, type=kind, virtues_and_flaws=(), house=None)
+            place(writer, path, mythic_kind=None)
             before = everything(path)
             for realm, entry in (
                 *(("mundane", "vf_sight"), ("", "vf_sight"), ("magic", "vf_weak")),
@@ -258,7 +258,7 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
                 assert isinstance(refused, Refused) and refused.reason == "invalid"
                 assert "_" not in refused.words and everything(path) == before
             assert isinstance(choose("faerie"), Applied) and sight().realm == "faerie"
-            if command is TakeVirtueOrFlaw:
+            if command is take_one:
                 continue
             # Chosen again, it is the same copy, of another realm only if asked.
             copy = sight().copy_id
@@ -269,7 +269,7 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
         # One they paid for and a House then gives them is asked of the same way.
         for realm, now in ((None, "faerie"), ("infernal", "infernal")):
             paid = TakenEntry(id="vf_sight", realm="faerie")
-            edit(writer, path, type="magus", virtues_and_flaws=(paid,), house=None)
+            place(writer, path, type="magus", virtues_and_flaws=(paid,), house=None)
             pick = Pick(
                 choice="major_virtue", entry=EntryRef(id="vf_sight"), realm=realm
             )
@@ -356,7 +356,7 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
         for value, words in tries.items():
             before = everything(path)
             entry = ref("vf_fond", value)
-            result = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+            result = send(writer, path, take_one, entry=entry)
             if not words:
                 assert isinstance(result, Applied)
                 continue
@@ -369,7 +369,7 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
         last = taken[-1]
         there = tuple(every[: list(tries).index(last)])
         edit(writer, path, virtues_and_flaws=there)
-        again = send(writer, path, TakeVirtueOrFlaw, entry=ref("vf_fond", last))
+        again = send(writer, path, take_one, entry=ref("vf_fond", last))
         assert isinstance(again, Applied)
         assert counted() == [f"Fond of {value}" for value in taken]
         assert isinstance(drop(writer, path, "vf_fond", last), Applied)
@@ -380,16 +380,14 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
     """DE p. 272: what is gained after creation counts at once."""
     edit(writer, path, stamina=1)
     assert isinstance(
-        send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_berserk")), Applied
+        send(writer, path, take_one, entry=EntryRef(id="vf_berserk")), Applied
     )
     unchecked = FinishSteps[RuleContext](checks=())
     assert isinstance(send(writer, path, FinishCreation, steps=unchecked), Applied)
     assert isinstance(
-        send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")), Refused
+        send(writer, path, take_one, entry=EntryRef(id="vf_tough")), Refused
     )
-    result = send(
-        writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough"), actor=Desk()
-    )
+    result = send(writer, path, take_one, entry=EntryRef(id="vf_tough"), actor=Desk())
     assert isinstance(result, Applied) and result.checks == ()
     now, _ = held(path)
     berserk, tough = now.virtues_and_flaws
@@ -448,7 +446,7 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
     # Of copies alike, the one named goes, whatever gave it and wherever it is.
     alike = replace(tough, copy_id="")
     three = tuple(replace(alike, grant=each) for each in (None, house, tough.grant))
-    edit(writer, path, virtues_and_flaws=three)
+    place(writer, path, virtues_and_flaws=three)
     for at in (1, 1, 0):
         copies = list(held(path)[0].virtues_and_flaws)
         named = copies.pop(at)
@@ -538,7 +536,8 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
         (replace(tough, id="vf_sight"),),
         (tough, TakenEntry(id="vf_sight", grant=from_copy("made_up"))),
         (TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id)),),
-        # The copy named is of another entry.
+        # The copy named is held, and of that entry or another.
+        (tough, TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id))),
         (tough, TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id, "vf_quiet"))),
     ):
         record = replace(now, virtues_and_flaws=entries)
@@ -552,14 +551,15 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
 
     given = TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id))
     marked = replace(tough, grant=Grant(reason="Ours", book="House Rules", page=9))
-    edit(chooser, path, virtues_and_flaws=(marked, given))
+    place(chooser, path, virtues_and_flaws=(marked, given))
     first, second = held(path)[0].virtues_and_flaws
     assert first == marked
     assert second == replace(given, copy_id=second.copy_id, realm="magic")
     assert second.copy_id not in ("", tough.copy_id)
 
     # A mark saved with no such copy lets no other be added, nor moves to
-    # another, and nor does one that goes in the same edit.
+    # another, nor lets what it is on change, and nor does one that goes in the
+    # same edit.
     chooser.close()
     stray = from_copy("lost")
     lost = TakenEntry(id="vf_quiet", detail="x", copy_id="kept", grant=stray)
@@ -590,6 +590,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
                     TakenEntry(id="vf_slip", grant=of_second),
                 )
             },
+            {"virtues_and_flaws": (first, second, replace(lost, detail=""))},
             {"abilities": (replace(lore, detail="Rhine"),)},
             {"abilities": (lore, replace(lore, detail="Provence")), "spells": ()},
         ):
@@ -599,7 +600,6 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
             result = writer.submit(asked).result(10)
             assert isinstance(result, Refused) and result.reason == "invalid"
             assert everything(path) == before
-        edit(writer, path, virtues_and_flaws=(first, second, replace(lost, detail="")))
 
 
 def test_a_state_is_entered_only_while_something_they_go_on_holding_offers_it(
@@ -623,7 +623,7 @@ def test_a_state_is_entered_only_while_something_they_go_on_holding_offers_it(
     edit(chooser, path, virtues_and_flaws=(TakenEntry(id="vf_tough"),))
     (tough,) = held(path)[0].virtues_and_flaws
     given = TakenEntry(id="vf_berserk", grant=from_copy(tough.copy_id))
-    edit(chooser, path, virtues_and_flaws=(tough, given))
+    place(chooser, path, virtues_and_flaws=(tough, given))
     berserk = held(path)[0].virtues_and_flaws[1]
     before = everything(path)
     refused = say(Desk(), states=("berserk",), virtues_and_flaws=(berserk,))
@@ -807,7 +807,7 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
         expected = {steps[word] for word in broken.split()}
         assert broken_limits(kind, tuple(entries)) == expected
         *there, last = entries
-        edit(
+        place(
             writer,
             path,
             type=kind,
@@ -817,7 +817,7 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
             abilities=LEAST,
             virtues_and_flaws=tuple(there),
         )
-        result = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=last.id))
+        result = send(writer, path, take_one, entry=EntryRef(id=last.id))
         assert isinstance(result, Applied) and marked(result.checks) == expected
         assert words in " ".join(check.words for check in result.checks)
         pages = {c.citation.page for c in result.checks if c.step in ON_POINTS}
@@ -847,7 +847,14 @@ _CHANGE = st.one_of(
     kind=st.sampled_from(tuple(LIMITS)),
     strict=st.booleans(),
 )
-@example(steps=[("rules", [TakenEntry(id="vf_rank")] * 2)], kind="grog", strict=True)
+@example(
+    steps=[
+        ("rules", [TakenEntry(id="vf_once")] * 2),
+        ("takes", [TakenEntry(id="vf_slight")]),
+    ],
+    kind="grog",
+    strict=True,
+)
 def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     sorts: Catalog,
     steps: list[tuple[str, list[TakenEntry]]],
@@ -855,22 +862,22 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     strict: bool,
 ):
     """Taking and dropping by the player, their plain edit, which is refused if
-    it changes anything, and a storyguide's edit by hand, which isn't."""
+    it changes anything, whatever they were left holding by hand."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
         with writer_on(path, catalog=sorts) as writer:
             writer.admit("ana", "player")
             own = {"type": kind, "house": "house_plain" if kind == "magus" else None}
-            edit(writer, path, **own, year_of_birth=SERVED, stamina=1, abilities=LEAST)
+            place(writer, path, **own, year_of_birth=SERVED, stamina=1, abilities=LEAST)
             for who, entries in steps:
                 before, now = everything(path), held(path)[0].virtues_and_flaws
                 if who in ("edits", "rules"):
                     listed = tuple(entries)
-                    actor = ANA if who == "edits" else Desk()
-                    result = put_entries(writer, path, actor, listed)
-                    lands = who == "rules" or listed == now == ()
-                    assert isinstance(result, Applied if lands else Refused)
-                    if not lands:
+                    if who == "rules":
+                        place(writer, path, virtues_and_flaws=listed)
+                    elif listed != now or now:
+                        result = put_entries(writer, path, ANA, listed)
+                        assert isinstance(result, Refused)
                         assert everything(path) == before
                     after = held(path)[0].virtues_and_flaws
                     assert marked(checks_of(writer, path)) == broken_limits(kind, after)
@@ -880,7 +887,7 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
                     has = any(one.id == each.id for one in now)
                     if who == "takes":
                         result = send(
-                            writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=each.id)
+                            writer, path, take_one, entry=EntryRef(id=each.id)
                         )
                         lands = SORTS[each.id][3] or not has
                     else:

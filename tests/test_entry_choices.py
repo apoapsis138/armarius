@@ -35,6 +35,7 @@ from creation_kit import (
     send,
     step_of,
     strict_fixture,  # noqa: F401
+    take_one,
 )
 
 from armarius.catalog import (
@@ -55,7 +56,6 @@ from armarius.commands import (
     Refused,
     Result,
     SingleWriter,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -89,7 +89,7 @@ def now_of(path: Path) -> RuleContext:
 def take(
     writer: SingleWriter, path: Path, entry: EntryRef, **more: SupernaturalRealm
 ) -> Result:
-    return send(writer, path, TakeVirtueOrFlaw, entry=entry, **more)
+    return send(writer, path, take_one, entry=entry, **more)
 
 
 def from_entries(total: Breakdown) -> list[tuple[str, int, int]]:
@@ -758,7 +758,7 @@ def test_a_copy_a_house_gives_as_another_type_leaves_its_realm(
         writer.admit("ana", "player")
         edit(writer, path, type="magus")
         for command, asked in (
-            (TakeVirtueOrFlaw, {"entry": paid, "realm": "divine"}),
+            (take_one, {"entry": paid, "realm": "divine"}),
             (ChooseHouse, {"house": "house_own"}),
         ):
             assert isinstance(send(writer, path, command, **asked), Applied)

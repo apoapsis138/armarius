@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from conftest import new_saga, write_content_pack, writer_on
+from creation_kit import take_one
 from pack_kit import pack_entry, write_sample_pack
 
 from armarius.catalog import (
@@ -25,6 +26,7 @@ from armarius.catalog import (
 from armarius.commands import (
     Applied,
     CastSpell,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseMythicKind,
     Create,
@@ -34,7 +36,6 @@ from armarius.commands import (
     Refused,
     SpendCreationXp,
     TakeStartingSpell,
-    TakeVirtueOrFlaw,
 )
 from armarius.port import Typed, character_sheet, character_worksheet
 from armarius.records import (
@@ -614,7 +615,7 @@ def _seed_saga_with_gone_pack(tmp_path: Path) -> tuple[Path, str, str]:
         )
         submit(
             char_id,
-            lambda ver: TakeVirtueOrFlaw(
+            lambda ver: take_one(
                 actor=Desk(),
                 read=ver,
                 character_id=char_id,
@@ -746,7 +747,7 @@ def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
                 "Talia knows no such spell.",
             ),
             (
-                TakeVirtueOrFlaw(
+                take_one(
                     actor=Desk(),
                     read=ver,
                     character_id=char_id,
@@ -821,7 +822,7 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
         char_id = created.created_id
 
         bad_pick = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({char_id: 1}),
                 character_id=char_id,
@@ -834,29 +835,34 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
         wire_msg = decode_client_message(
             json.dumps(
                 {
-                    "type": "take_virtue_or_flaw",
+                    "type": "change_virtues_and_flaws",
                     "request_id": "req-patron",
                     "character_id": char_id,
                     "read": {char_id: 1},
-                    "id": "mypack:vf_patron",
-                    "picks": [{"choice": "boon", "id": "mypack:vf_gift_a"}],
+                    "takes": [
+                        {
+                            "id": "mypack:vf_patron",
+                            "picks": [{"choice": "boon", "id": "mypack:vf_gift_a"}],
+                        }
+                    ],
                     "as_role": "storyguide",
                 }
             ).encode("utf-8")
         )
         assert isinstance(wire_msg, CommandMessage)
         command = build_command(wire_msg, "sg-1")
-        assert isinstance(command, TakeVirtueOrFlaw)
-        assert command.picks == (
+        assert isinstance(command, ChangeVirtuesAndFlaws)
+        (take,) = command.takes
+        assert take.picks == (
             Pick(choice="boon", entry=EntryRef(id="mypack:vf_gift_a")),
         )
         taken = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=command.read,
                 character_id=command.character_id,
-                entry=command.entry,
-                picks=command.picks,
+                entry=take.entry,
+                picks=take.picks,
             )
         ).result()
         assert isinstance(taken, Applied)

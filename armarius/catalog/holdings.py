@@ -34,8 +34,8 @@ def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
 
 
 def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
-    """Each catalog id an edit can put on a character, after what it is there
-    as. The creation ledger is left out, since no edit changes it."""
+    """Each catalog id on a character, after what it is there as. The creation
+    ledger is left out, since no edit changes it."""
 
     def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
         if grant.by:
