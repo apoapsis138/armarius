@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
-from ast_kit import REPO, tracked_python_files, walk_scopes
+from ast_kit import REPO, parsed, tracked_python_files, walk_scopes
 from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.commands import Desk, Put, RecordsRead, Seat
@@ -92,7 +92,7 @@ def private_import_violations(tests_dir: Path = TESTS_DIR) -> list[str]:
     bad: list[str] = []
     for path in sorted(tests_dir.rglob("*.py")):
         rel = path.relative_to(tests_dir).as_posix()
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -170,7 +170,7 @@ def _per_file_counts(
         rel = path.relative_to(tests_dir).as_posix()
         if rel in skip:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         counts[rel] = count_tree(tree)
     return counts
 

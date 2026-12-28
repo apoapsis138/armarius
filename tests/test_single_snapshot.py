@@ -29,7 +29,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from ast_kit import REPO, Scope, module_name, walk_scopes
+from ast_kit import REPO, Scope, module_name, parsed, walk_scopes
 from test_import_contracts import QUARANTINED
 
 READS = "SagaReads"
@@ -115,7 +115,7 @@ class _Reads:
                 self._add(path, module_name(path, root))
 
     def _add(self, path: Path, name: str) -> None:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         is_package = path.name == "__init__.py"
         _, scope = next(walk_scopes(tree, module=name, is_package=is_package))
         module = self.modules[name] = _Module(path, scope)

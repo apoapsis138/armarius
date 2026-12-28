@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Final
 
@@ -433,6 +434,8 @@ def load_pack(
     return build.finish(base, extra_reference_checks)
 
 
+@cache
 def load_definitive_edition() -> Catalog:
-    """Load the shipped Definitive Edition catalog with no supplements."""
+    """The shipped Definitive Edition catalog with no supplements, read once and
+    shared by every caller."""
     return load_catalog(DATA_DE, require_verified=True, allowed_books=(DE_BOOK,))

@@ -20,7 +20,7 @@ import ast
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
-from ast_kit import REPO, Scope, walk_scopes
+from ast_kit import REPO, Scope, parsed, walk_scopes
 from test_import_contracts import QUARANTINED
 
 HIDES_MISTAKES = frozenset({"AttributeError", "TypeError"})
@@ -173,7 +173,7 @@ def error_violations(
         if where in QUARANTINED:
             continue
         found: list[tuple[int, str]] = []
-        for node, scope in walk_scopes(ast.parse(path.read_text(encoding="utf-8"))):
+        for node, scope in walk_scopes(parsed(path)):
             found += _catches(node, scope)
             if isinstance(node, ast.Assert) and not _only_not_none(node.test, scope):
                 found.append((node.lineno, f"asserts {ast.unparse(node.test)}"))

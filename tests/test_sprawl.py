@@ -12,6 +12,8 @@ import ast
 import functools
 from pathlib import Path
 
+from ast_kit import parsed
+
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
 MAX_LINES = 120
 MAX_BRANCHES = 30
@@ -78,7 +80,7 @@ def _problems(path: Path) -> dict[str, str]:
             else:
                 walk(child, prefix)
 
-    walk(ast.parse(path.read_text("utf-8")), "")
+    walk(parsed(path), "")
     return found
 
 

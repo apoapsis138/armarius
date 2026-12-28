@@ -40,7 +40,14 @@ import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from ast_kit import REPO, module_name, resolve_import_from, tracked_files, walk_scopes
+from ast_kit import (
+    REPO,
+    module_name,
+    parsed,
+    resolve_import_from,
+    tracked_files,
+    walk_scopes,
+)
 
 PACKAGE = "armarius"
 ROOT = REPO / PACKAGE
@@ -164,7 +171,7 @@ def _resolve(path: Path, node: ast.ImportFrom, root: Path) -> str:
 
 def _imports(path: Path, root: Path = ROOT) -> list[str]:
     found: list[str] = []
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = parsed(path)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found.extend(alias.name for alias in node.names)
@@ -261,7 +268,7 @@ def _is_seat_auth_target(target: str, *, strict_subpkg: bool) -> bool:
 def _store_seats_reexports(root: Path = ROOT) -> set[str]:
     """Every symbol `armarius/store/__init__.py` re-exports from `.seats`."""
     init = root / "store" / "__init__.py"
-    tree = ast.parse(init.read_text(encoding="utf-8"))
+    tree = parsed(init)
     found: set[str] = set()
     for node in ast.walk(tree):
         if (
@@ -285,7 +292,7 @@ def seat_auth_violations(root: Path = ROOT) -> list[str]:
         if subpkg in SEAT_AUTH_ALLOWED_SUBPACKAGES:
             continue
         strict = subpkg in SEAT_AUTH_STRICT_SUBPACKAGES
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         for imp in sorted(set(_imports(path, root))):
             if _is_seat_auth_target(imp, strict_subpkg=strict):
                 bad.append(f"{mod} imports {imp}")
@@ -353,7 +360,7 @@ def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
         mod = _module_name(path, root)
         if mod == SQLITE_WRITER_MODULE:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         scoped = list(
             walk_scopes(tree, module=mod, is_package=path.name == "__init__.py")
         )
@@ -404,7 +411,7 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
         mod = _module_name(path, root)
         if mod in unported:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 wanted = [alias.name for alias in node.names]

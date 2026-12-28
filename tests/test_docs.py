@@ -26,7 +26,7 @@ import ast
 import re
 from pathlib import Path
 
-from ast_kit import REPO, tracked_files
+from ast_kit import REPO, parsed, tracked_files
 
 ADRS = REPO / "docs" / "adr"
 DOCS = ("DESIGN.md", "CONTRIBUTING.md")
@@ -324,7 +324,7 @@ def test_adr_guard_catches_v5s_unmarked_supersessions(tmp_path: Path):
 
 
 def _defined_tests(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = parsed(path)
     found: set[str] = set()
     for node in tree.body:
         if isinstance(

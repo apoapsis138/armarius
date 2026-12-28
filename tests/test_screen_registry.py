@@ -8,6 +8,7 @@ import ast
 from collections import Counter
 from pathlib import Path
 
+from ast_kit import parsed
 from screen_registry import (
     MOMENTS,
     Part,
@@ -119,7 +120,7 @@ def claims_of_tests() -> dict[str, set[str]]:
     """What each test says it sees, by "tests/x.py::test_y"."""
     claims: dict[str, set[str]] = {}
     for path in sorted((REPO / "tests").glob("test_*.py")):
-        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        for node in parsed(path).body:
             if isinstance(node, ast.FunctionDef):
                 names = {marked_shows(d) for d in node.decorator_list} - {None}
                 if names:
