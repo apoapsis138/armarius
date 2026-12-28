@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QPlainTextEdit,
+    QPushButton,
     QWidget,
 )
 from sources_kit import CITED, practice
@@ -137,6 +138,28 @@ def _told(*said: str) -> Callable[[QDialog], None]:
     return drive
 
 
+def _tick_in_list(box: FormWindow, label: str, name: str) -> None:
+    field = rows(box)[label]
+    assert isinstance(field, QPushButton)
+    before = box.ask
+
+    def choose(chooser: QDialog) -> int:
+        assert isinstance(chooser, FormWindow)
+        chooser.show()
+        listed_in(chooser)[name].setCheckState(Qt.CheckState.Checked)
+        QApplication.processEvents()
+        press(chooser, "Choose")
+        chooser.close()
+        return chooser.result()
+
+    box.ask = choose
+    try:
+        field.click()
+        QApplication.processEvents()
+    finally:
+        box.ask = before
+
+
 def test_gui_traditions_page_add_edit_delete_and_player_hiding(
     window: MainWindow, sagas: Path
 ) -> None:
@@ -153,7 +176,6 @@ def test_gui_traditions_page_add_edit_delete_and_player_hiding(
     path = new_saga(sagas, alys_in, hidden_in, info=INFO)
     practice(path, sagas, PACK_FEN)
 
-    # Player view sees no Add, Edit, or Delete buttons on Traditions.
     window.open_saga(path)
     with SagaReader.open(path) as saga:
         player_view = saga_content_view(saga, ANA, window.loaded_catalog())
@@ -163,7 +185,6 @@ def test_gui_traditions_page_add_edit_delete_and_player_hiding(
     assert player_page.codex.open_chapter("Traditions")
     assert not buttons_of(player_page, "traditions")
 
-    # Storyguide view: book tradition disables Edit & Delete; saga tradition enables both.
     _open_traditions(window, path)
     _choose(window, "Beast Masters")
     assert button_of(_page(window), "Add", "traditions").isEnabled()
@@ -174,12 +195,10 @@ def test_gui_traditions_page_add_edit_delete_and_player_hiding(
     assert button_of(_page(window), "Edit", "traditions").isEnabled()
     assert button_of(_page(window), "Delete", "traditions").isEnabled()
 
-    # Delete while held -> disclosure-safe refusal notice.
     titles = answers(window, _told("Alys", "A character another storyguide runs"))
     press_on(_page(window), "Delete", "traditions")
     assert titles == ["Delete Fen-Wardens"]
 
-    # Prose-only Edit saves directly without confirmation.
     def edit_prose(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         body = _plain(box)
@@ -193,7 +212,6 @@ def test_gui_traditions_page_add_edit_delete_and_player_hiding(
     assert titles == ["Edit Fen-Wardens"]
     assert "Aldric the Elder" in _choose(window, "Fen-Wardens")
 
-    # House-entry Edit prompts warn-then-apply confirmation and applies on Save anyway.
     def edit_house(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         picks_in_a_list(window, box, "Minor Hermetic Virtue", "Quiet Magic")
@@ -214,8 +232,8 @@ def test_gui_full_tradition_form_add_section_and_house_entries(
 ) -> None:
     """Clicking Add on Traditions opens the short full form; Add a section…
     reveals Year founded, Culture, and Favored Tribunals and disappears once
-    all three are added; saving creates HR and the new tradition, then Delete
-    removes the unheld tradition."""
+    all three are added; Required and Suggested entry pickers work; saving
+    creates HR and the new tradition, then Delete removes the unheld tradition."""
     path = new_saga(sagas, ALYS, info=INFO)
     _open_traditions(window, path)
 
@@ -232,6 +250,8 @@ def test_gui_full_tradition_form_add_section_and_house_entries(
         assert "May swap for similar" in rows(box)
         typed(box, "May swap for similar", "a mist Virtue")
         picks_in_a_list(window, box, "Major Hermetic Flaw", "Study Requirement")
+        _tick_in_list(box, "Required entries", "Animal Ken")
+        _tick_in_list(box, "Suggested entries", "Second Sight")
         pick(box, "Add a section…", "year_founded")
         assert "Year founded" in rows(box)
         typed(box, "Year founded", "1050")
@@ -246,9 +266,11 @@ def test_gui_full_tradition_form_add_section_and_house_entries(
     press_on(_page(window), "Add", "traditions")
     assert titles == ["Add a Magical Tradition"]
     details = _choose(window, "Mist-Walkers")
-    assert "1050" in details and "Fenland" in details and "Stonehenge" in details
+    assert all(
+        each in details
+        for each in ("1050", "Fenland", "Stonehenge", "Animal Ken", "Second Sight")
+    )
 
-    # Delete the unheld tradition via confirmation.
     titles = answers(window, _asked("Delete", "No character belongs to it."))
     press_on(_page(window), "Delete", "traditions")
     assert titles == ["Delete Mist-Walkers?"]
@@ -268,12 +290,28 @@ def _pick_house(name: str) -> Callable[[QDialog], None]:
 
 
 def _finish_full(
-    expected_name: str, *, button: str, founder: str = ""
+    expected_name: str,
+    *,
+    button: str,
+    founder: str = "",
+    house_labels: tuple[str, str, str] | None = None,
 ) -> Callable[[QDialog], None]:
     def drive(full: QDialog) -> None:
         assert isinstance(full, FormWindow)
         name_field = rows(full)["Name"]
         assert isinstance(name_field, QLineEdit) and name_field.text() == expected_name
+        if house_labels is not None:
+            for key, expected in zip(
+                (
+                    "Minor Hermetic Virtue",
+                    "Major non-Hermetic Virtue",
+                    "Major Hermetic Flaw",
+                ),
+                house_labels,
+                strict=True,
+            ):
+                btn = rows(full)[key]
+                assert isinstance(btn, QPushButton) and btn.text() == expected
         if founder:
             typed(full, "Founder", founder)
         press(full, button)
@@ -293,14 +331,26 @@ def _snap_form(out: list[bool]) -> Callable[[QDialog], None]:
     return drive
 
 
+def _drive_choose_tradition_quick(name: str) -> Callable[[QDialog], None]:
+    def drive(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert not box.aside.isHidden() and box.aside.text() == "Write it in full"
+        typed(box, "Name", name)
+        QTest.mouseClick(box.aside, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        assert box.aside_done
+
+    return drive
+
+
 def test_gui_quick_to_full_write_it_in_full_save_and_cancel(
     window: MainWindow, sagas: Path
 ) -> None:
-    """In Edit House's quick version, clicking 'Write it in full' opens the
-    prefilled full form; Cancel returns to the quick version untouched with no
-    source created; Save creates HR + tradition and joins the character
-    atomically while clearing tradition_name."""
-    path = new_saga(sagas, ALYS, info=INFO)
+    """In Edit House and Choose Tradition's quick version, 'Write it in full'
+    opens the prefilled full form (Name + House picks); Cancel returns untouched
+    with no source created; Save creates HR + tradition and joins atomically."""
+    outsider = replace(ALYS, id="giles", name="Giles", type="companion")
+    path = new_saga(sagas, ALYS, outsider, info=INFO)
     window.open_saga(path)
     window.open_worksheet("alys")
     QApplication.processEvents()
@@ -327,12 +377,15 @@ def test_gui_quick_to_full_write_it_in_full_save_and_cancel(
         QApplication.processEvents()
         assert sub.aside_done
 
+    expected_house = ("Subtle Magic", "Summon Animals", "Study Requirement")
     answers(
         window,
         _pick_house("Ex Miscellanea"),
         drive_quick,
-        _finish_full("Bog-Seers", button="Cancel"),
-        _finish_full("Bog-Seers", button="Save", founder="Eadric"),
+        _finish_full("Bog-Seers", button="Cancel", house_labels=expected_house),
+        _finish_full(
+            "Bog-Seers", button="Save", founder="Eadric", house_labels=expected_house
+        ),
     )
     press_on(window.page(), "Edit House")
     with SagaReader.open(path) as saga:
@@ -342,6 +395,22 @@ def test_gui_quick_to_full_write_it_in_full_save_and_cancel(
     assert alys.house == "house_ex_miscellanea"
     assert alys.tradition_id == "house_rules:tradition_bog_seers"
     assert alys.tradition_name == ""
+
+    window.open_character("giles")
+    QApplication.processEvents()
+    answers(
+        window,
+        _pick_house("A tradition of my own…"),
+        _drive_choose_tradition_quick("Reed-Keepers"),
+        _finish_full("Reed-Keepers", button="Save", founder="Wulf"),
+    )
+    press_on(window.page(), "Choose tradition")
+    with SagaReader.open(path) as saga:
+        giles = saga.get(Character, "giles").record
+    assert (giles.tradition_id, giles.tradition_name) == (
+        "house_rules:tradition_reed_keepers",
+        "",
+    )
 
 
 def test_gui_traditions_and_full_form_light_and_dark_render(

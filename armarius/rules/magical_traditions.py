@@ -57,7 +57,7 @@ _STRAY: Final[tuple[Mark, str]] = (
     "They still have what a tradition added and theirs doesn't. Choosing a "
     "tradition again, or none, takes it back.",
 )
-_SLOT_LABELS: Final[dict[HouseSlotKey, str]] = {
+HOUSE_SLOT_LABELS: Final[dict[HouseSlotKey, str]] = {
     "minor_virtue": "Minor Hermetic Virtue",
     "major_virtue": "Major non-Hermetic Virtue",
     "major_flaw": "Major Hermetic Flaw",
@@ -662,7 +662,7 @@ def _check_house_gifts(
     }
     for gift in tradition.house_gifts:
         taken = house_held.get(gift.slot)
-        slot_name = _SLOT_LABELS[gift.slot]
+        slot_name = HOUSE_SLOT_LABELS[gift.slot]
         if taken is None:
             expected = catalog.label(gift.entry)
             yield (

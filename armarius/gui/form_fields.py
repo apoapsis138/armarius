@@ -352,8 +352,6 @@ def button_bar(
     on_cancel: Callable[[], None],
     on_confirm: Callable[[], None],
 ) -> tuple[QHBoxLayout, QPushButton, QPushButton, QPushButton]:
-    """The dialog button bar: an optional left-side aside button, stretch,
-    Cancel, and the confirm button."""
     aside = QPushButton("")
     aside.setAutoDefault(False)
     aside.clicked.connect(on_aside)
@@ -375,7 +373,6 @@ def button_bar(
 def clear_stale_rows(
     grid: QGridLayout, rows: dict[str, FormRow], keep: list[str]
 ) -> None:
-    """Remove and schedule deletion for any form rows no longer in `keep`."""
     for key in [key for key in rows if key not in keep]:
         for widget in rows.pop(key).widgets():
             grid.removeWidget(widget)

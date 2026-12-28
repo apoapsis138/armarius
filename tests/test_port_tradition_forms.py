@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from conftest import writer_on
 from sources_kit import (
+    CITED,
     PACK_TRADITION,
     answer,
     bring_in,
@@ -19,7 +21,7 @@ from sources_kit import (
 )
 
 from armarius import port
-from armarius.catalog import LONG_TEXT, load_definitive_edition
+from armarius.catalog import LONG_TEXT, EntryRef, load_definitive_edition
 from armarius.commands import (
     AddEmptySource,
     Applied,
@@ -28,14 +30,169 @@ from armarius.commands import (
     MoveHouseRules,
     SaveHouseRule,
     SaveTraditionAndJoin,
+    SwitchSource,
     TraditionDraft,
 )
 from armarius.port.houses import EditHouseForm
 from armarius.port.tradition_choices import OWN
 from armarius.port.tradition_form import ConfirmTraditionEdit
 from armarius.port.traditions import ChooseTraditionForm
+from armarius.records import Chosen
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
+
+TORTURE_TRADITION: dict[str, Any] = {
+    **CITED,
+    "id": "torture:tricky",
+    "kind": "magical_tradition",
+    "name": "Tricky Wardens",
+    "text": "Tests every tricky round-trip shape.",
+    "founder": "Bede",
+    "house_gifts": [
+        {"slot": "major_flaw", "entry": {"id": "vf_study_requirement"}},
+        {"slot": "minor_virtue", "entry": {"id": "vf_subtle_magic"}},
+        {"slot": "major_virtue", "entry": {"id": "vf_summon_animals"}},
+    ],
+    "required": {
+        "entries": [
+            {
+                "id": "vf_careless_with_ability",
+                "choices": [
+                    {"blank": "ability", "value": "ab_area_lore", "detail": "Rhine"}
+                ],
+            },
+            {
+                "id": "vf_corrupted_abilities",
+                "choices": [{"blank": "abilities", "value": "ab_awareness"}],
+            },
+            {
+                "id": "vf_guest_of_house_criamon",
+                "choices": [{"blank": "house of origin", "value": "house_bonisagus"}],
+            },
+        ],
+    },
+    "suggested": [
+        {"id": "vf_sufi", "choices": [{"blank": "type", "value": "social_status"}]},
+        {"id": "vf_minor_magical_focus"},
+        {"id": "vf_summon_animals"},
+    ],
+}
+DORMANT_ENTRIES: tuple[dict[str, Any], ...] = (
+    {
+        **CITED,
+        "id": "dormant:minor_h",
+        "kind": "virtue",
+        "name": "Dormant Minor",
+        "size": "minor",
+        "category": "hermetic",
+        "text": "Minor.",
+    },
+    {
+        **CITED,
+        "id": "dormant:major_nh",
+        "kind": "virtue",
+        "name": "Dormant Major",
+        "size": "major",
+        "category": "general",
+        "text": "Major.",
+    },
+    {
+        **CITED,
+        "id": "dormant:flaw_h",
+        "kind": "flaw",
+        "name": "Dormant Flaw",
+        "size": "major",
+        "category": "hermetic",
+        "text": "Flaw.",
+    },
+    {
+        **CITED,
+        "id": "dormant:marsh",
+        "kind": "magical_tradition",
+        "name": "Dormant Tradition",
+        "text": "Lives in a disabled source.",
+        "founder": "Old",
+        "house_gifts": [
+            {"slot": "minor_virtue", "entry": {"id": "dormant:minor_h"}},
+            {"slot": "major_virtue", "entry": {"id": "dormant:major_nh"}},
+            {"slot": "major_flaw", "entry": {"id": "dormant:flaw_h"}},
+        ],
+    },
+)
+
+
+def _assert_tricky_and_dormant_round_trips(tmp_path: Path, path: Path) -> None:
+    with writer_on(path) as writer:
+        t_src = bring_in(
+            writer,
+            pack(tmp_path, TORTURE_TRADITION, name="torture"),
+            "TP",
+            "Torture Pack",
+        )
+        d_src = bring_in(
+            writer,
+            pack(tmp_path, *DORMANT_ENTRIES, name="dormant"),
+            "DP",
+            "Dormant Pack",
+        )
+        assert isinstance(
+            answer(writer, SwitchSource(actor=Desk(), source_id=d_src, in_play=False)),
+            Applied,
+        )
+        cat2 = played(writer, path)
+    set_tradition(path, "torture:tricky", "ch-ana")
+    with SagaReader.open(path) as saga:
+        t_req = port.EditTraditionForm(
+            source_id=t_src, entry_id="torture:tricky"
+        ).request(saga, DESKTOP, cat2)
+        d_req = port.EditTraditionForm(
+            source_id=d_src, entry_id="dormant:marsh"
+        ).request(saga, DESKTOP, cat2)
+    assert t_req is not None and d_req is not None
+    t_asked = t_req.asked()
+    t_cmd = t_req.command(
+        {**{q.key: q.now for q in t_asked.questions}, "founder": "Bede II"}
+    )
+    assert isinstance(t_cmd, SaveHouseRule) and t_cmd.confirm_at is None
+    assert isinstance(t_cmd.draft, TraditionDraft)
+    assert t_cmd.draft.required_entries == (
+        EntryRef(
+            id="vf_careless_with_ability",
+            choices=(Chosen(blank="ability", value="ab_area_lore", detail="Rhine"),),
+        ),
+        EntryRef(
+            id="vf_corrupted_abilities",
+            choices=(Chosen(blank="abilities", value="ab_awareness"),),
+        ),
+        EntryRef(
+            id="vf_guest_of_house_criamon",
+            choices=(Chosen(blank="house of origin", value="house_bonisagus"),),
+        ),
+    )
+    assert [r.id for r in t_cmd.draft.suggested] == [
+        "vf_sufi",
+        "vf_minor_magical_focus",
+        "vf_summon_animals",
+    ]
+    assert t_cmd.draft.suggested[1].choices == ()
+    sugg_tick = t_req.tick(
+        {q.key: q.now for q in t_asked.questions},
+        "suggested",
+        "vf_minor_magical_focus",
+        (),
+    )
+    assert sugg_tick.asked().problem == ""
+
+    d_asked = d_req.asked()
+    d_cmd = d_req.command(
+        {**{q.key: q.now for q in d_asked.questions}, "founder": "New"}
+    )
+    assert isinstance(d_cmd, SaveHouseRule) and isinstance(d_cmd.draft, TraditionDraft)
+    assert {g.entry.id for g in d_cmd.draft.house_gifts} == {
+        "dormant:minor_h",
+        "dormant:major_nh",
+        "dormant:flaw_h",
+    }
 
 
 def test_full_tradition_form_progressive_sections_house_pickers_and_long_summary(
@@ -149,6 +306,17 @@ def test_edit_tradition_form_warns_only_on_rule_change_and_notes_unexposed_field
     assert confirmed_cmd.confirm_at is not None
 
     with SagaReader.open(path) as saga:
+        switch_req = port.SwitchSourceForm(source_id=src_id, in_play=False).request(
+            saga, DESKTOP, cat
+        )
+    assert switch_req is not None
+    switch_says = switch_req.asked().says
+    assert "Ana" in switch_says
+    assert "A character another storyguide runs" in switch_says
+    assert "Secret Magus" not in switch_says
+    _assert_tricky_and_dormant_round_trips(tmp_path, path)
+
+    with SagaReader.open(path) as saga:
         raw_entry = next(
             e for e in saga.saga_sources()[0].entries if e.id == trad_id
         ).entry
@@ -186,7 +354,8 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
         "tradition": OWN,
         "tradition_name": "Fen-Wardens",
         "house_ex_miscellanea+minor_virtue:0": "vf_subtle_magic",
-        "house_ex_miscellanea+major_virtue:0": "vf_summon_animals",
+        "house_ex_miscellanea+major_virtue:0": "vf_entrancement",
+        "house_ex_miscellanea+major_virtue:0:vf_entrancement:+associated with": "faerie",
         "house_ex_miscellanea+major_flaw:0": "vf_study_requirement",
     }
     sg_asked = sg_house.asked(given_house)
@@ -214,11 +383,17 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
     by_key = {q.key: q.now for q in write_asked.questions}
     assert by_key["name"] == "Fen-Wardens"
     assert by_key["house_minor_virtue"] == "vf_subtle_magic"
-    assert by_key["house_major_virtue"] == "vf_summon_animals"
+    assert by_key["house_major_virtue"] == "vf_entrancement"
     assert by_key["house_major_flaw"] == "vf_study_requirement"
     built = write_req.command({q.key: q.now for q in write_asked.questions})
     assert isinstance(built, SaveTraditionAndJoin)
     assert built.with_house == JoinHouse(house="house_ex_miscellanea")
+    assert any(
+        p.choice == "major_virtue"
+        and p.entry.id == "vf_entrancement"
+        and p.realm == "faerie"
+        for p in built.house_picks
+    )
 
 
 def test_move_house_rules_form_includes_saga_traditions(

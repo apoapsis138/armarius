@@ -3,13 +3,13 @@
 or Choose Tradition.
 
 Pattern: Form Builder (`FormRequest` / `asks(given)` progressive disclosure
-matching `house_rules.py` and `virtue_form.py`) + Command (`SaveHouseRule`,
-`SaveTraditionAndJoin`).
+sharing `Box`, `box_request`, and `confirm_held_edit` with `house_rules.py`) +
+Command (`SaveHouseRule`, `SaveTraditionAndJoin`).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final, cast
 
@@ -20,6 +20,7 @@ from ..catalog import (
     CatalogEntry,
     CatalogError,
     EntryRef,
+    House,
     HouseSlotKey,
     MagicalTradition,
     VirtueOrFlaw,
@@ -27,6 +28,7 @@ from ..catalog import (
     entry_of,
     holder,
     holders,
+    saga_catalog,
     titled,
     told_of,
 )
@@ -42,25 +44,19 @@ from ..commands import (
     unexposed_tradition_parts,
 )
 from ..records import Character, Chosen, SagaInfo, SagaSource, SourceEntry
-from ..rules import NO_AURA, Pick, RuleContext
+from ..rules import HOUSE_SLOT_LABELS, NO_AURA, Pick, RuleContext
 from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .creation import called, subject
 from .entry_choices import Asking, joined, listed_entry, tick_from, unfilled
 from .forms import ActForm, Answer, Asked, FormRequest, Question, Ticked, actor_for
-from .house_rules import Box
+from .house_rules import Box, box_request, confirm_held_edit, kept_entry
 from .sheet import Entry, Passage, SectionView
 from .sources import agreeing, everyone, own_source
+from .tradition_choices import NONE
 
-NONE: Final = "(none)"
 _NONE_HOUSE_LABEL: Final = "(none — outside House Ex Miscellanea)"
 _SECTION_PROMPT: Final = "_prompt"
-
-_SLOT_LABELS: Final[Mapping[HouseSlotKey, str]] = {
-    "minor_virtue": "Minor Hermetic Virtue",
-    "major_virtue": "Major non-Hermetic Virtue",
-    "major_flaw": "Major Hermetic Flaw",
-}
 
 _OPTIONAL_SECTIONS: Final[tuple[tuple[str, str, str], ...]] = (
     ("year_founded", "Year founded", "e.g. 1140"),
@@ -79,11 +75,6 @@ def _blank_context(catalog: Catalog) -> RuleContext:
     )
 
 
-def _kept(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
-    entries = source.entries if source else ()
-    return next((each for each in entries if each.id == entry_id), None)
-
-
 def _read_tradition(kept: SourceEntry) -> MagicalTradition | None:
     try:
         parsed: CatalogEntry = entry_of(kept)
@@ -92,8 +83,79 @@ def _read_tradition(kept: SourceEntry) -> MagicalTradition | None:
     return parsed if isinstance(parsed, MagicalTradition) else None
 
 
+def _edit_catalog(
+    source: SagaSource, sources: tuple[SagaSource, ...], catalog: Catalog
+) -> Catalog:
+    """Include `source`'s own entries when editing a disabled source so its
+    traditions keep seeing the Virtues and Flaws defined alongside them."""
+    if source.in_play:
+        return catalog
+    books = catalog.without({each.prefix for each in sources})
+    playing = tuple(
+        replace(each, in_play=True) if each.id == source.id else each
+        for each in sources
+    )
+    try:
+        return saga_catalog(books, playing)
+    except CatalogError:
+        return catalog
+
+
+def _ask_vf_blanks(
+    vf: VirtueOrFlaw,
+    catalog: Catalog,
+    given: Mapping[str, Answer],
+    *,
+    before: EntryRef | None = None,
+    under: str = "",
+    allow_unfilled: bool = False,
+) -> tuple[Asking, EntryRef | None]:
+    """Ask all blanks of `vf` (including House blanks `Asking` skips on
+    character sheets). With `allow_unfilled=True`, empty blanks stay valid for
+    suggested entries (`check_choices(..., every=False)`)."""
+    sub = Asking(_blank_context(catalog), given)
+    ref, whole = sub.filled(vf, before, under=under)
+    houses = sorted(
+        (e for e in catalog.entries.values() if isinstance(e, House)),
+        key=lambda h: h.label().casefold(),
+    )
+    house_choices = {h.id: h.label() for h in houses}
+    for blank in vf.asks:
+        if blank.kind != "house" or not vf.was_chosen(blank.if_chosen, ref):
+            continue
+        had = before.choices if before else ()
+        was = next((c.value for c in had if c.blank == blank.name), "")
+        picked = sub.pick(
+            f"{under}{blank.name}", blank.name.capitalize(), house_choices, was
+        )
+        if picked:
+            ref = replace(
+                ref, choices=(*ref.choices, Chosen(blank=blank.name, value=picked))
+            )
+        else:
+            whole = False
+    if not allow_unfilled:
+        return (sub, ref) if whole and not sub.problem else (sub, None)
+    answered_blanks = {
+        b.name for b in vf.asks if given.get(f"{under}{b.name}") not in (None, "", ())
+    }
+    filled_blanks = {c.blank for c in ref.choices}
+    if answered_blanks <= filled_blanks:
+        try:
+            catalog.check_choices(ref, every=False)
+        except CatalogError as error:
+            sub.problem = str(error)
+            return sub, None
+        sub.problem = ""
+        sub.unmade = False
+        return sub, ref
+    return sub, None
+
+
 def _slot_listing(
-    catalog: Catalog, slot: HouseSlotKey
+    catalog: Catalog,
+    slot: HouseSlotKey,
+    prior_ref: EntryRef | None,
 ) -> tuple[SectionView, dict[str, VirtueOrFlaw]]:
     spec = TRADITION_HOUSE_SLOTS[slot]
     fitting = sorted(
@@ -106,17 +168,22 @@ def _slot_listing(
         ),
         key=lambda entry: (unfilled(entry).casefold(), entry.id),
     )
+    by_id = {entry.id: entry for entry in fitting}
+    extra: tuple[Entry, ...] = ()
+    if prior_ref is not None and prior_ref.id not in by_id:
+        extra = (Entry(key=prior_ref.id, cells=(catalog.label(prior_ref),)),)
     entries = (
         Entry(key=NONE, cells=(_NONE_HOUSE_LABEL,)),
+        *extra,
         *(listed_entry(entry, catalog) for entry in fitting),
     )
     listing = SectionView(
         key=f"house_{slot}",
-        title=_SLOT_LABELS[slot],
+        title=HOUSE_SLOT_LABELS[slot],
         columns=("Name", "Sort"),
         entries=entries,
     )
-    return listing, {entry.id: entry for entry in fitting}
+    return listing, by_id
 
 
 def _ask_house_gifts(
@@ -127,21 +194,19 @@ def _ask_house_gifts(
     *,
     prefill: Mapping[HouseSlotKey, EntryRef] = {},
 ) -> tuple[TraditionGiftDraft, ...]:
-    """Always-shown three House Ex Miscellanea pickers (blank for non-House
-    traditions), with blanks asked inline and optional 'or similar' on the
-    Major non-Hermetic Virtue."""
+    """Ask the three optional House Ex Miscellanea pickers, with inline blanks
+    and optional 'or similar' on the Major non-Hermetic Virtue."""
     by_slot = {gift.slot: gift for gift in (old.house_gifts if old else ())}
     chosen: list[TraditionGiftDraft] = []
     for slot in HOUSE_SLOT_KEYS:
-        listing, entries = _slot_listing(catalog, slot)
         prior_gift = by_slot.get(slot)
         prior_ref = prior_gift.entry if prior_gift else prefill.get(slot)
-        start = prior_ref.id if prior_ref and prior_ref.id in entries else NONE
+        listing, entries = _slot_listing(catalog, slot, prior_ref)
+        known_keys = {e.key for e in listing.entries}
+        start = prior_ref.id if prior_ref and prior_ref.id in known_keys else NONE
         key = f"house_{slot}"
         raw = box.given.get(key, start)
-        picked = (
-            raw if isinstance(raw, str) and (raw == NONE or raw in entries) else start
-        )
+        picked = raw if isinstance(raw, str) and raw in known_keys else start
         note = (
             "Fill all three for a House Ex Miscellanea tradition, or leave all "
             "three blank."
@@ -151,45 +216,51 @@ def _ask_house_gifts(
         box.questions.append(
             Question(
                 key=key,
-                label=_SLOT_LABELS[slot],
+                label=HOUSE_SLOT_LABELS[slot],
                 kind="pick",
                 now=picked,
                 listing=listing,
-                opens=_SLOT_LABELS[slot],
+                opens=HOUSE_SLOT_LABELS[slot],
                 example=_NONE_HOUSE_LABEL,
                 note=note,
             )
         )
+        if picked == NONE:
+            continue
+        if (vf := entries.get(picked)) is None:
+            if prior_gift is not None and picked == prior_gift.entry.id:
+                chosen.append(prior_gift)
+            continue
+        same_before = prior_ref if prior_ref and prior_ref.id == vf.id else None
+        sub, ref = _ask_vf_blanks(
+            vf, catalog, box.given, before=same_before, under=f"{key}:{vf.id}:"
+        )
+        box.questions.extend(sub.questions)
+        asking.ticks.update(sub.ticks)
+        if sub.problem:
+            box.wrong(sub.problem)
         or_similar = ""
-        if picked != NONE and (vf := entries.get(picked)) is not None:
-            same_before = prior_ref if prior_ref and prior_ref.id == vf.id else None
-            sub = Asking(_blank_context(catalog), box.given)
-            ref = sub.entry(vf, same_before, under=f"{key}:{vf.id}:")
-            box.questions.extend(sub.questions)
-            asking.ticks.update(sub.ticks)
-            if sub.problem:
-                box.wrong(sub.problem)
-            if slot == "major_virtue":
-                start_sim = (
-                    prior_gift.or_similar
-                    if prior_gift and prior_gift.entry.id == vf.id
-                    else ""
-                )
-                or_similar = box.words(
-                    "major_or_similar",
-                    "May swap for similar",
-                    start_sim,
-                    example="e.g. a weather Virtue",
-                    note="Leave blank if this Virtue cannot be swapped.",
-                )
-            elif prior_gift and prior_gift.entry.id == vf.id:
-                or_similar = prior_gift.or_similar
-            if ref is not None:
-                chosen.append(
-                    TraditionGiftDraft(slot=slot, entry=ref, or_similar=or_similar)
-                )
-            else:
-                box.wrong(f"Fill in the choice for {unfilled(vf)}.")
+        if slot == "major_virtue":
+            start_sim = (
+                prior_gift.or_similar
+                if prior_gift and prior_gift.entry.id == vf.id
+                else ""
+            )
+            or_similar = box.words(
+                "major_or_similar",
+                "May swap for similar",
+                start_sim,
+                example="e.g. a weather Virtue",
+                note="Leave blank if this Virtue cannot be swapped.",
+            )
+        elif prior_gift and prior_gift.entry.id == vf.id:
+            or_similar = prior_gift.or_similar
+        if ref is not None:
+            chosen.append(
+                TraditionGiftDraft(slot=slot, entry=ref, or_similar=or_similar)
+            )
+        else:
+            box.wrong(f"Fill in the choice for {unfilled(vf)}.")
     if 0 < len(chosen) < len(HOUSE_SLOT_KEYS):
         box.wrong(
             "Fill all three House entries for a House Ex Miscellanea tradition, "
@@ -200,18 +271,16 @@ def _ask_house_gifts(
     return tuple(chosen) if len(chosen) == len(HOUSE_SLOT_KEYS) else ()
 
 
-def _tick_from_ref(ref: EntryRef) -> Ticked:
+def _tick_from_ref(vf: VirtueOrFlaw, ref: EntryRef) -> Ticked:
     answers: list[tuple[str, Answer]] = []
     by_blank: dict[str, list[Chosen]] = {}
     for choice in ref.choices:
         by_blank.setdefault(choice.blank, []).append(choice)
-    for blank_name, items in by_blank.items():
-        if len(items) == 1 and not items[0].detail:
-            answers.append((blank_name, items[0].value))
-        elif len(items) == 1:
-            answers.append((blank_name, items[0].value))
-            answers.append((f"{blank_name}:{items[0].value}", items[0].detail))
-        else:
+    for blank in vf.asks:
+        items = by_blank.get(blank.name, [])
+        if not items:
+            continue
+        if blank.several:
             ticks = tuple(
                 Ticked(
                     value=c.value,
@@ -219,25 +288,44 @@ def _tick_from_ref(ref: EntryRef) -> Ticked:
                 )
                 for c in items
             )
-            answers.append((blank_name, ticks))
+            answers.append((blank.name, ticks))
+        else:
+            one = items[0]
+            answers.append((blank.name, one.value))
+            if one.detail:
+                answers.append((f"{blank.name}:{one.value}", one.detail))
     return Ticked(value=ref.id, answers=tuple(answers))
 
 
-def _ref_from_tick(vf: VirtueOrFlaw, tick: Ticked, catalog: Catalog) -> EntryRef | None:
+def _ref_from_tick(
+    vf: VirtueOrFlaw,
+    tick: Ticked,
+    catalog: Catalog,
+    *,
+    allow_unfilled: bool,
+) -> EntryRef | None:
     if not vf.asks:
         return EntryRef(id=vf.id)
-    sub = Asking(_blank_context(catalog), dict(tick.answers))
-    ref = sub.entry(vf)
-    if ref is None or sub.problem or sub.unmade:
-        return None
+    if allow_unfilled and not tick.answers:
+        return EntryRef(id=vf.id)
+    _, ref = _ask_vf_blanks(
+        vf, catalog, dict(tick.answers), allow_unfilled=allow_unfilled
+    )
     return ref
 
 
-def _tick_vf(vf: VirtueOrFlaw, catalog: Catalog) -> FormRequest[Ticked]:
+def _tick_vf(
+    vf: VirtueOrFlaw, catalog: Catalog, *, allow_unfilled: bool
+) -> FormRequest[Ticked]:
     def asks(given: Mapping[str, Answer]) -> Asked:
-        sub = Asking(_blank_context(catalog), given)
-        sub.entry(vf)
-        return sub.asked()
+        sub, _ = _ask_vf_blanks(vf, catalog, given, allow_unfilled=allow_unfilled)
+        asked = sub.asked()
+        if allow_unfilled and not asked.problem:
+            return replace(
+                asked,
+                says=asked.says or "Leave blank to let the joining character choose.",
+            )
+        return asked
 
     def build(answers: Mapping[str, Answer]) -> Ticked:
         return Ticked(value=vf.id, answers=tuple(answers.items()))
@@ -248,8 +336,7 @@ def _tick_vf(vf: VirtueOrFlaw, catalog: Catalog) -> FormRequest[Ticked]:
         value: str,
         others: tuple[Ticked, ...],
     ) -> FormRequest[Ticked]:
-        sub = Asking(_blank_context(catalog), given)
-        sub.entry(vf)
+        sub, _ = _ask_vf_blanks(vf, catalog, given, allow_unfilled=allow_unfilled)
         return tick_from(sub, key, value, others)
 
     return FormRequest(
@@ -261,6 +348,27 @@ def _tick_vf(vf: VirtueOrFlaw, catalog: Catalog) -> FormRequest[Ticked]:
     )
 
 
+def _merge_preserving_unlisted(
+    prior: tuple[EntryRef, ...],
+    refs: tuple[EntryRef, ...],
+    listed_ids: set[str],
+) -> tuple[EntryRef, ...]:
+    """Merge edited listed `refs` with unlisted `prior` entries without
+    reordering untouched entries."""
+    prior_listed = tuple(ref for ref in prior if ref.id in listed_ids)
+    if refs == prior_listed:
+        return prior
+    kept_set = set(refs)
+    merged: list[EntryRef] = []
+    for ref in prior:
+        if ref.id not in listed_ids or ref in kept_set:
+            merged.append(ref)
+    for ref in refs:
+        if ref not in merged:
+            merged.append(ref)
+    return tuple(dict.fromkeys(merged))
+
+
 def _ask_ref_list(
     box: Box,
     key: str,
@@ -270,6 +378,8 @@ def _ask_ref_list(
     prior: tuple[EntryRef, ...],
     catalog: Catalog,
     asking: Asking,
+    *,
+    allow_unfilled: bool,
 ) -> tuple[EntryRef, ...]:
     """Multi-select Virtue/Flaw picker supporting entries with blanks via tick."""
     vfs = sorted(
@@ -281,19 +391,23 @@ def _ask_ref_list(
         key=lambda entry: (unfilled(entry).casefold(), entry.id),
     )
     by_id = {vf.id: vf for vf in vfs}
-    start_ticks = tuple(_tick_from_ref(ref) for ref in prior if ref.id in by_id)
+    start_ticks = tuple(
+        _tick_from_ref(by_id[ref.id], ref) for ref in prior if ref.id in by_id
+    )
     raw = box.given.get(key, start_ticks)
     ticks = raw if isinstance(raw, tuple) else ()
     resolved: list[tuple[Ticked, EntryRef]] = []
     for tick in ticks:
         if (vf := by_id.get(tick.value)) is not None and (
-            ref := _ref_from_tick(vf, tick, catalog)
+            ref := _ref_from_tick(vf, tick, catalog, allow_unfilled=allow_unfilled)
         ) is not None:
             resolved.append((tick, ref))
     valid_ticks = tuple(tick for tick, _ in resolved)
     refs = tuple(dict.fromkeys(ref for _, ref in resolved))
     again = frozenset(vf.id for vf in vfs if vf.asks)
-    asking.ticks[key] = lambda value, _others: _tick_vf(by_id[value], catalog)
+    asking.ticks[key] = lambda value, _others: _tick_vf(
+        by_id[value], catalog, allow_unfilled=allow_unfilled
+    )
     box.questions.append(
         Question(
             key=key,
@@ -314,15 +428,10 @@ def _ask_ref_list(
             note=note,
         )
     )
-    unlisted = [ref for ref in prior if ref.id not in by_id]
-    if not unlisted:
-        return refs
-    return tuple(dict.fromkeys((*refs, *unlisted)))
+    return _merge_preserving_unlisted(prior, refs, set(by_id))
 
 
 def _ask_optional_sections(box: Box, old: TraditionDraft | None) -> dict[str, str]:
-    """Optional descriptive sections revealed one at a time via the
-    'Add a section…' dropdown, which disappears once all three are shown."""
     revealed: set[str] = set()
     for key, _, _ in _OPTIONAL_SECTIONS:
         if (
@@ -396,6 +505,7 @@ def _tradition_asked(
         was.required_entries if was else (),
         catalog,
         asking,
+        allow_unfilled=False,
     )
     suggested = _ask_ref_list(
         box,
@@ -406,6 +516,7 @@ def _tradition_asked(
         was.suggested if was else (),
         catalog,
         asking,
+        allow_unfilled=True,
     )
     house_refs = {gift.entry for gift in house_gifts}
     if any(ref in house_refs for ref in required):
@@ -427,47 +538,6 @@ def _tradition_asked(
     )
 
 
-def _tradition_request[Built](
-    title: str,
-    catalog: Catalog,
-    asks: Callable[[Box, Asking], Built | None],
-    said: Callable[[Box], Asked],
-) -> FormRequest[Built]:
-    def evaluate(given: Mapping[str, Answer]) -> tuple[Box, Asking, Built | None]:
-        box = Box(given)
-        asking = Asking(_blank_context(catalog), given)
-        built = asks(box, asking)
-        return box, asking, built
-
-    def asked(given: Mapping[str, Answer]) -> Asked:
-        box, _, _ = evaluate(given)
-        beside = said(box)
-        return replace(beside, questions=tuple(box.questions), problem=box.problem)
-
-    def build(answers: Mapping[str, Answer]) -> Built:
-        _, _, built = evaluate(answers)
-        if built is None:
-            raise ValueError("What to write is still to be picked.")
-        return built
-
-    def tick(
-        given: Mapping[str, Answer],
-        key: str,
-        value: str,
-        others: tuple[Ticked, ...],
-    ) -> FormRequest[Ticked]:
-        _, asking, _ = evaluate(given)
-        return tick_from(asking, key, value, others)
-
-    return FormRequest(
-        title=title,
-        asks=asked,
-        build=build,
-        tick=tick,
-        confirm="Save",
-    )
-
-
 def _held_tradition_advice(name: str, names: tuple[str, ...]) -> str:
     if not names:
         return ""
@@ -482,6 +552,55 @@ def _held_tradition_advice(name: str, names: tuple[str, ...]) -> str:
     )
 
 
+def _unlisted_suggested(entry: MagicalTradition, catalog: Catalog) -> bool:
+    for ref in entry.suggested:
+        found = catalog.get(ref.id)
+        if isinstance(found, VirtueOrFlaw) and found.grants.choices:
+            return True
+    return False
+
+
+def _carried_house_picks(
+    draft: TraditionDraft,
+    quick_picks: tuple[Pick, ...],
+    catalog: Catalog,
+    box: Box,
+) -> tuple[Pick, ...]:
+    """Carry matching quick-form `Pick` realms/grants into `SaveTraditionAndJoin`,
+    and ask a realm when a newly picked House entry requires one."""
+    if not draft.house_gifts:
+        return quick_picks
+    by_slot = {
+        pick.choice: pick for pick in quick_picks if pick.choice in HOUSE_SLOT_KEYS
+    }
+    carried: list[Pick] = []
+    for gift in draft.house_gifts:
+        prior = by_slot.get(gift.slot)
+        if prior is not None and prior.entry == gift.entry:
+            if prior.realm is not None or prior.gives:
+                carried.append(prior)
+            continue
+        vf = catalog.get(gift.entry.id)
+        if isinstance(vf, VirtueOrFlaw) and vf.asks_its_realm(gift.entry):
+            sub = Asking(_blank_context(catalog), box.given)
+            realm = sub.realm(
+                vf,
+                gift.entry,
+                None,
+                f"house_{gift.slot}:{vf.id}",
+                named=unfilled(vf),
+            )
+            gives = sub.outright(
+                vf, gift.entry, realm, None, f"house_{gift.slot}:{vf.id}"
+            )
+            box.questions.extend(sub.questions)
+            if realm is not None or gives:
+                carried.append(
+                    Pick(choice=gift.slot, entry=gift.entry, realm=realm, gives=gives)
+                )
+    return tuple(carried)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddTraditionForm:
     """Author a new magical tradition in a Saga source (creating House Rules
@@ -494,14 +613,24 @@ class AddTraditionForm:
             return None
         sources = {source.id: source.title for source in saga.saga_sources()}
 
-        def asks(box: Box, asking: Asking) -> SaveHouseRule:
+        def evaluate(box: Box) -> tuple[Asking, SaveHouseRule]:
+            asking = Asking(_blank_context(catalog), box.given)
             source_id = next(iter(sources), "")
             if sources:
                 source_id = box.pick("source", "Source", sources, source_id)
             draft = _tradition_asked(box, None, catalog, asking)
-            return SaveHouseRule(
+            return asking, SaveHouseRule(
                 actor=actor_for(viewer), source_id=source_id, draft=draft
             )
+
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            asking, _ = evaluate(Box(given))
+            return tick_from(asking, key, value, others)
 
         says = (
             "This saga has no Saga sources yet, so saving makes one for it: "
@@ -509,11 +638,11 @@ class AddTraditionForm:
             if not sources
             else ""
         )
-        return _tradition_request(
+        return box_request(
             "Add a Magical Tradition",
-            catalog,
-            asks,
+            lambda box: evaluate(box)[1],
             lambda _: Asked(questions=(), says=says),
+            tick=tick,
         )
 
 
@@ -531,30 +660,22 @@ class ConfirmTraditionEdit:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        if viewer.role != "storyguide":
-            return None
-        names = self.names
-        with saga.snapshot():
-            confirm_at = saga.change_counter
-            source = own_source(saga.saga_sources(), viewer, self.source_id)
-            kept = _kept(source, self.entry_id)
-            if source is not None and kept is not None:
-                alone = replace(source, entries=(kept,), deleted_ids=())
-                live = holders(everyone(saga), alone, catalog)
-                if live:
-                    names = told_of(live, lambda who: can_read(viewer, who), holder)
-        says = (
-            f"Characters already belong to {self.name}:\n\n"
-            f"{bulleted(names)}\n\n"
-            "Their sheets won't be changed. Characters In Creation will show "
-            "a ✘ check until their tradition is updated; characters In Play "
-            "keep their current Virtues and Flaws."
-        )
-        return agreeing(
-            f"Save changes to {self.name}?",
-            says,
-            replace(self.command, confirm_at=confirm_at),
-            "Save anyway",
+        return confirm_held_edit(
+            saga,
+            viewer,
+            catalog,
+            source_id=self.source_id,
+            entry_id=self.entry_id,
+            name=self.name,
+            fallback_names=self.names,
+            command=self.command,
+            body=lambda names: (
+                f"Characters already belong to {self.name}:\n\n"
+                f"{bulleted(names)}\n\n"
+                "Their sheets won't be changed. Characters In Creation will show "
+                "a ✘ check until their tradition is updated; characters In Play "
+                "keep their current Virtues and Flaws."
+            ),
         )
 
 
@@ -572,7 +693,7 @@ class EditTraditionForm:
         with saga.snapshot():
             sources = saga.saga_sources()
             source = own_source(sources, viewer, self.source_id)
-            kept = _kept(source, self.entry_id)
+            kept = kept_entry(source, self.entry_id)
             if source is None or kept is None:
                 return None
             alone = replace(source, entries=(kept,), deleted_ids=())
@@ -593,21 +714,37 @@ class EditTraditionForm:
         heading = f"Edit {name}"
         if entry is None:
             return agreeing(heading, "", saving(TraditionDraft(name=name)), "Save")
+        form_catalog = _edit_catalog(source, sources, catalog)
         was = cast("TraditionDraft", draft_of(entry))
         advice = _held_tradition_advice(name, names)
-        keeps = unexposed_tradition_parts(entry)
+        keeps = list(unexposed_tradition_parts(entry))
+        if _unlisted_suggested(entry, form_catalog):
+            keeps.append("suggested entries with choices of their own")
+        has_other_similar = any(
+            g.or_similar for g in entry.house_gifts if g.slot != "major_virtue"
+        )
 
-        def asks(box: Box, asking: Asking) -> Command | ActForm:
-            draft = _tradition_asked(box, was, catalog, asking)
+        def evaluate(box: Box) -> tuple[Asking, Command | ActForm]:
+            asking = Asking(_blank_context(form_catalog), box.given)
+            draft = _tradition_asked(box, was, form_catalog, asking)
             if held and draft_rules_changed(was, draft):
-                return ConfirmTraditionEdit(
+                return asking, ConfirmTraditionEdit(
                     source_id=source.id,
                     entry_id=kept.id,
                     name=name,
                     names=names,
                     command=saving(draft),
                 )
-            return saving(draft)
+            return asking, saving(draft)
+
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            asking, _ = evaluate(Box(given))
+            return tick_from(asking, key, value, others)
 
         def said(_box: Box) -> Asked:
             gives = (
@@ -615,9 +752,14 @@ class EditTraditionForm:
                 if kept.delivered is None
                 else "Its Content pack gives this tradition"
             )
+            ending = (
+                "That stays as it is while its entry stays."
+                if has_other_similar
+                else "That stays as it is."
+            )
             passage = Passage(
                 lead=f"{gives} more than this box shows: "
-                f"{joined(keeps) if keeps else ''}. That stays as it is."
+                f"{joined(keeps) if keeps else ''}. {ending}"
             )
             return Asked(
                 questions=(),
@@ -625,7 +767,7 @@ class EditTraditionForm:
                 passages=(passage,) if keeps else (),
             )
 
-        return _tradition_request(heading, catalog, asks, said)
+        return box_request(heading, lambda box: evaluate(box)[1], said, tick=tick)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -656,13 +798,12 @@ class WriteTraditionForm:
             for pick in self.house_picks
             if pick.choice in HOUSE_SLOT_KEYS
         }
-        chosen_state: dict[str, str] = {"name": self.name, "source": ""}
 
-        def asks(box: Box, asking: Asking) -> SaveTraditionAndJoin | None:
+        def evaluate(box: Box) -> tuple[Asking, SaveTraditionAndJoin | None]:
+            asking = Asking(_blank_context(catalog), box.given)
             source_id = next(iter(playing), "")
             if playing:
                 source_id = box.pick("source", "Source", playing, source_id)
-                chosen_state["source"] = playing.get(source_id, "")
             elif all_sources:
                 box.wrong("Put a Saga source in play on Books first, then try again.")
             draft = _tradition_asked(
@@ -673,24 +814,43 @@ class WriteTraditionForm:
                 prefill_name=self.name,
                 prefill_house=prefill_house,
             )
-            chosen_state["name"] = draft.name
+            carried = _carried_house_picks(draft, self.house_picks, catalog, box)
             if not playing and all_sources:
-                return None
-            return SaveTraditionAndJoin(
+                return asking, None
+            return asking, SaveTraditionAndJoin(
                 actor=found.actor,
                 read=found.read,
                 character_id=found.character.id,
                 source_id=source_id,
                 draft=draft,
                 with_house=self.with_house,
-                house_picks=() if draft.house_gifts else self.house_picks,
+                house_picks=carried,
             )
 
-        def said(_box: Box) -> Asked:
-            trad_name = chosen_state["name"] or "this tradition"
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            asking, _ = evaluate(Box(given))
+            return tick_from(asking, key, value, others)
+
+        def said(box: Box) -> Asked:
+            raw_name = box.given.get("name", self.name)
+            trad_name = (
+                raw_name.strip()
+                if isinstance(raw_name, str) and raw_name.strip()
+                else "this tradition"
+            )
             if playing:
-                src_title = chosen_state["source"] or next(iter(playing.values()))
-                says = f"Saving adds {trad_name} to {src_title} and joins {who} to it."
+                raw_src = box.given.get("source", next(iter(playing)))
+                src_id = (
+                    raw_src
+                    if isinstance(raw_src, str) and raw_src in playing
+                    else next(iter(playing))
+                )
+                says = f"Saving adds {trad_name} to {playing[src_id]} and joins {who} to it."
             elif not all_sources:
                 says = (
                     "This saga has no Saga sources yet, so saving makes House "
@@ -701,4 +861,9 @@ class WriteTraditionForm:
                 says = ""
             return Asked(questions=(), says=says)
 
-        return _tradition_request("Add a Magical Tradition", catalog, asks, said)
+        return box_request(
+            "Add a Magical Tradition",
+            lambda box: evaluate(box)[1],
+            said,
+            tick=tick,
+        )
