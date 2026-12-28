@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import QFileDialog, QWidget
 
 from ..catalog import Catalog
 from ..commands import Applied, Command, NeedsConfirmation, Refused
@@ -44,6 +44,7 @@ from .form_window import FormWindow
 from .pictures import why_not_drawn
 from .step_abilities import SaveResult, TableActions
 from .widgets.reading import close_readings
+from .worksheet import WorksheetPage
 
 if TYPE_CHECKING:
     from .window import MainWindow
@@ -201,11 +202,32 @@ class Changes:
         if sheet.play_state == "In Play":
             self.window.open_worksheet(sheet.id)
 
+    def flush_page(self) -> bool:
+        """Commit any open in-place edit on the window's page; False if refused."""
+        page = self.window.current_page()
+        return page.flush_edit() if isinstance(page, WorksheetPage) else True
+
+    def detach_page(self) -> None:
+        """Disable teardown focus saves on the window's page before replacing it."""
+        page = self.window.current_page()
+        if isinstance(page, WorksheetPage):
+            page.detach()
+
+    def worksheet_page(
+        self,
+        made: WorksheetView,
+        tables: Mapping[str, XpRows],
+        before: QWidget | None,
+    ) -> WorksheetPage:
+        ask = partial(self.ask_making, made)
+        actions = self.table_actions(made.id, tables)
+        return WorksheetPage(made, self.window.palette_, ask, actions, before)
+
     def ask_making(self, made: WorksheetView, act: Act) -> None:
         """Make a change from their Worksheet, flushing any open table edit
         first. Moved to In Play, their sheet gets a wax seal with their
         initial."""
-        if not self.window.flush_page():
+        if not self.flush_page():
             return
         if self.ask_act(act) and act.intent == "move_to_play":
             initial = made.name.strip()[:1].upper() or "A"
@@ -219,14 +241,20 @@ class Changes:
         made: WorksheetView,
         saga: SagaReads,
         catalog: Catalog,
-        transient: Mapping[str, Typed],
+        transient: Mapping[str, Typed] | QWidget | None,
     ) -> dict[str, XpRows]:
         """Evaluate the active step's transient edits for `made` inside the
         caller's snapshot, dropping closed steps and stale edits."""
+        if isinstance(transient, WorksheetPage) and transient.sheet.id == made.id:
+            held: Mapping[str, Typed] = transient.transient_state()
+        elif isinstance(transient, Mapping):
+            held = transient
+        else:
+            held = {}
         tables = {s.table.stage_id: s.table for s in made.steps if s.table is not None}
         initial: dict[str, XpRows] = {}
         for sid, t in tables.items():
-            draft = transient.get(sid)
+            draft = held.get(sid)
             ev = (
                 xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft)
                 if draft
@@ -274,7 +302,13 @@ class Changes:
             deliver(box.outcome)
 
         def on_added(stage_id: str, picked: Picked) -> None:
-            win.hold_worksheet_ability(character_id, stage_id, picked)
+            page = win.current_page()
+            if (
+                isinstance(page, WorksheetPage)
+                and page.sheet.id == character_id
+                and page.hold_added(stage_id, picked)
+            ):
+                win.redraw_in_place()
 
         def save_row(
             stage_id: str,

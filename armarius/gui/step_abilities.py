@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import Literal
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QFocusEvent, QKeyEvent, QStandardItem
 from PySide6.QtWidgets import (
     QApplication,
@@ -38,6 +38,7 @@ from ..port import (
     XpRows,
     XpTableView,
 )
+from .acts import ReleaseWatcher, wire_row_actions
 from .eval_seam import DEFAULT_TIMEOUT_MS, Coalescer
 from .markup_html import to_html
 from .picks import Pick, Picks
@@ -120,38 +121,6 @@ def _button(words: str, on_click: Callable[[], None], step: str) -> QPushButton:
     return button
 
 
-class _ReleaseWatcher(QObject):
-    """Fires a callback once the active mouse press releases, so a `FocusOut`
-    mid-click never replaces the pressed control before click delivery."""
-
-    def __init__(self, parent: QObject, on_release: Callable[[], None]) -> None:
-        super().__init__(parent)
-        self._on_release = on_release
-        self._installed = False
-
-    def arm(self) -> None:
-        if self._installed:
-            return
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            app.installEventFilter(self)
-            self._installed = True
-
-    def disarm(self) -> None:
-        if not self._installed:
-            return
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            app.removeEventFilter(self)
-        self._installed = False
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.MouseButtonRelease:
-            self.disarm()
-            QTimer.singleShot(0, self._on_release)
-        return False
-
-
 class AbilitiesTable(QWidget):
     """The step's Abilities as a table to type in. `moved` is told how the
     step's points stand, now and as anything is typed. Each box saves its one
@@ -166,13 +135,14 @@ class AbilitiesTable(QWidget):
         actions: TableActions,
         picks: Picks,
         moved: Callable[[Budget], None],
-        remove: Callable[[Act], QPushButton],
+        ask: Callable[[Act], object],
     ) -> None:
         super().__init__()
         self.step, self.table, self.p = step, table, p
         self._version = initial.version
         self._columns = initial.columns
-        self.hooks, self.moved, self.remove = actions, moved, remove
+        self.hooks, self.moved, self.ask = actions, moved, ask
+        self._choose = picks.chooser(step.key)
         self.editing: Typed = initial.typed
         self._saved_xp: dict[str, int] = {r.key: r.saved_xp for r in initial.rows}
         self._saved_specialty: dict[str, str] = {
@@ -182,7 +152,7 @@ class AbilitiesTable(QWidget):
         self._deferred: list[tuple[str, FieldKind]] = []
         self._detached = False
         self._committing = False
-        self._release = _ReleaseWatcher(self, self._commit_deferred)
+        self._release = ReleaseWatcher(self, self._commit_deferred)
         self._eval = Coalescer[Typed, XpRows | None](
             self,
             evaluate=partial(actions.evaluate, table.stage_id),
@@ -194,8 +164,16 @@ class AbilitiesTable(QWidget):
         self.specialties: dict[str, QLineEdit] = {}
         #: Each row's cells for its total and its score, by its key.
         self._sums: dict[str, tuple[QStandardItem, QStandardItem]] = {}
-        self.view = self._rows(initial.rows, picks.chooser(step.key))
+        self.view = self._rows(initial.rows, self._choose)
         picks.listed(step.key, partial(mark_key, self.view))
+        wire_row_actions(
+            self.view,
+            {row.key: row.acts for row in initial.rows},
+            [("Add an Ability…", self._add)],
+            ask,
+            self._choose,
+            spinboxes=self.boxes,
+        )
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
@@ -240,14 +218,6 @@ class AbilitiesTable(QWidget):
             "Specialty",
         ]
         box, specialty = len(steps), len(columns) - 1
-        removes = {
-            place: act
-            for place, row in enumerate(rows)
-            for act in row.acts
-            if act.intent == "take_off"
-        }
-        if removes:
-            columns.append("")
         blank = [""] * (len(columns) - box)
         cells = [
             (row.key, (row.name, *(str(xp or "") for xp in row.earlier), *blank))
@@ -268,8 +238,6 @@ class AbilitiesTable(QWidget):
             view.setIndexWidget(model.index(place, box), spin)
             line = self.specialties[row.key] = self._specialty(row)
             view.setIndexWidget(model.index(place, specialty), line)
-        for place, act in removes.items():
-            view.setIndexWidget(model.index(place, specialty + 1), self.remove(act))
         view.setColumnWidth(box, max(view.columnWidth(box), BOX_WIDTH))
         return at(view, self.step.key)
 
@@ -355,6 +323,10 @@ class AbilitiesTable(QWidget):
             if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
                 self._commit_field(key, kind)
                 return True
+        if etype == QEvent.Type.FocusIn:
+            mark_key(self.view, key)
+            self._choose(key)
+            return super().eventFilter(watched, event)
         if etype == QEvent.Type.FocusOut and isinstance(event, QFocusEvent):
             return self._on_focus_out(key, kind, event)
         return super().eventFilter(watched, event)
@@ -481,19 +453,16 @@ class AbilitiesTable(QWidget):
         self._deferred.clear()
         for key in list(self.boxes):
             self._sync_xp_widget(key)
-        keys: list[str] = []
-        for key, _ in pending:
-            if key not in keys:
-                keys.append(key)
-        for key in (*self.editing.xp, *self.editing.specialties):
-            if key not in keys:
-                keys.append(key)
-        for key in keys:
-            xp = self.editing.xp.get(key)
-            spec = self.editing.specialties.get(key)
-            if xp is None and spec is None:
-                continue
-            if self._run_save(key, xp, spec) == "refused":
+        ordered = (
+            *(k for k, _ in pending),
+            *self.editing.xp,
+            *self.editing.specialties,
+        )
+        for key in dict.fromkeys(ordered):
+            xp, spec = self.editing.xp.get(key), self.editing.specialties.get(key)
+            if (xp is not None or spec is not None) and (
+                self._run_save(key, xp, spec) == "refused"
+            ):
                 return False
         return True
 

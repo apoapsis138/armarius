@@ -42,9 +42,11 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMenu,
     QPushButton,
     QScrollArea,
     QSpinBox,
+    QTableView,
     QVBoxLayout,
     QWidget,
 )
@@ -487,15 +489,22 @@ def _edits(window: MainWindow) -> list[QPushButton]:
     return [each for each in every if each.text().strip() == "Edit…"]
 
 
-def _removes(window: MainWindow) -> dict[str, QPushButton]:
-    """The × of each row on the step that has one, by its accessible name."""
+def _deletes(window: MainWindow) -> list[QPushButton]:
+    """Delete buttons on the step's headings."""
     every = _step(window).findChildren(QPushButton)
-    return {each.accessibleName(): each for each in every if each.text() == "×"}
+    return [each for each in every if each.text().strip() == "Delete"]
+
+
+def _menu_items(menu: QMenu) -> list[str]:
+    return ["---" if a.isSeparator() else a.text() for a in menu.actions()]
+
+
+def _has_row_x(window: MainWindow) -> bool:
+    return any(b.text() == "×" for b in _step(window).findChildren(QPushButton))
 
 
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Flaws…")
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Edit…")
-@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Remove (×)")
 def test_a_virtue_is_chosen_differently_and_one_taken_off(
     window: MainWindow, sagas: Path
 ):
@@ -523,6 +532,7 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
     path = _sheet_of(window, sagas, replace(NOVA, virtues_and_flaws=taken))
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Virtues and Flaws")
+    assert not _has_row_x(window)
 
     def another(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
@@ -548,22 +558,20 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
         press(box, "Delete")
 
     asked = answers(window, another, supernatural, delete, flaw, of_its_realm)
-    edit, flaws = _edits(window)
-    # A side with nothing on it to choose differently has the button all the same.
-    assert not flaws.isEnabled()
-    assert not edit.isEnabled() and edit.toolTip() == "Choose a row first."
-    click_row(_step(window), "Tough")
-    assert not edit.isEnabled() and edit.toolTip() == "Not for Tough."
+    _check_virtue_buttons_and_menus(window)
+
     click_row(_step(window), "Puissant Awareness")
     _edits(window)[0].click()
     QApplication.processEvents()
     click_row(_step(window), "Sufi")
     _edits(window)[0].click()
     QApplication.processEvents()
-    removes = _removes(window)
-    assert "Remove Paid Rights" in removes
-    assert "Remove Primogeniture Lineage" not in removes
-    removes["Remove Tough"].click()
+    click_row(_step(window), "Paid Rights")
+    assert _deletes(window)[0].isEnabled()
+    click_row(_step(window), "Primogeniture Lineage")
+    assert not _deletes(window)[1].isEnabled()
+    click_row(_step(window), "Tough")
+    _deletes(window)[0].click()
     QApplication.processEvents()
     press_on(_step(window), "Add Flaws…")
     assert asked == [
@@ -573,7 +581,6 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
         "Add Flaws",
         "Visions",
     ]
-    # Each stays the copy it was, and so does what it gave.
     held = _saved(path).virtues_and_flaws
     assert [(each.id, each.copy_id) for each in held[:4]] == [
         (each.id, each.copy_id) for each in taken[1:]
@@ -583,10 +590,41 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
     assert {"Puissant Swim", "Visions"} <= {*words(_step(window))}
 
 
+def _check_virtue_buttons_and_menus(window: MainWindow) -> None:
+    edit, flaws = _edits(window)
+    delete_v, delete_f = _deletes(window)
+    assert not flaws.isEnabled() and not delete_f.isEnabled()
+    assert not edit.isEnabled() and edit.toolTip() == "Choose a row first."
+    assert not delete_v.isEnabled() and delete_v.toolTip() == "Choose a row first."
+    click_row(_step(window), "Tough")
+    assert not edit.isEnabled() and edit.toolTip() == "Not for Tough."
+    assert delete_v.isEnabled()
+    virtues_view, flaws_view = _step(window).findChildren(QTableView)
+
+    def open_row_menu(view: QTableView, text: str) -> list[str]:
+        idx = view.model().match(
+            view.model().index(0, 0), Qt.ItemDataRole.DisplayRole, text, 1
+        )[0]
+        view.customContextMenuRequested.emit(view.visualRect(idx).center())
+        menu = QApplication.activePopupWidget()
+        assert isinstance(menu, QMenu)
+        items = _menu_items(menu)
+        menu.close()
+        return items
+
+    assert open_row_menu(virtues_view, "Tough") == ["Delete", "---", "Add Virtues…"]
+    assert open_row_menu(virtues_view, "Puissant Awareness") == [
+        "Edit…",
+        "Delete",
+        "---",
+        "Add Virtues…",
+    ]
+    # A granted Flaw with no own acts shows only Add Flaws… with no separator.
+    assert open_row_menu(flaws_view, "Primogeniture Lineage") == ["Add Flaws…"]
+
+
 @pytest.mark.shows("tab/worksheet/Early Childhood | Edit…")
-@pytest.mark.shows("tab/worksheet/Early Childhood | Remove (×)")
 @pytest.mark.shows("tab/worksheet/Later Life | Edit…")
-@pytest.mark.shows("tab/worksheet/Later Life | Remove (×)")
 def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas: Path):
     def spend(budget: str, target: str, amount: int, detail: str = "") -> CreationSpend:
         return CreationSpend(budget=budget, target=target, detail=detail, amount=amount)
@@ -604,6 +642,7 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
     path = _sheet_of(window, sagas, nova)
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Later Life")
+    assert not _has_row_x(window)
     (rhine,) = [key for key in _table(window).boxes if "rhine" in key.casefold()]
     _type_xp(window, rhine, "9")
 
@@ -620,17 +659,23 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
         assert "Later Life's 9 xp stays." in unescape(box.says.text())
         press(box, "Delete")
 
-    asked = answers(window, rename, no, yes)
+    asked = answers(window, rename, no, yes, no)
     click_rail(_worksheet(window).codex, "Early Childhood")
     QApplication.processEvents()
+    assert not _has_row_x(window)
     (edit,) = _edits(window)
+    (delete,) = _deletes(window)
+    assert not edit.isEnabled() and not delete.isEnabled()
     click_row(_step(window), "Awareness")
     assert not edit.isEnabled() and edit.toolTip() == "Not for Awareness."
+    assert delete.isEnabled()
+    # Native Language can be renamed via Edit… but not deleted from Early Childhood.
+    click_row(_step(window), "Living Language: German")
+    assert edit.isEnabled() and not delete.isEnabled()
     click_row(_step(window), "Area Lore: Rhine")
     edit.click()
     QApplication.processEvents()
     assert "Area Lore: Danube" in words(_step(window))
-    # Leaving Later Life already saved the 9 xp, now under the new name.
     click_rail(_worksheet(window).codex, "Later Life")
     assert "Area Lore: Danube" in words(_step(window))
     assert "9" in [box.text() for box in _table(window).boxes.values()]
@@ -638,18 +683,67 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
     assert paid == {"", "German", "Danube"}
 
     click_rail(_worksheet(window).codex, "Early Childhood")
-    assert sorted(_removes(window)) == ["Remove Area Lore: Danube", "Remove Awareness"]
-    for _ in range(2):  # Enter cancels the first time.
-        _removes(window)["Remove Area Lore: Danube"].click()
-        QApplication.processEvents()
+    _check_ability_menus_and_keys(window, path, lore)
     assert asked == [
         "Edit Area Lore (Rhine)",
         "Delete Area Lore: Danube?",
         "Delete Area Lore: Danube?",
+        "Delete Awareness?",
     ]
     held = {each.id: each.xp for each in _saved(path).abilities}
     assert held[lore] == 9
-    assert list(_removes(window)) == ["Remove Awareness"]
+
+
+def _check_ability_menus_and_keys(window: MainWindow, path: Path, lore: str) -> None:
+    table = _table(window)
+    (danube,) = [k for k in table.boxes if "danube" in k.casefold()]
+    # Right-clicking the xp spinbox opens the row menu; Specialty keeps Qt's
+    # default Cut/Copy/Paste context menu policy.
+    spin = table.boxes[danube]
+    spin.customContextMenuRequested.emit(spin.rect().center())
+    menu = QApplication.activePopupWidget()
+    assert isinstance(menu, QMenu)
+    assert _menu_items(menu) == ["Edit…", "Delete", "---", "Add an Ability…"]
+    menu.close()
+    spec = table.specialties[danube]
+    assert spec.contextMenuPolicy() == Qt.ContextMenuPolicy.DefaultContextMenu
+
+    # Delete key inside a Specialty box edits text and never deletes the row.
+    spec.setFocus()
+    QTest.keyClicks(spec, "ab")
+    spec.setCursorPosition(0)
+    QTest.keyClick(spec, Qt.Key.Key_Delete)
+    assert spec.text() == "b"
+    QTest.keyClick(spec, Qt.Key.Key_Escape)
+
+    # Real mousePress + processEvents + mouseRelease on heading Delete while a
+    # box is dirty saves the edit first and still delivers the Delete click.
+    _type_xp(window, danube, "20")
+    delete_btn = _deletes(window)[0]
+    QTest.mousePress(delete_btn, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    QTest.mouseRelease(delete_btn, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    # First Delete was cancelled by Enter; edited 20 xp is saved on disk.
+    assert {a.id: a.xp for a in _saved(path).abilities}[lore] == 29
+
+    # Second Delete via Delete key on the table confirms and refunds Childhood.
+    click_row(_step(window), "Area Lore: Danube")
+    _table(window).view.setFocus()
+    QTest.keyClick(_table(window).view, Qt.Key.Key_Delete)
+    QApplication.processEvents()
+
+    # Delete via row context menu action on Awareness (cancelled by Enter).
+    click_row(_step(window), "Awareness")
+    _table(window).view.setFocus()
+    QTest.keyClick(
+        _table(window).view, Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier
+    )
+    menu = QApplication.activePopupWidget()
+    assert isinstance(menu, QMenu)
+    assert _menu_items(menu) == ["Delete", "---", "Add an Ability…"]
+    menu.actions()[0].trigger()
+    QApplication.processEvents()
 
 
 def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
@@ -749,7 +843,7 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Finishing Touches")
     said = unescape(" ".join(words(_step(window))))
-    assert "1, 3 points" in said and "Brave: +3" in said
+    assert "1, 3 points" in said and "Brave" in said and "+3" in said
     assert "Virtues and Flaws: 2 rules broken" in said
 
     # Held by a saga that enforces the rules, and told why.

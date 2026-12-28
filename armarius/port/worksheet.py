@@ -60,7 +60,7 @@ from .sheet import (
     Summary,
 )
 from .taking import SIDES, AddVirtuesForm, entry_acts
-from .traits import finishing_list
+from .traits import finishing_sections
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import (
     Phrase,
@@ -86,8 +86,6 @@ class StepView:
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
-    #: What the step itself lists, its buttons among the step's own.
-    listed: SectionView | None = None
     #: What the step's points are typed in, if they are.
     table: XpTableView | None = None
     acts: tuple[Act, ...] = ()
@@ -328,7 +326,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             title=side,
             columns=columns,
             entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
-            entry_acts=("Edit…",),
+            entry_acts=("Edit…", "Delete"),
             acts=(
                 Act(
                     label=f"Add {side}…",
@@ -374,7 +372,7 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
         review=Passage(title="Review", lines=review or ("every check passes",)),
-        listed=finishing_list(
+        sections=finishing_sections(
             found,
             personality_traits(found.viewed),
             reputations(found.viewed),

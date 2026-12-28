@@ -33,9 +33,17 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QMenu,
+    QTableView,
+    QWidget,
+)
 
 from armarius.commands import Applied, Desk, Put, RecordsRead
 from armarius.gui.form_window import FormWindow
@@ -247,21 +255,25 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     window.open_worksheet(PIA.id)
     click_rail(_codex(window), "Finishing Touches")
 
-    _press(window, "Add a Personality Trait", "finishing", _write(Name="Brave"))
-    _press(window, "Add a Reputation", "finishing", _write(Name="Rash", bad=True))
-    click_row(_shown(window), "Brave: 0")
-    _press(window, "Edit", "finishing", _write(Score="3"))
-    click_row(_shown(window), f"{SLY}: -1")
+    _press(window, "Add a Personality Trait", TRAITS, _write(Name="Brave"))
+    _press(window, "Add a Reputation", REPUTATIONS, _write(Name="Rash", bad=True))
+    click_row(_shown(window), "Brave")
+    _press(window, "Edit", TRAITS, _write(Score="3"))
+    click_row(_shown(window), SLY)
 
     def as_written(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         assert f"Delete {escape(SLY)}?" in box.says.text()
         press(box, "Delete")
 
-    assert _press(window, "Delete", "finishing", as_written) == ["Are you sure?"]
-    click_row(_shown(window), "Angry: +2")
+    assert _press(window, "Delete", TRAITS, as_written) == ["Are you sure?"]
+    click_row(_shown(window), "Angry")
     for change in ("Edit", "Delete"):
-        assert not button_of(_shown(window), change, "finishing").isEnabled()
+        assert not button_of(_shown(window), change, TRAITS).isEnabled()
+    # Row context menu on Personality Traits: Brave has Edit, Delete, separator,
+    # Add; Angry (given by Berserk) has only Add with no leading separator.
+    traits_view, reps_view = _shown(window).findChildren(QTableView)
+    _check_finishing_menus_and_keys(window, traits_view, reps_view)
     pia = _saved(path)
     assert pia.personality_traits == (PersonalityTrait(name="Brave", score=3),)
     rash = Reputation(content="Rash", type=LOCAL, bad=True, xp=5)
@@ -298,3 +310,68 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     _press(window, "Roll", REPUTATIONS, far, _reads("vs 9", "They haven't heard of"))
 
     _as_their_player(window, path, dice, monkeypatch)
+
+
+def _menu_items(menu: QMenu) -> list[str]:
+    return ["---" if a.isSeparator() else a.text() for a in menu.actions()]
+
+
+def _check_finishing_menus_and_keys(
+    window: MainWindow, traits_view: QTableView, reps_view: QTableView
+) -> None:
+    click_row(_shown(window), "Brave")
+    traits_view.setFocus()
+    QTest.keyClick(traits_view, Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier)
+    menu = QApplication.activePopupWidget()
+    assert isinstance(menu, QMenu)
+    assert _menu_items(menu) == ["Edit", "Delete", "---", "Add a Personality Trait"]
+    menu.close()
+
+    click_row(_shown(window), "Angry")
+    QTest.keyClick(traits_view, Qt.Key.Key_Menu)
+    menu = QApplication.activePopupWidget()
+    assert isinstance(menu, QMenu)
+    assert _menu_items(menu) == ["Add a Personality Trait"]
+    menu.close()
+    # Delete key on a Virtue-given trait does nothing.
+    QTest.keyClick(traits_view, Qt.Key.Key_Delete)
+
+    # Right-clicking Rash (bad) selects it and shows Reputation acts; Delete key
+    # opens the confirmation dialog (cancelled here).
+    rash_index = reps_view.model().match(
+        reps_view.model().index(0, 0), Qt.ItemDataRole.DisplayRole, "Rash (bad)", 1
+    )[0]
+    pos = reps_view.visualRect(rash_index).center()
+    reps_view.customContextMenuRequested.emit(QPoint(pos))
+    menu = QApplication.activePopupWidget()
+    assert isinstance(menu, QMenu)
+    assert _menu_items(menu) == ["Edit", "Delete", "---", "Add a Reputation"]
+    menu.close()
+    reps_view.setFocus()
+    asked = answers(window, lambda box: box.reject())
+    QTest.keyClick(reps_view, Qt.Key.Key_Delete)
+    assert asked == ["Are you sure?"]
+
+
+def test_player_on_finishing_touches_sees_no_reputation_edit_controls(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    path = saga(sagas, records=(PIA,))
+    window.open_saga(path)
+    assert window.saga is not None
+    window.saga.writer.admit("ana", "player")
+    for drawn in ("window", "changes"):
+        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    window.open_worksheet(PIA.id)
+    click_rail(_codex(window), "Finishing Touches")
+    assert list(buttons_of(_shown(window), TRAITS)) == [
+        "Add a Personality Trait",
+        "Edit",
+        "Delete",
+    ]
+    assert list(buttons_of(_shown(window), REPUTATIONS)) == []
+    # Right-clicking Hermetic Prestige as player opens no empty menu.
+    _, reps_view = _shown(window).findChildren(QTableView)
+    idx = reps_view.model().index(0, 0)
+    reps_view.customContextMenuRequested.emit(reps_view.visualRect(idx).center())
+    assert QApplication.activePopupWidget() is None

@@ -93,8 +93,29 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: transparent;
         color: {p["foreground"]};
     }}
-    QMenu, QDialog {{
+    QDialog {{
         background: {p["background"]};
+    }}
+    QMenu {{
+        background: {p["surface"]};
+        color: {p["foreground"]};
+        border: 1px solid {p["rule-strong"]};
+        font-family: "{serif}";
+        font-size: {VALUE.size}pt;
+        font-style: normal;
+        padding: 4px 0;
+    }}
+    QMenu::item {{
+        padding: 4px 22px 4px 14px;
+    }}
+    QMenu::item:selected {{
+        background: {wash_style(p)};
+        color: {p["foreground"]};
+    }}
+    QMenu::separator {{
+        height: 1px;
+        background: {p["rule-strong"]};
+        margin: 4px 8px;
     }}
     QToolTip {{
         background: {p["surface"]};
@@ -117,10 +138,6 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     /* A completer sizes its list by the rows alone. */
     QListView#formChoices {{ padding: 0; }}
-    QMenu::item:selected {{
-        background: {wash_style(p)};
-        color: {p["foreground"]};
-    }}
     QSplitter::handle {{ background: {p["rule-strong"]}; }}
     QCheckBox::indicator {{
         width: 13px;

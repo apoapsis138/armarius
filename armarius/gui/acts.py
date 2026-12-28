@@ -3,19 +3,29 @@ in particular, and with the one chosen in it."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
-from PySide6.QtWidgets import QPushButton, QWidget
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QMenu,
+    QPushButton,
+    QSpinBox,
+    QTableView,
+    QWidget,
+)
 
 from ..artwork import Concept
 from ..port import Act, SectionView
 from .cards import edit_button
 from .picks import Picks
-from .places import at
+from .places import at, typing_in_a_field
 from .plain_text import set_plain_tooltip
 from .sections import section
 from .themes import Palette
+from .widgets.ledgers import KEY, mark_key
 
 #: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
@@ -154,3 +164,172 @@ def _waiting(
     choose("")
     picks.listed(section, choose)
     return button
+
+
+def build_row_menu(
+    parent: QWidget,
+    own: Sequence[Act],
+    add_acts: Sequence[tuple[str, Callable[[], object]]],
+    ask: Callable[[Act], object],
+) -> QMenu | None:
+    """Build a row context menu from the row's own `Act`s in port order, then
+    a separator when both sides are non-empty, then the table's Add acts.
+    Returns None when neither side has any action."""
+    if not own and not add_acts:
+        return None
+    menu = QMenu(parent)
+    menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    for act in own:
+        action = menu.addAction(act.label)
+        action.triggered.connect(partial(_run_act, ask, act))
+    if own and add_acts:
+        menu.addSeparator()
+    for label, callback in add_acts:
+        action = menu.addAction(label)
+        action.triggered.connect(partial(_run_callback, callback))
+    return menu
+
+
+def _run_act(ask: Callable[[Act], object], act: Act, _checked: bool = False) -> None:
+    ask(act)
+
+
+def _run_callback(callback: Callable[[], object], _checked: bool = False) -> None:
+    callback()
+
+
+class _RowActions(QObject):
+    """Row context menu (right-click, Menu, Shift+F10) and Delete key on a
+    table, driven by each row's `Act`s and the table's Add acts."""
+
+    def __init__(
+        self,
+        view: QTableView,
+        row_acts: Mapping[str, Sequence[Act]],
+        add_acts: Sequence[tuple[str, Callable[[], object]]],
+        ask: Callable[[Act], object],
+        choose: Callable[[str], None],
+        spinboxes: Mapping[str, QSpinBox],
+    ) -> None:
+        super().__init__(view)
+        self._view = view
+        self._row_acts = row_acts
+        self._add_acts = tuple(add_acts)
+        self._ask = ask
+        self._choose = choose
+        view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        view.customContextMenuRequested.connect(self._on_table_menu)
+        view.installEventFilter(self)
+        for key, spin in spinboxes.items():
+            for widget in (spin, spin.lineEdit()):
+                widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                widget.customContextMenuRequested.connect(
+                    partial(self._on_widget_menu, key, widget)
+                )
+
+    def _current_key(self) -> str:
+        index = self._view.currentIndex()
+        if not index.isValid():
+            return ""
+        return str(index.siblingAtColumn(0).data(KEY) or "")
+
+    def _popup(self, key: str, global_pos: QPoint) -> None:
+        own = self._row_acts.get(key, ())
+        menu = build_row_menu(self._view, own, self._add_acts, self._ask)
+        if menu is not None:
+            menu.popup(global_pos)
+
+    def _on_table_menu(self, pos: QPoint) -> None:
+        index = self._view.indexAt(pos)
+        if index.isValid():
+            self._view.setCurrentIndex(index)
+            key = str(index.siblingAtColumn(0).data(KEY) or "")
+            if key:
+                self._choose(key)
+            self._popup(key, self._view.viewport().mapToGlobal(pos))
+            return
+        self._open_for_current()
+
+    def _on_widget_menu(self, key: str, widget: QWidget, pos: QPoint) -> None:
+        mark_key(self._view, key)
+        self._choose(key)
+        self._popup(key, widget.mapToGlobal(pos))
+
+    def _open_for_current(self) -> None:
+        index = self._view.currentIndex()
+        if not index.isValid():
+            return
+        key = str(index.siblingAtColumn(0).data(KEY) or "")
+        if key:
+            self._choose(key)
+        rect = self._view.visualRect(index)
+        self._popup(key, self._view.viewport().mapToGlobal(rect.center()))
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is not self._view or event.type() != QEvent.Type.KeyPress:
+            return super().eventFilter(watched, event)
+        assert isinstance(event, QKeyEvent)
+        key, mods = event.key(), event.modifiers()
+        if key == Qt.Key.Key_Menu or (
+            key == Qt.Key.Key_F10 and bool(mods & Qt.KeyboardModifier.ShiftModifier)
+        ):
+            self._open_for_current()
+            return True
+        if key == Qt.Key.Key_Delete and mods == Qt.KeyboardModifier.NoModifier:
+            if typing_in_a_field():
+                return False
+            chosen = self._current_key()
+            delete = next(
+                (a for a in self._row_acts.get(chosen, ()) if a.intent == "take_off"),
+                None,
+            )
+            if delete is not None:
+                self._ask(delete)
+                return True
+        return super().eventFilter(watched, event)
+
+
+def wire_row_actions(
+    view: QTableView,
+    row_acts: Mapping[str, Sequence[Act]],
+    add_acts: Sequence[tuple[str, Callable[[], object]]],
+    ask: Callable[[Act], object],
+    choose: Callable[[str], None],
+    *,
+    spinboxes: Mapping[str, QSpinBox] | None = None,
+) -> None:
+    """Install row context menu (right-click, Menu, Shift+F10) and Delete key
+    on `view`, plus right-click row menu on any `spinboxes`."""
+    _RowActions(view, row_acts, add_acts, ask, choose, spinboxes or {})
+
+
+class ReleaseWatcher(QObject):
+    """Fires a callback once the active mouse press releases, so a `FocusOut`
+    mid-click never replaces the pressed control before click delivery."""
+
+    def __init__(self, parent: QObject, on_release: Callable[[], None]) -> None:
+        super().__init__(parent)
+        self._on_release = on_release
+        self._installed = False
+
+    def arm(self) -> None:
+        if self._installed:
+            return
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.installEventFilter(self)
+            self._installed = True
+
+    def disarm(self) -> None:
+        if not self._installed:
+            return
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.removeEventFilter(self)
+        self._installed = False
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.MouseButtonRelease:
+            self.disarm()
+            QTimer.singleShot(0, self._on_release)
+        return False
