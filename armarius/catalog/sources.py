@@ -23,7 +23,7 @@ from .entries import MagicalTradition
 from .loader import CatalogBuild
 from .pack_merge import entry_fields, titled
 from .packs import PACK_FORMAT_VERSION, ReadPack
-from .reading import CatalogError, parse_entry
+from .reading import CatalogError, map_citations, parse_entry
 from .references import REFERENCE_CHECKS, virtues_given
 from .shapes import BOOK_CODES, BOOK_TITLES, CatalogEntry
 from .virtues import entry_ids_in, ids_chosen
@@ -118,12 +118,9 @@ def _book_codes(
 
 
 def _pack_codes(sources: Sequence[SagaSource]) -> Mapping[str, str]:
-    """Each Saga source's unique prefix mapped to its abbreviation."""
-    return {
-        source.prefix: abbr
-        for source in sources
-        if (abbr := source.abbreviation.strip())
-    }
+    """Each Saga source's unique prefix mapped to its abbreviation (empty if
+    none, so a missing abbreviation never falls through to another source)."""
+    return {source.prefix: source.abbreviation.strip() for source in sources}
 
 
 def problem_if_played(
@@ -336,11 +333,12 @@ def _read(source: SagaSource, shipped_books: Mapping[str, str] = BOOK_CODES) -> 
     for kept in source.entries:
         label = ": ".join(titled(kept))
         try:
-            entry = entry_of(kept)
-            if entry.citation.book not in shipped_books:
-                entry = replace(
-                    entry, citation=replace(entry.citation, pack=source.prefix)
-                )
+            entry = map_citations(
+                entry_of(kept),
+                lambda c: (
+                    replace(c, pack=source.prefix) if c.book not in shipped_books else c
+                ),
+            )
             entries.append((label, entry))
         except CatalogError as error:
             problems.append(str(error))

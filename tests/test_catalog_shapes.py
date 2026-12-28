@@ -23,6 +23,7 @@ from armarius.catalog import (
     load_definitive_edition,
     saga_catalog,
 )
+from armarius.catalog.reading import citations_in
 from armarius.commands import AddEmptySource, Applied, Desk, EditSource, RemoveSource
 from armarius.records import SagaSource, SourceEntry
 from armarius.store import SagaReader
@@ -740,7 +741,21 @@ def _assert_pack_and_rename_citations(
         )
 
     # Two packs authoring the same book title, plus a third source titled after
-    # that book, never collide because each entry carries its own source prefix.
+    # that book, never collide — on top-level or nested citations alike.
+    house_pp = SourceEntry(
+        id="pp:house_local",
+        entry=json.dumps(
+            {
+                "id": "pp:house_local",
+                "kind": "house",
+                "name": "Local",
+                "book": "Practice Pack",
+                "page": 4,
+                "verified": False,
+                "warping": {"points": 1, "condition": "Always.", "page": 5},
+            }
+        ),
+    )
     pack_pp = SagaSource(
         id="src-pp",
         prefix="pp",
@@ -750,6 +765,7 @@ def _assert_pack_and_rename_citations(
         entries=(
             _virtue("pp:vf_local", "Practice Pack", 4),
             _virtue("pp:vf_de", DE_BOOK, 113, True),
+            house_pp,
         ),
     )
     pack_qq = SagaSource(
@@ -769,16 +785,26 @@ def _assert_pack_and_rename_citations(
         entries=(),
     )
     with_packs = saga_catalog(shipped, (pack_pp, pack_qq, pack_xx))
-    pp_entry, qq_entry, de_entry = (
+    pp_entry, qq_entry, de_entry, pp_house = (
         with_packs.get("pp:vf_local"),
         with_packs.get("qq:vf_other"),
         with_packs.get("pp:vf_de"),
+        with_packs.get("pp:house_local"),
     )
-    assert pp_entry is not None and qq_entry is not None and de_entry is not None
+    assert (
+        pp_entry is not None
+        and qq_entry is not None
+        and de_entry is not None
+        and pp_house is not None
+    )
     assert (
         with_packs.cite(pp_entry.citation),
         with_packs.book_code(pp_entry.citation),
     ) == ("PP p. 4", "PP")
+    assert [with_packs.cite(c) for _, c in citations_in(pp_house)] == [
+        "PP p. 4",
+        "PP p. 5",
+    ]
     assert (
         with_packs.cite(qq_entry.citation),
         with_packs.book_code(qq_entry.citation),
@@ -787,6 +813,20 @@ def _assert_pack_and_rename_citations(
         with_packs.cite(de_entry.citation),
         with_packs.cite_book(de_entry.citation),
     ) == ("DE p. 113", "DE p. 113")
+
+    # A source prefix with a blank abbreviation never falls through to another
+    # source's title mapping.
+    blank_pack = replace(
+        with_packs,
+        book_codes={**with_packs.book_codes, "Covenant Rules": "CR"},
+        pack_codes={**with_packs.pack_codes, "legacy_blank": ""},
+    )
+    assert (
+        blank_pack.cite(
+            Citation(book="Covenant Rules", page=4, verified=False, pack="legacy_blank")
+        )
+        == "Covenant Rules, p. 4"
+    )
 
     # Legacy sagas with two sources sharing a title still cite each by its own prefix.
     dup_a = SagaSource(
