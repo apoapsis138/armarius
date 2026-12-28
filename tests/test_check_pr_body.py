@@ -463,12 +463,13 @@ def test_the_script_reads_stdin_and_the_env():
     assert bad.returncode == 1
     assert "blocked name #2 from BLOCKED_NAMES" in bad.stdout
     assert "Zephyrine" not in bad.stdout + bad.stderr
+    assert "blocked name #4" in _run(_with("Vex."), "Quill\nZed\nOrrin,Vex").stdout
 
 
 def test_the_script_reads_blocked_terms_from_the_env():
-    bad = _run(_with("Quillpen wrote it."), env_terms="scribe bot\nQuillpen")
+    bad = _run(_with("Quillpen wrote it."), env_terms="scribe bot\nink,Quillpen")
     assert bad.returncode == 1
-    assert "blocked term #2 from BLOCKED_TERMS" in bad.stdout
+    assert "blocked term #3 from BLOCKED_TERMS" in bad.stdout
     assert "Quillpen" not in bad.stdout + bad.stderr
 
 
