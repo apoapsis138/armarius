@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
@@ -13,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga
+from conftest import new_saga, writer_on
 from gui_kit import (
     answers,
     app_fixture,
@@ -29,7 +30,8 @@ from gui_kit import (
     window_fixture,
     words,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtGui import QImage, QRegion
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -37,6 +39,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QGraphicsOpacityEffect,
+    QLabel,
     QWidget,
 )
 from sources_kit import (
@@ -49,6 +52,7 @@ from sources_kit import (
     with_sources,
 )
 
+from armarius.commands import Applied, Desk, SwitchSource
 from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
 from armarius.gui.form_window import TALLEST, FormWindow
@@ -59,8 +63,16 @@ from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view, saga_view
 from armarius.port.saga_content import UNFIT
 from armarius.records import Character, SagaInfo, SagaSource, TakenEntry
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
+from armarius.style.palettes import (
+    LIGHT_AND_DARK,
+    PAPER_DEPTH,
+    READABLE,
+    Palette,
+    contrast,
+    mixed,
+)
 
 __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
@@ -481,6 +493,8 @@ def unoffered(path: Path) -> tuple[str, ...]:
 
 
 def faded(widget: QWidget) -> bool:
+    if isinstance(widget, ClickableCard):
+        return widget.faded
     return isinstance(widget.graphicsEffect(), QGraphicsOpacityEffect)
 
 
@@ -552,6 +566,69 @@ def test_a_long_source_title_leaves_the_tradition_cards_in_view(
     one = card(page(window), "Frost-Readers")
     assert (grid := one.parentWidget()) is not None
     assert grid.minimumSizeHint().width() <= page(window).codex.CHAPTER_LEAST
+
+
+def worst_paper(p: Palette) -> str:
+    """The patch of the page's paper that words stand out from least."""
+    far, ground, step = "#FFFFFF" if p.dark else "#000000", p["background"], 0.0
+    while contrast(ground, p["background"]) < PAPER_DEPTH[p.dark]:
+        step += 0.01
+        ground = mixed(p["background"], far, step)
+    return ground
+
+
+def drawn_contrast(label: QLabel, page: QImage, within: QWidget) -> float:
+    """How far the words of `label` stand out from what they are drawn on."""
+    at, ratio = label.mapTo(within, QPoint()), round(page.devicePixelRatio())
+    part = page.copy(QRect(at * ratio, label.size() * ratio))
+    drawn = Counter(memoryview(part.constBits()).cast("I"))
+    [(ground, _)] = drawn.most_common(1)
+    named = {pixel: f"#{pixel & 0xFFFFFF:06X}" for pixel in drawn}
+    return max(contrast(ink, named[ground]) for ink in named.values())
+
+
+def test_words_on_a_faded_card_can_be_read_in_every_theme(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas)
+    practice(path, sagas)
+    winter = pack(sagas, FROST, name="winter")
+    with_sources(path, sagas, ("WR", "The Winter Road", winter))
+    for source in sources(path).values():
+        with writer_on(path) as writer:
+            off = SwitchSource(actor=Desk(), source_id=source.id, in_play=False)
+            assert isinstance(writer.submit(off).result(10), Applied)
+    window.open_saga(path)
+    with SagaReader.open(path) as saga:
+        view = saga_content_view(saga, DESKTOP, window.loaded_catalog())
+    unread = list[str]()
+    for p in {p.name: p for pair in LIGHT_AND_DARK.values() for p in pair}.values():
+        shown = SagaContentPage(view, p, lambda _act: None, lambda: None)
+        shown.resize(1100, 700)
+        shown.show()
+        for chapter, name in (
+            ("Books", "Practice Pack"),
+            ("Traditions", "Frost-Readers"),
+            ("House Rules", "Marsh-Born"),
+        ):
+            assert shown.codex.open_chapter(chapter)
+            QApplication.processEvents()
+            one = card(shown, name)
+            assert faded(one)
+            cards = one.parentWidget()
+            assert cards
+            image = QImage(cards.size() * 3, QImage.Format.Format_RGB32)
+            image.setDevicePixelRatio(3)
+            image.fill(worst_paper(p))
+            drawn = QWidget.RenderFlag.DrawChildren
+            cards.render(image, QPoint(), QRegion(), drawn)
+            unread += [
+                f"{p.name}, {chapter}: {label.text()} {ratio:.2f}"
+                for label in one.findChildren(QLabel)
+                if (ratio := drawn_contrast(label, image, cards)) < READABLE
+            ]
+        shown.close()
+    assert not unread, "\n".join(unread)
 
 
 def test_a_player_sees_the_traditions_and_switches_none(

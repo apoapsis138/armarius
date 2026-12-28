@@ -8,7 +8,14 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import QEvent, QObject, QRectF
 from PySide6.QtGui import QPainter, QPaintEvent
-from PySide6.QtWidgets import QFrame, QGridLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QLabel,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ...style import palettes as pal
 from ...style.palettes import Palette
@@ -99,7 +106,7 @@ class Card(QFrame):
 
     def __init__(self, p: Palette, *, pad: int = M, edge: str | None = None) -> None:
         super().__init__()
-        self.p, self.edge = p, edge
+        self.p, self.edge, self.faded = p, edge, False
         self.setObjectName("card")
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
@@ -119,8 +126,27 @@ class Card(QFrame):
         self.setStyleSheet(self.styleSheet().replace(self.edge, edge))
         self.edge = edge
 
+    def fade(self) -> None:
+        """Show the card, once it has its words, as switched off: flat on the
+        page in a broken outline, its words all in one quiet ink that can
+        still be read."""
+        self.faded = True
+        broken = f"dashed {self.p['rule-strong']}"
+        left = f"border-left:4px {broken};" if self.edge else ""
+        self.setStyleSheet(
+            self.styleSheet() + " QFrame#card { background:transparent;"
+            f" border:1px {broken}; {left} }}"
+        )
+        if shadow := self.graphicsEffect():
+            shadow.setEnabled(False)
+        for label in self.findChildren(QLabel):
+            if not isinstance(label, StatusPill):
+                label.setStyleSheet(own_sheet(f"color:{self.p['dim']}"))
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
+        if self.faded:
+            return
         frame = QRectF(self.rect()).adjusted(3 if self.edge else 0, 0, 0, 0)
         corner_flourishes(
             QPainter(self), frame, self.p, 8 if self.height() < 80 else 12

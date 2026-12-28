@@ -8,11 +8,16 @@ from collections.abc import Callable
 from functools import partial
 from typing import Final
 
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QGraphicsOpacityEffect,
+    QGridLayout,
+    QHBoxLayout,
+    QWidget,
+)
 
 from ..port import Act, Entry, SagaContentView, TraditionView
 from .acts import act_switch
-from .cards import ClickableCard, as_written, fade
+from .cards import ClickableCard, as_written
 from .picks import Picks, Shown, mark_among
 from .places import at
 from .plain_text import set_plain_tooltip
@@ -25,6 +30,8 @@ from .widgets.switches import StateSwitch
 
 TONES: Final = {"Out of play": "dim", "In play": "text-success"}
 ACROSS: Final = 3
+#: How much shows of a switch that waits for its source, which has no words.
+HELD_BACK: Final = 0.45
 
 
 class TraditionCards:
@@ -89,7 +96,7 @@ class TraditionCards:
             problem = text(view.problem, p["text-error"], symbols, wrap=True)
             card.column.addWidget(problem)
         elif not view.in_play:
-            fade(card)
+            card.fade()
         card.column.addStretch(1)
         card.setAccessibleName(". ".join(said))
         card.clicked = partial(picks.choose, self.listed.key, key)
@@ -99,7 +106,9 @@ class TraditionCards:
         view = self.views[entry.key]
         switch = self._switch(view, "Inspector")
         if view.held_back:
-            fade(switch)
+            faint = QGraphicsOpacityEffect(switch)
+            faint.setOpacity(HELD_BACK)
+            switch.setGraphicsEffect(faint)
         return switch
 
     def _switch(self, view: TraditionView, where: str) -> StateSwitch:

@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
 from .acts import act_button, act_switch, list_buttons
-from .cards import ClickableCard, PageHeader, as_written, fade
+from .cards import ClickableCard, PageHeader, as_written
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
@@ -127,7 +127,7 @@ class SagaContentPage(QWidget):
                 card.column.addWidget(line)
         card.column.addStretch(1)
         if not source.in_play and not source.problem:
-            fade(card)
+            card.fade()
         card.clicked = partial(self.picks.choose, key, source.entry.key)
         return at(card, key, source.entry.key)
 
@@ -167,7 +167,7 @@ class SagaContentPage(QWidget):
         card.column.addStretch(1)
         card.setAccessibleName(". ".join(said))
         if not rule.in_play and not rule.problem:
-            fade(card)
+            card.fade()
         key = self.view.listed_rules.key
         card.clicked = partial(self.picks.choose, key, rule.entry.key)
         return at(card, key, rule.entry.key)
