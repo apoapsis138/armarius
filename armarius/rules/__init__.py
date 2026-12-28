@@ -46,6 +46,7 @@ from .counted_xp import (
     counted_xp,
     next_ability_score_xp,
     next_art_score_xp,
+    shared_art_xp,
 )
 from .creation import (
     CHARACTERISTIC_COSTS,
@@ -89,6 +90,8 @@ from .houses import (
     is_of_the_order,
     join_house,
     open_houses,
+    picks_apart,
+    settle_house,
 )
 from .ledger import (
     as_art,
@@ -106,6 +109,7 @@ from .modifiers import (
     declared_circumstances,
     fact_targets,
     has_the_gift,
+    other_house,
     social_statuses,
 )
 from .mythic_kinds import (
@@ -335,8 +339,10 @@ __all__ = [
     "no_confidence",
     "open_houses",
     "open_kinds",
+    "other_house",
     "other_person",
     "personality_roll",
+    "picks_apart",
     "points_held",
     "prorated_rate",
     "raise_confidence_score",
@@ -356,7 +362,9 @@ __all__ = [
     "round_up",
     "score_progress",
     "set_xp",
+    "settle_house",
     "shared_apprenticeship",
+    "shared_art_xp",
     "short_arts",
     "size_total",
     "soak_total",

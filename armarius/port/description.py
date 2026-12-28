@@ -8,8 +8,10 @@ Pattern: Strategy, as every section of a sheet is (`port/views.py`): each
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from itertools import zip_longest
 from textwrap import shorten
+from typing import Final
 
 from ..catalog import Catalog, CitedTable, EntryRef, House, OutOfPlay, VirtueOrFlaw
 from ..records import MOST_TRAIT, Reputation, Secret
@@ -22,6 +24,7 @@ from ..rules import (
     held_traits,
     is_of_the_order,
     next_reputation_xp,
+    other_house,
     replaced_by,
 )
 from ..seats import SeenCharacter
@@ -30,6 +33,8 @@ from .sheet import Entry, Fact, Group, Section, SeenContext, Summary, with_text
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
+#: What the House they were created in is called.
+ORIGIN: Final = "House of Origin"
 #: What is said beside an entry of a source that is out of play.
 OUT_OF_PLAY = "Out of play"
 #: How many letters of its own words an untitled Secret is called by.
@@ -91,6 +96,15 @@ def house_fact(catalog: Catalog, house_id: str | None, *, empty: str = "") -> Fa
     )
 
 
+def origin_fact(context: SeenContext, *, empty: str = "") -> Fact | None:
+    """The House whose rules they were created by, for someone that what they
+    hold puts in another, as Guest of House Criamon does (DE p. 84)."""
+    other = other_house(context.rules)
+    if other is None or other.house != context.character.house:
+        return None
+    return replace(house_fact(context.catalog, other.origin, empty=empty), label=ORIGIN)
+
+
 def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
     character = context.character
     found = context.catalog.known(character.house or "")
@@ -101,6 +115,11 @@ def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
         facts.append(Fact(label=house.leader_title, value=house.leader))
     if house is not None and house.domus_magna:
         facts.append(Fact(label="Domus Magna", value=house.domus_magna))
+    # After what is said of the House they are of, so none of it reads as this
+    # one's. In the sheet's three columns, that is right under House.
+    origin = origin_fact(context)
+    if origin and origin.value:
+        facts.append(origin)
     facts.append(
         Fact(label="Age of Apprenticeship", value="" if age is None else str(age))
     )

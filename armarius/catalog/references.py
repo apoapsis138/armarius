@@ -14,6 +14,7 @@ from .conditions import (
     Asked,
     BarsPositiveReputation,
     Closes,
+    CreatedAsAnotherHouse,
     Fact,
     HasFact,
     Measured,
@@ -345,6 +346,13 @@ def _fact_references(
                     expected_kind=kind,
                     may_await=may_await,
                 )
+    if isinstance(fact, CreatedAsAnotherHouse):
+        yield EntryReference(
+            where=f"{where}.house",
+            target_id=fact.house,
+            expected_kind=House,
+            may_await=may_await,
+        )
     if not isinstance(fact, AbilityFact):
         return
     field, stage = (
@@ -424,11 +432,11 @@ def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 detail=ref.detail,
             )
     for index, blank in enumerate(entry.blanks):
-        for at, ability in enumerate(blank.leaves_out):
+        for at, left_out in enumerate(blank.leaves_out):
             yield EntryReference(
                 where=f"blanks.{index}.leaves_out.{at}",
-                target_id=ability,
-                expected_kind=Ability,
+                target_id=left_out,
+                expected_kind=House if blank.kind == "house" else Ability,
             )
     if entry.creation_xp is None:
         return
@@ -519,8 +527,7 @@ def _may_answer(
     for blank in entry.asks:
         if blank.name == answer.blank:
             if blank.asks_for_an_entry:
-                ability = loaded.get(answer.value)
-                return isinstance(ability, Ability) and blank.takes(ability)
+                return blank.takes(loaded.get(answer.value))
             return answer.value in blank.ids
     return False
 

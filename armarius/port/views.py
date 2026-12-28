@@ -38,6 +38,7 @@ from ..records import (
     FORMS,
     TECHNIQUES,
     AbilityXp,
+    Art,
     Character,
     Characteristic,
     Covenant,
@@ -67,6 +68,7 @@ from ..rules import (
     no_confidence,
     points_held,
     score_progress,
+    shared_art_xp,
     short_arts,
     size_total,
     with_copy_ids,
@@ -185,13 +187,15 @@ def _used_at(made: Breakdown | None) -> tuple[Fact, ...]:
 
 
 def _bought(
-    score: int, xp: int, next_xp: int, made: Breakdown | None
+    score: int, xp: int, next_xp: int, made: Breakdown | None, *shared: Fact
 ) -> tuple[Fact, ...]:
-    """A score, the experience it and the next one take, and its use."""
+    """A score, the experience it and the next one take, any of it that was
+    `shared`, and its use."""
     added = made.total - score if made else 0
     return (
         Fact(label="Score", value=f"{score}{added:+d}" if added else str(score)),
         Fact(label="XP", value=f"{xp} (score {score + 1} at {next_xp} xp)"),
+        *shared,
         *_used_at(made),
     )
 
@@ -377,6 +381,13 @@ def _virtue_and_flaw_groups(context: SeenContext) -> tuple[Group, ...]:
     )
 
 
+def _shared(rules: RuleContext, art: Art) -> Iterator[Fact]:
+    """The experience other Arts share with it, by what has them share it."""
+    for entry, by_art in shared_art_xp(rules, art):
+        each = ", ".join(f"{other.capitalize()} {xp}" for other, xp in by_art.items())
+        yield Fact(label=entry.name, value=f"+{sum(by_art.values())} xp ({each})")
+
+
 def arts(context: SeenContext) -> tuple[Entry, ...]:
     """All fifteen, whether or not the character has studied each."""
     rules = context.rules
@@ -388,7 +399,7 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
         found = context.catalog.art(art)
         kind = art_kind(art)
         name = art.capitalize()
-        facts = _bought(score, xp, next_xp, made)
+        facts = _bought(score, xp, next_xp, made, *_shared(rules, art))
         if found is not None:
             subtitle = (
                 f"{found.type.capitalize()}  ·  {found.abbreviation}  ·  "

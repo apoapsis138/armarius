@@ -19,10 +19,16 @@ from typing import Final
 from .. import DATA_DIR
 from ..records import parse_catalog_id
 from .abilities import Ability, AbilityTypeEntry
-from .conditions import BarsPositiveReputation, MayEnter, leaves, states_named
+from .conditions import (
+    BarsPositiveReputation,
+    CreatedAsAnotherHouse,
+    MayEnter,
+    leaves,
+    states_named,
+)
 from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
-from .entries import ArtEntry
+from .entries import ArtEntry, House
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .reading import CatalogError, citations_in, parse_entries
 from .references import (
@@ -286,9 +292,9 @@ class CatalogBuild:
 
 def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
     """Refuse a gift or an option with a choice, which nobody could answer, one
-    that doesn't fill each of its blanks with what may fill it, and one from a
+    that doesn't fill each of its blanks with what may fill it, one from a
     Virtue or Flaw that gives more in turn, so that what one take gives has an
-    end. It reads every entry, as a pack may add one the base only names, and
+    end, and one from a House that names the House they were created in. It reads every entry, as a pack may add one the base only names, and
     says which file has the giver, or what is given if the base has the giver."""
     for giver in catalog.entries.values():
         for where, ref in virtues_given(giver):
@@ -305,6 +311,14 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
                 raise CatalogError(f"{said}, which has a choice to make.")
             if isinstance(giver, VirtueOrFlaw) and given.grants.entries:
                 raise CatalogError(f"{said}, which gives more in turn.")
+            origins = {fact.chosen for fact in given.facts_of(CreatedAsAnotherHouse)}
+            if isinstance(giver, House) and any(
+                chosen.blank in origins for chosen in ref.choices
+            ):
+                raise CatalogError(
+                    f"{said} and names the House they were created in, which is "
+                    "the one that gives it."
+                )
         for where, grants in given_by(giver).items():
             for index, slot in enumerate(grants.slots):
                 given = catalog.get(slot.entry) if slot.entry else None

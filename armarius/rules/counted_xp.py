@@ -17,7 +17,7 @@ from .abilities import ABILITY_STEP, ability_key, ability_row
 from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
-from .scores import ART_STEP, increased, score_from_xp, xp_for_score
+from .scores import ART_STEP, increased, round_up, score_from_xp, xp_for_score
 from .taking import as_created
 
 
@@ -39,13 +39,42 @@ def counted_xp(context: RuleContext, held: AbilityXp) -> int:
 
 
 def counted_art_xp(context: RuleContext, art: Art) -> int:
-    """As `counted_xp`, for an Art."""
-    xp = next((held.xp for held in context.character.arts if held.art == art), 0)
-    if not (increases := _increases(context, art)):
-        return xp
-    spends = spends_of(context.character)
-    paid = [each for each in spends if (each.buys, each.target) == ("arts", art)]
-    return _counted(xp, xp, paid, increases)
+    """As `counted_xp`, for an Art, with what others share with it. What is
+    shared is worked out from what was spent alone, and no increase is taken of
+    it (DE pp. 69, 77)."""
+    xp, paid = _art_xp(context, art)
+    if increases := _increases(context, art):
+        xp = _counted(xp, xp, paid, increases)
+    return xp + sum(sum(by_art.values()) for _, by_art in shared_art_xp(context, art))
+
+
+def shared_art_xp(
+    context: RuleContext, art: Art
+) -> tuple[tuple[VirtueOrFlaw, dict[Art, int]], ...]:
+    """Each entry that has other Arts share what was spent on them with this
+    one, and what each of them adds."""
+    found: list[tuple[VirtueOrFlaw, dict[Art, int]]] = []
+    for entry, _ in held_entries(as_created(context))[0]:
+        for shared in entry.creation.shared_xp:
+            if art not in shared.arts:
+                continue
+            by_art: dict[Art, int] = {}
+            for other in shared.arts:
+                xp, paid = _art_xp(context, other)
+                spent = min(xp, sum(each.amount for each in paid))
+                if other != art and spent > 0:
+                    by_art[other] = round_up(spent * shared.part)
+            if by_art:
+                found.append((entry, by_art))
+    return tuple(found)
+
+
+def _art_xp(context: RuleContext, art: Art) -> tuple[int, list[CreationSpend]]:
+    """The experience saved in the Art, and what was spent on it."""
+    character = context.character
+    xp = next((held.xp for held in character.arts if held.art == art), 0)
+    bought = ("arts", art)
+    return xp, [s for s in spends_of(character) if (s.buys, s.target) == bought]
 
 
 def counted_when_spent(

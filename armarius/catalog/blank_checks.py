@@ -6,7 +6,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ..records import SUPERNATURAL_REALMS
-from .conditions import FactOfBlank, Opens, ZeroAlwaysBotches, answers_named
+from .conditions import (
+    CreatedAsAnotherHouse,
+    FactOfBlank,
+    Opens,
+    ZeroAlwaysBotches,
+    answers_named,
+)
 from .creation import XpIncrease
 from .effects import AIMED_BY, AmountModifier, Modifier
 from .shapes import NAME_BLANK, BadField, naming
@@ -89,6 +95,7 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
         if not once >= set(NAME_BLANK.findall(text)):
             raise BadField("a {blank} in it isn't one of its blanks", where)
     _check_aims(entry)
+    _check_other_houses(entry)
     for index, fact in enumerate(entry.facts):
         if not isinstance(fact, FactOfBlank) or not fact.chosen:
             continue
@@ -118,6 +125,38 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
     if len(ranges) > 1:
         raise BadField("one range is picked from for all of them", "modifiers")
     _check_what_was_chosen(entry, once)
+
+
+def _check_other_houses(entry: VirtueOrFlaw) -> None:
+    """ValueError unless each blank for a House is the one that the entry's only
+    `CreatedAsAnotherHouse` names, as nothing else asks for a House."""
+    named: set[str] = set()
+    for index, fact in enumerate(entry.facts):
+        if isinstance(fact, CreatedAsAnotherHouse):
+            with naming("facts", index, "chosen"):
+                if named:
+                    raise ValueError("they were created in one other House at most")
+                _check_other_house(entry, fact)
+            named.add(fact.chosen)
+    for index, blank in enumerate(entry.blanks):
+        if blank.kind == "house" and blank.name not in named:
+            words = "a blank for a House needs a created_as_another_house fact"
+            raise BadField(words, "blanks", index, "kind")
+
+
+def _check_other_house(entry: VirtueOrFlaw, fact: CreatedAsAnotherHouse) -> None:
+    """ValueError unless the blank `fact` names is for another House, and may be
+    left empty. What is picked as the entry is taken answers that House, so the
+    entry can give no other Virtue or Flaw."""
+    blank = next((each for each in entry.blanks if each.name == fact.chosen), None)
+    if blank is None or blank.kind != "house":
+        raise ValueError("the entry has no such blank for a House")
+    if fact.house not in blank.leaves_out:
+        raise ValueError("that blank must leave out the House they are of")
+    if not blank.or_none:
+        raise ValueError("that blank must say what to do while it is empty")
+    if entry.grants.choices or entry.grants.entries:
+        raise ValueError("the entry can't give a Virtue or Flaw as well")
 
 
 def _check_what_was_chosen(entry: VirtueOrFlaw, once: set[str]) -> None:

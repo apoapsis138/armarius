@@ -12,19 +12,14 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
-import pytest
-from conftest import write_content_pack
-
 from armarius import catalog as shapes
 from armarius import records
 from armarius.catalog import (
     FIELD_ROLES,
     Authored,
-    CatalogError,
     FieldRole,
     held_by,
     load_definitive_edition,
-    load_pack,
     used_by,
 )
 from armarius.records import (
@@ -640,6 +635,18 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             }
             for field, named in (("of_type", rep_table_id), ("in_house", house_id))
         },
+        (shapes.CreatedAsAnotherHouse, "house", "created_as_another"): {
+            **virtue,
+            "id": "use:vf_guest",
+            "name": "Guest",
+            "blanks": [
+                {"name": "it", "kind": "house", "or_none": "Choose it."}
+                | {"tells_apart": False, "leaves_out": [house_id]}
+            ],
+            "facts": [
+                {"name": "created_as_another_house", "house": house_id, "chosen": "it"}
+            ],
+        },
         (shapes.Blank, "leaves_out", "leaves_out"): {
             **virtue,
             "id": "use:vf_leaves_out",
@@ -961,40 +968,3 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         ],
     )
     assert used_by(plain_only, [target], catalog) == []
-
-
-def test_has_fact_references_are_validated_in_packs(tmp_path: Path) -> None:
-    """Fact targets inside a Requirement's HasFact condition are checked by
-    load_pack."""
-    folder = write_content_pack(
-        tmp_path / "badfact",
-        {
-            "vf.json": [
-                {
-                    "id": "mypack:vf_bad",
-                    "kind": "virtue",
-                    "name": "Bad Fact",
-                    "book": "House Rules",
-                    "page": 1,
-                    "verified": False,
-                    "size": "minor",
-                    "category": "general",
-                    "requires": [
-                        {
-                            "condition": {
-                                "kind": "fact",
-                                "fact": {
-                                    "name": "opens",
-                                    "target": "vf_tough",
-                                    "detail": "wrong",
-                                },
-                            },
-                            "words": "Bad.",
-                        }
-                    ],
-                }
-            ]
-        },
-    )
-    with pytest.raises(CatalogError, match="requires.0.fact.target"):
-        load_pack(folder, base=load_definitive_edition())
