@@ -139,6 +139,9 @@ def _catalog(path: Path) -> Catalog:
         return saga_catalog(DE, reader.saga_sources())
 
 
+CRIME = {"id": "vf_schooled_in_crime"}
+
+
 def _labels(taken: tuple[TakenEntry, ...]) -> set[str]:
     return {DE.label(each) for each in taken}
 
@@ -609,7 +612,7 @@ def test_what_is_suggested_has_the_room_there_will_be(tmp_path: Path):
         id="fen:wardens",
         name="Fen-Wardens",
         required={"entries": [{"id": "vf_animal_ken"}]},
-        suggested=[puissant, arts, {"id": "vf_animal_ken"}],
+        suggested=[puissant, arts, {"id": "vf_animal_ken"}, CRIME],
     )
     house = _edit_house(path, catalog)
     free = _asks(house, house="house_bonisagus")["Free Virtue"]
@@ -625,11 +628,16 @@ def test_what_is_suggested_has_the_room_there_will_be(tmp_path: Path):
     listing = _asks(house, house=EX_MISC)["Suggested"].listing
     assert listing is not None
     # What it requires isn't suggested beside that.
-    puissance, incompatible = [each.key for each in listing.entries]
+    puissance, incompatible, crime = [each.key for each in listing.entries]
     assert "vf_puissant_ability" in puissance
     tick = house.tick_request(
         {"house": EX_MISC}, "fen:wardens+suggested", incompatible, ()
     )
+    # One whose blank may be left empty is still asked about.
+    schooled = house.tick_request(
+        {"house": EX_MISC}, "fen:wardens+suggested", crime, ()
+    )
+    assert schooled.asked({}).questions
     first, *rest = tick.asked({}).questions
     assert first.now == "muto" and len(rest) == 3
     assert tick.asked({}).problem or any(each.unmade for each in rest)

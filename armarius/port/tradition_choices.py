@@ -274,7 +274,7 @@ def ask_paid(
     def taking(at: str, given: Mapping[str, Answer]) -> tuple[Asking, Pick | None]:
         entry, ref = entries[at]
         sub = Asking(context, given)
-        whole = ref if _is_filled(catalog, ref) else sub.entry(entry, ref)
+        whole = ref if _is_filled(entry, ref) else sub.entry(entry, ref)
         gives = sub.gifts(entry.grants.choices)
         if whole is None or sub.problem or sub.unmade:
             return sub, None
@@ -326,12 +326,10 @@ def ask_paid(
     return tuple(ticked.values())
 
 
-def _is_filled(catalog: Catalog, ref: EntryRef) -> bool:
-    try:
-        catalog.check_choices(ref)
-    except ValueError:
-        return False
-    return True
+def _is_filled(entry: VirtueOrFlaw, ref: EntryRef) -> bool:
+    """Whether `ref` answers all that `entry` asks, even what may go unanswered."""
+    answered = {chosen.blank for chosen in ref.choices}
+    return all(blank.name in answered for blank in entry.asked_of(ref))
 
 
 def _listed(catalog: Catalog, tradition: MagicalTradition) -> Entry:
