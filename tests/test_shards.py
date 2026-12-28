@@ -19,7 +19,7 @@ def test_every_test_file_is_collected_by_exactly_one_shard():
     shards = [_collected((k, 4), files) for k in range(1, 5)]
     assert sorted(f for shard in shards for f in shard) == files
     screens = [f for f in files if f.name.startswith("test_gui_")]
-    assert [screens[k] in shards[k] for k in range(4)] == [True] * 4
+    assert all(screen in shards[at % 4] for at, screen in enumerate(screens))
     assert _collected(None, files) == files
 
 

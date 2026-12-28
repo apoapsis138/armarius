@@ -280,7 +280,9 @@ def test_tests_reuse_ast_kit_for_git_ls_files() -> None:
     )
 
 
-def test_what_one_guard_reads_no_other_can_spoil(tmp_path: Path) -> None:
+def test_a_listing_is_a_copy_and_a_rewritten_file_is_parsed_again(
+    tmp_path: Path,
+) -> None:
     listed = tracked_files(REPO)
     listed.clear()
     assert tracked_files(REPO)

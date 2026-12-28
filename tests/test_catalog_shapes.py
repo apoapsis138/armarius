@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -701,8 +702,10 @@ def test_the_definitive_edition_is_read_once_and_cannot_be_changed():
         elif isinstance(value, tuple | frozenset):
             left += value
         elif is_dataclass(value) and not isinstance(value, type):
-            if not type(value).__dataclass_params__.frozen:  # type: ignore[attr-defined]
+            if type(value).__setattr__ is object.__setattr__:  # not frozen
                 changeable.add(type(value).__name__)
             left += [getattr(value, field.name) for field in fields(value)]
+        elif not isinstance(value, str | int | float | bytes | Enum | type | None):
+            changeable.add(type(value).__name__)
     assert len(seen) > len(shipped.entries)
     assert not changeable

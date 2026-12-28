@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import TypedDict
 
 import pytest
+from ast_kit import parsed
 
 GUI_ROOT = Path(__file__).resolve().parent.parent / "armarius" / "gui"
 BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
@@ -123,7 +124,7 @@ def scan_gui(
         lines = len(text.splitlines())
         if lines > max_lines:
             file_lines[rel] = lines
-        tree = ast.parse(text)
+        tree = parsed(path)
         pe = sum(
             1
             for node in ast.walk(tree)

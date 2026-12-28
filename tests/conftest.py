@@ -281,7 +281,7 @@ def holding(writer: SingleWriter) -> tuple[threading.Event, threading.Event]:
     return entered, release
 
 
-TESTS = Path(__file__).resolve().parent
+TESTS = Path(__file__).parent
 
 
 def shard_value(value: str) -> tuple[int, int]:
@@ -300,7 +300,7 @@ def _left_to_others(number: int, count: int) -> frozenset[Path]:
     """The test files the other shards run: screen tests first, dealt round
     the shards a whole file at a time."""
     files = sorted(
-        TESTS.rglob("test_*.py"),
+        {*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")},
         key=lambda path: (not path.name.startswith("test_gui_"), path.as_posix()),
     )
     return frozenset(files) - frozenset(files[number - 1 :: count])

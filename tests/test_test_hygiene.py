@@ -634,7 +634,7 @@ def blanket_noqa_f401_violations(paths: Iterable[Path], root: Path = REPO) -> li
     for path in sorted(paths):
         rel = path.relative_to(root).as_posix()
         source = path.read_text(encoding="utf-8")
-        tree = ast.parse(source, filename=rel)
+        tree = parsed(path)
         comments: dict[int, str] = {}
         open_parens: list[tuple[int, int]] = []
         for tok in tokenize.generate_tokens(io.StringIO(source).readline):
