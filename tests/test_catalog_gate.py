@@ -489,7 +489,7 @@ COMPLETED_MOMENTS: frozenset[MomentName] = frozenset(
 #: Moment whose closing requires `RESCUING_IN_MOMENT_2` to be empty.
 RESCUE_MOMENT: MomentName = "Make a magus"
 
-#: Baseline `(entry_id, effect)` pairs currently kept at the table .
+#: Baseline `(entry_id, effect)` pairs currently kept at the table.
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
 PINNED_APPROVED_AT_TABLE = 297
 
