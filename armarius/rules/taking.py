@@ -357,3 +357,31 @@ def remove_grants(
         ),
         spells=kept(character.spells),
     )
+
+
+def release_grants(character: Character, among: Callable[[Grant], bool]) -> Character:
+    """Clear provenance marks matching `among` while keeping every Virtue,
+    Flaw, Spell, and Ability XP on the sheet."""
+
+    def clear_taken(entries: tuple[TakenEntry, ...]) -> tuple[TakenEntry, ...]:
+        return tuple(
+            replace(entry, grant=None) if entry.grant and among(entry.grant) else entry
+            for entry in entries
+        )
+
+    def clear_ability(held: AbilityXp) -> AbilityXp:
+        kept = tuple(grant for grant in held.grants if not among(grant))
+        if len(kept) == len(held.grants):
+            return held
+        return replace(
+            held,
+            grants=kept,
+            granted_xp=held.granted_xp if kept else 0,
+        )
+
+    return replace(
+        character,
+        virtues_and_flaws=clear_taken(character.virtues_and_flaws),
+        spells=clear_taken(character.spells),
+        abilities=tuple(clear_ability(held) for held in character.abilities),
+    )

@@ -23,7 +23,6 @@ from ..catalog import (
 )
 from ..records import (
     MAX_CHOICE_LENGTH,
-    AbilityXp,
     Character,
     Grant,
     SagaInfo,
@@ -45,7 +44,13 @@ from .grants import (
 )
 from .houses import join_house, take_and_settle_house
 from .modifiers import created_house, held_entries, other_house
-from .taking import as_created, limit_reached, remove_grants, with_copy_ids
+from .taking import (
+    as_created,
+    limit_reached,
+    release_grants,
+    remove_grants,
+    with_copy_ids,
+)
 
 TRADITION_CITATION = Citation(book=DE_BOOK, page=243, verified=True)
 _STRAY: Final[tuple[Mark, str]] = (
@@ -211,36 +216,6 @@ def _tradition_mark(tradition: MagicalTradition) -> Grant:
         reason=f"required by {tradition.label()}",
         book=tradition.citation.book,
         page=tradition.citation.page,
-    )
-
-
-def _release_tradition_grants(character: Character) -> Character:
-    """Clear `by_tradition` provenance when leaving or changing tradition In
-    Play, keeping every Virtue, Flaw, Spell, and Ability XP on the sheet."""
-
-    def clear_taken(entries: tuple[TakenEntry, ...]) -> tuple[TakenEntry, ...]:
-        return tuple(
-            replace(entry, grant=None)
-            if entry.grant and entry.grant.by_tradition
-            else entry
-            for entry in entries
-        )
-
-    def clear_ability(held: AbilityXp) -> AbilityXp:
-        kept = tuple(grant for grant in held.grants if not grant.by_tradition)
-        if len(kept) == len(held.grants):
-            return held
-        return replace(
-            held,
-            grants=kept,
-            granted_xp=held.granted_xp if kept else 0,
-        )
-
-    return replace(
-        character,
-        virtues_and_flaws=clear_taken(character.virtues_and_flaws),
-        spells=clear_taken(character.spells),
-        abilities=tuple(clear_ability(held) for held in character.abilities),
     )
 
 
@@ -447,7 +422,7 @@ def choose_tradition(
             raise ValueError("In Play, changing tradition changes membership alone.")
         new_id = tradition.id if tradition else None
         updated = (
-            _release_tradition_grants(character)
+            release_grants(character, _by_tradition)
             if new_id != character.tradition_id
             else character
         )
