@@ -7,6 +7,7 @@ from typing import Protocol, runtime_checkable
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QApplication, QScrollArea, QWidget
 
+from ..style.pieces import PinnedPage
 from .codex import Codex
 
 #: Below this window height the rail's rows are drawn short so every chapter
@@ -45,6 +46,8 @@ def scroll_area_of(page: QWidget | None) -> QScrollArea | None:
         return page
     codex = codex_of(page)
     current = codex.pages.currentWidget() if codex is not None else None
+    if isinstance(current, PinnedPage):
+        return current.area
     return current if isinstance(current, QScrollArea) else None
 
 

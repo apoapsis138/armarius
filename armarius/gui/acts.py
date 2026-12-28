@@ -18,8 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..artwork import Concept
-from ..markup import escape
-from ..port import Act, Budget, SectionView
+from ..port import Act, SectionView
 from .cards import edit_button
 from .picks import Picks
 from .places import at, typing_in_a_field
@@ -308,20 +307,6 @@ def wire_row_actions(
     """Install row context menu (right-click, Menu, Shift+F10) and Delete key
     on `view`, plus right-click row menu on any `spinboxes`."""
     _RowActions(view, row_acts, add_acts, ask, choose, spinboxes or {})
-
-
-def points_line(budget: Budget) -> str:
-    """The points spent and left, in markup: what is left in bold, one that is
-    over marked, and each budget named where there is more than one."""
-    said: list[str] = []
-    for meter in budget.meters:
-        named = f"{escape(meter.label)} " if len(budget.meters) > 1 else ""
-        words = (
-            f"{named}{meter.spent} of {meter.total} {meter.unit}, "
-            f"[b]{meter.left_words}[/]"
-        )
-        said.append(f"[$text-error]✘ {words}[/]" if meter.over else words)
-    return f"[b]Points:[/] {' · '.join(said)}"
 
 
 class ReleaseWatcher(QObject):

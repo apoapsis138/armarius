@@ -69,13 +69,24 @@ class Meter:
 
     @property
     def left_words(self) -> str:
-        """What is left, or how far over it is."""
-        left = self.total - self.spent
-        return f"{-left} over" if self.over else f"{left} left"
+        """What is left, or how far over it is, such as "5 xp left"."""
+        left = abs(self.total - self.spent)
+        unit = self.unit.removesuffix("s") if left == 1 else self.unit
+        return f"{left} {unit} {self._side}"
 
     @property
     def words(self) -> str:
-        return f"{self.spent} of {self.total} {self.unit}, {self.left_words}"
+        """What is spent of the whole, with what is left."""
+        return f"{self.spent} of {self.total} {self.unit}, {self.bare_left}"
+
+    @property
+    def bare_left(self) -> str:
+        """`left_words` for where the unit is said already."""
+        return f"{abs(self.total - self.spent)} {self._side}"
+
+    @property
+    def _side(self) -> str:
+        return "over" if self.over else "left"
 
 
 def stage_meter(context: RuleContext, stage: CreationStage) -> Meter:
@@ -330,7 +341,7 @@ def points_of(
         f"{short} {signed(CHARACTERISTIC_COSTS[getattr(then, name)])}"
         for name, short in SHORT_NAMES.items()
     )
-    spent = f"{points.spent} of {points.total} spent, {points.left_words}"
+    spent = f"{points.spent} of {points.total} spent, {points.bare_left}"
     return Fact(label="Points", value=spent), Fact(label="Cost", value=costs)
 
 

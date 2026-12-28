@@ -61,6 +61,7 @@ from armarius.commands import (
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
+from armarius.gui.points_strip import PointsBar
 from armarius.gui.settings_window import SettingsWindow
 from armarius.gui.step_abilities import AbilitiesTable
 from armarius.gui.themes import Palette
@@ -136,6 +137,11 @@ def _table(window: MainWindow) -> AbilitiesTable:
     table = _step(window).findChild(AbilitiesTable)
     assert table is not None
     return table
+
+
+def _points(window: MainWindow) -> list[str]:
+    """What the strip across the top says of each budget."""
+    return [bar.said for bar in _step(window).findChildren(PointsBar)]
 
 
 def _type_xp(window: MainWindow, row: str, xp: str) -> None:
@@ -281,9 +287,9 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     assert "4 of 7" in words(_step(window))
 
     click_rail(_worksheet(window).codex, "Early Childhood")
-    assert {"German (75 xp)", "10 of 45", "Awareness"} <= {*words(_step(window))}
+    assert {"Living Language: German", "Awareness"} <= {*words(_step(window))}
     press_on(_step(window), "Native Language")
-    assert "Occitan (75 xp)" in words(_step(window))
+    assert "Living Language: Occitan" in words(_step(window))
     assert asked == ["Edit Characteristics", "Native Language"]
 
 
@@ -329,8 +335,8 @@ def test_a_steps_table_saves_each_row_as_you_go_and_reverts_on_escape(
     assert _worksheet(window).codex.inspector.title.text() == "Awareness"
     press_on(_step(window), "Add an Ability…")
     _type_xp(window, "ab_swim", "5")
-    left = "215 left" if key == LATER else "30 left"
-    assert left in _table(window).points.text()
+    left = "215 xp left" if key == LATER else "30 xp left"
+    assert _points(window)[-1] == left
     assert "0 → 1" in words(_step(window))
     QTest.keyClick(_table(window).boxes["ab_swim"], Qt.Key.Key_Escape)
     assert _table(window).boxes["ab_swim"].value() == 0 and _saved(path) == NOVA
@@ -363,7 +369,7 @@ def test_a_steps_table_saves_each_row_as_you_go_and_reverts_on_escape(
 
     # More than the step has is marked while typing, and may be saved all the same.
     _type_xp(window, "ab_swim", "999")
-    assert "✘" in unescape(_table(window).points.text())
+    assert _points(window)[-1].startswith("✘ ")
     _enter_xp(window, "ab_swim", "5")
     held = {each.id: each for each in _saved(path).abilities}
     assert (held["ab_swim"].xp, held["ab_swim"].specialty) == (5, "diving")
@@ -431,7 +437,7 @@ def test_what_a_virtue_gives_is_spent_on_a_step_of_its_own(
         "ab_single_weapon",
         15,
     )
-    assert "35 left" in _table(window).points.text()
+    assert _points(window) == ["35 xp left"]
     assert _table(window).boxes["ab_single_weapon"].text() == "15"
 
 

@@ -31,8 +31,9 @@ from PySide6.QtWidgets import QDialog, QWidget
 
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
+from armarius.gui.points_strip import PointsBar
 from armarius.gui.window import MainWindow
-from armarius.gui.worksheet import MeterBar, WorksheetPage
+from armarius.gui.worksheet import WorksheetPage
 from armarius.records import AbilityXp, Character, CreationSpend, TakenEntry
 from armarius.store import SagaReader
 
@@ -129,7 +130,7 @@ def test_apprentice_worksheet_abandoned_age_and_hermetic_sheet_offscreen(
     with SagaReader.open(path) as reader:
         assert reader.get(Character, "ch-ida").record.abandoned_at == 17
 
-    meters = [bar.accessibleName() for bar in _step(window).findChildren(MeterBar)]
+    meters = [bar.accessibleName() for bar in _step(window).findChildren(PointsBar)]
     assert meters == [
         "Apprenticeship: 0 of 112 xp, 112 left",
         "Spell levels: 0 of 56 levels, 56 left",

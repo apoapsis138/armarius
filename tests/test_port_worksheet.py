@@ -38,6 +38,7 @@ from armarius.port import (
     EditAbilityForm,
     EditCharacteristicsForm,
     FormRequest,
+    Meter,
     MoveToCreationForm,
     MoveToPlayForm,
     OneAbilityForm,
@@ -239,13 +240,20 @@ def _shows(path: Path, viewer: Viewer) -> None:
         "75 of 75 xp, 0 left",
         "10 of 45 xp, 35 left",
     ]
-    assert childhood.facts[0].value == "German (75 xp)"
-    years = later.phrases[0]
-    assert (years.words, years.stressed) == (
-        "Later Life: age 5 to 20 (now), 15 years at 15 xp = 225 xp, ",
-        "10 spent, 215 left",
+    assert [meter.left_words for meter in childhood.meters] == [
+        "0 xp left",
+        "35 xp left",
+    ]
+    # The meters say what is spent and left, so nothing under them does.
+    assert childhood.facts == () and childhood.phrases == ()
+    assert later.phrases == (
+        "Later Life: age 5 to 20 (now), 15 years at 15 xp = 225 xp",
+        "Ability cap at this age: 5",
     )
-    assert later.phrases[1].words == "Ability cap at this age: 5"
+    assert [step.title for step in made.steps if step.pins_meters] == [
+        "Early Childhood",
+        "Later Life",
+    ]
 
     (finish,) = made.steps[-1].acts
     assert (finish.label, finish.intent) == ("Move to In Play", "move_to_play")
@@ -434,6 +442,10 @@ def _forms(path: Path, viewer: Viewer) -> None:
 
     points = _step(path, viewer, "characteristics").meters[0]
     assert points.words == "6 of 7 points, 1 left"
+    levels = Meter(label="Spell levels", spent=5, total=80, unit="levels")
+    assert levels.left_words == "75 levels left"
+    assert replace(levels, spent=79).left_words == "1 level left"
+    assert replace(levels, spent=81).left_words == "1 level over"
 
 
 def _counts(tmp_path: Path, viewer: Viewer) -> None:
@@ -501,7 +513,7 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
     savant = replace(NOVA, virtues_and_flaws=(TakenEntry(id="vf_savantism"),))
     (tmp_path / "savant").mkdir()
     later = _step(new_saga(tmp_path / "savant", savant), viewer, LATER)
-    assert later.phrases[1].words == "Ability cap: 3"
+    assert later.phrases[1] == "Ability cap: 3"
 
     # Nobody has got to any step of one just made.
     (tmp_path / "new").mkdir()

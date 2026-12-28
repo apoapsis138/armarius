@@ -73,7 +73,6 @@ from .worksheet import (
 from .xp_table import (
     Budget,
     Edit,
-    Phrase,
     Typed,
     XpColumn,
     XpRow,
@@ -122,7 +121,6 @@ __all__ = [
     "PageView",
     "Passage",
     "PersonView",
-    "Phrase",
     "Picked",
     "PortraitEdits",
     "PrintForm",

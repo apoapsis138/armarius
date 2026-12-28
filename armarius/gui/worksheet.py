@@ -11,15 +11,15 @@ buttons do goes back through the window, which draws the page again.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from functools import partial
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPixmap
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -31,9 +31,7 @@ from ..port import (
     Budget,
     Entry,
     Fact,
-    Meter,
     Passage,
-    Phrase,
     Picked,
     SectionView,
     StepView,
@@ -49,15 +47,20 @@ from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
 from .places import Place, at
 from .plain_text import set_plain_tooltip
+from .points_strip import MeterBar, PointsStrip
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable, TableActions
-from .style.pieces import scrolling_page, serif, text
-from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
+from .style.pieces import PinnedPage, scrolling_page, serif, text
+from .style.tokens import HINT, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import Codex
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key, rows_model, rows_view
+
+#: Below this window height a step's points are words alone. A 1366x768 laptop
+#: has 720 above its taskbar, so it keeps the bars.
+BARS_FROM = 680
 
 
 class WorksheetPage(QWidget):
@@ -102,6 +105,7 @@ class WorksheetPage(QWidget):
                 current = actions.initial.get(stage_id) or step.table.initial_rows()
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)
+        self._has_bars = True
         self.picks = Picks(self.codex, entries, shown)
         if (
             isinstance(before, WorksheetPage)
@@ -200,13 +204,30 @@ class WorksheetPage(QWidget):
         for table in self.findChildren(AbilitiesTable):
             table.detach()
 
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        has_bars = self.window().height() >= BARS_FROM
+        if has_bars != self._has_bars:
+            self._has_bars = has_bars
+            for strip in self.findChildren(PointsStrip):
+                strip.show_bars(has_bars)
+
     def _step(self, step: StepView) -> QWidget:
         p = self.p
+        strip = PointsStrip(p, has_bars=self._has_bars) if step.pins_meters else None
         points = BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
-        points.show_budget(
-            Budget(meters=step.meters, facts=step.facts, phrases=step.phrases)
-        )
-        parts: list[QWidget] = [points]
+
+        def show_budget(budget: Budget) -> None:
+            if strip is not None:
+                strip.show_meters(budget.meters)
+                budget = replace(budget, meters=())
+            points.show_budget(budget)
+
+        show_budget(Budget(meters=step.meters, facts=step.facts, phrases=step.phrases))
+        # Empty, it would leave a gap over the table.
+        parts: list[QWidget] = []
+        if strip is None or step.facts or step.phrases:
+            parts.append(points)
         if (review := step.review) is not None:
             parts.append(book_text(f"{escape(review.title)}:", p))
             parts.append(_lines(review, p))
@@ -221,7 +242,7 @@ class WorksheetPage(QWidget):
                     p,
                     self.table_actions,
                     self.picks,
-                    points.show_budget,
+                    show_budget,
                     self.ask,
                 )
             )
@@ -235,15 +256,18 @@ class WorksheetPage(QWidget):
             buttons += list_buttons(
                 paid, p, self.picks, self.ask, labels=("Edit…", "Delete")
             )
-        return scrolling_page(
+        head = [strip] if strip is not None else parts
+        heading = section(step.title, p, *head, buttons=buttons)
+        area = scrolling_page(
             p,
-            section(step.title, p, *parts, buttons=buttons),
+            *(parts if strip is not None else [heading]),
             *(
                 table_section(each, p, self.picks, self.ask, self._listed(each))
                 for each in step.sections
             ),
             section("Creation Checks", p, checks_view(step.checks, p)),
         )
+        return area if strip is None else PinnedPage(heading, area)
 
     def _act(self, step: StepView, act: Act) -> QPushButton:
         icon: Concept = "saga" if act.intent == "move_to_play" else "edit"
@@ -362,7 +386,7 @@ class BudgetView(QWidget):
             self._say(*said)
         self.budget = budget
 
-    def _say(self, facts: Sequence[Fact], phrases: Sequence[Phrase]) -> None:
+    def _say(self, facts: Sequence[Fact], phrases: Sequence[str]) -> None:
         if self._under is not None:
             self.column.removeWidget(self._under)
             self._under.hide()
@@ -374,64 +398,5 @@ class BudgetView(QWidget):
         if facts:
             column.addWidget(fact_grid(facts, self.p, choose=self._choose))
         if phrases:
-            words = "\n".join(
-                f"{escape(each.words)}[b]{escape(each.stressed)}[/]" for each in phrases
-            )
-            column.addWidget(book_text(words, self.p))
+            column.addWidget(book_text(escape("\n".join(phrases)), self.p))
         self.column.addWidget(self._under)
-
-
-class MeterBar(QWidget):
-    """A budget as a bar that fills as it is spent: in the mark colour while
-    some is left, red and marked once it is over, with what it is and the sums
-    beside it."""
-
-    HEIGHT = 26
-
-    def __init__(self, meter: Meter, p: Palette) -> None:
-        super().__init__()
-        self.p = p
-        self.setFixedHeight(self.HEIGHT)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.show_meter(meter)
-
-    def show_meter(self, meter: Meter) -> None:
-        self.meter = meter
-        said = f"{meter.label}: {meter.words}"
-        set_plain_tooltip(self, said)
-        self.setAccessibleName(said)
-        self.update()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        meter, p = self.meter, self.p
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        whole = QRectF(self.rect())
-        label_width = min(220.0, whole.width() * 0.3)
-        words_width = min(200.0, whole.width() * 0.3)
-        track = QRectF(
-            whole.left() + label_width,
-            whole.center().y() - 6,
-            whole.width() - label_width - words_width - 12,
-            12,
-        )
-        middle = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
-        painter.setFont(serif(LABEL, caps=True))
-        painter.setPen(QColor(p["label"]))
-        label = QRectF(0, 0, label_width - 8, whole.height())
-        painter.drawText(label, middle, meter.label)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(p["track"]))
-        painter.drawRoundedRect(track, 6, 6)
-        if meter.spent > 0:
-            share = 1.0 if meter.total <= 0 else min(meter.spent / meter.total, 1.0)
-            filled = QRectF(track)
-            filled.setWidth(max(track.width() * share, track.height()))
-            painter.setBrush(QColor(p["text-error" if meter.over else "mark"]))
-            painter.drawRoundedRect(filled, 6, 6)
-        painter.setFont(serif(LABEL, symbols=True))
-        painter.setPen(QColor(p["text-error" if meter.over else "label"]))
-        words = QRectF(track.right() + 12, 0, words_width, whole.height())
-        said = f"✘ {meter.words}" if meter.over else meter.words
-        painter.drawText(words, middle, said)
-        painter.end()

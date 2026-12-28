@@ -63,7 +63,6 @@ from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_sections
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import (
-    Phrase,
     XpTableView,
     budget_of,
     xp_steps,
@@ -81,8 +80,10 @@ class StepView:
     #: Whether anyone has got to it, where its checks can't say.
     begun: bool = True
     meters: tuple[Meter, ...] = ()
+    #: Whether its meters stay in sight over what scrolls, as experience does.
+    pins_meters: bool = False
     facts: tuple[Fact, ...] = ()
-    phrases: tuple[Phrase, ...] = ()
+    phrases: tuple[str, ...] = ()
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
@@ -267,6 +268,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
             checks=tuple(mine),
             begun=touched or ages_set,
             meters=budget.meters,
+            pins_meters=True,
             facts=budget.facts,
             phrases=budget.phrases,
             table=xp_table_view(found, step) if step.is_typed else None,

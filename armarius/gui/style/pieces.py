@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QRectF
+from PySide6.QtCore import QEvent, QObject, QRectF
 from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import QFrame, QGridLayout, QScrollArea, QVBoxLayout, QWidget
 
@@ -157,3 +157,30 @@ def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
     area.setWidgetResizable(True)
     area.setWidget(body)
     return area
+
+
+class PinnedPage(QWidget):
+    """A chapter whose `head` stays in sight over the `area` that scrolls."""
+
+    def __init__(self, head: QWidget, area: QScrollArea) -> None:
+        super().__init__()
+        self.area = area
+        self._over = QVBoxLayout()
+        self._over.addWidget(head)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
+        column.addLayout(self._over)
+        column.addWidget(area, 1)
+        area.viewport().installEventFilter(self)
+        self._line_up()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Resize:
+            self._line_up()
+        return super().eventFilter(watched, event)
+
+    def _line_up(self) -> None:
+        """End the head where the scrolled part ends, clear of its scroll bar."""
+        bar = self.area.width() - self.area.viewport().width()
+        self._over.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN + bar, 0)
