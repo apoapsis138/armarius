@@ -35,6 +35,7 @@ from .experience import (
     SpendCreationXp,
     TakeStartingSpell,
 )
+from .house_rules import DeleteHouseRule, SaveHouseRule
 from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
@@ -156,6 +157,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchTradition: _a_storyguide,
     ReplaceSource: _a_storyguide,
     RemoveSource: _a_storyguide,
+    SaveHouseRule: _a_storyguide,
+    DeleteHouseRule: _a_storyguide,
     BuyCharacteristics: _may_act_for,
     ChooseHouse: _may_act_for,
     ChooseMythicKind: _may_act_for,

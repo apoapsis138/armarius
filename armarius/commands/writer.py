@@ -439,10 +439,12 @@ class SingleWriter:
         self, changed: Collection[str], store: SagaStore, before: Catalog
     ) -> Catalog:
         """The catalog the open change leaves, having `changed` those sources.
-        Refusal if one doesn't fit the saga any more."""
+        Refusal if one doesn't fit the saga any more. One that didn't before may
+        be mended a House rule at a time."""
         sources = store.saga_sources()
         now = saga_catalog(self._books, sources)
-        if why := catalog_problem(now, before, sources, changed):
+        already = {out.source_id for out in before.out_of_play if out.problem}
+        if why := catalog_problem(now, before, sources, {*changed} - already):
             raise Refusal(why)
         return now
 

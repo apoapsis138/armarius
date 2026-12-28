@@ -23,7 +23,7 @@ from ..seats import can_read
 from .command import Change, Command, RecordsRead, Refusal
 
 
-def _source_called(sources: Iterable[SagaSource], source_id: str) -> SagaSource:
+def called(sources: Iterable[SagaSource], source_id: str) -> SagaSource:
     """Refusal if the saga, which has `sources`, has no such one."""
     for source in sources:
         if source.id == source_id:
@@ -69,21 +69,45 @@ class AddSource(SourceCommand):
         return f"{added.title} was added to the saga's sources, in play."
 
 
-def _prefix_for(names: tuple[str, ...], taken: Collection[str]) -> str:
-    """A plain id none of `taken` is, made from the first of `names` that has a
-    letter or digit an id may have."""
+def plain_name(names: tuple[str, ...], otherwise: str) -> str:
+    """A plain id made from the first of `names` that has a letter or digit an id
+    may have, or `otherwise`."""
     plain = (unicodedata.normalize("NFKD", name).casefold() for name in names)
     slugs = (
         re.sub(r"[^a-z0-9]+", "_", re.sub(r"[\u0300-\u036f]", "", each)).strip("_")
         for each in plain
     )
-    slug = next(filter(None, slugs), "source")[:MAX_PACK_NAME_LENGTH]
-    prefix, at = slug, 1
-    while prefix in taken:
+    return next(filter(None, slugs), otherwise)
+
+
+def untaken(wanted: str, taken: Collection[str], most: int) -> str:
+    """The id `wanted`, numbered if it is among `taken`, and at most `most`
+    characters long."""
+    found, at = wanted[:most], 1
+    while found in taken:
         at += 1
         end = f"_{at}"
-        prefix = slug[: MAX_PACK_NAME_LENGTH - len(end)] + end
-    return prefix
+        found = wanted[: most - len(end)] + end
+    return found
+
+
+def new_source(abbreviation: str, title: str, change: Change) -> SagaSource:
+    """A source with no entries, in play, under a prefix nothing else has.
+    Refusal if it can't be cited by `abbreviation`."""
+    sources = change.saga.saga_sources()
+    if said := catalog_queries.abbreviation_problem(abbreviation, sources):
+        raise Refusal(said)
+    abbreviation, title = abbreviation.strip(), title.strip()
+    taken = {source.prefix for source in sources} | change.catalog.packs.keys()
+    name = plain_name((title, abbreviation), "source")
+    return SagaSource(
+        id="",
+        prefix=untaken(name, taken, MAX_PACK_NAME_LENGTH),
+        title=title or abbreviation,
+        abbreviation=abbreviation,
+        in_play=True,
+        entries=(),
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -95,19 +119,7 @@ class AddEmptySource(SourceCommand):
     title: str
 
     def apply(self, change: Change) -> str:
-        sources = change.saga.saga_sources()
-        if said := catalog_queries.abbreviation_problem(self.abbreviation, sources):
-            raise Refusal(said)
-        abbreviation, title = self.abbreviation.strip(), self.title.strip()
-        taken = {source.prefix for source in sources} | change.catalog.packs.keys()
-        added = SagaSource(
-            id="",
-            prefix=_prefix_for((title, abbreviation), taken),
-            title=title or abbreviation,
-            abbreviation=abbreviation,
-            in_play=True,
-            entries=(),
-        )
+        added = new_source(self.abbreviation, self.title, change)
         change.write.keep_source(added)
         return f"{added.title} was added to the saga's sources, in play."
 
@@ -127,7 +139,7 @@ class EditSource(SourceCommand):
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
-        source = _source_called(sources, self.source_id)
+        source = called(sources, self.source_id)
         if why := catalog_queries.problem_of(source, change.catalog):
             raise Refusal(
                 f"{source.title} can't be edited while it doesn't pass this "
@@ -181,10 +193,12 @@ class SwitchSource(SourceCommand):
     in_play: bool
 
     def apply(self, change: Change) -> str:
-        source = _source_called(change.saga.saga_sources(), self.source_id)
+        source = called(change.saga.saga_sources(), self.source_id)
         if source.in_play != self.in_play:
             if self.in_play:
                 _refuse_without_what_it_uses(source, change)
+                if why := catalog_queries.problem_of(source, change.catalog):
+                    raise Refusal(why)
             else:
                 _refuse_if_used(source, change, "disabled")
             change.write.keep_source(replace(source, in_play=self.in_play))
@@ -212,8 +226,10 @@ class ReplaceSource(SourceCommand):
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
-        source = _source_called(sources, self.source_id)
-        held = _held(source, change)
+        source = called(sources, self.source_id)
+        if why := catalog_queries.written_here(source):
+            raise Refusal(why)
+        held = held_from(source, change)
         now = catalog_queries.replacement(
             source, self.entries, catalog_queries.copies_held(held), change.catalog
         )
@@ -241,8 +257,8 @@ class RemoveSource(SourceCommand):
     source_id: str
 
     def apply(self, change: Change) -> str:
-        source = _source_called(change.saga.saga_sources(), self.source_id)
-        held = _held(source, change)
+        source = called(change.saga.saga_sources(), self.source_id)
+        held = held_from(source, change)
         if held:
             lines = catalog_queries.told_of(
                 held, lambda who: can_read(change.viewer, who)
@@ -278,7 +294,7 @@ class SwitchTradition(SourceCommand):
         return f"{entry.label()} was {state} for the saga."
 
 
-def _held(source: SagaSource, change: Change) -> list[catalog_queries.Holding]:
+def held_from(source: SagaSource, change: Change) -> list[catalog_queries.Holding]:
     everyone = (stored.record for stored in change.saga.find(Character))
     return catalog_queries.holders(everyone, source, change.catalog)
 

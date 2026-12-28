@@ -81,14 +81,19 @@ def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:
         raise CatalogError(f"{label}: isn't JSON a saga can keep.") from None
 
 
+def _fields(entry: str) -> dict[str, object]:
+    """What an entry's JSON says, or nothing if it is no entry at all."""
+    try:
+        raw: object = json.loads(entry)
+    except ValueError, RecursionError:
+        return {}
+    return cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+
+
 def titled(entry: SourceEntry) -> tuple[str, str]:
     """The kind and the name `entry` is written with, whether or not this
     version can read the rest of it."""
-    try:
-        raw: object = json.loads(entry.entry)
-    except ValueError, RecursionError:
-        raw = None
-    fields = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+    fields = _fields(entry.entry)
     kind, name = fields.get("kind"), fields.get("name")
     return (
         kind.replace("_", " ").title() if isinstance(kind, str) else "Entry",
@@ -237,6 +242,30 @@ def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
 def _prefixes_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
     used = _ids_used(entries, known)
     return {each.partition(":")[0] for each in used if ":" in each}
+
+
+def entry_of(kept: SourceEntry) -> CatalogEntry:
+    """`kept` as this version reads it. CatalogError if it can't."""
+    label = ": ".join(titled(kept))
+    entry = parse_entry(kept.entry, label)
+    if entry.id != kept.id:
+        raise CatalogError(f"{label}: isn't the entry it was saved as.")
+    return entry
+
+
+def entries_using(
+    entry_id: str, sources: Iterable[SagaSource], catalog: Catalog
+) -> tuple[SourceEntry, ...]:
+    """The other entries of `sources`, in play or not, that name `entry_id`."""
+    read = {source.id: _read(source) for source in sources}
+    known = _known_by(catalog, read)
+    using = {
+        entry.id
+        for each in read.values()
+        for _, entry in each.entries
+        if entry.id != entry_id and entry_id in _ids_used((entry,), known)
+    }
+    return tuple(e for source in sources for e in source.entries if e.id in using)
 
 
 def users_of(
@@ -447,13 +476,9 @@ def _read(source: SagaSource) -> _Read:
     entries: list[Labelled] = []
     problems: list[str] = []
     for kept in source.entries:
-        kind, name = titled(kept)
-        label = f"{kind}: {name}"
+        label = ": ".join(titled(kept))
         try:
-            entry = parse_entry(kept.entry, label)
-            if entry.id != kept.id:
-                raise CatalogError(f"{label}: isn't the entry it was saved as.")
-            entries.append((label, entry))
+            entries.append((label, entry_of(kept)))
         except CatalogError as error:
             problems.append(str(error))
     return _Read(tuple(entries), "\n".join(problems))
@@ -590,6 +615,31 @@ def unfit_message(lines: Sequence[str]) -> str:
         "\n\nTake the entry off them first."
         if lines
         else ""
+    )
+
+
+def written_here(source: SagaSource) -> str:
+    """Why a pack's newer copy can't take the place of `source`: it has House
+    rules written or changed in the saga. Nothing if it has none."""
+    if all(_as_delivered(entry, source.title) for entry in source.entries):
+        return ""
+    return (
+        f"Its name belongs to {source.title}, which has House rules written or "
+        "changed in this saga. Replacing them would lose them. To have both, give "
+        "the pack another name."
+    )
+
+
+def _as_delivered(entry: SourceEntry, title: str) -> bool:
+    """Whether `entry` is as its pack brought it, but for citing its source's
+    new `title`."""
+    if entry.delivered is None or entry.entry == entry.delivered:
+        return entry.delivered is not None
+    now, was = _fields(entry.entry), _fields(entry.delivered)
+    return bool(now) and (
+        now == was
+        or now.get("book") == title
+        and {**now, "book": was.get("book")} == was
     )
 
 

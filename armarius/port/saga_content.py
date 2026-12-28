@@ -34,6 +34,7 @@ from ..catalog import (
     unfit_holdings,
     unfit_message,
     users_of,
+    written_here,
 )
 from ..commands import (
     AddEmptySource,
@@ -553,6 +554,8 @@ def _nothing_to_add(
         if source.prefix != name:
             others.append(source)
             continue
+        if why := written_here(source):
+            return why
         held = holders(_everyone(saga), source, catalog)
         now = replacement(source, entries, copies_held(held), catalog)
         if why := unfit_message(_told(unfit_holdings(now, held), viewer)):

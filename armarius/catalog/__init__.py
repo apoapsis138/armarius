@@ -147,6 +147,8 @@ from .sources import (
     catalog_ids,
     catalog_problem,
     copies_held,
+    entries_using,
+    entry_of,
     has_what,
     held_by,
     holder,
@@ -164,6 +166,7 @@ from .sources import (
     unfit_message,
     used_by,
     users_of,
+    written_here,
 )
 from .tables import CitedTable, TableRow
 from .virtues import (
@@ -370,6 +373,8 @@ __all__ = [
     "check_target",
     "copies_held",
     "entries_named",
+    "entries_using",
+    "entry_of",
     "fill_blank",
     "folded",
     "folded_choice",
@@ -398,4 +403,5 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
+    "written_here",
 ]
