@@ -280,7 +280,7 @@ def test_a_storyguide_edits_what_a_source_is_called(window: MainWindow, sagas: P
     press_on(page(window), "Edit")
     assert titles == ["Edit Practice Pack"] * 2
     assert sources(path).keys() == {"Usk Rules", "The Vale"}
-    said = inspected(window)  # it stays the one chosen
+    said = inspected(window)
     assert "Usk Rules" in said and "Alys: Marsh-Born" in said
 
 
@@ -309,7 +309,7 @@ def test_switching_a_source_off_warns_of_who_has_something_from_it(
     flip(window, "Practice Pack")
     assert not sources(path)["Practice Pack"].in_play
     assert "Still held by 1 character" in words(card(page(window), "Practice Pack"))
-    assert "Disabled." in inspected(window)  # it stays the one chosen
+    assert "Disabled." in inspected(window)
     flip(window, "The Vale")
     flip(window, "Practice Pack")
     assert sources(path)["Practice Pack"].in_play
@@ -506,7 +506,7 @@ def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
     assert not button_of(page(window), "Edit").isEnabled()
     choose(window, "Mist Sight: Supernatural Ability")
     press_on(page(window), "Edit")
-    assert "Mist Eyes" in inspected(window)  # it stays the one chosen
+    assert "Mist Eyes" in inspected(window)
     press_on(page(window), "Delete")
     choose(window, "Mist Sight: Major Virtue")
     press_on(page(window), "Delete")

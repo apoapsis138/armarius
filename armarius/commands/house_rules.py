@@ -7,6 +7,7 @@ entry says, such as what its Content pack gave it, stays as it is written.
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from typing import Final, Literal, cast
 
@@ -218,7 +219,8 @@ class DeleteHouseRule(SourceCommand):
         source, gone = _found(change, self.source_id, self.entry_id)
         name = _named(gone)
         _refuse_if_changed(gone, self.instead_of)
-        if names := _held_by(source, gone, change):
+        alone = replace(source, entries=(gone,), deleted_ids=())
+        if names := _told(held_from(alone, change), change):
             raise Refusal(
                 f"{name} can't be deleted while a character has it.\n\n"
                 f"{catalog_queries.bulleted(names)}\n\nTake it off them first."
@@ -267,10 +269,10 @@ def _parsed(kept: SourceEntry) -> catalog_queries.CatalogEntry | None:
         return None
 
 
-def _held_by(source: SagaSource, entry: SourceEntry, change: Change) -> tuple[str, ...]:
-    """Whoever has `entry`, naming only those who asked may know of."""
+def _told(held: Collection[catalog_queries.Holding], change: Change) -> tuple[str, ...]:
+    """Those `held` is of, naming only those whoever asked may know of."""
     return catalog_queries.told_of(
-        held_from(replace(source, entries=(entry,), deleted_ids=()), change),
+        held,
         lambda who: can_read(change.viewer, who),
         catalog_queries.holder,
     )
@@ -316,7 +318,7 @@ def _refuse_if_it_no_longer_fits(
     raise Refusal(
         f"{_named(was)} can't be changed this way while a character has it, because "
         "what was chosen for it would no longer fit.\n\n"
-        f"{catalog_queries.bulleted(_held_by(source, was, change))}\n\n"
+        f"{catalog_queries.bulleted(_told(held, change))}\n\n"
         "Take it off them first."
     )
 

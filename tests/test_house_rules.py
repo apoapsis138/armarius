@@ -313,12 +313,17 @@ def test_a_source_disabled_while_it_cannot_be_read_is_not_put_in_play(
         assert_refused_unchanged(writer, path, replace(off, in_play=True))
 
 
+@pytest.mark.parametrize("changing", [False, True])
 def test_a_pack_does_not_take_the_place_of_what_was_written_here(
-    tmp_path: Path, path: Path
+    tmp_path: Path, path: Path, changing: bool
 ):
     with writer_on(path) as writer:
         source_id = bring_in(writer, pack(tmp_path, FEN_LORE))
-        save(writer, NIGHT_LORE, source_id)
+        if changing:
+            ours = edit(own(path), "practice:fen_lore", NIGHT_LORE)
+            assert isinstance(answer(writer, ours), Applied)
+        else:
+            save(writer, NIGHT_LORE, source_id)
         source = own(path)
         folder = pack(tmp_path / "newer", FEN_LORE, MARSH_BORN)
         with SagaReader.open(path) as saga:
