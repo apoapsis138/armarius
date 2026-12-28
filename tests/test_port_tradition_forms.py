@@ -69,6 +69,7 @@ TORTURE_TRADITION: dict[str, Any] = {
                 "id": "vf_guest_of_house_criamon",
                 "choices": [{"blank": "house of origin", "value": "house_bonisagus"}],
             },
+            {"id": "vf_guest_of_house_criamon"},
         ],
     },
     "suggested": [
@@ -168,6 +169,7 @@ def _assert_tricky_and_dormant_round_trips(tmp_path: Path, path: Path) -> None:
             id="vf_guest_of_house_criamon",
             choices=(Chosen(blank="house of origin", value="house_bonisagus"),),
         ),
+        EntryRef(id="vf_guest_of_house_criamon"),
     )
     assert [r.id for r in t_cmd.draft.suggested] == [
         "vf_sufi",
@@ -175,13 +177,32 @@ def _assert_tricky_and_dormant_round_trips(tmp_path: Path, path: Path) -> None:
         "vf_summon_animals",
     ]
     assert t_cmd.draft.suggested[1].choices == ()
-    sugg_tick = t_req.tick(
-        {q.key: q.now for q in t_asked.questions},
-        "suggested",
+    t_base = {q.key: q.now for q in t_asked.questions}
+    for blank_vf in (
         "vf_minor_magical_focus",
-        (),
+        "vf_puissant_ability",
+        "vf_necessary_aura",
+        "vf_guest_of_house_criamon",
+        "vf_corrupted_abilities",
+    ):
+        sugg_tick = t_req.tick(t_base, "suggested", blank_vf, ())
+        sugg_asked = sugg_tick.asked()
+        assert sugg_asked.problem == "", (blank_vf, sugg_asked.problem)
+        ticked = sugg_tick.command({q.key: q.now for q in sugg_asked.questions})
+        assert ticked == port.Ticked(value=blank_vf, answers=())
+    over_tick = t_req.tick(t_base, "suggested", "vf_restricted_learning", ())
+    too_many = tuple(
+        port.Ticked(value=ab)
+        for ab in (
+            "ab_animal_handling",
+            "ab_athletics",
+            "ab_awareness",
+            "ab_bargain",
+            "ab_brawl",
+            "ab_charm",
+        )
     )
-    assert sugg_tick.asked().problem == ""
+    assert over_tick.asked({"five abilities": too_many}).problem != ""
 
     d_asked = d_req.asked()
     d_cmd = d_req.command(
@@ -394,6 +415,30 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
         and p.realm == "faerie"
         for p in built.house_picks
     )
+
+    # In Play character or non-Ex-Miscellanea outsider joining via Write it in
+    # full with a realm-asking House Virtue must not carry house_picks.
+    for cid in ("ch-ben", "ch-ana"):
+        with SagaReader.open(path) as saga:
+            req_other = port.WriteTraditionForm(
+                character_id=cid, name="Realm Hedge"
+            ).request(saga, DESKTOP, catalog)
+        assert req_other is not None
+        base_other = {q.key: q.now for q in req_other.asked().questions}
+        filled_other = {
+            **base_other,
+            "name": f"Realm Hedge {cid}",
+            "house_minor_virtue": "vf_subtle_magic",
+            "house_major_virtue": "vf_entrancement",
+            "house_major_flaw": "vf_study_requirement",
+        }
+        cmd_other = req_other.command(
+            {q.key: q.now for q in req_other.asked(filled_other).questions}
+        )
+        assert isinstance(cmd_other, SaveTraditionAndJoin)
+        assert cmd_other.house_picks == ()
+        with writer_on(path) as writer:
+            assert isinstance(answer(writer, cmd_other), Applied)
 
 
 def test_move_house_rules_form_includes_saga_traditions(

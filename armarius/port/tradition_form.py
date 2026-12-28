@@ -44,12 +44,27 @@ from ..commands import (
     unexposed_tradition_parts,
 )
 from ..records import Character, Chosen, SagaInfo, SagaSource, SourceEntry
-from ..rules import HOUSE_SLOT_LABELS, NO_AURA, Pick, RuleContext
+from ..rules import (
+    HOUSE_SLOT_LABELS,
+    NO_AURA,
+    Pick,
+    RuleContext,
+    has_tradition_house,
+)
 from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .creation import called, subject
 from .entry_choices import Asking, joined, listed_entry, tick_from, unfilled
-from .forms import ActForm, Answer, Asked, FormRequest, Question, Ticked, actor_for
+from .forms import (
+    ActForm,
+    Answer,
+    Asked,
+    Choice,
+    FormRequest,
+    Question,
+    Ticked,
+    actor_for,
+)
 from .house_rules import Box, box_request, confirm_held_edit, kept_entry
 from .sheet import Entry, Passage, SectionView
 from .sources import agreeing, everyone, own_source
@@ -101,6 +116,31 @@ def _edit_catalog(
         return catalog
 
 
+_LEAVE_FOR_CHARACTER: Final = "(leave for the character)"
+
+
+def _relax_for_suggested(question: Question) -> Question:
+    """Allow a suggested-entry blank question to stay empty so the joining
+    character can fill it in later."""
+    if question.kind == "several":
+        return replace(question, may_be_empty=True)
+    if question.kind != "pick":
+        return question
+    if question.listing is not None:
+        entries = question.listing.entries
+        if not any(entry.key == NONE for entry in entries):
+            entries = (Entry(key=NONE, cells=(_LEAVE_FOR_CHARACTER,)), *entries)
+        return replace(
+            question,
+            now=question.now or NONE,
+            listing=replace(question.listing, entries=entries),
+        )
+    choices = question.choices
+    if not any(choice.value == NONE for choice in choices):
+        choices = (Choice(value=NONE, label=_LEAVE_FOR_CHARACTER), *choices)
+    return replace(question, now=question.now or NONE, choices=choices)
+
+
 def _ask_vf_blanks(
     vf: VirtueOrFlaw,
     catalog: Catalog,
@@ -113,37 +153,53 @@ def _ask_vf_blanks(
     """Ask all blanks of `vf` (including House blanks `Asking` skips on
     character sheets). With `allow_unfilled=True`, empty blanks stay valid for
     suggested entries (`check_choices(..., every=False)`)."""
-    sub = Asking(_blank_context(catalog), given)
+    cleaned = {key: value for key, value in given.items() if value != NONE}
+    sub = Asking(_blank_context(catalog), cleaned)
     ref, whole = sub.filled(vf, before, under=under)
     houses = sorted(
         (e for e in catalog.entries.values() if isinstance(e, House)),
         key=lambda h: h.label().casefold(),
     )
-    house_choices = {h.id: h.label() for h in houses}
     for blank in vf.asks:
         if blank.kind != "house" or not vf.was_chosen(blank.if_chosen, ref):
             continue
+        house_choices = {
+            h.id: h.label() for h in houses if h.id not in blank.leaves_out
+        }
+        optional = blank.may_be_short or allow_unfilled
+        if optional:
+            empty_label = _LEAVE_FOR_CHARACTER if allow_unfilled else "(none)"
+            house_choices = {NONE: empty_label, **house_choices}
         had = before.choices if before else ()
         was = next((c.value for c in had if c.blank == blank.name), "")
+        start = was or (NONE if optional else "")
         picked = sub.pick(
-            f"{under}{blank.name}", blank.name.capitalize(), house_choices, was
+            f"{under}{blank.name}", blank.name.capitalize(), house_choices, start
         )
-        if picked:
+        if picked and picked != NONE:
             ref = replace(
                 ref, choices=(*ref.choices, Chosen(blank=blank.name, value=picked))
             )
         else:
-            whole = False
+            whole = whole and blank.may_be_short
     if not allow_unfilled:
-        return (sub, ref) if whole and not sub.problem else (sub, None)
+        if not whole or sub.problem:
+            return sub, None
+        try:
+            catalog.check_choices(ref, every=True)
+        except (CatalogError, ValueError) as error:
+            sub.problem = str(error)
+            return sub, None
+        return sub, ref
+    sub.questions = [_relax_for_suggested(q) for q in sub.questions]
     answered_blanks = {
-        b.name for b in vf.asks if given.get(f"{under}{b.name}") not in (None, "", ())
+        b.name for b in vf.asks if cleaned.get(f"{under}{b.name}") not in (None, "", ())
     }
     filled_blanks = {c.blank for c in ref.choices}
     if answered_blanks <= filled_blanks:
         try:
             catalog.check_choices(ref, every=False)
-        except CatalogError as error:
+        except (CatalogError, ValueError) as error:
             sub.problem = str(error)
             return sub, None
         sub.problem = ""
@@ -328,7 +384,12 @@ def _tick_vf(
         return asked
 
     def build(answers: Mapping[str, Answer]) -> Ticked:
-        return Ticked(value=vf.id, answers=tuple(answers.items()))
+        kept = tuple(
+            (key, value)
+            for key, value in answers.items()
+            if value not in ("", (), NONE)
+        )
+        return Ticked(value=vf.id, answers=kept)
 
     def sub_tick(
         given: Mapping[str, Answer],
@@ -799,6 +860,18 @@ class WriteTraditionForm:
             if pick.choice in HOUSE_SLOT_KEYS
         }
 
+        joining_house = (
+            catalog.get(self.with_house.origin or self.with_house.house)
+            if self.with_house is not None
+            else None
+        )
+        takes_house_gifts = (
+            isinstance(joining_house, House) and joining_house.has_traditions
+            if self.with_house is not None
+            else found.character.play_state == "In Creation"
+            and has_tradition_house(found.context)
+        )
+
         def evaluate(box: Box) -> tuple[Asking, SaveTraditionAndJoin | None]:
             asking = Asking(_blank_context(catalog), box.given)
             source_id = next(iter(playing), "")
@@ -814,7 +887,11 @@ class WriteTraditionForm:
                 prefill_name=self.name,
                 prefill_house=prefill_house,
             )
-            carried = _carried_house_picks(draft, self.house_picks, catalog, box)
+            carried = (
+                _carried_house_picks(draft, self.house_picks, catalog, box)
+                if takes_house_gifts
+                else ()
+            )
             if not playing and all_sources:
                 return asking, None
             return asking, SaveTraditionAndJoin(
