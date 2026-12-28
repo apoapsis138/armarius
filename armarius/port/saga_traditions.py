@@ -27,9 +27,10 @@ from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .description import tradition_summary
 from .forms import Act, FormRequest, actor_for
-from .house_rules import UNREAD
+from .house_rules import UNREAD, DeleteHouseRuleForm
 from .sheet import Entry, Fact, Group, Passage, SectionView, Summary
 from .sources import UNFIT, agreeing, why_not_played
+from .tradition_form import AddTraditionForm, EditTraditionForm
 
 TRADITIONS: Final = "traditions"
 _KIND: Final = "Magical Tradition"
@@ -89,6 +90,8 @@ def saga_traditions(
         entries=tuple(view.entry for view in views),
         groups=tuple(groups),
         empty="No magical traditions.",
+        acts=(Act(label="Add", form=AddTraditionForm()),) if runs else (),
+        entry_acts=("Edit", "Delete") if runs and views else (),
     )
     return tuple(views), listed
 
@@ -168,12 +171,20 @@ def _view(
         details, citation = replace(details, facts=(*details.facts, said)), None
     gives = tradition is not None and tradition.house_gifts
     form = SwitchTraditionForm(tradition_id=found.key, offered=not offered)
+    entry_acts: tuple[Act, ...] = ()
+    if runs and source is not None:
+        ref = {"source_id": source.id, "entry_id": found.key}
+        entry_acts = (
+            Act(label="Edit", form=EditTraditionForm(**ref)),
+            Act(label="Delete", form=DeleteHouseRuleForm(**ref)),
+        )
     return TraditionView(
         entry=Entry(
             key=found.key,
             cells=(found.name,),
             citation=citation,
             details=replace(details, passages=tuple(passages)),
+            acts=entry_acts,
         ),
         line="House Ex Miscellanea" if gives else "Magical tradition",
         in_play=offered and not out,

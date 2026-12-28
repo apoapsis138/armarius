@@ -159,6 +159,8 @@ class Asked:
     advice: str = ""
     #: What else to know before agreeing, each part under its title.
     passages: tuple[Passage, ...] = ()
+    #: Optional secondary action shown on the opposite side of the button bar.
+    aside: Act | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

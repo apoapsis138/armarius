@@ -996,4 +996,6 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
 
     for msg_type in ("save_house_rule", "save_tradition_and_join", "delete_house_rule"):
         with pytest.raises(WireProtocolError):
-            decode_client_message({"type": msg_type, "request_id": "r1"})
+            decode_client_message(
+                json.dumps({"type": msg_type, "request_id": "r1"}).encode("utf-8")
+            )

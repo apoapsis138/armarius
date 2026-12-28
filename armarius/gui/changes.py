@@ -182,6 +182,7 @@ class Changes:
             self.window.palette_,
             self.window,
             self.window.ask,
+            run_aside=self.ask_act,
         )
         self.window.ask(box)
         if isinstance(box.outcome, Applied):

@@ -311,6 +311,11 @@ class DeleteHouseRule(SourceCommand):
         _refuse_if_changed(gone, self.instead_of, self.was_delivered)
         alone = replace(source, entries=(gone,), deleted_ids=())
         if names := _told(held_from(alone, change), change):
+            if catalog_queries.titled(gone)[0] == "Magical Tradition":
+                raise Refusal(
+                    f"{name} can't be deleted while a character belongs to it.\n\n"
+                    f"{catalog_queries.bulleted(names)}\n\nHave them leave it first."
+                )
             raise Refusal(
                 f"{name} can't be deleted while a character has it.\n\n"
                 f"{catalog_queries.bulleted(names)}\n\nTake it off them first."

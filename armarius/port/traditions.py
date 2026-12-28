@@ -45,6 +45,7 @@ from .tradition_choices import (
     ask_which,
     listed_tradition,
 )
+from .tradition_form import WriteTraditionForm
 
 _NOTHING_FREE: Final = (
     "Outside House Ex Miscellanea a tradition gives nothing free. Any Virtue or "
@@ -90,26 +91,30 @@ class ChooseTraditionForm:
 
         def answered(
             given: Mapping[str, Answer],
-        ) -> tuple[Asking, ChooseTradition]:
+        ) -> tuple[Asking, ChooseTradition, TraditionAnswers]:
             asking = (
                 asking_of_a_house(context, given) if member else Asking(context, given)
             )
             theirs = asked_of(asking)
             if not (theirs.tradition or theirs.name or asking.unmade or theirs.none):
                 asking.wrong(f"Choose an available tradition, or {NONE} to leave it.")
-            return asking, ChooseTradition(
-                actor=found.actor,
-                read=found.read,
-                character_id=character.id,
-                tradition_id=theirs.tradition.id if theirs.tradition else None,
-                tradition_name=theirs.name,
-                picks=theirs.required,
-                house_picks=theirs.house_picks,
-                suggested=theirs.paid,
+            return (
+                asking,
+                ChooseTradition(
+                    actor=found.actor,
+                    read=found.read,
+                    character_id=character.id,
+                    tradition_id=theirs.tradition.id if theirs.tradition else None,
+                    tradition_name=theirs.name,
+                    picks=theirs.required,
+                    house_picks=theirs.house_picks,
+                    suggested=theirs.paid,
+                ),
+                theirs,
             )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, chosen = answered(given)
+            asking, chosen, theirs = answered(given)
 
             def says() -> Iterator[str]:
                 after = choose_tradition(
@@ -127,7 +132,19 @@ class ChooseTraditionForm:
                 yield from told_of_paid(context, after)
                 yield how_they_stand(replace(context, character=after))
 
-            return asked_with(asking, says)
+            aside = (
+                Act(
+                    label="Write it in full",
+                    form=WriteTraditionForm(
+                        character_id=character.id,
+                        name=theirs.name,
+                        house_picks=theirs.house_picks,
+                    ),
+                )
+                if viewer.role == "storyguide" and theirs.own
+                else None
+            )
+            return replace(asked_with(asking, says), aside=aside)
 
         return FormRequest(
             title="Choose Tradition",

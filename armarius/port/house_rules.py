@@ -20,6 +20,7 @@ from ..catalog import (
     CatalogEntry,
     CatalogError,
     Holding,
+    MagicalTradition,
     Spell,
     VirtueKind,
     VirtueOrFlaw,
@@ -332,7 +333,7 @@ def _named(key: str) -> str:
 
 
 @dataclass(slots=True)
-class _Box:
+class Box:
     """The questions a box asks, given its answers so far.
 
     Pattern: Builder. Each method asks one thing and gives its answer.
@@ -479,7 +480,9 @@ class _Box:
             missing=f"Say which {label}.",
         )
 
-    def described(self, was: Draft | None) -> tuple[int | None, str, str]:
+    def described(
+        self, was: Draft | None, *, example: str = ""
+    ) -> tuple[int | None, str, str]:
         """Its page, its text, and the summary of a long one."""
         start = str(was.page) if was and was.page else ""
         beside = "Only if it is printed somewhere."
@@ -487,7 +490,9 @@ class _Box:
         page = int(said) if said.isascii() and said.isdigit() else None
         if said and not page:
             self.wrong("Page is a whole number, or nothing.")
-        text = self.words("text", "Description", was.text if was else "", "long_text")
+        text = self.words(
+            "text", "Description", was.text if was else "", "long_text", example=example
+        )
         if len(text) <= LONG_TEXT:
             return page, text, ""
         summary = self.words(
@@ -509,7 +514,7 @@ class _Box:
         self.problem = self.problem or f"✘ {why}"
 
 
-def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
+def _ability_asked(box: Box, was: Draft | None) -> AbilityDraft:
     old = was if isinstance(was, AbilityDraft) else None
     name = box.words(
         "name",
@@ -581,7 +586,7 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
 _WRITTEN: Final = ("general", "academic", "arcane", "martial", "supernatural")
 
 
-def _spell_asked(box: _Box, was: Draft | None) -> SpellDraft:
+def _spell_asked(box: Box, was: Draft | None) -> SpellDraft:
     old = was if isinstance(was, SpellDraft) else None
     name = box.words(
         "name",
@@ -629,9 +634,9 @@ def _spell_asked(box: _Box, was: Draft | None) -> SpellDraft:
 
 def _virtue_asker(
     kind: Literal["virtue", "flaw"],
-) -> Callable[[_Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft]:
+) -> Callable[[Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft]:
     def ask(
-        box: _Box,
+        box: Box,
         was: Draft | None,
         catalog: Catalog,
         adding: bool,
@@ -655,7 +660,7 @@ def _virtue_asker(
 _ASKED: Final[
     Mapping[
         RuleKind,
-        Callable[[_Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft],
+        Callable[[Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft],
     ]
 ] = {
     "virtue": _virtue_asker("virtue"),
@@ -675,8 +680,8 @@ def _ticking(value: str) -> FormRequest[Ticked]:
 
 def _box_request[Built](
     title: str,
-    asks: Callable[[_Box], Built | None],
-    said: Callable[[_Box], Asked],
+    asks: Callable[[Box], Built | None],
+    said: Callable[[Box], Asked],
     tick: Callable[
         [Mapping[str, Answer], str, str, tuple[Ticked, ...]], FormRequest[Ticked]
     ]
@@ -686,13 +691,13 @@ def _box_request[Built](
     gives, saying what `said` has beside the questions."""
 
     def asked(given: Mapping[str, Answer]) -> Asked:
-        box = _Box(given)
+        box = Box(given)
         asks(box)
         beside = said(box)
         return replace(beside, questions=tuple(box.questions), problem=box.problem)
 
     def build(answers: Mapping[str, Answer]) -> Built:
-        built = asks(_Box(answers))
+        built = asks(Box(answers))
         if built is None:
             raise ValueError("What to write is still to be picked.")
         return built
@@ -717,7 +722,7 @@ class AddHouseRuleForm:
             return None
         sources = {source.id: source.title for source in saga.saga_sources()}
 
-        def asks(box: _Box) -> SaveHouseRule | None:
+        def asks(box: Box) -> SaveHouseRule | None:
             picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _ASKED})
             if not picked:
                 return None
@@ -850,7 +855,7 @@ class EditHouseRuleForm:
         is_virtue = isinstance(entry, VirtueOrFlaw)
         advice = _held_advice(name, names, is_virtue=is_virtue)
 
-        def asks(box: _Box) -> Command | ActForm:
+        def asks(box: Box) -> Command | ActForm:
             vf_entry = entry if isinstance(entry, VirtueOrFlaw) else None
             draft = ask(box, was, catalog, False, kept.id, vf_entry)
             if held and draft_rules_changed(was, draft):
@@ -864,7 +869,7 @@ class EditHouseRuleForm:
                 )
             return saving(draft)
 
-        def said(box: _Box) -> Asked:
+        def said(box: Box) -> Asked:
             keeps: list[str] = []
             if isinstance(entry, Ability):
                 keeps = [*_unasked(entry, box)]
@@ -902,7 +907,7 @@ class EditHouseRuleForm:
         return _box_request(heading, asks, said, tick=tick)
 
 
-def _unasked(ability: Ability, box: _Box) -> Iterator[str]:
+def _unasked(ability: Ability, box: Box) -> Iterator[str]:
     """What `ability` says that `box` doesn't ask."""
     kind = next(each.now for each in box.questions if each.key == "type")
     if ability.takes_specialization is not None:
@@ -944,9 +949,15 @@ class DeleteHouseRuleForm:
                 kept.id, sources, catalog
             )
         _, name = titled(kept)
+        kind, _ = titled(kept)
         title, says = f"Delete {name}", ""
         if not in_use:
-            title, says = f"{title}?", f"{name} leaves this saga. No character has it."
+            nobody = (
+                "No character belongs to it."
+                if kind == "Magical Tradition"
+                else "No character has it."
+            )
+            title, says = f"{title}?", f"{name} leaves this saga. {nobody}"
         command = DeleteHouseRule(
             actor=actor_for(viewer),
             source_id=source.id,
@@ -1088,26 +1099,32 @@ def _movable_rows(
     held: Mapping[str, Collection[Holding]],
     catalog: Catalog,
 ) -> list[tuple[SagaSource, SourceEntry, str, str, Summary | None]]:
-    """Movable House rules across `sources`, in chapter sort order, paired with
-    their disclosure-safe Inspector summary."""
+    """Movable House rules and saga traditions across `sources`, in chapter
+    sort order, paired with their disclosure-safe Inspector summary."""
+    from .description import tradition_summary
+
     rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
     for source in sources:
         for kept in source.entries:
             if not is_house_rule(kept):
                 continue
             title, name = titled(kept)
-            view = _view(source, kept, held[source.id], catalog, runs=False)
-            rows.append(
-                (
-                    [*KINDS].index(title),
-                    name.casefold(),
-                    source,
-                    kept,
-                    title,
-                    name,
-                    view.entry.details,
-                )
-            )
+            if title in KINDS:
+                view = _view(source, kept, held[source.id], catalog, runs=False)
+                order, details = [*KINDS].index(title), view.entry.details
+            else:
+                order = len(KINDS)
+                try:
+                    parsed = entry_of(kept)
+                except CatalogError:
+                    details = Summary(title=name, subtitle=title)
+                else:
+                    details = (
+                        tradition_summary(parsed, catalog, in_full=True)
+                        if isinstance(parsed, MagicalTradition)
+                        else Summary(title=name, subtitle=title)
+                    )
+            rows.append((order, name.casefold(), source, kept, title, name, details))
     rows.sort(key=lambda each: each[:2])
     return [
         (src, kept, title, name, details)
