@@ -316,7 +316,7 @@ def test_the_two_sides_stay_level_whichever_card_is_chosen(
             assert title.mapTo(page, title.rect().bottomLeft()).y() < top
             assert top + button.height() <= rule
 
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.redraw()
     assert not _chapter(window).findChildren(QPushButton)
     level()
