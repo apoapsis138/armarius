@@ -409,7 +409,7 @@ The book doesn't say which rules are those "for any other House". Armarius reads
 
 **Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. Where the choice is itself a Virtue or Flaw, such as the Story Flaw a Sufi has, its button opens a list of those that fit. **Cancel** there keeps what was chosen before. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
 
-**Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
+**Edit…** changes the choice of the row you have chosen, and **Delete** takes that one off once you agree. Right-clicking a row (or pressing `Menu` or `Shift+F10`) opens a menu with that row's actions and **Add Virtues…** or **Add Flaws…**, and the `Delete` key asks to delete the chosen row. What a House or another Virtue or Flaw gave for free has neither **Edit…** nor **Delete**, as it goes when its giver does.
 
 **Associated with** says which realm a Supernatural Virtue or Flaw is of: Magic, Faerie, Divine or Infernal. The book says to choose the Magic realm "if the character concept does not suggest another option", and that the Divine or the Infernal may be right "with the troupe's approval" (DE p. 64). So it starts on Magic, and **☞** says when that approval is needed. It isn't asked where the book names the realm. The Inspector shows the realm of one they have.
 
@@ -442,17 +442,16 @@ Where the book leaves a rule open, Armarius reads it like this:
 
 Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
 
-**You type** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
+**You enter** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the points left update as you enter numbers, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 
-- **Add an Ability…** adds a row for one not shown yet. It is kept once you save with some experience in it.
-- **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays. Where the change was to the same experience or Specialty, that box shows what was saved instead.
-- **Undo changes** drops what you typed.
+Each box saves that row on its own as soon as you leave it — with `Enter`, `Tab`, clicking elsewhere, changing step or page, opening Help, moving to In Play or closing the window. Press `Esc` while editing a box to restore what was saved. Leaving a box unchanged saves nothing. If someone else changed that same experience or Specialty first, the app says why and restores what they saved. Creation experience spends are kept in the character's creation ledger and never clutter the saga's Diary.
+
+- **Add an Ability…** adds a 0-xp row for one not shown yet. It stays in the step until you enter some experience for it (and goes if you leave the step with none entered).
 - **Edit…** changes the area, language or other name of the row you have chosen, such as Area Lore: Rhine. It is one Ability however many steps paid for it, so every step shows the new name and the experience stays. A Virtue or Flaw that names the Ability keeps the old name until you edit it too. An Ability with no such name, or one a Virtue gave for free, can't be edited here.
-- A row's **×** deletes the Ability from this step, once you agree. Only this step's experience goes, and the app says what other steps put in it, which stays.
+- **Delete** (or the `Delete` key when focus is not in a box) removes the chosen Ability from this step, once you agree. Only this step's experience goes, and the app says what other steps put in it, which stays.
+- **Row menu.** Right-clicking a row (including its experience box), or pressing `Menu` or `Shift+F10`, chooses the row and opens a menu with its actions and **Add an Ability…**. Right-clicking inside a Specialty box keeps Cut, Copy and Paste.
 
 An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
-
-What you type and don't save stays while you visit other steps and pages, until you close the saga.
 
 ### Apprentices
 <!-- help: creation-worksheet-apprentices -->
@@ -468,7 +467,7 @@ For an **Abandoned Apprentice**, **Edit Age of Apprenticeship** and **Edit Age A
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->
 
-Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it, unless it comes only from a Virtue or Flaw. Only the storyguide adds or changes a Reputation.
+Finishing Touches has separate **Personality Traits** and **Reputations** sections. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it (or press the `Delete` key, or right-click / `Menu` / `Shift+F10` for the row menu), unless it comes only from a Virtue or Flaw. Only the storyguide adds or changes a Reputation.
 
 The book gives a new character a Reputation only through a Virtue or Flaw. One added by hand is saved and marked **☞** in the checks.
 
@@ -477,10 +476,8 @@ The book gives a new character a Reputation only through a Virtue or Flaw. One a
 ### In Creation and In Play
 <!-- help: creation-worksheet-modes -->
 
-**Move to In Play**, on Finishing Touches, ends a character's creation. So does clicking **In Creation** on their sheet. If they have experience, Characteristic points or Virtue points left, the app lists them and asks first, as they stay unspent. **Move Anyway** goes ahead.
+**Move to In Play**, on Finishing Touches, ends a character's creation. So does clicking **In Creation** on their sheet. Any open experience or Specialty edit saves first. If they have experience, Characteristic points or Virtue points left, the app lists them and asks first, as they stay unspent. **Move Anyway** goes ahead.
 
 Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each rule broken and each choice still to be made, and the character stays In Creation. Points left to spend never hold a character back.
-
-If you typed something in a step's table and haven't saved it, the app asks first, as moving to In Play drops it. It names what isn't saved, then what breaks a rule or isn't done yet, as last saved. **Save and Move** saves every step's table, then moves the character. **Move Without Saving** drops what you typed.
 
 Clicking **In Play** takes them back to In Creation, once you agree, and opens the Worksheet. Only the storyguide may.

@@ -21,6 +21,14 @@ While a form or question is open, the keys act on it and not on the page.
 - `Enter` agrees to the form, as its main button does. In a question that may undo work, `Enter` is **Cancel**.
 - `Esc` cancels the form or question, as **Cancel** does.
 
+### On a creation-step table
+<!-- help: keys-worksheet-table -->
+
+- `Enter` or `Tab` saves the experience or Specialty box you are editing and moves on.
+- `Esc` while editing an experience or Specialty box restores what was saved instead of leaving the page.
+- `Menu` or `Shift+F10` opens the chosen row's menu (the same as right-clicking the row).
+- `Delete` asks before deleting the chosen row when focus is on the table, never while editing inside a text or number box.
+
 ### In Help
 <!-- help: keys-elsewhere -->
 
