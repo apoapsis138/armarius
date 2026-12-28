@@ -45,8 +45,8 @@ from ..commands import (
 )
 from ..records import Character, Chosen, SagaInfo, SagaSource, SourceEntry
 from ..rules import (
-    HOUSE_SLOT_LABELS,
     NO_AURA,
+    SLOT_LABELS,
     Pick,
     RuleContext,
     has_tradition_house,
@@ -235,7 +235,7 @@ def _slot_listing(
     )
     listing = SectionView(
         key=f"house_{slot}",
-        title=HOUSE_SLOT_LABELS[slot],
+        title=SLOT_LABELS[slot],
         columns=("Name", "Sort"),
         entries=entries,
     )
@@ -272,11 +272,11 @@ def _ask_house_gifts(
         box.questions.append(
             Question(
                 key=key,
-                label=HOUSE_SLOT_LABELS[slot],
+                label=SLOT_LABELS[slot],
                 kind="pick",
                 now=picked,
                 listing=listing,
-                opens=HOUSE_SLOT_LABELS[slot],
+                opens=SLOT_LABELS[slot],
                 example=_NONE_HOUSE_LABEL,
                 note=note,
             )
