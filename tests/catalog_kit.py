@@ -434,6 +434,29 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
     (
         {
             "id": "vf_house_known",
+            "blanks": [
+                {
+                    "name": "sort",
+                    "kind": "list",
+                    "options": [
+                        {"id": "table_reputation_local", "name": "Local"},
+                        {"id": "table_soak", "name": "Soak"},
+                    ],
+                }
+            ],
+            "beside_name": ["sort"],
+            "grants": {
+                "reputations": [
+                    {**_gives("table_reputation_local"), "type_chosen": "sort"}
+                ]
+            },
+        },
+        "pack.json: entry 'vf_house_known' gives a Reputation of a type no "
+        "table has, 'table_soak'.",
+    ),
+    (
+        {
+            "id": "vf_house_known",
             "grants": {
                 "reputations": [
                     _gives("table_reputation_local"),

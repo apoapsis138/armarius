@@ -200,22 +200,14 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     may_await = ":" not in entry.id
     for where, grants in given_by(entry).items():
         for given in grants.reputations:
-            yield EntryReference(
-                where=f"{where}.reputations",
-                target_id=given.type,
-                expected_kind=CitedTable,
-                may_await=True,
-            )
-            # So is each type it may be of instead.
-            asks = entry.blanks if isinstance(entry, VirtueOrFlaw) else ()
-            for blank in (b for b in asks if b.name == given.type_chosen):
-                for each in blank.ids:
-                    yield EntryReference(
-                        where=f"{where}.reputations.type_chosen",
-                        target_id=each,
-                        expected_kind=CitedTable,
-                        may_await=True,
-                    )
+            taken = isinstance(entry, VirtueOrFlaw)
+            for each in entry.reputation_types(given) if taken else (given.type,):
+                yield EntryReference(
+                    where=f"{where}.reputations",
+                    target_id=each,
+                    expected_kind=CitedTable,
+                    may_await=True,
+                )
         # An option is judged as it is picked.
         for ref in (ref for pick in grants.picks for ref in pick.options):
             yield EntryReference(

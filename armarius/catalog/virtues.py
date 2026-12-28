@@ -497,16 +497,24 @@ class VirtueOrFlaw(CatalogEntry):
             if self.was_chosen(each.if_chosen, held)
         )
 
+    def reputation_types(self, given: GivenReputation) -> tuple[str, ...]:
+        """Every type `given` may be of, its own first."""
+        lists = (b.ids for b in self.blanks if b.name == given.type_chosen)
+        return given.type, *next(lists, ())
+
     def _as_answered(self, given: GivenReputation, held: Held) -> GivenReputation:
         """`given` with the type and score `held` has for it, if it asks."""
-        of_type = self.answer(held, given.type_chosen)
-        score = self.answer(held, given.score_chosen)
-        listed = {each for blank in self.blanks for each in blank.ids}
-        if of_type and of_type.value in listed:
-            given = replace(given, type=of_type.value)
-        if score and score.value in listed:
-            given = replace(given, score=int(score.value))
+        if of_type := self._picked(held, given.type_chosen):
+            given = replace(given, type=of_type)
+        if score := self._picked(held, given.score_chosen):
+            given = replace(given, score=int(score))
         return given
+
+    def _picked(self, held: Held, name: str) -> str:
+        """The id that fills that blank, if it is one of the blank's own."""
+        chosen = self.answer(held, name)
+        ids = next((blank.ids for blank in self.blanks if blank.name == name), ())
+        return chosen.value if chosen and chosen.value in ids else ""
 
     def opened(self, fact: Opens, held: Held) -> Opens:
         """`fact` with the kind of the Ability `held` has for it, if it asks."""

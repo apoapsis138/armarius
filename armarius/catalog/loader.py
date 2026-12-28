@@ -99,11 +99,15 @@ def _check_virtues_and_flaws(
                 f"{rel}: entry {entry.id!r} creation.xp_increases: increases may be "
                 f"apart from {MOST_STAGES_APART} creation stages in all."
             )
-        for given in entry.grants.reputations:
-            if catalog.table(given.type, measures="reputation_type") is None:
+        for each in (
+            each
+            for given in entry.grants.reputations
+            for each in entry.reputation_types(given)
+        ):
+            if catalog.table(each, measures="reputation_type") is None:
                 raise CatalogError(
                     f"{rel}: entry {entry.id!r} gives a Reputation of a type "
-                    f"no table has, {given.type!r}."
+                    f"no table has, {each!r}."
                 )
         for bars in entry.facts_of(BarsPositiveReputation):
             if (

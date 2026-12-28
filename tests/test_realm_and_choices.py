@@ -24,6 +24,7 @@ from armarius.commands import (
     ChooseMythicKind,
     Result,
     SingleWriter,
+    TakeVirtueOrFlaw,
 )
 from armarius.port.forms import Answer, FormRequest, Question, Ticked
 from armarius.port.houses import StatusVirtueForm
@@ -442,12 +443,45 @@ def test_what_isnt_in_a_name_is_told_in_the_inspector(path: Path, writer: Single
         said = {f.label: f.value for f in details.facts}
         assert {k: v for k, v in said.items() if k not in ("Category", "Tier")} == facts
 
-    (given,) = held_reputations(whoever(taken("protection", **protected)))
-    assert (given.type, given.line.amount) == ("table_reputation_local", 3)
+    # An answer to another of its questions is no score, and no type.
+    for odd in ({}, {"score": "good", "type_of_reputation": "good"}):
+        (given,) = held_reputations(whoever(taken("protection", **protected, **odd)))
+        assert (given.type, given.line.amount) == ("table_reputation_local", 3)
     warped = replace(
         whoever(other), claimed_circumstances=frozenset({"their_sensitivity"})
     )
     assert characteristic_total(warped, "perception").total == -2
+
+
+def test_schooled_in_crime_takes_any_other_abilities_or_none(
+    path: Path, writer: SingleWriter
+):
+    """DE p. 106: any other is for the troupe to allow. One it gives already
+    can't be chosen, nor can a Supernatural Ability."""
+    crime, key = "vf_schooled_in_crime", "other abilities"
+    for chosen, says, advice in (
+        ((), "Tick any other Ability related to thievery, or none.", ""),
+        (
+            (Ticked(value="ab_swim"),),
+            "",
+            "☞ Other Abilities need the troupe's approval.",
+        ),
+    ):
+        asked = adding(path, crime).asked({key: chosen})
+        assert (asked.says, asked.advice, asked.problem) == (says, advice, "")
+        add(writer, path, crime, {key: chosen})
+        (*_, last) = held(path)[0].virtues_and_flaws
+        assert [c.value for c in last.choices] == [t.value for t in chosen]
+        edit(writer, path, virtues_and_flaws=())
+    writer.admit("ana", "player")
+    for barred in ("ab_stealth", "ab_second_sight"):
+        entry = EntryRef(id=crime, choices=(Chosen(blank=key, value=barred),))
+        assert_refused_unchanged(
+            writer,
+            path,
+            lambda entry=entry: send(writer, path, TakeVirtueOrFlaw, entry=entry),
+            reason="invalid",
+        )
 
 
 def test_a_kind_asks_the_realm_of_what_it_gives(path: Path, writer: SingleWriter):
@@ -491,7 +525,6 @@ def test_a_realm_chosen_for_a_blank_is_the_realm_it_is_of(
         said = {} if realm is None else {"realm": realm}
         magic = taken("folk_magic", magic="divination", **said)
         saved = held(path)[0].virtues_and_flaws
-        # As it was saved, but for the answer.
         entry = replace(saved[0], choices=magic.choices) if saved else magic
         entry = entry if saved else replace(entry, copy_id="")
         edit(writer, path, virtues_and_flaws=(entry,))
