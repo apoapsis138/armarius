@@ -15,7 +15,7 @@ from fractions import Fraction
 
 from ..catalog import Ability, Catalog, Citation, CreationStage
 from ..commands import Command, Refused, XpSpend
-from ..records import ARTS, AbilityXp, Art, check_catalog_id, check_int
+from ..records import ARTS, AbilityXp, Art, Character, check_catalog_id, check_int
 from ..rules import (
     Breakdown,
     RuleContext,
@@ -27,6 +27,7 @@ from ..rules import (
     ability_score,
     art_score,
     as_art,
+    as_they_were,
     count,
     counted_art_xp,
     counted_xp,
@@ -44,6 +45,7 @@ from ..rules import (
     shared_apprenticeship,
     spends_from,
     spends_of,
+    takes_no_year,
     yearly_xp,
     years_given,
 )
@@ -64,6 +66,7 @@ from .creation import (
 from .form_retry import OUT_OF_DATE
 from .forms import Act, FormRequest
 from .sheet import Fact, SeenContext, Summary
+from .stage_years import without_stage_spends, year_meter, years_mode
 from .views import ability_entry, arts
 
 
@@ -98,9 +101,9 @@ class XpStep:
 
     @property
     def is_typed(self) -> bool:
-        """Whether its points are typed in a table: those of years that go one
-        by one, and those that buy spells too, aren't."""
-        return "spells" not in self.stage.buys and not self.stage.follows
+        """Whether its points are typed in a table: stages that buy only spells
+        aren't."""
+        return self.stage.buys != ("spells",)
 
 
 def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
@@ -151,7 +154,7 @@ def _own_meter(context: RuleContext, step: XpStep) -> Meter:
     """Its own points, called by what they buy where that is more than
     Abilities."""
     meter, buys = stage_meter(context, step.stage), step.stage.buys
-    if not step.is_typed or "arts" not in buys:
+    if not step.is_typed or step.stage.follows or "arts" not in buys:
         return meter
     return replace(meter, label="Arts and Abilities" if len(buys) > 1 else "Arts")
 
@@ -383,6 +386,10 @@ class XpTableView:
     budget: Budget
     #: As `XpRows.arts`.
     arts: tuple[XpRow, ...] = ()
+    #: Selected year's age for a year-by-year stage; None otherwise or for No year.
+    age: int | None = None
+    #: Whether new Abilities can be added in this view (False on out-of-range years).
+    can_add: bool = True
 
     def initial_rows(self) -> XpRows:
         return XpRows(
@@ -403,17 +410,75 @@ class _XpTable:
     #: The steps before it that gave any Ability experience, and the one
     #: beside it.
     earlier: tuple[tuple[XpColumn, tuple[CreationStage, ...]], ...]
+    #: Selected age for a year-by-year stage; None for lump-sum or non-yearly.
+    age: int | None = None
+
+    @property
+    def by_year(self) -> bool:
+        return bool(
+            self.step.stage.follows
+            and not takes_no_year(self.found.context, self.step.stage)
+        )
+
+    @property
+    def _is_lump(self) -> bool:
+        return bool(
+            self.step.stage.follows
+            and takes_no_year(self.found.context, self.step.stage)
+        )
+
+    @property
+    def allows_new(self) -> bool:
+        if not self.by_year:
+            return is_open_to(self.found.context, self.step.stage)
+        if not is_open_to(self.found.context, self.step.stage) or self.age is None:
+            return False
+        years, _ = years_given(self.found.context, self.step.stage)
+        return self.age in years
 
     @property
     def columns(self) -> tuple[XpColumn, ...]:
         """Each earlier step, then this one."""
+        if self.step.stage.follows:
+            before = XpColumn(title="Before", short="Before")
+            if self._is_lump:
+                now = XpColumn(title=self.step.stage.label(), short="After Appr.")
+            elif self.age is None:
+                now = XpColumn(title="No year", short="No year")
+            else:
+                now = XpColumn(title="This year", short="This year")
+            return (before, now)
         return (*(column for column, _ in self.earlier), _column(self.step.stage))
+
+    def _snapshots(self) -> tuple[Character, Character]:
+        """(before_char, at_char) for `stage.follows`; both equal character else."""
+        context, stage = self.found.context, self.step.stage
+        character = context.character
+        if not stage.follows:
+            return character, character
+        if self._is_lump:
+            return (
+                without_stage_spends(character, stage.id, age=None, by_year=False),
+                character,
+            )
+        if self.age is None:
+            return (
+                without_stage_spends(character, stage.id, age=None, by_year=True),
+                character,
+            )
+        return (
+            as_they_were(context, stage, self.age - 1),
+            as_they_were(context, stage, self.age),
+        )
+
+    def _paid_abilities(self) -> dict[tuple[str, str], int]:
+        return self.found.pays(self.step.stage, age=self.age, by_year=self.by_year)
 
     def current(self, typed: Typed) -> Typed:
         """`typed` without the edits of what has since been saved otherwise,
         or of a row that is gone, for good. An Ability added goes by the name
         it was saved with, once it is."""
-        held, paid = self._held(typed.added), self.found.pays(self.step.stage)
+        held, paid = self._held(typed.added), self._paid_abilities()
         in_arts = self._paid_in_arts()
         # Until it is held, its key is how it compares. Any other name was one
         # they held, and mustn't become another that differs only in case.
@@ -445,104 +510,187 @@ class _XpTable:
     def rows(self, typed: Typed) -> XpRows:
         typed = self.current(typed)
         context, stage = self.found.context, self.step.stage
-        held, paid = self._held(typed.added), self.found.pays(stage)
-        then = context.character
+        before_char, at_char = self._snapshots()
+        held, paid = self._held(typed.added, at_char), self._paid_abilities()
+        in_arts = self._paid_in_arts()
+        then_whole = self._apply_typed(context.character, held, paid, in_arts, typed)
+        then_at = (
+            then_whole
+            if at_char == context.character
+            else self._apply_typed(at_char, held, paid, in_arts, typed)
+        )
+        after_whole = replace(context, character=then_whole)
+        after_at = replace(context, character=then_at)
+        before_ctx = replace(context, character=before_char)
+        before_cols = (
+            []
+            if stage.follows
+            else [
+                [self.found.pays(each) for each in stages] for _, stages in self.earlier
+            ]
+        )
+        rows = self._ability_rows(held, paid, typed, before_ctx, after_at, before_cols)
+        budget = self._budget(after_whole)
+        return XpRows(
+            rows=tuple(rows),
+            budget=budget,
+            version=self.found.read.versions[self.found.character.id],
+            columns=self.columns,
+            typed=typed,
+            arts=self._art_rows(in_arts, typed, before_ctx, after_at),
+        )
+
+    def _apply_typed(
+        self,
+        base: Character,
+        held: Mapping[str, AbilityXp],
+        paid: Mapping[tuple[str, str], int],
+        in_arts: Mapping[Art, int],
+        typed: Typed,
+    ) -> Character:
+        stage, age, all_years = (
+            self.step.stage,
+            self.age if self.by_year else None,
+            self._is_lump,
+        )
+        then = base
         for key, ability in held.items():
             was = paid.get(self._row(ability), 0)
             if (xp := typed.xp_of(key, was)) != was:
                 bare = replace(ability, specialty="")
-                then = set_xp(then, stage.id, bare, xp)
-        in_arts = self._paid_in_arts()
+                then = set_xp(then, stage.id, bare, xp, age, all_years=all_years)
         for art, was in in_arts.items():
             if (xp := typed.xp_of(art, was)) != was:
-                then = set_art_xp(then, stage.id, art, xp)
-        after = replace(context, character=then)
-        before = [
-            [self.found.pays(each) for each in stages] for _, stages in self.earlier
-        ]
+                then = set_art_xp(then, stage.id, art, xp, age, all_years=all_years)
+        return then
+
+    def _ability_rows(
+        self,
+        held: Mapping[str, AbilityXp],
+        paid: Mapping[tuple[str, str], int],
+        typed: Typed,
+        before_ctx: RuleContext,
+        after_at: RuleContext,
+        before_cols: list[list[dict[tuple[str, str], int]]],
+    ) -> list[XpRow]:
+        context, stage = self.found.context, self.step.stage
+        then = after_at.character
         rows: list[XpRow] = []
         for key, ability in held.items():
             row = self._row(ability)
-            # Not one differing in case, if none of this one is left.
             same = (a for a in then.abilities if _name(a) == _name(ability))
             none = replace(ability, xp=0, granted_xp=0, grants=())
-            now, was = next(same, none), paid.get(row, 0)
+            now, was_xp = next(same, none), paid.get(row, 0)
             known = isinstance(context.catalog.known(ability.id), Ability)
+            if stage.follows:
+                before_ab = ability_held(
+                    before_ctx.character, ability.id, ability.detail
+                )
+                earlier = (before_ab.xp,)
+                was_score = ability_score(before_ctx, before_ab)
+            else:
+                earlier = tuple(
+                    sum(each.get(row, 0) for each in stages) for stages in before_cols
+                )
+                was_score = ability_score(context, ability)
             rows.append(
                 XpRow(
                     key=key,
                     name=label_of(context, "abilities", ability.id, ability.detail),
-                    earlier=tuple(
-                        sum(each.get(row, 0) for each in stages) for stages in before
-                    ),
-                    xp=typed.xp_of(key, was),
-                    total=counted_xp(after, now),
-                    was=ability_score(context, ability),
-                    score=ability_score(after, now),
+                    earlier=earlier,
+                    xp=typed.xp_of(key, was_xp),
+                    total=counted_xp(after_at, now),
+                    was=was_score,
+                    score=ability_score(after_at, now),
                     specialty=typed.specialty_of(key, ability.specialty),
-                    is_open=known and (was > 0 or self._buys(ability)),
+                    is_open=known
+                    and (was_xp > 0 or (self.allows_new and self._buys(ability))),
                     is_known=known,
                     details=_details(self.found.viewed, ability),
-                    acts=ability_acts(self.found, stage, ability, was),
-                    saved_xp=was,
+                    acts=ability_acts(
+                        self.found,
+                        stage,
+                        ability,
+                        was_xp,
+                        age=self.age if self.by_year else None,
+                        by_year=self.by_year,
+                    ),
+                    saved_xp=was_xp,
                     saved_specialty=ability.specialty,
                 )
             )
         rows.sort(key=lambda each: each.name)
-        return XpRows(
-            rows=tuple(rows),
-            budget=budget_of(after, self.step),
-            version=self.found.read.versions[self.found.character.id],
-            columns=self.columns,
-            typed=typed,
-            arts=self._art_rows(in_arts, typed, after),
+        return rows
+
+    def _budget(self, after_whole: RuleContext) -> Budget:
+        base = budget_of(after_whole, self.step)
+        if not self.by_year:
+            return base
+        return replace(
+            base, meters=(year_meter(after_whole, self.step.stage, self.age),)
         )
 
     def _paid_in_arts(self) -> dict[Art, int]:
-        """What the step's points pay for in each Art; none at all if they buy
-        no Arts."""
+        """What the step's (or year's) points pay for in each Art; none at all
+        if they buy no Arts."""
         stage = self.step.stage
         if "arts" not in stage.buys:
             return {}
         paid = dict.fromkeys(ARTS, 0)
         for line in spends_from(self.found.context, stage.id):
-            if line.buys == "arts" and (art := as_art(line.target)):
+            if (
+                line.buys == "arts"
+                and (not self.by_year or line.age == self.age)
+                and (art := as_art(line.target))
+            ):
                 paid[art] += line.amount
         return paid
 
     def _art_rows(
-        self, paid: Mapping[Art, int], typed: Typed, after: RuleContext
+        self,
+        paid: Mapping[Art, int],
+        typed: Typed,
+        before_ctx: RuleContext,
+        after_at: RuleContext,
     ) -> tuple[XpRow, ...]:
         context, stage = self.found.context, self.step.stage
         if not paid:
             return ()
+        before_xp = {a.art: a.xp for a in before_ctx.character.arts}
         rows: list[XpRow] = []
         for entry in arts(self.found.viewed):
             assert entry.art is not None and entry.details is not None
-            art, was = entry.art, paid[entry.art]
+            art, was_xp = entry.art, paid[entry.art]
+            earlier = (before_xp.get(art, 0),) if stage.follows else ()
+            was_score = (
+                art_score(before_ctx, art) if stage.follows else art_score(context, art)
+            )
             rows.append(
                 XpRow(
                     key=art,
                     name=entry.cells[0],
-                    earlier=(),
-                    xp=typed.xp_of(art, was),
-                    total=counted_art_xp(after, art),
-                    was=art_score(context, art),
-                    score=art_score(after, art),
+                    earlier=earlier,
+                    xp=typed.xp_of(art, was_xp),
+                    total=counted_art_xp(after_at, art),
+                    was=was_score,
+                    score=art_score(after_at, art),
                     specialty="",
-                    is_open=was > 0 or is_open_to(context, stage),
+                    is_open=was_xp > 0 or self.allows_new,
                     is_known=True,
                     details=entry.details,
-                    saved_xp=was,
+                    saved_xp=was_xp,
                     breakdown=entry.breakdown,
                     citation=entry.citation,
                 )
             )
         return tuple(rows)
 
-    def add(self, typed: Typed) -> FormRequest[Picked]:
-        """Ask for an Ability to add as a row."""
-        shown = frozenset(map(self._row, self._held(typed.added).values()))
+    def add(self, typed: Typed) -> FormRequest[Picked] | None:
+        """Ask for an Ability to add as a row; None when the view can't add."""
+        if not self.allows_new:
+            return None
+        _, at_char = self._snapshots()
+        shown = frozenset(map(self._row, self._held(typed.added, at_char).values()))
         return which_ability(self.found, self.step.stage, shown)
 
     def row_command(
@@ -559,12 +707,16 @@ class _XpTable:
         spec_changed = specialty is not None and specialty.now.strip() != specialty.over
         if not (xp_changed or spec_changed):
             return XpTableSave()
+        cmd_age = self.age if self.by_year else None
         if art := as_art(key):
             if xp is None or self._paid_in_arts().get(art) != xp.over:
                 return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
             spend = XpSpend(target=art, amount=xp.now)
-            return XpTableSave(command=self.found.spend(self.step.stage, (spend,)))
-        held, paid = self._held(added), self.found.pays(self.step.stage)
+            return XpTableSave(
+                command=self.found.spend(self.step.stage, (spend,), age=cmd_age)
+            )
+        _, at_char = self._snapshots()
+        held, paid = self._held(added, at_char), self._paid_abilities()
         added_map = {
             _key(ability_key(*each).canonical): _key(self._named(*each))
             for each in added
@@ -594,12 +746,27 @@ class _XpTable:
         ):
             return XpTableSave()
         spend = row_spend(ability, saved_xp, target_xp, said)
-        return XpTableSave(command=self.found.spend(self.step.stage, (spend,)))
+        return XpTableSave(
+            command=self.found.spend(self.step.stage, (spend,), age=cmd_age)
+        )
 
-    def _held(self, added: tuple[Picked, ...]) -> dict[str, AbilityXp]:
+    def _held(
+        self, added: tuple[Picked, ...], at_char: Character | None = None
+    ) -> dict[str, AbilityXp]:
         """The Abilities the table lists, by key: those the steps up to this
-        one gave experience, those no step did, and those added."""
-        character = self.found.character
+        one (or this year) gave experience, those no step did, and those added."""
+        character = at_char or self.found.character
+        if self.step.stage.follows:
+            lines = [s for s in spends_of(character) if s.buys == "abilities"]
+            touched = {ability_row(character, s.target, s.detail) for s in lines}
+            found = [ability_held(character, s.target, s.detail) for s in lines]
+            found += [
+                a
+                for a in character.abilities
+                if (a.xp > 0 or a.granted_xp > 0) and (a.id, a.detail) not in touched
+            ]
+            found += [ability_held(character, *each) for each in added]
+            return {_key(self._row(a)): a for a in reversed(found)}
         upto = {stage.id for _, stages in self.earlier for stage in stages}
         upto.add(self.step.stage.id)
         lines = [s for s in spends_of(character) if s.buys == "abilities"]
@@ -631,25 +798,28 @@ class _XpTable:
         return access.allowed
 
 
-def _xp_table(found: Subject, step: XpStep) -> _XpTable:
+def _xp_table(found: Subject, step: XpStep, *, age: int | None = None) -> _XpTable:
     """The table of a step that `is_typed`."""
     earlier: list[tuple[XpColumn, tuple[CreationStage, ...]]] = []
-    for each in xp_steps(found.viewed):
-        if each == step:
-            break
-        earlier.append((_column(each.stage), each.stages))
-    if step.beside:
-        earlier.append((_column(step.beside), (step.beside,)))
+    if not step.stage.follows:
+        for each in xp_steps(found.viewed):
+            if each == step:
+                break
+            earlier.append((_column(each.stage), each.stages))
+        if step.beside:
+            earlier.append((_column(step.beside), (step.beside,)))
     gave = [
         (column, stages)
         for column, stages in earlier
         if any(found.pays(stage) for stage in stages)
     ]
-    return _XpTable(found=found, step=step, earlier=tuple(gave))
+    return _XpTable(found=found, step=step, earlier=tuple(gave), age=age)
 
 
-def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
-    table = _xp_table(found, step)
+def xp_table_view(
+    found: Subject, step: XpStep, *, age: int | None = None
+) -> XpTableView:
+    table = _xp_table(found, step, age=age)
     initial = table.rows(Typed())
     cid = found.character.id
     return XpTableView(
@@ -660,16 +830,28 @@ def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
         rows=initial.rows,
         budget=initial.budget,
         arts=initial.arts,
+        age=age if table.by_year else None,
+        can_add=table.allows_new,
     )
 
 
 def _table_for(
-    saga: SagaReads, viewer: Viewer, character_id: str, stage_id: str, catalog: Catalog
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    stage_id: str,
+    catalog: Catalog,
+    *,
+    age: int | None = None,
 ) -> _XpTable | None:
     if (found := subject(saga, viewer, character_id, catalog)) is None:
         return None
     steps = (s for s in xp_steps(found.viewed) if s.is_typed and s.stage.id == stage_id)
-    return _xp_table(found, step) if (step := next(steps, None)) else None
+    if (step := next(steps, None)) is None:
+        return None
+    if step.stage.follows and years_mode(found.context, step.stage) == "no_years":
+        return None
+    return _xp_table(found, step, age=age)
 
 
 def xp_table_rows(
@@ -679,9 +861,11 @@ def xp_table_rows(
     stage_id: str,
     catalog: Catalog,
     typed: Typed | None = None,
+    *,
+    age: int | None = None,
 ) -> XpRows | None:
     """Evaluate `typed`; None if unpermitted, In Play, or closed."""
-    table = _table_for(saga, viewer, character_id, stage_id, catalog)
+    table = _table_for(saga, viewer, character_id, stage_id, catalog, age=age)
     return table.rows(typed or Typed()) if table else None
 
 
@@ -692,9 +876,11 @@ def xp_table_add(
     stage_id: str,
     catalog: Catalog,
     typed: Typed | None = None,
+    *,
+    age: int | None = None,
 ) -> FormRequest[Picked] | None:
     """Ask for an Ability to add; None if unpermitted, In Play, or closed."""
-    table = _table_for(saga, viewer, character_id, stage_id, catalog)
+    table = _table_for(saga, viewer, character_id, stage_id, catalog, age=age)
     return table.add(typed or Typed()) if table else None
 
 
@@ -709,6 +895,7 @@ def xp_row_command(
     xp: Edit[int] | None = None,
     specialty: Edit[str] | None = None,
     added: tuple[Picked, ...] = (),
+    age: int | None = None,
 ) -> XpTableSave:
     """Prepare one row's save Command against the character's current version,
     or a refusal if the character moved to In Play or that value changed."""
@@ -717,7 +904,7 @@ def xp_row_command(
     if not (xp_changed or spec_changed):
         return XpTableSave()
     with saga.snapshot():
-        table = _table_for(saga, viewer, character_id, stage_id, catalog)
+        table = _table_for(saga, viewer, character_id, stage_id, catalog, age=age)
         if table is None:
             found = subject(saga, viewer, character_id, catalog, play_state=None)
             if found is not None and found.character.play_state == "In Play":

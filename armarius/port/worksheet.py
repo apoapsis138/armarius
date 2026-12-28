@@ -6,7 +6,7 @@ Pattern: Read Model, as a sheet's view is.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from ..catalog import Catalog
@@ -67,11 +67,21 @@ from .sheet import (
     SeenContext,
     Summary,
 )
+from .stage_years import (
+    LabYearsView,
+    YearStripView,
+    lab_years_view,
+    no_years_note,
+    year_meter,
+    year_strip,
+    years_mode,
+)
 from .starting_spells import spells_section
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_sections
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import (
+    XpStep,
     XpTableView,
     budget_of,
     xp_steps,
@@ -96,8 +106,14 @@ class StepView:
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
-    #: The starting spells, for each of its stages that buys only those.
+    #: The starting spells, for each of its stages that buys them.
     spells: tuple[SectionView, ...] = ()
+    #: Year-by-year picker and lab seasons strip for a stage that follows another.
+    years: YearStripView | None = None
+    #: Listed lab years under Lump-sum years.
+    lab_years: LabYearsView | None = None
+    #: Empty-state explanation when a yearly stage has no years yet.
+    empty_note: str = ""
     #: What the step's points are typed in, if they are.
     table: XpTableView | None = None
     acts: tuple[Act, ...] = ()
@@ -122,14 +138,19 @@ class WorksheetView(PageView):
 
 
 def character_worksheet(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    catalog: Catalog,
+    *,
+    chosen_years: Mapping[str, int | None] | None = None,
 ) -> WorksheetView | None:
     """None if `viewer` neither runs nor plays such a character, or their
     creation is over."""
     found = subject(saga, viewer, character_id, catalog)
     if found is None:
         return None
-    before = (*_steps(found),)
+    before = (*_steps(found, chosen_years or {}),)
     steps = (*before, _finishing(found, before))
     done = sum(step.mark == "✔" for step in steps)
     name = found.character.name
@@ -174,7 +195,9 @@ def _tally(checks: Iterable[Check]) -> str:
     return ", ".join(filter(None, said)) or "every check passes"
 
 
-def _steps(found: Subject) -> Iterator[StepView]:
+def _steps(
+    found: Subject, chosen_years: Mapping[str, int | None]
+) -> Iterator[StepView]:
     """Every step but the last."""
     context, character = found.context, found.character
     yield StepView(
@@ -220,10 +243,12 @@ def _steps(found: Subject) -> Iterator[StepView]:
             ),
         ),
     )
-    yield from _experience(found)
+    yield from _experience(found, chosen_years)
 
 
-def _experience(found: Subject) -> Iterator[StepView]:
+def _experience(
+    found: Subject, chosen_years: Mapping[str, int | None]
+) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
     on the last."""
     context, character = found.context, found.character
@@ -273,6 +298,9 @@ def _experience(found: Subject) -> Iterator[StepView]:
                         form=AbandonedAgeForm(character_id=found.character.id),
                     )
                 )
+        if step.stage.follows:
+            yield _follows_step(found, step, mine, touched or ages_set, chosen_years)
+            continue
         yield StepView(
             key=step.stage.id,
             title=step.stage.label(),
@@ -290,6 +318,61 @@ def _experience(found: Subject) -> Iterator[StepView]:
             table=xp_table_view(found, step) if step.is_typed else None,
             acts=tuple(acts),
         )
+
+
+def _follows_step(
+    found: Subject,
+    step: XpStep,
+    checks: list[Check],
+    begun: bool,
+    chosen_years: Mapping[str, int | None],
+) -> StepView:
+    """A step whose years follow another (NoYears, InAYear, or OnePool)."""
+    context, stage = found.context, step.stage
+    mode = years_mode(context, stage)
+    if mode == "no_years":
+        return StepView(
+            key=stage.id,
+            title=stage.label(),
+            checks=tuple(checks),
+            begun=begun,
+            empty_note=no_years_note(stage),
+        )
+    budget = budget_of(context, step)
+    if mode == "one_pool":
+        spells = (spells_section(found, stage),) if "spells" in stage.buys else ()
+        return StepView(
+            key=stage.id,
+            title=stage.label(),
+            checks=tuple(checks),
+            begun=begun,
+            meters=budget.meters,
+            pins_meters=True,
+            facts=budget.facts,
+            phrases=budget.phrases,
+            spells=spells,
+            lab_years=lab_years_view(found, stage),
+            table=xp_table_view(found, step) if step.is_typed else None,
+        )
+    has_chosen = stage.id in chosen_years
+    strip = year_strip(
+        context, stage, chosen_years.get(stage.id), has_chosen=has_chosen
+    )
+    age = strip.selected_age
+    spells = (spells_section(found, stage, age=age),) if "spells" in stage.buys else ()
+    return StepView(
+        key=stage.id,
+        title=stage.label(),
+        checks=tuple(checks),
+        begun=begun,
+        meters=(year_meter(context, stage, age),),
+        pins_meters=True,
+        facts=budget.facts,
+        phrases=budget.phrases,
+        spells=spells,
+        years=strip,
+        table=xp_table_view(found, step, age=age) if step.is_typed else None,
+    )
 
 
 def _concept(context: SeenContext) -> Iterator[Fact]:

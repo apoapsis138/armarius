@@ -76,14 +76,18 @@ class EditAbilityForm:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeleteAbilityForm:
-    """Whether to take back all that one step put in an Ability. What another
-    step put in it stays."""
+    """Whether to take back all that one step (or one year of it) put in an
+    Ability. What another step or year put in it stays."""
 
     character_id: str
     #: The step's catalog id, the Ability's, and what fills its blank.
     stage: str
     ability: str
     detail: str
+    #: The age of the year to take back from, for a year-by-year stage.
+    age: int | None = None
+    #: Whether to scope deletion to `age` alone (including `age=None` for No year).
+    by_year: bool = False
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -94,13 +98,23 @@ class DeleteAbilityForm:
             return None
         held = _meant(found, self.ability, self.detail)
         row = ability_row(found.character, self.ability, self.detail)
-        paid = found.pays(stage).get(row, 0)
+        scoped = self.by_year or self.age is not None
+        paid = found.pays(stage, age=self.age, by_year=scoped).get(row, 0)
         if held is None or not _deletable(found, held, paid):
             return None
         name = label_of(found.context, "abilities", held.id, held.detail)
-        lost = f"{called(found.seen)} loses {stage.label()}'s {paid} xp in it."
-        says = f"{lost} {_what_stays(found.context, held, stage, paid)}".strip()
-        command = found.spend(stage, (row_spend(held, paid, 0),))
+        when = (
+            f"age {self.age}"
+            if self.age is not None
+            else ("no year" if self.by_year else stage.label())
+        )
+        lost = f"{called(found.seen)} loses {when}'s {paid} xp in it."
+        says = (
+            f"{lost} {_what_stays(found.context, held, stage, paid, self.age, scoped)}"
+        ).strip()
+        command = found.spend(
+            stage, (row_spend(held, paid, 0),), age=self.age if scoped else None
+        )
         return FormRequest(
             title=f"Delete {name}?",
             asks=lambda _: Asked(questions=(), says=says),
@@ -110,7 +124,13 @@ class DeleteAbilityForm:
 
 
 def ability_acts(
-    found: Subject, stage: CreationStage, held: AbilityXp, paid: int
+    found: Subject,
+    stage: CreationStage,
+    held: AbilityXp,
+    paid: int,
+    *,
+    age: int | None = None,
+    by_year: bool = False,
 ) -> tuple[Act, ...]:
     """What may be done with an Ability on the row of a step that `paid` that
     much for it, by one who may change them."""
@@ -123,7 +143,9 @@ def ability_acts(
     )
     delete = Act(
         label="Delete",
-        form=DeleteAbilityForm(**ids, detail=held.detail, stage=stage.id),
+        form=DeleteAbilityForm(
+            **ids, detail=held.detail, stage=stage.id, age=age, by_year=by_year
+        ),
         in_full=f"Delete {name}",
         intent="take_off",
     )
@@ -159,14 +181,27 @@ def spent_on(context: RuleContext, held: AbilityXp) -> Iterator[tuple[str, str, 
 
 
 def _what_stays(
-    context: RuleContext, held: AbilityXp, stage: CreationStage, paid: int
+    context: RuleContext,
+    held: AbilityXp,
+    stage: CreationStage,
+    paid: int,
+    age: int | None = None,
+    by_year: bool = False,
 ) -> str:
     """What is left in the Ability without what the step `paid`, and from
     where, unless a change by hand makes that no longer add up."""
     others = Counter[str]()
-    for budget, label, amount in spent_on(context, held):
-        if budget != stage.id:
-            others[label] += amount
+    row = ability_row(context.character, held.id, held.detail)
+    for line in spends_of(context.character):
+        if ability_row(context.character, line.target, line.detail) != row:
+            continue
+        if line.budget == stage.id and (not by_year or line.age == age):
+            continue
+        other = context.budget(line.budget)
+        label = other.label() if other else "Another step"
+        if line.budget == stage.id:
+            label = "other years"
+        others[label] += line.amount
     left = max(held.xp - paid, held.granted_xp)
     said = [f"{label}'s {amount} xp" for label, amount in others.items()]
     if held.granted_xp:

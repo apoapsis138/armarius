@@ -136,9 +136,14 @@ def _set_budget(
     year, and what was done in words. Refusal if any of it can't be."""
     stage, unopened = _asked_stage(context, budget)
     catalog, character, said = context.catalog, context.character, list[str]()
+    all_years = bool(stage.follows and takes_no_year(context, stage) and age is None)
     paid = Counter[tuple[str, str, str]]()
     for line in spends_of(character):
-        if (line.budget, line.age) == (budget, age) and line.buys != "spells":
+        if (
+            line.budget == budget
+            and (all_years or line.age == age)
+            and line.buys != "spells"
+        ):
             row = spend_row(character, line.buys, line.target, line.detail)
             paid[row] += line.amount
     unopened = unopened or _year_refused(context, stage, age)
@@ -174,7 +179,9 @@ def _set_budget(
             if art and spend.specialty:
                 raise Refusal("An Art has no specialty.")
             if art:
-                character = set_art_xp(character, budget, art, spend.amount, age)
+                character = set_art_xp(
+                    character, budget, art, spend.amount, age, all_years=all_years
+                )
             else:
                 asked = AbilityXp(
                     id=spend.target,
@@ -182,7 +189,9 @@ def _set_budget(
                     xp=0,
                     specialty=spend.specialty,
                 )
-                character = set_xp(character, budget, asked, spend.amount, age)
+                character = set_xp(
+                    character, budget, asked, spend.amount, age, all_years=all_years
+                )
         except ValueError as error:
             raise Refusal(f"{label}: {error}") from error
         said.append(f"{label} {spend.amount}")

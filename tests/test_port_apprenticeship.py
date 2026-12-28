@@ -317,18 +317,25 @@ def test_each_step_that_buys_only_spells_lists_and_adds_its_own(
             made = character_worksheet(saga, DESKTOP, "ch-marcus", catalog)
         assert made is not None
         listed = [each for step in made.steps for each in step.spells]
-        assert len({each.key for each in listed}) == len(listed) == 3
+        assert len({each.key for each in listed}) == len(listed) == 4
         return {each.key: [act.label for act in each.acts] for each in listed}
 
-    either = {f"spells:{SPELLS}": ["Add Spells…"], "spells:ours:more": ["Add Spells…"]}
-    assert adds() == {**either, "spells:ours:yearly": []}
+    expected = {
+        f"spells:{SPELLS}": ["Add Spells…"],
+        "spells:ours:more": ["Add Spells…"],
+        "spells:stage_after_apprenticeship": ["Add Spells…"],
+        "spells:ours:yearly": ["Add Spells…"],
+    }
+    assert adds() == expected
     form = AddSpellsForm(character_id="ch-marcus", stage=yearly.id)
     with SagaReader.open(path) as saga:
         assert form.request(saga, DESKTOP, catalog) is None
     with writer_on(path) as writer:
         on = SwitchRule(actor=Desk(), key="lump_sum_years", on=True)
         assert isinstance(writer.submit(on).result(10), Applied)
-    assert adds() == {**either, "spells:ours:yearly": ["Add Spells…"]}
+    assert adds() == expected
+    with SagaReader.open(path) as saga:
+        assert form.request(saga, DESKTOP, catalog) is not None
 
 
 def test_spells_are_added_together_within_the_levels_left(tmp_path: Path) -> None:
