@@ -8,18 +8,21 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Final
+from typing import Final, cast
 
 from ..catalog import (
     MOST_LINES,
     Catalog,
     CatalogError,
+    Conflict,
+    ConflictChoice,
     Holding,
     Replacement,
     abbreviation_problem,
     bulleted,
+    collision_message,
     copies_held,
     has_what,
     holder,
@@ -34,7 +37,6 @@ from ..catalog import (
     unfit_holdings,
     unfit_message,
     users_of,
-    written_here,
 )
 from ..commands import (
     AddEmptySource,
@@ -43,6 +45,7 @@ from ..commands import (
     EditSource,
     RemoveSource,
     ReplaceSource,
+    SourceSnapshot,
     SwitchSource,
 )
 from ..records import Character, SagaSource, SourceEntry
@@ -50,17 +53,21 @@ from ..rules import count
 from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .creation import characters_by_name
-from .forms import Act, Answer, Asked, FormRequest, Question, Told, actor_for
+from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 from .house_rules import HouseRuleView, house_rules, listed_rules
+from .saga_traditions import TraditionView, how_many_play, saga_traditions
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
-from .sources import agreeing, everyone, own_source
+from .sources import UNFIT, agreeing, everyone, own_source
 
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
-UNFIT: Final = "✘ Doesn't pass this version's checks"
 NOT_IMPORTED: Final = "Pack not imported"
 NO_RULES: Final = "No House rules"
-KEPT: Final = "No longer in the pack, kept because a character has it"
+CONFLICT_KEY: Final = "conflict:"
+CONFLICT_OPTIONS: Final = (
+    Choice(value="saga", label="Keep saga's"),
+    Choice(value="pack", label="Take pack's"),
+)
 
 
 def _told(
@@ -104,6 +111,10 @@ class SagaContentView(PageView):
     #: The House rules of all of them, and the same as a section lists them.
     rules: tuple[HouseRuleView, ...]
     listed_rules: SectionView
+    #: The magical traditions of the books and of them all, and the same as a
+    #: section lists them.
+    traditions: tuple[TraditionView, ...]
+    listed_traditions: SectionView
 
 
 def saga_content_view(
@@ -112,16 +123,13 @@ def saga_content_view(
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         characters = readable(saga, Character, viewer)
-    seen = [
-        each.character
-        for each in characters_by_name(
-            characters, viewer, {each.id for each in characters}
-        )
-    ]
+    people = characters_by_name(characters, viewer, {each.id for each in characters})
+    seen = [each.character for each in people]
     runs = viewer.role == "storyguide"
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
     rules = house_rules(own, held, catalog, runs)
+    traditions, listed = saga_traditions(info, own, people, catalog, runs)
     subtitle = f"What {info.name}'s pickers offer"
     return SagaContentView(
         saga_name=info.name,
@@ -133,6 +141,7 @@ def saga_content_view(
             subtitle=subtitle,
             facts=(
                 Fact(label="Saga Sources", value=str(len(own))),
+                Fact(label="Traditions", value=how_many_play(traditions)),
                 Fact(label="House Rules", value=str(len(rules))),
             ),
         ),
@@ -148,7 +157,11 @@ def saga_content_view(
         ),
         may_add=runs,
         rules=rules,
-        listed_rules=listed_rules(rules, runs),
+        listed_rules=listed_rules(
+            rules, runs, may_move=runs and len(own) >= 2 and bool(rules)
+        ),
+        traditions=traditions,
+        listed_traditions=listed,
     )
 
 
@@ -444,45 +457,126 @@ class PackForm:
             ),
         )
 
+    def _replace_command(
+        self,
+        source: SagaSource,
+        viewer: Viewer,
+        choices: tuple[tuple[str, ConflictChoice], ...] = (),
+    ) -> ReplaceSource:
+        return ReplaceSource(
+            actor=actor_for(viewer),
+            source_id=source.id,
+            instead_of=SourceSnapshot.of(source),
+            entries=self.entries,
+            choices=choices,
+        )
+
     def _instead_of(
         self, source: SagaSource, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest:
         held = holders(everyone(saga), source, catalog)
-        now = replacement(source, self.entries, copies_held(held), catalog)
-        command = ReplaceSource(
-            actor=actor_for(viewer),
-            source_id=source.id,
-            instead_of=source.entries,
-            entries=self.entries,
-            keeping=tuple(entry.id for entry in now.kept),
+        now = replacement(source, self.entries, copies_held(held))
+        passages = _change_passages(now, held, viewer)
+        if not now.conflicts:
+            intro = (
+                f"This saga already has {source.title}. Untouched House rules take "
+                "the pack's updates; your edits stay."
+            )
+            command = self._replace_command(source, viewer)
+            return FormRequest(
+                title=f"Replace {source.title}?",
+                asks=lambda _: Asked(questions=(), says=intro, passages=passages),
+                build=lambda _: command,
+                confirm="Replace",
+            )
+        questions = tuple(
+            _conflict_question(conflict, held, viewer) for conflict in now.conflicts
         )
         intro = (
-            f"This saga already has {source.title}. Its House rules are replaced by "
-            "the ones in this copy."
+            f"This saga already has {source.title}. Choose what to keep where both "
+            "changed; untouched rules take the pack's updates."
         )
-        says = "\n\n".join([intro, *_what_changes(now, held, viewer)])
-        return agreeing(f"Replace {source.title}?", says, command, "Replace")
+
+        def build(answers: Mapping[str, Answer]) -> Command:
+            picks: tuple[tuple[str, ConflictChoice], ...] = tuple(
+                (
+                    conflict.saga.id,
+                    cast(
+                        "ConflictChoice",
+                        str(answers[f"{CONFLICT_KEY}{conflict.saga.id}"]),
+                    ),
+                )
+                for conflict in now.conflicts
+            )
+            return self._replace_command(source, viewer, picks)
+
+        return FormRequest(
+            title=f"Replace {source.title}?",
+            asks=lambda _: Asked(questions=questions, says=intro, passages=passages),
+            build=build,
+            confirm="Replace",
+        )
 
 
-def _what_changes(now: Replacement, held: list[Holding], viewer: Viewer) -> list[str]:
+def _holders_of(
+    entry: SourceEntry, held: list[Holding], viewer: Viewer
+) -> tuple[str, ...]:
+    having = [(who, (entry,)) for who, entries in held if entry in entries]
+    return _told(having, viewer, holder)
+
+
+def _conflict_question(
+    conflict: Conflict, held: list[Holding], viewer: Viewer
+) -> Question:
+    names = _holders_of(conflict.saga, held, viewer)
+    return Question(
+        key=f"{CONFLICT_KEY}{conflict.saga.id}",
+        label=_line(conflict.saga),
+        kind="pick",
+        now="saga",
+        choices=CONFLICT_OPTIONS,
+        note=f"Held by {', '.join(names)}" if names else "",
+    )
+
+
+def _change_passages(
+    now: Replacement, held: list[Holding], viewer: Viewer
+) -> tuple[Passage, ...]:
     def line(entry: SourceEntry) -> str:
-        having = [(who, (entry,)) for who, entries in held if entry in entries]
-        names = _told(having, viewer, holder)
+        names = _holders_of(entry, held, viewer)
         return f"{_line(entry)} (held by {', '.join(names)})" if names else _line(entry)
 
     was = {entry.id: entry for _, entries in held for entry in entries}
-    lists = {
-        "New": now.added,
-        "Changed": tuple(was.get(entry.id, entry) for entry in now.changed),
-        KEPT: now.kept,
-        "No longer in the pack, removed": now.removed,
-    }
-    shown = {title: entries for title, entries in lists.items() if entries}
+    passages: list[Passage] = []
+    if now.conflicts:
+        conflict_lines: list[str] = []
+        for conflict in now.conflicts:
+            conflict_lines.append(f"• {line(conflict.saga)}")
+            for diff in conflict.diffs:
+                conflict_lines.append(
+                    f"  • {diff.field} — saga: {diff.saga} · pack: {diff.pack}"
+                )
+        passages.append(
+            Passage(
+                title="Conflicts",
+                lead=" (edited in this saga and changed in the pack):",
+                lines=tuple(conflict_lines),
+            )
+        )
+    sections = (
+        ("Updated", "", tuple(was.get(e.id, e) for e in now.updated)),
+        ("New", "", now.added),
+        ("Kept as edited in this saga", "", now.kept_edited),
+        ("Already matches pack", "", now.matched),
+        ("Stayed deleted", "", now.stayed_deleted),
+        ("Gone from pack", " (stays in this saga as your own):", now.gone_from_pack),
+    )
+    shown = [(t, lead, es) for t, lead, es in sections if es]
     most = MOST_LINES // max(len(shown), 1)
-    return [
-        f"{title}\n{bulleted([*map(line, entries)], most)}"
-        for title, entries in shown.items()
-    ]
+    for title, lead, entries in shown:
+        lines = tuple(bulleted([*map(line, entries)], most).splitlines())
+        passages.append(Passage(title=title, lead=lead, lines=lines))
+    return tuple(passages)
 
 
 def bring_in(
@@ -500,8 +594,6 @@ def bring_in(
         entries = source_entries(pack)
     except CatalogError as error:
         return _not_added(where, str(error))
-    if not entries:
-        return _not_added(where, "It holds no House rules.")
     with saga.snapshot():
         why = _nothing_to_add(pack.info.name, entries, saga, viewer, played_by())
     if why:
@@ -534,22 +626,38 @@ def _nothing_to_add(
         entries=entries,
     )
     others: list[SagaSource] = []
+    matched_source = False
+    has_conflicts = False
     for source in saga.saga_sources():
         if source.prefix != name:
             others.append(source)
             continue
-        if why := written_here(source):
-            return why
+        matched_source = True
         held = holders(everyone(saga), source, catalog)
-        now = replacement(source, entries, copies_held(held), catalog)
+        now = replacement(source, entries, copies_held(held))
+        if why := collision_message(source, now.collisions):
+            return why
         if why := unfit_message(_told(unfit_holdings(now, held), viewer)):
             return why
-        coming = source.with_entries(now.entries)
-        if not (now.added or now.changed or now.removed):
+        has_conflicts = bool(now.conflicts)
+        coming = replace(source, entries=now.entries)
+        changed = bool(
+            now.updated
+            or now.added
+            or now.conflicts
+            or now.gone_from_pack
+            or now.matched
+            or now.entries != source.entries
+        )
+        if not changed:
             already = "The saga already has this copy of it."
-            if now.kept:
+            if now.stayed_deleted:
                 already = (
-                    f"It would change nothing. {KEPT}:\n"
-                    f"{bulleted([*map(_line, now.kept)])}"
+                    "It would change nothing. Stayed deleted:\n"
+                    f"{bulleted([*map(_line, now.stayed_deleted)])}"
                 )
+    if not matched_source and not entries:
+        return "It holds no House rules."
+    if has_conflicts:
+        return ""
     return problem_beside(coming, others, catalog) or already

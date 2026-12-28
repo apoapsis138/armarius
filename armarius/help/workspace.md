@@ -96,7 +96,7 @@ What a player may look up about the saga. **Content in Play** holds Saga Content
 
 What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
 
-It has two chapters. [Books](help:tab-content-books) has the saga's own sources, and [House Rules](help:tab-content-house-rules) has every House rule in them.
+It has three chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, and [House Rules](help:tab-content-house-rules) has every House rule in them.
 
 ## Books
 <!-- help: tab-content-books -->
@@ -117,13 +117,31 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
 
-**Import the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has. It also refuses one for a source with House rules you wrote or changed here, since replacing them would lose them. To have both, give the pack another name.
+**Import the same pack again** to bring in a newer copy. The app merges each rule against the copy the pack last delivered:
+
+- **Updated:** untouched rules take the pack's changes, keeping the source's title if you renamed it.
+- **Kept as edited:** rules you edited stay as you wrote them when the pack didn't change them.
+- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again.
+- **New** and **Stayed deleted:** new rules are added unless you deleted or moved them out.
+- **Gone from pack:** rules removed from the pack stay in the saga as your own.
+- **Refused updates:** local rules with the same id as a new pack rule, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
 
 **The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
 **Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
 
 **✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong. You can also delete the House rule it can't read, on [House Rules](help:tab-content-house-rules).
+
+## Traditions
+<!-- help: tab-content-traditions -->
+
+Every magical tradition a character in this saga may belong to, each a card under the book or Saga source it is from. The card says whether it is one that House Ex Miscellanea takes in, with Virtues and a Flaw of its own (DE pp. 243-246), or any other magical tradition.
+
+Its switch says whether it is in play. The storyguide clicks the switch, on the card or in the Inspector, to take it out or put it back. **Out of play**, nobody new can choose it. Its members keep it, with everything it gave them.
+
+Click a card to read in the Inspector what the tradition gives and requires, who founded it, its members and its description. **More** shows the whole of a long description. You see only the members you may know of.
+
+A tradition is also out of play while its Saga source is. Its switch then does nothing until the source is in play on [Books](help:tab-content-books). **✘ Doesn't pass this version's checks** marks one whose source the app can't use, and Books says why.
 
 ## House Rules
 <!-- help: tab-content-house-rules -->
@@ -135,9 +153,17 @@ Every Virtue, Flaw, Ability and spell in the saga's own sources, each a card. Th
 ### The House Rules
 <!-- help: section-house-rules -->
 
-Write Abilities and spells of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
+Write Virtues, Flaws, Abilities and spells of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
 
 **Add** asks which kind it is, then the source to put it in. If the saga has no source, saving makes one called House Rules (HR).
+
+**For a Virtue or Flaw, you give:**
+
+- **Name**, **Size** (Free, Minor or Major), **Category** (with **Realm** when Supernatural, or Chosen when taken), and whether it **Can be taken more than once** (revealing **Different choice each time** once it asks for choices). For one with a choice in its name, put the choice in braces, as in Affinity with {art}.
+- **Choices** (`Choice 1`, revealing another row once filled): ask whoever takes it for an Ability, Art, Form, Technique, Characteristic, Realm, Words or a comma-separated List.
+- **Modifiers** (`Modifier 1`, revealing another row once filled): add or subtract a number from a total, aimed at a fixed target, Any Ability or one of the entry's choices.
+- **Grants** and **Creation experience**: Abilities at score 1, Virtues and Flaws, Reputations (`Granted Reputation 1`) and extra creation experience spent on chosen Ability types.
+- **Facts and requirements**: opening Martial, Academic or Arcane Abilities, training in or barring Hermetic magic, barring untrained Ability use or positive Reputations, and which character types may take it.
 
 **For an Ability, you give:**
 
@@ -152,9 +178,13 @@ Write Abilities and spells of your own here. A new one is offered to characters 
 
 **Page** and **Description** may be left empty. The Inspector gives the page after the source. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
 
-**Edit** changes the Ability or spell you have clicked. What a Content pack says of it that the box doesn't ask stays as it was. The app refuses a change that would no longer fit what a character has. A Virtue or Flaw can be deleted here, but not edited.
+**Edit** changes the Virtue, Flaw, Ability or spell you have clicked; for a Virtue or Flaw, you can also switch its **Kind**. What a Content pack says of it that the box doesn't ask stays as it was, and a note says what is kept.
+
+When characters hold a House rule, the box warns who has it. Wording, name, summary and page edits save straight away; rule changes ask for confirmation before applying updated rules across the saga (new grants apply when taken again). Character sheets are never rewritten: unfitting choices show **✘** In Creation, and In Play keeps what they have.
 
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
+
+**Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; any that came from a Content pack stays deleted from its old pack when that pack updates. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
 
 # The Character sheet: Description
 <!-- help: tab-description -->

@@ -16,7 +16,7 @@ from ..records import (
     SourceEntry,
 )
 from .contents import Catalog
-from .sources import Copies, Replacement, titled
+from .pack_merge import Copies, Replacement, titled
 
 #: One character paired with the entries they hold from a source.
 Holding = tuple[Character, tuple[SourceEntry, ...]]

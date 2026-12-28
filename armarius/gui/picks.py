@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from functools import partial
 from typing import NamedTuple, Protocol
 
+from PySide6.QtWidgets import QWidget
+
 from ..port import Entry, Summary
 from .widgets import Codex, Symbol
 from .widgets.inspector import PLAIN, Manner
@@ -48,6 +50,8 @@ class Shown:
 
     manner: Manner = PLAIN
     symbol: Callable[[Entry], Symbol] = lambda _entry: None
+    #: What goes beside its name, such as a switch.
+    action: Callable[[Entry], QWidget | None] = lambda _entry: None
     #: Whether it shows them at all, for entries written out on the page.
     shows: bool = True
 
@@ -105,6 +109,7 @@ class Picks:
                 breakdown=entry.breakdown,
                 citation=entry.citation,
                 symbol=shown.symbol(entry),
+                action=shown.action(entry),
                 manner=shown.manner,
             )
         finally:

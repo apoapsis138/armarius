@@ -7,20 +7,31 @@ entry says, such as what its Content pack gave it, stays as it is written.
 from __future__ import annotations
 
 import json
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Final, Literal, cast
 
 from .. import catalog as catalog_queries
-from ..catalog import LONG_TEXT, NAME_BLANK, Ability, AbilityType, CatalogError, Spell
+from ..catalog import (
+    LONG_TEXT,
+    NAME_BLANK,
+    Ability,
+    AbilityType,
+    CatalogError,
+    Spell,
+    VirtueOrFlaw,
+)
 from ..records import (
     MAX_ID_LENGTH,
     Art,
+    Character,
     Form,
     SagaSource,
     SourceEntry,
     SupernaturalRealm,
     Technique,
+    check_catalog_id,
 )
 from ..seats import can_read
 from .command import Change, Refusal
@@ -32,10 +43,18 @@ from .sources import (
     plain_name,
     untaken,
 )
+from .virtue_drafts import (
+    VirtueFlawDraft,
+    merge_virtue_json,
+    rule_fields_changed,
+    virtue_draft_of,
+    virtue_fields,
+)
 
 #: The source made for the first House rule of a saga that has none.
 DEFAULT_ABBREVIATION: Final = "HR"
 DEFAULT_TITLE: Final = "House Rules"
+_NO_HELD: Final[Mapping[str, frozenset[str]]] = MappingProxyType({})
 
 Written = dict[str, object]
 
@@ -109,7 +128,7 @@ class SpellDraft:
         }
 
 
-Draft = AbilityDraft | SpellDraft
+Draft = AbilityDraft | SpellDraft | VirtueFlawDraft
 
 
 def _described(page: int | None, text: str, summary: str) -> Written:
@@ -118,8 +137,10 @@ def _described(page: int | None, text: str, summary: str) -> Written:
     return {"page": page, "text": said, "summary": short or None}
 
 
-def draft_of(entry: Ability | Spell) -> Draft:
+def draft_of(entry: Ability | Spell | VirtueOrFlaw) -> Draft:
     """What `entry`'s form starts from."""
+    if isinstance(entry, VirtueOrFlaw):
+        return virtue_draft_of(entry)
     if isinstance(entry, Ability):
         return AbilityDraft(
             name=entry.name,
@@ -148,6 +169,33 @@ def draft_of(entry: Ability | Spell) -> Draft:
     )
 
 
+def draft_rules_changed(before: Draft, now: Draft) -> bool:
+    """Whether `now` changes rules or choices that affect characters holding
+    the entry, rather than prose, name, summary, or page alone."""
+    if isinstance(before, VirtueFlawDraft) and isinstance(now, VirtueFlawDraft):
+        return rule_fields_changed(before, now)
+    if isinstance(before, AbilityDraft) and isinstance(now, AbilityDraft):
+        return (
+            before.type != now.type
+            or before.needs_experience != now.needs_experience
+            or (now.is_language is not None and before.is_language != now.is_language)
+            or before.realm != now.realm
+            or NAME_BLANK.findall(before.name) != NAME_BLANK.findall(now.name)
+        )
+    if isinstance(before, SpellDraft) and isinstance(now, SpellDraft):
+        return (
+            before.technique != now.technique
+            or before.form != now.form
+            or before.requisites != now.requisites
+            or before.level != now.level
+            or before.range.strip() != now.range.strip()
+            or before.duration.strip() != now.duration.strip()
+            or before.target.strip() != now.target.strip()
+            or before.ritual != now.ritual
+        )
+    return True
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SaveHouseRule(SourceCommand):
     """Add a House rule of the saga's own to a source, or change one it has."""
@@ -160,6 +208,8 @@ class SaveHouseRule(SourceCommand):
     #: That entry as whoever asked saw it, for them to be asked again if it
     #: has changed.
     instead_of: str = ""
+    #: True once the storyguide confirmed updating an entry held by characters.
+    confirmed: bool = False
 
     def apply(self, change: Change) -> str:
         if self.entry_id:
@@ -189,19 +239,35 @@ class SaveHouseRule(SourceCommand):
                 "read all of it."
             )
         _refuse_if_changed(was, self.instead_of)
-        if not isinstance(entry, Ability | Spell):
-            raise Refusal(f"{name} is no Ability or spell.")
+        if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
+            raise Refusal(f"{name} can't be edited here.")
         before = draft_of(entry)
-        if before.kind != self.draft.kind:
+        if type(before) is not type(self.draft):
             raise Refusal(f"{name} is another kind of entry.")
         if isinstance(self.draft, AbilityDraft) and self.draft.virtue is not None:
             raise Refusal("A Supernatural Virtue is only made with a new Ability.")
-        now = replace(was, entry=_rewritten(was.entry, before, self.draft))
+        held_values: Mapping[str, frozenset[str]] = (
+            _held_choice_values(self.entry_id, change)
+            if isinstance(entry, VirtueOrFlaw)
+            else _NO_HELD
+        )
+        now = replace(
+            was,
+            entry=_rewritten(
+                was.entry, entry, before, self.draft, held_values=held_values
+            ),
+        )
         entries = tuple(now if each is was else each for each in source.entries)
         if now != was:
-            _refuse_if_it_no_longer_fits(source, was, now, change)
+            if not self.confirmed and draft_rules_changed(before, self.draft):
+                alone = replace(source, entries=(was,), deleted_ids=())
+                if names := _told(held_from(alone, change), change):
+                    raise Refusal(
+                        f"Characters have {name}. Confirm to apply updated rules "
+                        f"across the saga.\n\n{catalog_queries.bulleted(names)}"
+                    )
             _keep(source, source.with_entries(entries), change)
-        return f"{_named(now)} was saved in {source.title}."
+        return f"{_named(now)} was updated in {source.title}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -241,6 +307,211 @@ class DeleteHouseRule(SourceCommand):
             _refuse_if_broken(source, left, change)
         change.write.keep_source(left)
         return f"{name} was deleted from {source.title}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MovingEntry:
+    """One House rule chosen to move, with the entry JSON its caller saw."""
+
+    from_source_id: str
+    entry_id: str
+    instead_of: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveHouseRules(SourceCommand):
+    """Move one or more unheld, unreferenced House rules into `to_source_id`
+    in one atomic batch, re-prefixing each id to `<dest.prefix>:<slug>`."""
+
+    to_source_id: str
+    #: Destination's `(title, in_play)` as whoever asked saw it, so a concurrent
+    #: rename or disable asks them to look it over again.
+    instead_of_dest: tuple[str, bool]
+    moving: tuple[MovingEntry, ...]
+
+    def apply(self, change: Change) -> str:
+        if not self.moving:
+            raise Refusal("Choose at least one House rule to move.")
+        sources = change.saga.saga_sources()
+        dest = called(sources, self.to_source_id)
+        if (dest.title, dest.in_play) != self.instead_of_dest:
+            raise Refusal(f"{dest.title} has changed since. Look it over again.")
+        chosen = _resolve_moving(self.moving, sources, dest)
+        _check_movable(chosen, sources, change)
+        moved_entries = _reprefix_batch(chosen, dest)
+        updated_by_id = _apply_move_updates(sources, dest, chosen, moved_entries)
+        _check_moved_catalog(sources, updated_by_id, dest, change)
+        for source in updated_by_id.values():
+            change.write.keep_source(source)
+        if len(moved_entries) == 1:
+            return f"{_named(moved_entries[0])} was moved to {dest.title}."
+        return f"{len(moved_entries)} House rules were moved to {dest.title}."
+
+
+def _resolve_moving(
+    moving: tuple[MovingEntry, ...],
+    sources: tuple[SagaSource, ...],
+    dest: SagaSource,
+) -> list[tuple[SagaSource, SourceEntry]]:
+    seen_ids: set[str] = set()
+    chosen: list[tuple[SagaSource, SourceEntry]] = []
+    for item in moving:
+        if item.entry_id in seen_ids:
+            raise Refusal("Choose each House rule once.")
+        seen_ids.add(item.entry_id)
+        src = called(sources, item.from_source_id)
+        if src.id == dest.id:
+            raise Refusal(f"{dest.title} already has that House rule.")
+        kept = next((e for e in src.entries if e.id == item.entry_id), None)
+        if kept is None:
+            raise Refusal("The saga no longer has that House rule.")
+        _refuse_if_changed(kept, item.instead_of)
+        _, name = catalog_queries.titled(kept)
+        if not catalog_queries.is_house_rule(kept):
+            raise Refusal(f"{name} can't be moved here.")
+        if _parsed(kept) is None:
+            raise Refusal(
+                f"{name} can't be moved, because this version of Armarius can't "
+                "read all of it."
+            )
+        chosen.append((src, kept))
+    return chosen
+
+
+def _check_movable(
+    chosen: list[tuple[SagaSource, SourceEntry]],
+    sources: tuple[SagaSource, ...],
+    change: Change,
+) -> None:
+    used_by, self_refs = catalog_queries.entry_references(sources, change.catalog)
+    held_by_entry: dict[str, list[tuple[Character, tuple[SourceEntry, ...]]]] = {}
+    for src_id in dict.fromkeys(src.id for src, _ in chosen):
+        src = called(sources, src_id)
+        for who, having in held_from(src, change):
+            for entry in having:
+                held_by_entry.setdefault(entry.id, []).append((who, (entry,)))
+    for _, kept in chosen:
+        kind, name = catalog_queries.titled(kept)
+        if names := _told(held_by_entry.get(kept.id, ()), change):
+            raise Refusal(
+                f"{name} can't be moved while a character has it.\n\n"
+                f"{catalog_queries.bulleted(names)}\n\nTake it off them first."
+            )
+        if using := used_by.get(kept.id):
+            lines = [": ".join(catalog_queries.titled(each)) for each in using]
+            raise Refusal(
+                f"The {kind} {name} can't be moved while another entry uses it."
+                f"\n\n{catalog_queries.bulleted(lines)}\n\n"
+                "Change or delete that one first."
+            )
+        if kept.id in self_refs:
+            raise Refusal(
+                f"The {kind} {name} can't be moved while it refers to itself.\n\n"
+                "Change it first."
+            )
+
+
+def _reprefix_batch(
+    chosen: list[tuple[SagaSource, SourceEntry]], dest: SagaSource
+) -> list[SourceEntry]:
+    existing = {entry.id for entry in dest.entries}
+    planned: set[str] = set()
+    moved: list[SourceEntry] = []
+    for src, kept in chosen:
+        _, name = catalog_queries.titled(kept)
+        _, _, slug = kept.id.partition(":")
+        new_id = f"{dest.prefix}:{slug}"
+        try:
+            check_catalog_id(new_id, "entry id")
+        except ValueError as error:
+            raise Refusal(f"{name} can't be moved to {dest.title}: {error}") from error
+        if new_id in existing:
+            raise Refusal(
+                f"{name} can't be moved to {dest.title}, because {dest.title} "
+                "already has an entry with that id."
+            )
+        if new_id in planned:
+            raise Refusal(
+                f"{name} and another chosen House rule would have the same id "
+                f"in {dest.title}."
+            )
+        planned.add(new_id)
+        rewritten = _reprefixed_entry(kept, new_id, src.title, dest.title)
+        try:
+            catalog_queries.entry_of(rewritten)
+        except CatalogError as error:
+            raise Refusal(str(error)) from error
+        moved.append(rewritten)
+    return moved
+
+
+def _reprefixed_entry(
+    kept: SourceEntry, new_id: str, old_title: str, new_title: str
+) -> SourceEntry:
+    fields = cast("Written", json.loads(kept.entry))
+    updated: Written = {**fields, "id": new_id}
+    if catalog_queries.book_follows(fields, old_title):
+        updated["book"] = new_title
+    encoded = json.dumps(updated, ensure_ascii=False, allow_nan=False)
+    return SourceEntry(id=new_id, entry=encoded, delivered=None)
+
+
+def _apply_move_updates(
+    sources: tuple[SagaSource, ...],
+    dest: SagaSource,
+    chosen: list[tuple[SagaSource, SourceEntry]],
+    moved_entries: list[SourceEntry],
+) -> dict[str, SagaSource]:
+    removed_by_src: dict[str, list[SourceEntry]] = {}
+    for src, kept in chosen:
+        removed_by_src.setdefault(src.id, []).append(kept)
+    updated: dict[str, SagaSource] = {}
+    for src in sources:
+        if src.id not in removed_by_src:
+            continue
+        gone_ids = {e.id for e in removed_by_src[src.id]}
+        remaining = tuple(e for e in src.entries if e.id not in gone_ids)
+        newly_deleted = tuple(
+            e.id for e in removed_by_src[src.id] if e.delivered is not None
+        )
+        updated[src.id] = replace(
+            src,
+            entries=remaining,
+            deleted_ids=(*src.deleted_ids, *newly_deleted),
+        )
+    updated[dest.id] = dest.with_entries((*dest.entries, *moved_entries))
+    return updated
+
+
+def _check_moved_catalog(
+    sources: tuple[SagaSource, ...],
+    updated_by_id: Mapping[str, SagaSource],
+    dest: SagaSource,
+    change: Change,
+) -> None:
+    every = tuple(updated_by_id.get(s.id, s) for s in sources)
+    new_dest = updated_by_id[dest.id]
+    others = [s for s in every if s.id != dest.id]
+    if new_dest.in_play and (
+        why := catalog_queries.lacking(new_dest, others, change.catalog)
+    ):
+        raise Refusal(why)
+    books = change.catalog.without({each.prefix for each in every})
+    if (
+        not new_dest.in_play
+        and not catalog_queries.problem_of(dest, change.catalog)
+        and (why := catalog_queries.problem_if_played(new_dest, others, books))
+    ):
+        raise Refusal(why)
+    changed_ids = {
+        sid
+        for sid in updated_by_id
+        if not catalog_queries.problem_of(called(sources, sid), change.catalog)
+    }
+    if why := catalog_queries.catalog_problem(
+        catalog_queries.saga_catalog(books, every), change.catalog, every, changed_ids
+    ):
+        raise Refusal(why)
 
 
 def _found(
@@ -307,34 +578,49 @@ def _refuse_if_broken(was: SagaSource, now: SagaSource, change: Change) -> None:
         raise Refusal(why)
 
 
-def _refuse_if_it_no_longer_fits(
-    source: SagaSource, was: SourceEntry, now: SourceEntry, change: Change
-) -> None:
-    alone = replace(source, entries=(was,), deleted_ids=())
-    held = held_from(alone, change)
-    copies = catalog_queries.copies_held(held)
-    if not catalog_queries.replacement(alone, (now,), copies, change.catalog).unfit:
-        return
-    raise Refusal(
-        f"{_named(was)} can't be changed this way while a character has it, because "
-        "what was chosen for it would no longer fit.\n\n"
-        f"{catalog_queries.bulleted(_told(held, change))}\n\n"
-        "Take it off them first."
-    )
+def _held_choice_values(entry_id: str, change: Change) -> dict[str, frozenset[str]]:
+    """Every saved choice value currently held on `entry_id`, grouped by blank."""
+    found: dict[str, set[str]] = {}
+    for stored in change.saga.find(Character):
+        for taken in stored.record.virtues_and_flaws:
+            if taken.id == entry_id:
+                for chosen in taken.choices:
+                    found.setdefault(chosen.blank, set()).add(chosen.value)
+    return {name: frozenset(values) for name, values in found.items()}
 
 
-def _rewritten(stored: str, before: Draft, now: Draft) -> str:
+def _rewritten(
+    stored: str,
+    entry: Ability | Spell | VirtueOrFlaw,
+    before: Draft,
+    now: Draft,
+    *,
+    held_values: Mapping[str, frozenset[str]] = _NO_HELD,
+) -> str:
     """The `stored` entry with only what differs between the two drafts
     written again."""
     fields = cast("Written", json.loads(stored))
-    was = before.written()
-    changes = {k: v for k, v in now.written().items() if v != was.get(k)}
-    if not changes:
-        return stored
-    if changes.get("type", "supernatural") != "supernatural":
-        # What only a Supernatural Ability may say.
-        changes |= {"realm": None, "may_penetrate": None}
-    return _as_json({**fields, **changes})
+    if (
+        isinstance(entry, VirtueOrFlaw)
+        and isinstance(before, VirtueFlawDraft)
+        and isinstance(now, VirtueFlawDraft)
+    ):
+        merged = merge_virtue_json(fields, entry, before, now, held_values=held_values)
+        if merged is None:
+            return stored
+        return json.dumps(merged, ensure_ascii=False, allow_nan=False)
+    if isinstance(before, AbilityDraft | SpellDraft) and isinstance(
+        now, AbilityDraft | SpellDraft
+    ):
+        was = before.written()
+        changes = {k: v for k, v in now.written().items() if v != was.get(k)}
+        if not changes:
+            return stored
+        if changes.get("type", "supernatural") != "supernatural":
+            # What only a Supernatural Ability may say.
+            changes |= {"realm": None, "may_penetrate": None}
+        return _as_json({**fields, **changes})
+    return stored
 
 
 def _as_json(fields: Written) -> str:
@@ -347,14 +633,23 @@ def _new_entries(draft: Draft, source: SagaSource) -> tuple[SourceEntry, ...]:
     taken = {entry.id for entry in source.entries}
     head: Written = {"book": source.title, "verified": False}
 
-    def entry(kind: str, ids: str, fields: Written) -> SourceEntry:
+    def entry(
+        kind: str, ids: str, fields: Written, *, keep_null: bool = False
+    ) -> SourceEntry:
         start = f"{source.prefix}:{ids}_"
         name = NAME_BLANK.sub("", draft.name)
         slug = plain_name((name,), draft.kind)
         entry_id = untaken(start + slug, taken, MAX_ID_LENGTH)
         whole = {"id": entry_id, "kind": kind, **fields, **head}
-        return SourceEntry(id=entry_id, entry=_as_json(whole))
+        encoded = (
+            json.dumps(whole, ensure_ascii=False, allow_nan=False)
+            if keep_null
+            else _as_json(whole)
+        )
+        return SourceEntry(id=entry_id, entry=encoded)
 
+    if isinstance(draft, VirtueFlawDraft):
+        return (entry(draft.kind, draft.ids, virtue_fields(draft), keep_null=True),)
     first = entry(draft.kind, draft.ids, draft.written())
     if not isinstance(draft, AbilityDraft) or draft.virtue is None:
         return (first,)

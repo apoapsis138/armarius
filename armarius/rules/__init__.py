@@ -216,6 +216,7 @@ from .traditions import Hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
     SIZE_POINTS,
     VIRTUE_AND_FLAW_CHECKS,
+    check_virtues_and_flaws_fit,
     flaw_points,
     is_given_free,
     minor_flaws,
@@ -307,6 +308,7 @@ __all__ = [
     "check_supernatural_abilities",
     "check_throw",
     "check_tradition",
+    "check_virtues_and_flaws_fit",
     "choose_house_with_tradition",
     "choose_kind",
     "choose_tradition",

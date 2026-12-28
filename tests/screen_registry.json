@@ -203,7 +203,7 @@
 {"screen": "tab/content/House Rules", "help": "tab-content-house-rules", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_writes_changes_and_deletes_a_house_rule"},
 {"screen": "tab/content/Mystery Cults", "help": "tab-content-cults", "moment": 6},
 {"screen": "tab/content/Spells", "help": "tab-content-spells", "moment": 2},
-{"screen": "tab/content/Traditions", "help": "saga-content", "moment": 2},
+{"screen": "tab/content/Traditions", "help": "tab-content-traditions", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_tradition_is_switched_off_on_its_card_and_on_in_the_inspector"},
 {"screen": "tab/saga/Saga Management", "help": "saga-management", "moment": "hosting", "card": "STORY-4071"},
 {"screen": "tab/saga/Saga Settings", "help": "saga-settings", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_brings_a_pack_in_from_the_sagas_page"},
 {"screen": "tab/saga/Seasons", "help": "saga", "moment": 3},

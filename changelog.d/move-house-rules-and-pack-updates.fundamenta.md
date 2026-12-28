@@ -1,0 +1,1 @@
+**Move House rules between sources and update edited Content packs.** On Saga Content › House Rules, Move to Source moves unheld, unreferenced rules between Saga sources. Re-importing a Content pack now merges changes per rule, keeps local edits and deletions, and lets you choose per conflict between the saga's version and the pack's.

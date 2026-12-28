@@ -7,10 +7,9 @@ box asks.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Final, Literal, cast
+from typing import Final, Literal, cast, get_args
 
 from ..catalog import (
     ABILITY_TYPES,
@@ -22,21 +21,30 @@ from ..catalog import (
     CatalogError,
     Holding,
     Spell,
+    VirtueKind,
     VirtueOrFlaw,
+    bulleted,
     entries_using,
     entry_of,
     holder,
     holders,
-    problem_of,
+    is_house_rule,
     titled,
+    told_of,
 )
 from ..commands import (
     AbilityDraft,
+    Command,
     DeleteHouseRule,
     Draft,
+    MoveHouseRules,
+    MovingEntry,
     SaveHouseRule,
     SpellDraft,
+    VirtueFlawDraft,
     draft_of,
+    draft_rules_changed,
+    unexposed_virtue_parts,
 )
 from ..records import (
     ARTS,
@@ -44,6 +52,7 @@ from ..records import (
     SUPERNATURAL_REALMS,
     TECHNIQUES,
     Art,
+    Character,
     Form,
     SagaSource,
     SourceEntry,
@@ -51,11 +60,12 @@ from ..records import (
     Technique,
 )
 from ..rules import SIZE_POINTS, count, short_arts
-from ..seats import Viewer
+from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .entry_choices import joined, types_of
 from .forms import (
     Act,
+    ActForm,
     Answer,
     AnswerKind,
     Asked,
@@ -66,7 +76,8 @@ from .forms import (
     actor_for,
 )
 from .sheet import Entry, Fact, Passage, SectionView, Summary, with_text
-from .sources import agreeing, everyone, own_source
+from .sources import agreeing, everyone, own_source, why_not_played
+from .virtue_form import listed, virtue_asked, virtue_tick
 
 HOUSE_RULES: Final = "house_rules"
 UNREAD: Final = "✘ This version can't read it"
@@ -157,7 +168,9 @@ def house_rules(
     return tuple(view for _, _, view in found)
 
 
-def listed_rules(rules: Collection[HouseRuleView], runs: bool) -> SectionView:
+def listed_rules(
+    rules: Collection[HouseRuleView], runs: bool, *, may_move: bool = False
+) -> SectionView:
     return SectionView(
         key=HOUSE_RULES,
         title=f"House Rules ({len(rules)})",
@@ -166,6 +179,9 @@ def listed_rules(rules: Collection[HouseRuleView], runs: bool) -> SectionView:
         empty="No House rules yet.",
         acts=(Act(label="Add", form=AddHouseRuleForm()),) if runs else (),
         entry_acts=("Edit", "Delete") if runs and rules else (),
+        then=(Act(label="Move to Source", form=MoveHouseRulesForm()),)
+        if may_move
+        else (),
     )
 
 
@@ -184,6 +200,7 @@ def _view(
         Fact(label="Source", value=_cited(source, entry)),
         *((Fact(label="Held by", value=", ".join(names)),) if names else ()),
     )
+    out = why_not_played(source, catalog)
     if entry is None:
         brief = _Brief(line=title, subtitle=title)
         details = Summary(
@@ -196,7 +213,7 @@ def _view(
                 title=name,
                 subtitle=brief.subtitle,
                 facts=(*brief.facts, *facts),
-                passages=() if playing else (_out_of_play(source, catalog),),
+                passages=() if playing else (Passage(lead=out),),
             ),
             entry,
         )
@@ -247,15 +264,6 @@ def _unread(why: str, runs: bool) -> Iterator[Passage]:
     )
     if runs:
         yield Passage(lead="Import a mended copy of the pack, or delete it.")
-
-
-def _out_of_play(source: SagaSource, catalog: Catalog) -> Passage:
-    why = (
-        "doesn't pass this version's checks"
-        if problem_of(source, catalog)
-        else "is disabled"
-    )
-    return Passage(lead=f"Out of play, because {source.title} {why}.")
 
 
 def _brief(entry: VirtueOrFlaw | Ability | Spell) -> _Brief:
@@ -372,15 +380,37 @@ class _Box:
         )
         return now
 
-    def pick(
-        self, key: str, label: str, names: Mapping[str, str], start: str = ""
+    def pick[K: str](
+        self,
+        key: str,
+        label: str,
+        names: Mapping[K, str],
+        start: str = "",
+        *,
+        note: str = "",
     ) -> str:
         """The key of `names` picked, or nothing until one is."""
         answer = self.given.get(key, start)
-        now = answer if isinstance(answer, str) and answer in names else ""
         choices = tuple(Choice(value=k, label=name) for k, name in names.items())
+        valid = {k for k in names}
+        now = answer if isinstance(answer, str) and answer in valid else ""
         self.questions.append(
-            Question(key=key, label=label, kind="pick", now=now, choices=choices)
+            Question(
+                key=key,
+                label=label,
+                kind="pick",
+                now=now,
+                choices=choices,
+                note=note,
+            )
+        )
+        return now
+
+    def number(self, key: str, label: str, start: int, *, note: str = "") -> int:
+        answer = self.given.get(key, start)
+        now = answer if type(answer) is int else start
+        self.questions.append(
+            Question(key=key, label=label, kind="number", now=now, note=note)
         )
         return now
 
@@ -537,7 +567,7 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
         name=name,
         type=kind,
         needs_experience=needs,
-        specialties=_listed(specialties, old.specialties if old else ()),
+        specialties=listed(specialties, old.specialties if old else ()),
         is_language=language,
         realm=realm,
         page=page,
@@ -545,15 +575,6 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
         summary=summary,
         virtue=virtue,
     )
-
-
-def _listed(said: str, before: Collection[str]) -> tuple[str, ...]:
-    """What `said` lists with a comma between each. One of `before` that has a
-    comma of its own stays whole."""
-    whole = sorted((each for each in before if "," in each), key=len, reverse=True)
-    ways = [*(rf"{re.escape(each)}(?=\s*(?:,|$))" for each in whole), "[^,]+"]
-    found = re.findall(rf"(?:^|,)\s*({'|'.join(ways)})", said)
-    return tuple(filter(None, map(str.strip, found)))
 
 
 #: The types of Ability a House rule may be of.
@@ -606,10 +627,41 @@ def _spell_asked(box: _Box, was: Draft | None) -> SpellDraft:
     )
 
 
-#: What asks for each kind of House rule that a box writes.
-_ASKED: Final[Mapping[RuleKind, Callable[[_Box, Draft | None], Draft]]] = {
-    "ability": _ability_asked,
-    "spell": _spell_asked,
+def _virtue_asker(
+    kind: Literal["virtue", "flaw"],
+) -> Callable[[_Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft]:
+    def ask(
+        box: _Box,
+        was: Draft | None,
+        catalog: Catalog,
+        adding: bool,
+        editing_id: str,
+        entry: VirtueOrFlaw | None,
+    ) -> VirtueFlawDraft:
+        return virtue_asked(
+            box,
+            was,
+            catalog,
+            adding=adding,
+            kind=kind,
+            editing_id=editing_id,
+            entry=entry,
+        )
+
+    return ask
+
+
+#: What asks for each kind of House rule that a box writes, in `KINDS` order.
+_ASKED: Final[
+    Mapping[
+        RuleKind,
+        Callable[[_Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft],
+    ]
+] = {
+    "virtue": _virtue_asker("virtue"),
+    "flaw": _virtue_asker("flaw"),
+    "ability": lambda box, was, _cat, _add, _eid, _entry: _ability_asked(box, was),
+    "spell": lambda box, was, _cat, _add, _eid, _entry: _spell_asked(box, was),
 }
 
 
@@ -621,13 +673,17 @@ def _ticking(value: str) -> FormRequest[Ticked]:
     )
 
 
-def _box_request(
+def _box_request[Built](
     title: str,
-    asks: Callable[[_Box], SaveHouseRule | None],
+    asks: Callable[[_Box], Built | None],
     said: Callable[[_Box], Asked],
-) -> FormRequest:
-    """A box that asks what `asks` does and makes the Command it gives, saying
-    what `said` has beside the questions."""
+    tick: Callable[
+        [Mapping[str, Answer], str, str, tuple[Ticked, ...]], FormRequest[Ticked]
+    ]
+    | None = None,
+) -> FormRequest[Built]:
+    """A box that asks what `asks` does and makes the Command or next form it
+    gives, saying what `said` has beside the questions."""
 
     def asked(given: Mapping[str, Answer]) -> Asked:
         box = _Box(given)
@@ -635,17 +691,17 @@ def _box_request(
         beside = said(box)
         return replace(beside, questions=tuple(box.questions), problem=box.problem)
 
-    def build(answers: Mapping[str, Answer]) -> SaveHouseRule:
-        command = asks(_Box(answers))
-        if command is None:
+    def build(answers: Mapping[str, Answer]) -> Built:
+        built = asks(_Box(answers))
+        if built is None:
             raise ValueError("What to write is still to be picked.")
-        return command
+        return built
 
     return FormRequest(
         title=title,
         asks=asked,
         build=build,
-        tick=lambda _given, _key, value, _others: _ticking(value),
+        tick=tick or (lambda _given, _key, value, _others: _ticking(value)),
         confirm="Save",
     )
 
@@ -668,17 +724,83 @@ class AddHouseRuleForm:
             source_id = next(iter(sources), "")
             if sources:
                 source_id = box.pick("source", "Source", sources, source_id)
-            draft = _ASKED[cast("RuleKind", picked)](box, None)
+            draft = _ASKED[cast("RuleKind", picked)](box, None, catalog, True, "", None)
             return SaveHouseRule(
                 actor=actor_for(viewer), source_id=source_id, draft=draft
             )
+
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            _others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            if given.get("kind") in get_args(VirtueKind):
+                return virtue_tick(given, key, value, catalog)
+            return _ticking(value)
 
         says = (
             "This saga has no Saga sources yet, so saving makes one for it: House "
             "Rules (HR), in play."
         )
         said = Asked(questions=(), says="" if sources else says)
-        return _box_request("Add a House Rule", asks, lambda _: said)
+        return _box_request("Add a House Rule", asks, lambda _: said, tick=tick)
+
+
+def _propagation(*, is_virtue: bool) -> str:
+    grants = " (new grants apply when taken again)" if is_virtue else ""
+    return (
+        f"Saving applies updated rules across the saga{grants} without "
+        "rewriting their sheets. If their choices no longer fit, characters "
+        "In Creation will show a ✘ until updated; characters In Play keep "
+        "what they have."
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfirmHouseRuleEdit:
+    """Warn of every character holding a House rule before applying a rule
+    change across the saga."""
+
+    source_id: str
+    entry_id: str
+    name: str
+    is_virtue: bool
+    names: tuple[str, ...]
+    command: SaveHouseRule
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        names = self.names
+        with saga.snapshot():
+            source = own_source(saga.saga_sources(), viewer, self.source_id)
+            kept = _kept(source, self.entry_id)
+            if source is not None and kept is not None:
+                alone = replace(source, entries=(kept,), deleted_ids=())
+                live = holders(everyone(saga), alone, catalog)
+                if live:
+                    names = told_of(live, lambda who: can_read(viewer, who), holder)
+        says = (
+            f"Characters already have {self.name}:\n\n"
+            f"{bulleted(names)}\n\n"
+            f"{_propagation(is_virtue=self.is_virtue)}"
+        )
+        return agreeing(
+            f"Save changes to {self.name}?", says, self.command, "Save anyway"
+        )
+
+
+def _held_advice(name: str, names: tuple[str, ...], *, is_virtue: bool) -> str:
+    if not names:
+        return ""
+    who = ", ".join(
+        each[0].lower() + each[1:] if each.startswith("A character ") else each
+        for each in names
+    )
+    return f"☞ Characters have {name} ({who}). {_propagation(is_virtue=is_virtue)}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -691,44 +813,90 @@ class EditHouseRuleForm:
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
-        source = own_source(saga.saga_sources(), viewer, self.source_id)
-        kept = _kept(source, self.entry_id)
-        if source is None or kept is None:
-            return None
+    ) -> FormRequest | FormRequest[Command | ActForm] | None:
+        with saga.snapshot():
+            sources = saga.saga_sources()
+            source = own_source(sources, viewer, self.source_id)
+            kept = _kept(source, self.entry_id)
+            if source is None or kept is None:
+                return None
+            alone = replace(source, entries=(kept,), deleted_ids=())
+            held = holders(everyone(saga), alone, catalog)
         kind, name = titled(kept)
         ask = _ASKED.get(KINDS.get(kind, "virtue"))
         if ask is None:
             return None
         entry, _ = _read(kept)
+        names = told_of(held, lambda who: can_read(viewer, who), holder)
 
-        def saving(draft: Draft) -> SaveHouseRule:
+        def saving(draft: Draft, *, confirmed: bool = False) -> SaveHouseRule:
             return SaveHouseRule(
                 actor=actor_for(viewer),
                 source_id=source.id,
                 entry_id=kept.id,
                 instead_of=kept.entry,
                 draft=draft,
+                confirmed=confirmed,
             )
 
         heading = f"Edit {name}"
-        if not isinstance(entry, Ability | Spell):
+        if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
             as_it_is = AbilityDraft(name=name, type="general", needs_experience=False)
             return agreeing(heading, "", saving(as_it_is), "Save")
         was = draft_of(entry)
+        is_virtue = isinstance(entry, VirtueOrFlaw)
+        advice = _held_advice(name, names, is_virtue=is_virtue)
+
+        def asks(box: _Box) -> Command | ActForm:
+            vf_entry = entry if isinstance(entry, VirtueOrFlaw) else None
+            draft = ask(box, was, catalog, False, kept.id, vf_entry)
+            if held and draft_rules_changed(was, draft):
+                return ConfirmHouseRuleEdit(
+                    source_id=source.id,
+                    entry_id=kept.id,
+                    name=name,
+                    is_virtue=is_virtue,
+                    names=names,
+                    command=saving(draft, confirmed=True),
+                )
+            return saving(draft, confirmed=False)
 
         def said(box: _Box) -> Asked:
-            keeps = [*_unasked(entry, box)] if isinstance(entry, Ability) else []
-            gives = "Its Content pack gives this Ability"
-            if kept.delivered is None:
-                gives = "This Ability has"
+            keeps: list[str] = []
+            if isinstance(entry, Ability):
+                keeps = [*_unasked(entry, box)]
+                noun = "Ability"
+            elif isinstance(entry, VirtueOrFlaw):
+                keeps = [*unexposed_virtue_parts(entry)]
+                noun = "Flaw" if entry.kind == "flaw" else "Virtue"
+            else:
+                noun = "Spell"
+            gives = (
+                f"This {noun} has"
+                if kept.delivered is None
+                else f"Its Content pack gives this {noun}"
+            )
             passage = Passage(
                 lead=f"{gives} more than this box shows: "
                 f"{joined(keeps) if keeps else ''}. That stays as it is."
             )
-            return Asked(questions=(), passages=(passage,) if keeps else ())
+            return Asked(
+                questions=(),
+                advice=advice,
+                passages=(passage,) if keeps else (),
+            )
 
-        return _box_request(heading, lambda box: saving(ask(box, was)), said)
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            _others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            if isinstance(was, VirtueFlawDraft):
+                return virtue_tick(given, key, value, catalog, was)
+            return _ticking(value)
+
+        return _box_request(heading, asks, said, tick=tick)
 
 
 def _unasked(ability: Ability, box: _Box) -> Iterator[str]:
@@ -788,3 +956,155 @@ class DeleteHouseRuleForm:
 def _kept(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
     entries = source.entries if source else ()
     return next((each for each in entries if each.id == entry_id), None)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveHouseRulesForm:
+    """Move unheld, unreferenced House rules into another Saga source in one
+    batch: choose the destination, then tick entries from a searchable list."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        with saga.snapshot():
+            sources = saga.saga_sources()
+            if len(sources) < 2:
+                return None
+            seen = readable(saga, Character, viewer)
+        held = {source.id: holders(seen, source, catalog) for source in sources}
+        rows = _movable_rows(sources, held, catalog)
+        if not rows:
+            return None
+        by_source = {source.id: source for source in sources}
+        by_entry = {kept.id: (source, kept, name) for source, kept, _, name, _ in rows}
+        dest_choices = tuple(
+            Choice(value=s.id, label=f"{s.title} ({s.abbreviation})") for s in sources
+        )
+        default_dest = next(
+            (s.id for s in sources if any(src.id != s.id for src, *_ in rows)),
+            sources[0].id,
+        )
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            raw_dest = given.get("dest", default_dest)
+            dest_id = (
+                raw_dest
+                if isinstance(raw_dest, str) and raw_dest in by_source
+                else default_dest
+            )
+            dest = by_source[dest_id]
+            dest_q = Question(
+                key="dest",
+                label="Move to",
+                kind="pick",
+                now=dest_id,
+                choices=dest_choices,
+            )
+            eligible = [row for row in rows if row[0].id != dest_id]
+            if not eligible:
+                return Asked(
+                    questions=(dest_q,),
+                    problem=f"Every House rule is already in {dest.title}.",
+                )
+            eligible_ids = {kept.id for _, kept, *_ in eligible}
+            raw_ticks = given.get("entries", ())
+            ticks = (
+                tuple(t for t in raw_ticks if t.value in eligible_ids)
+                if isinstance(raw_ticks, tuple)
+                else ()
+            )
+            listing = SectionView(
+                key="House rules",
+                title="House Rules",
+                columns=("Name", "Kind", "Source"),
+                entries=tuple(
+                    Entry(
+                        key=kept.id,
+                        cells=(name, title, src.abbreviation),
+                        details=details,
+                    )
+                    for src, kept, title, name, details in eligible
+                ),
+            )
+            ticked_names = ", ".join(by_entry[t.value][2] for t in ticks)
+            entries_q = Question(
+                key="entries",
+                label="House rules",
+                kind="several",
+                now=ticks,
+                listing=listing,
+                opens="Choose House Rules",
+                example="Choose House rules…",
+                ticked=ticked_names,
+            )
+            says = (
+                f"Moved rules belong to {dest.title}. Those from a Content pack "
+                "stay deleted from that pack when it updates."
+            )
+            problem = (
+                "✘ Choose at least one House rule to move."
+                if "entries" in given and not ticks
+                else ""
+            )
+            return Asked(questions=(dest_q, entries_q), says=says, problem=problem)
+
+        def build(answers: Mapping[str, Answer]) -> Command:
+            dest = by_source[str(answers["dest"])]
+            raw = answers["entries"]
+            ticks = raw if isinstance(raw, tuple) else ()
+            moving = tuple(
+                MovingEntry(
+                    from_source_id=by_entry[t.value][0].id,
+                    entry_id=t.value,
+                    instead_of=by_entry[t.value][1].entry,
+                )
+                for t in ticks
+            )
+            return MoveHouseRules(
+                actor=actor_for(viewer),
+                to_source_id=dest.id,
+                instead_of_dest=(dest.title, dest.in_play),
+                moving=moving,
+            )
+
+        return FormRequest(
+            title="Move to Source",
+            asks=asks,
+            build=build,
+            tick=lambda _g, _k, value, _o: _ticking(value),
+            confirm="Move",
+        )
+
+
+def _movable_rows(
+    sources: Collection[SagaSource],
+    held: Mapping[str, Collection[Holding]],
+    catalog: Catalog,
+) -> list[tuple[SagaSource, SourceEntry, str, str, Summary | None]]:
+    """Movable House rules across `sources`, in chapter sort order, paired with
+    their disclosure-safe Inspector summary."""
+    rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
+    for source in sources:
+        for kept in source.entries:
+            if not is_house_rule(kept):
+                continue
+            title, name = titled(kept)
+            view = _view(source, kept, held[source.id], catalog, runs=False)
+            rows.append(
+                (
+                    [*KINDS].index(title),
+                    name.casefold(),
+                    source,
+                    kept,
+                    title,
+                    name,
+                    view.entry.details,
+                )
+            )
+    rows.sort(key=lambda each: each[:2])
+    return [
+        (src, kept, title, name, details)
+        for _, _, src, kept, title, name, details in rows
+    ]

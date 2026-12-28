@@ -24,11 +24,17 @@ from sources_kit import (
 from armarius.commands import (
     AbilityDraft,
     Applied,
+    BlankDraft,
+    CreationXpDraft,
     Desk,
+    GivenAbilityDraft,
+    GivenReputationDraft,
+    ModifierDraft,
     SaveHouseRule,
     SingleWriter,
     SpellDraft,
     SwitchSource,
+    VirtueFlawDraft,
 )
 from armarius.port import (
     ActForm,
@@ -42,8 +48,8 @@ from armarius.port import (
     Ticked,
     saga_content_view,
 )
-from armarius.port.house_rules import OTHER
-from armarius.records import Character, TakenEntry
+from armarius.port.house_rules import OTHER, ConfirmHouseRuleEdit
+from armarius.records import AbilityXp, Character, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
 
@@ -172,7 +178,7 @@ def test_house_rules_are_listed_by_kind_and_say_what_they_are(full: Path):
             False,
         ),
     ]
-    assert [(f.label, f.value) for f in shown.summary.facts][1] == ("House Rules", "5")
+    assert ("House Rules", "5") in [(f.label, f.value) for f in shown.summary.facts]
     every = {rule.entry.key: rule for rule in shown.rules}
     assert facts(every["practice:restless"]) == {
         "Category": "Personality",
@@ -374,3 +380,443 @@ def test_deleting_asks_first_unless_it_would_be_refused(full: Path):
             for gone in (form, replace(form, entry_id=marsh.id)):
                 viewer = DESKTOP if gone is form else Viewer("p1", "player")
                 assert gone.request(saga, viewer, catalog) is None
+
+
+def test_a_virtue_or_flaw_reveals_inline_rule_rows_progressively(path: Path):
+    with writer_on(path) as writer:
+        form = asked(writer, path, AddHouseRuleForm())
+        kind_q = form.asked().questions[0]
+        assert [c.value for c in kind_q.choices] == [
+            "virtue",
+            "flaw",
+            "ability",
+            "spell",
+        ]
+        given: dict[str, Answer] = {"kind": "virtue", "name": "Gift of the {craft}"}
+        base = labels(form, given)
+        assert "Choice 1" in base and "Choice 2" not in base
+        assert "Modifier 1" in base and "Modifier 2" not in base
+        assert "Granted Reputation 1" in base and "Granted Reputation 2" not in base
+        assert "Creation experience" in base and "Spent on Ability types" not in base
+        assert "Realm" not in base and "Different choice each time" not in base
+
+        # Supernatural reveals Realm; Repeatable + Choice reveals Different choice.
+        given |= {
+            "size": "major",
+            "category": "supernatural",
+            "realm": "magic",
+            "repeatable": True,
+            "c1_kind": "ability",
+            "c1_name": "craft",
+            "c1_types": (Ticked(value="general"), Ticked(value="supernatural")),
+            "c1_nolang": True,
+            "c1_several": False,
+            "c2_kind": "list",
+            "c2_name": "season",
+            "c2_opts": "Spring, Summer",
+            "c3_kind": "words",
+            "c3_name": "home",
+        }
+        with_choices = labels(form, given)
+        assert "Realm" in with_choices
+        assert "Different choice each time" in with_choices
+        assert "Choice 4" in with_choices
+
+        given |= {
+            "m1_total": "ability",
+            "m1_target": "chosen:craft",
+            "m1_amount": 2,
+            "m2_total": "soak",
+            "m2_amount": -1,
+        }
+        with_mods = labels(form, given)
+        assert "Modifier 1 target" in with_mods and "Modifier 2 target" not in with_mods
+        assert "Modifier 3" in with_mods
+
+        # Blanked granted Ability tick sub-form accepts chosen words blank or detail.
+        tick_req = form.tick_request(given, "g_abilities", "ab_area_lore", ())
+        tick_qs = tick_req.asked().questions
+        assert any(q.key == "how" for q in tick_qs)
+        chosen_tick = tick_req.command({"how": "chosen:home"})
+        assert chosen_tick == Ticked(
+            value="ab_area_lore", answers=(("chosen", "home"),)
+        )
+        fixed_tick = tick_req.command({"how": "fixed", "detail": "The Fen"})
+        assert fixed_tick == Ticked(
+            value="ab_area_lore", answers=(("detail", "The Fen"),)
+        )
+
+        given |= {
+            "g_abilities": (Ticked(value="ab_awareness"), chosen_tick, fixed_tick),
+            "g_entries": (Ticked(value="vf_second_sight"),),
+            "r1_type": "table_reputation_local",
+            "r1_standing": "bad",
+            "r1_score": 2,
+            "r1_content": "Marsh-wanderer",
+            "cxp": 30,
+            "cxp_types": (Ticked(value="general"),),
+            "opens_martial": True,
+            "opens_academic": False,
+            "opens_arcane": True,
+            "hermetic": "trained",
+            "no_untrained": True,
+            "bars_pos_rep": True,
+            "allowed_for": (Ticked(value="magus"), Ticked(value="companion")),
+            "text": "Blessed by the fen.",
+        }
+        made = filled(form, given)
+        assert made.draft == VirtueFlawDraft(
+            kind="virtue",
+            name="Gift of the {craft}",
+            size="major",
+            category="supernatural",
+            realm="magic",
+            repeatable=True,
+            different_choice=True,
+            text="Blessed by the fen.",
+            blanks=(
+                BlankDraft(
+                    name="craft",
+                    kind="ability",
+                    types=("general", "supernatural"),
+                    no_languages=True,
+                ),
+                BlankDraft(name="season", kind="list", options=("Spring", "Summer")),
+                BlankDraft(name="home", kind="words"),
+            ),
+            modifiers=(
+                ModifierDraft(total="ability", chosen="craft", amount=2),
+                ModifierDraft(total="soak", amount=-1),
+            ),
+            granted_abilities=(
+                GivenAbilityDraft(id="ab_awareness"),
+                GivenAbilityDraft(id="ab_area_lore", chosen="home"),
+                GivenAbilityDraft(id="ab_area_lore", detail="The Fen"),
+            ),
+            granted_entries=("vf_second_sight",),
+            granted_reputations=(
+                GivenReputationDraft(
+                    type="table_reputation_local",
+                    bad=True,
+                    score=2,
+                    content="Marsh-wanderer",
+                ),
+            ),
+            creation_xp=CreationXpDraft(xp=30, ability_types=("general",)),
+            opens=("abtype_martial", "abtype_arcane"),
+            hermetic_magic="trained",
+            no_untrained_use=True,
+            bars_positive_reputation=True,
+            allowed_types=("magus", "companion"),
+        )
+        for wrong, why in (
+            ({"c1_name": "Bad Name"}, "✘ Choice names use lower-case words."),
+            ({"c2_name": "craft"}, "✘ Each choice needs a name of its own."),
+            ({"c2_opts": " , "}, "✘ Give Choice 2 at least one option."),
+            ({"m1_amount": 0}, "✘ Modifier amount can't be 0."),
+            ({"r1_score": 0}, "✘ Reputation score is 1 or more."),
+            ({"r1_content": "  "}, "✘ Say what the Reputation is known for."),
+            (
+                {"cxp_types": ()},
+                "✘ Choose at least one Ability type for creation experience.",
+            ),
+        ):
+            assert form.asked({**given, **wrong}).problem == why
+        assert isinstance(answer(writer, made), Applied)
+
+
+def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch(
+    tmp_path: Path, path: Path
+):
+    rich = {
+        **MARSH_BORN,
+        "id": "practice:warden",
+        "name": "Warden of the {pass}",
+        "category": "social_status",
+        "status_class": "rights_of_men",
+        "blanks": [
+            {
+                "name": "pass",
+                "kind": "words",
+                "starts": "High Pass",
+                "tells_apart": False,
+            }
+        ],
+        "not_applied": [
+            {
+                "effect": "Sworn to guard the pass.",
+                "at_table": "Handled by the troupe.",
+            }
+        ],
+    }
+    with_sources(
+        path, tmp_path, ("PP", "Practice Pack", pack(tmp_path, rich, FEN_LORE))
+    )
+    source_id = ids(path)["practice"]
+    with writer_on(path) as writer:
+        form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=source_id, entry_id="practice:warden"),
+        )
+        assert "Kind" in labels(form, {})
+        [kept] = form.asked().passages
+        assert kept.lead.startswith(
+            "Its Content pack gives this Virtue more than this box shows:"
+        )
+        assert "Social Status class" in kept.lead
+        assert "what of its text is left to you" in kept.lead
+
+        # Unchanged round-trip preserves delivered JSON byte-for-byte.
+        assert isinstance(answer(writer, filled(form, {})), Applied)
+        with SagaReader.open(path) as saga:
+            warden = next(
+                e for e in saga.saga_sources()[0].entries if e.id == "practice:warden"
+            )
+        assert warden.entry == warden.delivered
+
+        # Switching Kind to Flaw and renaming blank preserves starts/tells_apart.
+        edited = filled(
+            form,
+            {
+                "kind": "flaw",
+                "name": "Warden of the {place}",
+                "c1_name": "place",
+            },
+        )
+        assert isinstance(answer(writer, edited), Applied)
+        with SagaReader.open(path) as saga:
+            saved = json.loads(
+                next(
+                    e.entry
+                    for e in saga.saga_sources()[0].entries
+                    if e.id == "practice:warden"
+                )
+            )
+        assert saved["kind"] == "flaw"
+        assert saved["status_class"] == "rights_of_men"
+        assert saved["blanks"] == [
+            {
+                "name": "place",
+                "kind": "words",
+                "starts": "High Pass",
+                "tells_apart": False,
+            }
+        ]
+
+    # Out-of-play source Virtue keeps unlisted grants, modifier targets, spell_mastery,
+    # unexposed house blank most_alike, and advanced creation_xp intact on prose edit.
+    off_ab = {**FEN_LORE, "id": "vale:ab_marsh", "name": "Marsh Craft: {fen}"}
+    off_vf = {**MARSH_BORN, "id": "vale:vf_kin", "name": "Fen Kin"}
+    off_or_cat = {
+        **MARSH_BORN,
+        "id": "vale:vf_dual",
+        "name": "Dual Nature",
+        "or_categories": ["story"],
+    }
+    off_cat = {
+        **MARSH_BORN,
+        "id": "vale:vf_split",
+        "name": "Split Heritage",
+        "most_copies": None,
+        "most_alike": 1,
+        "blanks": [
+            {
+                "name": "house",
+                "kind": "house",
+                "or_none": "None",
+                "leaves_out": ["house_criamon"],
+            }
+        ],
+        "facts": [
+            {
+                "name": "created_as_another_house",
+                "house": "house_criamon",
+                "chosen": "house",
+            }
+        ],
+    }
+    off_main = {
+        **MARSH_BORN,
+        "id": "vale:vf_elder",
+        "name": "Fen Elder",
+        "blanks": [
+            {"name": "craft", "kind": "ability", "types": ["spell_mastery", "arcane"]},
+        ],
+        "modifiers": [
+            {
+                "total": "ability",
+                "target": "vale:ab_marsh",
+                "detail": "Reeds",
+                "amount": 2,
+            }
+        ],
+        "grants": {
+            "abilities": [
+                {"id": "vale:ab_marsh", "detail": "Reeds"},
+                {"id": "ab_awareness"},
+            ],
+            "entries": [{"id": "vale:vf_split"}, {"id": "vf_second_sight"}],
+        },
+        "creation_xp": {
+            "xp": 20,
+            "ability_types": ["spell_mastery"],
+            "abilities": [{"id": "vale:ab_marsh", "detail": "Reeds"}],
+        },
+    }
+    with_sources(
+        path,
+        tmp_path,
+        (
+            "HV",
+            "The Vale",
+            pack(tmp_path, off_ab, off_vf, off_or_cat, off_cat, off_main, name="vale"),
+        ),
+    )
+    vale_id = ids(path)["vale"]
+    with writer_on(path) as writer:
+        assert isinstance(
+            answer(
+                writer, SwitchSource(actor=Desk(), source_id=vale_id, in_play=False)
+            ),
+            Applied,
+        )
+        dual_form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_dual"),
+        )
+        assert "Different choice each time" not in labels(
+            dual_form, {"repeatable": True}
+        )
+        assert isinstance(
+            answer(writer, filled(dual_form, {"repeatable": True})), Applied
+        )
+        split_form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_split"),
+        )
+        assert "Different choice each time" in labels(split_form, {})
+        assert isinstance(
+            answer(writer, filled(split_form, {"text": "Dual nature."})), Applied
+        )
+        off_form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_elder"),
+        )
+        assert "Creation experience" not in labels(off_form, {})
+        # Prose edit keeps unlisted grants in original position (no rule change).
+        prose_cmd = filled(off_form, {"text": "Elder of the fen."})
+        assert not prose_cmd.confirmed
+        assert isinstance(answer(writer, prose_cmd), Applied)
+        with SagaReader.open(path) as saga:
+            entries_by_id = {
+                e.id: json.loads(e.entry)
+                for s in saga.saga_sources()
+                if s.id == vale_id
+                for e in s.entries
+            }
+        assert entries_by_id["vale:vf_dual"]["most_alike"] is None
+        assert entries_by_id["vale:vf_split"]["most_alike"] == 1
+        saved_off = entries_by_id["vale:vf_elder"]
+        assert (saved_off["text"], saved_off["modifiers"], saved_off["grants"]) == (
+            "Elder of the fen.",
+            off_main["modifiers"],
+            off_main["grants"],
+        )
+        assert (
+            saved_off["creation_xp"],
+            saved_off["blanks"][0]["types"],
+        ) == (off_main["creation_xp"], ["spell_mastery", "arcane"])
+
+
+def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full: Path):
+    source_id, vale_id = ids(full)["practice"], ids(full)["vale"]
+    marsh = TakenEntry(id="practice:marsh_born", copy_id="m")
+    lore = AbilityXp(id="practice:fen_lore", xp=5)
+    tide = TakenEntry(id="vale:tide")
+    with SagaStore.open(full) as saga, saga.write() as tx:
+        tx.put(
+            Character(
+                id="alys",
+                name="Alys",
+                known=True,
+                virtues_and_flaws=(marsh,),
+                abilities=(lore,),
+                spells=(tide,),
+            )
+        )
+        tx.put(
+            Character(
+                id="gunnar",
+                name="Gunnar",
+                known=False,
+                storyguide_id="sg1",
+                virtues_and_flaws=(marsh,),
+                abilities=(lore,),
+            )
+        )
+    with writer_on(full) as writer:
+        request = asked(
+            writer,
+            full,
+            EditHouseRuleForm(source_id=source_id, entry_id="practice:marsh_born"),
+        )
+        advice = request.asked().advice
+        assert advice.startswith("☞ Characters have Marsh-Born") and "Alys" in advice
+        assert "Gunnar" not in advice and "another storyguide" in advice.lower()
+        assert "characters In Play keep what they have." in advice
+
+        prose_answers = {
+            each.key: each.now for each in request.asked({"text": "Revised."}).questions
+        }
+        prose_built = request.command(prose_answers)
+        assert isinstance(prose_built, SaveHouseRule) and not prose_built.confirmed
+        assert isinstance(answer(writer, prose_built), Applied)
+
+        request2 = asked(
+            writer,
+            full,
+            EditHouseRuleForm(source_id=source_id, entry_id="practice:marsh_born"),
+        )
+        rule_answers = {
+            each.key: each.now for each in request2.asked({"size": "major"}).questions
+        }
+        confirm_form = request2.command(rule_answers)
+        assert isinstance(confirm_form, ConfirmHouseRuleEdit)
+    with SagaStore.open(full) as saga, saga.write() as tx:
+        tx.put(
+            Character(id="beryl", name="Beryl", known=True, virtues_and_flaws=(marsh,))
+        )
+    with writer_on(full) as writer:
+        confirm_req = asked(writer, full, confirm_form)
+        assert (confirm_req.title, confirm_req.confirm) == (
+            "Save changes to Marsh-Born?",
+            "Save anyway",
+        )
+        says = confirm_req.asked().says
+        assert says.startswith("Characters already have Marsh-Born:")
+        assert {"• Alys", "• Beryl", "• A character another storyguide runs"} <= {
+            line.strip() for line in says.splitlines()
+        }
+        assert (
+            "characters In Play keep what they have." in says and "Gunnar" not in says
+        )
+        confirmed_cmd = confirm_req.command({})
+        assert isinstance(confirmed_cmd, SaveHouseRule) and confirmed_cmd.confirmed
+        assert isinstance(answer(writer, confirmed_cmd), Applied)
+
+        for src, eid, title, change in (
+            (source_id, "practice:fen_lore", "Fen Lore", {"type": "arcane"}),
+            (vale_id, "vale:tide", "Call the Tide", {"level": 35}),
+        ):
+            req = asked(writer, full, EditHouseRuleForm(source_id=src, entry_id=eid))
+            assert f"☞ Characters have {title}" in req.asked().advice
+            ans = {q.key: q.now for q in req.asked(change).questions}
+            confirm = req.command(ans)
+            assert isinstance(confirm, ConfirmHouseRuleEdit)
+            c_req = asked(writer, full, confirm)
+            assert c_req.title == f"Save changes to {title}?"
+            assert isinstance(answer(writer, c_req.command({})), Applied)

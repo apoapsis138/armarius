@@ -518,8 +518,37 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
     checks += check_languages_known(context)
     checks += (check_specializations(context),)
     checks += _check_cap(context), check_supernatural_abilities(context)
+    checks += (_check_ability_blanks(context),)
     checks += _check_by_hand(context), check_spells_by_hand(context)
     return tuple(filter(None, checks))
+
+
+def _check_ability_blanks(context: RuleContext) -> Check | None:
+    """Whether every held Ability on an In Creation character matches whether
+    its catalog entry takes a detail."""
+    if context.character.play_state != "In Creation":
+        return None
+    unfit: list[tuple[Ability, str]] = []
+    for held in context.character.abilities:
+        ability = context.catalog.get(held.id)
+        if not isinstance(ability, Ability):
+            continue
+        if ability.has_blank and not held.detail:
+            unfit.append(
+                (ability, f"{ability.unfilled()} needs its {ability.blank} named.")
+            )
+        elif held.detail and not ability.has_blank:
+            unfit.append(
+                (ability, f"{ability.label(held.detail)} no longer takes a choice.")
+            )
+    if not unfit:
+        return None
+    return Check(
+        step="Abilities",
+        mark="✘",
+        words=" ".join(words for _, words in unfit),
+        citation=unfit[0][0].citation,
+    )
 
 
 def check_aging_rolls(context: RuleContext) -> Check | None:
