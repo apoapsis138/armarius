@@ -26,7 +26,7 @@ from .conditions import (
 )
 from .creation import CreationStage
 from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
-from .entries import Culture, House, MythicCompanionKind
+from .entries import Culture, House, MagicalTradition, MythicCompanionKind
 from .grants import Grants
 from .reading import CatalogError
 from .shapes import CatalogEntry, EntryRef
@@ -178,12 +178,17 @@ def given_by(entry: CatalogEntry) -> dict[str, Grants]:
             return {"grants": entry.grants}
         case MythicCompanionKind():
             return {"free": entry.free, "required": entry.required}
+        case MagicalTradition():
+            return {"required": entry.required}
         case _:
             return {}
 
 
 def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
     """Each Virtue or Flaw `entry` gives or offers, after where it says so."""
+    if isinstance(entry, MagicalTradition):
+        for index, gift in enumerate(entry.house_gifts):
+            yield f"house_gifts.{index}.entry", gift.entry
     for where, grants in given_by(entry).items():
         for name, refs in (
             ("entries", grants.entries),
@@ -501,6 +506,30 @@ def _culture_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _tradition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, MagicalTradition):
+        return
+    may_await = ":" not in entry.id
+    for index, gift in enumerate(entry.house_gifts):
+        yield EntryReference(
+            where=f"house_gifts.{index}.entry",
+            target_id=gift.entry.id,
+            expected_kind=VirtueOrFlaw,
+            detail=gift.entry.detail,
+            may_await=may_await,
+            virtue_kind="flaw" if gift.slot == "major_flaw" else "virtue",
+            category="hermetic" if gift.slot != "major_virtue" else None,
+        )
+    for index, ref in enumerate(entry.suggested):
+        yield EntryReference(
+            where=f"suggested.{index}",
+            target_id=ref.id,
+            expected_kind=VirtueOrFlaw,
+            detail=ref.detail,
+            may_await=may_await,
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -516,6 +545,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _creation_references,
     _group_references,
     _culture_references,
+    _tradition_references,
 )
 
 

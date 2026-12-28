@@ -58,6 +58,7 @@ from armarius.catalog import (
     FactName,
     HandlerName,
     House,
+    MagicalTradition,
     MythicCompanionKind,
     NotApplied,
     Spell,
@@ -154,7 +155,13 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         if isinstance(entry, ArtEntry):
             assert entry.id == f"art_{entry.art}"
         if isinstance(
-            entry, ArtEntry | House | MythicCompanionKind | Spell | VirtueOrFlaw
+            entry,
+            ArtEntry
+            | House
+            | MagicalTradition
+            | MythicCompanionKind
+            | Spell
+            | VirtueOrFlaw,
         ):
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id

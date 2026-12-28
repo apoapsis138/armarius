@@ -69,9 +69,11 @@ from .entries import (
     Culture,
     House,
     KindPoints,
+    MagicalTradition,
     MythicCompanionKind,
     PendingWarping,
     Spell,
+    TraditionGift,
 )
 from .grants import (
     GivenAbility,
@@ -126,7 +128,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
         {
             records.RuleChoice: _f(plain="key on"),
             records.SagaInfo: _f(
-                nested="rule_choices", plain="name year season storyguide description"
+                "unoffered_traditions",
+                "rule_choices",
+                "name year season storyguide description",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
@@ -137,7 +141,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),
             records.Grant: _f(
                 "by",
-                plain="gained by_house by_kind by_copy choice reason book page",
+                plain="gained by_house by_kind by_tradition by_copy choice reason book page",
             ),
             records.Chosen: _f("value", plain="blank detail"),
             records.TakenEntry: _f("id", "choices grant", "detail copy_id realm"),
@@ -152,10 +156,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Character: _f(
-                "house mythic_kind",
+                "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws "
                 "personality_traits reputations secrets",
                 f"id name covenant_id owner portrait concept type play_state "
+                f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
                 "armor_protection encumbrance sigil_holder_id wizard_sigil "
                 "confidence_gained "
@@ -297,8 +302,14 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             PendingWarping: _f(nested="citation", plain="points condition"),
             House: _f(
                 nested="citation grants warping",
-                plain=f"{_HEAD} leader_title leader domus_magna tribunal text_page "
-                "text summary",
+                plain=f"{_HEAD} leader_title leader domus_magna tribunal "
+                "has_traditions text_page text summary",
+            ),
+            TraditionGift: _f(nested="entry", plain="slot or_similar"),
+            MagicalTradition: _f(
+                nested="citation house_gifts required suggested",
+                plain=f"{_HEAD} text summary founder history year_founded "
+                "culture favored_tribunals",
             ),
             ScoreOf: _f("id", "choices", "detail score"),
             KindPoints: _f(

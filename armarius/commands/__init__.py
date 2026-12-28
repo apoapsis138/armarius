@@ -29,6 +29,7 @@ from .creation import (
     BuyCharacteristics,
     ChooseHouse,
     ChooseMythicKind,
+    ChooseTradition,
     FinishCreation,
     FinishEffect,
     FinishSteps,
@@ -57,6 +58,7 @@ from .sources import (
     RemoveSource,
     ReplaceSource,
     SwitchSource,
+    SwitchTradition,
 )
 from .switches import SwitchRule
 from .taking import (
@@ -85,6 +87,7 @@ __all__ = [
     "ChangeVirtuesAndFlaws",
     "ChooseHouse",
     "ChooseMythicKind",
+    "ChooseTradition",
     "Command",
     "Create",
     "DeclareLabSeasons",
@@ -125,6 +128,7 @@ __all__ = [
     "SpendCreationXp",
     "SwitchRule",
     "SwitchSource",
+    "SwitchTradition",
     "Take",
     "TakeStartingSpell",
     "TakeVirtueOrFlaw",

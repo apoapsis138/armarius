@@ -265,6 +265,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     probe_ids: dict[tuple[type[Kept], str, str], str] = {
         (Character, "house", "house"): f"{PREFIX}:house_x",
         (Character, "mythic_kind", "mythic_kind"): f"{PREFIX}:kind_x",
+        (Character, "tradition_id", "tradition_id"): f"{PREFIX}:tradition_x",
         (TakenEntry, "id", "vf"): f"{PREFIX}:vf_x",
         (Grant, "by", "vf"): f"{PREFIX}:house_grant_vf",
         (Chosen, "value", "ability"): f"{PREFIX}:ab_chosen",
@@ -288,6 +289,10 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 kind="mythic_companion_kind",
                 type_virtue="vf_tough",
                 free={"entries": [{"id": "vf_tough"}]},
+            ),
+            _source_entry(
+                probe_ids[(Character, "tradition_id", "tradition_id")],
+                kind="magical_tradition",
             ),
             _source_entry(
                 probe_ids[(TakenEntry, "id", "vf")],
@@ -357,6 +362,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         concept=plain_id,
         house=probe_ids[(Character, "house", "house")],
         mythic_kind=probe_ids[(Character, "mythic_kind", "mythic_kind")],
+        tradition_id=probe_ids[(Character, "tradition_id", "tradition_id")],
         arts=(ArtXp(art="creo", xp=5),),
         abilities=(
             AbilityXp(
@@ -464,7 +470,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     declared_record_fields = {
         (cls, name)
         for cls, roles in FIELD_ROLES.items()
-        if issubclass(cls, Kept)
+        if issubclass(cls, Kept) and cls is not records.SagaInfo
         for name, role in roles.items()
         if role == "entry_id"
     }

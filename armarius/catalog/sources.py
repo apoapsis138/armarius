@@ -26,7 +26,8 @@ from ..records import (
 )
 from .blanks import Blank
 from .contents import Catalog, OutOfPlay, PackInfo
-from .grants import Choice, OpenSlot, PickOne, RequiredFlaw
+from .entries import MagicalTradition
+from .grants import Choice, Grants, OpenSlot, PickOne, RequiredFlaw
 from .loader import CatalogBuild
 from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, parse_entry
@@ -227,6 +228,9 @@ def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
                     ids.update(entry_ids_in((ref.answer,), known(ref.target_id)))
         for _, given in virtues_given(entry):
             ids.update(ids_chosen(given, known(given.id)))
+        if isinstance(entry, MagicalTradition):
+            for ref in entry.suggested:
+                ids.update(ids_chosen(ref, known(ref.id)))
     return ids
 
 
@@ -327,6 +331,32 @@ def _alike(one: SourceEntry, other: SourceEntry) -> bool:
     return json.loads(one.entry) == json.loads(other.entry)
 
 
+def _required_shape(grants: Grants) -> object:
+    """Structural equality key for `MagicalTradition.required`, ignoring
+    display-only wording (`name` and `about`) while keeping entry order."""
+    return (
+        grants.entries,
+        frozenset(grants.abilities),
+        frozenset(grants.reputations),
+        frozenset((pick.key, frozenset(pick.options)) for pick in grants.picks),
+        frozenset(
+            (
+                slot.key,
+                slot.kind,
+                slot.size,
+                slot.category,
+                slot.outside_category,
+                slot.or_minors,
+                slot.entry,
+            )
+            for slot in grants.slots
+        ),
+        frozenset(
+            (flaw.key, flaw.entry, flaw.size, flaw.substitute) for flaw in grants.flaws
+        ),
+    )
+
+
 def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
     """Whether what was chosen for a held entry still fits it, and each character
     may still have the copies they do."""
@@ -337,6 +367,16 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
     except CatalogError:  # Nothing says what this version can't read asked for.
         return True
     if not _still_gives(after, before):
+        return False
+    if (
+        isinstance(before, MagicalTradition)
+        and isinstance(after, MagicalTradition)
+        and (
+            {(g.slot, g.entry, bool(g.or_similar)) for g in before.house_gifts}
+            != {(g.slot, g.entry, bool(g.or_similar)) for g in after.house_gifts}
+            or _required_shape(before.required) != _required_shape(after.required)
+        )
+    ):
         return False
     if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):
         blanks = (set(NAME_BLANK.findall(each.name)) for each in (before, after))
@@ -451,6 +491,8 @@ def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
 
     if character.house is not None:
         yield "House", character.house
+    if character.tradition_id is not None:
+        yield "Magical tradition", character.tradition_id
     if character.mythic_kind is not None:
         yield "Mythic Companion kind", character.mythic_kind
     for what, held in (

@@ -101,6 +101,11 @@ VirtueKind = Literal["virtue", "flaw"]
 #: How a Hermetic House titles its head (DE pp. 13-17); empty when none is named.
 LeaderTitle = Literal["", "Prima", "Primus", "Prima / Primus"]
 
+#: The three open slot keys of House Ex Miscellanea that a magical tradition
+#: may answer (DE pp. 46, 243-245).
+HouseSlotKey = Literal["minor_virtue", "major_virtue", "major_flaw"]
+HOUSE_SLOT_KEYS: Final[tuple[HouseSlotKey, ...]] = get_args(HouseSlotKey)
+
 
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]

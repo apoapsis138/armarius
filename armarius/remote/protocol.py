@@ -36,6 +36,7 @@ from ..commands import (
     CastSpell,
     ChooseHouse,
     ChooseMythicKind,
+    ChooseTradition,
     Create,
     DeclareLabSeasons,
     DropVirtueOrFlaw,
@@ -480,6 +481,15 @@ class PickMsg(_WireModel):
         return self
 
 
+class SuggestedPickMsg(_WireModel):
+    """An optional paid Virtue or Flaw taken when joining a magical tradition."""
+
+    id: CatalogIdStr
+    choices: Choices = Field(default_factory=list[Chosen])
+    realm: SupernaturalRealm | None = None
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+
+
 class ChooseHouseMsg(_WireModel):
     type: Literal["choose_house"]
     request_id: PlainId
@@ -490,7 +500,49 @@ class ChooseHouseMsg(_WireModel):
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     #: The catalog id of the House they were created in, if that is another.
     origin: CatalogIdStr | None = None
+    #: Optional listed magical tradition catalog id, or quick tradition name.
+    tradition_id: CatalogIdStr | None = None
+    tradition_name: str = Field(default="", max_length=200)
+    clear_tradition: bool = False
+    tradition_picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    suggested: list[SuggestedPickMsg] = Field(
+        default_factory=list[SuggestedPickMsg], max_length=20
+    )
     as_role: Role
+
+    @model_validator(mode="after")
+    def _not_both_traditions(self) -> ChooseHouseMsg:
+        if self.tradition_id is not None and self.tradition_name:
+            raise ValueError("Choose a listed tradition or type a name, not both.")
+        if self.clear_tradition and (
+            self.tradition_id is not None
+            or self.tradition_name
+            or self.tradition_picks
+            or self.suggested
+        ):
+            raise ValueError("Cannot clear and choose a tradition at the same time.")
+        return self
+
+
+class ChooseTraditionMsg(_WireModel):
+    type: Literal["choose_tradition"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    tradition_id: CatalogIdStr | None = None
+    tradition_name: str = Field(default="", max_length=200)
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    house_picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    suggested: list[SuggestedPickMsg] = Field(
+        default_factory=list[SuggestedPickMsg], max_length=20
+    )
+    as_role: Role
+
+    @model_validator(mode="after")
+    def _not_both_traditions(self) -> ChooseTraditionMsg:
+        if self.tradition_id is not None and self.tradition_name:
+            raise ValueError("Choose a listed tradition or type a name, not both.")
+        return self
 
 
 class ChooseMythicKindMsg(_WireModel):
@@ -644,6 +696,7 @@ CommandMessage = (
     | BuyCharacteristicsMsg
     | ChooseHouseMsg
     | ChooseMythicKindMsg
+    | ChooseTraditionMsg
     | SpendCreationXpMsg
     | SetCreationXpMsg
     | TakeStartingSpellMsg
@@ -804,13 +857,13 @@ def build_finish(
     )
 
 
-def _entry(message: PickMsg | GivenMsg | TakeVirtueOrFlawMsg | _GivenBy) -> EntryRef:
+def _entry(
+    message: PickMsg | GivenMsg | SuggestedPickMsg | TakeVirtueOrFlawMsg | _GivenBy,
+) -> EntryRef:
     return EntryRef(id=message.id, choices=tuple(message.choices))
 
 
-def _picks(
-    message: ChooseHouseMsg | ChooseMythicKindMsg | TakeVirtueOrFlawMsg,
-) -> tuple[Pick, ...]:
+def _pick_list(picks: list[PickMsg]) -> tuple[Pick, ...]:
     return tuple(
         Pick(
             choice=pick.choice,
@@ -821,7 +874,28 @@ def _picks(
                 for each in pick.gives
             ),
         )
-        for pick in message.picks
+        for pick in picks
+    )
+
+
+def _picks(
+    message: ChooseHouseMsg
+    | ChooseMythicKindMsg
+    | ChooseTraditionMsg
+    | TakeVirtueOrFlawMsg,
+) -> tuple[Pick, ...]:
+    return _pick_list(message.picks)
+
+
+def _suggested(items: list[SuggestedPickMsg]) -> tuple[Pick, ...]:
+    return tuple(
+        Pick(
+            choice="",
+            entry=_entry(item),
+            realm=item.realm,
+            gives=_pick_list(item.picks),
+        )
+        for item in items
     )
 
 
@@ -892,6 +966,75 @@ def _ledger_command(
             )
 
 
+def _creation_command(
+    message: BuyCharacteristicsMsg
+    | ChooseHouseMsg
+    | ChooseMythicKindMsg
+    | ChooseTraditionMsg
+    | TakeVirtueOrFlawMsg
+    | DropVirtueOrFlawMsg,
+    actor: Seat,
+) -> Request:
+    """`build_command` for character-creation choices."""
+    match message:
+        case BuyCharacteristicsMsg():
+            return BuyCharacteristics(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                scores=message.scores,
+            )
+        case ChooseHouseMsg():
+            return ChooseHouse(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                house=message.house,
+                picks=_picks(message),
+                origin=message.origin,
+                tradition_id=message.tradition_id,
+                tradition_name=message.tradition_name,
+                clear_tradition=message.clear_tradition,
+                tradition_picks=_pick_list(message.tradition_picks),
+                suggested=_suggested(message.suggested),
+            )
+        case ChooseMythicKindMsg():
+            return ChooseMythicKind(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                kind=message.kind,
+                picks=_picks(message),
+            )
+        case ChooseTraditionMsg():
+            return ChooseTradition(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                tradition_id=message.tradition_id,
+                tradition_name=message.tradition_name,
+                picks=_picks(message),
+                house_picks=_pick_list(message.house_picks),
+                suggested=_suggested(message.suggested),
+            )
+        case TakeVirtueOrFlawMsg():
+            return TakeVirtueOrFlaw(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                entry=_entry(message),
+                picks=_picks(message),
+                realm=message.realm,
+            )
+        case DropVirtueOrFlawMsg():
+            return DropVirtueOrFlaw(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                copy_id=message.copy_id,
+            )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -931,46 +1074,15 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 roll_request_id=message.roll_request_id,
             )
-        case BuyCharacteristicsMsg():
-            return BuyCharacteristics(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                scores=message.scores,
-            )
-        case ChooseHouseMsg():
-            return ChooseHouse(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                house=message.house,
-                picks=_picks(message),
-                origin=message.origin,
-            )
-        case ChooseMythicKindMsg():
-            return ChooseMythicKind(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                kind=message.kind,
-                picks=_picks(message),
-            )
-        case TakeVirtueOrFlawMsg():
-            return TakeVirtueOrFlaw(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                entry=_entry(message),
-                picks=_picks(message),
-                realm=message.realm,
-            )
-        case DropVirtueOrFlawMsg():
-            return DropVirtueOrFlaw(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                copy_id=message.copy_id,
-            )
+        case (
+            BuyCharacteristicsMsg()
+            | ChooseHouseMsg()
+            | ChooseMythicKindMsg()
+            | ChooseTraditionMsg()
+            | TakeVirtueOrFlawMsg()
+            | DropVirtueOrFlawMsg()
+        ):
+            return _creation_command(message, actor)
         case (
             SpendCreationXpMsg()
             | SetCreationXpMsg()

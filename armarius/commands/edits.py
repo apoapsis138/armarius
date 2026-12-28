@@ -13,6 +13,7 @@ from ..catalog import (
     CatalogEntry,
     CitedTable,
     House,
+    MagicalTradition,
     MayEnter,
     MythicCompanionKind,
     Spell,
@@ -47,6 +48,7 @@ from .command import Change, Command, RecordsRead, Refusal
 #: something may be an entry of any kind.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {
     "House": House,
+    "Magical tradition": MagicalTradition,
     "Mythic Companion kind": MythicCompanionKind,
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,

@@ -1,0 +1,158 @@
+{
+  "entries": [
+    {
+      "id": "tradition_beast_masters",
+      "kind": "magical_tradition",
+      "name": "Beast Masters",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 243,
+      "verified": true,
+      "text": "This tradition commands magic which Hermetic Theory finds very hard: the summoning and control of wild creatures. Every apprentice of this tradition was abandoned by his master in areas of wilderness at a very young age, where he had to fend for himself. During this time he developed a particular affinity for a specific group of animals, which forever shapes his magic. Due to this unusual training, all Beast Masters also have the Virtues of Animal Ken and a Minor Magical Focus with a specific group of animals. They are never taught how to turn into animal form, or how to harm animals, which results in the Incompatible Arts Flaw (MuCo & PeAn). They must take at least one more Flaw to balance their Virtues, and then have only 8 points of Flaws available to them to buy another 8 points of Virtues.",
+      "summary": "This tradition commands magic which Hermetic Theory finds very hard: the summoning and control of wild creatures. Every apprentice of this tradition was abandoned by his master in areas of wilderness at a very young age, where he had to fend for himself. During this time he developed a particular affinity for a specific group of animals, which forever shapes his magic.",
+      "house_gifts": [
+        {
+          "slot": "minor_virtue",
+          "entry": {
+            "id": "vf_inoffensive_to_beings",
+            "choices": [
+              {
+                "blank": "beings",
+                "value": "animals"
+              }
+            ]
+          }
+        },
+        {
+          "slot": "major_virtue",
+          "entry": {
+            "id": "vf_summon_animals"
+          }
+        },
+        {
+          "slot": "major_flaw",
+          "entry": {
+            "id": "vf_study_requirement"
+          }
+        }
+      ],
+      "required": {
+        "entries": [
+          {
+            "id": "vf_animal_ken"
+          },
+          {
+            "id": "vf_incompatible_arts",
+            "choices": [
+              {
+                "blank": "first technique",
+                "value": "muto"
+              },
+              {
+                "blank": "first form",
+                "value": "corpus"
+              },
+              {
+                "blank": "second technique",
+                "value": "perdo"
+              },
+              {
+                "blank": "second form",
+                "value": "animal"
+              }
+            ]
+          }
+        ],
+        "slots": [
+          {
+            "key": "focus",
+            "name": "Minor Magical Focus",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "hermetic",
+            "entry": "vf_minor_magical_focus",
+            "about": "a specific group of animals"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tradition_nemthengacha",
+      "kind": "magical_tradition",
+      "name": "Nemthengacha",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 244,
+      "verified": true,
+      "text": "The Nemthengacha (singular: Nemthenga) are a sect of Ex Miscellanea magi who have the ability to create animosity and dissent in their listeners. Their origins are clouded. Some claim the Irish poet/demigod Bricriu mac Carbada is the progenitor of the line, while others say that the Welsh hero Efnisien is the first of the breed. Asserting an even more grandiose foundation, some Ex Miscellanea say that their tradition descends from Loki, the multi-faceted and often malevolent Norse god. It is true that this tradition is only found in Celtic and Scandinavian sorcerers.\n\nNemthengacha, also known as \"poison-tongues\", \"bitter-tongues\", or \"deceivers\", were more frequent before the advent of Christianity. In pre-Christian society, Nemthengacha held a devastating reputation. In a society where loyalty and family bonds are everything, a Nemthenga's ability to turn one man against his allies was devastating. People avoided Nemthengacha, but since many lived among the tribe, they could not be entirely ignored and were placated as best as the tribe could manage. While no more anticlerical than any other Ex Miscellanea tradition, they suffered severely from interactions with Christian missionaries. Perhaps it was due to their overt presence. The unGifted Nemthengacha did not need to hide from their tribesmen, and several held prominent social positions as shamans, wise men, and king's champions. Their tradition ebbed, and practitioners retreated to remote parts of their lands.\n\nIn the thirteenth century, Gifted Nemthengacha have been systematically accepted into the Order of Hermes, although some unGifted Nemthengacha still remain, living in the far hinterlands of Mythic Europe. Though stretched, they never severed their connections to their clans, so that many are still related to members of a local tribe or kin group. Nor have they abandoned their connection to royal society, with many Nemthengacha still serving their local king.\n\nLike every Ex Miscellanea character, a magus of the Nemthengacha tradition receives a free Major non-Hermetic Virtue, a compulsory Major Flaw, and a free Minor Hermetic Virtue. The Major Non-Hermetic Virtue is Embitterment, a new Major Supernatural Ability. Embitterment is similar to Entrancement (page 164), but the effects are more specific and potent. Due to this focus, Nemthengacha find it difficult to control other emotions in a target's mind, which spills over into other aspects of Hermetic magic. Each has the Major Hermetic Flaw: Deficient Technique Rego. Since Embitterment depends solely on the Nemthenga's voice, his magic is less dependent on gestures than other Hermetic magi. He receives the Minor Hermetic Virtue: Subtle Magic, at no cost.",
+      "summary": "The Nemthengacha (singular: Nemthenga) are a sect of Ex Miscellanea magi who have the ability to create animosity and dissent in their listeners. Their origins are clouded. Some claim the Irish poet/demigod Bricriu mac Carbada is the progenitor of the line, while others say that the Welsh hero Efnisien is the first of the breed. Asserting an even more grandiose foundation, some Ex Miscellanea say that their tradition descends from Loki, the multi-faceted and often malevolent Norse god. It is true that this tradition is only found in Celtic and Scandinavian sorcerers.",
+      "house_gifts": [
+        {
+          "slot": "minor_virtue",
+          "entry": {
+            "id": "vf_subtle_magic"
+          }
+        },
+        {
+          "slot": "major_virtue",
+          "entry": {
+            "id": "vf_embitterment"
+          }
+        },
+        {
+          "slot": "major_flaw",
+          "entry": {
+            "id": "vf_deficient_technique",
+            "choices": [
+              {
+                "blank": "technique",
+                "value": "rego"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tradition_tempestaria",
+      "kind": "magical_tradition",
+      "name": "Tempestaria",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 245,
+      "verified": true,
+      "text": "This tradition figures prominently in lands occupied by the Saxons, including their homeland in northern Germany as well as in England and Denmark. Weather magic is well-integrated into Hermetic Magic, and the art of Auram is populated with highly useful spells. The hedge witches known as Tempestariae are experts in these very magics. There are weather-witches who can summon rain which can last for days, or who cause no rain to fall at all for an entire season. The fogs summoned by a tempestaria from the sea have bound ships into the harbors all along an entire coastline. The most common type of tempestaria, however, is one who can bind the wind to her service. They require simple improvised tools which have sympathetic relationships to their spells – feathers for snow magic, drums for thunder magic, scattered sand for rain magic, and so forth.",
+      "summary": "This tradition figures prominently in lands occupied by the Saxons, including their homeland in northern Germany as well as in England and Denmark. Weather magic is well-integrated into Hermetic Magic, and the art of Auram is populated with highly useful spells. The hedge witches known as Tempestariae are experts in these very magics.",
+      "house_gifts": [
+        {
+          "slot": "minor_virtue",
+          "entry": {
+            "id": "vf_affinity_with_art",
+            "choices": [
+              {
+                "blank": "art",
+                "value": "auram"
+              }
+            ]
+          }
+        },
+        {
+          "slot": "major_virtue",
+          "entry": {
+            "id": "vf_whistle_up_the_wind"
+          },
+          "or_similar": "a weather Virtue"
+        },
+        {
+          "slot": "major_flaw",
+          "entry": {
+            "id": "vf_necessary_condition",
+            "choices": [
+              {
+                "blank": "condition",
+                "value": "tools for their magic to work"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

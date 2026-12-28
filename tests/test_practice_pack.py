@@ -29,6 +29,7 @@ from armarius.commands import (
     AddSource,
     Applied,
     CastSpell,
+    ChooseHouse,
     Desk,
     RecordsRead,
     SingleWriter,
@@ -421,3 +422,38 @@ def test_a_practice_entry_with_a_mistake_is_refused_saying_where(
     assert isinstance(told, Told)
     assert told.title == "Pack not imported"
     assert said in told.words
+
+
+def test_practice_pack_magical_tradition_loads_and_joins(tmp_path: Path) -> None:
+    """`practice:turnip_herbalists` loads as a Saga source and applies House
+    gifts, paid required entry, and optional suggested entry."""
+    magus = replace(BO, type="magus")
+    path = new_saga(tmp_path, magus)
+    with writer_on(path, catalog=load_definitive_edition()) as writer:
+        _add_the_pack(writer)
+        with SagaReader.open(path) as saga:
+            v = saga.get(Character, magus.id).version
+        joined = writer.submit(
+            ChooseHouse(
+                actor=Desk(),
+                read=RecordsRead({magus.id: v}),
+                character_id=magus.id,
+                house="house_ex_miscellanea",
+                tradition_id="practice:turnip_herbalists",
+                suggested=(
+                    Pick(choice="", entry=EntryRef(id="practice:turnip_champion")),
+                ),
+            )
+        ).result(10)
+        assert isinstance(joined, Applied), joined
+        with SagaReader.open(path) as saga:
+            char = saga.get(Character, magus.id).record
+        assert char.tradition_id == "practice:turnip_herbalists"
+        by_trad = [
+            t.id for t in char.virtues_and_flaws if t.grant and t.grant.by_tradition
+        ]
+        assert by_trad == ["practice:turnip_farmer"]
+        assert any(
+            t.id == "practice:turnip_champion" and t.grant is None
+            for t in char.virtues_and_flaws
+        )

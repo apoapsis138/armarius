@@ -1050,9 +1050,10 @@ The Order's scornful name for anyone who works magic other than Hermetic
 magic ("hedge magic"). (DE p. 6)
 
 **Tradition**:
-A school of magic with its own way of working it; many non-Hermetic
-traditions exist, and House Ex Miscellanea gathers several inside the
-Order. (DE pp. 203, 243)
+A group whose members share and teach a particular set of supernatural powers.
+A character belongs by joining it; having one of its powers doesn't make them a
+member. House Ex Miscellanea gathers several inside the Order. (DE pp. 203,
+243-246)
 
 ### The Order
 
