@@ -95,10 +95,8 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
         if not once >= set(NAME_BLANK.findall(text)):
             raise BadField("a {blank} in it isn't one of its blanks", where)
     _check_aims(entry)
+    _check_other_houses(entry)
     for index, fact in enumerate(entry.facts):
-        if isinstance(fact, CreatedAsAnotherHouse):
-            with naming("facts", index, "chosen"):
-                _check_other_house(entry, fact)
         if not isinstance(fact, FactOfBlank) or not fact.chosen:
             continue
         if kinds.get(fact.chosen) != "ability":
@@ -129,10 +127,27 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
     _check_what_was_chosen(entry, once)
 
 
+def _check_other_houses(entry: VirtueOrFlaw) -> None:
+    """ValueError unless each blank for a House is the one that the entry's only
+    `CreatedAsAnotherHouse` names, as nothing else asks for a House."""
+    named: set[str] = set()
+    for index, fact in enumerate(entry.facts):
+        if isinstance(fact, CreatedAsAnotherHouse):
+            with naming("facts", index, "chosen"):
+                if named:
+                    raise ValueError("they were created in one other House at most")
+                _check_other_house(entry, fact)
+            named.add(fact.chosen)
+    for index, blank in enumerate(entry.blanks):
+        if blank.kind == "house" and blank.name not in named:
+            words = "a blank for a House needs a created_as_another_house fact"
+            raise BadField(words, "blanks", index, "kind")
+
+
 def _check_other_house(entry: VirtueOrFlaw, fact: CreatedAsAnotherHouse) -> None:
     """ValueError unless the blank `fact` names is for another House, and may be
     left empty. What is picked as the entry is taken answers that House, so the
-    entry can have no choices of its own."""
+    entry can give no other Virtue or Flaw."""
     blank = next((each for each in entry.blanks if each.name == fact.chosen), None)
     if blank is None or blank.kind != "house":
         raise ValueError("the entry has no such blank for a House")
@@ -140,8 +155,8 @@ def _check_other_house(entry: VirtueOrFlaw, fact: CreatedAsAnotherHouse) -> None
         raise ValueError("that blank must leave out the House they are of")
     if not blank.or_none:
         raise ValueError("that blank must say what to do while it is empty")
-    if entry.grants.choices:
-        raise ValueError("the entry can't offer a choice of its own as well")
+    if entry.grants.choices or entry.grants.entries:
+        raise ValueError("the entry can't give a Virtue or Flaw as well")
 
 
 def _check_what_was_chosen(entry: VirtueOrFlaw, once: set[str]) -> None:

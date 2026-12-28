@@ -76,6 +76,11 @@ def _blank(**fields: Any) -> dict[str, Any]:
     return {"blanks": [{"name": "thing", "kind": "words", **fields}]}
 
 
+#: One created in another House, the only thing that asks for one.
+MADE_IN = {"name": "created_as_another_house", "house": "house_a", "chosen": "thing"}
+ORIGIN = {"kind": "house", "leaves_out": ["house_a"], "or_none": "Choose."}
+
+
 def _aimed(chosen: str, **blank: Any) -> dict[str, Any]:
     raised = {"total": "ability", "chosen": chosen, "amount": 2}
     return {**_blank(**blank), "modifiers": [raised]}
@@ -238,6 +243,22 @@ def _row(**fields: Any) -> dict[str, Any]:
             "only advice",
         ),
         ("virtue", {"name": "Fond of {thing}"}, "name", "isn't one of its blanks"),
+        *(
+            ("virtue", _blank(**ORIGIN) | fields, where, words)
+            for fields, where, words in (
+                ({}, "blanks.0.kind", "needs a created_as_another_house fact"),
+                (
+                    {"facts": [MADE_IN, {**MADE_IN, "house": "house_b"}]},
+                    "facts.1.chosen",
+                    "at most",
+                ),
+                (
+                    {"facts": [MADE_IN], "grants": {"entries": [{"id": "vf_a"}]}},
+                    "facts.0.chosen",
+                    "can't give a Virtue or Flaw",
+                ),
+            )
+        ),
         ("virtue", _blank(kind="C:/leak"), "blanks.0.kind", "should be 'ability'"),
         ("virtue", _blank(name="Thing"), "blanks.0.name", "lower-case words"),
         ("virtue", _blank(name="a" * 201), "blanks.0.name", "too long"),
