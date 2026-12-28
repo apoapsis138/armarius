@@ -83,7 +83,12 @@ class CharacterSheet(QWidget):
         frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
         if sheet.portraits is not None:
             frame.offer(partial(choose, sheet.portraits))
-        self.codex = Codex(p, sheet.summary, _cant_draw(frame, sheet, read))
+        self.codex = Codex(
+            p,
+            sheet.summary,
+            _cant_draw(frame, sheet, read),
+            book_codes=sheet.book_codes,
+        )
         self.codex.set_foot(SeasonPanel(sheet.season, sheet.year, p))
         entries = {
             Pick(section.key, entry.key): entry
@@ -180,7 +185,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
     def art(entry: Entry) -> Symbol:
         return art_symbol(entry.art) if entry.art else None
 
-    bought = Manner(bold=True, together=2, source="none")
+    bought = Manner(bold=True, together=2)
     plain = Shown(manner=Manner(bold=True))
     return {
         "tradition_line": Shown(),

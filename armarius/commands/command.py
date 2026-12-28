@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
-from ..catalog import Catalog
+from ..catalog import SHIPPED_CODES, BookCodes, Catalog
 from ..records import Character, Record, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
@@ -189,6 +189,8 @@ class Applied:
     #: The fresh id assigned by `Create`; None for other Commands.
     created_id: str | None = None
     checks: tuple[Check, ...] = ()
+    #: Citation codes active when the Command ran, carried for wire formatting.
+    book_codes: BookCodes = field(default=SHIPPED_CODES, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if len(self.rolls) != len(self.roll_ids):
@@ -218,6 +220,8 @@ class Refused:
     reason: RefusedFor
     words: str
     checks: tuple[Check, ...] = ()
+    #: Citation codes active when the Command ran, carried for wire formatting.
+    book_codes: BookCodes = field(default=SHIPPED_CODES, compare=False, repr=False)
 
 
 Result = Applied | NeedsConfirmation | Refused

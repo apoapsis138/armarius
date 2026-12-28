@@ -186,7 +186,7 @@ class TraitRollForm:
                 asking.wrong(
                     "A Personality roll has an Ease Factor of "
                     f"{_or(str(each.low) for each in table.rows)} "
-                    f"({table.citation.printed})."
+                    f"({catalog.cite(table.citation)})."
                 )
             return asking, trait, step
 
@@ -460,7 +460,7 @@ class ReputationRollForm:
             says = (
                 f"{die} {_added(held.line.amount)} against {step} ({where}): equal or "
                 f"beat it and they've heard of {held.content}; the more it beats it "
-                f"by, the more they know ({table.citation.printed})."
+                f"by, the more they know ({catalog.cite(table.citation)})."
             )
             return asking, held, int(step), says
 

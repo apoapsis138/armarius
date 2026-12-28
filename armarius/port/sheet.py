@@ -13,6 +13,7 @@ from ..catalog import (
     LONG_TEXT,
     Ability,
     ArtEntry,
+    BookCodes,
     Catalog,
     Citation,
     House,
@@ -38,6 +39,8 @@ class PageView:
     saga_name: str
     season: Season
     year: int
+    #: Book and Saga source short codes active for this page.
+    book_codes: BookCodes
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

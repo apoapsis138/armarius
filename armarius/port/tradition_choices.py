@@ -32,7 +32,7 @@ from ..rules import (
 from .description import tradition_marked, tradition_summary
 from .entry_choices import Asking, GivenFor, listed_entry, tick_from
 from .forms import Answer, Asked, FormRequest, Question, Ticked
-from .sheet import Entry, SectionView, Summary
+from .sheet import Entry, Fact, SectionView, Summary
 
 #: What the question says for having none, and for one of their own. No catalog
 #: id has brackets.
@@ -196,7 +196,7 @@ def _ask_swaps(
         if not gift.or_similar:
             continue
         held = next(map(catalog.as_chosen, before(gift.slot)), None) if same else None
-        page = tradition.citation.printed
+        page = catalog.cite(tradition.citation)
         ref = asking.one_or_similar(
             f"{tradition.id}+{gift.slot}",
             names[gift.slot],
@@ -267,7 +267,7 @@ def ask_paid(
 
     def listed(at: str) -> Entry:
         entry, ref = entries[at]
-        shown = listed_entry(entry)
+        shown = listed_entry(entry, catalog)
         name = catalog.label(ref) if at != ref.id else shown.cells[0]
         return replace(shown, key=at, cells=(name, *shown.cells[1:]))
 
@@ -333,11 +333,13 @@ def _is_filled(entry: VirtueOrFlaw, ref: EntryRef) -> bool:
 
 
 def _listed(catalog: Catalog, tradition: MagicalTradition) -> Entry:
+    details = tradition_summary(tradition, catalog)
+    source = Fact(label="Source", value=catalog.cite(tradition.citation))
     return Entry(
         key=tradition.id,
         cells=(tradition.label(),),
         citation=tradition.citation,
-        details=tradition_summary(tradition, catalog),
+        details=replace(details, facts=(*details.facts, source)),
     )
 
 

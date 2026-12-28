@@ -35,6 +35,7 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
+from ..catalog import SHIPPED_CODES, BookCodes
 from ..commands import (
     Applied,
     BotchDice,
@@ -868,7 +869,7 @@ class RemoteHost:
                         "stale", "That seat's role has changed since it asked."
                     )
                     answer = (
-                        _question_message(msg, refused)
+                        _question_message(msg, refused, SHIPPED_CODES)
                         if isinstance(msg, QuestionMessage)
                         else _result_message(msg.request_id, refused)
                     )
@@ -1155,33 +1156,42 @@ class RemoteHost:
         return None if data is None else base64.b64encode(data).decode("ascii")
 
     async def _answer_question(self, session: _Session, msg: QuestionMessage) -> None:
-        answer = await self._in_worker(partial(self._ask_writer, session, msg))
+        answer, book_codes = await self._in_worker(
+            partial(self._ask_writer, session, msg)
+        )
         await self._send_safe(
-            session, _question_message(msg, answer), require_role=msg.as_role
+            session,
+            _question_message(msg, answer, book_codes),
+            require_role=msg.as_role,
         )
 
     def _ask_writer(
         self, session: _Session, msg: QuestionMessage
-    ) -> BotchDice | tuple[Check, ...] | Refused:
-        """The writer's answer, read from the saga as it is now. For the worker
-        alone."""
+    ) -> tuple[BotchDice | tuple[Check, ...] | Refused, BookCodes]:
+        """The writer's answer and its active book codes, read from the saga as
+        it is now. For the worker alone."""
         assert self._reader is not None and session.seat_id is not None
         seat_id = session.seat_id
         if self._live_state(session) is None:
-            return Refused("revoked", "That seat has been closed.")
-        match msg:
-            case BaseBotchDiceMsg():
-                return self._writer.base_botch_dice(
-                    build_roll(msg.roll, seat_id),
-                    self._reader,
-                    expected_role=msg.as_role,
-                )
-            case CreationChecklistMsg():
-                return self._writer.creation_checklist(
-                    build_finish(msg, seat_id),
-                    self._reader,
-                    expected_role=msg.as_role,
-                )
+            return Refused("revoked", "That seat has been closed."), SHIPPED_CODES
+        with self._reader.snapshot():
+            book_codes = self._writer.catalog_for(self._reader).codes
+            match msg:
+                case BaseBotchDiceMsg():
+                    answer: BotchDice | tuple[Check, ...] | Refused = (
+                        self._writer.base_botch_dice(
+                            build_roll(msg.roll, seat_id),
+                            self._reader,
+                            expected_role=msg.as_role,
+                        )
+                    )
+                case CreationChecklistMsg():
+                    answer = self._writer.creation_checklist(
+                        build_finish(msg, seat_id),
+                        self._reader,
+                        expected_role=msg.as_role,
+                    )
+        return answer, book_codes
 
     async def _start_command(
         self, session: _Session, msg: CommandMessage, admission: int
@@ -1312,7 +1322,9 @@ def _refusal(refused: InviteError, otherwise: ErrorCode) -> WireProtocolError:
 
 
 def _question_message(
-    msg: QuestionMessage, answer: BotchDice | tuple[Check, ...] | Refused
+    msg: QuestionMessage,
+    answer: BotchDice | tuple[Check, ...] | Refused,
+    book_codes: BookCodes,
 ) -> ServerMessage:
     match answer:
         case Refused():
@@ -1327,18 +1339,20 @@ def _question_message(
         case BotchDice():
             return BotchDiceMsg(
                 request_id=msg.request_id,
-                lines=[LineMsg.of(line) for line in answer.lines],
+                lines=[LineMsg.of(line, book_codes) for line in answer.lines],
                 can_botch=answer.can_botch,
             )
         case _:
             return ChecklistMsg(
                 request_id=msg.request_id,
-                checks=[CheckMsg.of(check) for check in answer],
+                checks=[CheckMsg.of(check, book_codes) for check in answer],
             )
 
 
-def _check_messages(checks: tuple[Check, ...]) -> list[CheckMsg] | None:
-    return [CheckMsg.of(check) for check in checks] or None
+def _check_messages(
+    checks: tuple[Check, ...], book_codes: BookCodes
+) -> list[CheckMsg] | None:
+    return [CheckMsg.of(check, book_codes) for check in checks] or None
 
 
 def _result_message(request_id: str, result: Result) -> ServerMessage:
@@ -1346,7 +1360,7 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
         case Applied():
             rolls = (
                 [
-                    RollSummary.of(roll, roll_id)
+                    RollSummary.of(roll, roll_id, result.book_codes)
                     for roll, roll_id in zip(result.rolls, result.roll_ids, strict=True)
                 ]
                 if result.rolls
@@ -1359,7 +1373,7 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
                 ),
                 created_id=result.created_id,
                 rolls=rolls,
-                checks=_check_messages(result.checks),
+                checks=_check_messages(result.checks, result.book_codes),
             )
         case NeedsConfirmation():
             return CommandNeedsConfirmationMsg(
@@ -1374,5 +1388,5 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
                 request_id=request_id,
                 reason=result.reason,
                 words=result.words,
-                checks=_check_messages(result.checks),
+                checks=_check_messages(result.checks, result.book_codes),
             )

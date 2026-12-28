@@ -110,8 +110,8 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's folder, then lists what it adds. **You type:**
 
-- **Abbreviation**, which its entries cite. It is short, like a book's, and not one a sourcebook or another source already uses.
-- **Title**, or nothing to have it go by its abbreviation.
+- **Abbreviation**, which its entries cite in pickers, Book filters, Breakdowns and Creation Checks. It is short, like a book's, and not one a sourcebook or another source already uses.
+- **Title**, shown in the Inspector, or nothing to have it go by its abbreviation. Not one a sourcebook or another source already uses.
 
 **Edit** changes the abbreviation and title of the source you have clicked. House rules that cite its old title cite the new one. Characters keep what they have from it.
 

@@ -946,9 +946,9 @@ def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):
     ] == [
         ("Points of Flaws a Companion may take", 10, DE_BOOK, 63),
         ("vf_grave", -3, "House Rules", 9),
-        *([("vf_slight (free, House Plain)", 0, "Ours", 12)] * 6),
+        *([("vf_slight (free, House Plain)", 0, "House Rules", 9)] * 6),
         ("Points of Virtues their Flaws pay for", 3, DE_BOOK, 63),
-        ("vf_great (free, House Plain)", 0, "Ours", 12),
+        ("vf_great (free, House Plain)", 0, "House Rules", 9),
         ("vf_rank (free)", 0, "House Rules", 9),
         ("vf_small", -1, "House Rules", 9),
     ]
