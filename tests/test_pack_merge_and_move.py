@@ -26,6 +26,7 @@ from armarius import port
 from armarius.catalog import (
     Ability,
     VirtueOrFlaw,
+    is_house_rule,
     read_pack,
     replacement,
     source_entries,
@@ -1021,6 +1022,93 @@ def test_pack_metadata_only_long_diffs_matched_edits_and_empty_update(
         assert (
             isinstance(told_new, port.Told) and "holds no House rules" in told_new.words
         )
+
+
+def test_pack_newline_diff_verified_match_and_malformed_kind(
+    tmp_path: Path, path: Path
+):
+    """Whitespace-only conflict diffs stay visibly distinct, a matched edit
+    with verified=True does not trigger a conflict on the next update, and a
+    malformed non-string kind is safely rejected by is_house_rule."""
+    shared_prefix = "Raised among the deep reed beds of the northern fens " * 3
+    with writer_on(path) as writer:
+        src_id = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
+        src = _sources(path)["Practice Pack"]
+        marsh_loaded = played(writer, path).get("practice:marsh_born")
+        assert isinstance(marsh_loaded, VirtueOrFlaw)
+        assert isinstance(
+            answer(
+                writer,
+                SaveHouseRule(
+                    actor=Desk(),
+                    source_id=src_id,
+                    entry_id="practice:marsh_born",
+                    instead_of=_entry(src, "practice:marsh_born").entry,
+                    draft=replace(
+                        draft_of(marsh_loaded), text=f"{shared_prefix}local ending."
+                    ),
+                ),
+            ),
+            Applied,
+        )
+        src = _sources(path)["Practice Pack"]
+        newline_pack = source_entries(
+            read_pack(
+                pack(
+                    tmp_path / "newline",
+                    {**MARSH_BORN, "text": f"{shared_prefix}local\n\nending."},
+                    FEN_LORE,
+                )
+            )
+        )
+        now_nl = replacement(src, newline_pack, {})
+        assert len(now_nl.conflicts) == 1
+        [nl_diff] = now_nl.conflicts[0].diffs
+        assert nl_diff.saga != nl_diff.pack and "\\n\\n" in nl_diff.pack
+
+        v2_matched = source_entries(
+            read_pack(
+                pack(
+                    tmp_path / "matched_v",
+                    {
+                        **MARSH_BORN,
+                        "text": f"{shared_prefix}local ending.",
+                        "verified": True,
+                    },
+                    FEN_LORE,
+                )
+            )
+        )
+        assert isinstance(
+            answer(
+                writer,
+                ReplaceSource(
+                    actor=Desk(),
+                    source_id=src_id,
+                    instead_of=SourceSnapshot.of(src),
+                    entries=v2_matched,
+                ),
+            ),
+            Applied,
+        )
+        src_v2 = _sources(path)["Practice Pack"]
+        v3_entries = source_entries(
+            read_pack(
+                pack(
+                    tmp_path / "v3_after_match",
+                    {**MARSH_BORN, "text": "Pack v3 text.", "verified": True},
+                    FEN_LORE,
+                )
+            )
+        )
+        now_v3 = replacement(src_v2, v3_entries, {})
+        assert not now_v3.conflicts
+        assert [e.id for e in now_v3.updated] == ["practice:marsh_born"]
+
+        bad_kind = SourceEntry(
+            id="practice:bad_kind", entry='{"id": "practice:bad_kind", "kind": []}'
+        )
+        assert not is_house_rule(bad_kind)
 
 
 def test_replace_refuses_stale_abbreviation_and_invalid_conflict_choices(

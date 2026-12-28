@@ -127,7 +127,8 @@ def entry_fields(entry: str) -> dict[str, object]:
 
 def is_house_rule(entry: SourceEntry) -> bool:
     """Whether `entry` is a Virtue, Flaw, Ability, or Spell."""
-    return entry_fields(entry.entry).get("kind") in HOUSE_RULE_KINDS
+    kind = entry_fields(entry.entry).get("kind")
+    return isinstance(kind, str) and kind in HOUSE_RULE_KINDS
 
 
 def book_follows(fields: Mapping[str, object], source_title: str) -> bool:
@@ -289,7 +290,7 @@ def _merge_tracked(
     deliv_obj = entry_fields(current.delivered)
     pack_obj = entry_fields(incoming.entry)
     followed = book_follows(saga_obj, source_title)
-    saga_edited = not _same_entry(saga_obj, deliv_obj, followed)
+    saga_edited = not _same_entry(saga_obj, deliv_obj, followed, skip_ignored=True)
     pack_changed = not _same_json(
         pack_obj, deliv_obj, incoming.entry, current.delivered
     )
@@ -457,9 +458,12 @@ def _excerpt_from(text: str, diff_at: int, *, quoted: bool) -> str:
 
 def _diff_pair(left: object, right: object) -> tuple[str, str]:
     """Format two differing values so long shared prefixes window around their
-    first difference instead of rendering identically."""
+    first difference and whitespace-only differences stay visible."""
     left_raw, left_q = _full_diff_text(left)
     right_raw, right_q = _full_diff_text(right)
+    if left_raw == right_raw:
+        left_raw, left_q = json.dumps(left, ensure_ascii=False), False
+        right_raw, right_q = json.dumps(right, ensure_ascii=False), False
     first_diff = next(
         (
             i
