@@ -7,7 +7,7 @@ Pattern: Read Model, as the saga's own page is (`saga.py`).
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -225,11 +225,13 @@ def _tally(entries: Sequence[SourceEntry]) -> str:
     return ", ".join(said)
 
 
-def _found(saga: SagaReads, viewer: Viewer, source_id: str) -> SagaSource | None:
+def _found(
+    sources: Iterable[SagaSource], viewer: Viewer, source_id: str
+) -> SagaSource | None:
     """The source, for a storyguide; None once it is gone."""
     if viewer.role != "storyguide":
         return None
-    return next((each for each in saga.saga_sources() if each.id == source_id), None)
+    return next((each for each in sources if each.id == source_id), None)
 
 
 def _everyone(saga: SagaReads) -> list[Character]:
@@ -318,11 +320,10 @@ class EditSourceForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        with saga.snapshot():
-            source = _found(saga, viewer, self.source_id)
-            if source is None:
-                return None
-            sources = saga.saga_sources()
+        sources = saga.saga_sources()
+        source = _found(sources, viewer, self.source_id)
+        if source is None:
+            return None
 
         def edit(abbreviation: str, title: str) -> EditSource:
             return EditSource(
@@ -352,7 +353,8 @@ class SwitchSourceForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         with saga.snapshot():
-            source = _found(saga, viewer, self.source_id)
+            sources = saga.saga_sources()
+            source = _found(sources, viewer, self.source_id)
             if source is None:
                 return None
             title, says = f"Put {source.title} in play", ""
@@ -361,7 +363,7 @@ class SwitchSourceForm:
                 held = holders(_everyone(saga), source, catalog)
                 # One another source uses is refused, so there is nothing to
                 # agree to.
-                if held and not users_of(source, saga.saga_sources(), catalog):
+                if held and not users_of(source, sources, catalog):
                     title += "?"
                     says = (
                         f"{source.title} goes from In play to Disabled.\n\n"
@@ -386,10 +388,11 @@ class RemoveSourceForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         with saga.snapshot():
-            source = _found(saga, viewer, self.source_id)
+            sources = saga.saga_sources()
+            source = _found(sources, viewer, self.source_id)
             if source is None:
                 return None
-            used = users_of(source, saga.saga_sources(), catalog)
+            used = users_of(source, sources, catalog)
             in_use = used or holders(_everyone(saga), source, catalog)
         title, says = f"Remove {source.title}", ""
         if not in_use:

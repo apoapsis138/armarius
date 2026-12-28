@@ -20,6 +20,7 @@ from sources_kit import (
     played,
 )
 
+from armarius.catalog import load_definitive_edition, load_pack
 from armarius.commands import AddEmptySource, Applied, Desk, EditSource, SwitchSource
 from armarius.records import SagaSource, TakenEntry
 from armarius.store import (
@@ -74,13 +75,24 @@ def test_a_new_source_is_empty_and_in_play_under_a_prefix_no_other_has(
     assert {each.prefix for each in made} <= catalog.packs.keys()
 
 
+def test_a_new_source_takes_no_prefix_of_a_pack_the_books_came_with(
+    tmp_path: Path, path: Path
+):
+    books = load_pack(pack(tmp_path, MARSH_BORN), base=load_definitive_edition())
+    with writer_on(path, catalog=books) as writer:
+        made = AddEmptySource(actor=Desk(), abbreviation="PP", title="Practice")
+        assert isinstance(answer(writer, made), Applied)
+    assert [each.prefix for each in own_sources(path)] == ["practice_2"]
+
+
 def test_editing_a_source_changes_only_its_names_and_what_cited_them(
     tmp_path: Path, path: Path
 ):
     elsewhere = {**FEN_LORE, "book": "Another Book"}
+    spaced = {**MARSH_BORN, "book": " Practice Pack "}
     marsh = TakenEntry(id="practice:marsh_born")
     with writer_on(path) as writer:
-        source = bring_in(writer, pack(tmp_path, MARSH_BORN, elsewhere))
+        source = bring_in(writer, pack(tmp_path, spaced, elsewhere))
         bring_in(writer, pack(tmp_path, *VALE, name="vale"), "VU", "Vale")
     holding(path, marsh)
     [was, vale] = own_sources(path)
