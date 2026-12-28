@@ -421,7 +421,8 @@ def _reopens_as_chosen(path: Path, houses: Catalog, chosen: tuple[Pick, ...]) ->
     assert form is not None and without is not None
     again = form.build({})
     assert isinstance(again, ChooseMythicKind)
-    assert [pick.entry for pick in again.picks] == [pick.entry for pick in chosen]
+    answers = [pick.entry for pick in again.picks if pick.choice]
+    assert answers == [pick.entry for pick in chosen]
     for request, gone in ((form, False), (without, True)):
         (flaw,) = (q for q in request.asks({}).questions if q.label == "Flaw")
         assert flaw.listing is not None

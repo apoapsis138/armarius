@@ -452,6 +452,15 @@ class BuyCharacteristicsMsg(_WireModel):
     as_role: Role
 
 
+class GivenMsg(_WireModel):
+    """Which realm something given outright is of."""
+
+    id: CatalogIdStr
+    #: Only needed to tell two of the same entry apart.
+    choices: Choices = Field(default_factory=list[Chosen])
+    realm: SupernaturalRealm
+
+
 class PickMsg(_WireModel):
     #: Empty to say only which realm something given outright is of.
     choice: PlainId | Literal[""]
@@ -460,6 +469,8 @@ class PickMsg(_WireModel):
     #: As for a Virtue or Flaw taken directly, but one they hold from the same
     #: choice already keeps its realm if this isn't said.
     realm: SupernaturalRealm | None = None
+    #: What it gives outright in turn.
+    gives: list[GivenMsg] = Field(default_factory=list[GivenMsg], max_length=20)
 
 
 class ChooseHouseMsg(_WireModel):
@@ -784,7 +795,7 @@ def build_finish(
     )
 
 
-def _entry(message: PickMsg | TakeVirtueOrFlawMsg | _GivenBy) -> EntryRef:
+def _entry(message: PickMsg | GivenMsg | TakeVirtueOrFlawMsg | _GivenBy) -> EntryRef:
     return EntryRef(id=message.id, choices=tuple(message.choices))
 
 
@@ -792,7 +803,15 @@ def _picks(
     message: ChooseHouseMsg | ChooseMythicKindMsg | TakeVirtueOrFlawMsg,
 ) -> tuple[Pick, ...]:
     return tuple(
-        Pick(choice=pick.choice, entry=_entry(pick), realm=pick.realm)
+        Pick(
+            choice=pick.choice,
+            entry=_entry(pick),
+            realm=pick.realm,
+            gives=tuple(
+                Pick(choice="", entry=_entry(each), realm=each.realm)
+                for each in pick.gives
+            ),
+        )
         for pick in message.picks
     )
 

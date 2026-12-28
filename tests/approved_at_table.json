@@ -25,7 +25,7 @@
   ],
   [
     "vf_apostate",
-    "The Reputation holds only among their previous faith, and their new one may distrust them"
+    "Whether their new faith distrusts them"
   ],
   [
     "vf_apprentice",
@@ -86,10 +86,6 @@
   [
     "vf_branded_criminal",
     "How people treat someone with a brand"
-  ],
-  [
-    "vf_brother_chaplain",
-    "Vows of obedience, poverty and chastity"
   ],
   [
     "vf_brother_knight",
@@ -308,6 +304,10 @@
     "Which of the two they are showing, with no middle ground"
   ],
   [
+    "vf_fidai",
+    "The sect's missions"
+  ],
+  [
     "vf_focus_power",
     "Powers from another book's system"
   ],
@@ -434,6 +434,10 @@
   [
     "vf_land_regio_network",
     "Travel between any two of those regiones in one Diameter"
+  ],
+  [
+    "vf_lasiq",
+    "A band of up to six fida'is"
   ],
   [
     "vf_latent_magic_ability",
@@ -634,10 +638,6 @@
   [
     "vf_mazdean_priest",
     "Most of their time goes on prayer, rites and the sacred fire"
-  ],
-  [
-    "vf_mendicant_friar",
-    "Vows of obedience, poverty and chastity"
   ],
   [
     "vf_mentor",
@@ -918,6 +918,10 @@
   [
     "vf_primogeniture_lineage",
     "How the House treats a likely Primus"
+  ],
+  [
+    "vf_prohibition",
+    "Whether they broke the restriction, and what the curse does then"
   ],
   [
     "vf_protection",

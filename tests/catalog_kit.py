@@ -844,3 +844,13 @@ def at_table_problems(
         for eid, effect in sorted(rescuing_set - shipped_at_table)
     ]
     return sorted(bad)
+
+
+HALVED = {
+    "kind": "ratio",
+    "total": "soak",
+    "change": "multiply",
+    "numerator": 1,
+    "denominator": 2,
+}
+ALONE = {"kind": "unstacked", "total": "soak", "amount": 1}

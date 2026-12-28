@@ -3846,14 +3846,36 @@
       "name": "Prohibition",
       "size": "minor",
       "category": "supernatural",
+      "blanks": [
+        {
+          "name": "restriction",
+          "kind": "words"
+        },
+        {
+          "name": "curse",
+          "kind": "words"
+        }
+      ],
+      "beside_name": [
+        "curse"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 142,
       "verified": true,
       "text": "You have had a Conditional Curse (also known as a \"Geas\") cast upon you and must obey the restrictions of your prohibition or be penalized by the curse. If you fail to adhere to the restrictions, you will suffer the curse in full force. The troupe must agree on both the restriction, and the curse that strikes you if you break it.",
       "not_applied": [
         {
-          "effect": "What they must obey, and the curse if they don't",
+          "effect": "Whether they broke the restriction, and what the curse does then",
           "at_table": "The troupe judges it."
+        }
+      ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "The troupe must agree on both the restriction and the curse."
         }
       ]
     },

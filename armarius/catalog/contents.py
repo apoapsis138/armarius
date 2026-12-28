@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
@@ -202,11 +202,16 @@ class Catalog:
             {name: info for name, info in self.packs.items() if name not in prefixes},
         )
 
-    def budget(self, entry_id: str) -> CreationStage | None:
+    def budget(self, entry_id: str, held: Iterable[Held] = ()) -> CreationStage | None:
         """The creation budget with that id: a stage, or what the Virtue or Flaw
-        gives its holders to spend. None if it is neither."""
+        gives its holders to spend, on what the copies of it in `held` chose as
+        well. None if it is neither."""
         entry = self.get(entry_id)
         if isinstance(entry, VirtueOrFlaw) and (gives := entry.creation_xp):
+            copies = (self.as_chosen(each) for each in held if each.id == entry_id)
+            also = (ref for copy in copies for ref in self._also_for(entry, copy))
+            named = {ref.ability_key: ref for ref in (*also, *gives.abilities)}
+            gives = replace(gives, abilities=tuple(named.values()))
             return GivenStage(
                 id=entry.id,
                 name=NAME_BLANK.sub(r"\1", entry.name),
@@ -216,6 +221,14 @@ class Catalog:
                 grouped=self.grouped(*gives.ability_groups),
             )
         return entry if isinstance(entry, CreationStage) else None
+
+    def _also_for(self, entry: VirtueOrFlaw, held: Held) -> Iterator[EntryRef]:
+        """Each Ability that a choice of `held` lets its experience go to."""
+        for more in entry.creation_xp.also if entry.creation_xp else ():
+            if entry.was_chosen(more.if_chosen, held):
+                yield from more.abilities
+            for chosen in self.all_aimed_at(entry, held, more.chosen):
+                yield EntryRef(id=chosen.value, detail=chosen.detail)
 
     def grouped(self, *groups: str) -> frozenset[str]:
         """The id of every Ability in those `AbilityGroup`s, with those of each
@@ -234,7 +247,8 @@ class Catalog:
         """What a held thing is called, each of its blanks filled by what was
         chosen and by the blank's own word while nothing is. What fills a blank
         its name leaves out follows in brackets, but for its type, for several
-        answers to one blank and for an answer that only led to another."""
+        answers to one blank, for an answer that only led to another and for one
+        the entry says to leave out."""
         entry = self.known(held.id)
         if entry is None:
             choices = () if isinstance(held, AbilityXp) else held.choices
@@ -250,10 +264,26 @@ class Catalog:
             self._shown(entry, chosen)
             for blank in asked
             if blank.name not in unsaid
+            and blank.name not in entry.beside_name
             and not blank.several
             and (chosen := entry.answer(held, blank.name))
         ]
         return _bracketed(self.filled(entry, held, entry.name), rest)
+
+    def left_unsaid(self, held: Held) -> Iterator[tuple[str, str]]:
+        """Each blank of `held` that its entry leaves out of what it is called,
+        by the blank's own word, with what fills it."""
+        entry, held = self.known(held.id), self.as_chosen(held)
+        if not isinstance(entry, VirtueOrFlaw):
+            return
+        for blank in entry.asked_of(held):
+            said = [
+                self._shown(entry, chosen)
+                for chosen in held.choices
+                if chosen.blank == blank.name and blank.name in entry.beside_name
+            ]
+            if said:
+                yield blank.name, ", ".join(sorted(said))
 
     def filled(self, entry: VirtueOrFlaw, held: Held, text: str) -> str:
         """`text` of that entry with its blanks filled as `held` has them."""
@@ -335,8 +365,8 @@ class Catalog:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
         may have, one for each blank it asks as `held` has it, or different ones
         for a blank that takes several and no more than its count, and none is
-        missing where `every` one is needed, but that one with a count may have
-        any fewer. Those `kept` as they were saved may
+        missing where `every` one is needed, but that one with a count, or that
+        takes none, may have any fewer. Those `kept` as they were saved may
         be any. Of one the catalog lacks, only that no blank is filled twice can
         be checked."""
         entry = self.get(held.id)
@@ -381,7 +411,7 @@ class Catalog:
             values = [v for _, v in filled]
             if any(values.count(v) > 1 and touched.intersection(g) for g, v in filled):
                 raise ValueError("Its choices must differ.")
-        needed = [b.name for b in blanks if every and not b.count]
+        needed = [b.name for b in blanks if every and not b.may_be_short]
         if missing := [name for name in needed if name not in given]:
             raise ValueError(
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
@@ -407,6 +437,8 @@ class Catalog:
     def _check_choice(self, blank: Blank, chosen: Chosen) -> None:
         ability = self.get(chosen.value) if blank.kind == "ability" else None
         if isinstance(ability, Ability):
+            if ability.id in blank.leaves_out:
+                raise ValueError(f"{ability.unfilled()} is given already.")
             if not blank.takes(ability):
                 if blank.no_languages and ability.is_language:
                     raise ValueError("Languages can't be chosen.")

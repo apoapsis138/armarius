@@ -89,7 +89,7 @@ class DeleteAbilityForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog)
-        stage = catalog.budget(self.stage)
+        stage = found.context.budget(self.stage) if found else None
         if found is None or stage is None:
             return None
         held = _meant(found, self.ability, self.detail)
@@ -153,7 +153,7 @@ def spent_on(context: RuleContext, held: AbilityXp) -> Iterator[tuple[str, str, 
     row = ability_row(character, held.id, held.detail)
     for line in spends_of(character):
         if ability_row(character, line.target, line.detail) == row:
-            stage = context.catalog.budget(line.budget)
+            stage = context.budget(line.budget)
             label = stage.label() if stage else "Another step"
             yield line.budget, label, line.amount
 

@@ -220,7 +220,7 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     Flaw they hold, or have spent from, gives them to spend."""
     ids = [entry.id for entry, _ in held_entries(context)[0]]
     ids += (spend.budget for spend in spends_of(context.character))
-    given = [context.catalog.budget(id) for id in dict.fromkeys(ids)]
+    given = [context.budget(id) for id in dict.fromkeys(ids)]
     return *context.catalog.creation_stages, *(
         each for each in given if isinstance(each, GivenStage)
     )

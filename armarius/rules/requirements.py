@@ -103,9 +103,8 @@ def advice_on(
         need.words
         for need in _needs_of(entry)
         if need.strength == "should"
-        and need.if_chosen
-        and need.if_chosen.blank == blank
-        and entry.was_chosen(need.if_chosen, held)
+        and blank in (need.if_answered, need.if_chosen and need.if_chosen.blank)
+        and entry.asks_of(need, held)
         and _stands(context, need, (entry, held))[0] != "met"
     )
 
@@ -130,7 +129,7 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             need
             for need in _needs_of(entry)
             if not (need.bars_a_type or need.allows_beside)
-            and entry.was_chosen(need.if_chosen, taken)
+            and entry.asks_of(need, taken)
         )
         label = context.catalog.label(taken)
         step = f"What {label} requires"

@@ -44,6 +44,10 @@ class GivenReputation(Authored):
     #: Whether it is a bad one. No default, as the book doesn't always print it.
     bad: bool
     score: int
+    #: The blank that says its type, and the one that says its score, each a list
+    #: whose ids are those. The two above are for a copy saved with no answer.
+    type_chosen: str = ""
+    score_chosen: str = ""
     #: What the character is known for. It may hold one `{blank}` that the entry
     #: declares.
     content: str
@@ -71,7 +75,10 @@ class GivenReputation(Authored):
 def check_given(given: Iterable[GivenReputation]) -> None:
     """ValueError if one entry could give the same Reputation twice."""
     for one, other in itertools.combinations(given, 2):
-        if never_both(one.if_chosen, other.if_chosen) or one.type != other.type:
+        any_type = one.type_chosen or other.type_chosen
+        if never_both(one.if_chosen, other.if_chosen) or (
+            one.type != other.type and not any_type
+        ):
             continue
         if one.could_be(other) or other.could_be(one):
             raise ValueError("the same Reputation could be given twice")

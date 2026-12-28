@@ -206,6 +206,16 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 expected_kind=CitedTable,
                 may_await=True,
             )
+            # So is each type it may be of instead.
+            asks = entry.blanks if isinstance(entry, VirtueOrFlaw) else ()
+            for blank in (b for b in asks if b.name == given.type_chosen):
+                for each in blank.ids:
+                    yield EntryReference(
+                        where=f"{where}.reputations.type_chosen",
+                        target_id=each,
+                        expected_kind=CitedTable,
+                        may_await=True,
+                    )
         # An option is judged as it is picked.
         for ref in (ref for pick in grants.picks for ref in pick.options):
             yield EntryReference(
@@ -421,8 +431,23 @@ def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 expected_kind=Ability,
                 detail=ref.detail,
             )
+    for index, blank in enumerate(entry.blanks):
+        for at, ability in enumerate(blank.leaves_out):
+            yield EntryReference(
+                where=f"blanks.{index}.leaves_out.{at}",
+                target_id=ability,
+                expected_kind=Ability,
+            )
     if entry.creation_xp is None:
         return
+    for index, more in enumerate(entry.creation_xp.also):
+        for at, ref in enumerate(more.abilities):
+            yield EntryReference(
+                where=f"creation_xp.also.{index}.abilities.{at}",
+                target_id=ref.id,
+                expected_kind=Ability,
+                detail=ref.detail,
+            )
     for index, group in enumerate(entry.creation_xp.ability_groups):
         yield EntryReference(
             where=f"creation_xp.ability_groups.{index}",

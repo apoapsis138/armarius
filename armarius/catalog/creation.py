@@ -9,6 +9,7 @@ from typing import Literal
 
 from ..records import CharacterType, NonBlankText, Purchase, check_catalog_id
 from .abilities import Ability, ScoreOf, check_abilities, is_among
+from .effects import Answer
 from .shapes import (
     Authored,
     BadField,
@@ -40,6 +41,26 @@ class MustSpend(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AlsoSpentOn(Authored):
+    """What else a choice lets the experience an entry gives be spent on."""
+
+    #: The blank whose every answer is such an Ability.
+    chosen: str = ""
+    #: Or the answer that adds these `abilities`.
+    if_chosen: Answer | None = None
+    abilities: tuple[EntryRef, ...] = ()
+
+    def __post_init__(self) -> None:
+        if bool(self.chosen) == bool(self.if_chosen):
+            raise ValueError("it is of a blank or of one answer, and not both")
+        if bool(self.if_chosen) != bool(self.abilities):
+            raise BadField(
+                "one answer adds Abilities, and nothing else does", "abilities"
+            )
+        check_abilities(self.abilities)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CreationXp(Authored):
     """The experience a Virtue or Flaw gives its holder to spend as they are
     made, over what the years of their life give (DE pp. 71-116)."""
@@ -56,6 +77,8 @@ class CreationXp(Authored):
     abilities: tuple[EntryRef, ...] = ()
     ability_types: tuple[AbilityType, ...] = ()
     ability_groups: tuple[str, ...] = ()
+    #: What else it may be spent on, by what was chosen for the entry.
+    also: tuple[AlsoSpentOn, ...] = ()
 
     def __post_init__(self) -> None:
         check_counts(self, "xp", "yearly_xp", "years")

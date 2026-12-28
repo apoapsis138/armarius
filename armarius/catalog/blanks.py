@@ -13,6 +13,7 @@ from .shapes import (
     BadField,
     check_counts,
     check_non_blank,
+    check_texts,
     folded,
     naming,
 )
@@ -55,6 +56,13 @@ class Blank(Authored):
     several: bool = False
     #: How many must fill it, where it takes several; one or more, if None.
     count: int | None = None
+    #: What to say while none fills it, where it takes several or none.
+    or_none: str = ""
+    #: The ids of the Abilities that may not fill it.
+    leaves_out: tuple[str, ...] = ()
+    #: The words it starts from, which stand for the answer of a copy saved
+    #: with none.
+    starts: str = ""
 
     def __post_init__(self) -> None:
         with naming("name"):
@@ -77,6 +85,17 @@ class Blank(Authored):
         if self.count is not None and not self.several:
             raise BadField("only a blank that takes several has a count", "count")
         check_counts(self, "count", least=2)
+        check_texts(self, "or_none", "starts")
+        if self.or_none and (self.count is not None or not self.several):
+            raise BadField("only a blank for any number may take none", "or_none")
+        if self.leaves_out and self.kind != "ability":
+            raise BadField("only an Ability blank leaves some out", "leaves_out")
+        if len(set(self.leaves_out)) != len(self.leaves_out):
+            raise BadField("each is named once", "leaves_out")
+        if self.starts and self.kind != "words":
+            raise BadField("only words start from some", "starts")
+        if len(self.starts) > MAX_CHOICE_LENGTH:
+            raise BadField("it is too long for a choice", "starts")
 
     @property
     def asks_for_an_entry(self) -> bool:
@@ -85,9 +104,16 @@ class Blank(Authored):
 
     def takes(self, ability: Ability) -> bool:
         """Whether an Ability blank may be filled with that one."""
-        return (not self.types or ability.type in self.types) and not (
-            self.no_languages and ability.is_language
+        return (
+            (not self.types or ability.type in self.types)
+            and not (self.no_languages and ability.is_language)
+            and ability.id not in self.leaves_out
         )
+
+    @property
+    def may_be_short(self) -> bool:
+        """Whether a copy may be kept with fewer answers than it asks for."""
+        return bool(self.count or self.or_none)
 
     @property
     def how_many(self) -> str:

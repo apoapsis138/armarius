@@ -15,9 +15,9 @@ from ..rules import (
     Check,
     RuleContext,
     check_house,
-    choices_of_house,
-    choices_of_kind,
     choose_kind,
+    given_by_house,
+    given_by_kind,
     is_free_from_kind,
     is_of_the_order,
     join_house,
@@ -96,8 +96,8 @@ class EditHouseForm:
                     "Choose an available House, or (none selected) to leave it."
                 )
             house = houses.get(picked)
-            choices = choices_of_house(context, house) if house else ()
-            picks = asking.gifts(choices, before(picked), picked)
+            given_now = given_by_house(context, house) if house else ()
+            picks = asking.all_given(given_now, before(picked), picked)
             return asking, ChooseHouse(
                 actor=found.actor,
                 read=found.read,
@@ -172,8 +172,11 @@ class StatusVirtueForm:
                 listing=listing,
             )
             kind = kinds.get(asking.picked(question))
-            choices = choices_of_kind(kind) if kind else ()
-            picks = asking.gifts(choices, before(kind.id), kind.id) if kind else ()
+            picks = (
+                asking.all_given(given_by_kind(kind), before(kind.id), kind.id)
+                if kind
+                else ()
+            )
             return asking, ChooseMythicKind(
                 actor=found.actor,
                 read=found.read,
@@ -431,7 +434,10 @@ def _asked(asking: Asking, says: Callable[[], Iterable[str]]) -> Asked:
         except ValueError as error:
             problem = str(error)
     return Asked(
-        questions=tuple(asking.questions), says="\n".join(lines), problem=problem
+        questions=tuple(asking.questions),
+        says="\n".join((*asking.says, *lines)),
+        problem=problem,
+        advice="\n".join(asking.advice),
     )
 
 

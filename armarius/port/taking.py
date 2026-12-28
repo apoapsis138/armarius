@@ -219,10 +219,7 @@ def _ticking(
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         asking, take = asked_of(context, entry, given)
-        problem = asking.problem or (
-            refusal(context, changing(found, take)) if take else ""
-        )
-        return Asked(questions=tuple(asking.questions), says=problem, problem=problem)
+        return asking.asked(refusal(context, changing(found, take)) if take else "")
 
     return FormRequest(
         title=unfilled(entry),
@@ -290,11 +287,8 @@ class EditVirtueForm:
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             asking, take = asked_of(without, entry, given, held, had)
-            problem = asking.problem or (
+            return asking.asked(
                 refusal(found.context, changing(found, take)) if take else ""
-            )
-            return Asked(
-                questions=tuple(asking.questions), says=problem, problem=problem
             )
 
         def build(answers: Mapping[str, Answer]) -> ChangeVirtuesAndFlaws:

@@ -300,6 +300,10 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
         facts = (
             Fact(label="Category", value=category),
             Fact(label="Tier", value=size),
+            *(
+                Fact(label=name.capitalize(), value=said)
+                for name, said in rules.catalog.left_unsaid(held)
+            ),
             *_associated_with(entry, held),
             *_how_it_came(rules, held),
         )

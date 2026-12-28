@@ -491,48 +491,19 @@ RESCUE_MOMENT: MomentName = "Make a magus"
 
 #: Baseline `(entry_id, effect)` pairs currently kept at the table .
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 296
+PINNED_APPROVED_AT_TABLE = 297
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 13
+MAX_RESCUING_IN_MOMENT_2 = 1
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
-        ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
-        (
-            "vf_turb_trained",
-            "Another dead language, where the magi speak one in place of Latin",
-        ),
-        ("vf_fidai", "The sect's missions, and the status they pretend to"),
-        ("vf_fidai", "Far from home, they should have a Story Flaw for their mission"),
-        ("vf_academic_concentration", "Taking it for Philosophiae"),
-        (
-            "vf_educated_hebrew",
-            "Some of the points for Arabic, if they are from Iberia or the East",
-        ),
-        (
-            "vf_magical_mount",
-            "If they can't train it, a Major Story Flaw, and only for a companion or "
-            "a magus",
-        ),
-        ("vf_protection", "A higher score for a particularly great protector"),
-        (
-            "vf_protection",
-            "A Reputation of another type than Local, as a protector in the Church "
-            "may give",
-        ),
-        (
-            "vf_schooled_in_crime",
-            "The points for any other Ability related to thievery",
-        ),
-        ("vf_warped_senses", "Any other oversensitivity of the same sort"),
         (
             "vf_guest_of_house_criamon",
             "Politically a member of House Criamon while built using another House's "
             "rules",
         ),
-        ("vf_prohibition", "What they must obey, and the curse if they don't"),
     }
 )
 

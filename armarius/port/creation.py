@@ -579,7 +579,7 @@ class MoveToPlayForm:
 
 def _left_unspent(context: RuleContext, check: Check) -> str:
     """As "Later Life: 400 xp"."""
-    stage = context.catalog.budget(check.stage)
+    stage = context.budget(check.stage)
     unit = stage.unit if stage else "point"
     is_xp = unit == "experience point"
     left = f"{check.unspent} xp" if is_xp else count(check.unspent, unit)

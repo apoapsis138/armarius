@@ -326,7 +326,7 @@
             "type": "table_reputation_local",
             "bad": true,
             "score": 4,
-            "content": "Apostate from {previous faith}",
+            "content": "Apostate from {previous faith}, among its members",
             "if_chosen": {
               "blank": "known among",
               "value": "local"
@@ -336,7 +336,7 @@
             "type": "table_reputation_ecclesiastical",
             "bad": true,
             "score": 4,
-            "content": "Apostate from {previous faith}",
+            "content": "Apostate from {previous faith}, among its members",
             "if_chosen": {
               "blank": "known among",
               "value": "ecclesiastical"
@@ -346,7 +346,7 @@
       },
       "not_applied": [
         {
-          "effect": "The Reputation holds only among their previous faith, and their new one may distrust them",
+          "effect": "Whether their new faith distrusts them",
           "at_table": "The storyguide judges it."
         }
       ]
@@ -4075,6 +4075,10 @@
             {
               "id": "heat",
               "name": "Sensitive to Heat"
+            },
+            {
+              "id": "other",
+              "name": "Other"
             }
           ]
         },
@@ -4136,6 +4140,14 @@
           "if_chosen": {
             "blank": "change",
             "value": "weak"
+          }
+        },
+        {
+          "name": "sensitivity",
+          "kind": "words",
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
           }
         }
       ],
@@ -4354,6 +4366,110 @@
             "blank": "change",
             "value": "weak"
           }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitivity"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "other"
+          }
         }
       ],
       "requires": [
@@ -4528,10 +4644,6 @@
           "effect": "Ice or heat of less intensity to them, for the other extreme",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Any other oversensitivity of the same sort",
-          "at_table": "The troupe makes up what it does."
         }
       ]
     },

@@ -60,8 +60,9 @@ class GainOrLoseForm:
             told = _InPlay(found, given)
             return Asked(
                 questions=tuple(told.asking.questions),
-                says="\n".join(told.lines),
+                says="\n".join((*told.asking.says, *told.lines)),
                 problem=told.problem,
+                advice="\n".join(told.asking.advice),
             )
 
         def build(answers: Mapping[str, Answer]) -> ChangeVirtuesAndFlaws:
@@ -272,8 +273,7 @@ class _InPlay:
     def _taking(self, context: RuleContext, entry: VirtueOrFlaw) -> Take | None:
         """What `entry` takes once it is asked all it asks."""
         asked, take = asked_of(context, entry, self.given, under=f"{entry.id}:")
-        self.asking.questions += asked.questions
-        self.asking.unmade |= asked.unmade
+        self.asking.take_in(asked)
         self.problem = asked.problem
         return take
 

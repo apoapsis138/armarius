@@ -334,7 +334,7 @@ def _asked_stage(context: RuleContext, budget: str) -> tuple[CreationStage, str]
     """The creation stage with that id, or what the Virtue or Flaw with it gives
     to spend, and what to say if it isn't open to the character. Refusal if
     there is neither."""
-    stage = context.catalog.budget(budget)
+    stage = context.budget(budget)
     if stage is None:
         raise Refusal("The catalog has no such creation budget.")
     if is_open_to(context, stage):

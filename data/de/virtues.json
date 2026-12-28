@@ -2234,12 +2234,30 @@
             "kind": "at_table"
           },
           "words": "Only for a male character."
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Vows of obedience, poverty and chastity",
-          "at_table": "The storyguide judges what they may do."
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_monastic_vows",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_major_vow",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_minor_vow",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Their vow should include obedience, poverty and chastity: the Monastic Vows, Major Vow or Minor Vow Flaw."
         }
       ]
     },
@@ -2934,6 +2952,36 @@
       "name": "Lasiq",
       "size": "major",
       "category": "social_status",
+      "blanks": [
+        {
+          "name": "where they are",
+          "kind": "list",
+          "options": [
+            {
+              "id": "nizaris",
+              "name": "Among the Nizaris"
+            },
+            {
+              "id": "away",
+              "name": "Far from home"
+            }
+          ],
+          "tells_apart": false
+        },
+        {
+          "name": "pretended status",
+          "kind": "words",
+          "tells_apart": false,
+          "if_chosen": {
+            "blank": "where they are",
+            "value": "away"
+          }
+        }
+      ],
+      "beside_name": [
+        "where they are",
+        "pretended status"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 89,
       "verified": true,
@@ -2946,7 +2994,7 @@
       ],
       "not_applied": [
         {
-          "effect": "A band of up to six fida'is, and the status they pretend to",
+          "effect": "A band of up to six fida'is",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -4063,6 +4111,17 @@
       "name": "Turb Trained",
       "size": "minor",
       "category": "social_status",
+      "blanks": [
+        {
+          "name": "language",
+          "kind": "words",
+          "tells_apart": false,
+          "starts": "Latin"
+        }
+      ],
+      "beside_name": [
+        "language"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 114,
       "verified": true,
@@ -4075,7 +4134,7 @@
         {
           "name": "opens",
           "target": "ab_dead_language",
-          "detail": "Latin"
+          "detail_chosen": "language"
         }
       ],
       "requires": [
@@ -4100,12 +4159,6 @@
             }
           },
           "words": "Someone Turb Trained can't take the Poor Flaw."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "Another dead language, where the magi speak one in place of Latin",
-          "at_table": "The storyguide judges what they may do."
         }
       ]
     },
@@ -4692,6 +4745,36 @@
       "name": "Fidaʾi",
       "size": "minor",
       "category": "social_status",
+      "blanks": [
+        {
+          "name": "where they are",
+          "kind": "list",
+          "options": [
+            {
+              "id": "nizaris",
+              "name": "Among the Nizaris"
+            },
+            {
+              "id": "away",
+              "name": "Far from home"
+            }
+          ],
+          "tells_apart": false
+        },
+        {
+          "name": "pretended status",
+          "kind": "words",
+          "tells_apart": false,
+          "if_chosen": {
+            "blank": "where they are",
+            "value": "away"
+          }
+        }
+      ],
+      "beside_name": [
+        "where they are",
+        "pretended status"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 81,
       "verified": true,
@@ -4722,15 +4805,25 @@
             ]
           },
           "words": "They should consider the Oath of Fealty or Dutybound Flaw."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "story",
+            "least": 1
+          },
+          "if_chosen": {
+            "blank": "where they are",
+            "value": "away"
+          },
+          "words": "Far from home, they should have a Story Flaw for their mission."
         }
       ],
       "not_applied": [
         {
-          "effect": "The sect's missions, and the status they pretend to",
-          "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Far from home, they should have a Story Flaw for their mission",
+          "effect": "The sect's missions",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -5300,6 +5393,25 @@
             "kind": "at_table"
           },
           "words": "Only in a Mazdean community, east of Mythic Europe."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_minor_vow",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_major_vow",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Most Mazdean priests take the Minor Vow Flaw."
         }
       ]
     },
@@ -5357,12 +5469,30 @@
             "kind": "at_table"
           },
           "words": "Only for a male character."
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Vows of obedience, poverty and chastity",
-          "at_table": "The storyguide judges what they may do."
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_monastic_vows",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_major_vow",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_minor_vow",
+                "least": 1
+              }
+            ]
+          },
+          "words": "The Monastic Vows Flaw is a natural choice for their vows."
         }
       ]
     },
@@ -6473,6 +6603,18 @@
             {
               "id": "rhetoric",
               "name": "Rhetoric"
+            },
+            {
+              "id": "natural_philosophy",
+              "name": "Natural philosophy"
+            },
+            {
+              "id": "moral_philosophy",
+              "name": "Moral philosophy"
+            },
+            {
+              "id": "metaphysics",
+              "name": "Metaphysics"
             }
           ]
         }
@@ -6490,6 +6632,10 @@
           "when": {
             "kind": "circumstance",
             "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "arithmetic"
           }
         },
         {
@@ -6499,6 +6645,244 @@
           "when": {
             "kind": "circumstance",
             "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "arithmetic"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "astronomy"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "astronomy"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "geometry"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "geometry"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "grammar"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "grammar"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "logic"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "logic"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "music"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "music"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "rhetoric"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "rhetoric"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_philosophiae",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "natural_philosophy"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_philosophiae",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "natural_philosophy"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_philosophiae",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "moral_philosophy"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_philosophiae",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "moral_philosophy"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_philosophiae",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "metaphysics"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_philosophiae",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "metaphysics"
           }
         }
       ],
@@ -6517,6 +6901,96 @@
             }
           },
           "words": "No one may have both Academic Concentration and Puissant Artes Liberales."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "natural_philosophy"
+          },
+          "words": "Philosophiae needs the troupe's approval."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_philosophiae"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "natural_philosophy"
+          },
+          "words": "No one may have both Academic Concentration and Puissant Philosophiae."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "moral_philosophy"
+          },
+          "words": "Philosophiae needs the troupe's approval."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_philosophiae"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "moral_philosophy"
+          },
+          "words": "No one may have both Academic Concentration and Puissant Philosophiae."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "metaphysics"
+          },
+          "words": "Philosophiae needs the troupe's approval."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_philosophiae"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "subject",
+            "value": "metaphysics"
+          },
+          "words": "No one may have both Academic Concentration and Puissant Philosophiae."
         }
       ],
       "not_applied": [
@@ -6524,10 +6998,6 @@
           "effect": "The same change when they write a book or teach",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Taking it for Philosophiae",
-          "at_table": "The troupe judges it."
         }
       ]
     },
@@ -7522,6 +7992,26 @@
       "name": "Educated (Hebrew)",
       "size": "minor",
       "category": "general",
+      "blanks": [
+        {
+          "name": "from",
+          "kind": "list",
+          "options": [
+            {
+              "id": "east",
+              "name": "Iberia or the East"
+            },
+            {
+              "id": "elsewhere",
+              "name": "Elsewhere"
+            }
+          ],
+          "tells_apart": false
+        }
+      ],
+      "beside_name": [
+        "from"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 77,
       "verified": true,
@@ -7553,14 +8043,22 @@
           {
             "id": "ab_judaic_lore"
           }
+        ],
+        "also": [
+          {
+            "if_chosen": {
+              "blank": "from",
+              "value": "east"
+            },
+            "abilities": [
+              {
+                "id": "ab_living_language",
+                "detail": "Arabic"
+              }
+            ]
+          }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "Some of the points for Arabic, if they are from Iberia or the East",
-          "at_table": "The app doesn't record where they are from."
-        }
-      ]
+      }
     },
     {
       "id": "vf_educated_vernacular",
@@ -8544,6 +9042,26 @@
       "name": "Magical Mount",
       "size": "minor",
       "category": "general",
+      "blanks": [
+        {
+          "name": "mount",
+          "kind": "list",
+          "options": [
+            {
+              "id": "trained",
+              "name": "Trained it"
+            },
+            {
+              "id": "gift",
+              "name": "A gift"
+            }
+          ],
+          "tells_apart": false
+        }
+      ],
+      "beside_name": [
+        "mount"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 93,
       "verified": true,
@@ -8554,10 +9072,36 @@
           "effect": "The creature",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "size": "major",
+            "category": "story",
+            "least": 1
+          },
+          "if_chosen": {
+            "blank": "mount",
+            "value": "gift"
+          },
+          "words": "A mount that was a gift needs a Major Story Flaw, such as Favors or Enemies."
         },
         {
-          "effect": "If they can't train it, a Major Story Flaw, and only for a companion or a magus",
-          "at_table": "The troupe judges it."
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          },
+          "if_chosen": {
+            "blank": "mount",
+            "value": "gift"
+          },
+          "words": "A grog can't have a mount that was a gift."
         }
       ]
     },
@@ -9042,7 +9586,53 @@
               "name": "Bad"
             }
           ]
+        },
+        {
+          "name": "score",
+          "kind": "list",
+          "options": [
+            {
+              "id": "3",
+              "name": "3"
+            },
+            {
+              "id": "4",
+              "name": "4"
+            },
+            {
+              "id": "5",
+              "name": "5"
+            }
+          ],
+          "tells_apart": false
+        },
+        {
+          "name": "type of reputation",
+          "kind": "list",
+          "options": [
+            {
+              "id": "table_reputation_local",
+              "name": "Local"
+            },
+            {
+              "id": "table_reputation_ecclesiastical",
+              "name": "Ecclesiastical"
+            },
+            {
+              "id": "table_reputation_hermetic",
+              "name": "Hermetic"
+            },
+            {
+              "id": "table_reputation_academic",
+              "name": "Academic"
+            }
+          ],
+          "tells_apart": false
         }
+      ],
+      "beside_name": [
+        "score",
+        "type of reputation"
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 105,
@@ -9058,7 +9648,9 @@
             "if_chosen": {
               "blank": "reputation",
               "value": "good"
-            }
+            },
+            "type_chosen": "type of reputation",
+            "score_chosen": "score"
           },
           {
             "type": "table_reputation_local",
@@ -9068,19 +9660,13 @@
             "if_chosen": {
               "blank": "reputation",
               "value": "bad"
-            }
+            },
+            "type_chosen": "type of reputation",
+            "score_chosen": "score"
           }
         ]
       },
       "not_applied": [
-        {
-          "effect": "A higher score for a particularly great protector",
-          "at_table": "The storyguide sets its score, and adds it."
-        },
-        {
-          "effect": "A Reputation of another type than Local, as a protector in the Church may give",
-          "at_table": "The storyguide adds it."
-        },
         {
           "effect": "How those who know of the protector treat them",
           "at_table": "The storyguide judges it."
@@ -9180,6 +9766,35 @@
       "name": "Schooled in Crime",
       "size": "minor",
       "category": "general",
+      "blanks": [
+        {
+          "name": "other abilities",
+          "kind": "ability",
+          "types": [
+            "general",
+            "academic",
+            "arcane",
+            "martial"
+          ],
+          "several": true,
+          "or_none": "Tick any other Ability related to thievery, or none.",
+          "leaves_out": [
+            "ab_area_lore",
+            "ab_athletics",
+            "ab_awareness",
+            "ab_bargain",
+            "ab_brawl",
+            "ab_charm",
+            "ab_guile",
+            "ab_legerdemain",
+            "ab_stealth"
+          ],
+          "tells_apart": false
+        }
+      ],
+      "beside_name": [
+        "other abilities"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 106,
       "verified": true,
@@ -9214,12 +9829,21 @@
           {
             "id": "ab_stealth"
           }
+        ],
+        "also": [
+          {
+            "chosen": "other abilities"
+          }
         ]
       },
-      "not_applied": [
+      "requires": [
         {
-          "effect": "The points for any other Ability related to thievery",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "if_answered": "other abilities",
+          "words": "Other Abilities need the troupe's approval."
         }
       ]
     },

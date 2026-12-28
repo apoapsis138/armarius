@@ -521,6 +521,23 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     with SagaReader.open(saga_path) as saga:
         taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
     assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["faerie"]
+    # What it gives in turn may have its realm said, by its id alone.
+    blood = {
+        "choice": "free_virtue",
+        "id": "vf_strong_faerie_blood",
+        "choices": [{"blank": "heritage", "value": "dwarf_blood"}],
+    }
+    second = {"id": "vf_second_sight", "realm": "divine"}
+    for given, status in (
+        ([second], "applied"),
+        ([second, second], "refused"),
+        ([{**second, "id": "vf_hex"}], "refused"),
+    ):
+        await choose("kind_devil_child", {**blood, "gives": given})
+        assert (await recv_result(ana_ch, "k"))["status"] == status
+        with SagaReader.open(saga_path) as saga:
+            taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
+        assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["divine"]
     await choose("kind_devil_child", pick)
     (check,) = (await recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
@@ -530,6 +547,9 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     for bad in (
         choose("Not Plain!"),
         choose("kind_devil_child", {**pick, "grant": None}),
+        choose("kind_devil_child", {**blood, "gives": [second] * 21}),
+        choose("kind_devil_child", {**blood, "gives": [{"id": "vf_second_sight"}]}),
+        choose("kind_devil_child", {**blood, "gives": [{**second, "gives": []}]}),
         choose("kind_devil_child", *[pick] * 21),
         choose(None, opens=["kind_devil_child"]),
     ):

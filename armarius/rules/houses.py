@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Choice, Citation, House, Opens
+from ..catalog import DE_BOOK, Citation, Grants, House, Opens
 from ..records import Character, Grant
 from .breakdown import Line
 from .context import RuleContext
@@ -64,11 +64,9 @@ def open_houses(context: RuleContext) -> tuple[House, ...]:
     return tuple(sorted(found, key=House.label))
 
 
-def choices_of_house(context: RuleContext, house: House) -> tuple[Choice, ...]:
-    """What they choose among what the House gives them, as `join_house`'s
-    picks answer it."""
-    gifts = _gifts(context, house)
-    return tuple(choice for gift in gifts for choice in gift.grants.choices)
+def given_by_house(context: RuleContext, house: House) -> tuple[Grants, ...]:
+    """All the House gives them, which `join_house`'s picks answer."""
+    return tuple(gift.grants for gift in _gifts(context, house))
 
 
 def join_house(

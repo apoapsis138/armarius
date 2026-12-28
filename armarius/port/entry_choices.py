@@ -18,6 +18,7 @@ from ..catalog import (
     Catalog,
     Closes,
     EntryRef,
+    Grants,
     Held,
     OpenSlot,
     PickOne,
@@ -229,6 +230,10 @@ class Asking:
     )
     #: The first thing wrong with the answers; empty while nothing is.
     problem: str = ""
+    #: What to know of the answers as they are, and what they advise that no
+    #: question of its own says.
+    says: list[str] = field(default_factory=list[str])
+    advice: list[str] = field(default_factory=list[str])
     #: Whether something is still to be picked.
     unmade: bool = False
     #: Pick questions still waiting for a valid choice.
@@ -239,6 +244,25 @@ class Asking:
     @property
     def _catalog(self) -> Catalog:
         return self.context.catalog
+
+    def asked(self, refused: str = "") -> Asked:
+        """All of it so far, and why the answers can't stand, if they can't:
+        `refused`, or what is wrong with one."""
+        problem = self.problem or refused
+        return Asked(
+            questions=tuple(self.questions),
+            says=problem or "\n".join(self.says),
+            problem=problem,
+            advice="\n".join(self.advice),
+        )
+
+    def take_in(self, other: Asking) -> None:
+        """Ask all that `other` does as well, beside what this asks."""
+        self.questions += other.questions
+        self.ticks |= other.ticks
+        self.says += other.says
+        self.advice += other.advice
+        self.unmade |= other.unmade
 
     def entry(
         self, entry: VirtueOrFlaw, before: Held | None = None, under: str = ""
@@ -267,7 +291,7 @@ class Asking:
             else:
                 one = self._fill(entry, blank, was[0] if was else None, key)
                 made = (one,) if one else ()
-            whole = whole and bool(made or blank.count)
+            whole = whole and bool(made or blank.may_be_short)
             ref = replace(ref, choices=(*ref.choices, *made))
             if made and blank.ids:
                 asked[blank.name] = len(self.questions) - 1
@@ -276,6 +300,10 @@ class Asking:
             self._advise(at, entry, held, name)
             if name == entry.realm_blank:
                 self._advise(at, entry, held, REALM_BLANK)
+        for blank in entry.asked_of(ref):
+            if blank.several:
+                advice = advice_on(self.context, entry, held, blank.name)
+                self.advice += (f"☞ {words}" for words in advice)
         return ref, whole
 
     def _advise(
@@ -317,6 +345,16 @@ class Asking:
         self._advise(len(self.questions) - 1, entry, held, REALM_BLANK)
         return realm
 
+    def all_given(
+        self, grants: Sequence[Grants], before: GivenFor, under: str
+    ) -> tuple[Pick, ...]:
+        """What a House or a kind of Mythic Companion asks of all it `grants`,
+        starting from what they hold of it."""
+        choices = tuple(choice for each in grants for choice in each.choices)
+        entries = tuple(ref for each in grants for ref in each.entries)
+        picks = self.gifts(choices, before, under)
+        return (*picks, *self._realms_of(entries, before(""), under))
+
     def outright(
         self,
         entry: VirtueOrFlaw,
@@ -327,36 +365,55 @@ class Asking:
     ) -> tuple[Pick, ...]:
         """Which realm each thing `entry` gives outright is of, starting from
         the giver's own: `realm`, or the one it is always of."""
+        by_copy = given_by_copy(self.had, was)
+        before = [t for t in by_copy if t.grant and not t.grant.choice]
         first = realm or entry.realm_of(ref)
-        gave = given_by_copy(self.had, was)
+        return self._realms_of(entry.grants.entries, before, under, first)
+
+    def _realms_of(
+        self,
+        gifts: Sequence[EntryRef],
+        held: Iterable[TakenEntry],
+        under: str,
+        first: SupernaturalRealm | None = None,
+    ) -> tuple[Pick, ...]:
+        """Which realm each of `gifts` is of, starting from the one it is `held`
+        with, then from `first`."""
+        gave = {self._catalog.ref_of(taken): taken for taken in held}
+        # One given before the book's choices for it were kept has other ones.
+        other = {ref.id: t for ref, t in gave.items() if ref not in gifts}
         made: list[Pick] = []
-        for gift in entry.grants.entries:
+        for nth, gift in enumerate(gifts):
             known = self._catalog.get(gift.id)
             if not isinstance(known, VirtueOrFlaw):
                 continue
-            before = next((t for t in gave if self._catalog.ref_of(t) == gift), None)
-            here, name = f"{under}+{gift.id}", unfilled(known)
+            before = gave.get(gift) or other.get(gift.id)
+            here = f"{under}+{gift.id}"
+            name = self._catalog.filled(known, gift, known.name)
+            if any(each.id == gift.id for each in gifts[:nth]):
+                here, name = f"{here}:{nth}", self._catalog.label(gift)
             if of := self.realm(known, gift, before, here, named=name, first=first):
                 made.append(Pick(choice="", entry=gift, realm=of))
         return tuple(made)
 
     def _picked_for(
         self, choice: str, ref: EntryRef, was: TakenEntry | None, under: str
-    ) -> Iterator[Pick]:
+    ) -> Pick:
         """`ref` as the answer to `choice`, with its realm and that of what it
         gives, starting from the copy they had, if that `was` the same."""
         entry, realm = self._catalog.get(ref.id), None
+        gives: tuple[Pick, ...] = ()
         if isinstance(entry, VirtueOrFlaw):
             same = was if was and was.id == ref.id else None
             realm = self.realm(entry, ref, same, under, named=unfilled(entry))
-            yield from self.outright(entry, ref, realm, same, under)
+            gives = self.outright(entry, ref, realm, same, under)
         # One that says no realm leaves what they are given again with its own.
-        yield Pick(choice=choice, entry=ref, realm=realm)
+        return Pick(choice=choice, entry=ref, realm=realm, gives=gives)
 
     def _fill(
         self, entry: VirtueOrFlaw, blank: Blank, was: Chosen | None, key: str
     ) -> Chosen | None:
-        label, value = blank.name.capitalize(), was.value if was else ""
+        label, value = blank.name.capitalize(), was.value if was else blank.starts
         if blank.kind == "words":
             said = self.words(key, label, value, f"Say which {blank.name}.")
             return self._chosen(blank, said)
@@ -438,9 +495,12 @@ class Asking:
                 ticked=", ".join(
                     sorted(abilities[c.value].label(c.detail) for c in made)
                 ),
+                may_be_empty=bool(blank.or_none),
             )
         )
-        if not made and not blank.count:
+        if not made and blank.or_none:
+            self.says.append(blank.or_none)
+        elif not made and not blank.count:
             self.wrong(f"Choose the {blank.name}.")
         return made
 
@@ -486,11 +546,11 @@ class Asking:
             picked = self.pick(key, choice.name, {name: name for name in named}, now)
             if picked:
                 under = f"{key}:{picked}:"
-                yield from self._picked_for(choice.key, named[picked], had, under)
+                yield self._picked_for(choice.key, named[picked], had, under)
             return
         if isinstance(choice, RequiredFlaw) and not choice.substitute:
             # It comes by itself, and only its realm is ever asked.
-            yield from self._picked_for(choice.key, choice.entry, had, f"{key}:")
+            yield self._picked_for(choice.key, choice.entry, had, f"{key}:")
             return
         fitting = self._fitting(choice)
         own = choice.entry if isinstance(choice, RequiredFlaw) else None
@@ -517,7 +577,7 @@ class Asking:
             )
             if own is not None and picked == own.id:
                 under = f"{here}:{picked}:"
-                yield from self._picked_for(choice.key, own, was, under)
+                yield self._picked_for(choice.key, own, was, under)
                 return
             if picked not in fitting:
                 return
@@ -527,7 +587,7 @@ class Asking:
             if ref := self.entry(entry, same, under):
                 if not fits_slot(choice, entry, ref):
                     self.wrong(f"{self._catalog.label(ref)} can't be that.")
-                yield from self._picked_for(choice.key, ref, same, under)
+                yield self._picked_for(choice.key, ref, same, under)
             if entry.size != "minor":
                 return
 

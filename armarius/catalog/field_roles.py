@@ -42,6 +42,7 @@ from .conditions import (
 from .contents import PackInfo
 from .creation import (
     AbilityCap,
+    AlsoSpentOn,
     CreationRules,
     CreationStage,
     CreationXp,
@@ -177,7 +178,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="when if_chosen", plain="total change numerator denominator"
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
-            GivenReputation: _f("type", "if_chosen when", "bad score content"),
+            GivenReputation: _f(
+                "type", "if_chosen when", "bad score content type_chosen score_chosen"
+            ),
             GivenTrait: _f(plain="name score or_more"),
             TraitLimit: _f(plain="least most most_roll"),
             VirtueFlawAllowance: _f(
@@ -225,7 +228,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
-            Opens: _f("target stage", _FACT, "detail most_score share"),
+            Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),
             Closes: _f(
                 "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"
             ),
@@ -249,23 +252,26 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             HasCharacteristic: _f(plain="characteristic least"),
             JudgedAtTable: _f(),
             Requirement: _f(
-                nested="condition if_chosen citation", plain="strength words name"
+                nested="condition if_chosen citation",
+                plain="strength if_answered words name",
             ),
             CitedWords: _f(nested="citation", plain="words"),
             KnownAdvice: _f(entry_id="ability", plain="words"),
             GainAdvice: _f(nested="gained citation", plain="called words"),
             Option: _f(plain="id name"),
             Blank: _f(
-                nested="options if_chosen",
-                plain="name kind types no_languages tells_apart several count",
+                "leaves_out",
+                "options if_chosen",
+                "name kind types no_languages tells_apart several count or_none starts",
             ),
             NotApplied: _f(plain="effect moment rules at_table"),
             MustSpend: _f(nested="abilities", plain="xp"),
             CreationXp: _f(
                 "ability_groups",
-                "abilities",
+                "abilities also",
                 "xp yearly_xp years years_chosen ability_types",
             ),
+            AlsoSpentOn: _f(nested="if_chosen abilities", plain="chosen"),
             XpIncrease: _f(
                 "ability_groups apart_from", plain="numerator denominator chosen"
             ),
@@ -278,7 +284,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "citation blanks not_applied modifiers grants facts requires "
                 "creation_xp must_spend trait_limit creation advise_if_known",
                 f"{_HEAD} kind size category and_categories or_categories "
-                "choices_differ choice_groups text summary status_class most_copies "
+                "beside_name choices_differ choice_groups text summary status_class most_copies "
                 "most_alike realm realm_blank usual_realm tainted handler",
             ),
             PendingWarping: _f(nested="citation", plain="points condition"),

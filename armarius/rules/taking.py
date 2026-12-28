@@ -70,19 +70,27 @@ def with_realms(
 ) -> Character:
     """The character, each Supernatural Virtue and Flaw that says no realm of
     the one it is taken with. ValueError for a realm an entry can't be of, but
-    one a copy among `saved` has as the same type may stay, so that a pack which changes an entry
-    holds back no edit."""
+    one a copy among `saved` has as the same type may stay, so that a pack which
+    changes an entry holds back no edit. One left as it was saved goes where a
+    new answer to the entry's blank for a realm says another."""
 
     def said(taken: TakenEntry) -> tuple[str, str | None, tuple[Chosen, ...]]:
-        types = tuple(c for c in taken.choices if c.blank == TYPE_BLANK)
-        return taken.copy_id, taken.realm, types
+        known = catalog.get(taken.id)
+        of = known.realm_blank if isinstance(known, VirtueOrFlaw) else ""
+        says = tuple(c for c in taken.choices if c.blank in (TYPE_BLANK, of))
+        return taken.copy_id, taken.realm, says
 
     kept = {said(taken) for taken in saved if taken.realm}
+    unsaid = {(taken.copy_id, taken.realm) for taken in saved}
 
     def settled(taken: TakenEntry) -> TakenEntry:
         if said(taken) in kept:
             return taken
-        return replace(taken, realm=realm_held(catalog, taken, taken.realm))
+        known = catalog.get(taken.id)
+        follows = isinstance(known, VirtueOrFlaw) and known.realm_blank
+        stale = follows and (taken.copy_id, taken.realm) in unsaid
+        asked = None if stale else taken.realm
+        return replace(taken, realm=realm_held(catalog, taken, asked))
 
     held = tuple(map(settled, character.virtues_and_flaws))
     return replace(character, virtues_and_flaws=held)

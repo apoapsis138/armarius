@@ -301,6 +301,14 @@ BOUND = {
     "modifiers": [],
 }
 SKILLS = {"name": "skills", "kind": "ability", "several": True, "count": 3}
+#: One of a realm, which the player names as well.
+TIED = {
+    **REED,
+    "id": "practice:tied",
+    "name": "Tied to {place}",
+    "category": "supernatural",
+    "blanks": [{"name": "place", "kind": "realm"}],
+}
 DRILLED = {
     **REED,
     "id": "practice:drilled",
@@ -329,6 +337,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
             ("bound", ["practice:fen_lore"]),  # Their own words, and no Ability.
             ("twice", ["fen", "mere"]),
             ("pair", ["fen", "mere"]),
+            ("tied", ["faerie"]),
         )
         for at, place in enumerate(places)
     ]
@@ -340,7 +349,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
         ),
     )
     holding(path, marsh, chooser, drilled, *placed)
-    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE, PAIR, DRILLED)
+    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE, PAIR, TIED, DRILLED)
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, *every, FEN_LORE))
 
@@ -368,6 +377,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
             "choices": {**BOUND, "blanks": [{"name": "place", "kind": "ability"}]},
             "realm": {**BOUND, "category": "supernatural", "realm": "magic"},
             "type": {**BOUND, "category": "supernatural"},
+            "realm of": {**TIED, "realm_blank": "place"},
             "option": {
                 **CHOOSER,
                 "grants": {
@@ -404,7 +414,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
         # What was agreed to is what is done, or nothing is.
         once_each = {**TWICE, "most_alike": 1}  # Which the two they have are.
         roomier = {**DRILLED, "blanks": [{**SKILLS, "count": 4}]}
-        newer = (longer, once_each, PAIR, roomier)
+        newer = (longer, once_each, PAIR, roomier, TIED)
         early = again("early", *newer, keeping=("marsh_born", "chooser"))
         assert isinstance(early, Refused) and "has changed since" in early.words
         done = again("newer", *newer, keeping=("marsh_born", "reed", "chooser"))

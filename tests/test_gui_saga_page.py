@@ -519,10 +519,18 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         listed["Nephilim"].listWidget().setCurrentItem(listed["Nephilim"])
         press(box, "Choose")
 
-    answers(window, nephilim)
+    def of_a_realm(box: FormWindow) -> None:
+        [asked] = rows(box)
+        assert asked.startswith("Greater Immunity") and asked.endswith("with")
+        pick(box, asked, "divine")
+        press(box, "Choose")
+
+    answers(window, nephilim, of_a_realm)
     press_on(chapter(window), "Choose status Virtue")
     [chosen] = [each for each in characters(path) if each.id == made.id]
     assert chosen.mythic_kind == "kind_nephilim"
+    realms = {each.id: each.realm for each in chosen.virtues_and_flaws}
+    assert realms["vf_greater_immunity"] == "divine"
 
 
 @pytest.mark.shows(

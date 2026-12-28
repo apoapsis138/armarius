@@ -140,9 +140,7 @@ def bought_label(context: RuleContext, spend: CreationSpend) -> str:
 def lost_step(context: RuleContext, spends: Iterable[CreationSpend], unit: str) -> str:
     """What to say of the points that came from steps the catalog has lost;
     empty for none."""
-    lost = sum(
-        spend.amount for spend in spends if context.catalog.budget(spend.budget) is None
-    )
+    lost = sum(spend.amount for spend in spends if context.budget(spend.budget) is None)
     if not lost:
         return ""
     return f"The catalog has no entry for the step that gave {count(lost, unit)}."
