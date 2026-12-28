@@ -81,14 +81,14 @@ def with_realms(
         return taken.copy_id, taken.realm, says
 
     kept = {said(taken) for taken in saved if taken.realm}
-    unsaid = {(taken.copy_id, taken.realm) for taken in saved}
+    realms = {(taken.copy_id, taken.realm) for taken in saved}
 
     def settled(taken: TakenEntry) -> TakenEntry:
         if said(taken) in kept:
             return taken
         known = catalog.get(taken.id)
         follows = isinstance(known, VirtueOrFlaw) and known.realm_blank
-        stale = follows and (taken.copy_id, taken.realm) in unsaid
+        stale = follows and (taken.copy_id, taken.realm) in realms
         asked = None if stale else taken.realm
         return replace(taken, realm=realm_held(catalog, taken, asked))
 

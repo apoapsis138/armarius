@@ -380,7 +380,7 @@ class Asking:
         """Which realm each of `gifts` is of, starting from the one it is `held`
         with, then from `first`."""
         gave = {self._catalog.ref_of(taken): taken for taken in held}
-        # One given before the book's choices for it were kept has other ones.
+        # A held copy whose choices differ from the catalog's is known by its id.
         other = {ref.id: t for ref, t in gave.items() if ref not in gifts}
         made: list[Pick] = []
         for nth, gift in enumerate(gifts):
