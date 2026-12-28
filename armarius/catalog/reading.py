@@ -271,10 +271,10 @@ def unverified[T](written: T) -> T:
 def map_citations[T](written: T, change: Callable[[Citation], Citation]) -> T:
     """`written` with `change` applied to every `Citation` inside it."""
     if isinstance(written, Citation):
-        return cast(T, change(written))
+        return cast("T", change(written))
     if isinstance(written, tuple):
         parts = cast("tuple[object, ...]", written)
-        return cast(T, tuple(map_citations(part, change) for part in parts))
+        return cast("T", tuple(map_citations(part, change) for part in parts))
     if not is_dataclass(written) or isinstance(written, type):
         return written
     now = {each.name: getattr(written, each.name) for each in fields(written)}
