@@ -192,6 +192,8 @@ def fur(width: float, height: float) -> list[QLineF]:
         ((width, clear), (width, height - clear), (-1, 0)),
     ):
         span = math.hypot(x1 - x0, y1 - y0)
+        if span <= 0:
+            continue
         tx, ty = (x1 - x0) / span, (y1 - y0) / span
         for i in range(int(span / 2.2)):
             t = (i + chance.random() * 0.6) * 2.2

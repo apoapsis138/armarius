@@ -34,7 +34,7 @@ from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import BudgetView
 from armarius.gui.xp_table import XpTable, table_item
-from armarius.port import Budget, Fact, Meter
+from armarius.port import Budget, Fact, Meter, Summary
 from armarius.style.palettes import READABLE, TEXT, Palette, contrast, luminance, mixed
 
 
@@ -265,6 +265,8 @@ def test_flambeau_edge_strips_bjornaer_fur_bound_and_xp_memory_cleanup(
     bjornaer.look.frame(painter, QRectF(4, 4, widths[0], 300), p_bj)
     painter.end()
     assert fur_calls == after_fill + 1
+    assert cult_marks.fur(44, 300)
+    assert cult_marks.fur(300, 44)
 
     # XpTable remembers bar growth while a saga is open; Changes.let_go clears it.
     t1 = XpTable(("Ability", "XP"), p_light, lambda _k: None, memory="saga-x:Abilities")
@@ -280,6 +282,37 @@ def test_flambeau_edge_strips_bjornaer_fur_bound_and_xp_memory_cleanup(
     t3.add(None, "ab_brawl", [table_item("Brawl")], (0.8, "4/5"))
     t3.finish()
     assert not t3.grows
+
+
+def _assert_smooth_drift(
+    app: QApplication,
+    inspector: Inspector,
+    rest_y: int,
+    rest_margins: object,
+    layout_counter: list[int],
+) -> None:
+    anim = inspector.ink.findChild(QVariantAnimation, "ink")
+    assert anim is not None
+    start_y = inspector.title.y()
+    layout_counter[0] = 0
+    # Pausing at t=0 and running the event loop must not snap title back to rest.
+    anim.pause()
+    app.processEvents()
+    assert inspector.title.y() == start_y == rest_y + Inspector.DRIFT
+    anim.resume()
+    seen_y: list[int] = [start_y]
+    for fraction in (0.1, 0.25, 0.5, 0.75):
+        anim.setCurrentTime(round(anim.duration() * fraction))
+        app.processEvents()
+        assert inspector.title.contentsMargins() == rest_margins
+        seen_y.append(inspector.title.y())
+    assert layout_counter[0] == 0
+    anim.setCurrentTime(anim.duration())
+    app.processEvents()
+    seen_y.append(inspector.title.y())
+    assert inspector.title.contentsMargins() == rest_margins
+    assert seen_y == sorted(seen_y, reverse=True)
+    assert seen_y[0] == rest_y + Inspector.DRIFT and seen_y[-1] == rest_y
 
 
 def test_inspector_ink_in_animates_without_layout_mutations(
@@ -308,41 +341,38 @@ def test_inspector_ink_in_animates_without_layout_mutations(
     app.processEvents()
     rest_y = inspector.title.y()
 
-    layout_requests = 0
+    layout_counter = [0]
 
     class Watch(QObject):
         def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-            nonlocal layout_requests
             if event.type() == QEvent.Type.LayoutRequest:
-                layout_requests += 1
+                layout_counter[0] += 1
             return False
 
     watch = Watch()
     inspector.installEventFilter(watch)
     inspector.title.installEventFilter(watch)
 
-    # Showing a different title starts displaced by DRIFT and decreases monotonically
-    # back to rest_y with zero LayoutRequests during animation frames.
+    # Showing a different title, an action button, or an abridged summary with a
+    # More foot all drift monotonically with zero LayoutRequests during frames.
     inspector.show_item(
-        "Wizard's Sidestep", "ReIm 10", "An illusory duplicate.", symbol=symbol
+        "Wizard's Sidestep",
+        "ReIm 10",
+        "An illusory duplicate.",
+        symbol=symbol,
+        action=QPushButton("Pick"),
     )
-    anim = inspector.ink.findChild(QVariantAnimation, "ink")
-    assert anim is not None
-    start_y = inspector.title.y()
-    layout_requests = 0
-    seen_y: list[int] = [start_y]
-    for fraction in (0.1, 0.25, 0.5, 0.75):
-        anim.setCurrentTime(round(anim.duration() * fraction))
-        app.processEvents()
-        assert inspector.title.contentsMargins() == rest_margins
-        seen_y.append(inspector.title.y())
-    assert layout_requests == 0
-    anim.setCurrentTime(anim.duration())
-    app.processEvents()
-    seen_y.append(inspector.title.y())
-    assert inspector.title.contentsMargins() == rest_margins
-    assert seen_y == sorted(seen_y, reverse=True)
-    assert seen_y[0] == rest_y + Inspector.DRIFT and seen_y[-1] == rest_y
+    _assert_smooth_drift(app, inspector, rest_y, rest_margins, layout_counter)
+    inspector.show_summary(
+        Summary(
+            title="Abridged Lore",
+            subtitle="Book",
+            description="Short text.",
+            abridged=True,
+            full_description="Full text.",
+        )
+    )
+    _assert_smooth_drift(app, inspector, rest_y, rest_margins, layout_counter)
     inspector.close()
 
 

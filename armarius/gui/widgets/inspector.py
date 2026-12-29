@@ -256,8 +256,9 @@ class Inspector(QFrame):
         ink.setGeometry(self.rect())
         ink.show()
         ink.raise_()
-        # Flush pending layout from show_item (and ink.show) before displacing
-        # the title so the layout does not snap it back to rest on the next turn.
+        # Flush pending polish and layout from show_item (and newly added widgets)
+        # before displacing the title so the layout does not snap it back to rest.
+        QApplication.sendPostedEvents(None, QEvent.Type.PolishRequest)
         QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
         if (layout := self.layout()) is not None:
             layout.activate()
@@ -291,9 +292,11 @@ class Inspector(QFrame):
         self.extra = extra
         if extra is not None:
             self.under.insertWidget(2, extra)
+            extra.show()
         self.action = action
         if action is not None:
             self.top.addWidget(action, 0, Qt.AlignmentFlag.AlignTop)
+            action.show()
         self.title.setText(title)
         self.subtitle.setText(subtitle)
         self.subtitle.setVisible(bool(subtitle))
@@ -352,6 +355,7 @@ class Inspector(QFrame):
             row.addStretch(1)
             self.foot = foot
             self._column.addWidget(foot)
+            foot.show()
             self._ink_in()
 
     def say_under(self, markup: str) -> None:
