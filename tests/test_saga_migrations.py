@@ -613,11 +613,11 @@ def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
 ):
     """An id the Diary holds is never given to a new record, and an entry about
     a removed record isn't taken for one about the next to have its id."""
-    old, fresh = "aa" * 12, "bb" * 12
+    old, read, fresh = "aa" * 12, "bb" * 12, "cc" * 12
     diary = [
         (json.dumps([f"covenant-{old}", "cov-1"]), json.dumps(["ch-1", "cov-1"])),
         ("[]", None),
-        ("[]", json.dumps(["ch-1"])),
+        ("[]", json.dumps(["ch-1", f"covenant-{read}"])),
     ]
     if not filled:
         diary.clear()
@@ -643,7 +643,7 @@ def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
         writer.open_existing(path, (*MIGRATIONS[:13], failing))
     assert _user_version(path) == 13
 
-    tokens = iter((old, fresh))
+    tokens = iter((old, read, fresh))
     monkeypatch.setattr(secrets, "token_hex", lambda _n=12: next(tokens))
     with SagaStore.open(path) as saga:
         assert _user_version(path) == 14
@@ -655,5 +655,5 @@ def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
             made = tx.create(Covenant(id="", name="Fengheld"))
             tx.put(Covenant(id="cov-1", name="Durenmar"))
         assert made == f"covenant-{fresh if filled else old}"
-        kept = [None, None, frozenset({"ch-1"})] if filled else []
+        kept = [None, None, frozenset({"ch-1", f"covenant-{read}"})] if filled else []
         assert [e.about for e in saga.diary()] == kept

@@ -115,7 +115,8 @@ class Writes(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class Change:
-    """What a Command's `apply` works with, inside its transaction."""
+    """What a Command's `apply` works with, inside its transaction, or on one
+    commit of the saga for a Command that `writes` nothing."""
 
     #: The saga as the transaction sees it, this Command's changes included.
     saga: SagaReads
@@ -126,7 +127,7 @@ class Change:
     #: The saga's catalog as it was before this Command.
     catalog: Catalog
     #: What `apply` rolled, for it to add to. The writer sends these on once
-    #: the transaction has committed, and drops them if it is refused.
+    #: the Command has been applied, and drops them if it is refused.
     rolls: list[RollEvent]
     #: How the creation steps `apply` looked at stand, for it to add to. Sent
     #: with the answer, a refusal's included.
@@ -160,6 +161,10 @@ class SagaCommand(ABC):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Command(SagaCommand):
     takes_snapshot: ClassVar[bool] = False
+    #: Whether applying this Command may change the saga. One that says it
+    #: doesn't is judged as any other is, on one commit of the saga, without
+    #: waiting for the file, and is refused if it tries to change something.
+    writes: ClassVar[bool] = True
     #: Whether applying this Command writes a Diary entry. Command-declared,
     #: never sender-chosen; defaults to True so no Command skips the Diary
     #: without opting out explicitly.

@@ -115,7 +115,8 @@ unbounded cache on anything returning a `QPixmap` or `QImage`.
 
 Every change, from the desktop or a seat, is a Command: a frozen dataclass
 naming the change, who asks for it, and the version of each record it read.
-One single-writer executor applies each in one transaction, refusing it if
+One single-writer executor applies each in one transaction (or, for one that
+declares `writes = False`, on one commit of the saga), refusing it if
 a record it read has changed since, writes its Diary entry (unless the Command
 class opts out with `writes_diary: ClassVar[bool] = False`, audited in
 `tests/test_disclosure_guard.py` for the creation-ledger Commands, which
@@ -140,8 +141,10 @@ open transaction and a revoked seat's queued Command never applies.
   value in each field its sender couldn't see or may not change, and is
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
-- **Rolls are Commands too.** The host throws the die inside the
-  transaction, and once it commits the roll goes on the Command's answer.
+- **Rolls are Commands too.** The host throws the die once the roll has
+  passed the same checks, and the roll goes on the Command's answer. It
+  changes nothing in the saga, so it never waits for the file to be free to
+  write.
   Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
   the character as they were and who asked. A Command that depends on a rule
   carries the person's choices, never a figure worked out before, and is

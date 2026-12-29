@@ -23,8 +23,7 @@ class Kind[K: Kept]:
     columns: tuple[str, ...] = ()
 
 
-#: Every kind, in an order where a record links only to kinds before it or to
-#: its own.
+#: Every kind, in any order: records of two kinds may link to each other.
 KINDS: tuple[Kind[Record], ...] = (
     Kind("covenant", Covenant),
     Kind(

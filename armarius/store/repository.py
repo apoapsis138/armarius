@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 import uuid
 from collections.abc import Callable, Generator, Iterable, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from sqlite3 import Connection
@@ -373,6 +373,8 @@ class Transaction:
         self._non_record_changed = False
         #: The ids of the sources this write put or removed.
         self.sources: set[str] = set()
+        #: The kind and name of each picture this write made the file of.
+        self._made_pictures: set[tuple[str, str]] = set()
 
     def end(self) -> None:
         self._ended = True
@@ -585,8 +587,10 @@ class Transaction:
                 self._connection.execute(
                     "SELECT 1 FROM record WHERE id = ? "
                     "UNION ALL "
-                    "SELECT 1 FROM diary_record_id WHERE id = ? LIMIT 1",
-                    (candidate, candidate),
+                    "SELECT 1 FROM diary_record_id WHERE id = ? "
+                    "UNION ALL "
+                    "SELECT 1 FROM diary_about WHERE record_id = ? LIMIT 1",
+                    (candidate, candidate, candidate),
                 ).fetchone()
                 is not None
             )
@@ -648,11 +652,25 @@ class Transaction:
     def keep_picture(self, kind: pictures.PictureKindName, data: bytes) -> str:
         """Keep `data` as a picture of `kind`; the name a record links to it
         by. The file is written at once; if the write is rolled back, the
-        saga doesn't list it."""
-        self._check_open()
-        name = pictures.write(self._path, kind, data)
-        self._list_picture(kind, name)
+        saga doesn't list it, and a file this made is removed."""
+        name = pictures.kept_name(kind, data)
+        with self._all_or_nothing():
+            self._list_picture(kind, name)
+            if pictures.write(self._path, kind, name, data):
+                self._made_pictures.add((kind, name))
         return name
+
+    def remove_made_pictures(self) -> None:
+        """Once this write is rolled back, remove each picture file it made
+        that the saga doesn't list. One that can't be removed stays: a file
+        the saga doesn't list is never read."""
+        for kind, name in self._made_pictures:
+            with suppress(OSError, sqlite3.Error):
+                listed = self._connection.execute(
+                    "SELECT 1 FROM picture WHERE kind = ? AND name = ?", (kind, name)
+                ).fetchone()
+                if listed is None:
+                    pictures.file_of(self._path, kind, name).unlink()
 
     def keep_missing_picture(self, kind: pictures.PictureKindName, name: str) -> None:
         """List a picture whose file has gone (from an export or an old
@@ -756,19 +774,19 @@ class Transaction:
                 "UPDATE saga SET year = :year, season = :season, body = :body",
                 {**saga_columns, "body": saga_body},
             )
-            self._connection.execute("DELETE FROM overflow")
-            self._connection.execute("DELETE FROM record")
-            self._connection.execute("DELETE FROM picture")
-            self._connection.execute("DELETE FROM saga_source")
-            self._connection.execute("DELETE FROM storyguide_change")
-            for source in saga_sources:
-                sources.keep(self._connection, source)
-            for kind, name in kept_pictures:
-                self._connection.execute(
-                    "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)
-                )
             after_ids: set[str] = set()
             with self._linked_in_any_order(found_in="season snapshot"):
+                self._connection.execute("DELETE FROM overflow")
+                self._connection.execute("DELETE FROM record")
+                self._connection.execute("DELETE FROM picture")
+                self._connection.execute("DELETE FROM saga_source")
+                self._connection.execute("DELETE FROM storyguide_change")
+                for source in saga_sources:
+                    sources.keep(self._connection, source)
+                for kind, name in kept_pictures:
+                    self._connection.execute(
+                        "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)
+                    )
                 for record in records:
                     kind = kind_of(type(record))
                     columns, body = boundary.encode(kind, record)
@@ -856,6 +874,16 @@ class SagaStore(SagaReads):
         return seats.SeatRepository(self._connection, self.path)
 
     @contextmanager
+    def look(self) -> Generator[Transaction]:
+        """One commit of the saga to read, with a `Transaction` that has ended,
+        so any change is a StoreError. It never waits for the file to be free
+        to write."""
+        with self.snapshot():
+            transaction = Transaction(self._connection, self.path)
+            transaction.end()
+            yield transaction
+
+    @contextmanager
     def write(self) -> Generator[Transaction]:
         """One transaction: all of its changes land, or none if it raises."""
         with readable(self.path, done="written"):
@@ -867,6 +895,7 @@ class SagaStore(SagaReads):
             except BaseException:
                 if self._connection.in_transaction:
                     self._connection.execute("ROLLBACK")
+                transaction.remove_made_pictures()
                 raise
             finally:
                 transaction.end()

@@ -296,7 +296,16 @@ def test_one_id_never_names_two_kinds(saga: SagaStore):
 
 @pytest.mark.parametrize(
     "body",
-    ['{"name": 3}', "[1, 2]", '{"id": "cov-2", "name": "Durenmar"}', "{broken"],
+    [
+        '{"name": 3}',
+        "[1, 2]",
+        '{"id": "cov-2", "name": "Durenmar"}',
+        "{broken",
+        "{}",
+        '{"name": "Durenmar"}, {}',
+        '{"name": "Durenmar", "walls": 3}',
+        "",
+    ],
 )
 def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body: str):
     with saga.write() as tx:
@@ -877,3 +886,60 @@ def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
             tx.keep_diary(1220, "Spring", "", f"Entry {at}.", [f"gone-{at}"])
 
     assert cost("cov-2") < 1.2 * short
+
+
+@pytest.mark.parametrize("abbeys_first", [True, False])
+def test_a_season_undone_brings_back_records_linked_both_ways(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch, abbeys_first: bool
+):
+    """Two kinds may link to each other, whichever is registered first."""
+
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class Abbey(Record):
+        id: str
+        known: bool = False
+        abbot_id: str | None = None
+
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class Monk(Record):
+        id: str
+        known: bool = False
+        abbey_id: str | None = None
+
+    abbeys: store_kinds.Kind[Record] = store_kinds.Kind("abbey", Abbey, ("abbot_id",))
+    monks: store_kinds.Kind[Record] = store_kinds.Kind("monk", Monk, ("abbey_id",))
+    both = (abbeys, monks) if abbeys_first else (monks, abbeys)
+    for kind in both:
+        monkeypatch.setitem(store_kinds.BY_NAME, kind.name, kind)
+        monkeypatch.setitem(store_kinds.BY_RECORD, kind.record, kind)
+    raw = sqlite3.connect(saga.path)
+    for table, link, linked in (
+        ("abbey", "abbot_id", "monk"),
+        ("monk", "abbey_id", "abbey"),
+    ):
+        raw.execute(
+            f"CREATE TABLE {table} (id TEXT PRIMARY KEY REFERENCES record (id) "
+            f"ON DELETE CASCADE, {link} TEXT REFERENCES {linked} (id), "
+            "body TEXT NOT NULL) STRICT"
+        )
+    raw.close()
+    records: dict[str, Record] = {
+        "abbey": Abbey(id="ab-1", abbot_id="mo-1"),
+        "monk": Monk(id="mo-1", abbey_id="ab-1"),
+    }
+    held = [records[kind.name] for kind in both]
+    with saga.write() as tx:
+        tx.put_all(held, found_in="import")
+
+    with saga.write() as tx:
+        assert tx.restore_game_state(INFO, held, (), (), ()) == {"ab-1", "mo-1"}
+    for record in held:
+        assert saga.get(type(record), record.id) == Stored(record, 2)
+
+    lost = Monk(id="mo-1", abbey_id="nowhere")
+    with (
+        saga.write() as tx,
+        pytest.raises(LinkError, match="monk 'mo-1' .* season snapshot"),
+    ):
+        tx.restore_game_state(INFO, (records["abbey"], lost), (), (), ())
+    assert saga.get(Monk, "mo-1") == Stored(records["monk"], 2)

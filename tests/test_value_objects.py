@@ -60,7 +60,8 @@ from armarius.rules import (
 from armarius.rules.ledger import as_they_were
 from armarius.rules.taking import paid_copies
 from armarius.seats import DESKTOP
-from armarius.store import SagaReader, export_saga
+from armarius.store import SagaReader
+from armarius.store.transfer import export_saga
 
 CATALOG = load_definitive_edition()
 SAGA = SagaInfo(name="Test", year=1220, season="Spring")
