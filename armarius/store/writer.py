@@ -18,8 +18,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import IO
 
-from .errors import NewerSaga, NotASaga, StoreError, UnreadableSaga
-from .reader import readable, saga_version
+from .errors import NewerSaga, NotASaga, ReadOnlySaga, StoreError, UnreadableSaga
+from .reader import readable, saga_version, sqlite_code
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
 Seed = Callable[[sqlite3.Connection], None]
@@ -102,6 +102,7 @@ def settle(path: Path) -> bool:
     something else has the saga open to read; StoreError if what is beside it
     can't be put in the file."""
     try:
+        _take_back(path)
         saga_version(path, len(MIGRATIONS))
         with (
             readable(path, done="deleted"),
@@ -114,8 +115,7 @@ def settle(path: Path) -> bool:
     except NotASaga, NewerSaga:
         pass
     except StoreError as error:
-        code: int = getattr(error.__cause__, "sqlite_errorcode", 0)
-        match code & 0xFF:
+        match sqlite_code(error) & 0xFF:
             case sqlite3.SQLITE_BUSY | sqlite3.SQLITE_LOCKED:
                 return False
             case sqlite3.SQLITE_CORRUPT | sqlite3.SQLITE_NOTADB:
@@ -123,6 +123,21 @@ def settle(path: Path) -> bool:
             case _:
                 raise
     return _nobody_has(path)
+
+
+def _take_back(path: Path) -> None:
+    """Undo what an app killed while it saved left half done, which SQLite does
+    for the first to read the saga, if it may write."""
+    try:
+        saga_version(path, len(MIGRATIONS))
+    except ReadOnlySaga as error:
+        if sqlite_code(error) != sqlite3.SQLITE_READONLY_ROLLBACK:
+            raise
+        with (
+            readable(path, done="deleted"),
+            closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga,
+        ):
+            saga.execute("PRAGMA user_version").fetchone()
 
 
 def _nobody_has(path: Path) -> bool:

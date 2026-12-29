@@ -31,6 +31,12 @@ def readable(path: Path, *, done: str = "read") -> Generator[None]:
         raise UnreadableSaga(f"{path.name} can't be {done}: {error}.") from error
 
 
+def sqlite_code(error: StoreError) -> int:
+    """SQLite's code, with its cause, for what `readable` raised `error` from;
+    0 if there is none."""
+    return getattr(error.__cause__, "sqlite_errorcode", 0)
+
+
 def connect_reader(path: Path) -> Connection:
     """A connection that can only read the saga at `path`: any number may
     be open while the single writer commits (the file is in WAL mode)."""
@@ -50,8 +56,10 @@ def saga_version(path: Path, known: int) -> int:
             (application_id,) = connection.execute("PRAGMA application_id").fetchone()
             (user_version,) = connection.execute("PRAGMA user_version").fetchone()
     except UnreadableSaga as error:
-        code: int = getattr(error.__cause__, "sqlite_errorcode", 0)
-        if code & 0xFF not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+        if sqlite_code(error) & 0xFF not in (
+            sqlite3.SQLITE_CORRUPT,
+            sqlite3.SQLITE_NOTADB,
+        ):
             raise
         raise NotASaga(f"{path.name} isn't an Armarius saga.") from None
     if application_id != APPLICATION_ID or user_version < 0:

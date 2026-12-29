@@ -8,6 +8,7 @@ import sqlite3
 import sys
 from collections.abc import Callable
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -154,8 +155,9 @@ def test_what_the_recycle_bin_wont_take_stays_and_delete_can_finish_later(
     before = listed(path)
     other = new_saga(tmp_path)
     path.write_bytes(other.read_bytes())
-    assert listed(path).file[:2] == before.file[:2]
+    assert listed(path).file.number == before.file.number
     assert delete_saga(before, into(bin_)) == gone
+    assert path.read_bytes() == other.read_bytes()
 
 
 def test_a_saga_from_before_sagas_had_ids_is_deleted(saves: Path, tmp_path: Path):
@@ -192,12 +194,13 @@ def test_a_file_that_cant_be_read_is_deleted_with_what_is_beside_it(tmp_path: Pa
 
 
 def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
-    saves: Path, tmp_path: Path
+    saves: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
     log = path.with_name(path.name + "-wal")
-    log.touch()
-    for locked in (path, log):
+    journal = path.with_name(path.name + "-journal")
+    for locked in (path, log, journal):
+        locked.touch()
         locked.chmod(0o444)
         try:
             refused = delete_saga(listed(path), into(bin_))
@@ -206,12 +209,20 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
         assert refused is not None
         assert f"{locked.name} is read-only" in refused.words
     # One that can't be read to tell is no damaged file.
+    before = listed(path)
     log.unlink()
+    journal.unlink()
     log.mkdir()
-    refused = delete_saga(listed(path), into(bin_))
+    unread = listed(path)
+    for each in (before, unread):
+        refused = delete_saga(each, into(bin_))
+        assert refused is not None
+        assert "can't be read" in refused.words
     log.rmdir()
+    # Listed while it couldn't be read, it is still the same saga.
+    refused = delete_saga(unread, into(bin_, but="Durenmar.pictures"))
     assert refused is not None
-    assert "can't be read" in refused.words
+    assert "nothing was deleted" in refused.words
     assert there(bin_) == set()
 
     # Saved by a newer Armarius that was killed: so says only the `-wal`.
@@ -225,6 +236,52 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
     assert delete_saga(listed(path), into(bin_, but=path.name))
     assert {name: (saves / name).read_bytes() for name in newer} == newer
     assert there(saves) == set(newer)
+    # If they can't be put back either, their copy is kept.
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", _refuse)
+        assert delete_saga(listed(path), into(bin_, but=path.name))
+    [kept] = saves.glob(".deleting-*/*")
+    assert kept.read_bytes() == newer[log.name]
+    kept.rename(log)
+    kept.parent.rmdir()
     assert delete_saga(listed(path), into(bin_)) is None
     assert there(saves) == set()
     assert {name: (bin_ / name).read_bytes() for name in newer} == newer
+
+
+def _refuse(*_: object) -> Path:
+    raise PermissionError
+
+
+@pytest.mark.parametrize("version", [None, 9999])
+def test_a_saga_left_half_saved_is_put_right_and_deleted(
+    saves: Path, tmp_path: Path, version: int | None
+):
+    path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
+    journal = path.with_name(path.name + "-journal")
+    with closing(sqlite3.connect(path, autocommit=True)) as raw:
+        raw.execute("PRAGMA journal_mode = DELETE")
+        if version:
+            raw.execute(f"PRAGMA user_version = {version}")
+        saved = path.read_bytes()
+        raw.execute("PRAGMA cache_size = 1")
+        raw.execute("BEGIN")
+        raw.execute("CREATE TABLE half (body)")
+        for _ in range(100):
+            raw.execute("INSERT INTO half VALUES (zeroblob(3000))")
+        killed = {each: each.read_bytes() for each in (path, journal)}
+        raw.execute("ROLLBACK")
+    assert killed[path] != saved
+    for each, held in killed.items():
+        each.write_bytes(held)
+
+    # What it is can't be read until it is put right, and is asked again then.
+    found = listed(path)
+    another = replace(found, file=replace(found.file, saga="another"))
+    refused = delete_saga(another, into(bin_))
+    assert refused is not None
+    assert refused.words == "The saga's file is no longer in the save folder."
+    assert there(bin_) == set()
+    assert delete_saga(found, into(bin_)) is None
+    assert (there(saves), there(bin_)) == (set(), WHOLE)
+    assert (bin_ / path.name).read_bytes() == saved
