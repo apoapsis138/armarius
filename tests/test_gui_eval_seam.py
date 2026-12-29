@@ -710,7 +710,8 @@ def _check_chained_timeouts(
     delivered: list[str],
     timeouts: list[str],
 ) -> None:
-    """Chained timeouts expire every earlier seq, not only the latest expired one."""
+    """Late replies from earlier chained timeouts are ignored while a newer
+    request is in flight."""
     debounced.request("hung-a")
     debounced.flush()
     debounced.request("hung-b")

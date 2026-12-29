@@ -15,16 +15,10 @@ from functools import cache
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QRadialGradient, qRgba
 
-from ...style.palettes import Palette
+from ...style.palettes import CHANNEL_LUMINANCE, Palette
 
 #: The side of one tile of paper, in pixels.
 TILE = 512
-
-#: Precomputed sRGB channel linearization (WCAG 2 relative luminance).
-_LINEAR = tuple(
-    (c / 255) / 12.92 if (c / 255) <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4
-    for c in range(256)
-)
 
 
 def shade(colour: str, alpha: int) -> QColor:
@@ -54,7 +48,8 @@ def _grain_bytes() -> bytes:
 
 def _grain_image(p: Palette) -> QImage:
     """One tile of translucent grain flecks and sheen in `p`'s colours,
-    matching the density and alpha distribution of TILE*TILE//3 random points."""
+    approximating fine paper grain (~13.7% sheen pixels, ~13.7% fleck pixels,
+    the rest transparent)."""
     sheen = QColor(p["paper-sheen"])
     fleck = QColor(p["paper-fleck"])
     sr, sg, sb = sheen.red(), sheen.green(), sheen.blue()
@@ -62,8 +57,8 @@ def _grain_image(p: Palette) -> QImage:
     sheen_hi = 10 if p.dark else 22
     fleck_hi = 30 if p.dark else 20
     table = [0] * 256
-    # Net uncancelled Poisson densities for independent lambda=1/6 sheen and
-    # fleck draws: 33 single-hit + 2 double-hit entries per channel (~13.7% each).
+    # 33 single-strength + 2 stronger entries per channel across 256 byte
+    # values (~13.7% sheen, ~13.7% fleck, remaining entries transparent).
     for idx in range(1, 34):
         alpha = 6 + ((idx - 1) * (sheen_hi - 6)) // 32
         table[idx] = qRgba(sr, sg, sb, alpha)
@@ -179,7 +174,7 @@ def worst_ground(image: QImage, dark: bool) -> str:
         off = y * stride
         row = raw[off : off + row_len]
         counts.update(zip(row[r_off::s4], row[g_off::s4], row[b_off::s4], strict=True))
-    lin = _LINEAR
+    lin = CHANNEL_LUMINANCE
     ranked = sorted(
         (
             (0.2126 * lin[r] + 0.7152 * lin[g] + 0.0722 * lin[b], r, g, b, count)

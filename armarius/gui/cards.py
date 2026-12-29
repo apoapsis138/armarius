@@ -138,9 +138,6 @@ class ClickableCard(Card):
         else:
             super()._paint_flourishes(painter)
 
-    def _needs_overlay(self) -> bool:
-        return self.chosen
-
     def _paint_overlay(self, painter: QPainter) -> None:
         if self.chosen:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)

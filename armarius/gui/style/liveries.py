@@ -209,6 +209,26 @@ THEMES: tuple[Theme, ...] = (
     ),
 )
 
+#: Built-in House palettes whose texture fades below 1.0 to keep TEXT READABLE.
+_FADED_STRENGTHS: dict[str, dict[str, float]] = {
+    BJORNAER.name: {"Bjornaer Drafting": 0.7**2},
+    EX_MISCELLANEA.name: {
+        "Ex Miscellanea": 0.7,
+        "Ex Miscellanea Drafting": 0.7,
+    },
+    FLAMBEAU.name: {
+        "Flambeau Light": 0.7**3,
+        "Flambeau Light Drafting": 0.7**5,
+    },
+    TYTALUS.name: {
+        "Tytalus Light": 0.7,
+        "Tytalus Light Drafting": 0.7**2,
+    },
+}
+
+for _theme in THEMES:
+    _theme.look.register_builtin(_theme.name, _FADED_STRENGTHS.get(_theme.name))
+
 #: Each theme by its name.
 _BY_NAME: dict[str, Theme] = {theme.name: theme for theme in THEMES}
 

@@ -151,16 +151,11 @@ class Card(QFrame):
         frame = QRectF(self.rect()).adjusted(3 if self.edge else 0, 0, 0, 0)
         corner_flourishes(painter, frame, self.p, 8 if self.height() < 80 else 12)
 
-    def _needs_overlay(self) -> bool:
-        return False
-
     def _paint_overlay(self, painter: QPainter) -> None:
         pass
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        if self.faded and not self._needs_overlay():
-            return
         painter = QPainter(self)
         if not self.faded:
             painter.save()

@@ -24,7 +24,8 @@ whole in the margins round the page.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections import OrderedDict
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -77,49 +78,14 @@ MARK_SIDE, TAIL_Y = 30, 24
 #: is let through (0 to 1).
 WATERMARK_SIDE, WATERMARK = 220, 0.35
 
-#: Built-in Look classes paired with their own theme name, whose static
-#: (theme, dark, ruled) texture strengths and watermark opacities are verified
-#: by test_gui_rendering.py.
-_BUILTIN_THEME_FOR_LOOK: dict[str, str] = {
-    "Look": "Scriptorum",
-    "Bonisagus": "Bonisagus",
-    "Guernicus": "Guernicus",
-    "Mercere": "Mercere",
-    "Tremere": "Tremere",
-    "Bjornaer": "Bjornaer",
-    "Criamon": "Criamon",
-    "Merinita": "Merinita",
-    "Verditius": "Verditius",
-    "ExMiscellanea": "Ex Miscellanea",
-    "Flambeau": "Flambeau",
-    "Jerbiton": "Jerbiton",
-    "Tytalus": "Tytalus",
-    "Diedne": "Diedne",
-}
-
-#: Built-in House palettes whose texture fades below 1.0 to keep TEXT READABLE.
-_FADED_STRENGTHS: dict[tuple[str, str], float] = {
-    ("Bjornaer", "Bjornaer Drafting"): 0.7**2,
-    ("ExMiscellanea", "Ex Miscellanea"): 0.7,
-    ("ExMiscellanea", "Ex Miscellanea Drafting"): 0.7,
-    ("Flambeau", "Flambeau Light"): 0.7**3,
-    ("Flambeau", "Flambeau Light Drafting"): 0.7**5,
-    ("Tytalus", "Tytalus Light"): 0.7,
-    ("Tytalus", "Tytalus Light Drafting"): 0.7**2,
-}
+#: Maximum cached custom watermark opacities retained per Look instance.
+_MAX_WATERMARKS = 16
 
 type _PaletteKey = tuple[str, bool, bool, tuple[tuple[str, str], ...]]
 
 
 def _palette_key(p: Palette) -> _PaletteKey:
     return (p.name, p.dark, p.ruled, tuple(p.colours.items()))
-
-
-def _is_builtin(look: Look, p: Palette) -> bool:
-    expected = _BUILTIN_THEME_FOR_LOOK.get(type(look).__name__)
-    if expected is None or theme_of(p) != expected:
-        return False
-    return p == for_mode(in_brightness(expected, p.dark), p.ruled)
 
 
 def wrapped(
@@ -164,13 +130,28 @@ class Look:
         #: The House's mark (an SVG), shown in Settings and printed sheets, or None.
         self.mark = mark
         #: The borderless House sign SVG closing each chapter and watermarked
-        #: in the Inspector, or None.
+        #: in the Inspector, falling back to `mark` when omitted, or None.
         self.sign_mark = sign_mark if sign_mark is not None else mark
         #: A picture watermarked in the Inspector by its light parts when
         #: there is no House mark (Scriptorum's: the Order's sigil), or
         #: None.
         self.watermark = watermark
-        self._watermarks: dict[_PaletteKey, float] = {}
+        self._watermarks: OrderedDict[_PaletteKey, float] = OrderedDict()
+        self._builtin_theme: str = ""
+        self._builtin_faded: dict[str, float] = {}
+
+    def register_builtin(
+        self, theme_name: str, faded: Mapping[str, float] | None = None
+    ) -> None:
+        """Bind this shipped Look instance to `theme_name` so its verified
+        built-in palettes skip runtime contrast scans."""
+        self._builtin_theme = theme_name
+        self._builtin_faded = dict(faded or {})
+
+    def _is_builtin(self, p: Palette) -> bool:
+        if not self._builtin_theme or theme_of(p) != self._builtin_theme:
+            return False
+        return p == for_mode(in_brightness(self._builtin_theme, p.dark), p.ruled)
 
     # -- the template method -------------------------------------------------
 
@@ -250,8 +231,8 @@ class Look:
         base = laid_paper(p)
         if not self.textured():
             return base
-        if _is_builtin(self, p):
-            strength = _FADED_STRENGTHS.get((type(self).__name__, p.name), 1.0)
+        if self._is_builtin(p):
+            strength = self._builtin_faded.get(p.name, 1.0)
             return self._apply_texture(base, p, strength)
         strength = 1.0
         while strength >= 0.05:
@@ -361,10 +342,13 @@ class Look:
         WATERMARK, or less if a text colour would fall short of READABLE
         over it (0 when even a trace would)."""
         key = _palette_key(p)
-        if key not in self._watermarks:
-            if _is_builtin(self, p):
-                self._watermarks[key] = WATERMARK
-                return WATERMARK
+        cached = self._watermarks.get(key)
+        if cached is not None:
+            self._watermarks.move_to_end(key)
+            return cached
+        if self._is_builtin(p):
+            found = WATERMARK
+        else:
             # The Inspector's leaf: the page's paper with the panel over it.
             ground = mixed(
                 worst_ground(self.tile(p).toImage(), p.dark), p["panel"], 70 / 255
@@ -375,8 +359,10 @@ class Look:
                 if all(contrast(p[key_name], under) >= READABLE for key_name in TEXT):
                     found = step / 100
                     break
-            self._watermarks[key] = found
-        return self._watermarks[key]
+        self._watermarks[key] = found
+        if len(self._watermarks) > _MAX_WATERMARKS:
+            self._watermarks.popitem(last=False)
+        return found
 
     def heading_rule(
         self, painter: QPainter, width: float, cy: float, p: Palette
@@ -406,7 +392,7 @@ class Look:
         """The ornament closing a chapter: the House's sign in its heading
         ink between the family's rules (tail_flank), or, with no House
         (Scriptorum), three leaves narrowing to a point."""
-        if self.mark is None:
+        if self.sign_mark is None:
             flourish.tailpiece(painter, width, p)
             return
         cx = width / 2
