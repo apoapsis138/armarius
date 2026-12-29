@@ -61,7 +61,19 @@ from .creation import (
     worst,
 )
 from .creation_limits import creation_ability_cap, halvings
-from .dice import DieSource, SeededDice, SystemDice
+from .dice import (
+    MOST_ENTERED_FACES,
+    DieMode,
+    DieNeed,
+    DieNeedKind,
+    DieSource,
+    EnteredDice,
+    EnteredFaces,
+    NeedDie,
+    SeededDice,
+    SystemDice,
+    check_entered_faces,
+)
 from .experience import (
     check_abandoned_age,
     check_aging_rolls,
@@ -143,7 +155,15 @@ from .mythic_kinds import (
     open_kinds,
 )
 from .openings import covered
-from .options import OPTIONS, RuleKey, is_on, switched
+from .options import (
+    OPTIONS,
+    RULE_GROUPS,
+    RuleGroup,
+    RuleKey,
+    apply_settings_choices,
+    is_on,
+    switched,
+)
 from .own_copies import fits_slot
 from .personality import (
     PERSONALITY_CITATION,
@@ -168,8 +188,8 @@ from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
     MOST_EASE_FACTOR,
+    ROLL_CITATION,
     Die,
-    DieMode,
     Outcome,
     Roll,
     against,
@@ -237,9 +257,12 @@ __all__ = [
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
     "MOST_EASE_FACTOR",
+    "MOST_ENTERED_FACES",
     "NO_AURA",
     "OPTIONS",
     "PERSONALITY_CITATION",
+    "ROLL_CITATION",
+    "RULE_GROUPS",
     "SIZE_POINTS",
     "SLOT_LABELS",
     "VIRTUE_AND_FLAW_CHECKS",
@@ -250,12 +273,17 @@ __all__ = [
     "CreationPart",
     "Die",
     "DieMode",
+    "DieNeed",
+    "DieNeedKind",
     "DieSource",
+    "EnteredDice",
+    "EnteredFaces",
     "HeldReputation",
     "HeldTrait",
     "Hindrance",
     "Line",
     "Mark",
+    "NeedDie",
     "OtherPerson",
     "Outcome",
     "Pick",
@@ -263,6 +291,7 @@ __all__ = [
     "RatioLine",
     "Roll",
     "RuleContext",
+    "RuleGroup",
     "RuleKey",
     "SeededDice",
     "SharedApprenticeship",
@@ -279,6 +308,7 @@ __all__ = [
     "advice_on",
     "against",
     "age",
+    "apply_settings_choices",
     "art_score",
     "art_total",
     "as_art",
@@ -302,6 +332,7 @@ __all__ = [
     "check_apprenticeship",
     "check_characteristics",
     "check_claimed",
+    "check_entered_faces",
     "check_experience",
     "check_house",
     "check_mythic_kind",

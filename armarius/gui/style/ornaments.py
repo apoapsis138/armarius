@@ -25,7 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QPushButton, QWidget
 
-from ...records import Season
+from ...records import STAINED_GLASS, MedallionSet, Season
 from ...style.palettes import Palette
 from ..plain_text import set_plain_tooltip
 from . import liveries
@@ -129,6 +129,8 @@ class SeasonHeadpiece(Headpiece):
         super().__init__(p)
         #: The open saga's season and year; None while no saga is open.
         self.date: tuple[Season, int] | None = None
+        #: The medallion set the open saga draws its medallions in.
+        self.medallions: MedallionSet = STAINED_GLASS
 
     def draw(self, painter: QPainter, width: float, cy: float) -> None:
         if self.date is None:
@@ -139,7 +141,7 @@ class SeasonHeadpiece(Headpiece):
 
         medallions.paint(
             painter,
-            medallions.STAINED_GLASS,
+            self.medallions,
             QPointF(width / 2, cy),
             self.RADIUS,
             *self.date,

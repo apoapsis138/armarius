@@ -140,6 +140,10 @@ class Refusal(Exception):
     """Raised by a Command's `apply` to refuse itself, in plain words; the
     transaction is rolled back and nothing is written."""
 
+    def __init__(self, words: str, *, reason: RefusedFor = "invalid") -> None:
+        super().__init__(words)
+        self.reason: RefusedFor = reason
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaCommand(ABC):

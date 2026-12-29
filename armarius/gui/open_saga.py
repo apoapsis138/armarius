@@ -32,6 +32,8 @@ from ..port import (
     saga_view,
 )
 from ..rules.dice import SystemDice
+from ..seats import DESKTOP
+from ..settings import saved_saga_settings
 from ..store import SagaReader
 
 if TYPE_CHECKING:
@@ -103,6 +105,7 @@ class OpenSaga(QObject):
 
 def _head(window: MainWindow, view: PageView, *under: str) -> None:
     window.set_head(view.saga_name, (view.season, view.year), *under)
+    window.headpiece.medallions = view.medallions
 
 
 def _worksheet(window: MainWindow) -> WorksheetView | None:
@@ -163,12 +166,28 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
         if made is None and sheet is None:
             # start-up: load SagaPage only when opening a saga.
             from .saga_page import SagaPage
+            from .saga_settings import (
+                clear_saved_settings,
+                load_saved_settings,
+                save_current_settings,
+            )
 
-            front = saga_view(reader, window.viewer, catalog)
+            preset = saved_saga_settings() if window.viewer == DESKTOP else None
+            front = saga_view(reader, window.viewer, catalog, saved_settings=preset)
             _head(window, front)
             acts = window.open_character, changes.ask_new, portrait
             to_content = partial(window.open_page, SAGA_CONTENT)
-            return SagaPage(front, p, *acts, to_content)
+            return SagaPage(
+                front,
+                p,
+                *acts,
+                to_content,
+                before,
+                ask_setting=changes.ask_act,
+                save_settings=partial(save_current_settings, window),
+                load_settings=partial(load_saved_settings, window),
+                clear_settings=partial(clear_saved_settings, window),
+            )
         tables = changes.evaluate_tables(made, reader, catalog, before)
     if made is not None:
         _head(window, made, made.name, "Creation Worksheet")

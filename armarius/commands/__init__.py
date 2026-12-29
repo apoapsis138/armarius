@@ -61,9 +61,20 @@ from .house_rules import (
     draft_of,
     draft_rules_changed,
 )
-from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, Rule
+from .permissions import (
+    HOST_ONLY_COMMANDS,
+    PENDING_REMOTE_WIRE,
+    PERMISSIONS,
+    WHO_ROLLS_HOST_ONLY,
+    Rule,
+)
 from .personality import RollPersonality, RollReputation
-from .questions import BotchDice
+from .questions import (
+    BotchDice,
+    EnteredRollProbe,
+    ask,
+    entered_roll_probe,
+)
 from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
@@ -77,7 +88,21 @@ from .sources import (
     SwitchSource,
     SwitchTradition,
 )
-from .switches import SwitchRule
+from .switches import (
+    SAGA_DESCRIPTION_LIMIT,
+    SAGA_NAME_LIMIT,
+    ApplySagaSettings,
+    EditSaga,
+    SagaDetails,
+    SagaSettingsState,
+    SetMedallionStyle,
+    SetWhoRolls,
+    SwitchRule,
+    clean_saga_line,
+    current_saga_details,
+    current_settings_state,
+    saga_details_problem,
+)
 from .taking import (
     ChangeVirtuesAndFlaws,
     DropVirtueOrFlaw,
@@ -118,12 +143,16 @@ __all__ = [
     "OPENABLE_TYPES",
     "PENDING_REMOTE_WIRE",
     "PERMISSIONS",
+    "SAGA_DESCRIPTION_LIMIT",
+    "SAGA_NAME_LIMIT",
+    "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
     "AddEmptySource",
     "AddSource",
     "AdvanceSeason",
     "Applied",
+    "ApplySagaSettings",
     "AuthoredBlankKind",
     "AwardConfidence",
     "BlankDraft",
@@ -146,7 +175,9 @@ __all__ = [
     "DeviceRevocation",
     "Draft",
     "DropVirtueOrFlaw",
+    "EditSaga",
     "EditSource",
+    "EnteredRollProbe",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
@@ -178,13 +209,17 @@ __all__ = [
     "RollReputation",
     "Rule",
     "SagaCommand",
+    "SagaDetails",
+    "SagaSettingsState",
     "SaveHouseRule",
     "SaveTraditionAndJoin",
     "Seat",
     "SeatWriter",
     "SeenEntry",
     "SetCreationXp",
+    "SetMedallionStyle",
     "SetPortrait",
+    "SetWhoRolls",
     "SingleWriter",
     "SourceSnapshot",
     "SpellDraft",
@@ -203,8 +238,14 @@ __all__ = [
     "WholeSaga",
     "WithCharacter",
     "XpSpend",
+    "ask",
+    "clean_saga_line",
+    "current_saga_details",
+    "current_settings_state",
     "draft_of",
     "draft_rules_changed",
+    "entered_roll_probe",
+    "saga_details_problem",
     "store_error_refusal",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",

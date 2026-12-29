@@ -138,7 +138,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SagaInfo: _f(
                 "unoffered_traditions",
                 "rule_choices",
-                "name year season storyguide description",
+                "name year season storyguide description medallions who_rolls",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
