@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from conftest import new_saga, writer_on
 from gui_kit import (
+    NO_PACKS,
     answers,
     app_fixture,
     button_of,
@@ -330,7 +331,7 @@ def test_player_sees_spells_chapter_without_edit_controls(
     tried: list[object] = []
     with SagaReader.open(path) as saga:
         view = saga_content_view(saga, ANA, window.loaded_catalog())
-    shown = SagaContentPage(view, window.palette_, tried.append, lambda: None)
+    shown = SagaContentPage(view, window.palette_, tried.append, NO_PACKS)
     assert shown.codex.open_chapter("Spells")
     assert not ({"Add", "Edit", "Delete"} & set(buttons_of(shown, "spells")))
     assert "Clear filters" in buttons_of(shown, "spells")

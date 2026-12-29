@@ -14,9 +14,16 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
-from .acts import act_button, act_switch, list_buttons, table_section
+from .acts import (
+    act_button,
+    act_switch,
+    list_buttons,
+    table_section,
+    waiting_button,
+)
 from .cards import ClickableCard, PageHeader
 from .open_saga import SAGA_CONTENT
+from .pack_files import EXPORT, PackActs
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
@@ -51,14 +58,14 @@ class SagaContentPage(QWidget):
         view: SagaContentView,
         p: Palette,
         ask: Callable[[Act], object],
-        bring_in: Callable[[], None],
+        packs: PackActs,
         before: QWidget | None = None,
     ) -> None:
         """`ask` makes a change something on the page was handed, and
-        `bring_in` has a Content pack copied into the saga."""
+        `packs` brings Content packs in and shares a source as one."""
         super().__init__()
         self.view, self.p = view, p
-        self.ask, self.bring_in = ask, bring_in
+        self.ask, self.packs = ask, packs
         self.codex = Codex(p, view.summary, book_codes=view.book_codes)
         self.codex.set_foot(
             SeasonPanel(view.season, view.year, p, drawn_as=view.medallions)
@@ -110,8 +117,22 @@ class SagaContentPage(QWidget):
             listed, p, self.picks, self.ask, labels=listed.entry_acts
         )
         if self.view.may_add:
-            bring_in = act_button("Import Pack", p, self.bring_in, listed.key)
-            buttons.insert(len(listed.acts), bring_in)
+            imports = {
+                "Import Pack": self.packs.import_file,
+                "Import Folder": self.packs.import_folder,
+            }
+            after = len(listed.acts)
+            buttons[after:after] = [
+                act_button(label, p, run, listed.key) for label, run in imports.items()
+            ]
+        if self.view.may_add and cards:
+            named = {source.entry.key: source.title for source in self.view.sources}
+            own = {key: key for key in cards}
+            export = waiting_button(
+                EXPORT, own, named, p, self.picks, self.packs.export, listed.key
+            )
+            before = len(listed.entry_acts) - listed.entry_acts.index("Remove")
+            buttons.insert(-before, export)
         shown = card_grid([*cards.values()], 3) if cards else dim_line(listed.empty, p)
         return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))
 

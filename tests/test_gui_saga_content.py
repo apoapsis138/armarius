@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 from conftest import new_saga, writer_on
 from gui_kit import (
+    NO_PACKS,
     answers,
     app_fixture,
     button_of,
@@ -62,6 +63,7 @@ from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
 from armarius.gui.form_window import TALLEST, FormWindow
 from armarius.gui.notice import Notice
+from armarius.gui.pack_files import PackActs
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.season_panel import SeasonPanel
 from armarius.gui.widgets.switches import StateSwitch
@@ -184,20 +186,21 @@ def asked(go: str, *said: str) -> Callable[[QDialog], None]:
 def from_folder_fixture(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[Path], None]:
-    """Presses Import Pack and chooses that folder."""
+    """Presses Import Folder and chooses that folder."""
 
     def bring(folder: Path) -> None:
         def chosen(*_: object) -> str:
             return str(folder)
 
         monkeypatch.setattr(QFileDialog, "getExistingDirectory", chosen)
-        press_on(page(window), "Import Pack")
+        press_on(page(window), "Import Folder")
 
     return bring
 
 
 @pytest.mark.shows("page/content")
 @pytest.mark.shows("tab/content/Books")
+@pytest.mark.shows("tab/content/Books | Books > Saga Sources: Import Folder")
 @pytest.mark.shows("tab/saga/Saga Settings")
 @pytest.mark.shows("tab/saga/Saga Settings | Saga Content card")
 def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
@@ -214,7 +217,8 @@ def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
     assert window.crumb_names() == ["Sagas", "Matrix", "Saga Content"]
     assert "Saga Sources (0)" in words(page(window))
     assert "No Saga sources yet." in words(page(window))
-    assert [*buttons_of(page(window), "saga_sources")] == ["New Source", "Import Pack"]
+    offered = ["New Source", "Import Pack", "Import Folder"]
+    assert [*buttons_of(page(window), "saga_sources")] == offered
 
     def fill(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
@@ -465,8 +469,8 @@ def as_ana(window: MainWindow, path: Path) -> tuple[SagaContentPage, list[object
     tried = list[object]()
     with SagaReader.open(path) as saga:
         view = saga_content_view(saga, ANA, window.loaded_catalog())
-    bring_in = partial(tried.append, "Import Pack")
-    return SagaContentPage(view, window.palette_, tried.append, bring_in), tried
+    packs = PackActs(*[partial(tried.append, "a pack")] * 2, tried.append)
+    return SagaContentPage(view, window.palette_, tried.append, packs), tried
 
 
 def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: Path):
@@ -658,7 +662,7 @@ def test_words_on_a_faded_card_can_be_read_in_every_theme(
         view = saga_content_view(saga, DESKTOP, window.loaded_catalog())
     unread = list[str]()
     for p in {p.name: p for pair in LIGHT_AND_DARK.values() for p in pair}.values():
-        shown = SagaContentPage(view, p, lambda _act: None, lambda: None)
+        shown = SagaContentPage(view, p, lambda _act: None, NO_PACKS)
         shown.resize(1100, 700)
         [season] = shown.findChildren(SeasonPanel)
         for gilt in (season, shown.codex.inspector):
@@ -822,7 +826,7 @@ def test_a_player_reads_the_house_rules_and_changes_none(
     window.open_saga(path)
     with SagaReader.open(path) as saga:
         view = saga_content_view(saga, ANA, window.loaded_catalog())
-    shown = SagaContentPage(view, window.palette_, tried.append, lambda: None)
+    shown = SagaContentPage(view, window.palette_, tried.append, NO_PACKS)
     assert shown.codex.open_chapter("House Rules")
     assert not buttons_of(shown, "house_rules")
     QTest.mouseClick(card(shown, "Marsh-Born"), Qt.MouseButton.LeftButton)

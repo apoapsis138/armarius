@@ -518,7 +518,7 @@ class SagaSource(Kept):
     abbreviation: str
     in_play: bool
     entries: tuple[SourceEntry, ...]
-    #: The ids of entries its Content pack delivered and the saga deleted or moved out.
+    #: The ids of entries the saga deleted or moved out, which no copy brings back.
     deleted_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:

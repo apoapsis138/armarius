@@ -11,7 +11,15 @@ from typing import Any
 
 from conftest import write_content_pack, writer_on
 
-from armarius.catalog import Catalog, read_pack, source_entries
+from armarius.catalog import (
+    Catalog,
+    NeededSource,
+    entries_in_saga,
+    pack_file_text,
+    read_pack,
+    source_entries,
+)
+from armarius.catalog.pack_file import shared_pack
 from armarius.commands import (
     AbilityDraft,
     AddSource,
@@ -22,7 +30,13 @@ from armarius.commands import (
     SingleWriter,
     UndoSeason,
 )
-from armarius.records import AbilityXp, Character, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Character,
+    SagaSource,
+    SourceEntry,
+    TakenEntry,
+)
 from armarius.store import SagaReader, SagaStore
 
 CITED = {"book": "Practice Pack", "page": 1, "verified": False}
@@ -207,3 +221,41 @@ def holding(path: Path, *held: TakenEntry) -> None:
         tx.put(Character(id="alys", name="Alys", virtues_and_flaws=held))
         wrote = AbilityXp(id="awareness", xp=5, specialty=held[0].id)
         tx.put(Character(id="gunnar", name="Gunnar", abilities=(wrote,)))
+
+
+def pack_source(prefix: str, entries: list[dict[str, Any]]) -> SagaSource:
+    kept = tuple(
+        SourceEntry(id=item["id"], entry=text, delivered=text)
+        for item in entries
+        for text in (json.dumps(item),)
+    )
+    return SagaSource(
+        id=f"src-{prefix}",
+        prefix=prefix,
+        title=f"Pack {prefix}",
+        abbreviation=prefix.upper()[:4],
+        in_play=True,
+        entries=kept,
+    )
+
+
+def renamed(entry: dict[str, Any], needed: SagaSource) -> dict[str, Any]:
+    """`entry` of a source `use`, as `brought_in` is to give it."""
+    said = json.dumps(entry).replace(f'"{needed.prefix}:', '"theirs:')
+    return json.loads(said.replace('"use:', '"ours:'))
+
+
+def brought_in(
+    source: SagaSource, needed: SagaSource, books: Catalog
+) -> dict[str, Any]:
+    """The one entry of `source`, sent as a file to a saga where the prefixes of
+    it and of `needed` differ."""
+    needs = [NeededSource(id=needed.id, name=needed.prefix, title=needed.title)]
+    shared = shared_pack(pack_file_text(source, needs), "a")
+    held = [
+        SourceEntry(id=said["id"], entry=json.dumps(said), delivered=None)
+        for said in (renamed(json.loads(k.entry), needed) for k in needed.entries)
+    ]
+    theirs = replace(needed, prefix="theirs", entries=tuple(held))
+    [now] = entries_in_saga(shared, "ours", [theirs], books)
+    return json.loads(now.entry)

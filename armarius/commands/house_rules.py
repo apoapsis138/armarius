@@ -343,8 +343,7 @@ class DeleteHouseRule(SourceCommand):
                 "Delete or change that one first."
             )
         left = source.with_entries(tuple(e for e in source.entries if e is not gone))
-        if gone.delivered is not None:
-            left = replace(left, deleted_ids=(*left.deleted_ids, gone.id))
+        left = replace(left, deleted_ids=(*left.deleted_ids, gone.id))
         if not catalog_queries.problem_of(source, change.catalog):
             _refuse_if_broken(source, left, change)
         change.write.keep_source(left)
@@ -643,9 +642,7 @@ def _apply_move_updates(
             continue
         gone_ids = {e.id for e in removed_by_src[src.id]}
         remaining = tuple(e for e in src.entries if e.id not in gone_ids)
-        newly_deleted = tuple(
-            e.id for e in removed_by_src[src.id] if e.delivered is not None
-        )
+        newly_deleted = tuple(e.id for e in removed_by_src[src.id])
         updated[src.id] = replace(
             src,
             entries=remaining,

@@ -312,7 +312,7 @@ A saga's own wording for a Tribunal ruling, with blanks to fill in when a
 case is ruled on.
 
 **Content pack**:
-Content made to be brought into a saga: House rules, which the saga then
+Content made to be brought into a saga, as one file or a folder: House rules, which the saga then
 has as a Saga source, or a Tribunal or region sourcebook's world written out
 as records (its Tribunal, covenants, magi, places, neighbours, stories and
 history), so a saga begins in a land already peopled, or both.

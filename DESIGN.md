@@ -349,7 +349,10 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   choices, states, rules) stay plain ids without `:`. One bad entry, an
   unprefixed or wrong-prefix id, a duplicate pack name, a symlink/escaping
   path or a size/count/depth breach refuses the whole pack
-  (`docs/threat-model-content-packs.md`). A pack's entries are copied into the
+  (`docs/threat-model-content-packs.md`). A Content pack file
+  (`read_pack_file`, written by `pack_file_text`) is one Saga source as one
+  JSON file with the source's lasting id; it becomes the same `ReadPack` as a
+  folder, for the same checks. A pack's entries are copied into the
   saga as one Saga source, and may reference shipped entries or another
   source's. `saga_catalog` adds the sources in play to the shipped catalog,
   checking them again; the single writer puts a whole new catalog in place just

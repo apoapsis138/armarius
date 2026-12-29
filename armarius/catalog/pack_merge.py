@@ -201,10 +201,15 @@ def replacement(
     delivered: Sequence[SourceEntry],
     held: Mapping[str, Collection[Copies]],
     choices: Mapping[str, ConflictChoice] | None = None,
+    *,
+    same_source: bool = False,
 ) -> Replacement:
     """Three-way merge of `source` with the entries now `delivered`, given the
     held copies per entry id and per-conflict `choices` (defaulting to
-    `"saga"`)."""
+    `"saga"`). `same_source` says that what is delivered has this source's
+    lasting id, so an entry written here is taken for the one of the same id
+    there: it is a conflict if they differ, and stays the saga's own whichever
+    is kept."""
     picked = choices or {}
     normalized = tuple(replace(entry, delivered=entry.entry) for entry in delivered)
     incoming = {entry.id: entry for entry in normalized}
@@ -222,7 +227,7 @@ def replacement(
     for current in source.entries:
         seen.add(current.id)
         inc = incoming.get(current.id)
-        if current.delivered is None:
+        if current.delivered is None and (inc is None or not same_source):
             if inc is not None:
                 collisions.append(current)
             merged.append(current)
@@ -232,7 +237,8 @@ def replacement(
             gone_from_pack.append(current)
             merged.append(detached)
             continue
-        outcome = _merge_tracked(current, inc, source.title, picked, held)
+        merge = _merge_own if current.delivered is None else _merge_tracked
+        outcome = merge(current, inc, source.title, picked, held)
         merged.append(outcome.entry)
         if outcome.bucket == "updated":
             updated.append(outcome.entry)
@@ -286,6 +292,32 @@ def _unfit_if_held(
     if current.id in held and not _fits(current, taken, held[current.id]):
         return taken
     return None
+
+
+def _merge_own(
+    current: SourceEntry,
+    incoming: SourceEntry,
+    source_title: str,
+    choices: Mapping[str, ConflictChoice],
+    held: Mapping[str, Collection[Copies]],
+) -> _TrackedResult:
+    """As `_merge_tracked`, for an entry no pack delivered."""
+    saga_obj, pack_obj = entry_fields(current.entry), entry_fields(incoming.entry)
+    followed = book_follows(saga_obj, source_title)
+    if _same_entry(saga_obj, pack_obj, followed, skip_ignored=True):
+        return _TrackedResult(entry=current, bucket="unchanged")
+    diffs = _field_diffs(saga_obj, pack_obj, followed)
+    conflict = Conflict(saga=current, pack=incoming, diffs=diffs)
+    if choices.get(current.id, "saga") != "pack":
+        return _TrackedResult(entry=current, bucket="conflict", conflict=conflict)
+    carried = _with_carried_book(incoming, source_title, followed)
+    taken = replace(carried, delivered=None)
+    return _TrackedResult(
+        entry=taken,
+        bucket="conflict",
+        conflict=conflict,
+        unfit=_unfit_if_held(current, taken, held),
+    )
 
 
 def _merge_tracked(

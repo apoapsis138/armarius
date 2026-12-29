@@ -88,6 +88,8 @@ from .sources import (
     SourceSnapshot,
     SwitchSource,
     SwitchTradition,
+    UsedSource,
+    untaken,
 )
 from .switches import (
     SAGA_DESCRIPTION_LIMIT,
@@ -238,6 +240,7 @@ __all__ = [
     "TraditionDraft",
     "TraditionGiftDraft",
     "UndoSeason",
+    "UsedSource",
     "VirtueFlawDraft",
     "WholeSaga",
     "WithCharacter",
@@ -254,4 +257,5 @@ __all__ = [
     "store_error_refusal",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
+    "untaken",
 ]

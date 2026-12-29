@@ -14,18 +14,31 @@ from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from ..records import (
+    Chosen,
+    Kept,
     NonBlankText,
     SagaSource,
     SourceEntry,
+    check_catalog_id,
+    parse_catalog_id,
 )
 from .contents import Catalog, OutOfPlay, PackInfo
+from .effects import Answer
 from .entries import MagicalTradition
+from .field_roles import FIELD_ROLES
 from .loader import CatalogBuild
+from .pack_file import (
+    NeededSource,
+    SharedPack,
+    pack_file_text,
+    shared_pack,
+    shortened,
+)
 from .pack_merge import entry_fields, titled
 from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, map_citations, parse_entry
 from .references import REFERENCE_CHECKS, virtues_given
-from .shapes import BOOK_CODES, BOOK_TITLES, CatalogEntry
+from .shapes import BOOK_CODES, BOOK_TITLES, Authored, CatalogEntry
 from .virtues import entry_ids_in, ids_chosen
 
 Labelled = tuple[str, CatalogEntry]
@@ -52,6 +65,128 @@ def source_entries(pack: ReadPack) -> tuple[SourceEntry, ...]:
         for raw in _raw_entries(file.text, file.label)
         for text in (json.dumps(raw, ensure_ascii=False, allow_nan=False),)
     )
+
+
+def entries_in_saga(
+    shared: SharedPack, prefix: str, sources: Iterable[SagaSource], catalog: Catalog
+) -> tuple[SourceEntry, ...]:
+    """The entries of a Content pack file for a source of this saga whose ids
+    start with `prefix`. Those of each source it needs are named as they are
+    here, found among `sources` by its lasting id, and `catalog` says what the
+    books' are. CatalogError if the saga lacks one, naming it, or if an entry
+    names one of a source that the file doesn't say it needs, which here could
+    be anyone's."""
+    here = {source.id: source for source in sources}
+    prefixes = {shared.pack.info.name: prefix}
+    for need in shared.needs:
+        if need.id not in here:
+            raise CatalogError(
+                f"It uses entries from {shortened(need.title)}, which this saga "
+                "doesn't have. Import that source first."
+            )
+        prefixes[need.name] = here[need.id].prefix
+    coming = {kept.id: kept for kept in source_entries(shared.pack)}
+    own = {entry_id: entry_of(kept) for entry_id, kept in coming.items()}
+    needed = {need.id: _read(here[need.id]) for need in shared.needs}
+    theirs = _known_by(catalog, needed)
+
+    def known(entry_id: str) -> CatalogEntry | None:
+        name, _, slug = entry_id.rpartition(":")
+        return own.get(entry_id) or theirs(
+            f"{prefixes[name]}:{slug}" if name in prefixes else entry_id
+        )
+
+    names = _Names(prefixes, known)
+    return tuple(
+        SourceEntry(id=raw["id"], entry=text, delivered=text)
+        for entry_id, kept in coming.items()
+        for raw in (names.of_entry(json.loads(kept.entry), own[entry_id]),)
+        for text in (json.dumps(raw, ensure_ascii=False, allow_nan=False),)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Names:
+    """How a pack's ids are written in this saga: each with its prefix here."""
+
+    prefixes: Mapping[str, str]
+    #: What an id is, as the pack writes it.
+    known: Known
+
+    def of_entry(self, raw: dict[str, Any], entry: CatalogEntry) -> dict[str, Any]:
+        """`raw`, the JSON that reads as `entry`, with each id as it is here."""
+        return {**self._within(raw, entry, entry), "id": self._id(raw["id"])}
+
+    def _within(
+        self, raw: dict[str, Any], shape: Authored | Kept, asker: CatalogEntry | None
+    ) -> dict[str, Any]:
+        """`raw`, which reads as `shape`, where `asker` has the blanks it
+        answers. What `FIELD_ROLES` doesn't call an id is the author's words,
+        and so is an answer to a blank that asks for words."""
+        roles = FIELD_ROLES[type(shape)]
+        words = isinstance(shape, Answer | Chosen) and not entry_ids_in(
+            (Answer(blank=raw["blank"], value=raw["value"]),), asker
+        )
+        # What is chosen of an entry fills that entry's blanks, not the asker's.
+        of_another = {"choices": raw.get("id"), "if_chosen": raw.get("entry")}
+        now = dict(raw)
+        for key, each in raw.items():
+            if roles.get(key) == "entry_id" and not words:
+                now[key] = self._ids(each)
+            elif roles.get(key) == "nested":
+                other = of_another.get(key)
+                has_blanks = self.known(other) if isinstance(other, str) else asker
+                now[key] = self._nested(each, getattr(shape, key), has_blanks)
+        return now
+
+    def _nested(self, raw: Any, shape: Any, asker: CatalogEntry | None) -> Any:
+        if isinstance(raw, list):
+            parts = zip(cast("list[object]", raw), shape, strict=True)
+            return [self._nested(each, part, asker) for each, part in parts]
+        if not isinstance(raw, dict):
+            return raw
+        return self._within(cast("dict[str, Any]", raw), shape, asker)
+
+    def _ids(self, raw: Any) -> Any:
+        if isinstance(raw, list):
+            return [self._ids(each) for each in cast("list[object]", raw)]
+        return self._id(raw) if isinstance(raw, str) else raw
+
+    def _id(self, written: str) -> str:
+        try:
+            named = parse_catalog_id(written)
+        except ValueError:
+            return written
+        if named.prefix is None:
+            return written
+        if named.prefix not in self.prefixes:
+            raise CatalogError("It uses entries from a source it doesn't name.")
+        try:
+            return check_catalog_id(
+                f"{self.prefixes[named.prefix]}:{named.name}", "entry id"
+            )
+        except ValueError as error:
+            raise CatalogError(str(error)) from None
+
+
+def text_to_share(
+    source: SagaSource, others: Sequence[SagaSource], catalog: Catalog
+) -> str:
+    """`source` as the text of a Content pack file that a saga with the sources
+    it uses can take in. CatalogError if there can be none."""
+    needs = [
+        NeededSource(id=each.id, name=each.prefix, title=each.title)
+        for each in used_by(source, others, catalog)
+    ]
+    text = pack_file_text(source, needs)
+    shared = shared_pack(text, source.title)
+    try:
+        entries_in_saga(shared, source.prefix, others, catalog)
+    except CatalogError:
+        raise CatalogError(
+            "It uses entries from a source this saga no longer has."
+        ) from None
+    return text
 
 
 def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:

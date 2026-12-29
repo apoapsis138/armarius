@@ -14,6 +14,7 @@ from typing import Any
 
 from ast_kit import parsed
 from catalog_kit import TEMPLATE, quick_start_cases
+from sources_kit import brought_in, pack_source, renamed
 
 from armarius import catalog as shapes
 from armarius import records
@@ -44,6 +45,7 @@ from armarius.records import (
 )
 
 PREFIX = "probe"
+NEVER_IN_A_PACK = {"character_template", "quick_start", "sample_childhood"}
 
 #: Every module an authored shape may be written in.
 CATALOG_MODULES = [
@@ -94,22 +96,6 @@ def _target_source(entries: list[SourceEntry]) -> SagaSource:
         abbreviation="PRB",
         in_play=True,
         entries=tuple(entries),
-    )
-
-
-def _pack_source(prefix: str, entries: list[dict[str, Any]]) -> SagaSource:
-    kept = tuple(
-        SourceEntry(id=item["id"], entry=text, delivered=text)
-        for item in entries
-        for text in (json.dumps(item),)
-    )
-    return SagaSource(
-        id=f"src-{prefix}",
-        prefix=prefix,
-        title=f"Pack {prefix}",
-        abbreviation=prefix.upper()[:4],
-        in_play=True,
-        entries=kept,
     )
 
 
@@ -481,8 +467,9 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
 
 
 def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> None:
-    """Every CatalogEntry entry_id field is extracted by used_by, and plain text
-    fields naming a source's entry id do not create a dependency."""
+    """Every CatalogEntry entry_id field is extracted by used_by and written
+    again for the saga a file goes to, and plain text fields naming a source's
+    entry id do not create a dependency and stay as they were written."""
     catalog = load_definitive_edition()
     head: dict[str, Any] = {"book": "House Rules", "page": 1, "verified": False}
     virtue = {**head, "kind": "virtue", "size": "minor", "category": "general"}
@@ -942,12 +929,20 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     }
 
     missed = [
-        f"{cls.__name__}.{field} ({variant})"
-        for (cls, field, variant), entry in cases.items()
-        if used_by(_pack_source("use", [entry]), [target], catalog) != [target]
+        key
+        for key, entry in cases.items()
+        if used_by(pack_source("use", [entry]), [target], catalog) != [target]
     ]
     assert not missed, f"Missed catalog entry_id dependencies: {missed}"
-
+    # A Content pack file has each of them written again for the saga it is for.
+    unwritten = [
+        key
+        for key, entry in cases.items()
+        if entry["kind"] not in NEVER_IN_A_PACK
+        and brought_in(pack_source("use", [entry]), target, catalog)
+        != renamed(entry, target)
+    ]
+    assert not unwritten, f"Ids left as the file has them: {unwritten}"
     covered_catalog_fields = {(cls, field) for cls, field, _ in cases}
     declared_catalog_fields = {
         (cls, name)
@@ -957,41 +952,37 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         if role == "entry_id"
     }
     assert covered_catalog_fields == declared_catalog_fields
-
-    plain_only = _pack_source(
-        "plain",
-        [
+    words: dict[str, Any] = {
+        **virtue,
+        "id": "use:vf_words",
+        "name": f"Mentions {target_id}",
+        "text": f"See {target_id} and {vf_id}.",
+        "summary": f"Summary {target_id}.",
+        "not_applied": [{"effect": target_id, "at_table": vf_id}],
+        "grants": {
+            "entries": [
+                {
+                    "id": "vf_dark_secret",
+                    "choices": [{"blank": "secret", "value": target_id}],
+                }
+            ],
+            "reputations": [
+                {
+                    "type": "table_reputation_local",
+                    "bad": False,
+                    "score": 1,
+                    "content": target_id,
+                }
+            ],
+            "traits": [{"name": target_id, "score": 1}],
+        },
+        "requires": [
             {
-                **virtue,
-                "id": "plain:vf_words",
-                "name": f"Mentions {target_id}",
-                "text": f"See {target_id} and {vf_id}.",
-                "summary": f"Summary {target_id}.",
-                "not_applied": [{"effect": target_id, "at_table": vf_id}],
-                "grants": {
-                    "entries": [
-                        {
-                            "id": "vf_dark_secret",
-                            "choices": [{"blank": "secret", "value": target_id}],
-                        }
-                    ],
-                    "reputations": [
-                        {
-                            "type": "table_reputation_local",
-                            "bad": False,
-                            "score": 1,
-                            "content": target_id,
-                        }
-                    ],
-                    "traits": [{"name": target_id, "score": 1}],
-                },
-                "requires": [
-                    {
-                        "condition": {"kind": "kind_virtue"},
-                        "words": f"Must hold {target_id}.",
-                    }
-                ],
+                "condition": {"kind": "kind_virtue"},
+                "words": f"Must hold {target_id}.",
             }
         ],
-    )
-    assert used_by(plain_only, [target], catalog) == []
+    }
+    plain = pack_source("use", [words])
+    assert not used_by(plain, [target], catalog)
+    assert brought_in(plain, target, catalog) == words | {"id": "ours:vf_words"}

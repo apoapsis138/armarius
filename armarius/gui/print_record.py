@@ -126,12 +126,18 @@ def _where(
         answers = {key: now for key, now in box.answers.items() if key != "copy"}
         settings.update_settings(**{KEPT: answers})
     options = replace(box.outcome, dark=window.dark)
-    start = paths.exports_dir() / f"{file_stem(name)}.pdf"
+    path = where_to_save(window, title, f"{file_stem(name)}.pdf", "PDF files (*.pdf)")
+    return (options, path) if path else None
+
+
+def where_to_save(window: MainWindow, title: str, name: str, kinds: str) -> Path | None:
+    """The file chosen to save to, offered as `name` in the exports folder; None
+    if no file was."""
+    start = paths.exports_dir() / name
     with suppress(OSError):  # any folder can be picked without it
         start.parent.mkdir(parents=True, exist_ok=True)
-    kinds = "PDF files (*.pdf)"
     chosen, _ = QFileDialog.getSaveFileName(window, title, str(start), kinds)
-    return (options, Path(chosen)) if chosen else None
+    return Path(chosen) if chosen else None
 
 
 def export_markdown(window: MainWindow, sheet: SheetView) -> None:
@@ -214,7 +220,14 @@ def _save[Found](
         if nothing and window.saga is opened:
             window.tell(title, nothing)
         return
-    data, said = write(found)
+    write_and_tell(window, title, path, *write(found))
+
+
+def write_and_tell(
+    window: MainWindow, title: str, path: Path, data: bytes, said: str
+) -> None:
+    """Write `data` as the file at `path`, whole or not at all, and say `said`
+    under `title`, or why it couldn't be written."""
     try:
         settings.write_whole(path, data)
     except OSError as error:
