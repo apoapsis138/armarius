@@ -37,11 +37,11 @@ from .medallion_emblems import (
     placed,
 )
 from .style.illumination import gold
-from .themes import DRAWN, SEASON_PIGMENTS, Palette
+from .themes import DRAWN, ENAMEL_PIGMENTS, GLASS_PIGMENTS, Palette
 
 # -- 1. stained glass --
 
-GLASS = SEASON_PIGMENTS["glass"]
+GLASS = GLASS_PIGMENTS
 
 
 def _glass(colour: str, c: QPointF, r: float, rng: random.Random) -> QBrush:
@@ -230,7 +230,7 @@ def illuminated(
 
 # -- 4. Limoges enamel --
 
-ENAMEL = SEASON_PIGMENTS["enamel"]
+ENAMEL = ENAMEL_PIGMENTS
 
 
 def enamel(

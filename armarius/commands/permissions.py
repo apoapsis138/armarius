@@ -9,7 +9,7 @@ host's desktop included.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Never, cast
 
 from ..records import Character
 from ..seats import DESKTOP, FIELDS, Viewer, seen
@@ -66,7 +66,8 @@ from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 from .templates import CreateAndTake, CreateFromTemplate
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
-Rule = Callable[[Viewer, Any, SagaReads], bool]
+#: Each takes its own kind of Command, so it is only called as the table pairs them.
+Rule = Callable[[Viewer, Never, SagaReads], bool]
 
 
 def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
@@ -171,6 +172,12 @@ def _may_take(
     if stored.record.play_state == "In Play":
         return viewer.runs(stored.record)
     return viewer.standing(stored.record) != "anyone"
+
+
+def permits(rule: Rule, viewer: Viewer, command: SagaCommand, saga: SagaReads) -> bool:
+    """`rule`'s answer on `command`, the kind it was listed for."""
+    made = cast("Callable[[Viewer, SagaCommand, SagaReads], bool]", rule)
+    return made(viewer, command, saga)
 
 
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {

@@ -209,7 +209,7 @@ class RevealSecretForm:
                 f"Reveal {name} to the players? It shows in {called(found.seen)}'s "
                 "Known section."
             )
-            if not FIELDS[Character].shown(who):
+            if not FIELDS[Character].shows(who):
                 says += (
                     f" They don't know of {called(found.seen)} yet, so it shows only once "
                     "that is revealed too."

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
-from typing import Any, cast, overload
+from typing import cast, overload
 
 from ..records import Character, Covenant, Kept, Record, Season
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
@@ -83,11 +83,11 @@ class _Projection:
             return value
         if isinstance(value, Kept):
             shape = self.table.get(type(value))
-            if shape is None or not (standing == "storyguide" or shape.shown(value)):
+            if shape is None or not (standing == "storyguide" or shape.shows(value)):
                 return _HIDDEN
             return self.within(value, self.fields_of(value, standing))
         if isinstance(value, tuple):
-            items = cast(tuple[Any, ...], value)
+            items = cast(tuple[object, ...], value)
             seen = [self._value(item, standing) for item in items]
             return tuple(item for item in seen if item is not _HIDDEN)
         return _HIDDEN
@@ -100,7 +100,7 @@ def _record(kept: Kept, read: dict[str, object]) -> Kept:
             if each.default is MISSING:
                 raise TypeError(f"{each.name!r} needs a default, or a rule to read it")
             read[each.name] = each.default
-    return replace(kept, **cast(dict[str, Any], read))
+    return replace(kept, **read)
 
 
 class _SeenToken:

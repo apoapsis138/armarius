@@ -8,7 +8,7 @@ import logging
 from ..seats import Viewer, seen
 from ..store import ReadOnlySaga, SagaReads, StoreError, UnreadableSaga
 from .command import Command, RecordsRead, Refused, WholeSaga
-from .permissions import Rule
+from .permissions import Rule, permits
 
 log = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ def refusal(
 ) -> Refused | None:
     """Why `viewer` may not have `command`: its `rule` in `permissions.py`
     doesn't let them, or something it read has changed since."""
-    if rule is None or not rule(viewer, command, saga):
+    if rule is None or not permits(rule, viewer, command, saga):
         return Refused("not permitted", f"A {viewer.role} may not make that change.")
     match command.read:
         case WholeSaga(change_counter=counter):

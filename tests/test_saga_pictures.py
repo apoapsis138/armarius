@@ -126,3 +126,52 @@ def test_a_picture_whose_file_has_gone_reads_as_missing(saga: SagaStore):
 
 def test_a_name_that_isnt_a_kept_picture_reads_nothing(saga: SagaStore):
     assert saga.picture("../Durenmar.armarius") is None
+
+
+def test_a_write_that_fails_takes_back_only_the_picture_files_it_made(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch
+):
+    folder = saga.path.with_name("Durenmar.pictures")
+    with saga.write() as tx:
+        shared = tx.keep_picture("portraits", PNG)
+        gone = tx.keep_picture("maps", PNG)
+    (folder / "maps" / gone).unlink()
+
+    with pytest.raises(RuntimeError), saga.write() as tx:
+        assert tx.keep_picture("portraits", PNG) == shared
+        tx.keep_picture("maps", PNG)
+        for _ in range(2):
+            made = tx.keep_picture("handouts", JPEG)
+        assert (folder / "handouts" / made).is_file()
+        raise RuntimeError("refused")
+
+    def files() -> list[str]:
+        return sorted(p.name for p in folder.rglob("*") if p.is_file())
+
+    assert files() == [gone, shared]
+    assert saga.missing_pictures() == []
+    assert saga.kept_pictures() == [(gone, "maps"), (shared, "portraits")]
+
+    def full(*_: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("os.replace", full)
+    with saga.write() as tx, pytest.raises(OSError, match="disk full"):
+        tx.keep_picture("handouts", JPEG)
+    assert files() == [gone, shared]
+    assert len(saga.kept_pictures()) == 2
+
+
+def test_a_picture_that_couldnt_be_kept_isnt_told_as_a_change(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch
+):
+    def full(*_: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("os.replace", full)
+    with saga.write() as tx:
+        with pytest.raises(OSError, match="disk full"):
+            tx.keep_picture("handouts", JPEG)
+        tx.put(Character(id="ch-1", name="Milo"))
+        tx.write_diary("", "Milo came.")
+    assert saga.changes_since(0) == (("ch-1",), False)

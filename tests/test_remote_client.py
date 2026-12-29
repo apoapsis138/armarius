@@ -44,6 +44,7 @@ from armarius.remote.protocol import (
     CheckMsg,
     ChunkMsg,
     LineMsg,
+    ViewMsg,
     encode_server_message,
 )
 from armarius.remote.secure import (
@@ -331,6 +332,17 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
     }
     parsed = parse_remote_view(valid_view)
     assert parsed.info.name == "Durenmar" and len(parsed.covenants) == 1
+
+    # A message carries its view as sent: only `parse_remote_view` judges it,
+    # so a late reply or an unknown key never fails to decode.
+    for view in (valid_view, {**valid_view, "label": "new"}, {"change_counter": 1}):
+        sent = json.dumps(
+            {"type": "view", "request_id": "r", "view": view}, separators=(",", ":")
+        ).encode()
+        got = decode_server_message(sent)
+        assert isinstance(got, ViewMsg) and got.view == view
+        if view is valid_view:
+            assert encode_server_message(got) == sent
 
     for bad_view in (
         "not-a-dict",
