@@ -666,31 +666,32 @@ def test_no_loose_any_in_live_code(tmp_path: Path):
     assert not bad, "\n".join(bad)
 
     pkg = tmp_path / PACKAGE
-    (pkg / "rules").mkdir(parents=True)
-    (pkg / "store").mkdir()
+    for folder in ("rules", "store", "gui"):
+        (pkg / folder).mkdir(parents=True)
+    (pkg / "gui" / "hall.py").write_text(
+        "from typing import Any\nx: Any\n", encoding="utf-8"
+    )
     (pkg / "rules" / "loose.py").write_text(
-        "from typing import Any as Loose, cast\n"
-        'def f(x: "Loose") -> None:\n    """Any words."""\n'
-        '    cast("dict[str, Loose]", x)\n    print("Any Ability")\n',
+        "from typing import Annotated, Literal, cast as narrow\n"
+        "from typing_extensions import Any as Loose\n"
+        'def f[T: "Loose"](x: "Loose", y: Literal["Loose"]) -> None:\n'
+        '    """Any words."""\n'
+        '    narrow("dict[str, Loose]", x)\n    narrow(typ="Loose", val=x)\n'
+        '    z: Annotated[int, "Loose"] = x.Any\n    print("Loose")\n',
         encoding="utf-8",
     )
     (pkg / "store" / "edge.py").write_text(
         "import typing\nRow = tuple[typing.Any, ...]\n", encoding="utf-8"
     )
-    caps = {f"{PACKAGE}/store/edge.py": 1, f"{PACKAGE}/rules/loose.py": 1}
-    cap, loose = any_violations(pkg, caps, QUARANTINED)
-    assert cap.startswith(f"{PACKAGE}/rules/loose.py: ANY_CAPS may not list")
-    assert loose.startswith(f"{PACKAGE}/rules/loose.py writes Any 2 times")
-    (pkg / "store" / "edge.py").write_text(
-        "from typing import Any\nRow = tuple[Any, Any]\n", encoding="utf-8"
+    edge, loose = f"{PACKAGE}/store/edge.py", f"{PACKAGE}/rules/loose.py"
+    caps = {edge: 2, loose: 4, f"{PACKAGE}/store/gone.py": 1}
+    listed, gone, low = any_violations(pkg, caps, QUARANTINED)
+    assert listed.startswith(f"{loose}: ANY_CAPS may not list")
+    assert gone.startswith(f"{PACKAGE}/store/gone.py: ANY_CAPS may not list")
+    assert low == f"{edge} writes Any 1 times: lower its ANY_CAPS entry from 2"
+    assert any_violations(pkg, {edge: 1}, QUARANTINED)[0].startswith(
+        f"{loose} writes Any 4 times, 0 allowed"
     )
-    caps = {f"{PACKAGE}/store/edge.py": 1}
-    assert [
-        line.split(" writes")[0] for line in any_violations(pkg, caps, QUARANTINED)
-    ] == [
-        f"{PACKAGE}/rules/loose.py",
-        f"{PACKAGE}/store/edge.py",
-    ]
 
 
 def test_guard_catches_core_importing_qt_or_gui(tmp_path: Path):

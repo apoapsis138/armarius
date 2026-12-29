@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from pathlib import Path
 
-from ast_kit import parsed
+from ast_kit import Scope, parsed, walk_scopes
 
 #: Subpackages that never write `Any`.
 ANY_FREE = frozenset({"rules", "port", "commands", "style", "gui"})
@@ -28,46 +29,71 @@ ANY_CAPS: dict[str, int] = {
 }
 
 
-def _any_uses(tree: ast.Module) -> int:
-    """How often `tree` writes `Any`, in code or in a quoted type."""
-    names = {"Any"} | {
-        alias.asname
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module == "typing"
-        for alias in node.names
-        if alias.name == "Any" and alias.asname
-    }
+_ANY = frozenset({"typing.Any", "typing_extensions.Any"})
+_CAST = frozenset({"typing.cast", "typing_extensions.cast"})
 
-    def uses(node: ast.AST) -> int:
-        return sum(
-            (isinstance(each, ast.Name) and each.id in names)
-            or (isinstance(each, ast.Attribute) and each.attr == "Any")
-            for each in ast.walk(node)
-        )
 
-    types: list[ast.expr | None] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.arg | ast.AnnAssign):
-            types.append(node.annotation)
-        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            types.append(node.returns)
-        elif isinstance(node, ast.TypeAlias):
-            types.append(node.value)
-        elif isinstance(node, ast.Call) and ast.unparse(node.func).endswith("cast"):
-            types.extend(node.args[:1])
-    quoted = {
-        id(each): each.value
-        for found in types
-        if found is not None
-        for each in ast.walk(found)
-        if isinstance(each, ast.Constant) and isinstance(each.value, str)
-    }
-    total = uses(tree)
-    for text in quoted.values():
+def _type_positions(node: ast.AST, scope: Scope) -> list[ast.expr]:
+    """The parts of `node` read as types, where a quoted one is still a type."""
+    match node:
+        case ast.arg(annotation=ast.expr() as found):
+            return [found]
+        case ast.AnnAssign(annotation=found) | ast.TypeAlias(value=found):
+            return [found]
+        case (
+            ast.FunctionDef(returns=ast.expr() as found)
+            | ast.AsyncFunctionDef(returns=ast.expr() as found)
+        ):
+            return [found]
+        case ast.TypeVar(bound=ast.expr() as found):
+            return [found]
+        case ast.ClassDef(bases=bases):
+            return bases
+        case ast.Call(func=func, args=args, keywords=keywords):
+            found = [kw.value for kw in keywords if kw.arg in ("typ", "bound")]
+            if scope.resolve_names(func) & _CAST:
+                found += args[:1]
+            return found
+        case _:
+            return []
+
+
+def _quoted(expr: ast.expr, scope: Scope) -> Iterator[ast.expr]:
+    """The quoted types within the type `expr`, parsed. A `Literal`'s values
+    and what `Annotated` adds to a type are no types."""
+    if isinstance(expr, ast.Constant) and isinstance(expr.value, str):
         try:
-            total += uses(ast.parse(text, mode="eval"))
+            inner = ast.parse(expr.value, mode="eval").body
         except SyntaxError:
-            continue
+            return
+        yield inner
+        yield from _quoted(inner, scope)
+        return
+    if isinstance(expr, ast.Subscript):
+        names = {name.rsplit(".", 1)[-1] for name in scope.resolve_names(expr.value)}
+        if "Literal" in names:
+            return
+        if "Annotated" in names and isinstance(expr.slice, ast.Tuple):
+            yield from _quoted(expr.slice.elts[0], scope)
+            return
+    for child in ast.iter_child_nodes(expr):
+        if isinstance(child, ast.expr):
+            yield from _quoted(child, scope)
+
+
+def _any_uses(tree: ast.Module) -> int:
+    """How often `tree` writes `typing.Any`, in code or in a quoted type."""
+    total = 0
+    for node, scope in walk_scopes(tree):
+        if isinstance(node, ast.Name | ast.Attribute):
+            total += bool(scope.resolve_names(node) & _ANY)
+        for place in _type_positions(node, scope):
+            for text in _quoted(place, scope):
+                total += sum(
+                    bool(scope.resolve_names(each) & _ANY)
+                    for each in ast.walk(text)
+                    if isinstance(each, ast.Name | ast.Attribute)
+                )
     return total
 
 
@@ -87,7 +113,12 @@ def any_violations(
         if name in skipped:
             continue
         found, allowed = _any_uses(parsed(path)), caps.get(name, 0)
-        if found > allowed:
+        if found < allowed:
+            bad.append(
+                f"{name} writes Any {found} times: lower its ANY_CAPS entry from "
+                f"{allowed}"
+            )
+        elif found > allowed:
             bad.append(
                 f"{name} writes Any {found} times, {allowed} allowed: name the "
                 "type (a TypedDict, a Protocol, a union, or object with a check); "
