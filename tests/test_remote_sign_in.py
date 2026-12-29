@@ -492,10 +492,8 @@ async def test_an_audit_log_that_cant_be_written_leaves_no_ended_seat_connected(
 
     with pytest.raises(ChannelError):
         await ana.change_passcode(laptop, Passcode.of(NEW_PASSCODE))
-    with pytest.raises(OSError):
-        host.set_passcode("ben", NEW_PASSCODE)
-    with pytest.raises(OSError):
-        host.revoke_seat("cy")
+    host.set_passcode("ben", NEW_PASSCODE)
+    host.revoke_seat("cy")
     for channel, code in (
         (desktop, "signed_out"),
         (ben, "signed_out"),

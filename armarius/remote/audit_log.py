@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import time
 from collections import deque
 from pathlib import Path
 from typing import cast
@@ -50,6 +51,7 @@ def _line(raw: str) -> LogLine | None:
         return None
     try:
         when = datetime.datetime.fromisoformat(str(entry["ts"])).timestamp()
+        time.localtime(when)  # refuses a time that no clock here can show
         return LogLine(
             when=when,
             event=str(entry["event"]),
@@ -58,5 +60,5 @@ def _line(raw: str) -> LogLine | None:
             computer_id=str(entry["computer_id"]),
             record_ids=tuple(map(str, cast("list[object]", changed))),
         )
-    except KeyError, ValueError:
+    except KeyError, ValueError, OverflowError, OSError:
         return None

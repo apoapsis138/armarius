@@ -8,6 +8,8 @@ is shown is read back from the saga through the single writer.
 
 from __future__ import annotations
 
+import errno
+import hashlib
 import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
@@ -42,13 +44,15 @@ from .identity import (
     load_or_create,
     rotate,
 )
-from .invites import InviteError, pin_words, suggest_passcode
+from .invites import pin_words, suggest_passcode
 from .registry import INVITE_TTL_SECONDS, JOIN_TTL_SECONDS
 
 
 def log_file(saga_id: str) -> Path:
-    """Where a hosted saga's audit log is kept."""
-    return data_dir() / "hosting" / f"{saga_id}.jsonl"
+    """Where a hosted saga's audit log is kept. A saga from elsewhere may have
+    any id, so its file isn't named by it."""
+    name = hashlib.sha256(saga_id.encode()).hexdigest()[:32]
+    return data_dir() / "hosting" / f"{name}.jsonl"
 
 
 @contextmanager
@@ -56,10 +60,11 @@ def _in_words() -> Generator[None]:
     """Say why a change wasn't made as a `DeskRefusal`."""
     try:
         yield
-    except (StoreError, InviteError, NoKeychainError) as error:
+    except (StoreError, ValueError, NoKeychainError) as error:
         raise DeskRefusal(str(error)) from error
     except OSError as error:
-        raise DeskRefusal(error.strerror or str(error)) from error
+        words = error.strerror or str(error) or "This computer took too long to answer."
+        raise DeskRefusal(words) from error
 
 
 class SeatsDesk:
@@ -112,7 +117,7 @@ class SeatsDesk:
             try:
                 pin = self._own_key().pin
             except NoKeychainError:
-                pin = ""
+                pin = None
         now = self._clock()
         names = {each.id: each.name for each in saved.devices}
         joining = [
@@ -157,7 +162,8 @@ class SeatsDesk:
                     name=each.name,
                     words=each.words,
                     last_seen=each.last_seen,
-                    revoked=each.revoked or each.host_pin != pin,
+                    # With no key to go by, any may yet sign in again.
+                    revoked=each.revoked or pin not in (None, each.host_pin),
                 )
                 for each in saved.devices
             ),
@@ -172,18 +178,21 @@ class SeatsDesk:
     def start(self, plan: HostPlan) -> None:
         if plan.problem:
             raise DeskRefusal(plan.problem)
-        self.close()
         with _in_words():
             self._own_key()
+            self.close()
             host = self._host()
             keep_plan(self._saga_id, plan)
-        try:
-            host.start_websocket(port=plan.port, address_header=plan.address_header)
-        except OSError as error:
-            raise DeskRefusal(
-                f"Port {plan.port} is in use: another program (or a host left "
-                "running) has it. Choose another port."
-            ) from error
+            try:
+                host.start_websocket(port=plan.port, address_header=plan.address_header)
+            except OSError as error:
+                self.close()
+                if error.errno not in (errno.EADDRINUSE, errno.EACCES):
+                    raise
+                raise DeskRefusal(
+                    f"Port {plan.port} is in use: another program (or a host left "
+                    "running) has it. Choose another port."
+                ) from error
         self._plan = plan
 
     def stop(self) -> None:
@@ -191,8 +200,8 @@ class SeatsDesk:
 
     def rotate_key(self) -> None:
         with _in_words():
-            host = self._host()
             self._own_key()
+            host = self._host()
             self._identity = rotate(self._keys, self._key_name)
             host.rotate_host_key(self._identity)
 
@@ -265,9 +274,15 @@ class SeatsDesk:
 
     def _own_key(self) -> HostIdentity:
         """The saga's host key, made on first use; NoKeychainError if this
-        computer can't keep one."""
+        computer can't keep one, or can't read the one it kept."""
         if self._identity is None:
-            self._identity = load_or_create(self._keys, self._key_name)
+            try:
+                self._identity = load_or_create(self._keys, self._key_name)
+            except ValueError as error:
+                raise NoKeychainError(
+                    f"{error} Delete it from this computer's keychain, and the host "
+                    "gets a new one."
+                ) from error
         return self._identity
 
     def _host(self) -> RemoteHost:
@@ -286,5 +301,6 @@ class SeatsDesk:
                 saga_path=self._saga_path,
                 identity=identity,
                 audit_path=self._log.path,
+                wall_clock=self._clock,
             )
         return self.host

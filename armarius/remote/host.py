@@ -336,7 +336,7 @@ class RemoteHost:
                 hashed.digest if hashed is not None else None,
             )
             self.registry.add_player(saved.id, saved.role, hashed, name=saved.name)
-        self._audit("add_player", saved.id, saved.role)
+        self._log_made("add_player", saved.id, saved.role)
         return saved
 
     def add_player(
@@ -366,7 +366,7 @@ class RemoteHost:
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.add_player(saved.id, saved.role, hashed, name=saved.name)
-        self._audit("add_player", saved.id, saved.role)
+        self._log_made("add_player", saved.id, saved.role)
         return saved
 
     def rename_player(self, seat_id: str, name: str) -> None:
@@ -374,7 +374,7 @@ class RemoteHost:
         with self._seats_lock:
             self._writer.seats.rename_player(seat_id, name)
             self.registry.rename_player(seat_id, name)
-        self._audit("rename_player", seat_id, "ok")
+        self._log_made("rename_player", seat_id, "ok")
 
     def remove_player(self, seat_id: str) -> None:
         """Remove a Player and retire their id so it is never reused. Refused
@@ -383,7 +383,7 @@ class RemoteHost:
             self._writer.seats.remove_player(seat_id)
             self.registry.remove_player(seat_id)
         self._soon(self._schedule_end_sessions)
-        self._audit("remove_player", seat_id, "ok")
+        self._log_made("remove_player", seat_id, "ok")
 
     def issue_invite(self, seat_id: str, address: str) -> str:
         """An Invite for one more computer of a Player's."""
@@ -394,7 +394,7 @@ class RemoteHost:
             except (InvalidRecord, MissingRecord) as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.record_invite(saved)
-        self._audit("issue_invite", seat_id, "ok")
+        self._log_made("issue_invite", seat_id, "ok")
         return token
 
     def set_passcode(self, seat_id: str, passcode: str) -> None:
@@ -408,7 +408,7 @@ class RemoteHost:
                 raise InviteError(str(exc)) from exc
             self.registry.set_passcode(seat_id, hashed)
         self._soon(self._schedule_end_sessions)
-        self._audit("set_passcode", seat_id, "ok")
+        self._log_made("set_passcode", seat_id, "ok")
 
     def reject_passcode_request(self, seat_id: str) -> None:
         """Turn away a pending forgotten-passcode request."""
@@ -417,7 +417,7 @@ class RemoteHost:
                 seat_id, host_pin=self.registry.pin
             )
             self.registry.reject_reset(seat_id)
-        self._audit("reject_reset", seat_id, "ok")
+        self._log_made("reject_reset", seat_id, "ok")
 
     def _audit(
         self,
@@ -455,6 +455,16 @@ class RemoteHost:
             partial(self._audit, event, seat_id, outcome, computer_id=computer_id)
         )
 
+    def _log_made(
+        self, event: str, seat_id: str | None, outcome: str, *, computer_id: str = ""
+    ) -> None:
+        """`_audit` a change of the storyguide's own, once it is saved. It
+        stands even if the log can't be written, so nothing is raised."""
+        try:
+            self._audit(event, seat_id, outcome, computer_id=computer_id)
+        except OSError:
+            log.exception("The audit log couldn't be written.")
+
     def approve_computer(self, computer_id: str) -> None:
         """Let a waiting computer sign in. The Player's other computers go on
         as they are, since a seat admitted already keeps its admission."""
@@ -468,7 +478,7 @@ class RemoteHost:
                 raise InviteError(str(exc)) from exc
             admission = self._writer.admit(asked.seat_id, asked.role)
             self.registry.commit_approve(device, admission)
-        self._audit("approve", asked.seat_id, "ok", computer_id=computer_id)
+        self._log_made("approve", asked.seat_id, "ok", computer_id=computer_id)
 
     def reject_computer(self, computer_id: str) -> None:
         """Turn a waiting computer away. It is told when it next asks."""
@@ -480,7 +490,7 @@ class RemoteHost:
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.commit_reject(computer_id, seat_id)
-        self._audit("reject", seat_id, "ok", computer_id=computer_id)
+        self._log_made("reject", seat_id, "ok", computer_id=computer_id)
 
     def set_role(self, seat_id: str, role: Role) -> None:
         """Change a seat's role and push its new view to active connections.
@@ -491,7 +501,7 @@ class RemoteHost:
             if admission is not None:
                 self.registry.bind_admission(seat_id, admission)
         self._soon(partial(self._owe_views, seat_id))
-        self._audit("set_role", seat_id, role)
+        self._log_made("set_role", seat_id, role)
 
     def revoke_computer(self, computer_id: str) -> None:
         """Revoke one computer of a Player. Revokes the seat at the writer and
@@ -518,7 +528,9 @@ class RemoteHost:
                 cleared_reset=revoked.cleared_reset,
             )
         self._soon(self._schedule_end_sessions)
-        self._audit("revoke_computer", revoked.player_id, "ok", computer_id=computer_id)
+        self._log_made(
+            "revoke_computer", revoked.player_id, "ok", computer_id=computer_id
+        )
 
     def revoke_seat(self, seat_id: str) -> None:
         """Revoke a seat on the writer and registry and close its connections."""
@@ -530,7 +542,7 @@ class RemoteHost:
                 self._writer.revoke(seat_id)
             finally:
                 self._soon(self._schedule_end_sessions)
-        self._audit("revoke", seat_id, "ok")
+        self._log_made("revoke", seat_id, "ok")
 
     def rotate_host_key(self, identity: HostIdentity) -> None:
         """Rotate the host key: mark saved devices bound to the previous host
@@ -545,7 +557,7 @@ class RemoteHost:
                 self._tls_context = new_context
                 self.registry.rotate_pin(identity.pin)
                 self._soon(self._schedule_end_sessions)
-        self._audit("rotate_host_key", None, "ok")
+        self._log_made("rotate_host_key", None, "ok")
 
     def _soon(self, step: Callable[[], None]) -> None:
         """Have the listener's thread do `step`. Asked before the audit log is

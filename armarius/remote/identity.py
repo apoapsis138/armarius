@@ -181,6 +181,6 @@ def load_or_create(store: KeyStore, name: str) -> HostIdentity:
 
 def rotate(store: KeyStore, name: str) -> HostIdentity:
     """A new identity in place of the old: every Invite and Device credential
-    made against the old pin stops working."""
-    store.delete(name)
+    made against the old pin stops working. The old one stays if the new one
+    can't be kept."""
     return _new(store, name)

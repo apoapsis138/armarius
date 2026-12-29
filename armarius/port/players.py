@@ -18,7 +18,7 @@ from ..host_desk import (
     IssuedInvite,
     Seats,
 )
-from ..records import ROLES, TROUPE, Character, Role
+from ..records import MAX_SEAT_NAME_LENGTH, ROLES, TROUPE, Character, Role
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told
 from .sheet import Entry, Fact, Summary
@@ -147,12 +147,16 @@ def add_player_form(
         def add(inviting: bool) -> Told | IssuedInvite | None:
             player_id = desk.add_player(name, role, passcode)
             try:
-                _give(desk, playable, answers, player_id, name)
+                for give in _gives(desk, playable, answers, player_id, name):
+                    give()
                 if not inviting:
                     return None
                 return replace(desk.issue_invite(player_id), passcode=passcode)
             except DeskRefusal as refused:
-                return Told(title="Add Player", words=f"{name} was added. {refused}")
+                words = f"{name} was added. {refused}"
+                if inviting:
+                    words += " No Invite was issued."
+                return Told(title="Add Player", words=words)
 
         return add
 
@@ -194,14 +198,21 @@ def edit_player_form(
         role = _role(answers, player.role)
 
         def edit() -> None:
-            # The role first, as the only one of these that may be refused.
+            changes: list[Callable[[], None]] = []
             if role != player.role:
-                desk.set_role(player_id, role)
+                changes.append(partial(desk.set_role, player_id, role))
             if passcode:
-                desk.set_passcode(player_id, passcode)
+                changes.append(partial(desk.set_passcode, player_id, passcode))
             if name != player.name:
-                desk.rename_player(player_id, name)
-            _give(desk, playable, answers, player_id, name)
+                changes.append(partial(desk.rename_player, player_id, name))
+            changes += _gives(desk, playable, answers, player_id, name)
+            for made, change in enumerate(changes):
+                try:
+                    change()
+                except DeskRefusal as refused:
+                    if not made:
+                        raise
+                    raise DeskRefusal(f"Only part was saved. {refused}") from refused
 
         computers = ", ".join(each.name for each in desk.seats().live(player_id))
         if role != "storyguide" or player.role == role or not computers:
@@ -293,6 +304,8 @@ def _problem(
         name = str(given["name"]).strip()
         if not name:
             return "Name: type one."
+        if len(name) > MAX_SEAT_NAME_LENGTH:
+            return f"A name has at most {MAX_SEAT_NAME_LENGTH} characters."
         if name.casefold() in names:
             return f"There is already a player called {name}."
     if "passcode" in given:
@@ -302,15 +315,16 @@ def _problem(
     return ""
 
 
-def _give(
+def _gives(
     desk: HostDesk,
     playable: tuple[_Playable, ...],
     answers: Mapping[str, Answer],
     player_id: str,
     name: str,
-) -> None:
-    """Have the Player play the characters ticked, and no others of theirs."""
-    for each in playable:
-        ticked = answers.get(each.key, each.theirs)
-        if ticked != each.theirs:
-            desk.put(each.given_to(player_id if ticked else "", name))
+) -> list[Callable[[], None]]:
+    """What has the Player play the characters ticked, and no others of theirs."""
+    return [
+        partial(desk.put, each.given_to("" if each.theirs else player_id, name))
+        for each in playable
+        if answers.get(each.key, each.theirs) != each.theirs
+    ]

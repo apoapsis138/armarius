@@ -8,11 +8,13 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 from gui_kit import (
+    INFO,
     answers,
     app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     button_of,
@@ -191,3 +193,33 @@ def test_add_and_invite_waits_for_hosting_and_add_only_does_not(
     (ben,) = managed.desk.seats().players
     assert (ben.name, ben.has_passcode) == ("Ben", True)
     assert "Players (1)" in words(managed.window.page())
+
+
+def test_leaving_a_hosted_saga_asks_before_it_stops_hosting(
+    managed: HostSession, sagas: Path
+) -> None:
+    window = managed.window
+    other = saga(sagas, replace(INFO, name="Semitae"))
+    leave = (
+        ("the saga", lambda: window._up_to(0)),  # pyright: ignore[reportPrivateUsage]
+        ("the saga", lambda: window.open_saga(other)),
+        ("the app", window.close),
+    )
+    _host(managed)
+
+    def cancel(what: str) -> Callable[[QDialog], None]:
+        def drive(box: QDialog) -> None:
+            _noted(f"Closing {what} stops hosting")(box)
+            box.reject()
+
+        return drive
+
+    for what, does in leave:
+        titles = answers(window, cancel(what))
+        does()
+        assert titles == ["Stop Hosting?"] and managed.desk.hosting
+
+    answers(window, _agree("Close and Stop Hosting"))
+    window.open_saga(other)
+    assert not managed.desk.hosting
+    assert window.saga is not None and window.saga is not managed.saga

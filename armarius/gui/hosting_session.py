@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QDialog, QWidget
 
 from ..commands import Refused
 from ..host_desk import DeskRefusal, IssuedInvite
@@ -31,6 +31,7 @@ from ..port.players import (
     edit_player_form,
 )
 from ..remote.desk import SeatsDesk
+from ..store import StoreError
 from .add_player import AddPlayerWindow
 from .form_window import FormWindow
 from .hosting import HostingWindow, InviteDialog
@@ -72,12 +73,12 @@ class HostSession:
             self.shown = None
         self.desk.close()
 
-    def may_close(self) -> bool:
-        """Whether the app may close: asked first while it hosts, as closing
-        ends every player's connection."""
+    def may_end(self, what: str) -> bool:
+        """Whether hosting may end, as closing `what` does: asked first while
+        the saga is hosted."""
         if not self.desk.hosting:
             return True
-        prompt = leave_form()
+        prompt = leave_form(what)
         box = self._box(prompt, lambda: prompt, self.window)
         self.window.ask(box)
         return box.result() == box.DialogCode.Accepted
@@ -115,10 +116,11 @@ class HostSession:
 
     def refresh(self) -> None:
         """Draw the window's rows again, or all of it in a newly chosen
-        theme."""
+        theme once nothing is asked over it."""
         if self.shown is None or not self.shown.isVisible():
             return
-        if self.shown.p != self._palette():
+        asking = any(each.isVisible() for each in self.shown.findChildren(QDialog))
+        if self.shown.p != self._palette() and not asking:
             self._draw_window().show()
         else:
             self.shown.refresh()
@@ -133,30 +135,41 @@ class HostSession:
         """Ask the form `make` gives over the page, or `over` a window, and
         do what is agreed to. `make` is called again after a refusal."""
         parent = over or self.window
-
-        def again() -> FormRequest[Step] | None:
-            made = make()
-            return made if isinstance(made, FormRequest) else None
-
         try:
             made = make()
-        except DeskRefusal as refused:
+        except (DeskRefusal, StoreError) as refused:
             made = Told(title=HOSTING_TITLE, words=str(refused))
         if isinstance(made, FormRequest):
-            box = self._box(made, again, parent)
+            box = self._box(made, lambda: self._again(make), parent)
             self.window.ask(box)
             self._finish(box.outcome, parent)
         else:
             self._finish(made, parent)
+
+    def _again[Plan](
+        self, make: Callable[[], FormRequest[Plan] | Told | None]
+    ) -> FormRequest[Plan] | None:
+        """The form as it is now, after a refusal; None if there is none, as
+        when the saga closed meanwhile."""
+        if self._closed:
+            return None
+        try:
+            made = make()
+        except DeskRefusal, StoreError:
+            return None
+        return made if isinstance(made, FormRequest) else None
 
     def _box(
         self,
         request: FormRequest[Step],
         again: Callable[[], FormRequest[Step] | None],
         parent: QWidget,
+        does: Callable[[Step], None] | None = None,
     ) -> FormWindow[Step, Ended]:
+        """What is agreed to is done before the box closes, or given to `does`."""
+
         def send(step: Step) -> Ended | Refused:
-            return self._do(step, box)
+            return does(step) if does else self._do(step, box)
 
         ask = self.window.ask
         box = FormWindow[Step, Ended](
@@ -172,11 +185,12 @@ class HostSession:
             return Refused("invalid", str(refused))
         if not isinstance(end, FormRequest):
             return end
-        sure = self._box(end, lambda: end, box)
-        self.window.ask(sure)
-        if sure.result() != sure.DialogCode.Accepted:
+        agreed: list[Step] = []
+        self.window.ask(self._box(end, lambda: end, box, agreed.append))
+        if not agreed or self._closed:
             return Refused("invalid", "Nothing was changed.")
-        return sure.outcome
+        # Over the box that asked first, whose form is made afresh if refused.
+        return self._do(agreed[0], box)
 
     def _finish(self, end: Ended, parent: QWidget) -> None:
         """Show what a step ended with, over everything as it now is. The saga
@@ -185,6 +199,8 @@ class HostSession:
             return
         self.refresh()
         self.window.redraw_in_place()
+        if self._closed:
+            return
         p = self._palette()
         if isinstance(end, Told):
             self.window.ask(Notice(end.title, end.words, p, parent))
@@ -206,12 +222,12 @@ class HostSession:
 
         try:
             made = make()
-        except DeskRefusal as refused:
+        except (DeskRefusal, StoreError) as refused:
             self._finish(Told(title="Add Player", words=str(refused)), self.window)
             return
         box = AddPlayerWindow(
             made,
-            make,
+            lambda: self._again(make),
             send,
             self._palette(),
             self.window,
