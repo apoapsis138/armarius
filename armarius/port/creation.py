@@ -26,6 +26,7 @@ from ..records import (
     CHARACTERISTICS,
     MOST_CHARACTERISTIC,
     UNNAMED,
+    AbilityKey,
     AbilityXp,
     Character,
     Characteristic,
@@ -41,7 +42,6 @@ from ..rules import (
     RuleContext,
     ability_access,
     ability_held,
-    ability_row,
     as_created,
     characteristic_points,
     count,
@@ -152,13 +152,13 @@ class Subject:
         *,
         age: int | None = None,
         by_year: bool = False,
-    ) -> dict[tuple[str, str], int]:
-        """What the budget pays for in each of their Abilities, by its row."""
-        paid: dict[tuple[str, str], int] = {}
+    ) -> dict[AbilityKey, int]:
+        """What the budget pays for in each of their Abilities."""
+        paid: dict[AbilityKey, int] = {}
         for line in spends_from(self.context, stage.id):
             if line.buys == "abilities" and (not by_year or line.age == age):
-                row = ability_row(self.character, line.target, line.detail)
-                paid[row] = paid.get(row, 0) + line.amount
+                key = line.ability_key
+                paid[key] = paid.get(key, 0) + line.amount
         return paid
 
     def spend(
@@ -435,8 +435,12 @@ class OneAbilityForm:
         ability = goes_into_one(catalog, stage)
         if ability is None:
             return None
-        character, paid = found.character, found.pays(stage)
-        kind = next((detail for id, detail in paid if id == ability.id), "")
+        character = found.character
+        paid = {
+            key: (ability_held(character, key.ability_id, key.detail), xp)
+            for key, xp in found.pays(stage).items()
+        }
+        kind = next((h.detail for h, _ in paid.values() if h.id == ability.id), "")
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             detail = text(given, "detail", kind).strip()
@@ -465,16 +469,14 @@ class OneAbilityForm:
             return Asked(questions=questions, says=problem, problem=problem)
 
         def build(answers: Mapping[str, Answer]) -> Command:
-            chosen = ability_row(character, ability.id, text(answers, "detail").strip())
+            detail = text(answers, "detail").strip()
+            held = ability_held(character, ability.id, detail)
             whole = stage_meter(found.context, stage).total
             before = tuple(
-                row_spend(ability_held(character, *row), xp, 0)
-                for row, xp in paid.items()
-                if row != chosen
+                row_spend(other, xp, 0)
+                for key, (other, xp) in paid.items()
+                if key != held.key
             )
-            held = ability_held(character, *chosen)
-            if held not in character.abilities:
-                held = replace(held, detail=text(answers, "detail").strip())
             asked = XpSpend(
                 target=held.id,
                 detail=held.detail,
@@ -515,10 +517,10 @@ Picked = tuple[str, str]
 
 
 def which_ability(
-    found: Subject, stage: CreationStage, shown: frozenset[Picked]
+    found: Subject, stage: CreationStage, shown: frozenset[AbilityKey]
 ) -> FormRequest[Picked]:
     """Ask for an Ability the stage's experience may buy that isn't among
-    those `shown`, each by its row. It changes nothing: a table takes it as
+    those `shown`. It changes nothing: a table takes it as
     a row."""
     context = found.context
     buyable = sorted(
@@ -526,7 +528,7 @@ def which_ability(
             entry
             for entry in context.catalog.entries.values()
             if isinstance(entry, Ability)
-            and (entry.id, "") not in shown
+            and AbilityKey(entry.id) not in shown
             and ability_access(context, entry, stage).allowed
         ),
         key=lambda entry: entry.name,
@@ -554,9 +556,8 @@ def which_ability(
         if detail:
             access = ability_access(context, ability, stage, detail)
             problem = "" if access.allowed else access.words
-            row = ability_row(found.character, ability.id, detail)
-            if row in shown:
-                held = ability_held(found.character, *row)
+            held = ability_held(found.character, ability.id, detail)
+            if held.key in shown:
                 problem = f"{ability.label(held.detail)} is in the table already."
         return Asked(questions=(which, kind), says=problem, problem=problem)
 

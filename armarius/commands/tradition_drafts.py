@@ -8,15 +8,21 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import cast
+from types import MappingProxyType
+from typing import Final, cast
 
 from ..catalog import (
     LONG_TEXT,
+    Citation,
     EntryRef,
     GivenAbility,
+    Grants,
     HouseSlotKey,
     MagicalTradition,
+    TraditionGift,
 )
+from ..records import Chosen
+from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides
 
 Written = dict[str, object]
 
@@ -50,6 +56,25 @@ class TraditionDraft:
 
     kind = "magical_tradition"
     ids = "tradition"
+
+
+TRADITION_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
+    {
+        MagicalTradition: EVERY_ENTRY.and_also(
+            asked="text summary founder history year_founded culture "
+            "favored_tribunals house_gifts required suggested"
+        ),
+        Citation: CITATION,
+        TraditionGift: NO_FIELDS.and_also(asked="slot entry or_similar"),
+        Grants: NO_FIELDS.and_also(
+            asked="entries abilities",
+            left="picks slots flaws reputations traits",
+        ),
+        EntryRef: NO_FIELDS.and_also(asked="id detail choices"),
+        GivenAbility: NO_FIELDS.and_also(asked="id detail chosen", left="choices"),
+        Chosen: NO_FIELDS.and_also(asked="blank value detail"),
+    }
+)
 
 
 def tradition_draft_of(entry: MagicalTradition) -> TraditionDraft:

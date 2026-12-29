@@ -13,7 +13,7 @@ from math import prod
 
 from ..catalog import CreationChange, VirtueOrFlaw, XpIncrease
 from ..records import AbilityKey, AbilityXp, Art, CreationSpend, TakenEntry
-from .abilities import ABILITY_STEP, ability_key, ability_row
+from .abilities import ABILITY_STEP, ability_key
 from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
@@ -27,13 +27,10 @@ def counted_xp(context: RuleContext, held: AbilityXp) -> int:
     increases = _increases(context, held.key)
     if not increases:
         return held.xp
-    character = context.character
-    row = ability_row(character, held.id, held.detail)
     paid = [
         spend
-        for spend in spends_of(character)
-        if spend.buys == "abilities"
-        and ability_row(character, spend.target, spend.detail) == row
+        for spend in spends_of(context.character)
+        if spend.buys == "abilities" and spend.ability_key == held.key
     ]
     return _counted(held.xp, held.xp - held.granted_xp, paid, increases)
 

@@ -20,25 +20,12 @@ def ability_key(ability_id: str, detail: str) -> AbilityKey:
 
 def ability_held(character: Character, ability_id: str, detail: str) -> AbilityXp:
     """What more experience in the Ability adds to: the one the character has, else
-    one differing only in case, else one with nothing in it yet."""
+    one with nothing in it yet."""
     key = AbilityKey(ability_id, detail)
-    records = character.abilities
-    exact = (a for a in records if (a.id, a.detail) == (key.ability_id, key.detail))
-    alike = (a for a in records if a.key == key)
-    return next(exact, None) or next(
-        alike, AbilityXp(id=key.ability_id, detail=key.detail, xp=0)
+    return next(
+        (held for held in character.abilities if held.key == key),
+        AbilityXp(id=key.ability_id, detail=key.detail, xp=0),
     )
-
-
-def ability_row(character: Character, ability_id: str, detail: str) -> tuple[str, str]:
-    """Which Ability of theirs that is: the one more experience would go into,
-    since two they hold may differ only in case, or how it compares if they
-    have none."""
-    key = AbilityKey(ability_id, detail)
-    held = ability_held(character, key.ability_id, key.detail)
-    if held in character.abilities:
-        return held.id, held.detail
-    return key.canonical
 
 
 def ignores_specialties(context: RuleContext) -> bool:

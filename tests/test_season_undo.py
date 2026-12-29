@@ -45,7 +45,7 @@ from armarius.commands import (
 from armarius.commands.season import SeasonStep
 from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
-from armarius.store import SagaReader, SagaStore, snapshot
+from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
 
 
 @pytest.fixture
@@ -387,6 +387,33 @@ def test_missing_or_corrupt_snapshot_is_refused_without_touching_saga(
     with SagaReader.open(autumn) as saga:
         assert saga.change_counter == before_counter
         assert saga.diary() == before_diary
+
+
+@pytest.mark.parametrize(
+    ("field", "one", "same"),
+    [
+        ("abilities", {"id": "ab_dead_language", "xp": 5}, "detail"),
+        ("personality_traits", {"score": 2}, "name"),
+        (
+            "reputations",
+            {"type": "table_reputation_local", "bad": False, "xp": 5},
+            "content",
+        ),
+    ],
+)
+def test_a_snapshot_holding_one_thing_twice_in_another_case_is_refused(
+    autumn: Path, writer: SingleWriter, field: str, one: dict[str, object], same: str
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    kept = snapshot.snapshot_path(autumn)
+    document = json.loads(kept.read_text("utf-8"))
+    (held,) = (c for c in document["records"]["character"] if c["id"] == "ch-1")
+    held[field] = [{**one, same: "Latin"}, {**one, same: "LATIN"}]
+    kept.write_text(json.dumps(document), "utf-8")
+
+    with pytest.raises(InvalidRecord, match="must not contain duplicate"):
+        snapshot.load_snapshot(autumn)
+    assert_refused_unchanged(writer, autumn, UndoSeason(actor=Desk()), reason="invalid")
 
 
 def test_failed_season_advance_leaves_previous_snapshot_untouched(

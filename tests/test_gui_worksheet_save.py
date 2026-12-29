@@ -206,7 +206,9 @@ def test_tabbing_arrows_and_blank_boxes_save_as_you_go(window: MainWindow, sagas
         assert spec_focus is _table(window).specialties[key]
         QTest.keyClick(spec_focus, Qt.Key.Key_Tab)
         QApplication.processEvents()
-    saved_xp = {f"{a.id} {a.detail}".rstrip(): a.xp for a in _saved(path).abilities}
+    saved_xp = {
+        f"{a.id} {a.detail}".rstrip().lower(): a.xp for a in _saved(path).abilities
+    }
     for index, key in enumerate(order[:10], start=1):
         base = 75 if key.startswith("ab_living_language") else 0
         assert saved_xp[key] == base + 5 + index

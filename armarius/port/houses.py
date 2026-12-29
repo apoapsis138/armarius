@@ -17,7 +17,7 @@ from ..catalog import (
     VirtueOrFlaw,
 )
 from ..commands import ChooseHouse, ChooseMythicKind, JoinHouse, Put, RecordsRead
-from ..records import Character, Chosen, Grant, TakenEntry
+from ..records import AbilityKey, Character, Chosen, Grant, TakenEntry
 from ..rules import (
     Check,
     Pick,
@@ -610,14 +610,14 @@ def _taken_back(
     context: RuleContext,
     had: Mapping[str, TakenEntry],
     after: Character,
-    before: Mapping[tuple[str, str], str],
+    before: Mapping[AbilityKey, str],
 ) -> Iterator[str]:
     """What goes of what was given or required, by whom, then the Abilities of
     those they had `before` that go with it."""
     catalog = context.catalog
     has = {held.copy_id for held in after.virtues_and_flaws}
     gone = [held for id, held in had.items() if held.grant and id not in has]
-    kept = {(held.id, held.detail) for held in after.abilities}
+    kept = {held.key for held in after.abilities}
     lost = [name for key, name in before.items() if key not in kept]
     required = [held for held in gone if _is_by_tradition(held)]
     given = [held for held in gone if held not in required]
@@ -668,12 +668,10 @@ def _giver(catalog: Catalog, held: TakenEntry) -> str:
     return f", as {giver.label()} gave it" if giver else ""
 
 
-def _abilities(
-    context: RuleContext, character: Character
-) -> dict[tuple[str, str], str]:
-    """The Abilities given to them that the catalog has, by id and detail."""
+def _abilities(context: RuleContext, character: Character) -> dict[AbilityKey, str]:
+    """The names of the Abilities given to them that the catalog has."""
     return {
-        (held.id, held.detail): context.catalog.label(held)
+        held.key: context.catalog.label(held)
         for held in character.abilities
         if held.grants and held.id in context.catalog
     }

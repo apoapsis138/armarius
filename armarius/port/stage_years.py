@@ -15,11 +15,10 @@ from typing import Literal
 
 from ..catalog import Ability, Catalog, CreationStage
 from ..commands import DeclareLabSeasons, Refused
-from ..records import Character, CreationSpend, LabSeasons, check_int
+from ..records import AbilityKey, Character, CreationSpend, LabSeasons, check_int
 from ..rules import (
     Mark,
     RuleContext,
-    ability_row,
     as_they_were,
     count,
     is_open_to,
@@ -664,7 +663,7 @@ def without_stage_spends(
     """`character` with every Art and Ability spend of `stage_id` (optionally
     only those at `age`) removed from its ledger and totals."""
     arts_drop: Counter[str] = Counter()
-    abs_drop: Counter[tuple[str, str]] = Counter()
+    abs_drop: Counter[AbilityKey] = Counter()
     kept: list[CreationSpend | LabSeasons] = []
     for line in character.creation_ledger:
         if (
@@ -676,9 +675,7 @@ def without_stage_spends(
             if line.buys == "arts":
                 arts_drop[line.target] += line.amount
             else:
-                abs_drop[ability_row(character, line.target, line.detail)] += (
-                    line.amount
-                )
+                abs_drop[line.ability_key] += line.amount
             continue
         kept.append(line)
     return replace(
@@ -691,10 +688,7 @@ def without_stage_spends(
         abilities=tuple(
             replace(
                 held,
-                xp=max(
-                    held.granted_xp,
-                    held.xp - abs_drop[ability_row(character, held.id, held.detail)],
-                ),
+                xp=max(held.granted_xp, held.xp - abs_drop[held.key]),
             )
             for held in character.abilities
         ),

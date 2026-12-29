@@ -287,7 +287,7 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
 
     def mended(box: QDialog) -> None:
         pick(box, "Type", "table_reputation_hermetic")
-        pick(box, "Replaces", f"{LOCAL} Rash")
+        pick(box, "Replaces", f"{LOCAL} rash")
         _write(Name="Steady", Score="2", Reaches="the Rhine Tribunal")(box)
 
     _press(window, "Add", REPUTATIONS, mended)

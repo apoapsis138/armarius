@@ -10,13 +10,13 @@ from dataclasses import replace
 from ..catalog import Ability, CreationStage, Spell
 from ..records import (
     ARTS,
+    AbilityKey,
     Art,
     Character,
     CreationSpend,
     LabSeasons,
     Purchase,
 )
-from .abilities import ability_row
 from .breakdown import Line
 from .context import RuleContext
 
@@ -35,15 +35,18 @@ def spends_of(character: Character) -> Iterator[CreationSpend]:
     return (line for line in ledger if isinstance(line, CreationSpend))
 
 
-def spend_row(
-    character: Character, buys: Purchase, target: str, detail: str = ""
-) -> tuple[Purchase, str, str]:
+#: What a line of the ledger pays for: an Ability by its key, and an Art or a
+#: spell by its name or catalog id.
+SpendRow = tuple[Purchase, str | AbilityKey]
+
+
+def spend_row(buys: Purchase, target: str, detail: str = "") -> SpendRow:
     """Which Art, Ability or spell a line of their ledger pays for: the same for
     every line that pays for that one, however an Ability's name is written.
     Only an Ability has a blank for `detail` to fill."""
     if buys == "abilities":
-        return buys, *ability_row(character, target, detail)
-    return buys, target, ""
+        return buys, AbilityKey(target, detail)
+    return buys, target
 
 
 def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
@@ -74,7 +77,7 @@ def as_they_were(
     before one that does."""
     character = context.character
     later_arts: Counter[str] = Counter()
-    later_abilities: Counter[tuple[str, str]] = Counter()
+    later_abilities: Counter[AbilityKey] = Counter()
     ledger: list[CreationSpend | LabSeasons] = []
     for spend in character.creation_ledger:
         if isinstance(spend, LabSeasons):
@@ -93,8 +96,7 @@ def as_they_were(
         elif spend.buys == "arts":
             later_arts[spend.target] += spend.amount
         else:
-            row = ability_row(character, spend.target, spend.detail)
-            later_abilities[row] += spend.amount
+            later_abilities[spend.ability_key] += spend.amount
     return replace(
         character,
         creation_ledger=tuple(ledger),
@@ -105,11 +107,7 @@ def as_they_were(
         abilities=tuple(
             replace(
                 held,
-                xp=max(
-                    held.granted_xp,
-                    held.xp
-                    - later_abilities[ability_row(character, held.id, held.detail)],
-                ),
+                xp=max(held.granted_xp, held.xp - later_abilities[held.key]),
             )
             for held in character.abilities
         ),
