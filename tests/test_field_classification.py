@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ast_kit import parsed
-from catalog_kit import TEMPLATE
+from catalog_kit import TEMPLATE, quick_start_cases
 
 from armarius import catalog as shapes
 from armarius import records
@@ -524,6 +524,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         },
     }
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
+        **quick_start_cases(head, vf_id, target_id, f"{PREFIX}:kind_target"),
         **{
             (*key, "template"): {**head, **TEMPLATE, "id": "use:template_a", **changed}
             for key, changed in named.items()

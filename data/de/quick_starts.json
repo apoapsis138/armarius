@@ -1,0 +1,421 @@
+{
+  "entries": [
+    {
+      "id": "quick_martial",
+      "kind": "quick_start",
+      "name": "Martial companion (DE quick)",
+      "type": "companion",
+      "concept": "A fighter: Warrior, with Puissant and Affinity in one Martial Ability.",
+      "social_status": "vf_covenfolk",
+      "slots": [
+        {
+          "name": "Major Personality or Story Flaw",
+          "kind": "flaw",
+          "size": "major",
+          "categories": [
+            "personality",
+            "story"
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "entries": [
+            "vf_warrior"
+          ],
+          "blanks": [
+            {
+              "name": "Martial Ability",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability",
+                "vf_affinity_with_ability"
+              ],
+              "types": [
+                "martial"
+              ]
+            }
+          ]
+        }
+      ],
+      "more_virtues": 2,
+      "more_flaws": 3,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 47,
+      "verified": true
+    },
+    {
+      "id": "quick_learned",
+      "kind": "quick_start",
+      "name": "Learned companion (DE quick)",
+      "type": "companion",
+      "concept": "A scholar: Educated, with Puissant in two Academic Abilities, or Puissant and Affinity in one.",
+      "social_status": "vf_covenfolk",
+      "slots": [
+        {
+          "name": "Major Personality or Story Flaw",
+          "kind": "flaw",
+          "size": "major",
+          "categories": [
+            "personality",
+            "story"
+          ]
+        }
+      ],
+      "version_label": "Learning",
+      "versions": [
+        {
+          "name": "Puissant in two Academic Abilities",
+          "entries": [
+            "vf_educated"
+          ],
+          "blanks": [
+            {
+              "name": "Academic Ability",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability"
+              ],
+              "types": [
+                "academic"
+              ]
+            },
+            {
+              "name": "Second Academic Ability",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability"
+              ],
+              "types": [
+                "academic"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Puissant and Affinity in one Academic Ability",
+          "entries": [
+            "vf_educated"
+          ],
+          "blanks": [
+            {
+              "name": "Academic Ability",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability",
+                "vf_affinity_with_ability"
+              ],
+              "types": [
+                "academic"
+              ]
+            }
+          ]
+        }
+      ],
+      "more_virtues": 2,
+      "more_flaws": 3,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 47,
+      "verified": true
+    },
+    {
+      "id": "quick_social",
+      "kind": "quick_start",
+      "name": "Social companion (DE quick)",
+      "type": "companion",
+      "concept": "A talker: one social Virtue, with Puissant in two Social Abilities.",
+      "social_status": "vf_covenfolk",
+      "slots": [
+        {
+          "name": "Social Virtue",
+          "kind": "virtue",
+          "size": "minor",
+          "options": [
+            "vf_gossip",
+            "vf_piercing_gaze",
+            "vf_social_contacts",
+            "vf_well_traveled",
+            "vf_venus_blessing"
+          ]
+        },
+        {
+          "name": "Major Personality or Story Flaw",
+          "kind": "flaw",
+          "size": "major",
+          "categories": [
+            "personality",
+            "story"
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "blanks": [
+            {
+              "name": "Social Ability",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability"
+              ],
+              "abilities": [
+                "ab_bargain",
+                "ab_carouse",
+                "ab_charm",
+                "ab_etiquette",
+                "ab_folk_ken",
+                "ab_guile",
+                "ab_intrigue",
+                "ab_leadership"
+              ]
+            },
+            {
+              "name": "Second Social Ability",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability"
+              ],
+              "abilities": [
+                "ab_bargain",
+                "ab_carouse",
+                "ab_charm",
+                "ab_etiquette",
+                "ab_folk_ken",
+                "ab_guile",
+                "ab_intrigue",
+                "ab_leadership"
+              ]
+            }
+          ]
+        }
+      ],
+      "more_virtues": 2,
+      "more_flaws": 3,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 47,
+      "verified": true
+    },
+    {
+      "id": "quick_magical",
+      "kind": "quick_start",
+      "name": "Magical companion (DE quick)",
+      "type": "companion",
+      "concept": "A touch of the supernatural: one Minor Supernatural Virtue that grants an Ability, with Puissant and Affinity in that Ability.",
+      "social_status": "vf_covenfolk",
+      "slots": [
+        {
+          "name": "Minor Supernatural Virtue",
+          "kind": "virtue",
+          "size": "minor",
+          "categories": [
+            "supernatural"
+          ],
+          "beside": [
+            "vf_puissant_ability",
+            "vf_affinity_with_ability"
+          ]
+        },
+        {
+          "name": "Major Personality or Story Flaw",
+          "kind": "flaw",
+          "size": "major",
+          "categories": [
+            "personality",
+            "story"
+          ]
+        }
+      ],
+      "more_virtues": 2,
+      "more_flaws": 3,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 47,
+      "verified": true
+    },
+    {
+      "id": "quick_grog",
+      "kind": "quick_start",
+      "name": "Grog (DE quick)",
+      "type": "grog",
+      "concept": "A Minor Virtue for what the grog does: fight, study, know the supernatural, or anything else.",
+      "social_status": "vf_covenfolk",
+      "slots": [
+        {
+          "name": "Minor Personality Flaw",
+          "kind": "flaw",
+          "size": "minor",
+          "categories": [
+            "personality"
+          ]
+        }
+      ],
+      "version_label": "The grog",
+      "versions": [
+        {
+          "name": "Fights: Warrior",
+          "entries": [
+            "vf_warrior"
+          ]
+        },
+        {
+          "name": "Is educated: Educated",
+          "entries": [
+            "vf_educated"
+          ]
+        },
+        {
+          "name": "Knows of the supernatural: Arcane Lore",
+          "entries": [
+            "vf_arcane_lore"
+          ]
+        },
+        {
+          "name": "Anything else: Puissant Ability",
+          "blanks": [
+            {
+              "name": "Specialty",
+              "kind": "ability",
+              "takes": [
+                "vf_puissant_ability"
+              ],
+              "note": "The Ability the grog is best at."
+            }
+          ]
+        }
+      ],
+      "more_virtues": 2,
+      "more_flaws": 3,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 47,
+      "verified": true
+    },
+    {
+      "id": "quick_magus",
+      "kind": "quick_start",
+      "name": "Magus (DE quick)",
+      "type": "magus",
+      "concept": "A Minor Magical Focus, a Technique and a Form that overlap it, and a Form of no interest.",
+      "slots": [
+        {
+          "name": "Major Personality or Story Flaw",
+          "kind": "flaw",
+          "size": "major",
+          "categories": [
+            "personality",
+            "story"
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "blanks": [
+            {
+              "name": "Deficient Form",
+              "kind": "form",
+              "takes": [
+                "vf_deficient_form"
+              ],
+              "note": "A Form you are not interested in."
+            },
+            {
+              "name": "Minor Magical Focus",
+              "kind": "words",
+              "takes": [
+                "vf_minor_magical_focus"
+              ],
+              "note": "One that does not rely on the Deficient Form."
+            },
+            {
+              "name": "Technique",
+              "kind": "technique",
+              "takes": [
+                "vf_puissant_art",
+                "vf_affinity_with_art"
+              ],
+              "note": "One that overlaps the Minor Magical Focus: Puissant and Affinity."
+            },
+            {
+              "name": "Form",
+              "kind": "form",
+              "takes": [
+                "vf_puissant_art"
+              ],
+              "note": "One that overlaps the Minor Magical Focus: Puissant."
+            }
+          ]
+        }
+      ],
+      "more_virtues": 2,
+      "more_flaws": 3,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 47,
+      "verified": true
+    },
+    {
+      "id": "quick_devil_child",
+      "kind": "quick_start",
+      "name": "Devil Child",
+      "type": "Mythic Companion",
+      "concept": "A child of a demon's scheme: Demonic Blood, Demonic Might or Demonic Powers, Puissant Guile and Tragic Life.",
+      "advice": "Devil Children have no common Abilities: theirs should suit the task they were made for.",
+      "flaw_notes": [
+        "The book's Flaw, or a suitable substitute agreed with the troupe."
+      ],
+      "social_status": "vf_covenfolk",
+      "mythic_kind": "kind_devil_child",
+      "more_virtues": 3,
+      "more_flaws": 4,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 56,
+      "verified": true
+    },
+    {
+      "id": "quick_faerie_doctor",
+      "kind": "quick_start",
+      "name": "Faerie Doctor",
+      "type": "Mythic Companion",
+      "concept": "An intermediary between people and the fae: Dowsing, Curse-Throwing, Wise One, Faerie Friend and Dutybound.",
+      "advice": "Student of Faerie and Faerie Upbringing are common among faerie doctors; Immunities, Rapid Convalescence, Free Expression, Purifying Touch and Second Sight are useful.",
+      "flaw_notes": [
+        "The book's Flaw, or a suitable substitute agreed with the troupe.",
+        "Obeying a faerie doctor's oaths, or a suitable substitute."
+      ],
+      "mythic_kind": "kind_faerie_doctor",
+      "more_virtues": 3,
+      "more_flaws": 4,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 57,
+      "verified": true
+    },
+    {
+      "id": "quick_nephilim",
+      "kind": "quick_start",
+      "name": "Nephilim",
+      "type": "Mythic Companion",
+      "concept": "A divine giant of the old heroes' line: Blood of the Nephilim, Greater Immunity to Disease, Great Stamina and Great Strength, and more.",
+      "advice": "Nephilim must take five points of Flaws to pay for these Virtues, and may take five more.",
+      "social_status": "vf_covenfolk",
+      "mythic_kind": "kind_nephilim",
+      "more_virtues": 3,
+      "more_flaws": 5,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 58,
+      "verified": true
+    },
+    {
+      "id": "quick_spirit_votary",
+      "kind": "quick_start",
+      "name": "Spirit Votary",
+      "type": "Mythic Companion",
+      "concept": "A pagan devoted to a spirit: Second Sight, Spiritual Pact, more Supernatural Virtues and the Pagan Flaw.",
+      "flaw_notes": [
+        "The book's Flaw, or a suitable substitute agreed with the troupe."
+      ],
+      "social_status": "vf_covenfolk",
+      "mythic_kind": "kind_spirit_votary",
+      "more_virtues": 3,
+      "more_flaws": 4,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 58,
+      "verified": true
+    }
+  ]
+}

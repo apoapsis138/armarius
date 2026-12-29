@@ -78,7 +78,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 - **Name**, which every new character needs. Two characters may share one.
 - **Type**: magus, companion, Mythic Companion or grog. A magus begins play with **The Gift** and **Hermetic Magus**, both free (DE p. 63). You can [change the type](help:creation-worksheet-type) until the character moves to In Play.
-- **Template**: **None** to build the character step by step, or one of the ready-to-play characters the book has for that type (DE pp. 31-42). No Mythic Companion is among them.
+- **Template**: **None** to build the character step by step, or one of the characters the book has for that type. A magus, companion or grog may be ready to play (DE pp. 31-42). A name ending in **(DE quick)** is a [quick set of Virtues and Flaws](help:quick-virtues-flaws), and a Mythic Companion's are [their kinds](help:mythic-companion-templates).
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
 - **Age**, such as 25. The year of birth it gives is shown with it, and is what is saved, so they grow older as the saga's years pass. Leave it empty if you haven't decided.
 
@@ -90,6 +90,38 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 - **Start in play?** Ticked, they are In Play at once, as the book has them. If the saga enforces the rules of creation and they break one, the window says so, and you can clear the box instead. Cleared, they stay In Creation and their [Creation Worksheet](help:creation-worksheet) opens, with the book's experience already spent, so you change only what you want to.
 
 The character has every score, Virtue, Flaw and spell the book gives them. The gear the book lists is a line in their [notes](help:section-char-notes). Nothing ties them to the template afterwards, so change them as you would anyone.
+
+### Quick Virtues and Flaws
+<!-- help: quick-virtues-flaws -->
+
+The book's quick way to choose a character's first Virtues and Flaws (DE p. 47). Pick one whose name ends in **(DE quick)** as the **Template** on [New Character](help:character-group-new), then **Create**. A second window asks its choices, and **Use** makes the character In Creation with all of them and opens their [Creation Worksheet](help:creation-worksheet).
+
+- **Martial companion**: Warrior, with Puissant and Affinity in one Martial Ability.
+- **Learned companion**: Educated, with Puissant in two Academic Abilities, or Puissant and Affinity in one.
+- **Social companion**: a Virtue from the book's list, with Puissant in two Social Abilities.
+- **Magical companion**: a Minor Supernatural Virtue that gives an Ability, with Puissant and Affinity in that Ability.
+- **Grog**: a Minor Personality Flaw, and the Virtue that suits what they do.
+- **Magus**: a Minor Magical Focus, Puissant and Affinity in a Technique, Puissant in a Form, and a Form they are deficient in. Say the focus in your own words.
+
+**You choose** what each leaves open, such as which Ability or which Major Flaw.
+
+- **Social Status** starts on Covenfolk for a companion or a grog. Choose another if it suits them better.
+- **More Virtues** and **More Flaws** each open a list to tick, up to the number shown. Leave them at "None chosen" to add none.
+
+The book doesn't say which Abilities are Social ones. Armarius offers Bargain, Carouse, Charm, Etiquette, Folk Ken, Guile, Intrigue and Leadership.
+
+What the character has is theirs from then on. Change or drop any of it on the [Virtues and Flaws](help:creation-worksheet-virtues) step. A choice that breaks a limit is saved and marked there, or refused if the saga enforces the rules of creation.
+
+### Mythic Companion Templates
+<!-- help: mythic-companion-templates -->
+
+The book's four kinds of Mythic Companion: Devil Child, Faerie Doctor, Nephilim and Spirit Votary (DE pp. 56-58). Choose **Mythic Companion** as the **Type** on [New Character](help:character-group-new), pick one as the **Template**, then **Create**. A second window asks its choices, and **Use** makes the character In Creation and opens their [Creation Worksheet](help:creation-worksheet).
+
+- The Virtues and Flaws the kind must have come with it. Where the book lets you choose, the window asks. A Flaw the book names may be exchanged for a suitable one.
+- **More Virtues** and **More Flaws** each open a list to tick, up to the number shown.
+- **The book's minimum Abilities**, ticked, pays for the least scores the kind must have. The experience comes from Later Life, so what childhood gives is still yours to spend. A first point that a Virtue gives free isn't paid for again. Clear the box to buy them yourself.
+
+A Spirit Votary must have Penetration 1, an Arcane Ability that nothing they must have opens to them (DE p. 158). Armarius leaves it unpaid unless a Virtue you chose opens it, and Creation Checks names it.
 
 ### Saga Settings
 <!-- help: saga-settings -->
@@ -608,6 +640,15 @@ Where the book leaves a rule open, Armarius reads it like this:
 **Edit Characteristics**, on Characteristics, asks all eight scores at once and shows what they cost as you type. A score is from -3 to +3, and none past that is saved for anyone. Spending more points than there are is saved and marked.
 
 **Native Language**, on Early Childhood, asks which language it is and its Specialty. All of the step's experience for it goes into that language.
+
+### Sample childhoods
+<!-- help: sample-childhoods -->
+
+**Use a sample childhood**, on Early Childhood, lists the book's five: Athletic, Exploring, Mischievous, Social and Traveling (DE p. 48). Each spends all 45 xp, and the list shows on what. Choose one and the experience is saved.
+
+Exploring asks which area they know. Traveling asks for two areas and a language that isn't their Native Language.
+
+It **replaces** all the childhood experience spent so far. The Native Language, Virtues, Flaws and what later steps paid for stay as they were. Change the xp in the table afterwards as you like.
 
 ### Abilities on a step
 <!-- help: creation-worksheet-abilities -->

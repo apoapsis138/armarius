@@ -19,6 +19,7 @@ from ..catalog import (
     CharacterTemplate,
     CreationStage,
     EntryRef,
+    GivenStage,
     House,
     MythicCompanionKind,
     Spell,
@@ -165,28 +166,31 @@ def with_least_abilities(
     context: RuleContext, kind: MythicCompanionKind, details: Mapping[str, str]
 ) -> Character:
     """The character with the least score the kind asks for in each Ability (DE
-    pp. 57-58), as far as they are short of it. One that nothing they hold opens
-    to them, as a Spirit Votary's Penetration may be, is left for the checks of
-    creation to name. `details` says which one each of `details_asked` is, by
+    pp. 57-58), as far as they are short of it, each paid for by the years of
+    their life if those may, and by a Virtue's own experience if not. One that
+    nothing they hold opens to them, as a Spirit Votary's Penetration may be, is
+    left for the checks of creation to name. `details` says which one each of `details_asked` is, by
     its id. ValueError for any other."""
     if set(details) != {each.id for each in details_asked(context.catalog, kind)}:
         raise ValueError("Say which of each Ability their kind leaves open.")
     if any(not said or said != said.strip() for said in details.values()):
         raise ValueError(_UNSAID)
-    wanted: list[_Wanted] = []
     for need in kind.minimums:
         ability = context.catalog.get(need.id)
         if not isinstance(ability, Ability):
             raise ValueError("The catalog lacks an Ability their kind asks for.")
-        wanted.append(
-            _Wanted(
-                target=ability,
-                detail=need.detail or details.get(need.id, ""),
-                counts_for=xp_for_score(need.score, ABILITY_STEP),
-            )
+        want = _Wanted(
+            target=ability,
+            detail=need.detail or details.get(need.id, ""),
+            counts_for=xp_for_score(need.score, ABILITY_STEP),
         )
-    payable = [want for want in wanted if _payers(context, want)]
-    return _with_experience(context, payable).character
+        payers = _payers(context, want)
+        # The last of the years, as a sample childhood replaces what the first
+        # of them paid for.
+        years = [stage for stage in payers if not isinstance(stage, GivenStage)]
+        for stage in (years or payers)[-1:]:
+            context = _pay(context, stage, want)
+    return context.character
 
 
 def _payers(context: RuleContext, want: _Wanted) -> list[CreationStage]:

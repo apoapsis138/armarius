@@ -12,6 +12,7 @@ from typing import Any, Literal, get_args
 
 from ast_kit import parsed
 
+from armarius import catalog as shapes
 from armarius.catalog import (
     DE_BOOK,
     FACTS,
@@ -19,6 +20,7 @@ from armarius.catalog import (
     Ability,
     AbilityTypeEntry,
     ArtEntry,
+    Authored,
     Catalog,
     HasFact,
     House,
@@ -33,7 +35,7 @@ from armarius.records import ARTS
 
 _ART_NAMES = "|".join(ARTS)
 CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template)_[a-z0-9_-]*"
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template|quick|childhood)_[a-z0-9_-]*"
     rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
 )
@@ -903,3 +905,49 @@ HALVED = {
     "denominator": 2,
 }
 ALONE = {"kind": "unstacked", "total": "soak", "amount": 1}
+
+
+def quick_start_cases(
+    head: dict[str, Any], vf_id: str, ability_id: str, kind_id: str
+) -> dict[tuple[type[Authored], str, str], dict[str, Any]]:
+    """An entry naming another in each field of a quick start or a sample
+    childhood that can."""
+    quick = {
+        "id": "use:quick_a",
+        "kind": "quick_start",
+        "name": "A",
+        "concept": "One.",
+        "type": "companion",
+        "more_virtues": 2,
+        "more_flaws": 3,
+    }
+    slot = {"name": "S", "kind": "virtue", "size": "minor"}
+    blank = {"name": "B", "kind": "ability", "takes": ["vf_puissant_ability"]}
+    in_quick: dict[tuple[type[Authored], str], dict[str, Any]] = {
+        (shapes.QuickSlot, "options"): {"slots": [{**slot, "options": [vf_id]}]},
+        (shapes.QuickSlot, "beside"): {
+            "slots": [{**slot, "options": ["vf_tough"], "beside": [vf_id]}]
+        },
+        (shapes.QuickBlank, "takes"): {
+            "versions": [{"blanks": [{**blank, "takes": [vf_id]}]}]
+        },
+        (shapes.QuickBlank, "abilities"): {
+            "versions": [{"blanks": [{**blank, "abilities": [ability_id]}]}]
+        },
+        (shapes.QuickVersion, "entries"): {"versions": [{"entries": [vf_id]}]},
+        (shapes.QuickStart, "mythic_kind"): {"mythic_kind": kind_id},
+        (shapes.QuickStart, "social_status"): {"social_status": vf_id},
+    }
+    return {
+        **{
+            (*key, "quick_start"): {**head, **quick, **changed}
+            for key, changed in in_quick.items()
+        },
+        (shapes.ChildhoodAbility, "id", "childhood"): {
+            **head,
+            "id": "use:childhood_a",
+            "kind": "sample_childhood",
+            "name": "A",
+            "abilities": [{"id": ability_id, "score": 1}],
+        },
+    }

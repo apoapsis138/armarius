@@ -1,6 +1,7 @@
 """What a new character is asked for before their sheet can open. The rest of
 making one is Character Creation's, on the sheet (`creation.py`), unless they
-start from one of the book's templates (`templates.py`)."""
+start from one of the book's templates (`templates.py`) or quick starts
+(`quick_starts.py`)."""
 
 from __future__ import annotations
 
@@ -15,8 +16,9 @@ from ..seats import Viewer, readable
 from ..store import SagaReads
 from .biography import ask_age
 from .creation import covenants_by_name
-from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
+from .forms import ActForm, Answer, Asked, Choice, FormRequest, Question, actor_for
 from .identity import TYPE_NAMES
+from .quick_starts import QuickStartForm
 from .templates import TemplateAsked, ask_template
 
 _FIRST_TYPE: Final[CharacterType] = "magus"
@@ -29,9 +31,12 @@ _NO_COVENANT, _IN = "none", "in:"
 class NewCharacterForm:
     """Who a new character is. They have no storyguide: a player's is theirs
     to play, and a storyguide's is no one's yet. One from a template may start
-    In Play, and any other is made In Creation."""
+    In Play, and any other is made In Creation. A quick start asks its own
+    choices next."""
 
-    def request(self, saga: SagaReads, viewer: Viewer, catalog: Catalog) -> FormRequest:
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest[Command | ActForm]:
         with saga.snapshot():
             year = saga.info().year
             found = readable(saga, Covenant, viewer)
@@ -83,6 +88,12 @@ class NewCharacterForm:
                     says=asked.says,
                     problem=no_name or asked.problem,
                 )
+            if asked and asked.quick_start:
+                return Asked(
+                    questions=(*who, asked.question, home),
+                    says=asked.says,
+                    problem=no_name,
+                )
             aged = ask_age(given, year, example="e.g. 25")
             offered = (asked.question,) if asked else ()
             return Asked(
@@ -91,8 +102,14 @@ class NewCharacterForm:
                 problem=no_name or aged.problem,
             )
 
-        def build(answers: Mapping[str, Answer]) -> Command:
+        def build(answers: Mapping[str, Answer]) -> Command | ActForm:
             asked = of_template(answers)
+            if asked and asked.quick_start:
+                return QuickStartForm(
+                    quick_start_id=asked.quick_start.id,
+                    name=str(answers["name"]).strip(),
+                    covenant_id=_covenant_id(answers),
+                )
             if asked and asked.template:
                 return CreateFromTemplate(
                     actor=actor_for(viewer),
@@ -121,13 +138,17 @@ class NewCharacterForm:
 
 def made_to_change(saga: SagaReads, character_id: str) -> bool:
     """Whether someone just made is to be changed on their Creation Worksheet
-    first: a template's character, not yet In Play. False if they are gone."""
+    first: one begun from a template or a quick start, not yet In Play. False if
+    they are gone."""
     stored = saga.look_up(character_id)
     who = stored and stored.record
     return (
         isinstance(who, Character)
         and who.play_state == "In Creation"
-        and bool(who.creation_ledger)
+        and (
+            bool(who.creation_ledger or who.mythic_kind)
+            or any(held.grant is None for held in who.virtues_and_flaws)
+        )
     )
 
 

@@ -208,15 +208,20 @@ def test_new_character_says_what_is_wrong_with_what_was_answered(
         (
             "magus",
             "Bjornaer, Bonisagus, Ex Miscellanea, Flambeau, Guernicus, Jerbiton, "
-            "Mercere, Merinita, Tremere, Tytalus",
+            "Magus (DE quick), Mercere, Merinita, Tremere, Tytalus",
         ),
-        ("companion", "Female Scholar, Knight, Priest, Rogue, Witch"),
+        (
+            "companion",
+            "Female Scholar, Knight, Learned companion (DE quick), "
+            "Magical companion (DE quick), Martial companion (DE quick), Priest, "
+            "Rogue, Social companion (DE quick), Witch",
+        ),
         (
             "grog",
-            "Berserker, Grizzled Veteran, Hunter, Specialist, Standard Soldier, "
-            "Tough Guy",
+            "Berserker, Grizzled Veteran, Grog (DE quick), Hunter, Specialist, "
+            "Standard Soldier, Tough Guy",
         ),
-        ("Mythic Companion", ""),
+        ("Mythic Companion", "Devil Child, Faerie Doctor, Nephilim, Spirit Votary"),
     ],
 )
 def test_new_character_offers_the_books_templates_of_the_type(
@@ -231,7 +236,7 @@ def test_new_character_offers_the_books_templates_of_the_type(
         for each in asked.questions
         if each.key == f"template:{kind}" and each.listing
     ]
-    assert listed == ([["None", *names.split(", ")]] if names else [])
+    assert listed == [["None", *names.split(", ")]]
     assert ("template:magus" in form.asked().questions[2].key) and not asked.problem
 
 

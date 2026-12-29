@@ -86,6 +86,14 @@ from .grants import (
     RequiredFlaw,
     TraitLimit,
 )
+from .quick_starts import (
+    ChildhoodAbility,
+    QuickBlank,
+    QuickSlot,
+    QuickStart,
+    QuickVersion,
+    SampleChildhood,
+)
 from .shapes import Authored, CatalogEntry, Citation, EntryRef, NotApplied
 from .tables import CitedTable, TableRow
 from .templates import (
@@ -362,6 +370,17 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "citation house_picks virtues_and_flaws abilities arts traits asks",
                 f"{_HEAD} type age apprenticed_at characteristics gear advice",
             ),
+            QuickSlot: _f("options beside", plain="name kind size categories"),
+            QuickBlank: _f("takes abilities", plain="name kind types note"),
+            QuickVersion: _f("entries", "blanks", "name"),
+            QuickStart: _f(
+                "mythic_kind social_status",
+                "citation versions slots",
+                f"{_HEAD} type concept advice flaw_notes version_label "
+                "more_virtues more_flaws",
+            ),
+            ChildhoodAbility: _f("id", plain="score detail"),
+            SampleChildhood: _f(nested="citation abilities asks", plain=_HEAD),
             PackInfo: _f(plain="name format_version"),
         }
     )

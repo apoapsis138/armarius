@@ -14,6 +14,7 @@ from ..rules import (
     NO_AURA,
     Pick,
     RuleContext,
+    check_mythic_kind,
     choose_kind,
     made_from_template,
     take_and_settle_house,
@@ -22,7 +23,7 @@ from ..rules import (
 )
 from ..seats import put_back
 from .command import Change, Command, RecordsRead, Refusal
-from .creation import FinishCreation
+from .creation import FinishCreation, as_player_sees
 from .taking import MOST_CHANGES, Take, check_as_taken
 
 
@@ -140,5 +141,9 @@ class CreateAndTake(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
         change.write.create(made)
-        check_as_taken(change, replace(context, character=made))
+        then = replace(context, character=made)
+        check_as_taken(change, then)
+        if self.kind is not None:
+            checks = check_mythic_kind(as_player_sees(then, change.saga))
+            change.checks.extend(checks or ())
         return f"{self.name} was made."

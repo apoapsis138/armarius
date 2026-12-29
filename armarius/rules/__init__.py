@@ -216,7 +216,7 @@ from .rolls import (
     roll,
     with_every_roll,
 )
-from .scores import ART_STEP, round_down, round_up, score_progress
+from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .stage_years import (
     SharedApprenticeship,
     declare_lab_seasons,
@@ -500,6 +500,7 @@ __all__ = [
     "with_type_gifts",
     "worst",
     "wound_ranges",
+    "xp_for_score",
     "year_left",
     "yearly_vis",
     "yearly_xp",

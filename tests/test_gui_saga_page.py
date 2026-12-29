@@ -85,7 +85,7 @@ LEANDRO = Character(
 )
 NO_TEMPLATE = (
     "None: the character starts In Creation, built step by step. A template is a "
-    "ready-to-play character from the book."
+    "ready-to-play character from the book, or its Virtues and Flaws for one."
 )
 RED, BLUE = QColor("#ff0000"), QColor("#0000ff")
 

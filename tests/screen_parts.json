@@ -1252,7 +1252,7 @@
 {"screen": "tab/worksheet/Concept", "part": "Add the tradition's Virtues", "kind": "control", "on_screen": true, "test": "tests/test_gui_tradition.py::test_edit_house_asks_for_a_tradition"},
 {"screen": "tab/worksheet/Early Childhood", "part": "Native Language and childhood xp budget with meters", "kind": "control", "on_screen": true, "test": "tests/test_gui_worksheet.py::test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed"},
 {"screen": "tab/worksheet/Early Childhood", "part": "Native Language", "kind": "control", "on_screen": true, "test": "tests/test_gui_worksheet.py::test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed"},
-{"screen": "tab/worksheet/Early Childhood", "part": "Use a sample childhood", "kind": "control", "moment": 2},
+{"screen": "tab/worksheet/Early Childhood", "part": "Use a sample childhood", "kind": "control", "on_screen": true, "test": "tests/test_gui_quick_starts.py::test_a_sample_childhood_fills_the_step_in"},
 {"screen": "tab/worksheet/Early Childhood", "part": "Abilities table (xp boxes, scores, Specialty)", "kind": "control", "on_screen": true, "test": "tests/test_gui_worksheet.py::test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed"},
 {"screen": "tab/worksheet/Early Childhood", "part": "Add an Ability…", "kind": "control", "on_screen": true, "test": "tests/test_gui_worksheet.py::test_a_steps_table_saves_each_row_as_you_go_and_reverts_on_escape"},
 {"screen": "tab/worksheet/Early Childhood", "part": "Save", "kind": "control", "left": "xp and Specialty boxes save each row automatically on leave"},

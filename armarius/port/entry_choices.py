@@ -159,7 +159,7 @@ def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     )
 
 
-def _bare(ability: Ability) -> str:
+def bare(ability: Ability) -> str:
     """Its name without the blank: "Craft"."""
     return NAME_BLANK.sub("", ability.name).rstrip(": ")
 
@@ -524,7 +524,7 @@ class Asking:
             for fact in entry.facts_of(Closes)
             if fact.if_chosen and fact.if_chosen.key == (blank.name, picked)
         ]
-        names = [_bare(each) for f in closing for each in covered(self.context, f)]
+        names = [bare(each) for f in closing for each in covered(self.context, f)]
         if not names:
             return ""
         apart = {fact.apart_from: None for fact in closing if fact.apart_from}
@@ -719,12 +719,17 @@ class Asking:
         return self.picked(question)
 
     def one_of(
-        self, key: str, label: str, entries: Iterable[VirtueOrFlaw], what: str
+        self,
+        key: str,
+        label: str,
+        entries: Iterable[VirtueOrFlaw],
+        what: str,
+        now: str = "",
     ) -> str:
         """Ask for one of `entries`, a long list, each of them a `what`: the id
-        of the one picked, or empty while none is."""
+        of the one picked, starting from `now`, or empty while none is."""
         return self._from_list(
-            key, label, what, listing(entries, LISTS[what], self._catalog)
+            key, label, what, listing(entries, LISTS[what], self._catalog), now
         )
 
     def _from_list(
