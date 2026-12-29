@@ -133,19 +133,18 @@ log = logging.getLogger(__name__)
 
 def client_peer_key(remote: str, forwarded_for: str | None = None) -> str:
     """Address key for rate and connection limits: the last entry of the
-    tunnel's own header for it when present, with IPv6 bucketed by /64."""
-    raw = remote
-    if forwarded_for:
-        parts = [part.strip() for part in forwarded_for.split(",") if part.strip()]
-        if parts:
-            raw = parts[-1]
-    try:
-        addr = ipaddress.ip_address(raw)
-    except ValueError:
-        return raw
-    if isinstance(addr, ipaddress.IPv6Address):
-        return str(ipaddress.IPv6Network(f"{addr}/64", strict=False))
-    return str(addr)
+    tunnel's own header for it when it is an address, else `remote`, with IPv6
+    bucketed by /64."""
+    last = (forwarded_for or "").rpartition(",")[2].strip()
+    for raw in (last, remote):
+        try:
+            addr = ipaddress.ip_address(raw)
+        except ValueError:
+            continue
+        if isinstance(addr, ipaddress.IPv6Address):
+            return str(ipaddress.IPv6Network(f"{addr}/64", strict=False))
+        return str(addr)
+    return remote
 
 
 class _WebSocketWire:
