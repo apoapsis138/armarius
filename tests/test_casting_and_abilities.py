@@ -118,7 +118,7 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
         name="Avis",
         arts=arts,
         # One Magical Focus counts, major or minor (DE p. 94).
-        virtues_and_flaws=(focus, focus, minor),
+        virtues_and_flaws=(*bare(MAY_CAST), focus, focus, minor),
     )
     plain = Character(id="ch-plain", name="Aldric", arts=arts)
     avis_id = create_record(writer, focused, "Added Avis.")

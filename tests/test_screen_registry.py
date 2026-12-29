@@ -55,7 +55,7 @@ VERBS = 1520
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
     "1": 0,
-    "2": 20,
+    "2": 16,
     "3": 88,
     "4": 49,
     "5": 147,

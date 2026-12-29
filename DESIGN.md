@@ -250,7 +250,8 @@ joins the shape as rules need it. The `every_roll` and `stress_roll` totals reac
 made. A bonus that doesn't add to every other is `Unstacked`: only the best
 `among` a named group counts, or, with none named, it counts only if it is more
 than all the other bonuses together, and then they don't. A `Ratio` multiplies
-or increases a whole total. An amount the book prints as
+or increases a whole total, or, with `chosen`, only a total that adds the Art its
+entry's blank names. An amount the book prints as
 a range names its far end in `amount_to`, botch dice taken away may leave a
 `floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
 `TARGETS`

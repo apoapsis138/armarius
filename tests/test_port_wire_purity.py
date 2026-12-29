@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import MAY_CAST, new_saga, writer_on
 from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
@@ -227,7 +227,11 @@ ABANDONED = Character(
         TakenEntry(id="vf_abandoned_apprentice", copy_id="c-abandoned"),
     ),
 )
-CAST = (PLAYED, CREATING, MYTHIC, ABANDONED)
+#: In Play, and able to learn more Hermetic magic.
+STUDIES = replace(
+    FLAMMA, id="ch-studies", virtues_and_flaws=(*FLAMMA.virtues_and_flaws, *MAY_CAST)
+)
+CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
 def _form_classes() -> Iterator[type[Any]]:

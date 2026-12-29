@@ -9,9 +9,7 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QFontMetricsF
-from PySide6.QtWidgets import QComboBox, QSpinBox, QStyle, QStyleOptionComboBox
-
-from ...port.filters import HIGHEST_LEVEL, LOWEST_LEVEL
+from PySide6.QtWidgets import QComboBox, QStyle, QStyleOptionComboBox
 
 #: The room an open drop-down list keeps beside its longest value, for its
 #: scroll bar and margins, so that value is read whole.
@@ -96,19 +94,3 @@ def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBo
     for label, value in options:
         combo.addItem(label, value)
     return combo
-
-
-def level_box(
-    prefix: str, lowest: int = LOWEST_LEVEL, highest: int = HIGHEST_LEVEL, step: int = 5
-) -> QSpinBox:
-    """A filter's level (or year), from `lowest` to `highest` by `step`:
-    one step below `lowest` (shown "`prefix`: any") for none, so stepping
-    up from any lands on `lowest` (a spell level: -5 for any, then 0, 5,
-    10)."""
-    spin = QSpinBox()
-    spin.setRange(lowest - step, highest)
-    spin.setSingleStep(step)
-    spin.setValue(spin.minimum())
-    spin.setSpecialValueText(f"{prefix}: any")
-    spin.setPrefix(f"{prefix}: ")
-    return spin
