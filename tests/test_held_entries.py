@@ -396,6 +396,7 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
     # leaving change_counter, records and diary untouched.
     bad_entry = object.__new__(TakenEntry)
     fields = {"id": "INVALID", "detail": "", "grant": None, "copy_id": "held"}
+    fields |= {"within_focus": False}
     for name, value in fields.items():
         object.__setattr__(bad_entry, name, value)
     bad_char = Character(id="", name="Refused", virtues_and_flaws=(bad_entry,))

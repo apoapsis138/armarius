@@ -235,6 +235,22 @@ from armarius.store import SagaReader
         ),
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
         (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
+        # Whether a spell is within their Magical Focus is theirs to say.
+        *(
+            (
+                actor,
+                replace(MAKING, spells=(replace(PALM, within_focus=True), PACKED)),
+                1,
+                "applied",
+            )
+            for actor in (ANA, SG)
+        ),
+        (
+            ANA,
+            replace(MAKING, spells=(replace(PALM, within_focus=True),)),
+            1,
+            "invalid",
+        ),
         # In Play, Hermetic magic is learned only by one who can work it, whoever
         # says so. What they have may still go.
         *(

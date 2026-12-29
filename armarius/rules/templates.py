@@ -151,7 +151,8 @@ def _with_spells(context: RuleContext, template: CharacterTemplate) -> Character
         spell = context.catalog.get(spell_id)
         if stage is None or not isinstance(spell, Spell):
             raise ValueError("The catalog lacks a spell that template has.")
-        character = take_starting_spell(character, stage, spell)
+        ticked = spell_id in template.within_focus
+        character = take_starting_spell(character, stage, spell, within_focus=ticked)
     return character
 
 

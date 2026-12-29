@@ -313,6 +313,7 @@ HELD = {"score": 1, "specialty": "any"}
         ({"age": 9, "apprenticed_at": 10}, "apprenticed_at"),
         ({"abilities": [{"id": "ab_nothing"} | HELD]}, ""),
         ({"spells": ["ab_awareness"]}, ""),
+        ({"within_focus": ["spell_palm_of_flame"]}, "within_focus"),
     ],
 )
 def test_a_template_written_wrong_is_refused(
@@ -354,10 +355,8 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
     answers = {ask.key: f"The {ask.key}" for ask in template.asks}
     strict = SwitchRule(actor=Desk(), key="strict_creation", on=True)
     assert isinstance(writer.submit(strict).result(10), Applied)
-    # A spell of level 30 within a Magical Focus, which the limit leaves out.
-    starts = template.id != "template_mercere"
-    who = made(writer, path, making(template.id, answers=answers, start_in_play=starts))
-    assert who.play_state == ("In Play" if starts else "In Creation")
+    who = made(writer, path, making(template.id, answers=answers))
+    assert who.play_state == "In Play"
     rules = rules_of(who)
     assert (
         tuple(characteristic_total(rules, each).total for each in CHARACTERISTICS)
@@ -381,6 +380,8 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
         # An Affinity adds half, so it may pass what is printed by one.
         assert counted_art_xp(rules, art.art) - paid in (0, 1), art.art
     assert {each.id for each in who.spells} == set(template.spells)
+    ticked = {each.id for each in who.spells if each.within_focus}
+    assert ticked == set(template.within_focus)
     for stage in creation_stages(rules):
         if stage.id in spent(who):
             assert experience_left(rules, stage).total == 0, stage.id

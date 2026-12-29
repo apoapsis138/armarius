@@ -144,7 +144,7 @@ def _limits(
     the scores they had at `age`, or before any later years."""
     context = found.context
     then = replace(context, character=as_they_were(context, stage, age))
-    return lambda spell: starting_spell_limit(then, stage, spell)
+    return lambda spell: starting_spell_limit(then, stage, spell, within_focus=False)
 
 
 def _details(name: str, spell: Spell, limit: Breakdown) -> Summary:

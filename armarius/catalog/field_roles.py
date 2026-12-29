@@ -161,7 +161,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="gained by_house by_kind by_tradition by_copy choice reason book page",
             ),
             records.Chosen: _f("value", plain="blank detail"),
-            records.TakenEntry: _f("id", "choices grant", "detail copy_id realm"),
+            records.TakenEntry: _f(
+                "id", "choices grant", "detail copy_id realm within_focus"
+            ),
             records.ArtXp: _f(plain="art xp"),
             records.AbilityXp: _f("id", "grants", "detail xp specialty granted_xp"),
             records.CreationSpend: _f(
@@ -366,7 +368,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             TemplateTrait: _f(plain="name score"),
             TemplatePick: _f(nested="entry", plain="choice"),
             CharacterTemplate: _f(
-                "house spells",
+                "house spells within_focus",
                 "citation house_picks virtues_and_flaws abilities arts traits asks",
                 f"{_HEAD} type age apprenticed_at characteristics gear advice",
             ),

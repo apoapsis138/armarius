@@ -1001,6 +1001,11 @@
         "spell_pull_of_the_skybound_winds",
         "spell_wings_of_the_soaring_wind"
       ],
+      "within_focus": [
+        "spell_clouds_of_rain_and_thunder",
+        "spell_clouds_of_summer_snow",
+        "spell_wings_of_the_soaring_wind"
+      ],
       "traits": [
         { "name": "Ambitious", "score": 6 },
         { "name": "Wanderer", "score": 3 },

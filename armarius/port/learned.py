@@ -419,7 +419,9 @@ class LearnSpellsForm:
             return None
         who, context = found.character, found.context
         offered = spells_offered(catalog, {each.id for each in who.spells})
-        listed = spells_listed(offered, lambda it: learning_limit(context, it), catalog)
+        listed = spells_listed(
+            offered, lambda it: learning_limit(context, it, within_focus=False), catalog
+        )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             asked = asked_which(offered, listed, given)

@@ -382,10 +382,20 @@ def test_a_lab_total_limits_what_is_learned_and_a_deficient_form_halves_it(
 ) -> None:
     pilum = PILUM_OF_FIRE
     # Creo 9 + Ignem 9 + Intelligence 2 + Magic Theory 3, whatever the aura.
-    assert learning_limit(context_of(PLAYED), pilum).total == 23
-    assert learning_limit(context_of(with_held(DEFICIENT)), pilum).total == 11
+    assert learning_limit(context_of(PLAYED), pilum, within_focus=False).total == 23
+    assert (
+        learning_limit(
+            context_of(with_held(DEFICIENT)), pilum, within_focus=False
+        ).total
+        == 11
+    )
     lightning = _spell(LIGHTNING)
-    assert learning_limit(context_of(with_held(DEFICIENT)), lightning).total == 14
+    assert (
+        learning_limit(
+            context_of(with_held(DEFICIENT)), lightning, within_focus=False
+        ).total
+        == 14
+    )
 
 
 def test_faerie_magic_is_helped_by_a_faerie_aura_as_by_a_magic_one(
