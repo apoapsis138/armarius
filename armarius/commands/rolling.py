@@ -78,6 +78,7 @@ class RollCommand(Command):
     """It carries the roller's choices and no figure worked out before, so
     every rule is judged as the saga has it now, and it writes nothing."""
 
+    writes: ClassVar[bool] = False
     #: What the roll does, for the words that refuse it: "the spell was cast".
     action: ClassVar[str]
     #: Whether the roll stands for a whole season's activities.
@@ -331,6 +332,8 @@ class LatestRoll(Command):
     """Reads again the latest roll its asker made for a character, if
     `roll_request_id` made it. Queued as a Command, so it is answered after
     any roll its asker sent before it, and it changes nothing."""
+
+    writes: ClassVar[bool] = False
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     character_id: str

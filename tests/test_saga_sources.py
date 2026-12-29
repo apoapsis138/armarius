@@ -92,10 +92,9 @@ from armarius.store import (
     InvalidRecord,
     SagaReader,
     SagaStore,
-    export_saga,
-    import_saga,
     sources,
 )
+from armarius.store.transfer import export_saga, import_saga
 
 
 def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(

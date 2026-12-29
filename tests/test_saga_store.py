@@ -296,7 +296,16 @@ def test_one_id_never_names_two_kinds(saga: SagaStore):
 
 @pytest.mark.parametrize(
     "body",
-    ['{"name": 3}', "[1, 2]", '{"id": "cov-2", "name": "Durenmar"}', "{broken"],
+    [
+        '{"name": 3}',
+        "[1, 2]",
+        '{"id": "cov-2", "name": "Durenmar"}',
+        "{broken",
+        "{}",
+        '{"name": "Durenmar"}, {}',
+        '{"name": "Durenmar", "walls": 3}',
+        "",
+    ],
 )
 def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body: str):
     with saga.write() as tx:
@@ -844,3 +853,106 @@ def test_saga_reads_exposes_players_without_credentials_and_seat_auth_reader_rea
 
     with pytest.raises(NotASaga):
         SeatAuthReader.open(tmp_path / "missing.armarius")
+
+
+def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
+    def cost(record_id: str) -> int:
+        """The steps SQLite takes to make one change and ask what it changed."""
+        steps = 0
+
+        def count() -> int:
+            nonlocal steps
+            steps += 1
+            return 0
+
+        # SQLite counts steps only through the connection that takes them.
+        connection = saga._connection  # pyright: ignore[reportPrivateUsage]
+        connection.set_progress_handler(count, 1)
+        with saga.write() as tx:
+            made = tx.create(Covenant(id="", name="Fengheld"))
+            tx.put(Covenant(id=record_id, name="Durenmar"))
+            tx.put_all((Covenant(id=f"{record_id}-b", name="Irencillia"),), found_in="")
+            tx.write_diary("", "Kept.", {made, record_id})
+        now = saga.change_counter
+        saga.changes_since(now - 1)
+        assert saga.has_diary_at(now, 1220, "Spring")
+        assert not saga.other_storyguide_changed_since(now - 1, "")
+        connection.set_progress_handler(None, 1)
+        return steps
+
+    cost("cov-0")
+    short = cost("cov-1")
+    with saga.write() as tx:
+        for at in range(500):
+            tx.keep_diary(1220, "Spring", "", f"Entry {at}.", [f"gone-{at}"])
+
+    assert cost("cov-2") < 1.2 * short
+
+
+@pytest.mark.parametrize("abbeys_first", [True, False])
+def test_a_season_undone_brings_back_records_linked_both_ways(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch, abbeys_first: bool
+):
+    """Two kinds may link to each other, whichever is registered first."""
+
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class Abbey(Record):
+        id: str
+        known: bool = False
+        abbot_id: str | None = None
+
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class Monk(Record):
+        id: str
+        known: bool = False
+        abbey_id: str | None = None
+
+    abbeys: store_kinds.Kind[Record] = store_kinds.Kind("abbey", Abbey, ("abbot_id",))
+    monks: store_kinds.Kind[Record] = store_kinds.Kind("monk", Monk, ("abbey_id",))
+    both = (abbeys, monks) if abbeys_first else (monks, abbeys)
+    for kind in both:
+        monkeypatch.setitem(store_kinds.BY_NAME, kind.name, kind)
+        monkeypatch.setitem(store_kinds.BY_RECORD, kind.record, kind)
+    raw = sqlite3.connect(saga.path)
+    for table, link, linked in (
+        ("abbey", "abbot_id", "monk"),
+        ("monk", "abbey_id", "abbey"),
+    ):
+        raw.execute(
+            f"CREATE TABLE {table} (id TEXT PRIMARY KEY REFERENCES record (id) "
+            f"ON DELETE CASCADE, {link} TEXT REFERENCES {linked} (id), "
+            "body TEXT NOT NULL) STRICT"
+        )
+    raw.close()
+    records: dict[str, Record] = {
+        "abbey": Abbey(id="ab-1", abbot_id="mo-1"),
+        "monk": Monk(id="mo-1", abbey_id="ab-1"),
+    }
+    held = [records[kind.name] for kind in both]
+    with saga.write() as tx:
+        tx.put_all(held, found_in="import")
+
+    with saga.write() as tx:
+        assert tx.restore_game_state(INFO, held, (), (), ()) == {"ab-1", "mo-1"}
+    for record in held:
+        assert saga.get(type(record), record.id) == Stored(record, 2)
+
+    lost = Monk(id="mo-1", abbey_id="nowhere")
+    with (
+        saga.write() as tx,
+        pytest.raises(LinkError, match="monk 'mo-1' .* season snapshot"),
+    ):
+        tx.restore_game_state(INFO, (records["abbey"], lost), (), (), ())
+    assert saga.get(Monk, "mo-1") == Stored(records["monk"], 2)
+
+
+def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
+    saga: SagaStore,
+):
+    raw = sqlite3.connect(saga.path, autocommit=True)
+    raw.execute("ALTER TABLE saga DROP COLUMN year")
+    raw.execute("ALTER TABLE saga ADD COLUMN year ANY")
+    raw.execute("UPDATE saga SET year = 1220.0, body = json_set(body, '$.year', 1220)")
+    raw.close()
+    with pytest.raises(InvalidRecord, match="doesn't fit its row"):
+        saga.info()

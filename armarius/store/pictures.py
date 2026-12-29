@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -98,17 +99,24 @@ def _holds(target: Path, data: bytes) -> bool:
         return False
 
 
-def write(saga_path: Path, kind: PictureKindName, data: bytes) -> str:
-    """Keep `data` on disk as a picture of `kind`, in place of a damaged copy
-    of it; its name."""
-    name = kept_name(kind, data)
+def write(saga_path: Path, kind: PictureKindName, name: str, data: bytes) -> bool:
+    """Keep `data` on disk as the picture of `kind` called `name`, its
+    `kept_name`, in place of a damaged copy of it. Whether that made a file
+    where there was none."""
     target = folder_of(saga_path) / kind / name
-    if not _holds(target, data):
-        target.parent.mkdir(parents=True, exist_ok=True)
-        partial = target.with_name(f"{name}.{os.getpid()}.part")
+    if _holds(target, data):
+        return False
+    made = not target.exists()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(f"{name}.{os.getpid()}.part")
+    try:
         partial.write_bytes(data)
         os.replace(partial, target)
-    return name
+    except BaseException:
+        with suppress(OSError):
+            partial.unlink()
+        raise
+    return made
 
 
 def file_of(saga_path: Path, kind: str, name: str) -> Path:

@@ -22,6 +22,8 @@ from .kinds import Kind
 
 Columns = dict[str, Any]
 
+_JSON_SPACE = " \t\n\r"
+
 
 def check_role(value: str) -> Role:
     """`value` as a valid Player `Role`, or InvalidRecord."""
@@ -62,17 +64,24 @@ def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
 
 def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
     """The record a row holds, refused if the row doesn't make a valid one:
-    its body must be an object holding none of the row's columns."""
-    try:
-        found = json.loads(body) if isinstance(body, str) else None
-    except ValueError:
-        found = None
-    if not isinstance(found, dict) or columns.keys() & found.keys():
-        raise InvalidRecord(
-            f"{kind.name} {columns.get('id', '')!r} in the saga is damaged, "
-            "its body doesn't fit its row."
-        )
-    return validate(kind, {**found, **columns}, found_in="saga")
+    its body must be an object that says nothing else of the row's columns."""
+    text = body.strip(_JSON_SPACE) if isinstance(body, str) else ""
+    if text.startswith("{"):
+        # Joined as text, so the body is parsed once. The columns go first, so
+        # the last value a body gives one is the value compared below.
+        rest = text[1:].lstrip(_JSON_SPACE)
+        joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
+        record: K = _parsed(kind, joined, columns, found_in="saga")
+        read = [getattr(record, name) for name in columns]
+        # `==` alone would take 1220.0 for 1220.
+        if [(type(value), value) for value in read] == [
+            (type(value), value) for value in columns.values()
+        ]:
+            return record
+    raise InvalidRecord(
+        f"{kind.name} {columns.get('id', '')!r} in the saga is damaged, "
+        "its body doesn't fit its row."
+    )
 
 
 def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:
@@ -86,10 +95,17 @@ def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:
 def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -> K:
     """`fields` as a checked record of `kind`. InvalidRecord, naming the
     record and where it was found, if they don't make one."""
+    return _parsed(kind, json.dumps(fields), fields, found_in=found_in)
+
+
+def _parsed[K: Kept](
+    kind: Kind[K], text: str, known: dict[str, Any], *, found_in: str
+) -> K:
+    """The record `text` holds, checked, its refusal naming the id in `known`."""
     try:
-        return adapter(kind.record).validate_json(json.dumps(fields))
+        return adapter(kind.record).validate_json(text)
     except ValidationError as error:
-        record_id = fields.get("id", "?")
+        record_id = known.get("id", "?")
         raise InvalidRecord(
             f"{kind.name} {record_id!r} in the {found_in} is damaged, {problem(error)}"
         ) from None

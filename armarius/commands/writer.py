@@ -1,7 +1,8 @@
 """The single writer (ADR 0048): the one owner of a saga's write connection.
 
 Pattern: Active Object. Commands from the desktop and from Remote seats are
-queued to one thread, which runs each in one transaction: it checks that
+queued to one thread, which runs each in one transaction, or on one commit of
+the saga if it says it `writes` nothing, as a roll does: it checks that
 the actor may still ask (a revoked seat may not), that the Command's rule in
 `permissions.py` lets them, and that nothing it read has changed since
 (Optimistic Offline Lock, per record, or the change counter for a Command
@@ -24,7 +25,7 @@ logged and never turns a committed change into a failure.
 The latest roll each viewer asked for, of each character, is held here in
 memory alone (a small Memento), so that Confidence can still be spent on it
 and a seat whose answer was lost can read it again.
-It is replaced only after a commit. One viewer's roll never replaces another's,
+It is replaced only once the Command that made it has been applied. One viewer's roll never replaces another's,
 who would learn from it that a roll was made (ADR 0018).
 """
 
@@ -375,7 +376,7 @@ class SingleWriter:
         staged_snapshot: Path | None = None
         checks: list[Check] = []
         try:
-            with store.write() as tx:
+            with store.write() if command.writes else store.look() as tx:
                 refused = refusal(rule, viewer, command, store)
                 if refused is not None:
                     raise _Refuse(refused)
