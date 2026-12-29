@@ -165,22 +165,22 @@ def _parse_key(pem: str) -> ec.EllipticCurvePrivateKey:
     return key
 
 
-def _new(store: KeyStore, name: str) -> HostIdentity:
-    identity = build(ec.generate_private_key(ec.SECP256R1()))
+def fresh() -> HostIdentity:
+    """A new identity, which nothing keeps yet."""
+    return build(ec.generate_private_key(ec.SECP256R1()))
+
+
+def keep(store: KeyStore, name: str, identity: HostIdentity) -> None:
+    """Keep `identity` under `name`, in place of any there. The old one stays
+    if the new one can't be kept."""
     store.set(name, identity.key_pem().decode())
-    return identity
 
 
 def load_or_create(store: KeyStore, name: str) -> HostIdentity:
     """The identity kept under `name`, made and stored on first use."""
     pem = store.get(name)
     if pem is None:
-        return _new(store, name)
+        identity = fresh()
+        keep(store, name, identity)
+        return identity
     return build(_parse_key(pem))
-
-
-def rotate(store: KeyStore, name: str) -> HostIdentity:
-    """A new identity in place of the old: every Invite and Device credential
-    made against the old pin stops working."""
-    store.delete(name)
-    return _new(store, name)

@@ -214,6 +214,15 @@ def press_on(within: QWidget, label: str, section: str = "") -> None:
     QApplication.processEvents()  # the page is drawn again once it is saved
 
 
+def wait_until(check: Callable[[], bool], timeout_ms: int = 3000) -> bool:
+    for _ in range(timeout_ms // 20):
+        QApplication.processEvents()
+        if check():
+            return True
+        QTest.qWait(20)
+    return check()
+
+
 def answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]:
     """Have each box shown next driven by the next of `drives`; what each is
     titled, as it is shown."""

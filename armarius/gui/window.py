@@ -82,7 +82,7 @@ class MainWindow(QMainWindow):
         self._settings: SettingsWindow | None = None
         self._steps: Steps | None = None
         #: Shows a step as a window and waits for it (a test answers it).
-        self.ask: Callable[[QDialog], int] = self._present_step
+        self.ask: Callable[[QDialog], int] = lambda step: self.steps.present(step)
         #: Help overlay, loaded on first Help open or access.
         self._help: HelpOver | None = None
         #: The chapter each page was last left on in this sitting, by `_shown`;
@@ -139,9 +139,6 @@ class MainWindow(QMainWindow):
             self._steps = Steps(self)
         return self._steps
 
-    def _present_step(self, dialog: QDialog) -> int:
-        return self.steps.present(dialog)
-
     @property
     def help(self) -> HelpOver:
         if self._help is None:
@@ -161,9 +158,8 @@ class MainWindow(QMainWindow):
 
     def _quit_key(self) -> None:
         """Quit, unless q was meant for a field or a step is open."""
-        if not widgets.typing_in_a_field() and not (
-            self._steps is not None and self._steps.open()
-        ):
+        asking = self._steps is not None and self._steps.open()
+        if not asking and not widgets.typing_in_a_field():
             self.close()
 
     def back(self) -> None:
@@ -191,6 +187,8 @@ class MainWindow(QMainWindow):
         if level == len(self._trail) - 1 and self._help and self._help.close():
             return
         if level == 0:
+            if not self._may_close("the saga"):
+                return
             self.flush_current_page()
             self._close_saga()
             self.in_joined = False
@@ -218,8 +216,7 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        compact = self.height() < widgets.COMPACT_BELOW
-        if compact != self.compact:
+        if (compact := self.height() < widgets.COMPACT_BELOW) != self.compact:
             self.compact = compact
             widgets.set_page_compact(self.page(), compact)
 
@@ -247,6 +244,9 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if not self._may_close("the app"):
+            event.ignore()
+            return
         self.flush_current_page()
         if self._steps is not None:
             self._steps.cancel()
@@ -262,6 +262,8 @@ class MainWindow(QMainWindow):
         # start-up: load OpenSaga only when opening a saga file.
         from .open_saga import OpenSaga
 
+        if not self._may_close("the saga"):
+            return
         self.flush_current_page()
         self._close_saga()
         self.in_joined = False
@@ -322,6 +324,10 @@ class MainWindow(QMainWindow):
             self._give_up(error, self.saga.reader.path)
             return None
 
+    def _may_close(self, what: str) -> bool:
+        """Whether the open saga may close, asked first if it is hosted."""
+        return not (self.saga and self.saga.hosting) or self.saga.hosting.may_end(what)
+
     def _close_saga(self) -> None:
         self.character_id, self.slot, self.making = None, None, False
         self.viewer = DESKTOP
@@ -361,11 +367,8 @@ class MainWindow(QMainWindow):
         scrolled = widgets.scrolled(self._page) if keep_place else 0
         shown = self._shown()
         built = self._build(self._page if keep_place else None)
-        wanted = (
-            chapter
-            if keep_place and self._shown() == shown
-            else self._chapters.get(self._shown())
-        )
+        same = keep_place and self._shown() == shown
+        wanted = chapter if same else self._chapters.get(self._shown())
         widgets.prepare_codex(built, wanted, compact=self.compact)
         self._show(built, turned=not keep_place)
         if (shown, chapter) == (self._shown(), widgets.chapter_of(self._page)):
@@ -431,11 +434,8 @@ class MainWindow(QMainWindow):
 
     def crumb_names(self) -> list[str]:
         """The trail's pages, the one on show last."""
-        return (
-            [*self._trail, "Help"]
-            if self._help is not None and self._help.page
-            else self._trail
-        )
+        helping = self._help is not None and self._help.page
+        return [*self._trail, "Help"] if helping else self._trail
 
     def draw_trail(self) -> None:
         self._top.show_eye(shown=self.saga is not None, on=self.viewer != DESKTOP)

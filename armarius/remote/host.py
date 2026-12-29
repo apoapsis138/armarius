@@ -24,6 +24,7 @@ import itertools
 import json
 import logging
 import socket
+import sys
 import threading
 import time
 from collections.abc import Callable, Coroutine
@@ -51,6 +52,7 @@ from ..store import (
     InvalidRecord,
     MissingRecord,
     SagaReader,
+    SavedPasscodeRequest,
     SavedPlayer,
     StoreError,
 )
@@ -131,8 +133,8 @@ log = logging.getLogger(__name__)
 
 
 def client_peer_key(remote: str, forwarded_for: str | None = None) -> str:
-    """Address key for rate and connection limits: the last `X-Forwarded-For`
-    entry (added by the tunnel) when it is an address, else `remote`, with IPv6
+    """Address key for rate and connection limits: the last entry of the
+    tunnel's own header for it when it is an address, else `remote`, with IPv6
     bucketed by /64."""
     last = (forwarded_for or "").rpartition(",")[2].strip()
     for raw in (last, remote):
@@ -189,6 +191,14 @@ class _Session:
     #: Whether a push is waiting to read a view, which will be the latest.
     view_owed: bool = False
     closed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ResetAsk:
+    """Which ask for a new passcode is answered: from which computer, and when."""
+
+    computer_id: str
+    at: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -334,7 +344,7 @@ class RemoteHost:
                 hashed.digest if hashed is not None else None,
             )
             self.registry.add_player(saved.id, saved.role, hashed, name=saved.name)
-        self._audit("add_player", saved.id, saved.role)
+        self._log_made("add_player", saved.id, saved.role)
         return saved
 
     def add_player(
@@ -364,7 +374,7 @@ class RemoteHost:
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.add_player(saved.id, saved.role, hashed, name=saved.name)
-        self._audit("add_player", saved.id, saved.role)
+        self._log_made("add_player", saved.id, saved.role)
         return saved
 
     def rename_player(self, seat_id: str, name: str) -> None:
@@ -372,7 +382,7 @@ class RemoteHost:
         with self._seats_lock:
             self._writer.seats.rename_player(seat_id, name)
             self.registry.rename_player(seat_id, name)
-        self._audit("rename_player", seat_id, "ok")
+        self._log_made("rename_player", seat_id, "ok")
 
     def remove_player(self, seat_id: str) -> None:
         """Remove a Player and retire their id so it is never reused. Refused
@@ -381,7 +391,7 @@ class RemoteHost:
             self._writer.seats.remove_player(seat_id)
             self.registry.remove_player(seat_id)
         self._soon(self._schedule_end_sessions)
-        self._audit("remove_player", seat_id, "ok")
+        self._log_made("remove_player", seat_id, "ok")
 
     def issue_invite(self, seat_id: str, address: str) -> str:
         """An Invite for one more computer of a Player's."""
@@ -392,29 +402,43 @@ class RemoteHost:
             except (InvalidRecord, MissingRecord) as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.record_invite(saved)
+        self._log_made("issue_invite", seat_id, "ok")
         return token
 
-    def set_passcode(self, seat_id: str, passcode: str) -> None:
+    def set_passcode(
+        self, seat_id: str, passcode: str, asked: ResetAsk | None = None
+    ) -> None:
         """Give a Player another passcode, asked for or not. All their
-        computers sign in again with it."""
+        computers sign in again with it. Refused if it answers `asked` and
+        that is no longer what they ask."""
         hashed = Passcode.of(passcode)
         with self._seats_lock:
+            answers = self._saved_ask(seat_id, asked) if asked else None
             try:
-                self._writer.seats.set_passcode(seat_id, hashed.salt, hashed.digest)
+                self._writer.seats.set_passcode(
+                    seat_id, hashed.salt, hashed.digest, answers=answers
+                )
             except MissingRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.set_passcode(seat_id, hashed)
         self._soon(self._schedule_end_sessions)
-        self._audit("set_passcode", seat_id, "ok")
+        self._log_made("set_passcode", seat_id, "ok")
 
-    def reject_passcode_request(self, seat_id: str) -> None:
-        """Turn away a pending forgotten-passcode request."""
+    def reject_passcode_request(self, seat_id: str, asked: ResetAsk) -> None:
+        """Turn away a forgotten-passcode request, unless it has since been
+        answered or another made in its place."""
         with self._seats_lock:
-            self._writer.seats.clear_passcode_request(
-                seat_id, host_pin=self.registry.pin
-            )
+            self._writer.seats.clear_passcode_request(self._saved_ask(seat_id, asked))
             self.registry.reject_reset(seat_id)
-        self._audit("reject_reset", seat_id, "ok")
+        self._log_made("reject_reset", seat_id, "ok")
+
+    def _saved_ask(self, seat_id: str, asked: ResetAsk) -> SavedPasscodeRequest:
+        return SavedPasscodeRequest(
+            player_id=seat_id,
+            computer_id=asked.computer_id,
+            host_pin=self.registry.pin,
+            requested_at=asked.at,
+        )
 
     def _audit(
         self,
@@ -452,6 +476,16 @@ class RemoteHost:
             partial(self._audit, event, seat_id, outcome, computer_id=computer_id)
         )
 
+    def _log_made(
+        self, event: str, seat_id: str | None, outcome: str, *, computer_id: str = ""
+    ) -> None:
+        """`_audit` a change of the storyguide's own, once it is saved. It
+        stands even if the log can't be written, so nothing is raised."""
+        try:
+            self._audit(event, seat_id, outcome, computer_id=computer_id)
+        except OSError:
+            log.exception("The audit log couldn't be written.")
+
     def approve_computer(self, computer_id: str) -> None:
         """Let a waiting computer sign in. The Player's other computers go on
         as they are, since a seat admitted already keeps its admission."""
@@ -465,7 +499,7 @@ class RemoteHost:
                 raise InviteError(str(exc)) from exc
             admission = self._writer.admit(asked.seat_id, asked.role)
             self.registry.commit_approve(device, admission)
-        self._audit("approve", asked.seat_id, "ok", computer_id=computer_id)
+        self._log_made("approve", asked.seat_id, "ok", computer_id=computer_id)
 
     def reject_computer(self, computer_id: str) -> None:
         """Turn a waiting computer away. It is told when it next asks."""
@@ -477,7 +511,7 @@ class RemoteHost:
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.commit_reject(computer_id, seat_id)
-        self._audit("reject", seat_id, "ok", computer_id=computer_id)
+        self._log_made("reject", seat_id, "ok", computer_id=computer_id)
 
     def set_role(self, seat_id: str, role: Role) -> None:
         """Change a seat's role and push its new view to active connections.
@@ -488,7 +522,7 @@ class RemoteHost:
             if admission is not None:
                 self.registry.bind_admission(seat_id, admission)
         self._soon(partial(self._owe_views, seat_id))
-        self._audit("set_role", seat_id, role)
+        self._log_made("set_role", seat_id, role)
 
     def revoke_computer(self, computer_id: str) -> None:
         """Revoke one computer of a Player. Revokes the seat at the writer and
@@ -515,7 +549,9 @@ class RemoteHost:
                 cleared_reset=revoked.cleared_reset,
             )
         self._soon(self._schedule_end_sessions)
-        self._audit("revoke_computer", revoked.player_id, "ok", computer_id=computer_id)
+        self._log_made(
+            "revoke_computer", revoked.player_id, "ok", computer_id=computer_id
+        )
 
     def revoke_seat(self, seat_id: str) -> None:
         """Revoke a seat on the writer and registry and close its connections."""
@@ -527,13 +563,17 @@ class RemoteHost:
                 self._writer.revoke(seat_id)
             finally:
                 self._soon(self._schedule_end_sessions)
-        self._audit("revoke", seat_id, "ok")
+        self._log_made("revoke", seat_id, "ok")
 
-    def rotate_host_key(self, identity: HostIdentity) -> None:
+    def rotate_host_key(
+        self, identity: HostIdentity, keep: Callable[[], None] = lambda: None
+    ) -> None:
         """Rotate the host key: mark saved devices bound to the previous host
         key revoked, clear its Invites and requests, revoke all active seats,
-        and switch TLS to `identity`."""
+        and switch TLS to `identity`. `keep` stores the new key, once it is
+        known to serve; nothing has changed if either fails."""
         new_context = server_context(identity)
+        keep()
         with self._seats_lock:
             old_pin = self.registry.pin
             try:
@@ -542,7 +582,7 @@ class RemoteHost:
                 self._tls_context = new_context
                 self.registry.rotate_pin(identity.pin)
                 self._soon(self._schedule_end_sessions)
-        self._audit("rotate_host_key", None, "ok")
+        self._log_made("rotate_host_key", None, "ok")
 
     def _soon(self, step: Callable[[], None]) -> None:
         """Have the listener's thread do `step`. Asked before the audit log is
@@ -558,9 +598,17 @@ class RemoteHost:
             self._handle_wire(wire, peer), self.loop
         )
 
-    def start_websocket(self, host: str = "127.0.0.1", port: int = 0) -> int:
+    def start_websocket(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 0,
+        *,
+        address_header: str = "X-Forwarded-For",
+    ) -> int:
         """Start a localhost-only WebSocket listener behind `Wire`; returns the
-        bound port. Refuses any non-loopback bind address."""
+        bound port. Refuses any non-loopback bind address, and a port another
+        program has. The tunnel says a player's own address in
+        `address_header`, for the limits on connections."""
         if self._stopping:
             raise RuntimeError("The remote host is stopped.")
         try:
@@ -574,26 +622,37 @@ class RemoteHost:
 
         async def _start() -> int:
             app = web.Application()
-            app.router.add_get("/ws", self._ws_handler)
+            app.router.add_get("/ws", partial(self._ws_handler, address_header))
             runner = web.AppRunner(app)
-            await runner.setup()
             family = socket.AF_INET6 if addr.version == 6 else socket.AF_INET
             sock = socket.socket(family, socket.SOCK_STREAM)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind((host, port))
-            bound_port = int(sock.getsockname()[1])
-            site = web.SockSite(runner, sock)
-            await site.start()
+            # On Windows SO_REUSEADDR would let two programs share the port.
+            if sys.platform == "win32":
+                alone = socket.SO_EXCLUSIVEADDRUSE
+            else:
+                alone = socket.SO_REUSEADDR
+            try:
+                await runner.setup()
+                sock.setsockopt(socket.SOL_SOCKET, alone, 1)
+                sock.bind((host, port))
+                bound_port = int(sock.getsockname()[1])
+                await web.SockSite(runner, sock).start()
+            except BaseException:  # cancelled too, if the host stops meanwhile
+                sock.close()
+                await runner.cleanup()
+                raise
             self._runner = runner
             return bound_port
 
         return asyncio.run_coroutine_threadsafe(_start(), self.loop).result(timeout=10)
 
-    async def _ws_handler(self, request: web.Request) -> web.WebSocketResponse:
+    async def _ws_handler(
+        self, address_header: str, request: web.Request
+    ) -> web.WebSocketResponse:
         ws = web.WebSocketResponse(max_msg_size=MAX_FRAME)
         await ws.prepare(request)
         peer = client_peer_key(
-            request.remote or "127.0.0.1", request.headers.get("X-Forwarded-For")
+            request.remote or "127.0.0.1", request.headers.get(address_header)
         )
         await self._handle_wire(_WebSocketWire(ws), peer)
         if not ws.closed:

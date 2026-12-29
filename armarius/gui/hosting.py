@@ -1,73 +1,80 @@
-"""The desktop's Host for Players window: the one place the Storyguide
-hosts the saga and manages who connects.
+"""The desktop's Host for Players window: the one place the storyguide hosts
+the saga and manages who connects, and the box an Invite is shown in.
 
-At the top, how players join: with Armarius on their own computers, over
-the internet through the Storyguide's tunnel (Remote seats). Under it,
-whether the saga is hosted, with Host and Stop Hosting, the host's six
-words, read aloud on the group's call, and three tabs: Requests
-(Issue Invite, then Approve or Reject each device that redeems one), Seats
-(Revoke, the idle-expiry setting, Rotate Host Key) and Log.
+At the top, how players join and whether the saga is hosted, with Host and
+Stop Hosting and the host's six words, read aloud on the group's call. Under
+it Requests (Issue Invite, then Approve or Reject each computer that redeems
+one), Seats (Revoke, Rotate Host Key) and Log.
 
-The window runs the core's commands (forms/remote_seats.py, forms/hosting.py)
-and draws its rows; it decides nothing itself. It stays open beside the
-game, without blocking it, and looks for new requests every few seconds
-while it is shown. Nothing it does changes the saga file.
+It draws the rows the port hands it, and has `HostSession` do what its buttons
+say. It stays open beside the page, without blocking it, and looks for new
+requests every few seconds while it is shown.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import (
-    QGuiApplication,
-    QHideEvent,
-    QShowEvent,
-    QTextOption,
-)
+from PySide6.QtGui import QGuiApplication, QHideEvent, QShowEvent, QTextOption
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
-    QListWidget,
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
     QStackedWidget,
+    QTableWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from .. import hosting
-from ..commands import Command, Empty, Finished, Picked, Refuse, drive
-from ..filter_state import PickerMemory
-from ..forms import hosting as hosting_forms
-from ..forms.remote_seats import NEW_PASSCODE, IssuedInvite, SeatsDesk
-from ..remote.identity import NoKeychainError
-from . import pictures, sounds
+from ..artwork import Concept
+from ..host_desk import HostDesk, IssuedInvite
+from ..port import FormRequest, Told
+from ..port.hosting import (
+    HOSTING_TITLE,
+    LOG_COLUMNS,
+    REQUEST_COLUMNS,
+    SEAT_COLUMNS,
+    HostingView,
+    approve_form,
+    host_form,
+    invite_words,
+    reject_form,
+    revoke_form,
+    rotate_form,
+    stop_form,
+)
+from ..port.players import Step
+from . import pictures
 from .cards import edit_button
-from .forms.steps import ask_question
-from .forms.window import Ask, FormWindow, NoticeDialog
 from .pictures import SERIF
 from .style.pieces import own_sheet, serif, text
 from .style.tokens import HEADING, HINT, VALUE, S
+from .style.window_frame import Window
 from .themes import Palette
-from .widgets.rail import RailRows
-from .widgets.tables import fill_ledger, ledger_choice, ledger_table
+from .widgets.ledgers import fill_ledger, ledger_choice, ledger_table
+from .widgets.rail import rail_list
 
-TITLE = "Host for Players"
+if TYPE_CHECKING:
+    from .hosting_session import HostSession
+
 #: How often the window looks for new requests while it is shown (ms).
 REFRESH_EVERY = 2000
 #: The narrowest the window may be drawn: the rail and a table beside it.
 NARROWEST = 680
+#: The log filter's first choice, whose value is no player's.
+EVERYONE = "Everyone"
 
 
 class RailPages(QWidget):
     """Pages beside a slim rail of their names, drawn as a record page's
     chapters are (widgets.codex.Codex): the chosen one in the heading colour with
-    a bar at its edge, so it is marked by place as well as colour. Answers
-    as a tab widget does (setCurrentIndex, setTabText), so the window's
-    callers read alike."""
+    a bar at its edge, so it is marked by place as well as colour."""
 
     WIDTH = 150
 
@@ -76,71 +83,46 @@ class RailPages(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(S)
-        self.rail = QListWidget()
-        self.rail.setObjectName("rail")
+        self.rail = rail_list(p)
         self.rail.setIconSize(QSize(18, 18))
         self.rail.setFixedWidth(self.WIDTH)
-        self.rail.setFont(serif(VALUE))
-        self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.rail.setStyleSheet(
-            "QListWidget#rail { background:transparent; border:none; }"
-            f" QListWidget#rail::item {{ padding:7px 6px; color:{p['label']};"
-            " border:none; }"
-            " QListWidget#rail::item:selected { background:transparent;"
-            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-            # Switched off (no keychain), every name is in the faint ink
-            # of a disabled button, the chosen one's bar too.
-            f" QListWidget#rail::item:disabled {{ color:{p['disabled']};"
-            f" border-left-color:{p['disabled']}; }}"
-        )
-        self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
         self.rail.currentRowChanged.connect(self.pages.setCurrentIndex)
         row.addWidget(self.rail)
         row.addWidget(self.pages, 1)
         self.p = p
 
-    def addTab(self, page: QWidget, name: str, concept: str = "players") -> None:
+    def add(self, page: QWidget, name: str, concept: Concept) -> None:
         self.pages.addWidget(page)
         QListWidgetItem(pictures.icon(concept, self.p["label"], 18), name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
 
-    def setCurrentIndex(self, index: int) -> None:
+    def choose(self, index: int) -> None:
         self.rail.setCurrentRow(index)
 
-    def currentIndex(self) -> int:
+    def chosen(self) -> int:
         return self.rail.currentRow()
 
-    def setTabText(self, index: int, name: str) -> None:
-        item = self.rail.item(index)
-        if item is not None:
-            item.setText(name)
+    def rename(self, index: int, name: str) -> None:
+        self.rail.item(index).setText(name)
 
 
-class InviteDialog(FormWindow):
-    """What Issue Invite ends with: the line to paste into a chat, with a
-    Copy button, and the host's six words to read out. Shown once: the
-    host keeps only a hash of the code."""
+class InviteDialog(Window):
+    """An Invite, shown this once: the line to paste into a chat, with a Copy
+    button, the host's six words to read out, and the passcode if one was just
+    given."""
 
-    def __init__(
-        self, issued: IssuedInvite, p: Palette, parent: QWidget | None = None
-    ) -> None:
-        super().__init__(f"Invite for {issued.player}", p, "Done", parent)
+    def __init__(self, issued: IssuedInvite, p: Palette, parent: QWidget) -> None:
+        title = f"Invite for {issued.player}"
+        super().__init__(title, p, parent, as_written=True)
         self.issued = issued
-        self.column.addWidget(
-            text(
-                f"Send {issued.player} this line by chat or email. It works once, "
-                f"on one device, until {issued.expires}. It is shown only now: "
-                "copy it before you close this window.",
-                p["foreground"],
-                serif(VALUE),
-                wrap=True,
-            )
-        )
+        self.add_heading(title)
+        send, call, passcode = invite_words(issued)
+        self._say(send)
         line_row = QHBoxLayout()
-        # Shown whole, wrapped anywhere, in plain letters: a code is read
-        # character by character if it must be typed.
+        # Wrapped anywhere, in plain letters: a code is read character by
+        # character if it must be typed.
         self.line = QPlainTextEdit(issued.line)
         self.line.setReadOnly(True)
         # The app's style sheet sets every input in its display face, all
@@ -154,55 +136,50 @@ class InviteDialog(FormWindow):
         self.copy = edit_button("Copy", p, self._copy, "export")
         line_row.addWidget(self.copy, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(line_row)
-        self.column.addWidget(
-            text(
-                "Then, on your voice call, read them these six words. Their app "
-                "shows the same six before it asks for their passcode; if any "
-                "word differs, the invite was changed on its way and they must "
-                "not go on.",
-                p["foreground"],
-                serif(VALUE),
-                wrap=True,
-            )
-        )
-        self.column.addWidget(_words_label(issued.host_words, p))
-        self.save.clicked.connect(self.accept)
-        self.cancel.hide()
-        self.finish()
+        self._say(call)
+        half = len(issued.host_words) // 2
+        lines = issued.host_words[:half], issued.host_words[half:]
+        self.column.addWidget(_read_out("\n".join(map(" · ".join, lines)), p))
+        if issued.passcode:
+            self._say(passcode)
+            self.column.addWidget(_read_out(issued.passcode, p))
+        self.column.addStretch(1)
+        self.add_close_row()
+        self.close_button.setText("Done")
         self.setMinimumWidth(NARROWEST)
+
+    def _say(self, words: str) -> None:
+        ink = self.p["foreground"]
+        self.column.addWidget(text(words, ink, serif(VALUE), wrap=True))
 
     def _copy(self) -> None:
         QGuiApplication.clipboard().setText(self.issued.line)
         self.copy.setText(" Copied")
 
 
-def _words_label(words: str, p: Palette) -> QLabel:
+def _read_out(words: str, p: Palette) -> QLabel:
     label = text(words, p["heading"], serif(HEADING, bold=True))
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return label
 
 
-class HostingWindow(FormWindow):
+def _row(*widgets: QWidget) -> QHBoxLayout:
+    row = QHBoxLayout()
+    for widget in widgets:
+        row.addWidget(widget)
+    row.addStretch(1)
+    return row
+
+
+class HostingWindow(Window):
     """The Host for Players window (see the module's docstring)."""
 
-    def __init__(
-        self,
-        desk: SeatsDesk,
-        p: Palette,
-        parent: QWidget | None = None,
-        *,
-        ask: Ask | None = None,
-        changed: Callable[[], None] | None = None,
-        memory: PickerMemory | None = None,
-    ) -> None:
-        super().__init__(TITLE, p, "Close", parent)
+    def __init__(self, session: HostSession, p: Palette, parent: QWidget) -> None:
+        super().__init__(HOSTING_TITLE, p, parent)
         self.setModal(False)
-        self.desk, self.p = desk, p
-        #: The main window's memory of pickers' filters, handed on to the
-        #: pickers this window's steps open.
-        self.memory = memory
-        self.ask: Ask = ask or (lambda dialog: dialog.exec())
-        self.changed = changed or (lambda: None)
+        self.session = session
+        self.view = HostingView(hosting=False, status="")
+        self.add_heading(HOSTING_TITLE)
         self.column.addWidget(
             text(
                 "Players join with Remote seats: their own Armarius, over the "
@@ -215,79 +192,94 @@ class HostingWindow(FormWindow):
         status_row = QHBoxLayout()
         self.status = text("", p["foreground"], serif(VALUE), wrap=True)
         status_row.addWidget(self.status, 1)
-        self.start = edit_button("Host", p, self._host, "players")
-        self.stop = edit_button("Stop Hosting", p, self._stop_hosting, "players")
+        self.start = self._asks("Host", host_form, "players")
+        self.stop = self._asks("Stop Hosting", stop_form, "players")
         status_row.addWidget(self.start, 0, Qt.AlignmentFlag.AlignTop)
         status_row.addWidget(self.stop, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(status_row)
-        self.remote = self._remote_panel()
-        self.column.addWidget(self.remote, 1)
-        self.save.clicked.connect(self.close)
-        self.cancel.hide()
-        self.finish()
+        self.column.addWidget(self._panel(), 1)
+        self.add_close_row()
         self.setMinimumWidth(NARROWEST)
         self.resize(820, 680)
         self.timer = QTimer(self)
         self.timer.setInterval(REFRESH_EVERY)
-        self.timer.timeout.connect(self.refresh)
+        self.timer.timeout.connect(session.refresh)
         self.refresh()
 
-    # -- building --------------------------------------------------------------
+    # Building
 
-    def _remote_panel(self) -> QWidget:
+    def _asks(
+        self,
+        label: str,
+        form: Callable[[HostDesk], FormRequest[Step] | Told],
+        icon: Concept,
+    ) -> QPushButton:
+        """A button that asks a form of the desk."""
+
+        def ask() -> None:
+            self.session.run(partial(form, self.session.desk), beside=True)
+
+        return edit_button(label, self.p, ask, icon)
+
+    def _asks_of(
+        self,
+        label: str,
+        form: Callable[[HostDesk, str], FormRequest[Step] | Told],
+        table: QTableWidget,
+        icon: Concept,
+    ) -> QPushButton:
+        """A button that asks a form about the row chosen in `table`."""
+
+        def about(desk: HostDesk) -> FormRequest[Step] | Told:
+            return form(desk, chosen)
+
+        def ask() -> None:
+            nonlocal chosen
+            chosen = ledger_choice(table)
+            self.session.run(partial(about, self.session.desk), beside=True)
+
+        chosen = ""
+        return edit_button(label, self.p, ask, icon)
+
+    def _panel(self) -> QWidget:
         p = self.p
         panel = QWidget()
         column = QVBoxLayout(panel)
         column.setContentsMargins(0, S, 0, 0)
         column.setSpacing(S)
-        self.words_lead = text(
-            "Your host's six words, to read aloud on the call when a player "
-            "first connects:",
-            p["label"],
-            serif(VALUE, italic=True),
-            wrap=True,
-        )
-        column.addWidget(self.words_lead)
-        self.words = _words_label("", p)
+        lead = "Your host's six words, to read aloud on the call when a player "
+        lead += "first connects:"
+        italic = serif(VALUE, italic=True)
+        column.addWidget(text(lead, p["label"], italic, wrap=True))
+        self.words = _read_out("", p)
         column.addWidget(self.words)
         self.pin = text("", p["dim"], serif(HINT), wrap=True)
         self.pin.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         column.addWidget(self.pin)
         self.tabs = RailPages(p)
-        # The Players are in the saga page's Saga Management, beside this
-        # window's button.
-        self.tabs.addTab(self._requests_tab(), "Requests", "new")
-        self.tabs.addTab(self._seats_tab(), "Seats", "character")
-        self.tabs.addTab(self._log_tab(), "Log", "history")
+        self.tabs.add(self._requests_tab(), "Requests", "new")
+        self.tabs.add(self._seats_tab(), "Seats", "character")
+        self.tabs.add(self._log_tab(), "Log", "history")
         column.addWidget(self.tabs, 1)
         return panel
-
-    def _buttons(self, *buttons: QPushButton) -> QHBoxLayout:
-        row = QHBoxLayout()
-        for button in buttons:
-            row.addWidget(button)
-        row.addStretch(1)
-        return row
 
     def _requests_tab(self) -> QWidget:
         p = self.p
         tab = QWidget()
         column = QVBoxLayout(tab)
+        self.requests = ledger_table(REQUEST_COLUMNS, p)
+        self.requests.setAccessibleName("Requests")
         self.issue = edit_button("Issue Invite", p, self._issue, "players")
-        self.approve_button = edit_button("Approve", p, self._approve, "edit")
+        self.approve = self._asks_of("Approve", approve_form, self.requests, "edit")
         self.new_passcode = edit_button(
             "Set New Passcode", p, self._set_new_passcode, "edit"
         )
-        self.reject_button = edit_button("Reject", p, self._reject, "delete")
+        self.reject_button = self._asks_of(
+            "Reject", reject_form, self.requests, "delete"
+        )
         column.addLayout(
-            self._buttons(
-                self.issue, self.approve_button, self.new_passcode, self.reject_button
-            )
+            _row(self.issue, self.approve, self.new_passcode, self.reject_button)
         )
-        self.requests = ledger_table(
-            ["Player", "Device", "Asks for", "Its three words", "Asked"], p
-        )
-        self.reset_rows: set[str] = set()
         self.requests.itemSelectionChanged.connect(self._request_chosen)
         column.addWidget(self.requests, 1)
         self.no_requests = text(
@@ -303,52 +295,33 @@ class HostingWindow(FormWindow):
         return tab
 
     def _seats_tab(self) -> QWidget:
-        p = self.p
         tab = QWidget()
         column = QVBoxLayout(tab)
-        self.revoke = edit_button("Revoke", p, self._revoke, "delete")
-        self.idle = edit_button("Idle Expiry", p, self._idle, "edit")
-        self.rotate = edit_button("Rotate Host Key", p, self._rotate, "update")
-        column.addLayout(self._buttons(self.revoke, self.idle, self.rotate))
-        self.idle_line = text("", p["label"], serif(VALUE, italic=True), wrap=True)
-        column.addWidget(self.idle_line)
-        self.seats = ledger_table(
-            ["Player", "Device", "Words", "Last seen", "State"], p
-        )
-        self.live_seats: set[str] = set()
+        self.seats = ledger_table(SEAT_COLUMNS, self.p)
+        self.seats.setAccessibleName("Seats")
+        self.revoke = self._asks_of("Revoke", revoke_form, self.seats, "delete")
+        self.rotate = self._asks("Rotate Host Key", rotate_form, "update")
+        column.addLayout(_row(self.revoke, self.rotate))
         self.seats.itemSelectionChanged.connect(self._seat_chosen)
         column.addWidget(self.seats, 1)
         return tab
-
-    def _request_chosen(self) -> None:
-        """Approve acts on a device's request, Set New Passcode on a
-        player's ask for one, Reject on either."""
-        chosen = ledger_choice(self.requests)
-        resetting = chosen in self.reset_rows
-        self.approve_button.setEnabled(chosen is not None and not resetting)
-        self.new_passcode.setEnabled(resetting)
-        self.reject_button.setEnabled(chosen is not None)
-
-    def _seat_chosen(self) -> None:
-        """Revoke acts on a live seat only."""
-        self.revoke.setEnabled(ledger_choice(self.seats) in self.live_seats)
 
     def _log_tab(self) -> QWidget:
         p = self.p
         tab = QWidget()
         column = QVBoxLayout(tab)
-        row = QHBoxLayout()
-        row.addWidget(text("Show", p["label"], serif(VALUE, italic=True)))
         self.log_filter = QComboBox()
-        self.log_filter.currentIndexChanged.connect(lambda _index: self._fill_log())
-        row.addWidget(self.log_filter)
-        row.addStretch(1)
-        column.addLayout(row)
-        self.log = ledger_table(["When", "What happened", "Player", "Device"], p)
+        self.log_filter.setAccessibleName("Show")
+        self.log_filter.addItem(EVERYONE, "")
+        self.log_filter.currentIndexChanged.connect(self._fill_log)
+        show = text("Show", p["label"], serif(VALUE, italic=True))
+        column.addLayout(_row(show, self.log_filter))
+        self.log = ledger_table(LOG_COLUMNS, p)
+        self.log.setAccessibleName("Log")
         column.addWidget(self.log, 1)
         return tab
 
-    # -- showing -----------------------------------------------------------------
+    # Showing
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
@@ -359,144 +332,69 @@ class HostingWindow(FormWindow):
         super().hideEvent(event)
 
     def refresh(self) -> None:
-        """Draw the status and every list again from the files."""
-        running = hosting.HOST.running
-        self.status.setText(_status())
-        self.start.setVisible(not running)
-        self.stop.setVisible(running)
-        try:
-            words, pin = self.desk.words()
-        except NoKeychainError as error:
-            self.words.setText("")
-            self.pin.setText(str(error))
-            self.tabs.setEnabled(False)
-            return
-        self.tabs.setEnabled(True)
-        self.words.setText(words)
-        self.pin.setText(f"Fingerprint: {pin}")
-        requests = self.desk.requests()
-        fill_ledger(
-            self.requests,
-            [(r.id, [r.player, r.device, r.asks, r.words, r.asked]) for r in requests],
-        )
-        self.reset_rows = {r.id for r in requests if r.asks == NEW_PASSCODE}
-        self.requests.setVisible(bool(requests))
-        self.no_requests.setVisible(not requests)
+        """Draw the status and every list again as they now are."""
+        view = self.view = self.session.view()
+        self.status.setText(view.status)
+        self.start.setVisible(not view.hosting)
+        self.stop.setVisible(view.hosting)
+        self.words.setText(" · ".join(view.words))
+        self.pin.setText(view.problem or f"Fingerprint: {view.fingerprint}")
+        self.tabs.setEnabled(not view.problem)
+        waiting = len(view.requests)
+        self.requests.setVisible(bool(waiting))
+        self.no_requests.setVisible(not waiting)
+        fill_ledger(self.requests, [(each.key, each.cells) for each in view.requests])
         self._request_chosen()
-        waiting = f" ({len(requests)} waiting)" if requests else ""
-        self.setWindowTitle(TITLE + waiting)
-        self.tabs.setTabText(
-            0, f"Requests ({len(requests)})" if requests else "Requests"
-        )
-        seats = self.desk.seats()
-        self.live_seats = {s.id for s in seats if s.live}
-        fill_ledger(
-            self.seats,
-            [
-                (s.id, [s.player, s.device, s.words, s.last_seen, s.state])
-                for s in seats
-            ],
-        )
+        said = f" ({waiting} waiting)" if waiting else ""
+        self.setWindowTitle(HOSTING_TITLE + said)
+        self.tabs.rename(0, f"Requests ({waiting})" if waiting else "Requests")
+        fill_ledger(self.seats, [(each.key, each.cells) for each in view.seats])
         self._seat_chosen()
-        self.idle_line.setText(
-            f"A seat nobody signs in from for {self.desk.idle_days()} days stops "
-            "working."
-        )
         self._fill_filter()
         self._fill_log()
 
+    def _request_chosen(self) -> None:
+        """Approve acts on a computer's request, Set New Passcode on a
+        player's ask for one, Reject on either."""
+        key = ledger_choice(self.requests)
+        chosen = next((each for each in self.view.requests if each.key == key), None)
+        resetting = chosen is not None and chosen.for_passcode
+        self.approve.setEnabled(chosen is not None and not resetting)
+        self.new_passcode.setEnabled(resetting)
+        self.reject_button.setEnabled(chosen is not None)
+
+    def _seat_chosen(self) -> None:
+        """Revoke acts on a live seat only."""
+        key = ledger_choice(self.seats)
+        self.revoke.setEnabled(any(s.key == key and s.live for s in self.view.seats))
+
     def _fill_filter(self) -> None:
-        wanted = [("Everyone", ""), *self.desk.log_players()]
-        have = [
-            (self.log_filter.itemText(i), self.log_filter.itemData(i))
-            for i in range(self.log_filter.count())
-        ]
-        if have == wanted:
+        """Offer each player in the filter, keeping the one chosen."""
+        box = self.log_filter
+        wanted = [("", EVERYONE), *self.view.players]
+        if wanted == [(box.itemData(i), box.itemText(i)) for i in range(box.count())]:
             return
-        chosen = self.log_filter.currentData()
-        self.log_filter.blockSignals(True)
-        self.log_filter.clear()
-        for name, player_id in wanted:
-            self.log_filter.addItem(name, player_id)
-        index = self.log_filter.findData(chosen)
-        self.log_filter.setCurrentIndex(max(index, 0))
-        self.log_filter.blockSignals(False)
+        chosen = box.currentData()
+        box.blockSignals(True)
+        box.clear()
+        for player_id, name in wanted:
+            box.addItem(name, player_id)
+        box.setCurrentIndex(max(box.findData(chosen), 0))
+        box.blockSignals(False)
 
     def _fill_log(self) -> None:
-        player_id = self.log_filter.currentData() or None
-        rows = self.desk.log_rows(player_id)
-        fill_ledger(
-            self.log,
-            [
-                (str(i), [r.when, r.event, r.player, r.device])
-                for i, r in enumerate(rows)
-            ],
-        )
+        player_id = self.log_filter.currentData()
+        rows = [
+            (each.key, each.cells)
+            for each in self.view.log
+            if each.for_all or player_id in ("", each.player_id)
+        ]
+        fill_ledger(self.log, rows)
 
-    # -- acting --------------------------------------------------------------------
-
-    def run(self, command: Command) -> None:
-        """Run a command's steps, each as a window over this one; then show
-        what it ended with and draw everything again."""
-        outcome = drive(
-            command,
-            lambda q: ask_question(q, self.p, self, self.ask, memory=self.memory),
-        )
-        if isinstance(outcome, Refuse | Empty):
-            sounds.play("tock")
-            self.tell(outcome.title, outcome.why)
-        elif isinstance(outcome, Finished):
-            end = outcome.end
-            if isinstance(end, Picked) and isinstance(end.value, IssuedInvite):
-                sounds.play("seal")
-                self.ask(InviteDialog(end.value, self.p, self))
-            elif isinstance(end, list) and end:
-                sounds.play("quill")
-                self.tell(TITLE, "\n".join(str(line) for line in end))
-        self.refresh()
-        self.changed()
-
-    def tell(self, title: str, words: str) -> None:
-        self.ask(NoticeDialog(title, words, self.p, self))
-
-    def _host(self) -> None:
-        self.run(self.desk.host_form())
-
-    def _stop_hosting(self) -> None:
-        self.run(hosting_forms.stop_hosting())
+    # Acting
 
     def _issue(self) -> None:
-        self.run(self.desk.issue_invite())
-
-    def _approve(self) -> None:
-        chosen = ledger_choice(self.requests)
-        if chosen is not None:
-            self.run(self.desk.approve(chosen))
+        self.session.invite(beside=True)
 
     def _set_new_passcode(self) -> None:
-        chosen = ledger_choice(self.requests)
-        if chosen is not None:
-            self.run(self.desk.set_new_passcode(chosen))
-
-    def _reject(self) -> None:
-        chosen = ledger_choice(self.requests)
-        if chosen is not None:
-            self.run(self.desk.reject(chosen))
-
-    def _revoke(self) -> None:
-        chosen = ledger_choice(self.seats)
-        if chosen is not None:
-            self.run(self.desk.revoke(chosen))
-
-    def _idle(self) -> None:
-        self.run(self.desk.idle_form())
-
-    def _rotate(self) -> None:
-        self.run(self.desk.rotate())
-
-
-def _status() -> str:
-    """Whether and how the saga is hosted, in a line."""
-    if not hosting.HOST.running:
-        return "Not hosted."
-    return hosting_forms.hosting_note()
+        self.session.new_passcode(ledger_choice(self.requests))
