@@ -364,7 +364,8 @@ class _PlacedChoices(_RollChoices):
 class CastChoices(_PlacedChoices):
     type: Literal["cast_spell"]
     spell_id: CatalogIdStr
-    within_focus: bool
+    #: None leaves it to what is kept with the spell.
+    within_focus: bool | None = None
 
 
 class AbilityChoices(_PlacedChoices):
@@ -642,6 +643,7 @@ class TakeStartingSpellMsg(_WireModel):
     budget: CatalogIdStr
     spell: CatalogIdStr
     age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
+    within_focus: bool = False
     as_role: Role
 
 
@@ -1065,6 +1067,7 @@ def _ledger_command(
                 budget=message.budget,
                 spell=message.spell,
                 age=message.age,
+                within_focus=message.within_focus,
             )
         case DeclareLabSeasonsMsg():
             return DeclareLabSeasons(

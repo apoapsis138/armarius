@@ -40,8 +40,32 @@ class Ticked:
     value: str
     answers: tuple[tuple[str, Answer], ...] = ()
 
+    def says(self, key: str) -> bool:
+        """Whether a yes or no asked of it was answered yes."""
+        return dict(self.answers).get(key) is True
+
+    def saying(self, key: str, *, yes: bool) -> Ticked:
+        """It with a yes or no answered."""
+        rest = tuple(each for each in self.answers if each[0] != key)
+        return replace(self, answers=(*rest, (key, True)) if yes else rest)
+
 
 Answer = str | int | bool | tuple[Ticked, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AlsoAsked:
+    """A yes or no asked of each thing ticked in a long list. It is answered in
+    that thing's own `Ticked`, so it goes when it does."""
+
+    #: The name it is answered under in `Ticked.answers`.
+    key: str
+    #: What is asked of them all.
+    heading: str
+    #: What each one ticked is called, by its value.
+    names: Mapping[str, str]
+
+
 AnswerKind = Literal[
     "text", "short_text", "long_text", "number", "yes_no", "pick", "several"
 ]
@@ -96,6 +120,8 @@ class Question:
     opens: str = ""
     #: What is ticked in it, in words.
     ticked: str = ""
+    #: What is asked of each one ticked, while any is.
+    also: AlsoAsked | None = None
     #: Whether nothing ticked is an answer too.
     may_be_empty: bool = False
     #: What to know before answering it.

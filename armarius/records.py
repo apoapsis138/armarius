@@ -673,6 +673,9 @@ class TakenEntry(Kept):
     #: The realm a Supernatural Virtue or Flaw is of (DE p. 64). None on any
     #: other, on a spell, and on one the catalog lacked as it was taken.
     realm: SupernaturalRealm | None = None
+    #: Whether the player says a spell is within their Magical Focus (DE p. 94),
+    #: which counts only while they hold one. Never on a Virtue or Flaw.
+    within_focus: bool = False
 
     def __post_init__(self) -> None:
         check_catalog_id(self.id, "entry id")
@@ -995,6 +998,8 @@ class Character(Record):
             raise ValueError("A spell is of no realm.")
         if any(known.choices for known in self.spells):
             raise ValueError("A spell has no choices.")
+        if any(held.within_focus for held in self.virtues_and_flaws):
+            raise ValueError("Only a spell is within a Magical Focus.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
         _check_distinct(

@@ -8,11 +8,12 @@ from functools import partial
 
 from PySide6.QtWidgets import QWidget
 
+from ..markup import escape
 from ..port import Act, SectionView
 from .acts import table_section
 from .picks import Picks
 from .places import at
-from .sheet_parts import side_by_side
+from .sheet_parts import TextBlock, side_by_side
 from .spell_table import SpellsListing, SpellTable
 from .style.pieces import chapter_title, data_font, text
 from .style.tokens import DATA
@@ -54,4 +55,5 @@ def magic_parts(
         title = f"{spells.title} ({len(spells.entries)})"
         known = SpellTable(spells, p, picks, listing, kept_as="character_spells")
         parts.append(table_section(spells, p, picks, ask, known, title=title))
+        parts += [TextBlock(escape(note), p) for note in spells.notes]
     return parts

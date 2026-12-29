@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, holding
+from conftest import bare, holding, new_saga, writer_on
 from creation_kit import take_one
 from seat_permissions_kit import (
     ANA,
@@ -18,6 +18,7 @@ from seat_permissions_kit import (
     BENS,
     BRAVE,
     CREO,
+    GIVEN,
     GIVEN_ENTRY,
     GIVEN_SPELL,
     GIVEN_XP,
@@ -94,6 +95,7 @@ from armarius.records import (
     Covenant,
     CreationSpend,
     LabSeasons,
+    PlayState,
     Record,
     TakenEntry,
 )
@@ -235,6 +237,22 @@ from armarius.store import SagaReader
         ),
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
         (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
+        # Whether a spell is within their Magical Focus is theirs to say.
+        *(
+            (
+                actor,
+                replace(MAKING, spells=(replace(PALM, within_focus=True), PACKED)),
+                1,
+                "applied",
+            )
+            for actor in (ANA, SG)
+        ),
+        (
+            ANA,
+            replace(MAKING, spells=(replace(PALM, within_focus=True),)),
+            1,
+            "invalid",
+        ),
         # In Play, Hermetic magic is learned only by one who can work it, whoever
         # says so. What they have may still go.
         *(
@@ -342,6 +360,29 @@ def test_who_may_put_which_record(
                 if name == "virtues_and_flaws":
                     now, sent = bare(now), bare(sent)
                 assert now == sent
+
+
+@pytest.mark.parametrize("play_state", ["In Play", "In Creation"])
+def test_a_given_spells_focus_is_its_players_to_say_and_nothing_else_of_it(
+    tmp_path: Path, play_state: PlayState
+) -> None:
+    """Only a spell is ever within one, so no message can say it of another."""
+    with pytest.raises(ValueError, match="Only a spell"):
+        replace(SEEN, virtues_and_flaws=(replace(OWN_ENTRY, within_focus=True),))
+    given = replace(PILUM, grant=GIVEN)
+    who = replace(SEEN, play_state=play_state, spells=(given,))
+    path = new_saga(tmp_path, who)
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        ticked = replace(given, within_focus=True)
+        for spells, expected in (
+            ((replace(ticked, grant=None),), "invalid"),
+            ((), "invalid"),
+            ((ticked,), "applied"),
+        ):
+            assert outcome(put(writer, ANA, replace(who, spells=spells))) == expected
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, who.id).record.spells == (ticked,)
 
 
 @pytest.mark.parametrize(

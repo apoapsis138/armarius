@@ -19,10 +19,10 @@ from ..rules import (
     attunements,
     casting_changes,
     halved_arts,
-    held_focus,
 )
 from .creation import Subject
 from .sheet import SectionView
+from .spell_focus import spell_focus
 
 _MARKS: Final[Mapping[Fraction, str]] = {Fraction(1, 2): "½", Fraction(1, 4): "¼"}
 
@@ -52,13 +52,10 @@ def _notes(context: RuleContext) -> Iterator[str]:
                 f"die, marked {_mark((ratio,))} "
                 f"({_kind_of(context, ratio, art)}, {cite(ratio.citation)})."
             )
-    if (focus := held_focus(context)) is not None:
-        entry, taken = focus
-        within = ", ".join(each.value for each in taken.choices) or taken.detail
-        named = f": {within}" if within else ""
+    if (focus := spell_focus(context)) is not None:
         yield (
-            f"Magical Focus{named}. Where a spell is within it, the lowest "
-            f"applicable Art counts again ({cite(entry.citation)})."
+            f"{focus.name}. Where a spell is within it, the lowest "
+            f"applicable Art counts again ({focus.page})."
         )
     for affects, change in casting_changes(context):
         what = f"Casting {affects.capitalize()}"

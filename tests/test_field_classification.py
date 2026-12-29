@@ -14,7 +14,7 @@ from typing import Any
 
 from ast_kit import parsed
 from catalog_kit import TEMPLATE, quick_start_cases
-from sources_kit import brought_in, renamed
+from sources_kit import brought_in, pack_source, renamed
 
 from armarius import catalog as shapes
 from armarius import records
@@ -96,22 +96,6 @@ def _target_source(entries: list[SourceEntry]) -> SagaSource:
         abbreviation="PRB",
         in_play=True,
         entries=tuple(entries),
-    )
-
-
-def _pack_source(prefix: str, entries: list[dict[str, Any]]) -> SagaSource:
-    kept = tuple(
-        SourceEntry(id=item["id"], entry=text, delivered=text)
-        for item in entries
-        for text in (json.dumps(item),)
-    )
-    return SagaSource(
-        id=f"src-{prefix}",
-        prefix=prefix,
-        title=f"Pack {prefix}",
-        abbreviation=prefix.upper()[:4],
-        in_play=True,
-        entries=kept,
     )
 
 
@@ -522,6 +506,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     named: dict[tuple[type[Authored], str], dict[str, Any]] = {
         (shapes.CharacterTemplate, "house"): {"house": house_id},
         (shapes.CharacterTemplate, "spells"): {"spells": [f"{PREFIX}:spell_target"]},
+        (shapes.CharacterTemplate, "within_focus"): {
+            "spells": [f"{PREFIX}:spell_target"],
+            "within_focus": [f"{PREFIX}:spell_target"],
+        },
         (shapes.TemplateAbility, "id"): {
             "abilities": [{"id": target_id, "score": 1, "specialty": "any"}]
         },
@@ -943,7 +931,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     missed = [
         key
         for key, entry in cases.items()
-        if used_by(_pack_source("use", [entry]), [target], catalog) != [target]
+        if used_by(pack_source("use", [entry]), [target], catalog) != [target]
     ]
     assert not missed, f"Missed catalog entry_id dependencies: {missed}"
     # A Content pack file has each of them written again for the saga it is for.
@@ -951,7 +939,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         key
         for key, entry in cases.items()
         if entry["kind"] not in NEVER_IN_A_PACK
-        and brought_in(_pack_source("use", [entry]), target, catalog)
+        and brought_in(pack_source("use", [entry]), target, catalog)
         != renamed(entry, target)
     ]
     assert not unwritten, f"Ids left as the file has them: {unwritten}"
@@ -995,6 +983,6 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             }
         ],
     }
-    plain = _pack_source("use", [words])
+    plain = pack_source("use", [words])
     assert not used_by(plain, [target], catalog)
     assert brought_in(plain, target, catalog) == words | {"id": "ours:vf_words"}

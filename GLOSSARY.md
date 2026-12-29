@@ -1288,18 +1288,10 @@ _Avoid_: Focus bonus, specialty
 
 **Within the Focus**:
 Of a spell or lab work inside a magus's Magical Focus: the lowest Art
-actually in its total, a requisite's included, is counted again. A known
-spell's Mastery form answers Always, Never or Depends on the target; Cast
-a Spell asks about a Depends spell, as about a Spontaneous one, with its
-"Within my Focus" tick, and other casts count a Depends spell as outside
-the Focus for now. (DE p. 94)
-_Avoid_: focused spell, in focus
-
-**Focus answer**:
-A known spell's Always, Never or Depends on the target: whether its casts
-count the Magical Focus, or the cast's "Within my Focus" tick decides.
-(DE p. 94)
-_Avoid_: focus flag, focus tick (the tick is the cast's)
+actually in its total, a requisite's included, is counted again. Each known
+spell is marked as within it or not, which its Casting Score and the limit
+on learning it follow, and a cast starts from that mark. (DE p. 94)
+_Avoid_: focused spell, in focus, focus flag
 
 **Spell guideline**:
 The base level the books give for one kind of effect in a Technique and

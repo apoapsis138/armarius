@@ -8,7 +8,7 @@ from bisect import bisect_left
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Catalog
+from ..catalog import Ability, Catalog, Spell
 from ..commands import Put
 from ..records import (
     ARTS,
@@ -47,12 +47,10 @@ from .sheet import Entry, Fact, SectionView, Summary, with_text
 from .spell_choices import (
     NONE_TICKED,
     SPELL_FILTERS,
-    asked_which,
-    spells_listed,
+    SpellChoices,
     spells_offered,
-    spells_ticked,
-    ticking,
 )
+from .spell_focus import edit_spell_act, spell_focus
 
 LEARNED = "Abilities"
 #: The most letters of spells' names the Diary is given; more are counted.
@@ -418,19 +416,25 @@ class LearnSpellsForm:
         if found is None or not _learns_spells(found):
             return None
         who, context = found.character, found.context
-        offered = spells_offered(catalog, {each.id for each in who.spells})
-        listed = spells_listed(offered, lambda it: learning_limit(context, it), catalog)
+        choices = SpellChoices(
+            catalog=catalog,
+            offered=spells_offered(catalog, {each.id for each in who.spells}),
+            limit_of=lambda it, within: learning_limit(
+                context, it, within_focus=within
+            ),
+            focus=spell_focus(context),
+        )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asked = asked_which(offered, listed, given)
-            none = not spells_ticked(offered, given)
-            return replace(asked, problem=NONE_TICKED if none else "")
+            none = not choices.ticked(given)
+            return replace(choices.asked(given), problem=NONE_TICKED if none else "")
 
         def build(answers: Mapping[str, Answer]) -> Put:
-            ids = [each.value for each in spells_ticked(offered, answers)]
-            learned = tuple(TakenEntry(id=id) for id in ids)
+            ids = [each.value for each in choices.ticked(answers)]
+            within = choices.within(answers)
+            learned = tuple(TakenEntry(id=id, within_focus=id in within) for id in ids)
             then = replace(who, spells=(*who.spells, *learned))
-            names = ", ".join(offered[id].label() for id in ids)
+            names = ", ".join(choices.offered[id].label() for id in ids)
             did = names if len(names) <= MOST_NAMED else f"{len(ids)} spells"
             return saving(found, then, f"learned {did}")
 
@@ -438,7 +442,7 @@ class LearnSpellsForm:
             title=f"Add Spells: {called(found.seen)}",
             asks=asks,
             build=build,
-            tick=lambda _given, _key, value, _others: ticking(offered[value]),
+            tick=choices.tick,
         )
 
 
@@ -550,23 +554,32 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
 
 
 def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
-    listed = replace(listed, filters=SPELL_FILTERS)
-    if not _learns(found):
-        return listed
-    id = found.character.id
-    entries = tuple(
-        replace(
-            entry,
-            acts=()
-            if spell.grant
-            else (
-                Act(label="Delete", form=DeleteSpellForm(character_id=id, spell=spell)),
-            ),
-        )
-        for entry, spell in zip(listed.entries, found.character.spells, strict=True)
+    focus, learns, id = spell_focus(found.context), _learns(found), found.character.id
+    catalog, known = found.context.catalog, found.character.spells
+    marked = any(
+        spell.within_focus and isinstance(catalog.get(spell.id), Spell)
+        for spell in known
     )
+
+    def acts(spell: TakenEntry) -> Iterator[Act]:
+        yield from edit_spell_act(found, spell, "Edit")
+        if learns and not spell.grant:
+            yield Act(
+                label="Delete", form=DeleteSpellForm(character_id=id, spell=spell)
+            )
+
+    entries = tuple(
+        replace(entry, acts=tuple(acts(spell)))
+        for entry, spell in zip(listed.entries, known, strict=True)
+    )
+    has = {act.label for entry in entries for act in entry.acts}
     form = LearnSpellsForm(character_id=id)
     add = Act(label="Add", form=form, in_full="Add Spells")
     return replace(
-        listed, entries=entries, acts=(add,) if _learns_spells(found) else ()
+        listed,
+        entries=entries,
+        entry_acts=tuple(label for label in ("Edit", "Delete") if label in has),
+        acts=(add,) if _learns_spells(found) else (),
+        filters=SPELL_FILTERS,
+        notes=(focus.beneath,) if focus and marked else (),
     )

@@ -223,6 +223,22 @@ def holding(path: Path, *held: TakenEntry) -> None:
         tx.put(Character(id="gunnar", name="Gunnar", abilities=(wrote,)))
 
 
+def pack_source(prefix: str, entries: list[dict[str, Any]]) -> SagaSource:
+    kept = tuple(
+        SourceEntry(id=item["id"], entry=text, delivered=text)
+        for item in entries
+        for text in (json.dumps(item),)
+    )
+    return SagaSource(
+        id=f"src-{prefix}",
+        prefix=prefix,
+        title=f"Pack {prefix}",
+        abbreviation=prefix.upper()[:4],
+        in_play=True,
+        entries=kept,
+    )
+
+
 def renamed(entry: dict[str, Any], needed: SagaSource) -> dict[str, Any]:
     """`entry` of a source `use`, as `brought_in` is to give it."""
     said = json.dumps(entry).replace(f'"{needed.prefix}:', '"theirs:')
