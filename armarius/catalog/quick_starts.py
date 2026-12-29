@@ -54,9 +54,11 @@ class QuickBlank(Authored):
     name: str
     kind: BlankKind
     takes: tuple[str, ...]
-    #: Which Abilities may answer it: those of these types, or just these.
+    #: Which Abilities may answer it: those of these types, or of these groups.
     types: tuple[AbilityType, ...] = ()
-    abilities: tuple[str, ...] = ()
+    ability_groups: tuple[str, ...] = ()
+    #: The blank before it whose answer it can't have.
+    differs_from: str = ""
     note: str = ""
 
     def __post_init__(self) -> None:
@@ -66,8 +68,8 @@ class QuickBlank(Authored):
         if not self.takes:
             with naming("takes"):
                 raise ValueError("it needs something to fill")
-        if (self.types or self.abilities) and self.kind != "ability":
-            raise ValueError("only an Ability has a type or a list of its own")
+        if (self.types or self.ability_groups) and self.kind != "ability":
+            raise ValueError("only an Ability has a type or a group")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -77,6 +79,14 @@ class QuickVersion(Authored):
     name: str = ""
     entries: tuple[str, ...] = ()
     blanks: tuple[QuickBlank, ...] = ()
+
+    def __post_init__(self) -> None:
+        before = {""}
+        for blank in self.blanks:
+            if blank.differs_from not in before:
+                with naming("blanks"):
+                    raise ValueError("a blank differs from one before it")
+            before.add(blank.name)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,11 +145,14 @@ class ChildhoodAbility(Authored):
 class SampleChildhood(CatalogEntry):
     """What a sort of childhood taught, beside a Native Language."""
 
+    #: The creation stage whose experience it takes the place of.
+    stage: str
     abilities: tuple[ChildhoodAbility, ...]
     asks: tuple[TemplateBlank, ...] = ()
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
+        check_catalog_id(self.stage, "stage id")
         with naming("asks"):
             details = " ".join(ability.detail for ability in self.abilities)
             if set(re.findall(r"\{(.*?)\}", details)) != {a.key for a in self.asks}:

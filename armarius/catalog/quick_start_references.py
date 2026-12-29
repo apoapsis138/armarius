@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from .abilities import Ability
+from .abilities import Ability, AbilityGroup
+from .creation import CreationStage
 from .entries import MythicCompanionKind
 from .entry_reference import EntryReference
 from .quick_starts import QuickStart, SampleChildhood
@@ -45,15 +46,20 @@ def quick_start_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 where=where, target_id=each, expected_kind=VirtueOrFlaw
             )
     for where, blank in blanks:
-        for each in blank.abilities:
+        for each in blank.ability_groups:
             yield EntryReference(
-                where=f"{where}.abilities", target_id=each, expected_kind=Ability
+                where=f"{where}.ability_groups",
+                target_id=each,
+                expected_kind=AbilityGroup,
             )
 
 
 def childhood_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, SampleChildhood):
         return
+    yield EntryReference(
+        where="stage", target_id=entry.stage, expected_kind=CreationStage
+    )
     for index, ability in enumerate(entry.abilities):
         yield EntryReference(
             where=f"abilities.{index}",

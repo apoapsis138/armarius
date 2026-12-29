@@ -55,6 +55,9 @@ LISTS: Final[Mapping[str, str]] = {
     "Social Status": "Social Statuses",
 }
 
+#: The longest name of a choice that fits an empty blank.
+_NAME_FITS: Final = 40
+
 #: What they hold already in answer to the choice with that key.
 type GivenFor = Callable[[str], Sequence[TakenEntry]]
 
@@ -749,7 +752,9 @@ class Asking:
             now=now if any(now == each.key for each in listed.entries) else "",
             listing=listed,
             opens=f"Choose the {what}",
-            example=f"(choose the {what}...)",
+            example=f"(choose the {what}...)"
+            if len(what) <= _NAME_FITS
+            else "(choose one...)",
             note=note,
         )
         return self.picked(question)

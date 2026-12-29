@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Catalog
+from ..catalog import Catalog, SampleChildhood
 from ..rules import (
     CHARACTERISTIC_COSTS,
     SIZE_POINTS,
@@ -285,6 +285,10 @@ def _experience(
                     ),
                 )
             )
+        if any(
+            isinstance(each, SampleChildhood) and each.stage == step.stage.id
+            for each in context.catalog.entries.values()
+        ):
             acts.append(
                 Act(
                     label="Use a sample childhood",

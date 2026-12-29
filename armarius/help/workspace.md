@@ -101,7 +101,7 @@ The book's quick way to choose a character's first Virtues and Flaws (DE p. 47).
 - **Social companion**: a Virtue from the book's list, with Puissant in two Social Abilities.
 - **Magical companion**: a Minor Supernatural Virtue that gives an Ability, with Puissant and Affinity in that Ability.
 - **Grog**: a Minor Personality Flaw, and the Virtue that suits what they do.
-- **Magus**: a Minor Magical Focus, Puissant and Affinity in a Technique, Puissant in a Form, and a Form they are deficient in. Say the focus in your own words.
+- **Magus**: a Minor Magical Focus, Puissant and Affinity in a Technique, Puissant in a Form, and a Form they are deficient in. Say the focus in your own words. The Form you are best in can't be the deficient one.
 
 **You choose** what each leaves open, such as which Ability or which Major Flaw.
 
@@ -110,7 +110,7 @@ The book's quick way to choose a character's first Virtues and Flaws (DE p. 47).
 
 The book doesn't say which Abilities are Social ones. Armarius offers Bargain, Carouse, Charm, Etiquette, Folk Ken, Guile, Intrigue and Leadership.
 
-What the character has is theirs from then on. Change or drop any of it on the [Virtues and Flaws](help:creation-worksheet-virtues) step. A choice that breaks a limit is saved and marked there, or refused if the saga enforces the rules of creation.
+What the character has is theirs from then on. Change or drop any of it on the [Virtues and Flaws](help:creation-worksheet-virtues) step. A choice that breaks a limit is saved and marked there. A saga that enforces the rules of creation then keeps the character out of play until it is put right.
 
 ### Mythic Companion Templates
 <!-- help: mythic-companion-templates -->
@@ -121,7 +121,7 @@ The book's four kinds of Mythic Companion: Devil Child, Faerie Doctor, Nephilim 
 - **More Virtues** and **More Flaws** each open a list to tick, up to the number shown.
 - **The book's minimum Abilities**, ticked, pays for the least scores the kind must have. The experience comes from Later Life, so what childhood gives is still yours to spend. A first point that a Virtue gives free isn't paid for again. Clear the box to buy them yourself.
 
-A Spirit Votary must have Penetration 1, an Arcane Ability that nothing they must have opens to them (DE p. 158). Armarius leaves it unpaid unless a Virtue you chose opens it, and Creation Checks names it.
+Two of those scores are in Abilities that nothing the kind must have opens to them (DE p. 158): a Spirit Votary's Penetration, an Arcane Ability, and a Nephilim's Dead Language: Hebrew, an Academic one. Armarius leaves each unpaid unless a Virtue you chose opens it, and Creation Checks names it.
 
 ### Saga Settings
 <!-- help: saga-settings -->

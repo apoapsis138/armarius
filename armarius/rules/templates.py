@@ -194,7 +194,7 @@ def with_least_abilities(
 
 
 def _payers(context: RuleContext, want: _Wanted) -> list[CreationStage]:
-    """The budgets that may pay for it."""
+    """The budgets that may pay for it, whether or not they have enough left."""
     return [
         stage
         for stage in creation_stages(context)

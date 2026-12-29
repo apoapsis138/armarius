@@ -126,10 +126,6 @@ class _Filling:
             if question.key in of_flaw:
                 label, note = of_flaw[question.key]
                 self.asking.questions[at] = replace(question, label=label, note=note)
-            elif question.listing:
-                # A choice may be called by a line too long to say twice.
-                short = replace(question, example="(choose the Virtue...)")
-                self.asking.questions[at] = short
         context = self.asking.context
         try:
             chosen = choose_kind(context, kind, picks)
@@ -149,20 +145,28 @@ class _Filling:
                 continue
             for entry_id in version.entries:
                 self.entry(entry_id)
+            said: dict[str, str] = {}
             for at, blank in enumerate(version.blanks):
-                self.blank(blank, f"blank:{version.name}:{at}:")
+                answer = self.blank(blank, f"blank:{version.name}:{at}:")
+                if answer and answer == said.get(blank.differs_from):
+                    self.asking.wrong(
+                        f"The {blank.name} can't be the {blank.differs_from}."
+                    )
+                said[blank.name] = answer
 
-    def blank(self, blank: QuickBlank, under: str) -> None:
-        """Take everything one answer fills."""
+    def blank(self, blank: QuickBlank, under: str) -> str:
+        """Take everything one answer fills: that answer, or empty while there
+        is none."""
         first = self.catalog.get(blank.takes[0])
         if not isinstance(first, VirtueOrFlaw):
-            return
+            return ""
+        allowed = self.catalog.grouped(*blank.ability_groups)
         barred = [
             each.id
             for each in self.catalog.entries.values()
             if isinstance(each, Ability)
-            and blank.abilities
-            and each.id not in blank.abilities
+            and blank.ability_groups
+            and each.id not in allowed
         ]
         narrowed = replace(
             first.blanks[0],
@@ -174,8 +178,10 @@ class _Filling:
         ref = self.asking.entry(replace(first, blanks=(narrowed,)), under=under)
         question = self.asking.questions[at]
         self.asking.questions[at] = replace(question, label=blank.name, note=blank.note)
-        if ref is not None:
-            self._fill_all(blank.takes, ref.choices[0])
+        if ref is None:
+            return ""
+        self._fill_all(blank.takes, ref.choices[0])
+        return ref.choices[0].value
 
     def _fill_all(self, ids: tuple[str, ...], answer: Chosen) -> None:
         for each in ids:

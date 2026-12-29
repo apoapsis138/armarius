@@ -15,6 +15,7 @@ from ..catalog import (
     with_answers,
 )
 from ..commands import Command
+from ..records import AbilityKey
 from ..rules import (
     ABILITY_STEP,
     ability_access,
@@ -48,7 +49,7 @@ class SampleChildhoodForm:
         samples = {
             each.id: each
             for each in catalog.entries.values()
-            if isinstance(each, SampleChildhood)
+            if isinstance(each, SampleChildhood) and each.stage == stage.id
         }
         listed = SectionView(
             key="childhood",
@@ -71,7 +72,7 @@ class SampleChildhoodForm:
             picked = samples[text(answers, "childhood")]
             if picked.asks:
                 return ChildhoodAnswersForm(
-                    character_id=self.character_id, stage=stage.id, childhood=picked.id
+                    character_id=self.character_id, childhood=picked.id
                 )
             return _replaced(found, stage, picked, {})
 
@@ -88,19 +89,17 @@ class ChildhoodAnswersForm:
     """Which area or language a sample childhood taught them."""
 
     character_id: str
-    stage: str
     childhood: str
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog)
-        stage, sample = catalog.get(self.stage), catalog.get(self.childhood)
-        if (
-            found is None
-            or not isinstance(stage, CreationStage)
-            or not isinstance(sample, SampleChildhood)
-        ):
+        sample = catalog.get(self.childhood)
+        if found is None or not isinstance(sample, SampleChildhood):
+            return None
+        stage = catalog.get(sample.stage)
+        if not isinstance(stage, CreationStage):
             return None
 
         def said(given: Mapping[str, Answer]) -> dict[str, str]:
@@ -181,9 +180,9 @@ def _problem(
     answers: Mapping[str, str],
 ) -> str:
     """Why they can't have had that childhood; empty if they can."""
-    catalog, rows = found.context.catalog, set[tuple[str, str]]()
+    catalog, before = found.context.catalog, set[AbilityKey]()
     native = [
-        (each, found.pays(each))
+        (each, {AbilityKey(*row) for row in found.pays(each)})
         for each in catalog.creation_stages
         if goes_into_one(catalog, each)
     ]
@@ -191,12 +190,13 @@ def _problem(
         access = ability_access(found.context, ability, stage, detail)
         if not access.allowed:
             return access.words
-        row = ability_row(found.character, ability.id, detail)
-        if row in rows:
+        # One Ability may have rows of its own for two spellings.
+        which = AbilityKey(ability.id, detail)
+        if which in before:
             return f"{ability.label(detail)} is there twice."
-        if other := next((each for each, paid in native if row in paid), None):
+        if other := next((each for each, paid in native if which in paid), None):
             return f"{detail} is their {other.label()}."
-        rows.add(row)
+        before.add(which)
     return ""
 
 

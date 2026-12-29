@@ -908,7 +908,12 @@ ALONE = {"kind": "unstacked", "total": "soak", "amount": 1}
 
 
 def quick_start_cases(
-    head: dict[str, Any], vf_id: str, ability_id: str, kind_id: str
+    head: dict[str, Any],
+    stage_id: str,
+    vf_id: str,
+    ability_id: str,
+    group_id: str,
+    kind_id: str,
 ) -> dict[tuple[type[Authored], str, str], dict[str, Any]]:
     """An entry naming another in each field of a quick start or a sample
     childhood that can."""
@@ -921,6 +926,14 @@ def quick_start_cases(
         "more_virtues": 2,
         "more_flaws": 3,
     }
+    childhood = {
+        **head,
+        "id": "use:childhood_a",
+        "kind": "sample_childhood",
+        "name": "A",
+        "stage": "stage_childhood",
+        "abilities": [{"id": "ab_brawl", "score": 1}],
+    }
     slot = {"name": "S", "kind": "virtue", "size": "minor"}
     blank = {"name": "B", "kind": "ability", "takes": ["vf_puissant_ability"]}
     in_quick: dict[tuple[type[Authored], str], dict[str, Any]] = {
@@ -931,8 +944,8 @@ def quick_start_cases(
         (shapes.QuickBlank, "takes"): {
             "versions": [{"blanks": [{**blank, "takes": [vf_id]}]}]
         },
-        (shapes.QuickBlank, "abilities"): {
-            "versions": [{"blanks": [{**blank, "abilities": [ability_id]}]}]
+        (shapes.QuickBlank, "ability_groups"): {
+            "versions": [{"blanks": [{**blank, "ability_groups": [group_id]}]}]
         },
         (shapes.QuickVersion, "entries"): {"versions": [{"entries": [vf_id]}]},
         (shapes.QuickStart, "mythic_kind"): {"mythic_kind": kind_id},
@@ -944,10 +957,11 @@ def quick_start_cases(
             for key, changed in in_quick.items()
         },
         (shapes.ChildhoodAbility, "id", "childhood"): {
-            **head,
-            "id": "use:childhood_a",
-            "kind": "sample_childhood",
-            "name": "A",
+            **childhood,
             "abilities": [{"id": ability_id, "score": 1}],
+        },
+        (shapes.SampleChildhood, "stage", "childhood"): {
+            **childhood,
+            "stage": stage_id,
         },
     }

@@ -365,21 +365,27 @@ MYTHIC: list[tuple[str, dict[str, str | bool], set[str]]] = [
     (
         "quick_devil_child",
         {"Free_Virtue": "Demonic Might"},
-        {"Demonic Might", "Demonic Blood", "Puissant Guile", "Tragic Life"},
+        {
+            "Devil Child",
+            "Demonic Might",
+            "Demonic Blood",
+            "Puissant Guile",
+            "Tragic Life",
+        }
+        | {"Covenfolk"},
     ),
     (
         "quick_faerie_doctor",
         {"Wise_One": "Wise One (Arcane)", "Dutybound": "Humble"},
-        {"Dowsing", "Curse-Throwing", "Faerie Friend", "Humble"},
+        {"Faerie Doctor", "Dowsing", "Curse-Throwing", "Wise One (Arcane)"}
+        | {"Faerie Friend", "Humble"},
     ),
     (
         "quick_nephilim",
         {},
-        {
-            "Blood of the Nephilim",
-            "Greater Immunity (Disease)",
-            "Improved Characteristics",
-        },
+        {"Nephilim", "Strong Angelic Heritage", "Blood of the Nephilim"}
+        | {"Greater Immunity (Disease)", "Great (Stamina)", "Great (Strength)"}
+        | {"Improved Characteristics", "Sense Holiness and Unholiness", "Covenfolk"},
     ),
     (
         "quick_spirit_votary",
@@ -387,7 +393,8 @@ MYTHIC: list[tuple[str, dict[str, str | bool], set[str]]] = [
             "One_more_Major_Supernatural_Virtue_or_three_Minor": "Shapeshifter",
             "Area_Lore": "Rhine",
         },
-        {"Second Sight", "Spiritual Pact", "Shapeshifter", "Major Pagan (Magic Lore)"},
+        {"Spirit Votary", "Second Sight", "Spiritual Pact", "Shapeshifter"}
+        | {"Major Pagan (Magic Lore)", "Covenfolk"},
     ),
 ]
 
@@ -410,7 +417,7 @@ def test_each_mythic_companion_has_what_their_page_requires(
             said.pop("Area_Lore", None)
     who, _ = made(writer, path, request.command(answers(request, **said)))
     called = {CATALOG.label(each) for each in who.virtues_and_flaws}
-    assert held <= called
+    assert held == called
     assert who.mythic_kind == quick.replace("quick_", "kind_")
     assert bool(who.creation_ledger) == (least and asks_least)
 
@@ -419,6 +426,14 @@ def test_every_quick_start_is_tried_here() -> None:
     entries = CATALOG.entries.values()
     offered = {each.id for each in entries if isinstance(each, QuickStart)}
     assert offered == {quick for quick, *_ in (*QUICK, *MYTHIC)}
+
+
+def test_the_form_a_magus_is_best_in_is_not_their_deficient_one(path: Path) -> None:
+    """Neither their focus nor that Form relies on it (DE p. 47)."""
+    request = of(path, "quick_magus")
+    [said] = [said for quick, said, _ in QUICK if quick == "quick_magus"]
+    same = answers(request, **{**said, "Deficient_Form": "Ignem"})
+    assert request.asked(same).problem == "The Form can't be the Deficient Form."
 
 
 def test_a_few_more_are_ticked_and_no_more_than_that(

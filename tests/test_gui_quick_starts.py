@@ -55,6 +55,22 @@ def chosen(name: str) -> Callable[[QDialog], None]:
     return drive
 
 
+def takes(box: FormWindow, label: str, name: str) -> None:
+    """Take `name` in the list the field `label` opens."""
+
+    def ask(each: QDialog) -> int:
+        each.show()
+        chosen(name)(each)
+        return each.result()
+
+    before, box.ask = box.ask, ask
+    button = rows(box)[label]
+    assert isinstance(button, QPushButton)
+    button.click()
+    box.ask = before
+    assert button.text() == name
+
+
 @pytest.mark.shows("dialog/quick-virtues-flaws")
 def test_a_quick_set_asks_its_choices_and_opens_the_worksheet(
     window: MainWindow, sagas: Path
@@ -89,22 +105,11 @@ def test_a_quick_set_asks_its_choices_and_opens_the_worksheet(
         assert said[0] == "Major Personality or Story Flaw: choose one."
         for label, name in (
             ("Major Personality or Story Flaw", "Enemies"),
+            ("Social Status", "Craftsman"),
             ("More Virtues (up to 2)", "Tough"),
             ("More Flaws (up to 3)", "Minor Pious"),
         ):
-            before, box.ask = (
-                box.ask,
-                lambda each, name=name: (
-                    each.show(),
-                    chosen(name)(each),
-                    each.result(),
-                )[-1],
-            )
-            button = rows(box)[label]
-            assert isinstance(button, QPushButton)
-            button.click()
-            box.ask = before
-            assert button.text() == name
+            takes(box, label, name)
         press(box, "Use")
 
     asked = answers(window, who, choices)
@@ -115,7 +120,43 @@ def test_a_quick_set_asks_its_choices_and_opens_the_worksheet(
     assert (made.name, made.play_state) == ("Morwen", "In Creation")
     assert {each.id for each in made.virtues_and_flaws} == {
         *("vf_warrior", "vf_puissant_ability", "vf_affinity_with_ability"),
-        *("vf_enemies", "vf_covenfolk", "vf_tough", "vf_minor_pious"),
+        *("vf_enemies", "vf_craftsman", "vf_tough", "vf_minor_pious"),
+    }
+
+
+@pytest.mark.shows("dialog/quick-virtues-flaws")
+def test_a_learned_companion_is_asked_for_what_their_learning_needs(
+    window: MainWindow, sagas: Path
+) -> None:
+    """Puissant in two Academic Abilities, or both in one (DE p. 47)."""
+    path = saga(sagas, LED, ())
+    window.open_saga(path)
+    new_card(window).setFocus()
+
+    def who(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Name", "Morwen")
+        pick(box, "Type", "companion")
+        picks_in_a_list(window, box, "Template", "Learned companion (DE quick)")
+        press(box, "Create")
+
+    def choices(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        second = "Second Academic Ability"
+        pick(box, "Learning", "Puissant in two Academic Abilities")
+        assert second in rows(box)
+        pick(box, "Learning", "Puissant and Affinity in one Academic Ability")
+        assert second not in rows(box)
+        pick(box, "Academic Ability", "ab_medicine")
+        takes(box, "Major Personality or Story Flaw", "Enemies")
+        press(box, "Use")
+
+    answers(window, who, choices)
+    QTest.keyClick(new_card(window), Qt.Key.Key_Return)
+    [made] = characters(path)
+    assert {each.id for each in made.virtues_and_flaws} == {
+        *("vf_educated", "vf_puissant_ability", "vf_affinity_with_ability"),
+        *("vf_enemies", "vf_covenfolk"),
     }
 
 
@@ -123,7 +164,7 @@ def test_a_quick_set_asks_its_choices_and_opens_the_worksheet(
 def test_a_mythic_companion_is_made_with_their_least_abilities(
     window: MainWindow, sagas: Path
 ) -> None:
-    """The Nephilim of DE p. 58."""
+    """The Spirit Votary of DE p. 58."""
     path = saga(sagas, LED, ())
     window.open_saga(path)
     new_card(window).setFocus()
@@ -132,21 +173,32 @@ def test_a_mythic_companion_is_made_with_their_least_abilities(
         assert isinstance(box, FormWindow)
         typed(box, "Name", "Morwen")
         pick(box, "Type", "Mythic Companion")
-        picks_in_a_list(window, box, "Template", "Nephilim")
+        picks_in_a_list(window, box, "Template", "Spirit Votary")
         press(box, "Create")
 
     def choices(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        least = rows(box)["The book's minimum Abilities"]
-        assert isinstance(least, QCheckBox) and least.isChecked()
+        takes(box, "One more Major Supernatural Virtue or three Minor", "Shapeshifter")
+        takes(box, "Major Pagan (Magic Lore)", "Enemies")
+        pick(box, "Second Sight associated with", "faerie")
+        for ticked in (False, True):
+            least = rows(box)["The book's minimum Abilities"]
+            assert isinstance(least, QCheckBox) and least.isChecked() is not ticked
+            least.click()
+            assert ("Area Lore" in rows(box)) is ticked
+        typed(box, "Area Lore", "Rhine")
         press(box, "Use")
 
     asked = answers(window, who, choices)
     QTest.keyClick(new_card(window), Qt.Key.Key_Return)
-    assert asked == ["New Character", "Nephilim"]
+    assert asked == ["New Character", "Spirit Votary"]
     assert isinstance(window.page(), WorksheetPage)
     [made] = characters(path)
-    assert made.mythic_kind == "kind_nephilim" and made.creation_ledger
+    assert made.mythic_kind == "kind_spirit_votary"
+    held = {each.id: each.realm for each in made.virtues_and_flaws}
+    assert held["vf_second_sight"] == "faerie" and "vf_shapeshifter" in held
+    assert "vf_enemies" in held and "vf_major_pagan" not in held
+    assert "Rhine" in {each.detail for each in made.abilities}
 
 
 @pytest.mark.shows("tab/worksheet/Early Childhood | Use a sample childhood")
@@ -158,6 +210,11 @@ def test_a_mythic_companion_is_made_with_their_least_abilities(
             "Exploring: Area Lore: (area) 15, Athletics 5, Awareness 5, Stealth 5, "
             "Survival 15",
             {"Area": "Rhine"},
+        ),
+        (
+            "Traveling: Area Lore: (area) 5, Area Lore: (second area) 5, Folk Ken 15, "
+            "Living Language: (language) 5, Survival 15",
+            {"Area": "Rhine", "Second area": "Provence", "Language": "Occitan"},
         ),
     ],
 )
@@ -188,9 +245,10 @@ def test_a_sample_childhood_fills_the_step_in(
     asked = answers(window, choose, *([answer] if said else []))
     press_on(page, "Use a sample childhood")
     title = "Use a sample childhood (replaces the childhood xp)"
-    assert asked == [title, *(["Exploring"] if said else [])]
+    assert asked == [title, *([name.partition(":")[0]] if said else [])]
     [saved] = characters(path)
     ledger = [x for x in saved.creation_ledger if isinstance(x, CreationSpend)]
     paid = {x.target for x in ledger if x.budget == "stage_childhood"}
-    assert "ab_athletics" in paid and len(paid) == (5 if said else 3)
+    assert paid and len(ledger) == (5 if said else 3)
+    assert {x.detail for x in ledger if x.detail} == set(said.values())
     assert sum(x.amount for x in ledger if x.budget == "stage_childhood") == 45

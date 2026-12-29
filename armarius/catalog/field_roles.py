@@ -371,7 +371,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 f"{_HEAD} type age apprenticed_at characteristics gear advice",
             ),
             QuickSlot: _f("options beside", plain="name kind size categories"),
-            QuickBlank: _f("takes abilities", plain="name kind types note"),
+            QuickBlank: _f(
+                "takes ability_groups", plain="name kind types differs_from note"
+            ),
             QuickVersion: _f("entries", "blanks", "name"),
             QuickStart: _f(
                 "mythic_kind social_status",
@@ -380,7 +382,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "more_virtues more_flaws",
             ),
             ChildhoodAbility: _f("id", plain="score detail"),
-            SampleChildhood: _f(nested="citation abilities asks", plain=_HEAD),
+            SampleChildhood: _f("stage", "citation abilities asks", _HEAD),
             PackInfo: _f(plain="name format_version"),
         }
     )

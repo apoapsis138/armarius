@@ -524,7 +524,9 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         },
     }
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
-        **quick_start_cases(head, vf_id, target_id, f"{PREFIX}:kind_target"),
+        **quick_start_cases(
+            head, stage_id, vf_id, target_id, group_id, f"{PREFIX}:kind_target"
+        ),
         **{
             (*key, "template"): {**head, **TEMPLATE, "id": "use:template_a", **changed}
             for key, changed in named.items()

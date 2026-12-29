@@ -157,15 +157,8 @@
               "takes": [
                 "vf_puissant_ability"
               ],
-              "abilities": [
-                "ab_bargain",
-                "ab_carouse",
-                "ab_charm",
-                "ab_etiquette",
-                "ab_folk_ken",
-                "ab_guile",
-                "ab_intrigue",
-                "ab_leadership"
+              "ability_groups": [
+                "abgroup_social"
               ]
             },
             {
@@ -174,15 +167,8 @@
               "takes": [
                 "vf_puissant_ability"
               ],
-              "abilities": [
-                "ab_bargain",
-                "ab_carouse",
-                "ab_charm",
-                "ab_etiquette",
-                "ab_folk_ken",
-                "ab_guile",
-                "ab_intrigue",
-                "ab_leadership"
+              "ability_groups": [
+                "abgroup_social"
               ]
             }
           ]
@@ -338,6 +324,7 @@
               "takes": [
                 "vf_puissant_art"
               ],
+              "differs_from": "Deficient Form",
               "note": "One that overlaps the Minor Magical Focus: Puissant."
             }
           ]
@@ -390,7 +377,7 @@
       "kind": "quick_start",
       "name": "Nephilim",
       "type": "Mythic Companion",
-      "concept": "A divine giant of the old heroes' line: Blood of the Nephilim, Greater Immunity to Disease, Great Stamina and Great Strength, and more.",
+      "concept": "A divine giant of the old heroes' line: Blood of the Nephilim, Greater Immunity to Disease, Great Stamina, Great Strength, Improved Characteristics, and Sense Holiness and Unholiness.",
       "advice": "Nephilim must take five points of Flaws to pay for these Virtues, and may take five more.",
       "social_status": "vf_covenfolk",
       "mythic_kind": "kind_nephilim",

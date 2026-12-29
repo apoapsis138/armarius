@@ -4,6 +4,7 @@
       "id": "childhood_athletic",
       "kind": "sample_childhood",
       "name": "Athletic",
+      "stage": "stage_childhood",
       "abilities": [
         {
           "id": "ab_athletics",
@@ -26,6 +27,7 @@
       "id": "childhood_exploring",
       "kind": "sample_childhood",
       "name": "Exploring",
+      "stage": "stage_childhood",
       "abilities": [
         {
           "id": "ab_area_lore",
@@ -64,6 +66,7 @@
       "id": "childhood_mischievous",
       "kind": "sample_childhood",
       "name": "Mischievous",
+      "stage": "stage_childhood",
       "abilities": [
         {
           "id": "ab_brawl",
@@ -86,6 +89,7 @@
       "id": "childhood_social",
       "kind": "sample_childhood",
       "name": "Social",
+      "stage": "stage_childhood",
       "abilities": [
         {
           "id": "ab_charm",
@@ -108,6 +112,7 @@
       "id": "childhood_traveling",
       "kind": "sample_childhood",
       "name": "Traveling",
+      "stage": "stage_childhood",
       "abilities": [
         {
           "id": "ab_area_lore",

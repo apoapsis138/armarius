@@ -73,6 +73,7 @@ async def test_someone_new_with_what_they_chose_is_made_over_wire(
             refused = await recv_answer(ana)
             assert (refused["type"], refused["code"]) == ("error", "malformed"), more
             assert "leak" not in refused["message"]
+        assert saga_snapshot(saga_path) == before
 
         await send_json(ana, {**ASKED, "request_id": "r1"})
         assert (await recv_result(ana, "r1"))["status"] == "applied"
