@@ -50,7 +50,14 @@ from .identity import ScoreEdits
 from .new_character import NewCharacterForm, made_to_change
 from .new_saga import new_saga_form
 from .portrait import ConfirmPrompt, PortraitEdits, read_picture
-from .printing import MarkdownForm, PrintForm, file_stem, printed_sheet
+from .printing import (
+    MarkdownForm,
+    PrintForm,
+    PrintTroupeForm,
+    file_stem,
+    printed_sheet,
+    printed_troupe,
+)
 from .saga import NamedView, PersonView, SagaView, byline, saga_view
 from .saga_content import (
     PackForm,
@@ -208,6 +215,7 @@ __all__ = [
     "PortraitEdits",
     "PreparedForm",
     "PrintForm",
+    "PrintTroupeForm",
     "Question",
     "Reconciled",
     "Remark",
@@ -260,6 +268,7 @@ __all__ = [
     "new_saga_form",
     "prepare_next",
     "printed_sheet",
+    "printed_troupe",
     "read_picture",
     "reconcile",
     "saga_content_view",

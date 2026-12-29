@@ -1,6 +1,10 @@
 """A character's printed sheet, for paper or a Markdown file: what is asked
 before one is written, and the sheet itself, read in one snapshot as the
-copy's reader may have it and laid out by `print_layout`."""
+copy's reader may have it and laid out by `print_layout`.
+
+Pattern: Composite, for the troupe's: a tuple of the same sheets, each read as
+it is on its own.
+"""
 
 from __future__ import annotations
 
@@ -26,12 +30,12 @@ from ..print_layout import (
     PrintOptions,
     character_document,
 )
-from ..records import TakenEntry
+from ..records import Character, TakenEntry
 from ..rules import casting_score, casting_total, size_total, soak_total
-from ..seats import Viewer
+from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from ..style.palettes import LIGHT_AND_DARK
-from .creation import character_read
+from .creation import character_read, characters_by_name
 from .description import OUT_OF_PLAY
 from .forms import Answer, Asked, Choice, FormRequest, Question
 from .sheet import SeenContext
@@ -103,13 +107,19 @@ def _asked(
     *more: Question,
 ) -> tuple[str, tuple[Question, ...]] | None:
     """The character's name, and what is asked of `viewer` before their sheet
-    is written: each question starts from the answer `kept` from the last time.
-    The copy, asked only of their storyguide, never does, so nothing secret
-    goes out by accident."""
+    is written; None if there is none `viewer` may read."""
     found = character_read(saga, viewer, character_id, catalog)
     if found is None:
         return None
     context, _ = found
+    runs = context.standing == "storyguide"
+    return context.character.name, _questions(kept, *more, asks_copy=runs)
+
+
+def _questions(kept: object, *more: Question, asks_copy: bool) -> tuple[Question, ...]:
+    """Each question, starting from the answer `kept` from the last time. The
+    copy, asked only of a storyguide, never does, so nothing secret goes out by
+    accident."""
     last: _Answers = {}
     if isinstance(kept, dict):
         last = cast("_Answers", kept)
@@ -119,8 +129,7 @@ def _asked(
         else question
         for question in (_SHEET, *more)
     )
-    copy = (_COPY,) if context.standing == "storyguide" else ()
-    return context.character.name, (*copy, *asked)
+    return (*((_COPY,) if asks_copy else ()), *asked)
 
 
 def _options(answers: _Answers) -> PrintOptions:
@@ -152,12 +161,31 @@ class PrintForm:
         about = self.character_id, catalog, self.kept
         if (found := _asked(saga, viewer, *about, *_ON_PAPER)) is None:
             return None
-        return FormRequest(
-            title="Print to PDF",
-            confirm="Next",
-            asks=lambda _: Asked(questions=found[1]),
-            build=_options,
-        )
+        return _print_request(found[1])
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PrintTroupeForm:
+    #: The answers given the last time, as the app's settings have them.
+    kept: object = None
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest[PrintOptions] | None:
+        """None if `viewer` knows of nobody who has a player."""
+        if not (troupe := _troupe(saga, viewer)):
+            return None
+        runs = any(each.standing == "storyguide" for each in troupe)
+        return _print_request(_questions(self.kept, *_ON_PAPER, asks_copy=runs))
+
+
+def _print_request(questions: tuple[Question, ...]) -> FormRequest[PrintOptions]:
+    return FormRequest(
+        title="Print to PDF",
+        confirm="Next",
+        asks=lambda _: Asked(questions=questions),
+        build=_options,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -254,6 +282,32 @@ def printed_sheet(
         encumbrance=context.character.encumbrance,
     )
     return character_document(printed, options)
+
+
+def has_player(who: SeenCharacter) -> bool:
+    """Whether the character is a player's: their sheet names one, or a Remote
+    seat or the whole troupe plays them."""
+    return bool(who.character.player_name.strip() or who.character.owner)
+
+
+def _troupe(saga: SagaReads, viewer: Viewer) -> list[SeenCharacter]:
+    """Everyone `viewer` knows of who has a player, as The Troupe lists them."""
+    characters = readable(saga, Character, viewer)
+    read = characters_by_name(characters, viewer, {each.id for each in characters})
+    return [each for each in read if has_player(each)]
+
+
+def printed_troupe(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog, options: PrintOptions
+) -> tuple[Document, ...]:
+    """The sheet of each character who has a player, as `printed_sheet` has it,
+    in the order The Troupe lists them."""
+    with saga.snapshot():
+        sheets = [
+            printed_sheet(saga, viewer, each.character.id, catalog, options)
+            for each in _troupe(saga, viewer)
+        ]
+    return tuple(sheet for sheet in sheets if sheet is not None)
 
 
 def _known_spell(context: SeenContext, held: TakenEntry) -> KnownSpell:

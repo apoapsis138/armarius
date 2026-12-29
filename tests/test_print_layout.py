@@ -13,7 +13,14 @@ from conftest import new_saga
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
-from armarius.port.printing import MarkdownForm, PrintForm, file_stem, printed_sheet
+from armarius.port.printing import (
+    MarkdownForm,
+    PrintForm,
+    PrintTroupeForm,
+    file_stem,
+    printed_sheet,
+    printed_troupe,
+)
 from armarius.records import (
     TROUPE,
     AbilityXp,
@@ -242,6 +249,44 @@ def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
     assert printed(tmp_path, who=known, viewer=other) == printed(
         tmp_path, pl.PrintOptions(), known
     )
+
+
+def test_the_troupe_prints_whoever_has_a_player_as_the_copys_reader_may_have_them(
+    tmp_path: Path,
+):
+    played = (
+        replace(MAGUS, player_name="Ana"),
+        Character(id="ch-alys", name="Alys", owner="ana"),
+        Character(id="ch-wat", name="Wat", type="grog", owner=TROUPE),
+    )
+    others = HIDDEN, HOLDER, Character(id="ch-bo", name="Bo")
+    seat, form = Viewer("ana", "player"), PrintTroupeForm()
+    with SagaReader.open(new_saga(tmp_path, *others, *played)) as saga:
+
+        def titles(viewer: Viewer) -> list[str]:
+            made = printed_troupe(saga, viewer, CATALOG, STORYGUIDE)
+            return [doc.title for doc in made]
+
+        whole = printed_troupe(saga, DESKTOP, CATALOG, STORYGUIDE)
+        copies = printed_troupe(saga, DESKTOP, CATALOG, pl.PrintOptions())
+        # In the order The Troupe lists them, each as their own sheet prints.
+        assert [doc.title for doc in whole] == ["Alys", "Flamma", "Wat"]
+        assert whole[1] == printed_sheet(saga, DESKTOP, MAGUS.id, CATALOG, STORYGUIDE)
+        assert "They burned it." in repr(whole)
+        for hidden in ("The Letter", "They burned it.", "Owes the redcap", "Val-Negra"):
+            assert hidden not in repr(copies)
+        assert len(copies) == 3
+        # A player has only those they know of, and isn't asked which copy.
+        assert titles(seat) == ["Alys", "Wat"]
+        for viewer, asked in ((DESKTOP, True), (seat, False)):
+            request = form.request(saga, viewer, CATALOG)
+            assert request is not None and request.title == "Print to PDF"
+            questions = [q.key for q in request.asked().questions]
+            assert ("copy" in questions) == asked and "paper" in questions
+    (tmp_path / "none").mkdir()
+    with SagaReader.open(new_saga(tmp_path / "none", *others)) as saga:
+        assert form.request(saga, DESKTOP, CATALOG) is None
+        assert printed_troupe(saga, DESKTOP, CATALOG, STORYGUIDE) == ()
 
 
 @pytest.mark.parametrize(

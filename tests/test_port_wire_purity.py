@@ -75,6 +75,7 @@ FLAMMA = Character(
     id="ch-flamma",
     name="Flamma",
     type="magus",
+    player_name="Ana",
     known=True,
     play_state="In Play",
     year_of_birth=1195,

@@ -12,9 +12,11 @@ from pathlib import Path
 import pytest
 from gui_kit import (
     FLAMMA,
+    INFO,
     RECORDS,
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     click_rail,
     pick,
     press,
@@ -38,7 +40,7 @@ from armarius.gui.print_sheet import Sheet, print_documents
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.pdf_outline import outline_titles
-from armarius.records import Secret
+from armarius.records import TROUPE, Character, Secret
 
 
 def _printed(folder: Path, options: pl.PrintOptions = STORYGUIDE) -> pl.Document:
@@ -85,7 +87,8 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
 ):
     play = replace(STORYGUIDE, sheet=pl.PLAY_SHEET)
     magus = _printed(tmp_path, play)
-    pdf, pages = print_documents("The Troupe", [magus, replace(magus, title="Wulf")])
+    both = [magus, replace(magus, title="Wulf")]
+    pdf, pages = print_documents("The Troupe", both, bookmarks=True)
     assert pages == 4  # a magus's play sheet is two pages, and each starts one
     assert outline_titles(pdf) == ["Flamma", "Wulf"]
 
@@ -195,6 +198,38 @@ def test_manage_prints_the_sheet_to_the_pdf_chosen(
     assert first["Sheet"] == pl.FULL_RECORD and first["Paper size"] == pl.LETTER
     assert second == {**first, "Paper size": pl.A4}
     assert len(offered) == 1  # closed without an answer, it asks for no file
+
+
+@pytest.mark.shows("tab/saga/The Troupe | Print the Troupe")
+def test_the_troupe_prints_everyone_with_a_player_to_one_pdf(
+    window: MainWindow, sagas: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    window.open_saga(saga(sagas, records=RECORDS))
+    assert "Print the Troupe" not in buttons_of(window)
+    magus = replace(FLAMMA, player_name="Ana", secrets=(SECRET,))
+    grog = Character(id="ch-wat", name="Wat", type="grog", owner=TROUPE)
+    played = replace(INFO, name="Played")
+    window.open_saga(saga(sagas, played, (*RECORDS, grog, magus)))
+    wanted, offered, said = tmp_path / "out.pdf", list[tuple[str, str]](), list[str]()
+
+    def save(_: object, title: str, start: str, kinds: str) -> tuple[str, str]:
+        offered.append((title, Path(start).name))
+        return str(wanted), kinds
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", save)
+    copies: list[str] = []
+
+    def printing(box: QDialog) -> None:
+        copies.append(_chosen(box)["Copy"])
+        press(box, "Next")
+
+    titles = answers(window, printing, lambda box: said.extend(words(box)))
+    press_on(window, "Print the Troupe")
+    assert titles == ["Print to PDF", "Print the Troupe"]
+    assert offered == [("Print the Troupe to PDF", "Played The Troupe.pdf")]
+    assert copies == [pl.PLAYER_COPY]
+    assert outline_titles(wanted.read_bytes()) == ["Flamma", "Wat"]
+    assert f"2 characters saved to {wanted}." in said
 
 
 @pytest.mark.shows("page/character | export_markdown (More action)")

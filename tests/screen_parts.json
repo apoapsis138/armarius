@@ -1693,7 +1693,7 @@
 {"screen": "tab/saga/The Troupe", "part": "New Character: what a template asks", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_a_template_makes_a_character_ready_to_play"},
 {"screen": "tab/saga/The Troupe", "part": "New Character: Start in play?", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_a_template_makes_a_character_ready_to_play"},
 {"screen": "tab/saga/The Troupe", "part": "Dividers by covenant", "kind": "control", "moment": 8},
-{"screen": "tab/saga/The Troupe", "part": "Print the Troupe", "kind": "control", "moment": 2},
+{"screen": "tab/saga/The Troupe", "part": "Print the Troupe", "kind": "control", "on_screen": true, "test": "tests/test_gui_print_sheet.py::test_the_troupe_prints_everyone_with_a_player_to_one_pdf"},
 {"screen": "tab/saga/The Troupe", "part": "Next Session and recent Sessions cards", "kind": "control", "moment": 7},
 {"screen": "tab/saga/The Troupe", "part": "Your Characters (a player's seat)", "kind": "control", "moment": "hosting", "card": "STORY-4074"},
 {"screen": "tab/saga/The Troupe", "part": "Teaching requests waiting for you", "kind": "control", "moment": "hosting", "card": "STORY-4074"},

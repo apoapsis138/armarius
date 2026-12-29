@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork
 from ..port import Act, PersonView, SagaView
 from ..settings import SavedSagaSettings
+from .acts import act_button
 from .cards import (
     NewCard,
     PageHeader,
@@ -57,11 +58,12 @@ class SagaPage(QWidget):
         save_settings: Callable[[], None] | None = None,
         load_settings: Callable[[SavedSagaSettings], None] | None = None,
         clear_settings: Callable[[SavedSagaSettings], None] | None = None,
+        print_troupe: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
         self.view, self.p = view, p
         self.open_character, self.ask = open_character, ask
-        self.open_content = open_content
+        self.open_content, self.print_troupe = open_content, print_troupe
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
@@ -186,7 +188,17 @@ class Chapter:
 
 def _troupe(page: SagaPage) -> list[QWidget]:
     empty = f"No characters yet. {page.view.new_character.label} makes the first one."
-    return page.people("Characters", page.view.people, empty)
+    title = "Characters"
+    heading, *cards = page.people(title, page.view.people, empty)
+    if page.print_troupe is None or not page.view.prints_troupe:
+        return [heading, *cards]
+    line = QWidget()
+    row = QHBoxLayout(line)
+    row.setContentsMargins(0, 0, 0, 0)
+    words, does = "Print the Troupe", page.print_troupe
+    row.addWidget(act_button(words, page.p, does, title, icon="export"))
+    row.addStretch(1)
+    return [heading, line, *cards]
 
 
 def _covenants(page: SagaPage) -> list[QWidget]:
@@ -196,7 +208,7 @@ def _covenants(page: SagaPage) -> list[QWidget]:
         record_card(each.name, "", p, symbol_label(artwork.icon("covenant"), p))
         for each in page.view.covenants
     ]
-    empty = "No covenants yet. Making one comes with a later version."
+    empty = "No covenants yet."
     return [
         *page.listed("Covenants", covenants, empty, across=2),
         *page.people("Unassigned Characters", page.view.unassigned, "None."),

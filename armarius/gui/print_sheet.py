@@ -1077,9 +1077,10 @@ def print_documents(
     title: str,
     docs: Sequence[pl.Document],
     options: pl.PrintOptions = pl.DEFAULT_OPTIONS,
+    bookmarks: bool = False,
 ) -> tuple[bytes, int]:
-    """One PDF of `docs`, each from a fresh page, and how many pages it has.
-    One of several has a bookmark for each."""
+    """One PDF of `docs`, each from a fresh page, and how many pages it has;
+    with `bookmarks`, one for each."""
     if pictures.DISPLAY not in QFontDatabase.families():
         pictures.register_fonts()
     held = QBuffer()
@@ -1094,8 +1095,7 @@ def print_documents(
     upright, none = QPageLayout.Orientation.Portrait, QMarginsF(0, 0, 0, 0)
     writer.setPageLayout(QPageLayout(QPageSize(size), upright, none))
     painter = QPainter(writer)
-    starts: list[tuple[str, int]] = []
-    pages = 0
+    starts, pages = list[tuple[str, int]](), 0
     try:
         for doc in docs:
             starts.append((doc.title, pages))
@@ -1103,4 +1103,4 @@ def print_documents(
     finally:
         painter.end()
     pdf = bytes(held.data().data())
-    return (add_outline(pdf, starts) if len(docs) > 1 else pdf), pages
+    return (add_outline(pdf, starts) if bookmarks else pdf), pages
