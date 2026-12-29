@@ -227,13 +227,11 @@ def update_joined_address(saga_id: str, pin: str, address: str) -> JoinedSaga | 
     return result[0] if result else None
 
 
-#: Cached `(path, stat_key, data)` for `load_settings()`. The cached dict must
-#: come from the exact JSON file version identified by `stat_key` (or `None`
-#: when the file is absent); `_write()` clears the cache instead of pairing an
-#: in-memory dict with a separate post-replace `stat()`.
-_settings_cache: tuple[Path, tuple[int, int, int] | None, dict[str, object]] | None = (
-    None
-)
+#: Single-slot cache of `(path, stat_key, data)` for `load_settings()`. The
+#: cached dict must come from the exact JSON file version identified by
+#: `stat_key` (or `None` when the file is absent); `_write()` clears the cache
+#: instead of pairing an in-memory dict with a separate post-replace `stat()`.
+_SETTINGS_CACHE: list[tuple[Path, tuple[int, int, int] | None, dict[str, object]]] = []
 
 
 def _stat_key(path: Path) -> tuple[int, int, int] | None:
@@ -265,23 +263,20 @@ def load_settings() -> dict[str, object]:
     """The saved settings; none when the file is missing or damaged, which
     must never stop the app starting. Cached in memory per file path and stat
     signature so repeated reads avoid file reads and JSON parsing."""
-    global _settings_cache
     path = paths.settings_file()
     try:
         stamp = _stat_key(path)
     except OSError:
         return {}
-    if (
-        _settings_cache is not None
-        and _settings_cache[0] == path
-        and _settings_cache[1] == stamp
-    ):
-        return copy.deepcopy(_settings_cache[2])
+    if _SETTINGS_CACHE:
+        cached_path, cached_stamp, cached_data = _SETTINGS_CACHE[0]
+        if cached_path == path and cached_stamp == stamp:
+            return copy.deepcopy(cached_data)
     try:
         read_stamp, data = _read_stamped(path)
     except OSError, ValueError:
         return {}
-    _settings_cache = (path, read_stamp, copy.deepcopy(data))
+    _SETTINGS_CACHE[:] = [(path, read_stamp, copy.deepcopy(data))]
     return data
 
 
@@ -306,9 +301,8 @@ def update_settings(**changes: object) -> None:
 
 
 def _write(path: Path, saved: dict[str, object]) -> None:
-    global _settings_cache
     write_whole(path, json.dumps(saved, indent=2).encode())
-    _settings_cache = None
+    _SETTINGS_CACHE.clear()
 
 
 def write_whole(path: Path, data: bytes) -> None:

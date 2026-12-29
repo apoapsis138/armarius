@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     CHAPTER_TOPICS: dict[type[QWidget], dict[str, str]]
     TOPIC_CHAPTERS: dict[type[QWidget], dict[str, str]]
 
-_tables_loaded = False
 _page_topics: dict[type[QWidget], str] = {}
 _chapter_topics: dict[type[QWidget], dict[str, str]] = {}
 _topic_chapters: dict[type[QWidget], dict[str, str]] = {}
@@ -39,8 +38,7 @@ def _ensure_tables() -> tuple[
     dict[type[QWidget], dict[str, str]],
     dict[type[QWidget], dict[str, str]],
 ]:
-    global _tables_loaded
-    if not _tables_loaded:
+    if not _page_topics:
         # start-up: load page classes only when Help topics are inspected or opened.
         from .character_sheet import TRADITION, CharacterSheet
         from .content_page import SagaContentPage
@@ -81,7 +79,6 @@ def _ensure_tables() -> tuple[
         _topic_chapters.update(
             {CharacterSheet: {"section-who-may-cast": "Hermetic Magic"}}
         )
-        _tables_loaded = True
     return _page_topics, _chapter_topics, _topic_chapters
 
 

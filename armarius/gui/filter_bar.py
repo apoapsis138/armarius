@@ -62,7 +62,6 @@ MOST_CHIPS, NEVER_CHIPS = 4, "Book"
 SEARCH_DEBOUNCE_MS, SAVE_DEBOUNCE_MS = 120, 250
 #: Live filter bars that may hold a debounced settings write.
 _ACTIVE_BARS: weakref.WeakSet[FilterBar] = weakref.WeakSet()
-_quit_wired = False
 
 
 def flush_pending_filters() -> None:
@@ -76,6 +75,8 @@ class FilterBar(QWidget):
     """Search and filters over the entries of `section`, kept as `kept_as`.
     `asked` is what they let through, starting from the filters last kept and
     `words`; `changed` is called whenever it changes."""
+
+    _quit_wired: bool = False
 
     def __init__(
         self,
@@ -100,10 +101,9 @@ class FilterBar(QWidget):
         self._pending_keep: dict[str, object] | None = None
         flush_pending_filters()
         _ACTIVE_BARS.add(self)
-        global _quit_wired
-        if not _quit_wired and (app := QApplication.instance()) is not None:
+        if not FilterBar._quit_wired and (app := QApplication.instance()) is not None:
             app.aboutToQuit.connect(flush_pending_filters)
-            _quit_wired = True
+            FilterBar._quit_wired = True
         self.entries = section.entries
         #: How many are left out until all are asked for.
         self.beyond = sum(entry.is_beyond for entry in section.entries)
