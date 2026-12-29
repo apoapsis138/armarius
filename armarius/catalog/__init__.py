@@ -188,6 +188,15 @@ from .sources import (
     users_of,
 )
 from .tables import CitedTable, TableRow
+from .templates import (
+    CharacterTemplate,
+    TemplateAbility,
+    TemplateArt,
+    TemplateBlank,
+    TemplatePick,
+    TemplateTrait,
+    with_answers,
+)
 from .virtues import (
     CitedWords,
     GainAdvice,
@@ -282,6 +291,7 @@ __all__ = [
     "CatalogEntry",
     "CatalogError",
     "CatalogId",
+    "CharacterTemplate",
     "CharacteristicEntry",
     "Choice",
     "Citation",
@@ -375,6 +385,11 @@ __all__ = [
     "TableMultiplicity",
     "TableRow",
     "TargetSpec",
+    "TemplateAbility",
+    "TemplateArt",
+    "TemplateBlank",
+    "TemplatePick",
+    "TemplateTrait",
     "TotalKind",
     "Tradition",
     "TraditionGift",
@@ -437,5 +452,6 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
+    "with_answers",
     "with_book",
 ]

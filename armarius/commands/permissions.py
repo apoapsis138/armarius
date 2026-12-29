@@ -56,6 +56,7 @@ from .sources import (
 )
 from .switches import SwitchRule
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
+from .templates import CreateFromTemplate
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
@@ -72,6 +73,12 @@ def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
     if type(new) not in FIELDS:
         return False
     return viewer.runs(new) or viewer.plays(new)
+
+
+def _may_use_a_template(viewer: Viewer, _: CreateFromTemplate, __: SagaReads) -> bool:
+    """Whoever may make a character of their own, since it has no say in who
+    plays the one it makes."""
+    return viewer.role == "storyguide" or viewer.id != ""
 
 
 def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
@@ -148,6 +155,7 @@ def _may_take(
 
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Create: _may_create,
+    CreateFromTemplate: _may_use_a_template,
     Put: _may_put,
     SetPortrait: _may_set_portrait,
     AdvanceSeason: _a_storyguide,

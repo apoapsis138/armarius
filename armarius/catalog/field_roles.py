@@ -87,6 +87,14 @@ from .grants import (
 )
 from .shapes import Authored, CatalogEntry, Citation, EntryRef, NotApplied
 from .tables import CitedTable, TableRow
+from .templates import (
+    CharacterTemplate,
+    TemplateAbility,
+    TemplateArt,
+    TemplateBlank,
+    TemplatePick,
+    TemplateTrait,
+)
 from .virtues import (
     Blank,
     CitedWords,
@@ -341,6 +349,16 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),
+            TemplateBlank: _f(plain="key label example"),
+            TemplateAbility: _f("id", plain="score specialty detail xp"),
+            TemplateArt: _f(plain="art score xp spent"),
+            TemplateTrait: _f(plain="name score"),
+            TemplatePick: _f(nested="entry", plain="choice"),
+            CharacterTemplate: _f(
+                "house spells",
+                "citation house_picks virtues_and_flaws abilities arts traits asks",
+                f"{_HEAD} type age apprenticed_at characteristics gear advice",
+            ),
             PackInfo: _f(plain="name format_version"),
         }
     )

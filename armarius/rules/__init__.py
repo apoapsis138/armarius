@@ -211,6 +211,7 @@ from .taking import (
     with_copy_ids,
     with_realms,
 )
+from .templates import made_from_template
 from .the_gift import gift_line, other_person
 from .totals import soak_total
 from .traditions import Hindrance, hermetic_arts_open, hindrance
@@ -372,6 +373,7 @@ __all__ = [
     "join_house",
     "label_of",
     "limit_reached",
+    "made_from_template",
     "minor_flaws",
     "mode_thrown",
     "moves_characteristics",

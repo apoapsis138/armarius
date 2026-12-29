@@ -26,11 +26,12 @@ from .conditions import (
 )
 from .creation import CreationStage
 from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
-from .entries import Culture, House, MagicalTradition, MythicCompanionKind
+from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .grants import Grants
 from .reading import CatalogError
 from .shapes import CatalogEntry, EntryRef
 from .tables import CitedTable
+from .templates import CharacterTemplate
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 from .vocabulary import STAGE_TOTALS, VirtueCategory, VirtueKind
 
@@ -189,6 +190,11 @@ def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
     if isinstance(entry, MagicalTradition):
         for index, gift in enumerate(entry.house_gifts):
             yield f"house_gifts.{index}.entry", gift.entry
+    if isinstance(entry, CharacterTemplate):
+        for index, pick in enumerate(entry.house_picks):
+            yield f"house_picks.{index}.entry", pick.entry
+        for index, ref in enumerate(entry.virtues_and_flaws):
+            yield f"virtues_and_flaws.{index}", ref
     for where, grants in given_by(entry).items():
         for name, refs in (
             ("entries", grants.entries),
@@ -530,6 +536,27 @@ def _tradition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _template_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, CharacterTemplate):
+        return
+    if entry.house:
+        yield EntryReference(where="house", target_id=entry.house, expected_kind=House)
+    for where, ref in virtues_given(entry):
+        yield EntryReference(where=where, target_id=ref.id, expected_kind=VirtueOrFlaw)
+    for index, ability in enumerate(entry.abilities):
+        yield EntryReference(
+            where=f"abilities.{index}",
+            target_id=ability.id,
+            expected_kind=Ability,
+            detail=ability.detail,
+            needs_detail=True,
+        )
+    for index, spell in enumerate(entry.spells):
+        yield EntryReference(
+            where=f"spells.{index}", target_id=spell, expected_kind=Spell
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -546,6 +573,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _group_references,
     _culture_references,
     _tradition_references,
+    _template_references,
 )
 
 

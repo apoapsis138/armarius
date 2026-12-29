@@ -1,0 +1,304 @@
+"""Making a character from one of the book's templates, at the Command seam.
+
+Books: Ars Magica Fifth Edition: Definitive Edition, pp. 31-42, a page to each
+template, as its catalog entry cites.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterator, Mapping
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from catalog_kit import TEMPLATE, write_entries
+from conftest import (
+    INFO,
+    assert_refused_unchanged,
+    new_saga,
+    value_of,
+    write_content_pack,
+    writer_on,
+)
+
+from armarius.catalog import (
+    Catalog,
+    CatalogError,
+    CharacterTemplate,
+    load_catalog,
+    load_definitive_edition,
+    load_pack,
+)
+from armarius.commands import (
+    Actor,
+    Applied,
+    CreateFromTemplate,
+    Desk,
+    Seat,
+    SingleWriter,
+    SwitchRule,
+)
+from armarius.records import CHARACTERISTICS, Character, Covenant, CreationSpend
+from armarius.rules import (
+    NO_AURA,
+    RuleContext,
+    ability_score,
+    art_score,
+    characteristic_total,
+)
+from armarius.store import SagaReader
+
+CATALOG = load_definitive_edition()
+TEMPLATES = {
+    key: each
+    for key, each in CATALOG.entries.items()
+    if isinstance(each, CharacterTemplate)
+}
+ANA = Seat("ana")
+FLAMBEAU = "template_flambeau"
+RHINE = {"area": "Rhine", "language": "German"}
+KEEP = Covenant(id="keep", name="Keep", known=True)
+#: Known only to their storyguide.
+LAIR = Covenant(id="lair", name="Lair", storyguide_id="sg")
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    return new_saga(tmp_path, KEEP, LAIR)
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        single.admit("ana", "player")
+        yield single
+
+
+def making(
+    template: str = FLAMBEAU,
+    *,
+    actor: Actor = ANA,
+    answers: Mapping[str, str] = RHINE,
+    **asked: Any,
+) -> CreateFromTemplate:
+    asked = {"name": "Leandro", "start_in_play": True, **asked}
+    return CreateFromTemplate(
+        actor=actor, template_id=template, answers=answers, **asked
+    )
+
+
+def made(writer: SingleWriter, path: Path, asked: CreateFromTemplate) -> Character:
+    result = writer.submit(asked).result(10)
+    assert isinstance(result, Applied) and result.created_id, result
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, result.created_id).record
+
+
+def rules_of(who: Character, catalog: Catalog = CATALOG) -> RuleContext:
+    return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=catalog)
+
+
+def spent(who: Character) -> dict[str, int]:
+    """What the ledger says each budget has paid."""
+    paid = Counter[str]()
+    for line in who.creation_ledger:
+        assert isinstance(line, CreationSpend)
+        paid[line.budget] += line.amount
+    return dict(paid)
+
+
+#: Every point a magus has who was apprenticed at 10 and is just out of
+#: apprenticeship (DE pp. 48-49).
+A_YOUNG_MAGUS = {
+    "stage_native_language": 75,
+    "stage_childhood": 45,
+    "stage_later_life": 75,
+    "stage_apprenticeship": 240,
+    "stage_starting_spells": 120,
+}
+
+
+def test_a_seat_makes_a_templates_character_and_names_only_the_template(
+    path: Path, writer: SingleWriter
+) -> None:
+    """The Flambeau, line by line as DE p. 39 prints them."""
+    who = made(writer, path, making(covenant_id="keep"))
+    assert (who.name, who.owner, who.storyguide_id) == ("Leandro", "ana", "")
+    assert (who.type, who.play_state, who.covenant_id) == ("magus", "In Play", "keep")
+    assert (who.house, who.year_of_birth) == ("house_flambeau", INFO.year - 25)
+    rules = rules_of(who)
+    assert [characteristic_total(rules, each).total for each in CHARACTERISTICS] == [
+        *(2, 1, 0, -1, 0, 2, 0, 1)
+    ]
+    held = [(each.id, value_of(each)) for each in who.virtues_and_flaws]
+    assert sorted(held) == sorted(
+        [
+            ("vf_the_gift", ""),
+            ("vf_hermetic_magus", ""),
+            ("vf_greater_immunity", "Fire"),
+            ("vf_major_magical_focus", "Flames"),
+            ("vf_affinity_with_art", "creo"),
+            ("vf_affinity_with_art", "ignem"),
+            ("vf_life_boost", ""),
+            ("vf_puissant_art", "ignem"),
+            ("vf_enemies", ""),
+            ("vf_necessary_condition", "Must clap their hands"),
+            ("vf_major_wrathful", ""),
+        ]
+    )
+    assert {each.name: each.score for each in who.personality_traits} == {
+        "Brave": 3,
+        "Wrathful": 6,
+        "Thoughtful": -2,
+    }
+    assert {
+        (row.id, row.detail): (ability_score(rules, row), row.specialty)
+        for row in who.abilities
+    } == {
+        ("ab_area_lore", "Rhine"): (2, "hiding places"),
+        ("ab_artes_liberales", ""): (1, "logic"),
+        ("ab_athletics", ""): (2, "running"),
+        ("ab_awareness", ""): (3, "in combat"),
+        ("ab_brawl", ""): (2, "dodging"),
+        ("ab_folk_ken", ""): (1, "people in authority over them"),
+        ("ab_guile", ""): (3, "claiming not to have done something"),
+        ("ab_organization_lore", "Order of Hermes"): (1, "House Flambeau"),
+        ("ab_dead_language", "Latin"): (4, "insults"),
+        ("ab_living_language", "German"): (5, "insults"),
+        ("ab_magic_theory", ""): (3, "Ignem"),
+        ("ab_parma_magica", ""): (1, "Mentem"),
+        ("ab_penetration", ""): (2, "Ignem"),
+        ("ab_stealth", ""): (1, "entering buildings or rooms"),
+        ("ab_survival", ""): (1, "woods"),
+    }
+    assert {row.art: art_score(rules, row.art) for row in who.arts} == {
+        "creo": 12,
+        "perdo": 4,
+        "rego": 5,
+        "ignem": 12,
+        "terram": 1,
+    }
+    assert {each.id for each in who.spells} == {
+        "spell_palm_of_flame",
+        "spell_pilum_of_fire",
+        "spell_arc_of_fiery_ribbons",
+        "spell_ball_of_abysmal_flame",
+        "spell_circle_of_encompassing_flames",
+    }
+    assert who.private_notes == (
+        "Gear from the book: Dodge; wizardly robes, smelling slightly of smoke."
+    )
+    assert spent(who) == A_YOUNG_MAGUS
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()] == [
+            "Leandro was made from the Flambeau template."
+        ]
+
+
+def test_one_not_started_in_play_waits_in_creation_with_its_experience_spent(
+    path: Path, writer: SingleWriter
+) -> None:
+    """A storyguide's belongs to no one yet."""
+    who = made(writer, path, making(actor=Desk(), start_in_play=False))
+    assert (who.play_state, who.owner) == ("In Creation", "")
+    assert spent(who) == A_YOUNG_MAGUS
+
+
+@pytest.mark.parametrize(
+    ("asked", "words"),
+    [
+        ({"template": "template_nobody"}, "The book has no such template."),
+        ({"template": "house_flambeau"}, "The book has no such template."),
+        ({"name": "  "}, "Give them a name."),
+        ({"answers": {}}, "Answer everything the template leaves open."),
+        (
+            {"answers": {**RHINE, "score": "9"}},
+            "Answer everything the template leaves open.",
+        ),
+        (
+            {"answers": {**RHINE, "area": ""}},
+            "An answer can't be empty or have spaces around it.",
+        ),
+        (
+            {"answers": {**RHINE, "area": " Rhine"}},
+            "An answer can't be empty or have spaces around it.",
+        ),
+    ],
+)
+def test_what_a_template_is_refused_for_leaves_the_saga_as_it_was(
+    path: Path, writer: SingleWriter, asked: dict[str, Any], words: str
+) -> None:
+    refused = assert_refused_unchanged(writer, path, making(**asked), reason="invalid")
+    assert refused.words == words
+
+
+def test_a_covenant_they_cant_read_is_refused_as_an_absent_one_is(
+    path: Path, writer: SingleWriter
+) -> None:
+    hidden, absent = (
+        assert_refused_unchanged(writer, path, making(covenant_id=each))
+        for each in ("lair", "nowhere")
+    )
+    assert hidden == absent
+
+
+def test_a_strict_saga_starts_no_template_in_play_with_a_step_undone(
+    path: Path,
+) -> None:
+    """One who never learned the least a magus must (DE p. 49) may still be
+    made, to be put right in Character Creation."""
+    whole = TEMPLATES[FLAMBEAU]
+    untaught = replace(
+        whole, abilities=tuple(a for a in whole.abilities if a.id != "ab_magic_theory")
+    )
+    catalog = Catalog({**CATALOG.entries, FLAMBEAU: untaught})
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        strict = SwitchRule(actor=Desk(), key="strict_creation", on=True)
+        assert isinstance(writer.submit(strict).result(10), Applied)
+        refused = assert_refused_unchanged(writer, path, making(), reason="invalid")
+        assert any(check.mark == "✘" for check in refused.checks)
+        waiting = made(writer, path, making(start_in_play=False))
+        assert waiting.play_state == "In Creation"
+
+
+ASKS_AREA = {"key": "area", "label": "Area", "example": "e.g. Rhine"}
+HELD = {"score": 1, "specialty": "any"}
+
+
+@pytest.mark.parametrize(
+    ("patch", "where"),
+    [
+        ({"age": 0}, "age"),
+        ({"characteristics": [0] * 7}, "characteristics"),
+        ({"gear": " "}, "gear"),
+        ({"spells": ["spell_a", "spell_a"]}, "spells"),
+        ({"arts": [{"art": "creo", "score": 0}]}, "arts.0.score"),
+        ({"asks": [ASKS_AREA]}, "asks"),
+        ({"abilities": [{"id": "ab_a", "detail": "{area}"} | HELD]}, "asks"),
+        ({"asks": [{**ASKS_AREA, "key": "Area"}]}, "asks.0.key"),
+        ({"abilities": [{"id": "ab_nothing"} | HELD]}, ""),
+        ({"spells": ["ab_awareness"]}, ""),
+    ],
+)
+def test_a_template_written_wrong_is_refused(
+    tmp_path: Path, patch: dict[str, Any], where: str
+) -> None:
+    file = tmp_path / "ours.json"
+    cited = {"id": "template_a", "book": "Ours", "page": 1, "verified": False}
+    write_entries(file, [{**TEMPLATE, **cited}])
+    assert "template_a" in load_catalog(tmp_path, base=CATALOG).entries
+    write_entries(file, [{**TEMPLATE, **cited, **patch}])
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(tmp_path, base=CATALOG)
+    if where:
+        assert f"character_template.{where}: " in str(raised.value)
+
+
+def test_a_content_pack_brings_no_templates(tmp_path: Path) -> None:
+    cited = {"id": "ours:a", "book": "Ours", "page": 1, "verified": False}
+    pack = write_content_pack(tmp_path, {"a.json": [TEMPLATE | cited]}, name="ours")
+    with pytest.raises(CatalogError, match="a pack can't bring character templates"):
+        load_pack(pack, base=CATALOG)

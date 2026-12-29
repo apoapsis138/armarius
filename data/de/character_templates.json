@@ -1,0 +1,93 @@
+{
+  "entries": [
+    {
+      "id": "template_flambeau",
+      "kind": "character_template",
+      "name": "Flambeau",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_flambeau",
+      "house_picks": [
+        {
+          "choice": "virtue",
+          "entry": {
+            "id": "vf_puissant_art",
+            "choices": [{ "blank": "art", "value": "ignem" }]
+          }
+        }
+      ],
+      "characteristics": [2, 1, 0, -1, 0, 2, 0, 1],
+      "virtues_and_flaws": [
+        {
+          "id": "vf_greater_immunity",
+          "choices": [{ "blank": "hazard", "value": "Fire" }]
+        },
+        {
+          "id": "vf_major_magical_focus",
+          "choices": [{ "blank": "focus", "value": "Flames" }]
+        },
+        {
+          "id": "vf_affinity_with_art",
+          "choices": [{ "blank": "art", "value": "creo" }]
+        },
+        {
+          "id": "vf_affinity_with_art",
+          "choices": [{ "blank": "art", "value": "ignem" }]
+        },
+        { "id": "vf_life_boost" },
+        { "id": "vf_enemies" },
+        {
+          "id": "vf_necessary_condition",
+          "choices": [{ "blank": "condition", "value": "Must clap their hands" }]
+        },
+        { "id": "vf_major_wrathful" }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 2, "specialty": "hiding places" },
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "logic" },
+        { "id": "ab_athletics", "score": 2, "specialty": "running" },
+        { "id": "ab_awareness", "score": 3, "specialty": "in combat" },
+        { "id": "ab_brawl", "score": 2, "specialty": "dodging" },
+        { "id": "ab_folk_ken", "score": 1, "specialty": "people in authority over them" },
+        { "id": "ab_guile", "score": 3, "specialty": "claiming not to have done something" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 1, "specialty": "House Flambeau" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "insults" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "insults" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Ignem" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" },
+        { "id": "ab_penetration", "score": 2, "specialty": "Ignem" },
+        { "id": "ab_stealth", "score": 1, "specialty": "entering buildings or rooms" },
+        { "id": "ab_survival", "score": 1, "specialty": "woods" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 12 },
+        { "art": "perdo", "score": 4 },
+        { "art": "rego", "score": 5 },
+        { "art": "ignem", "score": 12 },
+        { "art": "terram", "score": 1 }
+      ],
+      "spells": [
+        "spell_palm_of_flame",
+        "spell_pilum_of_fire",
+        "spell_arc_of_fiery_ribbons",
+        "spell_ball_of_abysmal_flame",
+        "spell_circle_of_encompassing_flames"
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Wrathful", "score": 6 },
+        { "name": "Thoughtful", "score": -2 }
+      ],
+      "gear": "Dodge; wizardly robes, smelling slightly of smoke.",
+      "advice": "A one-trick pony: superb at throwing fire, with Penetration even for strong spells, and weak at anything else. Wrathful, Enemies and the Greater Immunity can be swapped out; they can take another Minor Flaw and Minor Virtue.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 39,
+      "verified": true
+    }
+  ]
+}

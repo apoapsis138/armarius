@@ -42,6 +42,7 @@ from .references import (
 from .same_as import with_copied
 from .shapes import DE_BOOK, CatalogEntry
 from .tables import CitedTable
+from .templates import CharacterTemplate
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 
 DATA_DE = DATA_DIR / "de"
@@ -251,6 +252,8 @@ class CatalogBuild:
         self.packs[info.name] = info
         for label, entry in entries:
             _check_entry_prefix(entry.id, label, info.name)
+            if isinstance(entry, CharacterTemplate):
+                raise CatalogError(f"{label}: a pack can't bring character templates.")
             self.add(label, entry)
 
     def add(self, label: str, entry: CatalogEntry) -> None:
