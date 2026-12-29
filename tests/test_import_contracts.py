@@ -23,6 +23,8 @@ including imports inside functions and under TYPE_CHECKING):
 - pyproject.toml [tool.pyright] checks everything it includes in strict mode,
   leaves out exactly QUARANTINED, and turns no rule down; no file does either.
 - ruff takes in every tracked Python file.
+- `Any` is written in no live module of rules/, port/, commands/, style/ or
+  gui/, and elsewhere only as often as ANY_CAPS allows.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from any_kit import ANY_CAPS, any_violations
 from ast_kit import (
     REPO,
     module_name,
@@ -656,6 +659,38 @@ def test_ruff_checks_every_tracked_python_file(tmp_path: Path):
     ]
     (tmp_path / "armarius" / "ruff.toml").touch()
     assert "armarius/ruff.toml" in ruff_violations(names, tmp_path)
+
+
+def test_no_loose_any_in_live_code(tmp_path: Path):
+    bad = any_violations(ROOT, ANY_CAPS, QUARANTINED)
+    assert not bad, "\n".join(bad)
+
+    pkg = tmp_path / PACKAGE
+    (pkg / "rules").mkdir(parents=True)
+    (pkg / "store").mkdir()
+    (pkg / "rules" / "loose.py").write_text(
+        "from typing import Any as Loose, cast\n"
+        'def f(x: "Loose") -> None:\n    """Any words."""\n'
+        '    cast("dict[str, Loose]", x)\n    print("Any Ability")\n',
+        encoding="utf-8",
+    )
+    (pkg / "store" / "edge.py").write_text(
+        "import typing\nRow = tuple[typing.Any, ...]\n", encoding="utf-8"
+    )
+    caps = {f"{PACKAGE}/store/edge.py": 1, f"{PACKAGE}/rules/loose.py": 1}
+    cap, loose = any_violations(pkg, caps, QUARANTINED)
+    assert cap.startswith(f"{PACKAGE}/rules/loose.py: ANY_CAPS may not list")
+    assert loose.startswith(f"{PACKAGE}/rules/loose.py writes Any 2 times")
+    (pkg / "store" / "edge.py").write_text(
+        "from typing import Any\nRow = tuple[Any, Any]\n", encoding="utf-8"
+    )
+    caps = {f"{PACKAGE}/store/edge.py": 1}
+    assert [
+        line.split(" writes")[0] for line in any_violations(pkg, caps, QUARANTINED)
+    ] == [
+        f"{PACKAGE}/rules/loose.py",
+        f"{PACKAGE}/store/edge.py",
+    ]
 
 
 def test_guard_catches_core_importing_qt_or_gui(tmp_path: Path):

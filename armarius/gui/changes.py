@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
@@ -23,6 +23,7 @@ from ..port import (
     OUT_OF_DATE,
     Act,
     ActForm,
+    ActRequest,
     Edit,
     FormRequest,
     Picked,
@@ -156,23 +157,28 @@ class Changes:
 
     def ask_form(
         self,
-        make: Callable[[], FormRequest[Any] | None],
-        prepared: FormRequest[Any] | None = None,
+        make: Callable[[], ActRequest | None],
+        prepared: ActRequest | None = None,
     ) -> Applied | None:
-        request = (
+        found = (
             None
             if self.window.saga is None
             else (prepared or self.window.reading(make))
         )
-        if request is None:
+        if found is None:
             return None
+        # What a form builds is only ever read, so each kind is one of these.
+        request = cast("FormRequest[Command | ActForm]", found)
         asked = request.asked()
         if not (asked.questions or asked.says or asked.problem or asked.passages):
             return self._make_now(request)
         win = self.window
-        box = FormWindow[Any, Applied | PreparedForm | None](
+        box = FormWindow[Command | ActForm, Applied | PreparedForm | None](
             request,
-            partial(win.reading, make),
+            partial(
+                win.reading,
+                cast("Callable[[], FormRequest[Command | ActForm] | None]", make),
+            ),
             self._send,
             win.palette_,
             win,
@@ -190,7 +196,7 @@ class Changes:
         if told is not None:
             self.window.tell(told.title, told.words)
 
-    def _make_now(self, request: FormRequest[Any]) -> Applied | None:
+    def _make_now(self, request: FormRequest[Command | ActForm]) -> Applied | None:
         result = self._send(request.command({}))
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
@@ -205,7 +211,9 @@ class Changes:
             )
         return None
 
-    def _send(self, made: Command | ActForm) -> Any:
+    def _send(
+        self, made: Command | ActForm
+    ) -> Applied | NeedsConfirmation | Refused | PreparedForm | None:
         if isinstance(made, Command):
             return self._submit(made)
         return self.window.reading(self._reads(partial(port.prepare_next, made)))

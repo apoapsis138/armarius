@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import MISSING, fields, replace
-from typing import Any
 
 from ..records import Record
 from ..store import InvalidRecord, SagaReads, Stored, id_taken
@@ -81,15 +80,14 @@ def put_back[R: Record](
         for name, field in table.items():
             if field.starts and getattr(new, name) not in field.starts:
                 raise _closed(name)
-    kept: dict[str, Any] = {}
+    kept: dict[str, object] = {}
     for each in fields(new):
         name = each.name
         field = table.get(name)
         closed = (
             field is not None
-            and field.closed is not None
             and standing != "storyguide"
-            and field.closed(held or new)
+            and field.is_closed(held or new)
             and not (held is None and getattr(new, name) in field.starts)
         )
         if (
@@ -106,7 +104,7 @@ def put_back[R: Record](
             elif field.fixed and standing != "storyguide":
                 before = each.default if held is None else was
                 record = held or new
-                if field.fixed(record, asked) != field.fixed(record, before):
+                if field.fixed_part(record, asked) != field.fixed_part(record, before):
                     raise _closed(name)
             continue
         if held is not None:

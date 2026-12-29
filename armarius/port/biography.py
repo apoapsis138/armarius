@@ -140,7 +140,7 @@ def may_write(found: Subject, name: str) -> bool:
     if not reaches(found.standing, field.change):
         return False
     runs = found.standing == "storyguide"
-    return runs or field.closed is None or not field.closed(found.character)
+    return runs or not field.is_closed(found.character)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
