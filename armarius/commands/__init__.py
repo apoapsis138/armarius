@@ -85,6 +85,7 @@ from .switches import (
     SetMedallionStyle,
     SwitchRule,
     clean_saga_line,
+    current_settings_state,
     saga_details_problem,
 )
 from .taking import (
@@ -216,6 +217,7 @@ __all__ = [
     "WithCharacter",
     "XpSpend",
     "clean_saga_line",
+    "current_settings_state",
     "draft_of",
     "draft_rules_changed",
     "saga_details_problem",

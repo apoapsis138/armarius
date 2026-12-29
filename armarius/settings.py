@@ -34,8 +34,9 @@ _REPLACE_TRIES, _REPLACE_WAIT = 5, 0.05
 
 #: The settings key holding hosted sagas this computer has joined.
 JOINED_SAGAS_KEY = "joined_sagas"
-#: The settings key holding saved default saga settings on this computer.
-SAVED_SAGA_SETTINGS_KEY = "saved_saga_settings"
+#: The settings key holding saved default saga settings on this computer, kept
+#: separate from 5.x's `saved_saga_settings` so neither app overwrites the other.
+SAVED_SAGA_SETTINGS_KEY = "saved_saga_settings_6"
 _PIN = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -348,16 +349,16 @@ class SavedSagaSettings:
     """Default saga settings saved on this computer for new sagas and for
     loading into another saga."""
 
-    saved_on: date
+    #: Calendar day in ISO `YYYY-MM-DD` form.
+    saved_on: str
     medallions: MedallionSet = STAINED_GLASS
     rule_choices: tuple[RuleChoice, ...] = ()
 
+    def __post_init__(self) -> None:
+        date.fromisoformat(self.saved_on)
 
-def saved_saga_settings() -> SavedSagaSettings | None:
-    """The saved saga settings on this computer, or None if none are saved or
-    the entry can't be read. Rules this version lacks and values of the wrong
-    kind are skipped."""
-    entry = load_settings().get(SAVED_SAGA_SETTINGS_KEY)
+
+def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
     if not isinstance(entry, dict):
         return None
     raw = cast("dict[str, object]", entry)
@@ -365,12 +366,10 @@ def saved_saga_settings() -> SavedSagaSettings | None:
     if not isinstance(saved_text, str):
         return None
     try:
-        saved_on = date.fromisoformat(saved_text)
+        saved_on = date.fromisoformat(saved_text).isoformat()
     except ValueError:
         return None
     medallion_raw = raw.get("medallions")
-    if not isinstance(medallion_raw, str) and isinstance(raw.get("general"), dict):
-        medallion_raw = cast("dict[str, object]", raw["general"]).get("medallions")
     medallions = (
         medallion_named(medallion_raw) or STAINED_GLASS
         if isinstance(medallion_raw, str)
@@ -394,24 +393,58 @@ def saved_saga_settings() -> SavedSagaSettings | None:
     )
 
 
-def save_saga_settings(info: SagaInfo, today: date) -> None:
+def saved_saga_settings() -> SavedSagaSettings | None:
+    """The saved saga settings on this computer, or None if none are saved or
+    the entry can't be read. Rules this version lacks and values of the wrong
+    kind are skipped."""
+    return _parse_saved_saga_settings(load_settings().get(SAVED_SAGA_SETTINGS_KEY))
+
+
+def save_saga_settings(
+    info: SagaInfo,
+    today: date,
+    *,
+    expected: SavedSagaSettings | None = None,
+    check_expected: bool = False,
+) -> bool:
     """Save `info`'s medallion style and optional rule choices on this
-    computer for new sagas and Load Saved Settings."""
+    computer for new sagas and Load Saved Settings. With `check_expected`,
+    returns False without writing if the stored preset no longer matches
+    `expected`."""
+    path = paths.settings_file()
+    saved = _read_or_recover(path)
+    if (
+        check_expected
+        and _parse_saved_saga_settings(saved.get(SAVED_SAGA_SETTINGS_KEY)) != expected
+    ):
+        return False
     entry = {
         "saved_on": today.isoformat(),
         "medallions": info.medallions,
         "rule_options": {key: is_on(info, key) for key in OPTIONS},
     }
-    update_settings(**{SAVED_SAGA_SETTINGS_KEY: entry})
+    _write(path, saved | {SAVED_SAGA_SETTINGS_KEY: entry})
+    return True
 
 
-def clear_saga_settings() -> None:
+def clear_saga_settings(
+    *,
+    expected: SavedSagaSettings | None = None,
+    check_expected: bool = False,
+) -> bool:
     """Forget the saved saga settings on this computer, keeping every other
-    app setting."""
+    app setting. With `check_expected`, returns False without writing if the
+    stored preset no longer matches `expected`."""
     path = paths.settings_file()
     saved = _read_or_recover(path)
+    if (
+        check_expected
+        and _parse_saved_saga_settings(saved.get(SAVED_SAGA_SETTINGS_KEY)) != expected
+    ):
+        return False
     if SAVED_SAGA_SETTINGS_KEY in saved:
         _write(path, {k: v for k, v in saved.items() if k != SAVED_SAGA_SETTINGS_KEY})
+    return True
 
 
 def apply_saved_saga_settings(info: SagaInfo, preset: SavedSagaSettings) -> SagaInfo:

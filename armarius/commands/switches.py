@@ -13,8 +13,8 @@ from ..records import (
     RuleChoice,
     SagaInfo,
 )
-from ..rules import OPTIONS, RuleKey, switched
-from .command import Change, Command, RecordsRead, Refusal, WholeSaga
+from ..rules import OPTIONS, RuleKey, is_on, switched
+from .command import Change, Command, RecordsRead, Refusal
 
 #: The longest name, storyguide and description a form or edit may give a saga.
 SAGA_NAME_LIMIT: Final = 100
@@ -42,6 +42,13 @@ def saga_details_problem(name: str, storyguide: str, description: str) -> str:
     return ""
 
 
+def current_settings_state(
+    info: SagaInfo,
+) -> tuple[MedallionSet, tuple[tuple[RuleKey, bool], ...]]:
+    """The medallion style and known rule states of `info`, for concurrency checks."""
+    return info.medallions, tuple((key, is_on(info, key)) for key in OPTIONS)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SwitchRule(Command):
     """Have the rule `on` or not from now on. It says which rather than
@@ -63,20 +70,25 @@ class SwitchRule(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditSaga(Command):
-    """Change the saga's name, storyguide and description, refusing a stale
-    edit if another storyguide changed the saga meanwhile."""
+    """Change the saga's name, storyguide and description, refusing as stale
+    only if those details changed while the form was open."""
 
-    read: WholeSaga
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: tuple[str, str, str]
     name: str
     storyguide: str
     description: str
 
     def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if (info.name, info.storyguide, info.description) != self.instead_of:
+            raise Refusal(
+                "Saga details changed since they were opened.", reason="stale"
+            )
         if problem := saga_details_problem(
             self.name, self.storyguide, self.description
         ):
             raise Refusal(problem)
-        info = change.saga.info()
         after = replace(
             info,
             name=clean_saga_line(self.name),
@@ -90,15 +102,21 @@ class EditSaga(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetMedallionStyle(Command):
-    """Choose the set of medallions drawn for the saga."""
+    """Choose the set of medallions drawn for the saga, refusing as stale if
+    the medallion style changed while the form was open."""
 
-    read: WholeSaga
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: MedallionSet
     medallions: MedallionSet
 
     def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if info.medallions != self.instead_of:
+            raise Refusal(
+                "Medallion style changed since it was opened.", reason="stale"
+            )
         if self.medallions not in MEDALLION_SETS:
             raise Refusal("That is not a medallion style.")
-        info = change.saga.info()
         after = replace(info, medallions=self.medallions)
         if after != info:
             change.write.set_info(after)
@@ -110,13 +128,20 @@ class SetMedallionStyle(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ApplySagaSettings(Command):
     """Apply saved medallion style and optional rule choices onto the saga in
-    one transaction."""
+    one transaction, refusing as stale if saga settings changed while
+    confirming."""
 
-    read: WholeSaga
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: tuple[MedallionSet, tuple[tuple[RuleKey, bool], ...]]
     medallions: MedallionSet
     rule_choices: tuple[RuleChoice, ...]
 
     def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if current_settings_state(info) != self.instead_of:
+            raise Refusal(
+                "Saga settings changed since this was opened.", reason="stale"
+            )
         if self.medallions not in MEDALLION_SETS:
             raise Refusal("That is not a medallion style.")
         seen_keys: set[str] = set()
@@ -126,7 +151,6 @@ class ApplySagaSettings(Command):
             if choice.key in seen_keys:
                 raise Refusal("Each rule may only be given once.")
             seen_keys.add(choice.key)
-        info = change.saga.info()
         after: SagaInfo = replace(info, medallions=self.medallions)
         for choice in self.rule_choices:
             key: RuleKey = next(each for each in OPTIONS if each == choice.key)

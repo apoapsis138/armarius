@@ -19,7 +19,7 @@ from ..commands import (
     EditSaga,
     SetMedallionStyle,
     SwitchRule,
-    WholeSaga,
+    current_settings_state,
     saga_details_problem,
 )
 from ..records import (
@@ -30,8 +30,8 @@ from ..records import (
     medallion_named,
 )
 from ..rules import OPTIONS, RULE_GROUPS, RuleKey, is_on
-from ..seats import Viewer
-from ..settings import SavedSagaSettings, saved_saga_settings
+from ..seats import DESKTOP, Viewer
+from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
 from .sheet import Entry, Fact, Summary
@@ -75,7 +75,7 @@ class RuleGroupView:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SavedSettingsView:
-    """The Saved Saga Settings summary and details."""
+    """The Saved Saga Settings summary and details, for the host desktop only."""
 
     has_saved: bool
     #: "Saved 28 December 2026" when saved; empty otherwise.
@@ -96,28 +96,50 @@ class SagaSettingsView:
     edit_saga: Act
     medallion: SettingView
     medallions: MedallionSet
-    saved: SavedSettingsView
+    #: Local computer preset, only populated for the host desktop (`DESKTOP`).
+    saved: SavedSettingsView | None
     rules_lead: str
     rule_groups: tuple[RuleGroupView, ...]
 
 
-def day_text(day: date) -> str:
-    """Format a calendar date as '28 December 2026'."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveSettingsPlan:
+    """What confirming Save Current Settings writes: the snapshotted saga
+    settings and the local preset expected to be replaced (or None)."""
+
+    info: SagaInfo
+    expected: SavedSagaSettings | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ClearSettingsPlan:
+    """What confirming Clear Saved Settings forgets: the exact local preset
+    that was shown in the confirmation prompt."""
+
+    expected: SavedSagaSettings
+
+
+def day_text(iso_day: str) -> str:
+    """Format an ISO calendar date (`YYYY-MM-DD`) as '28 December 2026'."""
+    day = date.fromisoformat(iso_day)
     return f"{day.day} {day:%B %Y}"
 
 
 def saga_settings_view(
-    info: SagaInfo, preset: SavedSagaSettings | None
+    info: SagaInfo,
+    preset: SavedSagaSettings | None,
+    *,
+    local: bool = True,
 ) -> SagaSettingsView:
     """Build the Saga Settings chapter's read model from `info` and local
-    `preset`."""
+    `preset` (included only when `local` is True, i.e. for `DESKTOP`)."""
     details = (
         Fact(label="Name", value=info.name),
         Fact(label="Storyguide", value=info.storyguide),
         Fact(label="Description", value=info.description),
     )
     medallion = _medallion_setting(info)
-    saved = _saved_view(preset)
+    saved = _saved_view(preset) if local else None
     groups = _rule_groups(info)
     on_count = sum(1 for key in OPTIONS if is_on(info, key))
     return SagaSettingsView(
@@ -237,7 +259,9 @@ def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
         counts=(f"Optional rules: {rules_on} on",),
         general_lines=general_lines,
         entry=entry,
-        load_act=Act(label="Load Saved Settings", form=LoadSavedSettingsForm()),
+        load_act=Act(
+            label="Load Saved Settings", form=LoadSavedSettingsForm(preset=preset)
+        ),
     )
 
 
@@ -251,10 +275,9 @@ class EditSagaForm:
         del catalog
         if viewer.role != "storyguide":
             return None
-        with saga.snapshot():
-            info = saga.info()
-            counter = saga.change_counter
+        info = saga.info()
         actor = actor_for(viewer)
+        instead_of = (info.name, info.storyguide, info.description)
         questions = (
             Question(key="name", label="Name", kind="text", now=info.name),
             Question(
@@ -282,7 +305,7 @@ class EditSagaForm:
         def build(answers: Mapping[str, Answer]) -> Command:
             return EditSaga(
                 actor=actor,
-                read=WholeSaga(change_counter=counter),
+                instead_of=instead_of,
                 name=str(answers["name"]),
                 storyguide=str(answers["storyguide"]),
                 description=str(answers["description"]),
@@ -301,10 +324,9 @@ class MedallionStyleForm:
         del catalog
         if viewer.role != "storyguide":
             return None
-        with saga.snapshot():
-            info = saga.info()
-            counter = saga.change_counter
+        info = saga.info()
         actor = actor_for(viewer)
+        instead_of = info.medallions
         choices = tuple(
             Choice(value=key, label=MEDALLION_STYLES[key].name)
             for key in MEDALLION_SETS
@@ -323,7 +345,7 @@ class MedallionStyleForm:
                 raise ValueError("Choose a medallion style.")
             return SetMedallionStyle(
                 actor=actor,
-                read=WholeSaga(change_counter=counter),
+                instead_of=instead_of,
                 medallions=style,
             )
 
@@ -359,28 +381,26 @@ class ToggleRuleForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LoadSavedSettingsForm:
     """Ask to replace this saga's settings with the saved preset on this
-    computer, then apply them in one transaction."""
+    computer, then apply them in one transaction. Desktop-only."""
+
+    preset: SavedSagaSettings
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         del catalog
-        if viewer.role != "storyguide":
+        if viewer != DESKTOP:
             return None
-        preset = saved_saga_settings()
-        if preset is None:
-            return None
-        counter = saga.change_counter
-        actor = actor_for(viewer)
+        info = saga.info()
         command = ApplySagaSettings(
-            actor=actor,
-            read=WholeSaga(change_counter=counter),
-            medallions=preset.medallions,
-            rule_choices=preset.rule_choices,
+            actor=actor_for(viewer),
+            instead_of=current_settings_state(info),
+            medallions=self.preset.medallions,
+            rule_choices=self.preset.rule_choices,
         )
         says = (
             "Replace this saga's settings with those saved on "
-            f"{day_text(preset.saved_on)}?"
+            f"{day_text(self.preset.saved_on)}?"
         )
         return FormRequest(
             title="Load Saved Settings",
@@ -390,30 +410,34 @@ class LoadSavedSettingsForm:
         )
 
 
-def save_settings_form(preset: SavedSagaSettings | None) -> FormRequest[bool]:
-    """Confirmation form for saving the open saga's settings as the local
-    preset; asks nothing when no preset is saved yet."""
+def save_settings_form(
+    info: SagaInfo, preset: SavedSagaSettings | None
+) -> FormRequest[SaveSettingsPlan]:
+    """Confirmation form for saving the snapshotted `info` settings as the
+    local preset; asks nothing when no preset is saved yet."""
     says = (
         f"Replace the settings saved on {day_text(preset.saved_on)} with this saga's?"
         if preset is not None
         else ""
     )
-    return FormRequest[bool](
+    plan = SaveSettingsPlan(info=info, expected=preset)
+    return FormRequest[SaveSettingsPlan](
         title="Save Current Settings",
         confirm="Replace" if preset is not None else "Save",
         asks=lambda _: Asked(questions=(), says=says),
-        build=lambda _: True,
+        build=lambda _: plan,
     )
 
 
-def clear_settings_form(preset: SavedSagaSettings) -> FormRequest[bool]:
-    """Confirmation form for forgetting the saved settings on this computer."""
-    return FormRequest[bool](
+def clear_settings_form(preset: SavedSagaSettings) -> FormRequest[ClearSettingsPlan]:
+    """Confirmation form for forgetting `preset` on this computer."""
+    plan = ClearSettingsPlan(expected=preset)
+    return FormRequest[ClearSettingsPlan](
         title="Clear Saved Settings",
         confirm="Forget",
         asks=lambda _: Asked(
             questions=(),
             says=f"Forget the settings saved on {day_text(preset.saved_on)}?",
         ),
-        build=lambda _: True,
+        build=lambda _: plan,
     )

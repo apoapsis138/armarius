@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
-from ..seats import SeenCharacter, Viewer, readable
+from ..seats import DESKTOP, SeenCharacter, Viewer, readable
 from ..settings import saved_saga_settings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
@@ -83,6 +83,8 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     named = covenants_by_name(covenants, viewer, known)
     subtitle = byline(info)
     runs = viewer.role == "storyguide"
+    local = viewer == DESKTOP
+    preset = saved_saga_settings() if local else None
     return SagaView(
         saga_name=info.name,
         season=info.season,
@@ -111,7 +113,7 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         new_character=Act(label="New Character", form=NewCharacterForm()),
         saga_sources=in_play(own, catalog),
         runs=runs,
-        settings=saga_settings_view(info, saved_saga_settings()) if runs else None,
+        settings=saga_settings_view(info, preset, local=local) if runs else None,
     )
 
 
