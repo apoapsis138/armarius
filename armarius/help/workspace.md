@@ -360,7 +360,7 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 Each Technique paired with each Form as a Casting Score (Technique + Form + Stamina – Encumbrance + Aura Modifier, plus any Formulaic casting modifiers; DE p. 213). Choose a cell to read its breakdown in the Inspector.
 
-Under the scores is what else changes the casting:
+The notes on **Casting Scores** list what else changes the casting:
 
 - **½** after a score means the Casting Total is halved, after the die is added. Deficient Technique and Deficient Form do this for the Arts they name (DE p. 125), and the note names the Art.
 - **Magical Focus** names what the focus covers. Where a spell is within it, the lowest applicable Art counts again (DE pp. 94, 98). The scores leave it out, as it depends on the spell.
