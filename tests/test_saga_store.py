@@ -944,3 +944,15 @@ def test_a_season_undone_brings_back_records_linked_both_ways(
     ):
         tx.restore_game_state(INFO, (records["abbey"], lost), (), (), ())
     assert saga.get(Monk, "mo-1") == Stored(records["monk"], 2)
+
+
+def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
+    saga: SagaStore,
+):
+    raw = sqlite3.connect(saga.path, autocommit=True)
+    raw.execute("ALTER TABLE saga DROP COLUMN year")
+    raw.execute("ALTER TABLE saga ADD COLUMN year ANY")
+    raw.execute("UPDATE saga SET year = 1220.0, body = json_set(body, '$.year', 1220)")
+    raw.close()
+    with pytest.raises(InvalidRecord, match="doesn't fit its row"):
+        saga.info()

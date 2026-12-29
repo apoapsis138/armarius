@@ -72,7 +72,11 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
         rest = text[1:].lstrip(_JSON_SPACE)
         joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
         record: K = _parsed(kind, joined, columns, found_in="saga")
-        if all(getattr(record, name) == value for name, value in columns.items()):
+        read = [getattr(record, name) for name in columns]
+        # `==` alone would take 1220.0 for 1220.
+        if [(type(value), value) for value in read] == [
+            (type(value), value) for value in columns.values()
+        ]:
             return record
     raise InvalidRecord(
         f"{kind.name} {columns.get('id', '')!r} in the saga is damaged, "
