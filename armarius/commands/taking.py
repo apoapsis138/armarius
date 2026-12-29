@@ -34,8 +34,12 @@ _STEPS: FinishSteps[RuleContext] = FinishSteps(
 
 
 def _write(change: Change, then: RuleContext) -> None:
-    """Save the character, and say how one In Creation then stands."""
     change.write.put(then.character)
+    check_as_taken(change, then)
+
+
+def check_as_taken(change: Change, then: RuleContext) -> None:
+    """Say how the Virtues and Flaws of one In Creation then stand."""
     if then.character.play_state == "In Creation":
         change.checks.extend(_STEPS.check(as_player_sees(then, change.saga)))
 

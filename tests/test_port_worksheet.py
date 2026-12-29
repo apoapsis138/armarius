@@ -18,7 +18,12 @@ from typing import Any
 import pytest
 from conftest import assert_refused_unchanged, made_up_pack, new_saga, writer_on
 
-from armarius.catalog import Catalog, CreationStage, load_definitive_edition
+from armarius.catalog import (
+    Catalog,
+    CreationStage,
+    SampleChildhood,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Actor,
     Applied,
@@ -56,6 +61,7 @@ from armarius.port import (
     xp_table_add,
     xp_table_rows,
 )
+from armarius.port.childhoods import ChildhoodAnswersForm
 from armarius.port.forms import ActForm, Answer
 from armarius.records import (
     AbilityXp,
@@ -879,3 +885,34 @@ def _check_fresh_version_conflicts_and_held_rows(path: Path) -> None:
         assert in_play.command is None and in_play.refused is not None
         assert in_play.refused.reason == "invalid"
         assert "In Play" in in_play.refused.words
+
+
+def test_a_sample_childhood_goes_with_its_own_stage_and_tells_areas_apart(
+    tmp_path: Path,
+) -> None:
+    path = new_saga(tmp_path, NOVA)
+    later = Catalog(
+        {
+            **CATALOG.entries,
+            **{
+                each.id: replace(each, stage=LATER)
+                for each in CATALOG.entries.values()
+                if isinstance(each, SampleChildhood)
+            },
+        }
+    )
+    label = "Use a sample childhood"
+    for catalog, stage in ((CATALOG, CHILDHOOD), (later, LATER)):
+        offered = [
+            key
+            for key in (CHILDHOOD, LATER)
+            if label in [act.label for act in _step(path, ANA, key, catalog).acts]
+        ]
+        assert offered == [stage]
+
+    # Nova has a row for each spelling of the one area.
+    form = ChildhoodAnswersForm(character_id="ch-nova", childhood="childhood_traveling")
+    request = _asked(path, ANA, form)
+    assert request is not None
+    said = {"area": "Rhine", "second": "rhine", "language": "Occitan"}
+    assert request.asked(said).problem == "Area Lore: rhine is there twice."

@@ -109,7 +109,7 @@ from .taking import (
     DropVirtueOrFlaw,
     Take,
 )
-from .templates import CreateFromTemplate
+from .templates import CreateAndTake, CreateFromTemplate
 from .tradition_drafts import (
     TraditionDraft,
     TraditionGiftDraft,
@@ -169,6 +169,7 @@ __all__ = [
     "ChooseTradition",
     "Command",
     "Create",
+    "CreateAndTake",
     "CreateFromTemplate",
     "CreationXpDraft",
     "DeclareLabSeasons",
