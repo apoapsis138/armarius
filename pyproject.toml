@@ -113,7 +113,7 @@ exclude = [
     "armarius/gui/record_sections.py",
     "armarius/gui/region.py", "armarius/gui/research.py",
     "armarius/gui/ruled_entry.py", "armarius/gui/saga_content.py",
-    "armarius/gui/saga_settings.py", "armarius/gui/season_dial.py",
+    "armarius/gui/season_dial.py",
     "armarius/gui/season_weather.py", "armarius/gui/seasons.py",
     "armarius/gui/seat_chip.py", "armarius/gui/session_page.py",
     "armarius/gui/sessions_section.py", "armarius/gui/sheet_header.py",

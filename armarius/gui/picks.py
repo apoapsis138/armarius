@@ -52,6 +52,8 @@ class Shown:
     symbol: Callable[[Entry], Symbol] = lambda _entry: None
     #: What goes beside its name, such as a switch.
     action: Callable[[Entry], QWidget | None] = lambda _entry: None
+    #: What goes under its words, such as sample medallions or saved lines.
+    extra: Callable[[Entry], QWidget | None] = lambda _entry: None
     #: Whether it shows them at all, for entries written out on the page.
     shows: bool = True
 
@@ -110,6 +112,7 @@ class Picks:
                 citation=entry.citation,
                 symbol=shown.symbol(entry),
                 action=shown.action(entry),
+                extra=shown.extra(entry),
                 manner=shown.manner,
             )
         finally:
