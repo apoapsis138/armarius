@@ -9,7 +9,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from conftest import new_saga
+from conftest import new_saga, taken_as
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
@@ -334,6 +334,41 @@ def test_a_play_sheet_is_what_is_rolled(tmp_path: Path):
         "Voice / Momentary / Individual",
         "10",
     ]
+
+
+def test_a_total_that_counts_the_focus_is_marked_and_explained_on_paper(
+    tmp_path: Path,
+):
+    ticked = tuple(
+        replace(each, within_focus=each.id in ("spell_pilum_of_fire", "spell_lost"))
+        for each in MAGUS.spells
+    )
+    focus = taken_as("vf_major_magical_focus", "fire", copy_id="focus")
+    held = replace(MAGUS, spells=ticked)
+    focused = replace(held, virtues_and_flaws=(*held.virtues_and_flaws, focus))
+    beneath = pl.Paragraph(
+        "† Within Magical Focus: fire. Its lowest applicable Art, a requisite "
+        "included, counts again (DE p. 94).",
+        note=True,
+    )
+    play = replace(STORYGUIDE, sheet=pl.PLAY_SHEET)
+
+    def casts(who: Character) -> tuple[list[pl.Block], list[str], list[pl.Block]]:
+        doc, full = printed(tmp_path, play, who), printed(tmp_path, who=who)
+        assert doc is not None and full is not None
+        grimoire = full.blocks[full.blocks.index(pl.GrimoireTitle(who.name)) :]
+        rows = _of(doc, pl.Table)[-1].rows
+        return doc.blocks, [row[-1].text for row in rows], grimoire
+
+    # Creo 5, the lower of Pilum of Fire's Arts, counts again.
+    blocks, totals, grimoire = casts(focused)
+    assert blocks[-1] == grimoire[1] == beneath
+    assert totals[3:] == ["15 †", ""] and not any("†" in it for it in totals[:3])
+    said = [each.casting for each in grimoire if isinstance(each, pl.Spell)]
+    assert said[3:] == ["Casting Total 15 † + die", ""]
+    # Ticked with no Focus, nothing is marked.
+    blocks, totals, grimoire = casts(held)
+    assert totals[3] == "10" and beneath not in (*blocks, *grimoire)
 
 
 def test_empty_sections_are_left_off(tmp_path: Path):

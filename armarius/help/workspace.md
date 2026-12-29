@@ -461,7 +461,7 @@ The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual
 
 - **As you add a spell.** **Within Magical Focus** names each spell you tick. Tick it there too if it is within the focus. Its row then ends in **Focus**, and **Your limit** counts the lowest applicable Art again. A spell over the limit that would fit within the focus is listed without **Show all**, marked **✘** until you tick it.
 - **Later.** Choose a known spell and **Edit** to change **Within my Focus**. The window says the Casting Score both ways. Their player can do this at any time, even for a spell something else gave them.
-- **†** after a Casting Score or a limit means the focus is counted in it. A character who loses the focus keeps the marks, and they count for nothing.
+- **†** after a Casting Score or a limit means the focus is counted in it. A printed sheet marks a Casting Total the same way. A character who loses the focus keeps the marks, and they count for nothing.
 
 Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 

@@ -35,6 +35,7 @@ from .creation import character_read, characters_by_name
 from .description import OUT_OF_PLAY
 from .forms import Answer, Asked, Choice, FormRequest, Question
 from .sheet import SeenContext
+from .spell_focus import MARK, SpellFocus, counted, spell_focus
 from .views import UNKNOWN, character_sheet
 
 type _Answers = Mapping[str, Answer]
@@ -270,9 +271,14 @@ def printed_sheet(
     rules = context.rules
     casts = any(section.key == "spells" for section in sheet.sections)
     known = context.character.spells if casts else ()
+    focus = spell_focus(rules)
+    spells = tuple(_known_spell(context, held, focus) for held in known)
     printed = PrintedCharacter(
         sheet=sheet,
-        spells=tuple(_known_spell(context, held) for held in known),
+        spells=spells,
+        marked=focus.beneath
+        if focus and any(MARK in each.casting_total for each in spells)
+        else "",
         size=size_total(rules).total,
         soak=soak_total(rules).total,
         encumbrance=context.character.encumbrance,
@@ -306,12 +312,15 @@ def printed_troupe(
     return tuple(sheet for sheet in sheets if sheet is not None)
 
 
-def _known_spell(context: SeenContext, held: TakenEntry) -> KnownSpell:
+def _known_spell(
+    context: SeenContext, held: TakenEntry, focus: SpellFocus | None
+) -> KnownSpell:
     catalog, rules = context.catalog, context.rules
     spell, name = catalog.get(held.id), catalog.label(held)
     if not isinstance(spell, Spell):
         out = catalog.set_aside(held.id)
         return KnownSpell(name=name, note=OUT_OF_PLAY if out else UNKNOWN)
-    score = casting_score(rules, spell, within_focus=held.within_focus)
-    total = casting_total(rules, score).total
+    within = held.within_focus and focus is not None
+    score = casting_score(rules, spell, within_focus=within)
+    total = counted(casting_total(rules, score).total, within=within)
     return KnownSpell(name=name, spell=spell, casting_total=total)

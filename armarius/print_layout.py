@@ -656,8 +656,8 @@ class KnownSpell:
     name: str
     note: str = ""
     spell: Learned | None = None
-    #: Before the die.
-    casting_total: int = 0
+    #: Before the die, with any mark on it.
+    casting_total: str = ""
 
     @property
     def arts_and_level(self) -> str:
@@ -674,6 +674,8 @@ class PrintedCharacter:
 
     sheet: SheetView
     spells: tuple[KnownSpell, ...]
+    #: What the mark on their Casting Totals means; empty if none has one.
+    marked: str = ""
     size: int
     soak: int
     encumbrance: int
@@ -896,8 +898,12 @@ def _by_form(spells: Sequence[KnownSpell]) -> list[KnownSpell]:
     return sorted(spells, key=order)
 
 
-def _spell_lines(spells: Sequence[KnownSpell]) -> list[Block]:
-    """The spells one line each."""
+def _meaning(marked: str) -> list[Block]:
+    return [Paragraph(marked, note=True)] if marked else []
+
+
+def _spell_lines(spells: Sequence[KnownSpell], marked: str) -> list[Block]:
+    """The spells one line each, then what the mark on any means."""
     if not spells:
         return []
     columns = (
@@ -911,18 +917,18 @@ def _spell_lines(spells: Sequence[KnownSpell]) -> list[Block]:
         reach = total = ""
         if (it := known.spell) is not None:
             reach = f"{it.range} / {it.duration} / {it.target}"
-            total = str(known.casting_total)
+            total = known.casting_total
         words = known.arts_and_level, reach, total
         rows.append((Cell(known.name, "bold"), *map(Cell, words)))
-    return [Heading("Spells", 2), Table(columns, tuple(rows))]
+    return [Heading("Spells", 2), Table(columns, tuple(rows)), *_meaning(marked)]
 
 
-def _grimoire(owner: str, spells: Sequence[KnownSpell]) -> list[Block]:
+def _grimoire(owner: str, spells: Sequence[KnownSpell], marked: str) -> list[Block]:
     """The spells by Form, each with its description. A spell is a block,
     so it is split between pages only when it is longer than one."""
     if not spells:
         return []
-    blocks: list[Block] = [NewPage(), GrimoireTitle(owner)]
+    blocks: list[Block] = [NewPage(), GrimoireTitle(owner), *_meaning(marked)]
     last = ""
     for known in _by_form(spells):
         it = known.spell
@@ -1035,7 +1041,7 @@ def character_document(
         blocks += _combat(character, play=True)
         if magic:
             blocks += [NewPage(soft=True), *magic, *vis]
-            blocks += _spell_lines(character.spells)
+            blocks += _spell_lines(character.spells, character.marked)
         return Document(sheet.name, sheet.subtitle, blocks, sheet.house)
     blocks.append(_at_a_glance(sheet))
     blocks += parts("personality_traits", "reputations", "abilities")
@@ -1047,5 +1053,5 @@ def character_document(
         blocks += [NewPage(soft=True), *background, *magic, *(vis if magic else ())]
     if story := parts("biographical_detail", "notes", "secrets", "known_secrets"):
         blocks += [NewPage(), *story]
-    blocks += _grimoire(sheet.name, character.spells)
+    blocks += _grimoire(sheet.name, character.spells, character.marked)
     return Document(sheet.name, sheet.subtitle, blocks, sheet.house)
