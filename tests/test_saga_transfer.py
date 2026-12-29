@@ -10,10 +10,18 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import JSON_VALUES
 from hypothesis import given
 from hypothesis import strategies as st
 
-from armarius.records import Character, Covenant, SagaInfo, TakenEntry
+from armarius.records import (
+    Character,
+    Covenant,
+    SagaInfo,
+    SagaSource,
+    SourceEntry,
+    TakenEntry,
+)
 from armarius.store import (
     InvalidRecord,
     LinkError,
@@ -450,24 +458,21 @@ def _sound_export() -> str:
                 )
                 tx.keep_overflow("ch-1", "Societates", "lineage", ["a"])
                 tx.write_diary("", "Durenmar was founded.", {"ch-1"})
+                tx.keep_source(
+                    SagaSource(
+                        id="source-fen",
+                        prefix="fen",
+                        title="Fen Pack",
+                        abbreviation="FP",
+                        in_play=True,
+                        entries=(SourceEntry(id="fen:vf_born", entry="{}"),),
+                        deleted_ids=("fen:vf_gone",),
+                    )
+                )
             store.seats().add_player(
                 SavedPlayer(id="seat-1", name="Ana", role="player")
             )
             return export_saga(store)
-
-
-_JSON = st.recursive(
-    st.none()
-    | st.booleans()
-    | st.integers()
-    | st.floats()
-    | st.text(st.characters(codec=None), max_size=8),
-    lambda inner: (
-        st.lists(inner, max_size=3)
-        | st.dictionaries(st.text(max_size=8), inner, max_size=3)
-    ),
-    max_leaves=8,
-)
 
 
 def _places(value: Any) -> list[tuple[Any, Any]]:
@@ -486,9 +491,11 @@ def test_an_export_changed_anyhow_imports_whole_or_leaves_nothing(data: st.DataO
     document = json.loads(_sound_export())
     for _ in range(data.draw(st.integers(0, 3))):
         holder, key = data.draw(st.sampled_from(_places(document)))
-        holder[key] = data.draw(_JSON)
+        holder[key] = data.draw(JSON_VALUES)
     document |= data.draw(
-        st.dictionaries(st.sampled_from([*document, "surprise"]), _JSON, max_size=1)
+        st.dictionaries(
+            st.sampled_from([*document, "surprise"]), JSON_VALUES, max_size=1
+        )
     )
     text = json.dumps(document)
     if data.draw(st.booleans()):

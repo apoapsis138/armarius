@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Self
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import JSON_VALUES, new_saga, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 from pack_kit import pack_entry, write_raw_pack, write_sample_pack
@@ -806,24 +806,12 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     assert "mypack:vf_iron_hide" in load_pack(deep, limits=PackLimits(max_depth=3))
 
 
-_JSON = st.recursive(
-    st.none()
-    | st.booleans()
-    | st.integers()
-    | st.floats()
-    | st.text(st.characters(codec=None), max_size=8),
-    lambda inner: (
-        st.lists(inner, max_size=3)
-        | st.dictionaries(st.text(max_size=8), inner, max_size=3)
-    ),
-    max_leaves=8,
-)
-
-
 def _changed_file(data: st.DataObject, sound: dict[str, Any]) -> bytes:
     """`sound` with some fields replaced, and perhaps cut through or spoiled."""
     fields = st.sampled_from([*sound, "surprise"])
-    text = json.dumps(sound | data.draw(st.dictionaries(fields, _JSON, max_size=2)))
+    text = json.dumps(
+        sound | data.draw(st.dictionaries(fields, JSON_VALUES, max_size=2))
+    )
     raw = text.encode("utf-8")
     if data.draw(st.booleans()):
         cut = data.draw(st.integers(0, len(raw)))
@@ -839,7 +827,7 @@ def test_a_pack_folder_changed_anyhow_is_read_or_refused_and_nothing_else(
     entry = pack_entry(
         **data.draw(
             st.dictionaries(
-                st.sampled_from([*pack_entry(), "surprise"]), _JSON, max_size=2
+                st.sampled_from([*pack_entry(), "surprise"]), JSON_VALUES, max_size=2
             )
         )
     )

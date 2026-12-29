@@ -12,6 +12,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, cast
 
+from ast_kit import parsed
 from conftest import PURE_MEMORY
 from hypothesis import given
 from hypothesis import strategies as st
@@ -44,6 +45,7 @@ from armarius.rules.scores import (
 )
 from armarius.seats import Viewer
 from armarius.seats.seat_view import as_seen, seat_view
+from armarius.seats.viewer import Standing
 from armarius.store import DiaryEntry, SagaReads, Stored
 
 _STEPS = st.sampled_from([1, 5])
@@ -305,6 +307,13 @@ def _worlds(draw: st.DrawFn, *, standing: str) -> tuple[_Saga, _Saga]:
                     (frozenset({"ch-seen", "ch-gone"}), "ana", True),
                     (frozenset({"ch-seen"}), "bob", True),
                     (frozenset({"ch-seen"}), "ana", False),
+                    # Read but not played.
+                    (frozenset({"cov-seen"}), "ana", True),
+                    *(
+                        [(frozenset({"ch-seen"}), "ana", True)]
+                        if standing == "anyone"
+                        else []
+                    ),
                 ]
             )
         )
@@ -312,11 +321,6 @@ def _worlds(draw: st.DrawFn, *, standing: str) -> tuple[_Saga, _Saga]:
 
     records = changed(subject)
     other = changed(subject)
-    if hidden_home:
-        other = (
-            replace(cast(Character, other[0]), covenant_id=draw(homes)),
-            *other[1:],
-        )
     return (
         _Saga(records, ()),
         _Saga(other, tuple(unread() for _ in range(draw(st.integers(0, 3))))),
@@ -336,16 +340,17 @@ def test_what_a_viewer_may_not_read_changes_nothing_they_are_sent(
     assert {record.kind for record in _view(saga).records} == {"character", "covenant"}
     assert _view(other) == _view(saga)
 
-    for kept, changed in zip(saga.records[:2], other.records[:2], strict=True):
-        seen, again = (
-            as_seen(
-                cast(Character, each),
-                cast(Any, standing),
-                {"ch-seen", "cov-seen"}.__contains__,
-            )
-            for each in (kept, changed)
-        )
-        assert again == seen
+    known = {"ch-seen", "cov-seen"}.__contains__
+    seen, again = (
+        as_seen(cast(Character, each.records[0]), cast(Standing, standing), known)
+        for each in (saga, other)
+    )
+    assert again == seen
+    covenant, changed = (
+        as_seen(cast(Covenant, each.records[1]), "anyone", known)
+        for each in (saga, other)
+    )
+    assert changed == covenant
 
 
 #: What would put a disk, a database or a writer under these properties.
@@ -356,7 +361,7 @@ _DISK = frozenset(
 
 def test_these_properties_stay_in_memory():
     used: set[str] = set()
-    for node in ast.walk(ast.parse(Path(__file__).read_text(encoding="utf-8"))):
+    for node in ast.walk(parsed(Path(__file__))):
         match node:
             case ast.Name(id=name) | ast.Attribute(attr=name) | ast.arg(arg=name):
                 used.add(name)

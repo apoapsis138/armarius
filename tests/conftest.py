@@ -17,6 +17,7 @@ import keyring.backend
 import keyring.errors
 import pytest
 from hypothesis import settings as hypothesis_settings
+from hypothesis import strategies as st
 
 from armarius.catalog import Catalog, EntryRef, load_catalog
 from armarius.commands import (
@@ -44,6 +45,20 @@ hypothesis_settings.load_profile("armarius")
 #: For `test_core_properties.py` alone, whose properties touch no disk, not
 #: even Hypothesis's example database, so they can afford more examples.
 PURE_MEMORY = hypothesis_settings(max_examples=200, deadline=None, database=None)
+
+#: Any small JSON value, lone surrogates included.
+JSON_VALUES = st.recursive(
+    st.none()
+    | st.booleans()
+    | st.integers()
+    | st.floats()
+    | st.text(st.characters(codec=None), max_size=8),
+    lambda inner: (
+        st.lists(inner, max_size=3)
+        | st.dictionaries(st.text(max_size=8), inner, max_size=3)
+    ),
+    max_leaves=8,
+)
 
 # The desktop version's sounds stay silent under test.
 os.environ["ARMARIUS_SOUNDS"] = "off"
