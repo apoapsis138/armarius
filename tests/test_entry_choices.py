@@ -19,7 +19,7 @@ from contextlib import closing
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from conftest import INFO, made_up_pack, ref, taken_as, writer_on
@@ -43,6 +43,7 @@ from armarius.catalog import (
     Catalog,
     CatalogError,
     EntryRef,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -57,6 +58,7 @@ from armarius.commands import (
     Result,
     SingleWriter,
 )
+from armarius.port.entry_choices import listing
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
@@ -292,7 +294,7 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
         "Minor Magical Focus (candles)",
         "Puissant Perdo",
         "Puissant Luck",
-        "Minor Outsider (Jews)",
+        "Outsider (Jews) (Minor)",
     ]
     cited = characteristic_total(now, "stamina").lines[0].citation
     assert from_entries(art_total(now, "perdo", cited)) == [("Puissant Perdo", 3, 105)]
@@ -431,6 +433,21 @@ def test_what_an_entry_asks_of_whoever_takes_it_is_said(
         assert isinstance(took, Applied), took
         step = step_of(took, f"What {SHIPPED.label(takes)} requires")
         assert (f"{step.mark} {step.words}" if step else "") == says
+
+
+def test_a_name_two_tiers_share_says_its_tier_where_it_stands_alone():
+    wrathful = EntryRef(id="vf_major_wrathful")
+    assert SHIPPED.label(wrathful) == "Wrathful (Major)"
+    assert SHIPPED.label(wrathful, tiered=False) == "Wrathful"
+    enchantments = EntryRef(id="vf_minor_enchantments")
+    assert SHIPPED.label(enchantments) == "Minor Enchantments"
+    flaws = [SHIPPED.entries[f"vf_{size}_wrathful"] for size in ("major", "minor")]
+    assert all(isinstance(each, VirtueOrFlaw) for each in flaws)
+    listed = listing(cast("list[VirtueOrFlaw]", flaws), "Flaws", SHIPPED).entries
+    assert [each.cells for each in listed] == [
+        ("Wrathful", "Minor Flaw, Personality"),
+        ("Wrathful", "Major Flaw, Personality"),
+    ]
 
 
 @pytest.mark.parametrize(

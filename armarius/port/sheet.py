@@ -132,6 +132,9 @@ class Entry:
     #: What it says under each of its section's columns, in their order,
     #: its name first. Columns it says nothing under are left off the end.
     cells: tuple[str, ...]
+    #: Its name where nothing beside it says which one it is, if the first cell
+    #: isn't enough for that.
+    alone: str = ""
     #: What is said of it in place of the cells it lacks.
     note: str = ""
     #: Extra words search matches alongside `cells`, such as a spell's text.

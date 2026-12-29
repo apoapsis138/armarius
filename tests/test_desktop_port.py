@@ -419,7 +419,7 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 ),
                 Remark(
                     mark="✘",
-                    words=f"{apart}Bard and Hermetic Magus, Bard and Minor Outsider.",
+                    words=f"{apart}Bard and Hermetic Magus, Bard and Outsider (Minor).",
                 ),
             ),
             # Each is told of its own pairs alone.
@@ -428,15 +428,15 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 Remark(
                     mark="✘",
                     words=f"{apart}Bard and Hermetic Magus, "
-                    "Hermetic Magus and Minor Outsider.",
+                    "Hermetic Magus and Outsider (Minor).",
                 ),
             ),
             "#outsider": (
                 Remark(mark="☞", words="A companion should take the Major Outsider."),
                 Remark(
                     mark="✘",
-                    words=f"{apart}Bard and Minor Outsider, "
-                    "Hermetic Magus and Minor Outsider.",
+                    words=f"{apart}Bard and Outsider (Minor), "
+                    "Hermetic Magus and Outsider (Minor).",
                 ),
             ),
             "#berserk": (),

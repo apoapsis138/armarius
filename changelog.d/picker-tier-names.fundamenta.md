@@ -1,0 +1,1 @@
+**Both sizes of a Virtue or Flaw sit together.** Names no longer begin with Major or Minor: the list shows the size beside each, and Wrathful (Major) is written out where nothing else says which. The two Magical Focuses and Minor Enchantments keep their printed names.

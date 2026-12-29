@@ -133,8 +133,8 @@ def test_a_personality_flaw_opens_and_closes_what_its_text_says(
             ["bad Reputation", "40 years"],
         ),
         # Printed at two sizes, it is one Flaw.
-        (("major_proud", "minor_proud"), "Major Proud", ["both"]),
-        (("major_proud", "minor_greedy"), "Major Proud", []),
+        (("major_proud", "minor_proud"), "Proud (Major)", ["both"]),
+        (("major_proud", "minor_greedy"), "Proud (Major)", []),
     ],
 )
 def test_a_flaw_is_marked_while_what_it_asks_for_is_unmet(

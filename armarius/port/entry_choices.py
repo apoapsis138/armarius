@@ -77,6 +77,20 @@ def unfilled(entry: VirtueOrFlaw) -> str:
     return NAME_BLANK.sub(lambda blank: blank[1].title(), entry.name)
 
 
+def standing_alone(catalog: Catalog, entry: VirtueOrFlaw) -> str:
+    """As `unfilled`, with its tier where the name alone wouldn't say it."""
+    return catalog.with_tier(entry, unfilled(entry))
+
+
+#: A name's tiers in the order a list has them, the lesser first.
+_LESSER_FIRST: Final = ("free", "minor", "major")
+
+
+def by_name(entry: VirtueOrFlaw) -> tuple[str, int]:
+    """Its place in a list by name, where the tiers of one name come together."""
+    return unfilled(entry), _LESSER_FIRST.index(entry.size)
+
+
 def sort_of(entry: VirtueOrFlaw) -> str:
     """As the book heads it: "Minor Virtue, General"."""
     return f"{entry.size.capitalize()} {entry.kind.capitalize()}, {types_of(entry)}"
@@ -98,7 +112,7 @@ def listing(
         title=title,
         columns=("Name", "Sort"),
         entries=tuple(
-            listed_entry(entry, catalog) for entry in sorted(entries, key=unfilled)
+            listed_entry(entry, catalog) for entry in sorted(entries, key=by_name)
         ),
     )
 
@@ -459,6 +473,7 @@ class Asking:
             before = gave.get(gift) or other.get(gift.id)
             here = f"{under}+{gift.id}"
             name = self._catalog.filled(known, gift, known.name)
+            name = self._catalog.with_tier(known, name)
             if any(each.id == gift.id for each in gifts[:nth]):
                 here, name = f"{here}:{nth}", self._catalog.label(gift)
             if of := self.realm(known, gift, before, here, named=name, first=first):
@@ -474,7 +489,8 @@ class Asking:
         gives: tuple[Pick, ...] = ()
         if isinstance(entry, VirtueOrFlaw):
             same = was if was and was.id == ref.id else None
-            realm = self.realm(entry, ref, same, under, named=unfilled(entry))
+            named = standing_alone(self._catalog, entry)
+            realm = self.realm(entry, ref, same, under, named=named)
             gives = self.outright(entry, ref, realm, same, under)
         # One that says no realm leaves what they are given again with its own.
         return Pick(choice=choice, entry=ref, realm=realm, gives=gives)
@@ -691,7 +707,7 @@ class Asking:
                     for e in self._catalog.entries.values()
                     if isinstance(e, VirtueOrFlaw)
                 ),
-                key=unfilled,
+                key=by_name,
             )
             if fits_slot(choice, each) and not each.grants.choices
         }

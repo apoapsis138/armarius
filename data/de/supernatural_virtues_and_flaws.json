@@ -3462,7 +3462,7 @@
     {
       "id": "vf_major_false_power",
       "kind": "flaw",
-      "name": "Major False Power ({virtue})",
+      "name": "False Power ({virtue})",
       "size": "major",
       "category": "supernatural",
       "blanks": [
@@ -3575,7 +3575,7 @@
     {
       "id": "vf_minor_false_power",
       "kind": "flaw",
-      "name": "Minor False Power ({virtue})",
+      "name": "False Power ({virtue})",
       "size": "minor",
       "category": "supernatural",
       "blanks": [

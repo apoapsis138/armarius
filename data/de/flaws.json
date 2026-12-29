@@ -176,7 +176,7 @@
     {
       "id": "vf_major_ambitious",
       "kind": "flaw",
-      "name": "Major Ambitious",
+      "name": "Ambitious",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -206,7 +206,7 @@
     {
       "id": "vf_minor_ambitious",
       "kind": "flaw",
-      "name": "Minor Ambitious",
+      "name": "Ambitious",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -223,7 +223,7 @@
     {
       "id": "vf_major_beloved_rival",
       "kind": "flaw",
-      "name": "Major Beloved Rival",
+      "name": "Beloved Rival",
       "size": "major",
       "category": "story",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -255,7 +255,7 @@
     {
       "id": "vf_minor_beloved_rival",
       "kind": "flaw",
-      "name": "Minor Beloved Rival",
+      "name": "Beloved Rival",
       "size": "minor",
       "category": "story",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -502,7 +502,7 @@
     {
       "id": "vf_major_outsider",
       "kind": "flaw",
-      "name": "Major Outsider",
+      "name": "Outsider",
       "size": "major",
       "category": "social_status",
       "blanks": [
@@ -579,7 +579,7 @@
     {
       "id": "vf_minor_outsider",
       "kind": "flaw",
-      "name": "Minor Outsider",
+      "name": "Outsider",
       "size": "minor",
       "category": "social_status",
       "blanks": [
@@ -792,7 +792,7 @@
     {
       "id": "vf_major_true_love_npc",
       "kind": "flaw",
-      "name": "Major True Love (NPC)",
+      "name": "True Love (NPC)",
       "size": "major",
       "category": "story",
       "blanks": [
@@ -839,7 +839,7 @@
     {
       "id": "vf_minor_true_love_npc",
       "kind": "flaw",
-      "name": "Minor True Love (NPC)",
+      "name": "True Love (NPC)",
       "size": "minor",
       "category": "story",
       "blanks": [

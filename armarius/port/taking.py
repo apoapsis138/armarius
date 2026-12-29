@@ -27,7 +27,13 @@ from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import SIDES, Subject, how_they_stand, subject
 from .description import ORIGIN, house_fact
-from .entry_choices import Asking, given_by_copy, listing, tick_from, unfilled
+from .entry_choices import (
+    Asking,
+    given_by_copy,
+    listing,
+    standing_alone,
+    tick_from,
+)
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 from .houses import origin_asked, told
 
@@ -250,7 +256,7 @@ def _ticking(
         return asking.asked()
 
     return FormRequest(
-        title=unfilled(entry),
+        title=standing_alone(context.catalog, entry),
         asks=asks,
         build=lambda answers: Ticked(value=entry.id, answers=tuple(answers.items())),
         tick=lambda given, key, value, others: tick_from(
@@ -390,7 +396,7 @@ class DeleteVirtueForm:
 
 def sized(catalog: Catalog, held: Held) -> str:
     """As "Tough (Minor Virtue)"."""
-    entry, label = catalog.known(held.id), catalog.label(held)
+    entry, label = catalog.known(held.id), catalog.label(held, tiered=False)
     if not isinstance(entry, VirtueOrFlaw):
         return label
     return f"{label} ({entry.size.capitalize()} {entry.kind.capitalize()})"
