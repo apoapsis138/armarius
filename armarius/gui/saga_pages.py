@@ -9,11 +9,12 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QScrollArea
 
 from .. import artwork
 from ..records import Character, Covenant, SagaInfo
-from ..saga_list import ListedSaga
+from ..saga_list import ListedSaga, listed_sagas
 from ..settings import JoinedSaga
 from .cards import PageHeader, card_facts, edit_button, record_card, symbol_label
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
@@ -99,6 +100,22 @@ def confirm_delete(window: MainWindow, saga: ListedSaga) -> None:
     from .delete_saga import ask_delete_saga
 
     ask_delete_saga(window, saga)
+
+
+def sagas_on_shelf(window: MainWindow, folder: Path) -> list[ListedSaga]:
+    """The sagas in `folder`. Once the page is on show, the host is told of
+    each one that a delete that was cut short has left in the list."""
+    sagas = listed_sagas(folder)
+    for saga in sagas:
+        if saga.put_back:
+            words = (
+                f"Deleting {saga.name} didn't finish, so it's still in your list. "
+                "Delete it again if you still want it gone."
+            )
+            QTimer.singleShot(
+                0, window, partial(window.tell, "Saga Not Deleted", words)
+            )
+    return sagas
 
 
 def _card_buttons(card: Card, *buttons: QPushButton) -> None:

@@ -113,14 +113,6 @@ def delete_saga(saga: ListedSaga, trash: Trash) -> Refused | None:
     return None
 
 
-def unfinished_delete(saga: ListedSaga) -> str:
-    """What the host is told of a `saga` that was put back."""
-    return (
-        f"Deleting {saga.name} didn't finish, so it's still in your list. "
-        "Delete it again if you still want it gone."
-    )
-
-
 def _file_name(name: str) -> str:
     """The saga `name` as its file's, before the suffix: as it is but for
     what a file name can't hold, and cut short if it is too long."""
