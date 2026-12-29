@@ -21,8 +21,9 @@ from .entered_dice import (
     EnteredDiceForm,
     RollOutcome,
 )
-from .form_retry import OUT_OF_DATE, FormBaseline, Reconciled, reconcile
+from .form_retry import FormBaseline, Reconciled, reconcile
 from .forms import (
+    OUT_OF_DATE,
     Act,
     ActForm,
     Answer,

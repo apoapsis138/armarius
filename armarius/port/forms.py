@@ -29,6 +29,9 @@ from ..store import SagaReads
 if TYPE_CHECKING:
     from .sheet import Passage, SectionView
 
+#: What is said of a change to something changed since it was asked about.
+OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Ticked:
@@ -321,8 +324,6 @@ def prepare_next(
             made = form.prepare(saga, viewer, catalog)
         if isinstance(made, Refused):
             if made.reason == "stale":
-                from .form_retry import OUT_OF_DATE
-
                 return replace(made, words=OUT_OF_DATE)
             return made
         return PreparedForm(form=form, request=made)
