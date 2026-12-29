@@ -12,6 +12,7 @@ from ..catalog import (
     problem_beside,
     text_to_share,
     titled,
+    used_by,
 )
 from ..records import SourceEntry
 from ..seats import Viewer
@@ -44,8 +45,8 @@ def pack_export(
         return None
     why = "" if source.entries else "It has no House rules."
     text = ""
+    others = [each for each in sources if each.id != source_id]
     try:
-        others = [each for each in sources if each.id != source_id]
         if not (why := why or problem_beside(source, others, catalog)):
             text = text_to_share(source, others, catalog)
     except CatalogError as error:
@@ -62,6 +63,8 @@ def pack_export(
         "One file for another storyguide, holding this Saga source and nothing "
         f"else of {name}."
     )
+    if names := [each.title for each in used_by(source, others, catalog)]:
+        says += f"\n\nThe file also names: {', '.join(names)}"
     made = ExportedPack(title=source.title, text=text)
     return FormRequest(
         title="Export Pack",

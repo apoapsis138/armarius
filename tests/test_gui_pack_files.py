@@ -266,10 +266,17 @@ def test_a_file_that_uses_another_source_finds_it_or_says_what_is_missing(
     )
     content(window, mine)
     sent = {title: sagas / f"{title}.json" for title in ("Practice Pack", "Vale Pack")}
-    for title, path in sent.items():
+    named = "The file also names: "
+
+    def names_none(box: QDialog) -> None:
+        assert named not in "\n".join(words(box))
+        press(box, "Export")
+
+    names_one = boxed("Export", f"{named}Practice Pack")
+    for title, export in (("Practice Pack", names_none), ("Vale Pack", names_one)):
         choose(window, title)
-        answers(window, boxed("Export"), notice("saved"))
-        files("Export Pack", path)
+        answers(window, export, notice("saved"))
+        files("Export Pack", sent[title])
     theirs = new_saga(sagas, info=THEIRS)
     # Its own source of that name isn't the one that is meant.
     with_sources(theirs, sagas, ("OP", "Other Pack", pack(sagas, FEN_LORE)))

@@ -146,7 +146,7 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 - **Gone from pack:** rules removed from the pack stay in the saga as your own.
 - **Refused updates:** local rules with the same id as a new rule in a pack's folder, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
 
-**Export Pack** writes the source you have clicked as one Content pack file for another storyguide. It lists every House rule that goes in before anything is written. The file holds each rule as it now is, all its text included, with the source's title and abbreviation and the titles of other sources it uses. It holds nothing else of the saga. A source with no House rules, or one that doesn't pass this version's checks, isn't exported.
+**Export Pack** writes the source you have clicked as one Content pack file for another storyguide. Before anything is written, it lists every House rule that goes in and names any other source the file names. The file holds each rule as it now is, all its text included, with the source's title and abbreviation and the titles of other sources it uses. It holds nothing else of the saga. A source with no House rules, or one that doesn't pass this version's checks, isn't exported.
 
 **The switch** puts a source in play or disables it. Click it or its state word, or use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
