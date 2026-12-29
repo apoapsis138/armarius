@@ -82,7 +82,7 @@ class MainWindow(QMainWindow):
         self._settings: SettingsWindow | None = None
         self._steps: Steps | None = None
         #: Shows a step as a window and waits for it (a test answers it).
-        self.ask: Callable[[QDialog], int] = self._present_step
+        self.ask: Callable[[QDialog], int] = lambda step: self.steps.present(step)
         #: Help overlay, loaded on first Help open or access.
         self._help: HelpOver | None = None
         #: The chapter each page was last left on in this sitting, by `_shown`;
@@ -134,9 +134,6 @@ class MainWindow(QMainWindow):
 
             self._steps = Steps(self)
         return self._steps
-
-    def _present_step(self, dialog: QDialog) -> int:
-        return self.steps.present(dialog)
 
     @property
     def help(self) -> HelpOver:
@@ -246,6 +243,9 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if self.saga and self.saga.hosting and not self.saga.hosting.may_close():
+            event.ignore()
+            return
         self.flush_current_page()
         if self._steps is not None:
             self._steps.cancel()

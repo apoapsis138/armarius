@@ -70,6 +70,7 @@ strictly from the start.
 | `gui/` | The desktop, ported in place from 5.x |
 | `help/` | The Help topics, Markdown keyed by topic id |
 | `help_topics.py` | The Help topics read into a frozen book: the topic list, a topic's page, where a link leads, and the made About this App page |
+| `host_desk.py` | What the desktop asks of a saga hosted for its players: the Players, their computers, Invites and the log |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `paths.py` | Where the app keeps the sagas and its settings |

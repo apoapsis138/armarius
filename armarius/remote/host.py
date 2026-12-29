@@ -24,6 +24,7 @@ import itertools
 import json
 import logging
 import socket
+import sys
 import threading
 import time
 from collections.abc import Callable, Coroutine
@@ -130,8 +131,8 @@ log = logging.getLogger(__name__)
 
 
 def client_peer_key(remote: str, forwarded_for: str | None = None) -> str:
-    """Address key for rate and connection limits: the last `X-Forwarded-For`
-    entry (added by the tunnel) when present, with IPv6 bucketed by /64."""
+    """Address key for rate and connection limits: the last entry of the
+    tunnel's own header for it when present, with IPv6 bucketed by /64."""
     raw = remote
     if forwarded_for:
         parts = [part.strip() for part in forwarded_for.split(",") if part.strip()]
@@ -392,6 +393,7 @@ class RemoteHost:
             except (InvalidRecord, MissingRecord) as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.record_invite(saved)
+        self._audit("issue_invite", seat_id, "ok")
         return token
 
     def set_passcode(self, seat_id: str, passcode: str) -> None:
@@ -558,9 +560,17 @@ class RemoteHost:
             self._handle_wire(wire, peer), self.loop
         )
 
-    def start_websocket(self, host: str = "127.0.0.1", port: int = 0) -> int:
+    def start_websocket(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 0,
+        *,
+        address_header: str = "X-Forwarded-For",
+    ) -> int:
         """Start a localhost-only WebSocket listener behind `Wire`; returns the
-        bound port. Refuses any non-loopback bind address."""
+        bound port. Refuses any non-loopback bind address, and a port another
+        program has. The tunnel says a player's own address in
+        `address_header`, for the limits on connections."""
         if self._stopping:
             raise RuntimeError("The remote host is stopped.")
         try:
@@ -574,26 +584,37 @@ class RemoteHost:
 
         async def _start() -> int:
             app = web.Application()
-            app.router.add_get("/ws", self._ws_handler)
+            app.router.add_get("/ws", partial(self._ws_handler, address_header))
             runner = web.AppRunner(app)
             await runner.setup()
             family = socket.AF_INET6 if addr.version == 6 else socket.AF_INET
             sock = socket.socket(family, socket.SOCK_STREAM)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind((host, port))
-            bound_port = int(sock.getsockname()[1])
-            site = web.SockSite(runner, sock)
-            await site.start()
+            # On Windows SO_REUSEADDR would let two programs share the port.
+            if sys.platform == "win32":
+                alone = socket.SO_EXCLUSIVEADDRUSE
+            else:
+                alone = socket.SO_REUSEADDR
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, alone, 1)
+                sock.bind((host, port))
+                bound_port = int(sock.getsockname()[1])
+                await web.SockSite(runner, sock).start()
+            except OSError:
+                sock.close()
+                await runner.cleanup()
+                raise
             self._runner = runner
             return bound_port
 
         return asyncio.run_coroutine_threadsafe(_start(), self.loop).result(timeout=10)
 
-    async def _ws_handler(self, request: web.Request) -> web.WebSocketResponse:
+    async def _ws_handler(
+        self, address_header: str, request: web.Request
+    ) -> web.WebSocketResponse:
         ws = web.WebSocketResponse(max_msg_size=MAX_FRAME)
         await ws.prepare(request)
         peer = client_peer_key(
-            request.remote or "127.0.0.1", request.headers.get("X-Forwarded-For")
+            request.remote or "127.0.0.1", request.headers.get(address_header)
         )
         await self._handle_wire(_WebSocketWire(ws), peer)
         if not ws.closed:

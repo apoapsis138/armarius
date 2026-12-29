@@ -70,6 +70,10 @@ class Picks:
         self._showing = False
         codex.inspector.shown.connect(self._else_shown)
 
+    def add(self, entries: Mapping[Pick, Entry]) -> None:
+        """More entries to choose among, of a chapter built once on show."""
+        self.entries = {**self.entries, **entries}
+
     def listed(self, section: str, mark: Mark) -> None:
         """Have `mark` mark the entries of `section` listed there, now and as
         the choice changes. A section may be listed in parts."""

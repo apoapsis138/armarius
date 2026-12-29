@@ -171,6 +171,7 @@ async def test_a_computer_joins_with_a_credential_the_host_is_never_sent_before(
     entries = [json.loads(line) for line in audit.read_text("utf-8").splitlines()]
     assert {entry["event"]: entry["computer_id"] for entry in entries} == {
         "add_player": "",
+        "issue_invite": "",
         "redeem_invite": asked.computer_id,
         "approve": asked.computer_id,
         "sign_in": asked.computer_id,
