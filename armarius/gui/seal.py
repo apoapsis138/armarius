@@ -12,7 +12,6 @@ from .pictures import draw_eye
 from .plain_text import set_plain_tooltip
 from .themes import Palette
 
-#: The seal's size, in pixels.
 SEAL = 34
 
 

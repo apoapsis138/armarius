@@ -56,6 +56,7 @@ from armarius.records import (
     PersonalityTrait,
     TakenEntry,
 )
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 LATER = "stage_later_life"
@@ -328,6 +329,38 @@ def test_zeroing_before_shut_row_skips_to_next_open_and_in_play_explains(
     QApplication.processEvents()
     assert refusals == ["These Changes Weren't Saved"]
     assert _saved(path).play_state == "In Play"
+
+
+def test_player_view_stays_off_while_an_edit_is_refused(
+    window: MainWindow, sagas: Path
+):
+    """The refusal is the storyguide's to read, so it never opens over a page
+    drawn for the players."""
+    path = _sheet_of(window, sagas)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+    _type_xp(window, "ab_awareness", "30")
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, "ch-nova").version
+    _elsewhere(
+        window,
+        FinishCreation(
+            actor=Desk(), read=RecordsRead({"ch-nova": version}), character_id="ch-nova"
+        ),
+    )
+    viewers: list[Viewer] = []
+    titles = answers(window, lambda _: viewers.append(window.viewer))
+    [eye] = [
+        each
+        for each in window.findChildren(QPushButton)
+        if each.accessibleName() == "Player view"
+    ]
+    eye.click()
+    assert not eye.isChecked()
+    QApplication.processEvents()
+    assert titles == ["These Changes Weren't Saved"] and viewers == [DESKTOP]
+    eye.click()
+    assert eye.isChecked() and window.crumb_names() == ["Sagas", "Durenmar"]
 
 
 def test_real_refusal_notice_and_row_menu_with_dirty_box_do_not_crash_or_vanish(

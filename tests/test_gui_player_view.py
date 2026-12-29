@@ -133,10 +133,20 @@ def test_the_eye_leaves_a_page_the_players_have_no_part_of(
 def test_the_eye_cancels_a_box_read_for_the_storyguide(
     window: MainWindow, opened: Path
 ):
+    """A box holds the window's clicks, so the switch is made from under it."""
     window.open_character(VILLAIN.id)
-    QTimer.singleShot(0, eye(window).click)
-    assert window.steps.present(QDialog(window)) == QDialog.DialogCode.Rejected
+    asked: list[str] = []
+
+    def turn() -> None:
+        asked.extend(each.windowTitle() for each in window.steps.open())
+        eye(window).click()
+
+    QTimer.singleShot(0, turn)
+    QTest.mouseClick(seal(window), Qt.MouseButton.LeftButton)
+    assert asked == ["Reveal to the Players"] and not window.steps.open()
     assert window.crumb_names() == ["Sagas", "Durenmar"]
+    with SagaReader.open(opened) as reads:
+        assert not reads.get(Character, VILLAIN.id).record.known
 
 
 def test_a_saga_opens_in_the_storyguides_own_view_each_time(
@@ -159,6 +169,7 @@ def test_the_keyboard_turns_the_eye_and_stays_on_it(window: MainWindow, opened: 
         QTest.keyClick(eye(window), Qt.Key.Key_Space)
         assert eye(window).isChecked() is on
         assert window.focusWidget() is eye(window)
+        window.help.open()
 
 
 def live_buttons(window: MainWindow) -> set[str]:
@@ -206,7 +217,9 @@ def test_the_seal_reveals_someone_to_the_players_and_hides_them_again(
         def drive(box: QDialog) -> None:
             assert isinstance(box, FormWindow) and "Villain" in "".join(words(box))
             press(box, name)
-            window.activateWindow()  # as it is once a box's own loop ends
+            # The box was only shown here, so nothing gives the window back the
+            # focus that the end of its `exec` would.
+            window.activateWindow()
 
         return drive
 

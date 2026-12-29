@@ -524,7 +524,7 @@ The Secrets that have been revealed, each written out in full, with the season a
 
 The storyguide's own window, shown as the players see the saga. Use it on a screen your players can see across the table, or as a guard against spoilers in a saga you play alone.
 
-Click the **eye**, or press **Space** on it, to turn Player view on. It's marked with the words "Player view" while it's on. Click it again to see everything. Changing it cancels any form that's open.
+Click the **eye**, or press **Space** on it, to turn Player view on. It's marked with the words "Player view" while it's on. Click it again to see everything. Close any open form first. If a change on a Worksheet can't be saved, the app says so and Player view stays off.
 
 It's off each time a saga opens, and closing the saga resets it.
 

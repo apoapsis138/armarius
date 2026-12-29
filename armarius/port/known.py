@@ -22,7 +22,6 @@ class KnownSeal:
     """Whether the players know of a record, before its storyguide."""
 
     known: bool
-    #: Hides it from them if they know of it, and reveals it if they don't.
     act: Act
 
 

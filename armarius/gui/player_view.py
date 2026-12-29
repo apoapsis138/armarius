@@ -21,12 +21,15 @@ def switch_view(window: MainWindow) -> None:
 
 def show_as(window: MainWindow, viewer: Viewer) -> None:
     """Read the open saga for `viewer` from now on. What is open over the page
-    or beside it was read for someone else, so it is closed first."""
-    window.flush_current_page()
+    or beside it was read for someone else, so it is closed first. An edit the
+    saga refuses keeps the view as it is, as its notice is for this viewer."""
+    if window.saga is None or not window.flush_current_page():
+        window.draw_trail()
+        return
+    window.help.drop()
     window.steps.cancel()
     window.changes.let_go()
-    if window.saga is not None and window.saga.hosting is not None:
+    if window.saga.hosting is not None:
         window.saga.hosting.put_away()
     window.viewer = viewer
     window.redraw_in_place()
-    window.help.close()
