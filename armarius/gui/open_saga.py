@@ -37,6 +37,8 @@ from ..settings import saved_saga_settings
 from ..store import SagaReader
 
 if TYPE_CHECKING:
+    from .hosting_session import HostSession
+    from .saga_page import SagaPage
     from .window import MainWindow
 
 #: The Saga Content page's key (`MainWindow.open_page`).
@@ -71,6 +73,8 @@ class OpenSaga(QObject):
         except BaseException:
             self.writer.close()
             raise
+        #: Hosting it for players, once Saga Management is opened.
+        self.hosting: HostSession | None = None
         self._closed = False
         self._on_close: list[Callable[[], None]] = []
         self._committed.connect(self._pass_on, Qt.ConnectionType.QueuedConnection)
@@ -179,7 +183,7 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
             _head(window, front)
             acts = window.open_character, changes.ask_new, portrait
             to_content = partial(window.open_page, SAGA_CONTENT)
-            return SagaPage(
+            page = SagaPage(
                 front,
                 p,
                 *acts,
@@ -191,6 +195,10 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
                 clear_settings=partial(clear_saved_settings, window),
                 print_troupe=partial(print_troupe, window),
             )
+            if window.viewer == DESKTOP:
+                chapter = partial(_management, window, page, before)
+                page.codex.add("Saga Management", "manage", chapter)
+            return page
         tables = changes.evaluate_tables(made, reader, catalog, before)
     if made is not None:
         _head(window, made, made.name, "Creation Worksheet")
@@ -206,6 +214,14 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
     return CharacterSheet(
         sheet, p, *asks, window.open_worksheet, portrait, writes, before
     )
+
+
+def _management(window: MainWindow, page: SagaPage, before: QWidget | None) -> QWidget:
+    # start-up: load the Remote seat host only when Saga Management is opened.
+    from .hosting_session import host_session
+    from .players_section import management_page
+
+    return management_page(host_session(window), page, before)
 
 
 def open_new(window: MainWindow, saga: OpenSaga, character_id: str) -> None:

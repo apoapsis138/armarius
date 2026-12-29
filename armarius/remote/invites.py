@@ -23,12 +23,12 @@ from functools import cache
 from pathlib import Path
 from typing import cast
 
+from ..host_desk import MIN_PASSCODE_LENGTH
 from ..records import check_plain_id
 from .identity import normalise_pin
 
 INVITE_PREFIX = "armarius6:"
 INVITE_VERSION = 6
-MIN_PASSCODE_LENGTH = 14
 _OLD_INVITE = (
     "Invites from Armarius 5.x are no longer valid; "
     "ask the storyguide for a fresh Invite."

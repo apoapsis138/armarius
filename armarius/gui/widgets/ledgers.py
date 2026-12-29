@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
     QListView,
     QStyledItemDelegate,
     QTableView,
+    QTableWidget,
+    QTableWidgetItem,
     QTreeView,
 )
 
@@ -219,6 +221,52 @@ def rows_view(
     else:
         on_choosing(view, choose)
     return view
+
+
+def ledger_table(columns: Sequence[str], p: Palette) -> QTableWidget:
+    """A ledger whose rows are refilled as data changes (fill_ledger) and
+    chosen one at a time by key (ledger_choice): its names in the book face
+    and its figures in the data face, as a rows_view's."""
+    table = QTableWidget(0, len(columns))
+    table.setHorizontalHeaderLabels(columns)
+    table.verticalHeader().hide()
+    table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    # The columns share the window's width and a long entry wraps, so a
+    # narrow window never scrolls sideways.
+    table.setWordWrap(True)
+    table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    table.setFont(data_font(DATA))
+    table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+    table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+    table_style(table, p)
+    return table
+
+
+def fill_ledger(table: QTableWidget, rows: Sequence[tuple[str, Sequence[str]]]) -> None:
+    """Put `rows` (a key, then each column's words) in `table`, keeping the
+    chosen row chosen when it is still there, else choosing the first. The
+    first column names the row, in the book face; the rest are figures."""
+    chosen = ledger_choice(table)
+    table.setRowCount(len(rows))
+    for row, (key, cells) in enumerate(rows):
+        for column, words in enumerate(cells):
+            item = QTableWidgetItem(words)
+            item.setData(KEY, key)
+            if column == 0:
+                item.setFont(serif(VALUE))
+            table.setItem(row, column, item)
+    keys = [key for key, _ in rows]
+    if keys:
+        table.selectRow(keys.index(chosen) if chosen in keys else 0)
+
+
+def ledger_choice(table: QTableWidget) -> str:
+    """The key of the row chosen; empty if none is."""
+    row = table.currentRow()
+    item = table.item(row, 0) if 0 <= row < table.rowCount() else None
+    return "" if item is None else str(item.data(KEY))
 
 
 #: The heat (0 coolest, 1 hottest) above which a total is set in bold.

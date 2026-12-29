@@ -61,12 +61,12 @@ RETIRED_LIBRARIES = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 #: The desktop's pages and widgets not yet ported.
 _UNPORTED_GUI = """
     ahead atlas bestiary bookmark character_chapters character_description
-    character_paths character_supplements charter church closing conflicts covenant
+    character_paths character_supplements charter church conflicts covenant
     diary_list direct_edits drawn_die editing familiar figures finder form_tiles
     forms/cards_dialog forms/choose_dialog forms/fields forms/fields_dialog
-    forms/menu_drop forms/steps forms/window hall heraldry hosting
+    forms/menu_drop forms/steps forms/window hall heraldry
     laboratory ledger_rows manage menus mystery_cults note overview pages
-    players_section polemic record_sections region research ruled_entry
+    polemic record_sections region research ruled_entry
     saga_content season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner
     stores timeline title tribunal troupe_row updates
