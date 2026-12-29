@@ -62,22 +62,21 @@ def _grain_image(p: Palette) -> QImage:
     sheen_hi = 10 if p.dark else 22
     fleck_hi = 30 if p.dark else 20
     table = [0] * 256
-    # ~1/6 of pixels take a sheen speck and ~1/6 take a fleck speck (matching
-    # TILE*TILE//3 total draws), with a few double-hit entries matching Poisson
-    # overlap.
-    for idx in range(1, 41):
-        alpha = 6 + ((idx - 1) * (sheen_hi - 6)) // 39
+    # Net uncancelled Poisson densities for independent lambda=1/6 sheen and
+    # fleck draws: 33 single-hit + 2 double-hit entries per channel (~13.7% each).
+    for idx in range(1, 34):
+        alpha = 6 + ((idx - 1) * (sheen_hi - 6)) // 32
         table[idx] = qRgba(sr, sg, sb, alpha)
-    for idx in range(41, 44):
-        single = 6 + ((idx - 41) * (sheen_hi - 6)) // 2
-        alpha = min(255, single + single * (255 - single) // 255)
+    for idx in range(34, 36):
+        mid = (6 + sheen_hi) // 2 + (idx - 34) * 2
+        alpha = min(255, mid + mid * (255 - mid) // 255)
         table[idx] = qRgba(sr, sg, sb, alpha)
-    for idx in range(44, 84):
-        alpha = 6 + ((idx - 44) * (fleck_hi - 6)) // 39
+    for idx in range(36, 69):
+        alpha = 6 + ((idx - 36) * (fleck_hi - 6)) // 32
         table[idx] = qRgba(fr, fg, fb, alpha)
-    for idx in range(84, 87):
-        single = 6 + ((idx - 84) * (fleck_hi - 6)) // 2
-        alpha = min(255, single + single * (255 - single) // 255)
+    for idx in range(69, 71):
+        mid = (6 + fleck_hi) // 2 + (idx - 69) * 2
+        alpha = min(255, mid + mid * (255 - mid) // 255)
         table[idx] = qRgba(fr, fg, fb, alpha)
     image = QImage(_grain_bytes(), TILE, TILE, TILE, QImage.Format.Format_Indexed8)
     image.setColorTable(table)

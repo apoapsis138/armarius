@@ -50,7 +50,6 @@ from ...style.palettes import (
     for_mode,
     in_brightness,
     mixed,
-    theme_named,
     theme_of,
 )
 from .. import image_cache, pictures
@@ -78,44 +77,49 @@ MARK_SIDE, TAIL_Y = 30, 24
 #: is let through (0 to 1).
 WATERMARK_SIDE, WATERMARK = 220, 0.35
 
-#: Built-in Look classes whose static (theme, dark, ruled) texture strengths and
-#: watermark opacities are verified by test_gui_rendering.py.
-_BUILTIN_LOOKS: frozenset[str] = frozenset(
-    {
-        "Look",
-        "Bonisagus",
-        "Guernicus",
-        "Mercere",
-        "Tremere",
-        "Bjornaer",
-        "Criamon",
-        "Merinita",
-        "Verditius",
-        "ExMiscellanea",
-        "Flambeau",
-        "Jerbiton",
-        "Tytalus",
-        "Diedne",
-    }
-)
+#: Built-in Look classes paired with their own theme name, whose static
+#: (theme, dark, ruled) texture strengths and watermark opacities are verified
+#: by test_gui_rendering.py.
+_BUILTIN_THEME_FOR_LOOK: dict[str, str] = {
+    "Look": "Scriptorum",
+    "Bonisagus": "Bonisagus",
+    "Guernicus": "Guernicus",
+    "Mercere": "Mercere",
+    "Tremere": "Tremere",
+    "Bjornaer": "Bjornaer",
+    "Criamon": "Criamon",
+    "Merinita": "Merinita",
+    "Verditius": "Verditius",
+    "ExMiscellanea": "Ex Miscellanea",
+    "Flambeau": "Flambeau",
+    "Jerbiton": "Jerbiton",
+    "Tytalus": "Tytalus",
+    "Diedne": "Diedne",
+}
 
 #: Built-in House palettes whose texture fades below 1.0 to keep TEXT READABLE.
 _FADED_STRENGTHS: dict[tuple[str, str], float] = {
-    ("Bjornaer", "Bjornaer Drafting"): 0.7,
+    ("Bjornaer", "Bjornaer Drafting"): 0.7**2,
     ("ExMiscellanea", "Ex Miscellanea"): 0.7,
     ("ExMiscellanea", "Ex Miscellanea Drafting"): 0.7,
     ("Flambeau", "Flambeau Light"): 0.7**3,
-    ("Flambeau", "Flambeau Light Drafting"): 0.7**4,
-    ("Tytalus", "Tytalus Light"): 0.7**2,
+    ("Flambeau", "Flambeau Light Drafting"): 0.7**5,
+    ("Tytalus", "Tytalus Light"): 0.7,
     ("Tytalus", "Tytalus Light Drafting"): 0.7**2,
 }
 
+type _PaletteKey = tuple[str, bool, bool, tuple[tuple[str, str], ...]]
+
+
+def _palette_key(p: Palette) -> _PaletteKey:
+    return (p.name, p.dark, p.ruled, tuple(p.colours.items()))
+
 
 def _is_builtin(look: Look, p: Palette) -> bool:
-    name = theme_of(p)
-    if type(look).__name__ not in _BUILTIN_LOOKS or theme_named(name) is None:
+    expected = _BUILTIN_THEME_FOR_LOOK.get(type(look).__name__)
+    if expected is None or theme_of(p) != expected:
         return False
-    return p == for_mode(in_brightness(name, p.dark), p.ruled)
+    return p == for_mode(in_brightness(expected, p.dark), p.ruled)
 
 
 def wrapped(
@@ -166,7 +170,7 @@ class Look:
         #: there is no House mark (Scriptorum's: the Order's sigil), or
         #: None.
         self.watermark = watermark
-        self._watermarks: dict[str, float] = {}
+        self._watermarks: dict[_PaletteKey, float] = {}
 
     # -- the template method -------------------------------------------------
 
@@ -237,7 +241,7 @@ class Look:
         """A tile of this look's paper in `p`, with its texture as strong
         as text allows."""
         return image_cache.IMAGES.kept(
-            (Look.tile, self, p.name), lambda: QPixmap.fromImage(self.paper(p))
+            (Look.tile, self, _palette_key(p)), lambda: QPixmap.fromImage(self.paper(p))
         )
 
     def paper(self, p: Palette) -> QImage:
@@ -279,7 +283,7 @@ class Look:
         if not self.textured():
             return
         margins = image_cache.IMAGES.kept(
-            (Look.paint_margins, self, p.name), lambda: self._margin_tile(p)
+            (Look.paint_margins, self, _palette_key(p)), lambda: self._margin_tile(p)
         )
         whole = rect.toRect()
         inner = whole.adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
@@ -356,9 +360,10 @@ class Look:
         """How strongly the Inspector's watermark is drawn on `p`'s page:
         WATERMARK, or less if a text colour would fall short of READABLE
         over it (0 when even a trace would)."""
-        if p.name not in self._watermarks:
+        key = _palette_key(p)
+        if key not in self._watermarks:
             if _is_builtin(self, p):
-                self._watermarks[p.name] = WATERMARK
+                self._watermarks[key] = WATERMARK
                 return WATERMARK
             # The Inspector's leaf: the page's paper with the panel over it.
             ground = mixed(
@@ -367,11 +372,11 @@ class Look:
             found = 0.0
             for step in range(round(WATERMARK * 100), 0, -1):
                 under = mixed(ground, watermark_ink(p), step / 100)
-                if all(contrast(p[key], under) >= READABLE for key in TEXT):
+                if all(contrast(p[key_name], under) >= READABLE for key_name in TEXT):
                     found = step / 100
                     break
-            self._watermarks[p.name] = found
-        return self._watermarks[p.name]
+            self._watermarks[key] = found
+        return self._watermarks[key]
 
     def heading_rule(
         self, painter: QPainter, width: float, cy: float, p: Palette

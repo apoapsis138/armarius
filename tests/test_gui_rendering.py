@@ -14,7 +14,7 @@ from armarius.gui import image_cache
 from armarius.gui.image_cache import ImageCache
 from armarius.gui.style import liveries, signs
 from armarius.gui.style import look as look_mod
-from armarius.gui.style.look import WATERMARK, WATERMARK_SIDE, Look, readable
+from armarius.gui.style.look import WATERMARK, WATERMARK_SIDE, readable
 from armarius.gui.style.vellum import SPECKS, TILE, laid_paper, worst_ground
 from armarius.style.palettes import READABLE, TEXT, Palette, contrast, luminance, mixed
 
@@ -104,12 +104,22 @@ def test_fast_laid_paper_worst_ground_and_static_theme_contrast(
     bonisagus.look.watermark_opacity(p)
     assert calls == 0
 
-    # A custom palette not in the built-in table falls back to dynamic contrast search.
-    custom = Palette(
-        "Custom Test",
+    # A custom palette reusing a built-in name with different colours must not
+    # collide in Look.tile or watermark_opacity, and a mismatched (Look, Palette)
+    # pair must also fall back to dynamic contrast search.
+    colliding = Palette(
+        p.name,
         dark=False,
-        colours=dict(p.colours),
+        colours={**p.colours, "background": "#202020", "foreground": "#303030"},
     )
-    probe_look = Look()
-    probe_look.watermark_opacity(custom)
-    assert calls == 1
+    assert bonisagus.look.watermark_opacity(colliding) == 0.0
+    assert calls >= 1
+    assert bonisagus.look.tile(colliding).toImage().pixelColor(0, 0) != (
+        bonisagus.look.tile(p).toImage().pixelColor(0, 0)
+    )
+
+    before_mismatch = calls
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    assert readable(flambeau.look.paper(p), p)
+    assert calls > before_mismatch
