@@ -12,13 +12,14 @@ import contextlib
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from PySide6.QtWidgets import QDialog, QScrollArea
 
-from ..saga_list import listed_sagas
+from ..saga_list import listed_sagas, unfinished_delete
 from ..settings import (
     JoinedSaga,
     forget_joined_saga,
@@ -169,8 +170,14 @@ def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
         change_passcode=lambda saga: change_passcode(window, saga),
         leave_saga=lambda saga: leave_saga(window, saga),
     )
+    sagas = listed_sagas(folder)
+    for saga in sagas:
+        if saga.put_back:
+            # Once the page is on show.
+            told = partial(window.tell, "Saga Not Deleted", unfinished_delete(saga))
+            QTimer.singleShot(0, window, told)
     return saga_list_page(
-        listed_sagas(folder),
+        sagas,
         folder,
         window.palette_,
         window.open_saga,

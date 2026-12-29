@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import sqlite3
+import subprocess
 import sys
 from collections.abc import Callable
 from contextlib import closing
@@ -19,6 +20,7 @@ from armarius.commands import RecordsRead as Read
 from armarius.records import Character
 from armarius.saga_list import ListedSaga, delete_saga, listed_sagas, make_saga
 from armarius.store import SagaReader
+from armarius.store.writer import claim, release
 
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(16)
 
@@ -236,15 +238,15 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
     assert delete_saga(listed(path), into(bin_, but=path.name))
     assert {name: (saves / name).read_bytes() for name in newer} == newer
     assert there(saves) == set(newer)
-    # If they can't be put back either, their copy is kept.
+    # If they can't be put back either, their copy is kept for the next list.
     with monkeypatch.context() as patch:
         patch.setattr(Path, "replace", _refuse)
         assert delete_saga(listed(path), into(bin_, but=path.name))
-    [kept] = saves.glob(".deleting-*/*")
+    [kept] = saves.glob(".deleting-*/*-wal")
     assert kept.read_bytes() == newer[log.name]
-    kept.rename(log)
-    kept.parent.rmdir()
-    assert delete_saga(listed(path), into(bin_)) is None
+    again = listed(path)
+    assert again.put_back
+    assert delete_saga(again, into(bin_)) is None
     assert there(saves) == set()
     assert {name: (bin_ / name).read_bytes() for name in newer} == newer
 
@@ -285,3 +287,105 @@ def test_a_saga_left_half_saved_is_put_right_and_deleted(
     assert delete_saga(found, into(bin_)) is None
     assert (there(saves), there(bin_)) == (set(), WHOLE)
     assert (bin_ / path.name).read_bytes() == saved
+
+
+#: Deletes the saga at argv[1] in an app that is killed when it reaches its
+#: file, with what went before it in argv[2].
+KILLED = """
+import os, shutil, sys
+from pathlib import Path
+from armarius.saga_list import delete_saga, listed_sagas
+path, bin_ = Path(sys.argv[1]), Path(sys.argv[2])
+def trash(each):
+    if each == path:
+        os._exit(9)
+    shutil.move(each, bin_ / each.name)
+    return True
+[saga] = listed_sagas(path.parent)
+delete_saga(saga, trash)
+"""
+
+
+@pytest.fixture
+def unfinished(saves: Path, tmp_path: Path) -> dict[Path, bytes]:
+    """A newer Armarius's saga whose delete was cut short: its file and the
+    `-wal` with its last changes, as they were. The `-wal` is gone."""
+    path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
+    log = path.with_name(path.name + "-wal")
+    with closing(sqlite3.connect(path, autocommit=True)) as raw:
+        raw.execute("PRAGMA journal_mode = WAL")
+        raw.execute("PRAGMA user_version = 9999")
+        newer = {each: each.read_bytes() for each in (path, log)}
+    for each, held in newer.items():
+        each.write_bytes(held)
+    bin_.mkdir()
+    killed = subprocess.run([sys.executable, "-c", KILLED, path, bin_], check=False)
+    assert killed.returncode == 9
+    assert (bin_ / log.name).read_bytes() == newer[log]
+    assert not log.exists()
+    return newer
+
+
+@pytest.mark.parametrize("read", [False, True])
+def test_a_delete_cut_short_is_put_back_when_the_list_next_appears(
+    saves: Path, tmp_path: Path, unfinished: dict[Path, bytes], read: bool
+):
+    path, log = unfinished
+    if read:
+        # Reading the saga meanwhile leaves an empty `-wal`.
+        with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as raw:
+            raw.execute("SELECT * FROM saga").fetchall()
+        assert log.read_bytes() == b""
+
+    [found] = listed_sagas(saves)
+    assert found.put_back
+    assert {each: each.read_bytes() for each in unfinished} == unfinished
+    assert not list(saves.glob(".deleting-*"))
+    # Said once, and it can be deleted again.
+    again = listed(path)
+    assert not again.put_back
+    assert delete_saga(again, into(tmp_path / "bin")) is None
+    assert there(saves) == set()
+
+
+@pytest.mark.parametrize(
+    "why", ["another saga", "a new -wal", "a spoilt copy", "deleting", "stuck", "gone"]
+)
+def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
+    saves: Path,
+    unfinished: dict[Path, bytes],
+    monkeypatch: pytest.MonkeyPatch,
+    why: str,
+):
+    path, log = unfinished
+    [copy] = saves.glob(".deleting-*/*-wal")
+    held = None
+    with monkeypatch.context() as patch:
+        match why:
+            case "another saga":
+                path.write_bytes(new_saga(saves.parent).read_bytes())
+            case "a new -wal":
+                log.write_bytes(b"What was saved since.")
+            case "a spoilt copy":
+                copy.write_bytes(unfinished[log][:-1])
+            case "deleting":
+                held = claim(path)
+            case "stuck":
+                patch.setattr(Path, "replace", _refuse)
+            case _:
+                path.unlink()
+        before = {each: each.read_bytes() for each in (path, log) if each.exists()}
+        kept = copy.read_bytes()
+
+        assert not any(each.put_back for each in listed_sagas(saves))
+
+        for each in (path, log):
+            now = each.read_bytes() if each.exists() else b""
+            assert now == before.get(each, b"")
+        assert copy.read_bytes() == kept
+    if held:
+        release(held)
+    # What only had to wait is put back the next time.
+    waited = why in ("deleting", "stuck")
+    assert any(each.put_back for each in listed_sagas(saves)) == waited
+    assert copy.exists() != waited

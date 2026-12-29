@@ -16,7 +16,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import KINDS, id_taken
-from .removal import FileId, Trash, file_id, trash_saga
+from .removal import FileId, Trash, file_id, put_back_unfinished, trash_saga
 from .repository import (
     DiaryEntry,
     Overflow,
@@ -80,5 +80,6 @@ __all__ = [
     "id_taken",
     "import_saga",
     "player_reference_problem",
+    "put_back_unfinished",
     "trash_saga",
 ]

@@ -49,7 +49,7 @@ The page Armarius starts on, which names your save folder and shows every saga i
 
 **Start** saves the saga and opens it on its page, with no covenants or characters yet. A saga already in the folder is never overwritten: if the name is taken, the form says so and keeps your answers. **Cancel**, or `Esc`, makes nothing.
 
-**Delete** on a saga's card moves the saga's file and its pictures to the Recycle Bin, after asking. Restore them all from there to get the saga back. A saga that is open in another window or program isn't deleted until it is closed there, and one the Recycle Bin won't take stays where it is.
+**Delete** on a saga's card moves the saga's file and its pictures to the Recycle Bin, after asking. Restore them all from there to get the saga back. A saga that is open in another window or program isn't deleted until it is closed there, and one the Recycle Bin won't take stays where it is. If Armarius stops partway through deleting one, the saga may still be in your list the next time: delete it again if you still want it gone.
 
 **Open a Saga File** opens a saga saved outside your save folder. **Join a Saga** joins one hosted on another computer (see [Join a Saga](help:join-game)).
 

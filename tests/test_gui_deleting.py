@@ -23,13 +23,14 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtWidgets import QDialog, QLabel
+from PySide6.QtWidgets import QApplication, QDialog, QLabel
 
 from armarius.commands import Applied, Desk, Put, RecordsRead
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.records import Character
+from armarius.saga_list import delete_saga, listed_sagas
 from armarius.store import SagaReader
 
 #: An "&" in a button's label would otherwise underline the letter after it.
@@ -149,3 +150,39 @@ def test_a_sagas_card_deletes_it_into_the_recycle_bin(
     assert titles == ["Delete the saga Durenmar?"] * 2
     assert not path.exists() and (bin_ / path.name).exists()
     assert any(each.startswith("No sagas here yet.") for each in words(window.page()))
+
+
+def test_the_list_says_a_delete_that_was_cut_short_was_put_back(
+    window: MainWindow, sagas: Path
+):
+    class KilledError(BaseException):
+        pass
+
+    def trash(each: Path) -> bool:
+        if each == path:
+            raise KilledError
+        each.unlink()
+        return True
+
+    # One that can't be put in one file, with its last changes beside it.
+    path = sagas / "Durenmar.armarius"
+    log = path.with_name(path.name + "-wal")
+    path.write_text("Not a saga." * 200)
+    log.write_text("What was last saved.")
+    [found] = listed_sagas(sagas)
+    with pytest.raises(KilledError):
+        delete_saga(found, trash)
+    assert not log.exists()
+
+    said: list[str] = []
+    titles = answers(window, lambda box: said.extend(words(box)))
+    window.redraw()
+    window.redraw(keep_place=True)
+    QApplication.processEvents()
+
+    assert titles == ["Saga Not Deleted"]
+    assert (
+        "Deleting Durenmar didn't finish, so it's still in your list. "
+        "Delete it again if you still want it gone."
+    ) in said
+    assert log.read_text() == "What was last saved."

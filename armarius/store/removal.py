@@ -9,15 +9,17 @@ that comes later finds what is still there. Its `.lock` file stays, as `writer.c
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shutil
 import sqlite3
 import tempfile
 from collections.abc import Callable, Iterator
-from contextlib import closing, suppress
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Final, cast
 
 from . import pictures
 from .errors import NewerSaga, NotASaga, ReadOnlySaga, StoreError, UnreadableSaga
@@ -25,7 +27,7 @@ from .reader import connect_reader, readable, saga_version, sqlite_code
 from .schema import MIGRATIONS
 from .snapshot import snapshot_path
 from .workshop import holds_any
-from .writer import claim, release, settle
+from .writer import claim, nobody_has, release, settle
 
 _IN_USE: Final = (
     "The saga is open in another window or program. Close it there, then delete it."
@@ -33,6 +35,10 @@ _IN_USE: Final = (
 _GONE: Final = "The saga's file is no longer in the save folder."
 #: How the names end of the files SQLite keeps changes in, to make or undo.
 _LOGS: Final = ("-wal", "-journal")
+#: How the name begins of the folder a delete keeps copies in until it is done,
+#: and the file there of each one's SHA-256 by its name, and the saga's own.
+_STAGE: Final = ".deleting-"
+_SUMS: Final = "sums.json"
 #: Moves a file or folder to the Recycle Bin whole; False, leaving it as it
 #: is, if it can't.
 Trash = Callable[[Path], bool]
@@ -127,20 +133,33 @@ def trash_saga(path: Path, file: FileId, trash: Trash) -> None:
         release(held)
 
 
+def put_back_unfinished(path: Path) -> bool:
+    """Put back the last changes of the saga at `path` if a delete, cut short,
+    left it without them; whether it did. Nothing is put back while the saga is
+    in use or being deleted, and `_put_back` says when else."""
+    if not path.is_file():
+        return False
+    stages = [each.parent for each in path.parent.glob(f"{_STAGE}*/{_SUMS}")]
+    stages = [each for each in stages if path.name in _sums_in(each)]
+    if not stages:
+        return False
+    try:
+        held = claim(path)
+    except StoreError:
+        return False
+    try:
+        return nobody_has(path) and any(_put_back(path, each) for each in stages)
+    finally:
+        release(held)
+
+
 def _move(path: Path, trash: Trash) -> None:
     """Move each file of the saga by `trash`. Changes `settle` couldn't put in
-    the saga's file are copied first, and put back if that file stays."""
-    logs = [each for each in _beside(path) if each.name.endswith(_LOGS)]
-    stage: Path | None = None
+    the saga's file are copied first, and put back if that file stays: here, or
+    by `put_back_unfinished` if this is cut short."""
     try:
-        logs = [each for each in logs if holds_any(each)]
-        if logs:
-            stage = Path(tempfile.mkdtemp(prefix=".deleting-", dir=path.parent))
-            for log in logs:
-                shutil.copy2(log, stage / log.name)
+        stage = _copied(path)
     except OSError as error:
-        if stage:
-            shutil.rmtree(stage, ignore_errors=True)
         raise UnreadableSaga(
             f"{path.name} can't be deleted: {error.strerror}."
         ) from error
@@ -148,22 +167,64 @@ def _move(path: Path, trash: Trash) -> None:
     for each in _files_of(path):
         if not trash(each):
             if stage:
-                _put_back(stage, logs)
+                _put_back(path, stage)
             raise StoreError(_stayed(each.name, partly=moved))
         moved = True
     if stage:
         shutil.rmtree(stage, ignore_errors=True)
 
 
-def _put_back(stage: Path, logs: list[Path]) -> None:
-    """Put back each of `logs` that has gone from its copy in `stage`, which
-    stays if any can't be."""
-    for log in logs:
-        if not os.path.lexists(log):
-            with suppress(OSError):
-                (stage / log.name).replace(log)
-    if all(os.path.lexists(log) for log in logs):
+def _copied(path: Path) -> Path | None:
+    """A new folder with a copy of each file SQLite keeps the saga's changes in,
+    and the sums of those and of the saga's file; None if there are no changes."""
+    logs = [each for each in _logs(path) if holds_any(each)]
+    if not logs:
+        return None
+    stage = Path(tempfile.mkdtemp(prefix=_STAGE, dir=path.parent))
+    try:
+        for log in logs:
+            shutil.copy2(log, stage / log.name)
+        sums = {each.name: _sum(each) for each in (path, *logs)}
+        (stage / _SUMS).write_text(json.dumps(sums), encoding="utf-8")
+    except OSError:
         shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return stage
+
+
+def _put_back(path: Path, stage: Path) -> bool:
+    """Move the copies in `stage` back beside the saga at `path`, which the
+    caller holds; whether any was. They stay in `stage` if the saga's file or a
+    copy isn't as it was, if anything else is there now, or if one can't be
+    moved. An empty file, which reading a saga leaves, is nothing."""
+    sums = _sums_in(stage)
+    logs = [each for each in _logs(path) if (stage / each.name).exists()]
+    try:
+        gone = [each for each in logs if not holds_any(each)]
+        now = [path, *(stage / each.name for each in logs)]
+        now += [each for each in logs if each not in gone]
+        if any(sums.get(each.name) != _sum(each) for each in now):
+            return False
+        for log in gone:
+            (stage / log.name).replace(log)
+    except OSError:
+        return False
+    shutil.rmtree(stage, ignore_errors=True)
+    return bool(gone)
+
+
+def _sums_in(stage: Path) -> dict[str, object]:
+    """What `_copied` wrote of the files in `stage`; nothing if it can't be read."""
+    try:
+        sums = json.loads((stage / _SUMS).read_bytes())
+    except OSError, ValueError:
+        return {}
+    return cast("dict[str, object]", sums) if isinstance(sums, dict) else {}
+
+
+def _sum(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def _read_only(path: Path) -> bool:
@@ -175,9 +236,14 @@ def _read_only(path: Path) -> bool:
     return not mode & 0o222 or not os.access(path, os.W_OK)
 
 
+def _logs(path: Path) -> list[Path]:
+    """The files SQLite keeps the saga's changes in, there or not."""
+    return [path.with_name(path.name + end) for end in _LOGS]
+
+
 def _beside(path: Path) -> list[Path]:
     """SQLite's own files for the saga at `path`, there or not."""
-    return [path.with_name(path.name + end) for end in (*_LOGS, "-shm")]
+    return [*_logs(path), path.with_name(path.name + "-shm")]
 
 
 def _stayed(name: str, *, partly: bool) -> str:

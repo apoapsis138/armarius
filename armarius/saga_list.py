@@ -22,6 +22,7 @@ from .store import (
     UnreadableSaga,
     create_saga,
     file_id,
+    put_back_unfinished,
     trash_saga,
 )
 
@@ -51,15 +52,19 @@ class ListedSaga:
     #: How many covenants and characters the host may read; None if the saga
     #: can't be read. Any hidden from them are not counted (ADR 0015).
     counts: tuple[int, int] | None = None
+    #: Whether a delete of it was cut short, and it is whole again only now.
+    put_back: bool = False
 
 
 def listed_sagas(folder: Path) -> list[ListedSaga]:
-    """The sagas in `folder`, by file name; none if there is no folder."""
+    """The sagas in `folder`, by file name; none if there is no folder. One that
+    a delete, cut short, left without its last changes gets them back first."""
     found = sorted(folder.glob(f"*{SAGA_SUFFIX}"))
     return [_listed(path) for path in found if path.is_file()]
 
 
 def _listed(path: Path) -> ListedSaga:
+    put_back = put_back_unfinished(path)
     file = file_id(path)
     try:
         with SagaReader.open(path) as saga, saga.snapshot():
@@ -67,9 +72,9 @@ def _listed(path: Path) -> ListedSaga:
             covenants = readable(saga, Covenant, DESKTOP)
             characters = readable(saga, Character, DESKTOP)
     except StoreError:
-        return ListedSaga(path, path.stem, file)
+        return ListedSaga(path, path.stem, file, put_back=put_back)
     counts = len(covenants), len(characters)
-    return ListedSaga(path, info.name, file, byline(info), counts)
+    return ListedSaga(path, info.name, file, byline(info), counts, put_back)
 
 
 def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
@@ -106,6 +111,14 @@ def delete_saga(saga: ListedSaga, trash: Trash) -> Refused | None:
     except StoreError as error:
         return Refused("invalid", str(error))
     return None
+
+
+def unfinished_delete(saga: ListedSaga) -> str:
+    """What the host is told of a `saga` that was put back."""
+    return (
+        f"Deleting {saga.name} didn't finish, so it's still in your list. "
+        "Delete it again if you still want it gone."
+    )
 
 
 def _file_name(name: str) -> str:

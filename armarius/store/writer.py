@@ -122,7 +122,7 @@ def settle(path: Path) -> bool:
                 pass
             case _:
                 raise
-    return _nobody_has(path)
+    return nobody_has(path)
 
 
 def _take_back(path: Path) -> None:
@@ -140,7 +140,8 @@ def _take_back(path: Path) -> None:
             saga.execute("PRAGMA user_version").fetchone()
 
 
-def _nobody_has(path: Path) -> bool:
+def nobody_has(path: Path) -> bool:
+    """Whether nothing has the saga at `path` open, where the system can tell."""
     try:
         # Windows renames no file that anything has open, even to its own name.
         path.rename(path)
