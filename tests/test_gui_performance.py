@@ -431,6 +431,29 @@ def _inner_image(widget: QWidget, pad: int = 4) -> QImage:
     return img.copy(pad, pad, img.width() - 2 * pad, img.height() - 2 * pad)
 
 
+def _green_text_pixels(widget: QWidget) -> int:
+    """Count greenish pixels (`G > R + 4`) in the text area (excluding border
+    and right-side caret), independent of platform font antialiasing."""
+    img = widget.grab().toImage().convertToFormat(QImage.Format.Format_ARGB32)
+    crop = img.copy(4, 4, max(1, img.width() - 28), max(1, img.height() - 8))
+    return sum(
+        1
+        for y in range(crop.height())
+        for x in range(crop.width())
+        if crop.pixelColor(x, y).green() > crop.pixelColor(x, y).red() + 4
+    )
+
+
+def _darkest_red(widget: QWidget) -> int:
+    """Lowest red channel in the widget interior (proves foreground vs label ink)."""
+    crop = _inner_image(widget).convertToFormat(QImage.Format.Format_ARGB32)
+    return min(
+        crop.pixelColor(x, y).red()
+        for y in range(crop.height())
+        for x in range(crop.width())
+    )
+
+
 def _count_colour(img: QImage, hex_colour: str, tol: int = 4) -> int:
     target = QColor(hex_colour)
     rgb = img.convertToFormat(QImage.Format.Format_ARGB32)
@@ -663,7 +686,7 @@ def test_shared_stylesheet_control_parity(
     dlg.close()
 
     # SettingValue honours its requested tone colour (including on hover) and a
-    # plain #picker keeps foreground ink.
+    # plain #picker keeps foreground ink (darker than label ink across platforms).
     p_play = liveries.THEMES[0].palette_for(False)
     box = QWidget()
     sv = pill(SETTING, "MMMM", p_play["text-success"], p_play, on_click=lambda: None)
@@ -674,11 +697,10 @@ def test_shared_stylesheet_control_parity(
     box.resize(200, 120)
     box.show()
     app.processEvents()
-    assert _count_colour(sv.grab().toImage(), p_play["text-success"]) > 30
+    assert _green_text_pixels(sv) > 10
     app.sendEvent(sv, QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
     app.processEvents()
-    inner = _inner_image(sv)
-    assert _count_colour(inner, p_play["text-success"]) > 30
-    assert _count_colour(inner, p_play["heading"]) == 0
-    assert _count_colour(picker.grab().toImage(), p_play["foreground"]) > 20
+    assert _green_text_pixels(sv) > 10
+    assert _count_colour(_inner_image(sv), p_play["heading"], tol=20) == 0
+    assert _darkest_red(picker) < QColor(p_play["label"]).red() - 10
     box.close()

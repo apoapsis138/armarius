@@ -83,9 +83,17 @@ class Caption(PlainLabel):
     the books' abbreviation once any card is too narrow for its word, so the
     cards never mix the two."""
 
-    def __init__(self, words: str, short: str, colour: str) -> None:
+    def __init__(
+        self,
+        words: str,
+        short: str,
+        colour: str,
+        group: list[Caption] | None = None,
+    ) -> None:
         super().__init__()
-        self.words, self.short = words, short
+        self.words, self.short, self.group = words, short, group
+        if group is not None:
+            group.append(self)
         self.setFont(serif(LABEL, caps=True))
         set_ink(self, colour)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -107,6 +115,13 @@ class Caption(PlainLabel):
         shown = self.short if short else self.words
         if self.text() != shown:
             self.setText(shown)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if self.group is not None:
+            short = any(c.needs() > c.width() for c in self.group)
+            for caption in self.group:
+                caption.set_short(short)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

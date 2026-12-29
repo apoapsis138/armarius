@@ -36,13 +36,14 @@ def render_icon(size: int) -> QPixmap:
 
 def main() -> int:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    _app = QApplication.instance() or QApplication(sys.argv[:1])
+    app = QApplication.instance() or QApplication(sys.argv[:1])
     pictures.register_fonts()
     for size in APP_ICON_SIZES:
         dest: Path = APP_ICONS[size]
         dest.parent.mkdir(parents=True, exist_ok=True)
         if not render_icon(size).save(str(dest), "PNG"):
             raise OSError(f"could not write {dest}")
+    app.processEvents()
     return 0
 
 
