@@ -25,7 +25,7 @@ from ..settings import (
     listed_joined_sagas,
     remember_joined_saga,
 )
-from .saga_pages import HostedShelfActions, joined_page, saga_list_page
+from .saga_pages import HostedShelfActions, delete_saga, joined_page, saga_list_page
 
 if TYPE_CHECKING:
     from ..remote.client import (
@@ -176,6 +176,7 @@ def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
         window.open_saga,
         window.new_saga,
         window.choose_file,
+        lambda saga: delete_saga(window, saga),
         listed_joined_sagas(),
         actions,
     )

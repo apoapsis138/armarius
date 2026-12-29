@@ -13,6 +13,7 @@ from .creation import (
     Picked,
     short_name,
 )
+from .deleting import DeleteCharacterForm, delete_saga_form
 from .form_retry import OUT_OF_DATE, FormBaseline, Reconciled, reconcile
 from .forms import (
     Act,
@@ -148,6 +149,7 @@ __all__ = [
     "Confidence",
     "ConfirmPrompt",
     "DeleteAbilityForm",
+    "DeleteCharacterForm",
     "DeleteHouseRuleForm",
     "DeleteLabYearForm",
     "DeleteSpellForm",
@@ -229,6 +231,7 @@ __all__ = [
     "character_sheet",
     "character_worksheet",
     "clear_settings_form",
+    "delete_saga_form",
     "file_stem",
     "lab_seasons_command",
     "load_settings_form",

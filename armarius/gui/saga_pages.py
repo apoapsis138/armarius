@@ -7,8 +7,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QHBoxLayout, QScrollArea
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QScrollArea
 
 from .. import artwork
 from ..records import Character, Covenant, SagaInfo
@@ -19,6 +20,9 @@ from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif,
 from .style.tokens import VALUE, S
 from .themes import Palette
 from .widgets import button_row
+
+if TYPE_CHECKING:
+    from .window import MainWindow
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +42,7 @@ def saga_list_page(
     open_saga: Callable[[Path], None],
     new_saga: Callable[[], None],
     choose_file: Callable[[], None],
+    delete_saga: Callable[[ListedSaga], None],
     hosted: Sequence[JoinedSaga] = (),
     hosted_actions: HostedShelfActions | None = None,
 ) -> QScrollArea:
@@ -55,7 +60,7 @@ def saga_list_page(
             edit_button("Join a Saga", p, hosted_actions.join_saga, "join")
         )
     buttons = button_row(*row_buttons)
-    cards: list[Card] = [_saga_card(saga, p, open_saga) for saga in sagas]
+    cards: list[Card] = [_saga_card(saga, p, open_saga, delete_saga) for saga in sagas]
     if hosted_actions is not None:
         cards += [_hosted_card(item, p, hosted_actions) for item in hosted]
     if cards:
@@ -78,19 +83,41 @@ def _hosted_card(saga: JoinedSaga, p: Palette, actions: HostedShelfActions) -> C
         symbol_label(artwork.icon("saga"), p),
         partial(actions.rejoin, saga),
     )
+    changing = partial(actions.change_passcode, saga)
+    leaving = partial(actions.leave_saga, saga)
+    _card_buttons(
+        card,
+        edit_button("Change Passcode", p, changing, "edit"),
+        edit_button("Leave Saga", p, leaving, "delete"),
+    )
+    return card
+
+
+def delete_saga(window: MainWindow, saga: ListedSaga) -> None:
+    """Ask whether to delete `saga` from the list."""
+    # start-up: load the asking only when the user clicks Delete.
+    from .delete_saga import ask_delete_saga
+
+    ask_delete_saga(window, saga)
+
+
+def _card_buttons(card: Card, *buttons: QPushButton) -> None:
+    """Put `buttons` along the foot of a card, at its right."""
     row = QHBoxLayout()
     row.setContentsMargins(0, 0, 0, 0)
     row.setSpacing(S)
     row.addStretch(1)
-    changing = partial(actions.change_passcode, saga)
-    row.addWidget(edit_button("Change Passcode", p, changing, "edit"))
-    leaving = partial(actions.leave_saga, saga)
-    row.addWidget(edit_button("Leave Saga", p, leaving, "delete"))
+    for button in buttons:
+        row.addWidget(button)
     card.column.addLayout(row)
-    return card
 
 
-def _saga_card(saga: ListedSaga, p: Palette, open_saga: Callable[[Path], None]) -> Card:
+def _saga_card(
+    saga: ListedSaga,
+    p: Palette,
+    open_saga: Callable[[Path], None],
+    delete_saga: Callable[[ListedSaga], None],
+) -> Card:
     symbol = symbol_label(artwork.icon("saga"), p)
     opens = partial(open_saga, saga.path)
     card = record_card(saga.name, saga.byline, p, symbol, opens)
@@ -98,6 +125,7 @@ def _saga_card(saga: ListedSaga, p: Palette, open_saga: Callable[[Path], None]) 
         covenants, characters = saga.counts
         facts = [("Covenants", str(covenants)), ("Characters", str(characters))]
         card_facts(card, facts, p)
+    _card_buttons(card, edit_button("Delete", p, partial(delete_saga, saga), "delete"))
     return card
 
 

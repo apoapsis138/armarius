@@ -49,6 +49,8 @@ The page Armarius starts on, which names your save folder and shows every saga i
 
 **Start** saves the saga and opens it on its page, with no covenants or characters yet. A saga already in the folder is never overwritten: if the name is taken, the form says so and keeps your answers. **Cancel**, or `Esc`, makes nothing.
 
+**Delete** on a saga's card moves the saga's file and its pictures to the Recycle Bin, after asking. Restore them all from there to get the saga back. A saga that is open in another window or program isn't deleted until it is closed there, and one the Recycle Bin won't take stays where it is.
+
 **Open a Saga File** opens a saga saved outside your save folder. **Join a Saga** joins one hosted on another computer (see [Join a Saga](help:join-game)).
 
 # The saga
@@ -425,7 +427,16 @@ The Secrets that have been revealed, each written out in full, with the season a
 # The Character sheet: Manage
 <!-- help: tab-manage -->
 
-Writes a character's sheet to a file, and sets how the page shows their Characteristics: in **One row** or **Two rows**.
+Writes a character's sheet to a file, and sets how the page shows their Characteristics: in **One row** or **Two rows**. A storyguide may also delete the character here.
+
+### Deleting a character
+<!-- help: delete-character -->
+
+The button named **Delete** and the character's name takes them out of the saga, after saying what goes with them. Only the storyguide who runs the character has it.
+
+A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
+
+The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.
 
 ### Print to PDF
 <!-- help: print-record -->

@@ -22,7 +22,9 @@ from seat_permissions_kit import (
     writer_fixture,  # noqa: F401
 )
 
+from armarius.catalog import load_definitive_edition
 from armarius.commands import Actor, Delete, Desk, RecordsRead, Seat, SingleWriter
+from armarius.port import DeleteCharacterForm, character_sheet
 from armarius.records import Character
 from armarius.seats import DESKTOP, Viewer, seat_view
 from armarius.store import SagaReader
@@ -122,3 +124,20 @@ def test_one_who_holds_a_sigil_stays_and_no_hidden_magus_is_named(
         free = delete(Desk(), others[0].id)
         if not others[0].storyguide_id:
             assert outcome(writer.submit(free).result(10)) == "applied"
+
+
+def test_only_whoever_runs_a_character_is_offered_their_delete(path: Path):
+    offered = {
+        SG: ("bens", True),
+        BEN: ("bens", False),
+        OTHER_SG: ("theirs", False),
+    }
+    catalog = load_definitive_edition()
+    with SagaReader.open(path) as saga:
+        for actor, (who, may) in offered.items():
+            role = "player" if actor == BEN else "storyguide"
+            viewer = Viewer(actor.id, role)
+            sheet = character_sheet(saga, viewer, who, catalog)
+            assert sheet is not None and (sheet.delete is not None) is may
+            form = DeleteCharacterForm(character_id=who).request(saga, viewer, catalog)
+            assert (form is not None) is may

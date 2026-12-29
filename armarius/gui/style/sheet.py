@@ -248,6 +248,7 @@ def _control_colours(p: Palette, *, draft: bool = False) -> str:
     }}
     {scoped("QPushButton:hover")} {{ color: {p["heading"]}; background: {p["panel"]}; }}
     {scoped("QPushButton:disabled")} {{ color: {p["disabled"]}; border-color: transparent; }}
+    {scoped('QPushButton[danger="true"]')} {{ color: {p["text-error"]}; border-color: {p["text-error"]}; }}
     {scoped('QPushButton[main="true"]')}, {dialog} QPushButton:default {{ color: {p["heading"]}; }}
     {dialog} QPushButton:default:disabled {{ color: {p["disabled"]}; }}
     {scoped("QPushButton#picker")} {{
