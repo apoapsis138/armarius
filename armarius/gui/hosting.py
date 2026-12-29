@@ -23,7 +23,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
-    QListWidget,
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
@@ -59,7 +58,7 @@ from .style.tokens import HEADING, HINT, VALUE, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets.ledgers import fill_ledger, ledger_choice, ledger_table
-from .widgets.rail import RailRows
+from .widgets.rail import rail_list
 
 if TYPE_CHECKING:
     from .hosting_session import HostSession
@@ -84,24 +83,9 @@ class RailPages(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(S)
-        self.rail = QListWidget()
-        self.rail.setObjectName("rail")
+        self.rail = rail_list(p)
         self.rail.setIconSize(QSize(18, 18))
         self.rail.setFixedWidth(self.WIDTH)
-        self.rail.setFont(serif(VALUE))
-        self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.rail.setStyleSheet(
-            "QListWidget#rail { background:transparent; border:none; }"
-            f" QListWidget#rail::item {{ padding:7px 6px; color:{p['label']};"
-            " border:none; }"
-            " QListWidget#rail::item:selected { background:transparent;"
-            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-            # Switched off (no keychain), every name is in the faint ink
-            # of a disabled button, the chosen one's bar too.
-            f" QListWidget#rail::item:disabled {{ color:{p['disabled']};"
-            f" border-left-color:{p['disabled']}; }}"
-        )
-        self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
         self.rail.currentRowChanged.connect(self.pages.setCurrentIndex)
         row.addWidget(self.rail)

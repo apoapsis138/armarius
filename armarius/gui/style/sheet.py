@@ -140,6 +140,10 @@ def _page_rules(p: Palette, page: str = "") -> str:
         color: {p["heading"]};
         border-left: 3px solid {p["heading"]};
     }}
+    QListWidget#rail{page}::item:disabled {{
+        color: {p["disabled"]};
+        border-left-color: {p["disabled"]};
+    }}
     QFrame#sheetRow{page} {{
         background: transparent;
         border: none;

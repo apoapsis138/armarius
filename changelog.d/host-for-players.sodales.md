@@ -1,0 +1,1 @@
+**Host for Players.** The storyguide adds players in **Saga Management**, sends each an Invite with **Add and Invite**, and approves their computers in the **Host for Players** window. Seats can be revoked, forgotten passcodes replaced and the host key rotated there. Leaving the saga while it is hosted asks first.

@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from gui_kit import (
@@ -19,6 +20,8 @@ from gui_kit import (
     app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     button_of,
     click_rail,
+    click_row,
+    pick,
     press,
     press_on,
     rows,
@@ -30,7 +33,8 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QCheckBox, QDialog, QLineEdit
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QCheckBox, QDialog, QLineEdit, QPushButton
 from seat_kit import Computer, connect
 
 from armarius.gui import widgets
@@ -40,6 +44,7 @@ from armarius.gui.hosting_session import HostSession
 from armarius.gui.window import MainWindow
 from armarius.records import Character
 from armarius.remote.invites import decode_invite
+from armarius.store import SavedPasscodeRequest
 
 ADDRESS = "https://saga.example.org"
 
@@ -63,10 +68,10 @@ def _shown(session: HostSession) -> HostingWindow:
     return session.shown
 
 
-def _form(does: Callable[[FormWindow], None]) -> Callable[[QDialog], None]:
+def _form(does: Callable[[FormWindow[Any, Any]], None]) -> Callable[[QDialog], None]:
     def drive(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        does(box)
+        does(cast("FormWindow[Any, Any]", box))
 
     return drive
 
@@ -123,6 +128,7 @@ def _add_and_invite(session: HostSession, name: str = "Ana") -> tuple[str, str]:
     return box.line.toPlainText(), box.issued.passcode
 
 
+@pytest.mark.shows("dialog/issue-invite")
 def test_add_and_invite_a_player_whose_computer_joins_while_the_window_answers(
     managed: HostSession,
 ) -> None:
@@ -223,3 +229,161 @@ def test_leaving_a_hosted_saga_asks_before_it_stops_hosting(
     window.open_saga(other)
     assert not managed.desk.hosting
     assert window.saga is not None and window.saga is not managed.saga
+
+
+def _join(session: HostSession, line: str, name: str = "Study") -> None:
+    """A computer redeems the Invite `line`, and waits to be let in."""
+    host = session.desk.host
+    assert host is not None
+
+    async def redeem() -> None:
+        computer = Computer(decode_invite(line).pin)
+        channel, _ = await connect(host, computer.pin)
+        await computer.redeem(channel, line, name)
+
+    asyncio.run(redeem())
+    _shown(session).refresh()
+
+
+def _press_over(
+    session: HostSession, button: QPushButton, *drives: Callable[[QDialog], None]
+) -> None:
+    """Press one of the window's own buttons; a box over it may have one alike."""
+    titles = answers(session.window, *drives)
+    assert button.isEnabled()
+    button.click()
+    assert len(titles) == len(drives), titles
+
+
+@pytest.mark.shows("dialog/remote-seats-list")
+@pytest.mark.shows("dialog/host-remote-seats")
+@pytest.mark.shows("page/saga | Host for Players")
+@pytest.mark.shows("tab/saga/Saga Management | host_saga (More action)")
+@pytest.mark.shows("tab/saga/Saga Management | stop_hosting (More action)")
+@pytest.mark.shows("dialog/host-remote-seats | Approve a device")
+@pytest.mark.shows("dialog/host-remote-seats | Reject a device or passcode ask")
+@pytest.mark.shows("dialog/host-remote-seats | Set New Passcode")
+@pytest.mark.shows("dialog/host-remote-seats | Revoke a seat")
+@pytest.mark.shows("dialog/host-remote-seats | Rotate Host Key")
+def test_each_request_and_seat_is_decided_in_the_window(managed: HostSession) -> None:
+    window, shown = managed.window, _shown(managed)
+    assert not shown.revoke.isEnabled() and not shown.approve.isEnabled()
+    _host(managed)
+    line, _ = _add_and_invite(managed)
+    ana = managed.desk.seats().players[0].id
+    window.ask = lambda box: box.exec()
+
+    _join(managed, line, "Laptop")
+    assert shown.windowTitle() == "Host for Players (1 waiting)"
+    shown.requests.selectRow(0)
+    _press_over(
+        managed, shown.reject_button, _agree("Reject"), _noted("Laptop gets no seat")
+    )
+    assert not shown.requests.isVisible() and shown.no_requests.isVisible()
+
+    lines: list[str] = []
+
+    def copied(box: QDialog) -> None:
+        assert isinstance(box, InviteDialog) and not box.issued.passcode
+        box.copy.click()
+        assert QGuiApplication.clipboard().text() == box.issued.line
+        lines.append(box.issued.line)
+
+    for name in ("Study", "Tower"):
+        _press_over(managed, shown.issue, _agree("Issue"), copied)
+        _join(managed, lines[-1], name)
+        shown.requests.selectRow(0)
+        _press_over(managed, shown.approve, _agree("Approve"), _noted(name))
+
+    shown.seats.selectRow([each.cells[1] for each in shown.shown.seats].index("Study"))
+    assert shown.revoke.isEnabled()
+    _press_over(managed, shown.revoke, _agree("Revoke"), _noted("Study is cut off now"))
+    assert not shown.revoke.isEnabled()
+    assert {each.cells[1]: each.live for each in shown.shown.seats} == {
+        "Study": False,
+        "Tower": True,
+    }
+
+    (tower,) = managed.desk.seats().live(ana)
+    pin = managed.desk.key()[1]
+    assert window.saga is not None
+    window.saga.writer.seats.save_passcode_request(
+        SavedPasscodeRequest(ana, tower.id, pin, time.time())
+    )
+    shown.refresh()
+    shown.requests.selectRow(0)
+    assert shown.new_passcode.isEnabled() and not shown.approve.isEnabled()
+
+    def give(box: FormWindow) -> None:
+        typed(box, "New passcode", "a passcode of their own")
+        press(box, "Save")
+
+    _press_over(managed, shown.new_passcode, _form(give))
+    assert not shown.shown.requests
+
+    _press_over(managed, shown.rotate, _agree("Rotate Host Key"), _noted("new key"))
+    assert managed.desk.key()[1] != pin
+    assert not any(each.live for each in shown.shown.seats)
+
+    said = [each.cells[1] for each in shown.shown.log]
+    assert said[0] == "Host key rotated" and "Request rejected" in said
+    shown.log_filter.setCurrentText("Ana")
+    listed = {shown.log.item(row, 2).text() for row in range(shown.log.rowCount())}  # pyright: ignore[reportOptionalMemberAccess]
+    assert listed == {"Ana"}
+
+    _press_over(managed, shown.stop, _agree("Stop Hosting"), _noted("Stopped hosting"))
+    assert not managed.desk.hosting and shown.start.isVisible()
+
+
+@pytest.mark.shows("tab/saga/Saga Management")
+@pytest.mark.shows("page/content | Players > The players")
+@pytest.mark.shows("page/content | Players > Issue Invite")
+@pytest.mark.shows("tab/saga/Saga Management | Players list")
+@pytest.mark.shows("tab/saga/Saga Management | Add, Edit and Delete a Player")
+@pytest.mark.shows("tab/saga/Saga Management | Issue Invite")
+@pytest.mark.shows("tab/saga/Saga Management | Inspector: Player and passcode state")
+def test_a_player_is_edited_or_deleted_unless_the_saga_needs_them(
+    managed: HostSession,
+) -> None:
+    _host(managed)
+    line, _ = _add_and_invite(managed)
+    _join(managed, line)
+    shown = _shown(managed)
+    shown.requests.selectRow(0)
+    _press_over(managed, shown.approve, _agree("Approve"), _noted("Study"))
+    ana = managed.desk.seats().players[0].id
+
+    def promote(box: FormWindow) -> None:
+        pick(box, "Role", "storyguide")
+        press(box, "Save")
+
+    def think_again(box: QDialog) -> None:
+        assert "Within seconds Study will see" in " ".join(words(box))
+        box.reject()
+
+    answers(managed.window, _form(promote), think_again)
+    managed.edit_player(ana)
+    assert managed.desk.seats().players[0].role == "player"
+    answers(managed.window, _form(promote), _agree("Make Storyguide"))
+    managed.edit_player(ana)
+    assert managed.desk.seats().players[0].role == "storyguide"
+
+    def refused(box: FormWindow) -> None:
+        press(box, "Delete")
+        assert "Cannot remove that Player" in box.error.text()
+
+    answers(managed.window, _form(refused))
+    managed.delete_player(ana)
+    assert managed.desk.seats().player(ana) is not None
+    ben = managed.desk.add_player("Ben", "player", "a passcode of their own")
+    managed.window.redraw_in_place()
+    click_row(managed.window.page(), "Ben")
+    codex = widgets.codex_of(managed.window.page())
+    assert codex is not None
+    assert "set (edit the player to give" in " ".join(words(codex.inspector))
+    titles = answers(managed.window, _agree("Issue"), _noted("Send Ben this line"))
+    press_on(managed.window.page(), "Issue Invite", "players")
+    assert titles == ["Issue Invite", "Invite for Ben"]
+    titles = answers(managed.window, _agree("Delete"))
+    press_on(managed.window.page(), "Delete", "players")
+    assert titles == ["Delete Player"] and managed.desk.seats().player(ben) is None

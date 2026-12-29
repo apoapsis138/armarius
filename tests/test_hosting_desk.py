@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import aiohttp
 import pytest
 from seat_kit import (
     PASSCODE,
@@ -20,12 +21,13 @@ from seat_kit import (
 )
 
 from armarius.commands import SingleWriter
-from armarius.host_desk import DeskRefusal, HostPlan
+from armarius.host_desk import DeskRefusal, HostPlan, Tunnel
 from armarius.port import FormRequest, Told
 from armarius.port.hosting import hosting_view, reject_form
 from armarius.port.players import edit_player_form
 from armarius.remote.desk import SeatsDesk, log_file
 from armarius.remote.identity import MemoryStore, NoKeychainError
+from armarius.remote.limits import Limits
 from armarius.store import SagaReader, SavedPasscodeRequest
 
 SAGA = "saga-1"
@@ -229,3 +231,34 @@ def test_an_edit_that_stops_part_way_says_what_was_kept(
         gone = r"^That player is no longer in the saga\.$"
         with pytest.raises(DeskRefusal, match=gone):
             form.build(given)()
+
+
+@pytest.mark.parametrize(
+    ("tunnel", "header", "others"),
+    [
+        ("cloudflare", "CF-Connecting-IP", "X-Forwarded-For"),
+        ("other", "X-Forwarded-For", "CF-Connecting-IP"),
+    ],
+)
+async def test_connections_are_counted_by_the_address_the_tunnel_gives(
+    desk: SeatsDesk, tunnel: Tunnel, header: str, others: str
+) -> None:
+    """A header the tunnel doesn't set is the sender's own word."""
+    port = _free_port()
+    desk.start(HostPlan(ADDRESS, port, tunnel))
+    async with aiohttp.ClientSession() as client:
+
+        async def dial(address: str, claimed: str) -> aiohttp.ClientWebSocketResponse:
+            return await client.ws_connect(
+                f"http://127.0.0.1:{port}/ws",
+                headers={header: address, others: claimed},
+            )
+
+        most = Limits().max_per_address
+        held = [await dial("203.0.113.7", f"198.51.100.{n}") for n in range(most)]
+        over = await dial("203.0.113.7", "198.51.100.99")
+        assert (await over.receive(timeout=5)).type is aiohttp.WSMsgType.CLOSE
+        another = await dial("203.0.113.8", "198.51.100.0")
+        with pytest.raises(TimeoutError):
+            await another.receive(timeout=0.2)
+        assert not any(each.closed for each in held)
