@@ -195,10 +195,10 @@ def test_what_a_character_holds_is_not_deleted_unsaid(path: Path):
         links = {
             f"{table}.{column}"
             for (table,) in tables.fetchall()
-            for _, _, target, column, *_ in raw.execute(
+            for _, _, target, column, named, *_ in raw.execute(
                 f"PRAGMA foreign_key_list({table})"
             )
-            if target in ("record", "character") and column != "kind"
+            if target in ("record", "character") and named != "kind"
         }
     with SagaReader.open(path) as saga:
         form = DeleteCharacterForm(character_id="bens").request(
