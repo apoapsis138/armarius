@@ -30,6 +30,7 @@ from armarius.catalog import (
     load_catalog,
     load_definitive_edition,
     load_pack,
+    with_answers,
 )
 from armarius.commands import (
     Actor,
@@ -47,6 +48,8 @@ from armarius.rules import (
     ability_score,
     art_score,
     characteristic_total,
+    creation_stages,
+    experience_left,
 )
 from armarius.store import SagaReader
 
@@ -302,3 +305,49 @@ def test_a_content_pack_brings_no_templates(tmp_path: Path) -> None:
     pack = write_content_pack(tmp_path, {"a.json": [TEMPLATE | cited]}, name="ours")
     with pytest.raises(CatalogError, match="a pack can't bring character templates"):
         load_pack(pack, base=CATALOG)
+
+
+def test_the_book_has_these_templates() -> None:
+    """All but the Criamon and the Verditius, who know spells the catalog
+    lacks (DE pp. 38, 43)."""
+    by_type = Counter(each.type for each in TEMPLATES.values())
+    assert by_type == {"grog": 6, "companion": 5, "magus": 10}
+    assert {each.house for each in TEMPLATES.values() if each.house}.isdisjoint(
+        {"house_criamon", "house_verditius"}
+    )
+
+
+@pytest.mark.parametrize("template", TEMPLATES.values(), ids=lambda each: each.name)
+def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
+    path: Path, writer: SingleWriter, template: CharacterTemplate
+) -> None:
+    """Each score as its page has it, bought within what creation gives."""
+    answers = {ask.key: f"The {ask.key}" for ask in template.asks}
+    strict = SwitchRule(actor=Desk(), key="strict_creation", on=True)
+    assert isinstance(writer.submit(strict).result(10), Applied)
+    # A spell of level 30 within a Magical Focus, which the limit leaves out.
+    starts = template.id != "template_mercere"
+    who = made(writer, path, making(template.id, answers=answers, start_in_play=starts))
+    assert who.play_state == ("In Play" if starts else "In Creation")
+    rules = rules_of(who)
+    assert (
+        tuple(characteristic_total(rules, each).total for each in CHARACTERISTICS)
+        == template.characteristics
+    )
+    scores = {
+        (a.id, a.detail): (ability_score(rules, a), a.specialty) for a in who.abilities
+    }
+    printed = {
+        (a.id, with_answers(a.detail, answers)): (a.score, a.specialty)
+        for a in template.abilities
+    }
+    assert printed.items() <= scores.items()
+    # Strong Faerie Blood gives this, and the page leaves it out (DE p. 41).
+    assert {of for of, _ in scores.keys() - printed.keys()} <= {"ab_second_sight"}
+    assert {a.art: art_score(rules, a.art) for a in who.arts} == {
+        a.art: a.score for a in template.arts
+    }
+    assert {each.id for each in who.spells} == set(template.spells)
+    for stage in creation_stages(rules):
+        if stage.id in spent(who):
+            assert experience_left(rules, stage).total == 0, stage.id

@@ -23,6 +23,7 @@ from ..catalog import (
 )
 from ..records import (
     CHARACTERISTICS,
+    AbilityKey,
     Art,
     Character,
     CreationSpend,
@@ -174,7 +175,17 @@ def _with_experience(
             context = _pay(context, stage, want, most)
     for want in wanted:
         context = _pay(context, payers[want][-1], want)
-    return context
+    # A gift may have paid for all of an Ability, whose specialty is theirs too.
+    specialties = {
+        AbilityKey(want.target.id, want.detail): want.specialty
+        for want in wanted
+        if not isinstance(want.target, str)
+    }
+    abilities = tuple(
+        replace(row, specialty=specialties.get(row.key, row.specialty))
+        for row in context.character.abilities
+    )
+    return replace(context, character=replace(context.character, abilities=abilities))
 
 
 def _wanted(
@@ -234,8 +245,7 @@ def _spend(
         detail=want.detail,
         amount=amount,
     )
-    character = spend_xp(context.character, spend, want.specialty)
-    return replace(context, character=character)
+    return replace(context, character=spend_xp(context.character, spend))
 
 
 def _short(context: RuleContext, stage: CreationStage, want: _Wanted) -> int:
