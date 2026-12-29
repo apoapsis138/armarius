@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
 
-from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QRectF, Qt, Signal
 from PySide6.QtGui import QPainter, QPaintEvent, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QFrame,
     QHBoxLayout,
     QPushButton,
@@ -253,16 +254,26 @@ class Inspector(QFrame):
             return
         ink = self.ink
         ink.setGeometry(self.rect())
+        ink.show()
+        ink.raise_()
+        # Flush pending polish and layout from show_item (and newly added widgets)
+        # before displacing the title so the layout does not snap it back to rest.
+        QApplication.sendPostedEvents(None, QEvent.Type.PolishRequest)
+        QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
+        if (layout := self.layout()) is not None:
+            layout.activate()
 
         def step(value: float) -> None:
             ink.at = value
             drift = round(self.DRIFT * (1 - min(1.0, value * 1.5)))
-            self.title.setContentsMargins(0, drift, 0, self.DRIFT - drift)
+            self.title.move(self.title.x(), self.top.geometry().top() + drift)
             ink.update()
 
-        ink.show()
-        ink.raise_()
-        motion.tween(ink, step, motion.SLOW, name="ink", done=ink.hide)
+        def done() -> None:
+            self.title.move(self.title.x(), self.top.geometry().top())
+            ink.hide()
+
+        motion.tween(ink, step, motion.SLOW, name="ink", done=done)
 
     def show_item(
         self,
@@ -277,14 +288,15 @@ class Inspector(QFrame):
         the heading colour, or a picture already drawn (an Ability's mark),
         shown at its own size; `action` goes at the top right (a switch),
         and `extra` under the words (pictures of the choices)."""
-        self._ink_in()
         self._drop_extras()
         self.extra = extra
         if extra is not None:
             self.under.insertWidget(2, extra)
+            extra.show()
         self.action = action
         if action is not None:
             self.top.addWidget(action, 0, Qt.AlignmentFlag.AlignTop)
+            action.show()
         self.title.setText(title)
         self.subtitle.setText(subtitle)
         self.subtitle.setVisible(bool(subtitle))
@@ -296,6 +308,7 @@ class Inspector(QFrame):
                 symbol = pictures.pixmap(symbol, self.p["heading"], 34, 2.0)
             self.symbol.setPixmap(symbol)
             self.symbol.show()
+        self._ink_in()
         self.shown.emit()
 
     def show_summary(
@@ -342,6 +355,8 @@ class Inspector(QFrame):
             row.addStretch(1)
             self.foot = foot
             self._column.addWidget(foot)
+            foot.show()
+            self._ink_in()
 
     def say_under(self, markup: str) -> None:
         """Say more under the words of the item shown, in place of what was

@@ -25,7 +25,8 @@ from . import illumination
 from .flourish import alpha, corners_of, fading, lozenge
 from .look import Look, wrapped, wrapped_marks
 from .societas_marks import (
-    charred,
+    CHAR_DEPTH,
+    charred_strip,
     draw_flame,
     lake_mist,
     lifted,
@@ -303,10 +304,31 @@ class Flambeau(Societas):
         if p.dark:
             return
         size = rect.toRect().size()
+        width, height = size.width(), size.height()
+        if width <= 0 or height <= 0:
+            return
         ratio = painter.device().devicePixelRatioF()
-        key = (charred, p.name, size.width(), size.height(), ratio)
-        drawn = image_cache.IMAGES.kept(key, lambda: charred(size, p, ratio))
-        painter.drawPixmap(rect.topLeft(), drawn)
+        left, top, right, bottom = (
+            rect.left(),
+            rect.top(),
+            rect.right(),
+            rect.bottom(),
+        )
+        edges = (
+            (0, width, QRectF(left, top, rect.width(), CHAR_DEPTH)),
+            (1, height, QRectF(left, top, CHAR_DEPTH, rect.height())),
+            (2, width, QRectF(left, bottom - CHAR_DEPTH, rect.width(), CHAR_DEPTH)),
+            (3, height, QRectF(right - CHAR_DEPTH, top, CHAR_DEPTH, rect.height())),
+        )
+        painter.save()
+        painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
+        for edge, length, target in edges:
+            key = (charred_strip, edge, length, p["shadow"], p["heading"], ratio)
+            strip = image_cache.IMAGES.kept(
+                key, lambda e=edge, n=length: charred_strip(e, n, p, ratio)
+            )
+            painter.drawPixmap(target, strip, QRectF(strip.rect()))
+        painter.restore()
 
     def corner_piece(
         self, painter: QPainter, x: float, y: float, sx: int, sy: int, p: Palette
@@ -344,8 +366,6 @@ class Jerbiton(Societas):
     own ink and its weft in purple, now and then a thread of teal; a
     tessera at each of the frame's cuts, and over the headpiece the House's own pennant flown from its staff,
     marked with mercury's sign."""
-
-    sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(59)
@@ -400,8 +420,6 @@ class ExMiscellanea(Societas):
     to the next along stitched seams, with the mist of Cad Gadu's lake
     drifting over it; its pennants dyed one muted colour for each
     tradition."""
-
-    sign_drawn = True
 
     def pennant(self, p: Palette, i: int) -> str:
         dye = EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]

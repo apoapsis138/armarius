@@ -24,7 +24,8 @@ whole in the margins round the page.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections import OrderedDict
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -42,11 +43,20 @@ from PySide6.QtGui import (
 )
 
 from ...style import fonts
-from ...style.palettes import READABLE, TEXT, Palette, contrast, mixed
-from .. import image_cache
+from ...style.palettes import (
+    READABLE,
+    TEXT,
+    Palette,
+    contrast,
+    for_mode,
+    in_brightness,
+    mixed,
+    theme_of,
+)
+from .. import image_cache, pictures
 from . import flourish, illumination
 from .flourish import fading
-from .signs import CUT_SIDE, cut_sign, drawn_sign, lit_sign, scaled_sign, watermark_ink
+from .signs import lit_sign, watermark_ink
 from .vellum import TILE, laid_paper, shade, worst_ground
 
 #: The kinds of page: the main window's body, a dialog's sheet, and a
@@ -67,6 +77,15 @@ MARK_SIDE, TAIL_Y = 30, 24
 #: The Inspector's watermark: its widest side in pixels, and the most it
 #: is let through (0 to 1).
 WATERMARK_SIDE, WATERMARK = 220, 0.35
+
+#: Maximum cached custom watermark opacities retained per Look instance.
+_MAX_WATERMARKS = 16
+
+type _PaletteKey = tuple[str, bool, bool, tuple[tuple[str, str], ...]]
+
+
+def _palette_key(p: Palette) -> _PaletteKey:
+    return (p.name, p.dark, p.ruled, tuple(p.colours.items()))
 
 
 def wrapped(
@@ -100,20 +119,39 @@ class Look:
     #: Whether a passage opens on its initial painted as a name's is
     #: (paint_initial), not on a plain letter in the display face.
     paints_passage_initials = False
-    #: Whether the House's sign is drawn in ink on a light tile (and so is
-    #: watermarked as drawn, less the tile's frame), not cut through a
-    #: dark one.
-    sign_drawn = False
 
-    def __init__(self, mark: Path | None = None, watermark: Path | None = None) -> None:
-        #: The House's mark (an SVG), closing each chapter and watermarked
-        #: in the Inspector, or None.
+    def __init__(
+        self,
+        mark: Path | None = None,
+        watermark: Path | None = None,
+        *,
+        sign_mark: Path | None = None,
+    ) -> None:
+        #: The House's mark (an SVG), shown in Settings and printed sheets, or None.
         self.mark = mark
+        #: The borderless House sign SVG closing each chapter and watermarked
+        #: in the Inspector, falling back to `mark` when omitted, or None.
+        self.sign_mark = sign_mark if sign_mark is not None else mark
         #: A picture watermarked in the Inspector by its light parts when
         #: there is no House mark (Scriptorum's: the Order's sigil), or
         #: None.
         self.watermark = watermark
-        self._watermarks: dict[str, float] = {}
+        self._watermarks: OrderedDict[_PaletteKey, float] = OrderedDict()
+        self._builtin_theme: str = ""
+        self._builtin_faded: dict[str, float] = {}
+
+    def register_builtin(
+        self, theme_name: str, faded: Mapping[str, float] | None = None
+    ) -> None:
+        """Bind this shipped Look instance to `theme_name` so its verified
+        built-in palettes skip runtime contrast scans."""
+        self._builtin_theme = theme_name
+        self._builtin_faded = dict(faded or {})
+
+    def _is_builtin(self, p: Palette) -> bool:
+        if not self._builtin_theme or theme_of(p) != self._builtin_theme:
+            return False
+        return p == for_mode(in_brightness(self._builtin_theme, p.dark), p.ruled)
 
     # -- the template method -------------------------------------------------
 
@@ -184,7 +222,7 @@ class Look:
         """A tile of this look's paper in `p`, with its texture as strong
         as text allows."""
         return image_cache.IMAGES.kept(
-            (Look.tile, self, p.name), lambda: QPixmap.fromImage(self.paper(p))
+            (Look.tile, self, _palette_key(p)), lambda: QPixmap.fromImage(self.paper(p))
         )
 
     def paper(self, p: Palette) -> QImage:
@@ -193,18 +231,24 @@ class Look:
         base = laid_paper(p)
         if not self.textured():
             return base
+        if self._is_builtin(p):
+            strength = self._builtin_faded.get(p.name, 1.0)
+            return self._apply_texture(base, p, strength)
         strength = 1.0
         while strength >= 0.05:
-            image = base.copy()
-            painter = QPainter(image)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            self.texture(painter, p, strength)
-            painter.end()
+            image = self._apply_texture(base.copy(), p, strength)
             if readable(image, p):
                 return image
             strength *= 0.7
         # No strength is faint enough: the texture stays in the margins.
         return base
+
+    def _apply_texture(self, image: QImage, p: Palette, strength: float) -> QImage:
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.texture(painter, p, strength)
+        painter.end()
+        return image
 
     def textured(self) -> bool:
         """Whether this look lays a texture over its paper."""
@@ -220,7 +264,7 @@ class Look:
         if not self.textured():
             return
         margins = image_cache.IMAGES.kept(
-            (Look.paint_margins, self, p.name), lambda: self._margin_tile(p)
+            (Look.paint_margins, self, _palette_key(p)), lambda: self._margin_tile(p)
         )
         whole = rect.toRect()
         inner = whole.adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
@@ -262,14 +306,10 @@ class Look:
         return None
 
     def sign(self, colour: str, side: int) -> QPixmap:
-        """The House's sign alone, cut from its mark's tile (or, for a mark
-        drawn in ink, without the tile's frame), in `colour`, `side` pixels
-        square. Only a look with a mark has one."""
-        assert self.mark is not None
-        cut = drawn_sign if self.sign_drawn else cut_sign
-        if side >= CUT_SIDE:
-            return cut(self.mark, colour, side, 2.0)
-        return scaled_sign(cut, self.mark, colour, side)
+        """The House's borderless sign SVG in `colour`, `side` pixels square.
+        Only a look with a mark has one."""
+        assert self.sign_mark is not None
+        return pictures.pixmap(self.sign_mark, colour, side, 2.0)
 
     def inspector_mark(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         """The House's mark watermarked large at the foot of the Inspector
@@ -277,28 +317,38 @@ class Look:
         the light: paler than the page on a light theme, deeper on a dark
         one, so text over it only stands out the more. Scriptorum, with no
         House, shows the Order's sigil the same way."""
-        if self.mark is None and self.watermark is None:
+        if self.sign_mark is None and self.watermark is None:
             return
         side = round(min(rect.width() * 0.6, WATERMARK_SIDE))
         opacity = self.watermark_opacity(p)
         if side < 60 or opacity <= 0:
             return
-        if self.mark is not None:
-            sign = self.sign(watermark_ink(p), side)
+        if self.sign_mark is not None:
+            sign = self.sign(watermark_ink(p), WATERMARK_SIDE)
         else:
             assert self.watermark is not None
-            sign = lit_sign(self.watermark, watermark_ink(p), side, 2.0)
+            sign = lit_sign(self.watermark, watermark_ink(p), WATERMARK_SIDE, 2.0)
         corner = QPointF(rect.center().x() - side / 2, rect.bottom() - side - 26)
         painter.save()
         painter.setOpacity(opacity)
-        painter.drawPixmap(corner, sign)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.drawPixmap(
+            QRectF(corner.x(), corner.y(), side, side), sign, QRectF(sign.rect())
+        )
         painter.restore()
 
     def watermark_opacity(self, p: Palette) -> float:
         """How strongly the Inspector's watermark is drawn on `p`'s page:
         WATERMARK, or less if a text colour would fall short of READABLE
         over it (0 when even a trace would)."""
-        if p.name not in self._watermarks:
+        key = _palette_key(p)
+        cached = self._watermarks.get(key)
+        if cached is not None:
+            self._watermarks.move_to_end(key)
+            return cached
+        if self._is_builtin(p):
+            found = WATERMARK
+        else:
             # The Inspector's leaf: the page's paper with the panel over it.
             ground = mixed(
                 worst_ground(self.tile(p).toImage(), p.dark), p["panel"], 70 / 255
@@ -306,11 +356,13 @@ class Look:
             found = 0.0
             for step in range(round(WATERMARK * 100), 0, -1):
                 under = mixed(ground, watermark_ink(p), step / 100)
-                if all(contrast(p[key], under) >= READABLE for key in TEXT):
+                if all(contrast(p[key_name], under) >= READABLE for key_name in TEXT):
                     found = step / 100
                     break
-            self._watermarks[p.name] = found
-        return self._watermarks[p.name]
+        self._watermarks[key] = found
+        if len(self._watermarks) > _MAX_WATERMARKS:
+            self._watermarks.popitem(last=False)
+        return found
 
     def heading_rule(
         self, painter: QPainter, width: float, cy: float, p: Palette
@@ -340,7 +392,7 @@ class Look:
         """The ornament closing a chapter: the House's sign in its heading
         ink between the family's rules (tail_flank), or, with no House
         (Scriptorum), three leaves narrowing to a point."""
-        if self.mark is None:
+        if self.sign_mark is None:
             flourish.tailpiece(painter, width, p)
             return
         cx = width / 2

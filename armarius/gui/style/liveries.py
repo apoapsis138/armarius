@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from ...artwork import DRAWN, HOUSE_SYMBOLS, SIGIL
+from ...artwork import DRAWN, HOUSE_SIGNS, HOUSE_SYMBOLS, SIGIL
 from ...style.palettes import (
     BJORNAER,
     BONISAGUS,
@@ -101,6 +101,11 @@ def house_mark(house: str) -> Path:
     return HOUSE_SYMBOLS[f"house_{house}"]
 
 
+def house_sign(house: str) -> Path:
+    """The borderless SVG of `house`'s sign."""
+    return HOUSE_SIGNS[f"house_{house}"]
+
+
 #: Scriptorum's look, shared by its two themes and a printed page: no
 #: House, so the Order of Hermes's sigil is its Inspector's watermark.
 SCRIPTORUM_LOOK = Look(watermark=SIGIL)
@@ -115,73 +120,85 @@ THEMES: tuple[Theme, ...] = (
     Theme(
         BONISAGUS.name,
         TRUE_LINEAGES,
-        true_lineages.Bonisagus(house_mark("bonisagus")),
+        true_lineages.Bonisagus(
+            house_mark("bonisagus"), sign_mark=house_sign("bonisagus")
+        ),
         "Clean vellum or Durenmar's library by night, the crossed keys",
     ),
     Theme(
         GUERNICUS.name,
         TRUE_LINEAGES,
-        true_lineages.Guernicus(house_mark("guernicus")),
+        true_lineages.Guernicus(
+            house_mark("guernicus"), sign_mark=house_sign("guernicus")
+        ),
         "Veined marble or a court by lamplight, indigo and bronze scales",
     ),
     Theme(
         MERCERE.name,
         TRUE_LINEAGES,
-        true_lineages.Mercere(house_mark("mercere")),
+        true_lineages.Mercere(house_mark("mercere"), sign_mark=house_sign("mercere")),
         "Folded letters by day or a waystation by night, cap and coin",
     ),
     Theme(
         TREMERE.name,
         TRUE_LINEAGES,
-        true_lineages.Tremere(house_mark("tremere")),
+        true_lineages.Tremere(house_mark("tremere"), sign_mark=house_sign("tremere")),
         "Iron and Roman flagstones, by night or by day",
     ),
     Theme(
         BJORNAER.name,
         MYSTERY_CULTS,
-        mystery_cults.Bjornaer(house_mark("bjornaer")),
+        mystery_cults.Bjornaer(
+            house_mark("bjornaer"), sign_mark=house_sign("bjornaer")
+        ),
         "A stitched hide or a bear's pelt by night, pine and the cone",
     ),
     Theme(
         CRIAMON.name,
         MYSTERY_CULTS,
-        mystery_cults.Criamon(house_mark("criamon")),
+        mystery_cults.Criamon(house_mark("criamon"), sign_mark=house_sign("criamon")),
         "A cave's dark or its sunlit mouth, and the Eye of Time",
     ),
     Theme(
         MERINITA.name,
         MYSTERY_CULTS,
-        mystery_cults.Merinita(house_mark("merinita")),
+        mystery_cults.Merinita(
+            house_mark("merinita"), sign_mark=house_sign("merinita")
+        ),
         "Oak leaves at twilight or midday, green and heather",
     ),
     Theme(
         VERDITIUS.name,
         MYSTERY_CULTS,
-        mystery_cults.Verditius(house_mark("verditius")),
+        mystery_cults.Verditius(
+            house_mark("verditius"), sign_mark=house_sign("verditius")
+        ),
         "A forge by night or day, the five rings, gems and tools",
     ),
     Theme(
         EX_MISCELLANEA.name,
         SOCIETATES,
-        societates.ExMiscellanea(house_mark("ex_miscellanea")),
+        societates.ExMiscellanea(
+            house_mark("ex_miscellanea"), sign_mark=house_sign("ex_miscellanea")
+        ),
         "Patchwork pages in the lake's mist or its dusk, the crooked staff",
     ),
     Theme(
         FLAMBEAU.name,
         SOCIETATES,
-        societates.Flambeau(house_mark("flambeau")),
+        societates.Flambeau(house_mark("flambeau"), sign_mark=house_sign("flambeau")),
         "Embers by night, scorched parchment by day, the hourglass",
     ),
     Theme(
         JERBITON.name,
         SOCIETATES,
-        societates.Jerbiton(house_mark("jerbiton")),
+        societates.Jerbiton(house_mark("jerbiton"), sign_mark=house_sign("jerbiton")),
         "Cream vellum or porphyry by candle, a tapestry, purple and teal",
     ),
     Theme(
         TYTALUS.name,
         SOCIETATES,
-        societates.Tytalus(house_mark("tytalus")),
+        societates.Tytalus(house_mark("tytalus"), sign_mark=house_sign("tytalus")),
         "Storm or its clearing, the spira, violet set against green",
     ),
     Theme(
@@ -191,6 +208,26 @@ THEMES: tuple[Theme, ...] = (
         "A palimpsest by a covered lamp or daylight, ash and oak-gall",
     ),
 )
+
+#: Built-in House palettes whose texture fades below 1.0 to keep TEXT READABLE.
+_FADED_STRENGTHS: dict[str, dict[str, float]] = {
+    BJORNAER.name: {"Bjornaer Drafting": 0.7**2},
+    EX_MISCELLANEA.name: {
+        "Ex Miscellanea": 0.7,
+        "Ex Miscellanea Drafting": 0.7,
+    },
+    FLAMBEAU.name: {
+        "Flambeau Light": 0.7**3,
+        "Flambeau Light Drafting": 0.7**5,
+    },
+    TYTALUS.name: {
+        "Tytalus Light": 0.7,
+        "Tytalus Light Drafting": 0.7**2,
+    },
+}
+
+for _theme in THEMES:
+    _theme.look.register_builtin(_theme.name, _FADED_STRENGTHS.get(_theme.name))
 
 #: Each theme by its name.
 _BY_NAME: dict[str, Theme] = {theme.name: theme for theme in THEMES}

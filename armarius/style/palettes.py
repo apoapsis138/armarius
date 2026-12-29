@@ -40,13 +40,18 @@ class Palette:
 # -- Colour arithmetic --------------------------------------------------------
 
 
+#: Precomputed sRGB channel linearization (WCAG 2 relative luminance).
+CHANNEL_LUMINANCE: tuple[float, ...] = tuple(
+    (c / 255) / 12.92 if (c / 255) <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4
+    for c in range(256)
+)
+
+
 def luminance(colour: str) -> float:
     """`colour`'s relative luminance (WCAG 2), 0 for black to 1 for white."""
-    channels: list[float] = []
-    for i in (1, 3, 5):
-        c = int(colour[i : i + 2], 16) / 255
-        channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
-    red, green, blue = channels
+    red = CHANNEL_LUMINANCE[int(colour[1:3], 16)]
+    green = CHANNEL_LUMINANCE[int(colour[3:5], 16)]
+    blue = CHANNEL_LUMINANCE[int(colour[5:7], 16)]
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 

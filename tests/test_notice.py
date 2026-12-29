@@ -24,6 +24,7 @@ SETS: Mapping[str, str] = {
     "armarius/assets/icons": "armarius/assets/icons/",
     "armarius/assets/symbols/arts": "armarius/assets/symbols/",
     "armarius/assets/symbols/houses": "armarius/assets/symbols/",
+    "armarius/assets/symbols/signs": "armarius/assets/symbols/",
     "armarius/assets/symbols/traditions": "armarius/assets/symbols/traditions/",
 }
 

@@ -51,6 +51,7 @@ from .step_edits import SaveOutcome, TableActions, dropped_live_edit
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
+from .xp_table import clear_xp_memory
 
 if TYPE_CHECKING:
     from .window import MainWindow
@@ -72,6 +73,7 @@ class Changes:
         """Close what is open to read from the saga."""
         self._redraw_after_menu = False
         self._chosen_years.clear()
+        clear_xp_memory()
         close_readings(self.window)
 
     def on_saga_changed(self) -> None:
