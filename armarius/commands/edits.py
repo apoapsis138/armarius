@@ -297,7 +297,7 @@ class Create(Command):
         return self.words
 
 
-def _refuse_unread(record_id: str, read: RecordsRead) -> None:
+def refuse_unread(record_id: str, read: RecordsRead) -> None:
     if record_id not in read.versions:
         raise Refusal(f"{record_id!r} wasn't read before it was changed.")
 
@@ -317,7 +317,7 @@ class Put(Command):
     words: str
 
     def apply(self, change: Change) -> str:
-        _refuse_unread(self.record.id, self.read)
+        refuse_unread(self.record.id, self.read)
         read = self.read.versions
         kept = put_back(change.viewer, change.saga, self.record, read)
         saved_stored = change.saga.look_up(kept.id)
@@ -351,7 +351,7 @@ class SetPortrait(Command):
     picture: bytes | None = field(repr=False)
 
     def apply(self, change: Change) -> str:
-        _refuse_unread(self.character_id, self.read)
+        refuse_unread(self.character_id, self.read)
         who = change.saga.get(Character, self.character_id).record
         name = who.name or UNNAMED
         if self.picture is None:

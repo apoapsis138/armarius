@@ -14,10 +14,11 @@ import sqlite3
 import sys
 import threading
 from collections.abc import Callable, Sequence
+from contextlib import closing
 from pathlib import Path
 from typing import IO
 
-from .errors import StoreError, UnreadableSaga
+from .errors import NewerSaga, StoreError, UnreadableSaga
 from .reader import saga_version
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
@@ -92,6 +93,25 @@ def release(held: Path) -> None:
     with _writing_lock, _writing.pop(held) as file:
         # Windows may take its time to free the lock of a file just closed.
         _unlock(file)
+
+
+def settle(path: Path) -> bool:
+    """Have the file at `path`, which the caller holds by `claim`, be the whole
+    saga, with none of it in SQLite's files beside it. One that can't be read
+    is left as it is, with those. False if something else has the saga open to read."""
+    try:
+        saga_version(path, len(MIGRATIONS))
+    except NewerSaga:
+        pass
+    except StoreError:
+        return True
+    try:
+        with closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga:
+            # SQLite leaves WAL only for whoever has the file to themself.
+            (mode,) = saga.execute("PRAGMA journal_mode = DELETE").fetchone()
+    except sqlite3.Error as error:
+        return error.sqlite_errorcode != sqlite3.SQLITE_BUSY
+    return mode == "delete"
 
 
 def _connect(path: Path, *, check_same_thread: bool = True) -> sqlite3.Connection:

@@ -16,6 +16,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import KINDS, id_taken
+from .removal import Trash, trash_saga
 from .repository import (
     DiaryEntry,
     Overflow,
@@ -70,10 +71,12 @@ __all__ = [
     "StoreError",
     "Stored",
     "Transaction",
+    "Trash",
     "UnreadableSaga",
     "create_saga",
     "export_saga",
     "id_taken",
     "import_saga",
     "player_reference_problem",
+    "trash_saga",
 ]

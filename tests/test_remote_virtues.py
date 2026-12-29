@@ -349,6 +349,7 @@ def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:
     assert all(vars(protocol)[each.__name__] is each for each in built)
     otherwise = {
         "Create": "CreateRecordMsg",
+        "Delete": "DeleteRecordMsg",
         "Put": "PutRecordMsg",
         "LatestRoll": "GetLatestRollMsg",
     }

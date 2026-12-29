@@ -24,6 +24,7 @@ from armarius.commands import (
     ChangeEvent,
     Command,
     Create,
+    Delete,
     Desk,
     NeedsConfirmation,
     Put,
@@ -107,15 +108,6 @@ def put(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RemoveCharacter(Command):
-    character_id: str
-
-    def apply(self, change: Change) -> str:
-        change.write.delete(Character, self.character_id)
-        return f"Removed {self.character_id}."
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class PlayerEdit(Command):
     record: Character | Covenant
 
@@ -141,7 +133,6 @@ class DiskFull(Command):
 
 _TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
     **PERMISSIONS,
-    RemoveCharacter: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
     PlayerEdit: lambda _viewer, _cmd, _saga: True,
     MoveDate: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
     DiskFull: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
@@ -219,7 +210,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
     cov2 = created.created_id
     assert isinstance(
         writer.submit(
-            RemoveCharacter(actor=Desk(), read=RecordsRead({}), character_id="ch-1")
+            Delete(actor=Desk(), read=RecordsRead({"ch-1": 1}), character_id="ch-1")
         ).result(10),
         Applied,
     )
@@ -535,9 +526,9 @@ def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
         writer.submit(UndoSeason(actor=Desk(), confirm_at=4)).result(10), Applied
     )
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
-    removal = RemoveCharacter(
-        actor=Seat("sg1"), read=RecordsRead({}), character_id="ch-1"
-    )
+    with SagaReader.open(autumn) as saga:
+        read = RecordsRead(saga.versions(["ch-1"]))
+    removal = Delete(actor=Seat("sg1"), read=read, character_id="ch-1")
     assert isinstance(writer.submit(removal).result(10), Applied)
     left_to_host("ch-1")
 

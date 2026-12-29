@@ -1,5 +1,5 @@
 """The save folder: what the Saga list shows of each saga in it, read without
-opening it for writing, and making a new one there."""
+opening it for writing, making a new one there, and deleting one."""
 
 from __future__ import annotations
 
@@ -14,7 +14,14 @@ from .commands import Refused
 from .port import byline
 from .records import Character, Covenant, SagaInfo
 from .seats import DESKTOP, readable
-from .store import SagaReader, StoreError, UnreadableSaga, create_saga
+from .store import (
+    SagaReader,
+    StoreError,
+    Trash,
+    UnreadableSaga,
+    create_saga,
+    trash_saga,
+)
 
 SAGA_SUFFIX = ".armarius"
 #: What Windows allows in no file name, kept out of every saga's so that it
@@ -84,6 +91,16 @@ def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
     except (StoreError, OSError) as error:
         return _not_made(folder, error)
     return path
+
+
+def delete_saga(path: Path, trash: Trash) -> Refused | None:
+    """Move the saga at `path`, with its pictures, to the Recycle Bin by
+    `trash`; why not, if it is still there or any part of it is."""
+    try:
+        trash_saga(path, trash)
+    except StoreError as error:
+        return Refused("invalid", str(error))
+    return None
 
 
 def _file_name(name: str) -> str:

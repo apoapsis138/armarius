@@ -1,0 +1,136 @@
+"""Deleting a saga from the save folder: all of it goes to the Recycle Bin,
+from where it can be put back whole, or it is refused."""
+
+from __future__ import annotations
+
+import shutil
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from conftest import INFO, new_saga, writer_on
+
+from armarius.commands import AdvanceSeason, Applied, Desk, SetPortrait, WholeSaga
+from armarius.commands import RecordsRead as Read
+from armarius.records import Character
+from armarius.saga_list import delete_saga, listed_sagas, make_saga
+from armarius.store import SagaReader
+
+PNG = b"\x89PNG\r\n\x1a\n" + bytes(16)
+
+
+@pytest.fixture
+def saves(tmp_path: Path) -> Path:
+    """A save folder with one saga that has a portrait and a season to undo."""
+    folder = tmp_path / "sagas"
+    folder.mkdir()
+    path = new_saga(folder, Character(id="leandro", name="Leandro"))
+    with writer_on(path) as writer:
+        for asked in (
+            SetPortrait(
+                actor=Desk(),
+                read=Read({"leandro": 1}),
+                character_id="leandro",
+                picture=PNG,
+            ),
+            AdvanceSeason(actor=Desk(), read=WholeSaga(2)),
+        ):
+            assert isinstance(writer.submit(asked).result(10), Applied)
+    return folder
+
+
+def into(folder: Path, *, but: str = "") -> Callable[[Path], bool]:
+    """A Recycle Bin at `folder` that won't take the file named `but`."""
+    folder.mkdir(exist_ok=True)
+
+    def trash(path: Path) -> bool:
+        if path.name == but:
+            return False
+        shutil.move(path, folder / path.name)
+        return True
+
+    return trash
+
+
+def there(folder: Path) -> set[str]:
+    """What is in `folder`, without the lock and SQLite's working files."""
+    return {
+        each.name
+        for each in folder.iterdir()
+        if not each.name.endswith((".lock", "-shm"))
+        and (each.is_dir() or each.stat().st_size)
+    }
+
+
+WHOLE = {"Durenmar.armarius", "Durenmar.pictures", "Durenmar.season-undo.json"}
+
+
+def test_a_deleted_saga_can_be_put_back_whole_and_its_name_used_again(
+    saves: Path, tmp_path: Path
+):
+    path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
+    # Saved by an app that was killed: the last change is only in the `-wal`.
+    with SagaReader.open(path) as reader:
+        copies = {each: each.read_bytes() for each in saves.glob("Durenmar.armarius*")}
+        assert reader.info().season == "Summer"
+    for each, held in copies.items():
+        each.write_bytes(held)
+
+    assert delete_saga(path, into(bin_)) is None
+
+    assert there(saves) == set()
+    assert there(bin_) == WHOLE
+    assert listed_sagas(saves) == []
+    assert make_saga(saves, INFO) == path
+    with SagaReader.open(bin_ / path.name) as reader:
+        assert reader.info().season == "Summer"
+        assert reader.get(Character, "leandro").record.portrait
+
+
+@pytest.mark.parametrize("use", ["writing", "reading"])
+def test_a_saga_open_or_hosted_anywhere_is_not_deleted(
+    saves: Path, tmp_path: Path, use: str
+):
+    path = saves / "Durenmar.armarius"
+    before = there(saves)
+    trash = into(tmp_path / "bin")
+    in_use = writer_on(path) if use == "writing" else SagaReader.open(path)
+    with in_use as user:
+        if isinstance(user, SagaReader):
+            user.info()
+        refused = delete_saga(path, trash)
+    assert refused is not None
+    assert refused.words == (
+        "The saga is open in another window or program. Close it there, then delete it."
+    )
+    assert (there(saves), there(tmp_path / "bin")) == (before, set())
+
+
+@pytest.mark.parametrize("stuck", sorted(WHOLE))
+def test_what_the_recycle_bin_wont_take_stays_and_delete_can_finish_later(
+    saves: Path, tmp_path: Path, stuck: str
+):
+    path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
+    refused = delete_saga(path, into(bin_, but=stuck))
+    assert refused is not None
+    assert stuck in refused.words
+    assert there(saves) | there(bin_) == WHOLE
+    assert there(saves) & there(bin_) == set()
+    assert ("nothing was deleted" in refused.words) == (there(bin_) == set())
+    # It is still listed and still opens, whatever went first.
+    assert [each.name for each in listed_sagas(saves)] == ["Durenmar"]
+
+    assert delete_saga(path, into(bin_)) is None
+    assert (there(saves), there(bin_)) == (set(), WHOLE)
+    gone = delete_saga(path, into(bin_))
+    assert gone is not None
+    assert gone.words == "The saga's file is no longer in the save folder."
+
+
+def test_a_file_that_cant_be_read_is_deleted_with_what_is_beside_it(tmp_path: Path):
+    path, bin_ = tmp_path / "Damaged.armarius", tmp_path / "bin"
+    log = tmp_path / "Damaged.armarius-wal"
+    path.write_text("Not a saga." * 200)
+    log.write_text("What was last saved.")
+    assert delete_saga(path, into(bin_)) is None
+    assert there(bin_) == {path.name, log.name}
