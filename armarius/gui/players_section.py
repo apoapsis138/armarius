@@ -27,8 +27,7 @@ if TYPE_CHECKING:
     from .hosting_session import HostSession
     from .saga_page import SagaPage
 
-#: The Players' section of the page's picks, and the column that takes the
-#: spare room.
+#: The Players' section of the page's picks.
 PLAYERS = "players"
 _PLAYS_COLUMN = PLAYER_COLUMNS.index("Plays")
 _SEAT_COLUMN = PLAYER_COLUMNS.index("Remote seat")
