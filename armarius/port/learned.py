@@ -22,12 +22,14 @@ from ..records import (
 )
 from ..rules import (
     Breakdown,
+    Hindrance,
     RuleContext,
     ability_held,
     ability_row,
     ability_score,
     ability_score_total,
     art_score,
+    arts_hindrance,
     counted_art_xp,
     counted_xp,
     hindrance,
@@ -53,6 +55,8 @@ from .spell_choices import (
 )
 
 LEARNED = "Abilities"
+#: The most letters of spells' names the Diary is given; more are counted.
+MOST_NAMED = 250
 
 
 def changed(checked: Breakdown) -> Breakdown | None:
@@ -387,21 +391,18 @@ class DeleteSpellForm:
         return deleting(found, name, then, f"spell {name}")
 
 
-def _studies(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> Subject | None:
-    found = _learner(saga, viewer, character_id, catalog)
-    return found if found and _studies_here(found) else None
+def _learns_magic(found: Subject, stops: Hindrance | None) -> bool:
+    """Whether the viewer may add to their Hermetic magic by hand, where nothing
+    stops them. One In Creation learns it on the worksheet, whoever asks."""
+    return _learns(found) and found.character.play_state == "In Play" and not stops
 
 
-def _studies_here(found: Subject) -> bool:
-    """Whether the viewer may add to their Hermetic magic by hand. One still In
-    Creation learns it on the worksheet, whoever asks."""
-    return (
-        _learns(found)
-        and found.character.play_state == "In Play"
-        and hindrance(found.context, "hermetic_magic") is None
-    )
+def _learns_spells(found: Subject) -> bool:
+    return _learns_magic(found, hindrance(found.context, "hermetic_magic"))
+
+
+def _improves_arts(found: Subject) -> bool:
+    return _learns_magic(found, arts_hindrance(found.context))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -413,8 +414,8 @@ class LearnSpellsForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _studies(saga, viewer, self.character_id, catalog)
-        if found is None:
+        found = _learner(saga, viewer, self.character_id, catalog)
+        if found is None or not _learns_spells(found):
             return None
         who, context = found.character, found.context
         offered = spells_offered(catalog, {each.id for each in who.spells})
@@ -430,7 +431,8 @@ class LearnSpellsForm:
             learned = tuple(TakenEntry(id=id) for id in ids)
             then = replace(who, spells=(*who.spells, *learned))
             names = ", ".join(offered[id].label() for id in ids)
-            return saving(found, then, f"learned {names}")
+            did = names if len(names) <= MOST_NAMED else f"{len(ids)} spells"
+            return saving(found, then, f"learned {did}")
 
         return FormRequest(
             title=f"Add Spells: {called(found.seen)}",
@@ -449,8 +451,8 @@ class EditArtsForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _studies(saga, viewer, self.character_id, catalog)
-        if found is None:
+        found = _learner(saga, viewer, self.character_id, catalog)
+        if found is None or not _improves_arts(found):
             return None
         who = found.character
         before = {held.art: held.xp for held in who.arts}
@@ -515,7 +517,7 @@ def _arts_lines(found: Subject, xp: Mapping[Art, int]) -> str:
 
 
 def with_art_acts(found: Subject, listed: SectionView) -> SectionView:
-    if not _studies_here(found):
+    if not _improves_arts(found):
         return listed
     form = EditArtsForm(character_id=found.character.id)
     return replace(listed, acts=(Act(label="Edit", form=form, in_full="Edit Arts"),))
@@ -565,4 +567,6 @@ def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
     )
     form = LearnSpellsForm(character_id=id)
     add = Act(label="Add", form=form, in_full="Add Spells")
-    return replace(listed, entries=entries, acts=(add,) if _studies_here(found) else ())
+    return replace(
+        listed, entries=entries, acts=(add,) if _learns_spells(found) else ()
+    )

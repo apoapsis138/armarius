@@ -224,7 +224,7 @@ from .taking import (
 )
 from .the_gift import gift_line, other_person
 from .totals import soak_total
-from .traditions import Hindrance, hermetic_arts_open, hindrance
+from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
     SIZE_POINTS,
     VIRTUE_AND_FLAW_CHECKS,
@@ -292,6 +292,7 @@ __all__ = [
     "age",
     "art_score",
     "art_total",
+    "arts_hindrance",
     "as_art",
     "as_created",
     "as_new_type",

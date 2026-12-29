@@ -28,6 +28,7 @@ from ..records import (
 from ..rules import (
     NO_AURA,
     RuleContext,
+    arts_hindrance,
     as_new_type,
     check_abandoned_age,
     check_apprenticeship,
@@ -121,17 +122,21 @@ def _refuse_wrong_abilities(
             raise Refusal("That is a single Ability, with no kinds.")
 
 
-def _refuse_untaught_magic(new: Character, saved: Character, change: Change) -> None:
-    """Refuse an edit that teaches a spell, or more of an Art, to one kept In
-    Play who can't work Hermetic magic. What is saved may stay."""
-    before = {art.art: art.xp for art in saved.arts}
-    known = {spell.id for spell in saved.spells}
-    learnt = any(spell.id not in known for spell in new.spells) or any(
-        art.xp > before.get(art.art, 0) for art in new.arts
-    )
-    if new.play_state != "In Play" or not learnt:
+def _refuse_untaught_magic(
+    new: Character, saved: Character | None, change: Change
+) -> None:
+    """Refuse a spell, or more of an Art, for one kept In Play who can't learn
+    it. What is saved may stay."""
+    if new.play_state != "In Play":
         return
-    if stops := hindrance(_for_rules(new, change), "hermetic_magic"):
+    before = {art.art: art.xp for art in saved.arts} if saved else {}
+    known = {spell.id for spell in saved.spells} if saved else frozenset[str]()
+    context, stops = _for_rules(new, change), None
+    if any(art.xp > before.get(art.art, 0) for art in new.arts):
+        stops = arts_hindrance(context)
+    if any(spell.id not in known for spell in new.spells):
+        stops = stops or hindrance(context, "hermetic_magic")
+    if stops:
         raise Refusal(f"{stops.words} ({change.catalog.cite(stops.citation)}).")
 
 
@@ -305,6 +310,7 @@ class Create(Command):
             kept = _settle_realms(kept, None, change.catalog)
             kept = _settle_type(kept, None, change)
             _refuse_wrong_abilities(kept, None, change.catalog)
+            _refuse_untaught_magic(kept, None, change)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
             _refuse_bad_apprenticeship_ages(kept, None, change)
@@ -324,8 +330,8 @@ class Put(Command):
     read, so it never overwrites a change blindly. It can move a character
     back In Creation, and only `FinishCreation` moves one on. One In Creation
     whose type it changes loses what steps closed to them paid for. Like
-    `Create`, it adds no catalog id that names nothing loaded and no Ability
-    twice. In Play it teaches no Hermetic magic to one who can't work it."""
+    `Create`, it adds no catalog id that names nothing loaded, no Ability twice,
+    and no Hermetic magic In Play for one who can't work it."""
 
     read: RecordsRead
     record: Record

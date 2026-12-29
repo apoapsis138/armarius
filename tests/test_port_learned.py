@@ -15,7 +15,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, taken_as, writer_on
+from conftest import (
+    assert_refused_unchanged,
+    made_up_pack,
+    new_saga,
+    taken_as,
+    writer_on,
+)
 from rules_kit import put_record, switch_rule
 from test_port_apprenticeship import (
     ANA,
@@ -29,7 +35,7 @@ from test_port_apprenticeship import (
 )
 
 from armarius.catalog import Spell
-from armarius.commands import Applied
+from armarius.commands import Applied, Create, Desk, Put, RecordsRead, Seat
 from armarius.port import (
     FormRequest,
     SectionView,
@@ -134,6 +140,13 @@ def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(
     ticks = (Ticked(value=PILUM), Ticked(value=LIGHTNING))
     both = request.asked({"entries": ticks})
     assert (both.confirm, both.problem) == ("Add 2", "")
+    assert request.asked({"entries": (*ticks, *ticks)}).confirm == "Add 2"
+    # A Remote seat sends no more than 500 letters of what was done.
+    every = tuple(Ticked(value=id) for id in offered)
+    assert _words(request, ticks) == (
+        "Marcus learned Pilum of Fire, The Incantation of Lightning."
+    )
+    assert _words(request, every) == f"Marcus learned {len(every)} spells."
     with writer_on(path) as writer:
         # Overtaken by another's change, it is refused and nothing is lost.
         put_record(writer, replace(PLAYED, stamina=1), 1, "Marcus trained.")
@@ -147,6 +160,45 @@ def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(
     kept = _saved(path)
     assert kept.stamina == 1
     assert [each.id for each in kept.spells] == [PALM, BALL, PILUM, LIGHTNING]
+
+
+def _words(request: FormRequest, ticks: tuple[Ticked, ...]) -> str:
+    command = request.command({"entries": ticks})
+    assert isinstance(command, Put)
+    return command.words
+
+
+def test_no_edit_teaches_hermetic_magic_to_one_who_cant_work_it(
+    tmp_path: Path,
+) -> None:
+    path = new_saga(tmp_path, UNTAUGHT)
+    more = replace(UNTAUGHT, arts=(*UNTAUGHT.arts, ArtXp(art="vim", xp=1)))
+    known = replace(UNTAUGHT, spells=(*UNTAUGHT.spells, TakenEntry(id=PILUM)))
+    read = RecordsRead({UNTAUGHT.id: 1})
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        for then in (more, known):
+            for actor in (Seat("ana"), Desk()):
+                edit = Put(actor=actor, read=read, record=then, words="Learned.")
+                assert_refused_unchanged(writer, path, edit, reason="invalid")
+            made = Create(actor=Desk(), record=replace(then, id=""), words="Made.")
+            assert_refused_unchanged(writer, path, made, reason="invalid")
+
+
+def test_one_barred_from_improving_arts_still_learns_spells(tmp_path: Path) -> None:
+    """DE p. 146 names each apart: working Hermetic magic, and improving Arts."""
+    idle = {"id": "vf_idle", "kind": "flaw", "name": "Idle", "size": "minor"}
+    idle |= {"category": "general"}
+    idle |= {"facts": [{"name": "barred_from", "target": "improving_arts"}]}
+    catalog = made_up_pack(tmp_path, idle, base=CATALOG)
+    path = new_saga(tmp_path, with_held(TakenEntry(id="vf_idle", copy_id="v2")))
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, DESKTOP, PLAYED.id, catalog)
+        assert STUDY.request(saga, DESKTOP, catalog) is None
+        assert LEARN.request(saga, DESKTOP, catalog) is not None
+    assert sheet is not None
+    acts = {each.key: each.acts for each in sheet.sections}
+    assert (acts["arts"], len(acts["spells"])) == ((), 1)
 
 
 def test_arts_are_edited_in_play_and_say_what_each_buys(tmp_path: Path) -> None:

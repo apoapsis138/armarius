@@ -110,10 +110,11 @@ def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
 def spells_ticked(
     offered: Mapping[str, Spell], given: Mapping[str, Answer]
 ) -> tuple[Ticked, ...]:
-    """Those ticked that are still offered."""
+    """Those ticked that are still offered, each once."""
     answer = given.get("entries", ())
     ticks = answer if isinstance(answer, tuple) else ()
-    return tuple(each for each in ticks if each.value in offered)
+    once = {each.value: each for each in ticks}
+    return tuple(each for value, each in once.items() if value in offered)
 
 
 def asked_which(
