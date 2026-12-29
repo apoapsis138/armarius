@@ -1,9 +1,10 @@
-"""What New Character asks and says of the book's templates."""
+"""What New Character asks and says of the book's templates, and of the quick
+starts listed with them."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 from ..catalog import (
@@ -11,11 +12,13 @@ from ..catalog import (
     CharacterTemplate,
     EntryRef,
     House,
+    QuickStart,
     VirtueOrFlaw,
     VirtueSize,
 )
 from ..records import CharacterType, ordered
 from .forms import Answer, Question
+from .quick_starts import told_of
 from .sheet import Entry, SectionView
 
 _NONE: Final = "none"
@@ -25,7 +28,11 @@ _BEST_ARTS: Final = 4
 _SIZES: Final = ordered(VirtueSize, ("free", "major", "minor"))
 NO_TEMPLATE: Final = (
     "None: the character starts In Creation, built step by step. A template is a "
-    "ready-to-play character from the book."
+    "ready-to-play character from the book, or its Virtues and Flaws for one."
+)
+_COMES_NEXT: Final = (
+    "Its choices come next: the character starts In Creation with those Virtues "
+    "and Flaws, finished on the worksheet."
 )
 
 
@@ -35,12 +42,13 @@ class TemplateAsked:
     and says in turn."""
 
     question: Question
-    #: None for a character built step by step.
-    template: CharacterTemplate | None
+    #: None for a character built step by step, or from a quick start.
+    template: CharacterTemplate | None = None
+    quick_start: QuickStart | None = None
     #: What it leaves open.
     blanks: tuple[Question, ...] = ()
     #: What fills each of them, by its key in the template.
-    answers: Mapping[str, str]
+    answers: Mapping[str, str] = field(default_factory=dict[str, str])
     says: str
     #: What is wrong with the answers; empty if nothing is.
     problem: str = ""
@@ -49,12 +57,12 @@ class TemplateAsked:
 def ask_template(
     catalog: Catalog, kind: CharacterType, given: Mapping[str, Answer]
 ) -> TemplateAsked | None:
-    """Ask which of the book's templates of that type to start from; None if
-    it has none. A blank not given yet is not wrong yet."""
+    """Ask which of the book's templates or quick starts of that type to start
+    from; None if it has none. A blank not given yet is not wrong yet."""
     offered = {
         each.id: each
         for each in catalog.entries.values()
-        if isinstance(each, CharacterTemplate) and each.type == kind
+        if isinstance(each, (CharacterTemplate, QuickStart)) and each.type == kind
     }
     if not offered:
         return None
@@ -80,9 +88,10 @@ def ask_template(
     )
     picked = offered.get(str(given.get(question.key, _NONE)))
     if picked is None:
-        return TemplateAsked(
-            question=question, template=None, answers={}, says=NO_TEMPLATE
-        )
+        return TemplateAsked(question=question, says=NO_TEMPLATE)
+    if isinstance(picked, QuickStart):
+        says = "\n".join((*told_of(catalog, picked), _COMES_NEXT))
+        return TemplateAsked(question=question, quick_start=picked, says=says)
     blanks = {
         ask.key: Question(
             key=f"blank:{ask.key}",
@@ -157,4 +166,4 @@ def _named(catalog: Catalog, ref: EntryRef) -> str:
     entry = catalog.known(ref.id)
     if not isinstance(entry, VirtueOrFlaw):
         return catalog.label(ref)
-    return catalog.filled(entry, ref, entry.name)
+    return catalog.with_tier(entry, catalog.filled(entry, ref, entry.name))

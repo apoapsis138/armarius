@@ -36,7 +36,7 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
     Pattern: Template Method, with `build` as its one open step."""
     folder = pictures.folder_of(path)
     log = path.with_name(path.name + "-wal")
-    if os.path.lexists(path) or os.path.lexists(folder) or _holds_any(log):
+    if os.path.lexists(path) or os.path.lexists(folder) or holds_any(log):
         raise FileExistsError(f"{path.name} already exists.")
     workshop = Path(tempfile.mkdtemp(prefix=".making-", dir=path.parent))
     built = workshop / path.name
@@ -46,7 +46,7 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
         if pictures.folder_of(built).exists():
             pictures.folder_of(built).rename(folder)
             moved_folder = True
-        _publish(built, path)
+        publish(built, path)
     except BaseException:
         if moved_folder:
             shutil.rmtree(folder, ignore_errors=True)
@@ -55,7 +55,7 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
         shutil.rmtree(workshop, ignore_errors=True)
 
 
-def _holds_any(log: Path) -> bool:
+def holds_any(log: Path) -> bool:
     """Whether there is anything in `log`, asked once: whoever is reading the
     saga may take an empty one away at any time."""
     try:
@@ -64,7 +64,7 @@ def _holds_any(log: Path) -> bool:
         return False
 
 
-def _publish(source: Path, target: Path) -> None:
+def publish(source: Path, target: Path) -> None:
     """Give the finished file `source` the name `target`, never in place of
     a file already there, however lately made (FileExistsError). A hard link
     does it in one step, so `target` never names half a file; on a drive

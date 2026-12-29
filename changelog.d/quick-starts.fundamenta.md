@@ -1,0 +1,1 @@
+**Quick starts for new characters.** **New Character** offers the Definitive Edition's quick sets of Virtues and Flaws for a companion, grog or magus (DE p. 47) and its four kinds of Mythic Companion (DE pp. 56-58), asking only what the book leaves open. **Use a sample childhood** on Early Childhood spends its 45 xp as one of the book's five childhoods does (DE p. 48).

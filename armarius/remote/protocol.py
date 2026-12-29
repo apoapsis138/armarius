@@ -39,8 +39,10 @@ from ..commands import (
     ChooseMythicKind,
     ChooseTradition,
     Create,
+    CreateAndTake,
     CreateFromTemplate,
     DeclareLabSeasons,
+    Delete,
     DropVirtueOrFlaw,
     FinishCreation,
     LatestRoll,
@@ -70,6 +72,7 @@ from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
     Characteristic,
+    CharacterType,
     Chosen,
     NonBlankText,
     Realm,
@@ -296,6 +299,17 @@ class PutRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int]
     words: str = Field(min_length=1, max_length=MOST_WORDS)
+    as_role: Role
+
+
+class DeleteRecordMsg(_WireModel):
+    """It carries no words: the Diary's are the host's own."""
+
+    type: Literal["delete"]
+    request_id: PlainId
+    kind: Literal["character"]
+    id: PlainId
+    read: dict[PlainId, int]
     as_role: Role
 
 
@@ -689,6 +703,32 @@ class TakeMsg(_WireModel):
         return self
 
 
+class CreateAndTakeMsg(_WireModel):
+    """Who a new character is, and what they are to have chosen first. The
+    Command refuses a take in place of a copy, as they hold none."""
+
+    type: Literal["create_and_take"]
+    request_id: PlainId
+    character_type: CharacterType
+    name: str = Field(min_length=1, max_length=200)
+    covenant_id: PlainId | None = None
+    #: The kind of Mythic Companion's catalog id, or None to be of none.
+    kind: CatalogIdStr | None = None
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    takes: list[TakeMsg] = Field(default_factory=list[TakeMsg], max_length=MOST_CHANGES)
+    #: Which one each Ability is that the kind's least scores leave open, by its
+    #: catalog id, or None to have none of those scores.
+    least: (
+        Annotated[
+            dict[CatalogIdStr, Annotated[str, Field(min_length=1, max_length=200)]],
+            Field(max_length=10),
+        ]
+        | None
+    ) = None
+    read: dict[PlainId, int] = Field(default_factory=dict)
+    as_role: Role
+
+
 class ChangeVirtuesAndFlawsMsg(_WireModel):
     """Drops, then takes. The Command limits how many there are together."""
 
@@ -748,7 +788,9 @@ PasscodeMessage = StartPasscodeChangeMsg | ChangePasscodeMsg
 CommandMessage = (
     CreateRecordMsg
     | CreateFromTemplateMsg
+    | CreateAndTakeMsg
     | PutRecordMsg
+    | DeleteRecordMsg
     | AdvanceSeasonMsg
     | UndoSeasonMsg
     | SwitchRuleMsg
@@ -948,6 +990,19 @@ def _picks(
     return _pick_list(message.picks)
 
 
+def _takes(items: list[TakeMsg]) -> tuple[Take, ...]:
+    return tuple(
+        Take(
+            entry=_entry(each),
+            picks=_picks(each),
+            realm=each.realm,
+            instead_of=each.instead_of,
+            exchange=each.exchange,
+        )
+        for each in items
+    )
+
+
 def _suggested(items: list[SuggestedPickMsg]) -> tuple[Pick, ...]:
     return tuple(
         Pick(
@@ -1095,16 +1150,7 @@ def _creation_command(
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 drops=tuple(message.drops),
-                takes=tuple(
-                    Take(
-                        entry=_entry(each),
-                        picks=_picks(each),
-                        realm=each.realm,
-                        instead_of=each.instead_of,
-                        exchange=each.exchange,
-                    )
-                    for each in message.takes
-                ),
+                takes=_takes(message.takes),
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(
@@ -1136,12 +1182,28 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 answers=message.answers,
                 start_in_play=message.start_in_play,
             )
+        case CreateAndTakeMsg():
+            return CreateAndTake(
+                actor=actor,
+                read=RecordsRead(message.read),
+                type=message.character_type,
+                name=message.name,
+                covenant_id=message.covenant_id,
+                kind=message.kind,
+                picks=_pick_list(message.picks),
+                takes=_takes(message.takes),
+                least=message.least,
+            )
         case PutRecordMsg():
             return Put(
                 actor=actor,
                 read=RecordsRead(message.read),
                 record=_record(message, message.id),
                 words=message.words,
+            )
+        case DeleteRecordMsg():
+            return Delete(
+                actor=actor, read=RecordsRead(message.read), character_id=message.id
             )
         case AdvanceSeasonMsg():
             return AdvanceSeason(actor=actor, read=WholeSaga(message.change_counter))

@@ -9,15 +9,16 @@ handed over, so a sheet a viewer may read part of has a chapter for each part.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from functools import cache, partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QPushButton, QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
 from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
+from ..records import UNNAMED
 from .acts import table_section
 from .cards import edit_button
 from .character_magic import SpellsListing, magic_parts
@@ -264,20 +265,27 @@ EXPORTS = {
 }
 
 
-def _exports(page: CharacterSheet) -> QWidget:
-    box, p = QWidget(), page.p
+def _rows_of(p: Palette, rows: Iterable[tuple[QPushButton, str]]) -> QWidget:
+    """A row for each button, with what it says it does beside it."""
+    box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(L)
     grid.setVerticalSpacing(M)
     grid.setColumnStretch(1, 1)
-    for row, (label, does) in enumerate(EXPORTS.items()):
-        write = partial(page.exports[label], page.sheet)
-        button = edit_button(label, p, write, "export")
+    for row, (button, does) in enumerate(rows):
         grid.addWidget(button, row, 0, Qt.AlignmentFlag.AlignTop)
         said = text(does, p["label"], serif(VALUE, italic=True), wrap=True)
         grid.addWidget(said, row, 1)
     return box
+
+
+def _exports(page: CharacterSheet) -> QWidget:
+    def button(label: str) -> QPushButton:
+        write = partial(page.exports[label], page.sheet)
+        return edit_button(label, page.p, write, "export")
+
+    return _rows_of(page.p, [(button(each), does) for each, does in EXPORTS.items()])
 
 
 def _manage(page: CharacterSheet) -> list[QWidget]:
@@ -285,7 +293,18 @@ def _manage(page: CharacterSheet) -> list[QWidget]:
     display = text("Display", p["heading"], serif(HEADING, caps=True))
     display.setAlignment(Qt.AlignmentFlag.AlignLeft)
     switch = layout_switch(p, page.header.lay)
-    return [chapter_title("Manage", p), _exports(page), rule(p), display, switch]
+    parts = [chapter_title("Manage", p), _exports(page), rule(p)]
+    if page.sheet.delete is not None:
+        parts += [_delete(page, page.sheet.delete), rule(p)]
+    return [*parts, display, switch]
+
+
+def _delete(page: CharacterSheet, act: Act) -> QWidget:
+    label = act.label.replace("&", "&&")
+    button = edit_button(label, page.p, partial(page.ask, act), "delete", danger=True)
+    name = page.sheet.name or UNNAMED
+    does = f"Remove {name} from the saga, after saying what goes with them."
+    return _rows_of(page.p, [(button, does)])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -111,7 +111,7 @@ def list_buttons(
         act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
         for act in listed.acts
     ]
-    named = {entry.key: entry.cells[0] for entry in listed.entries}
+    named = {e.key: e.alone or e.cells[0] for e in listed.entries}
     then = {act.label for act in listed.then}
     own = (act.label for entry in listed.entries for act in entry.acts)
     for label in dict.fromkeys((*labels, *own)):

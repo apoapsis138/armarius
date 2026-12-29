@@ -23,6 +23,7 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
+    VirtueSize,
 )
 from ..catalog import (
     Choice as GiftChoice,
@@ -34,6 +35,7 @@ from ..records import (
     Chosen,
     SupernaturalRealm,
     TakenEntry,
+    ordered,
     realm_named,
 )
 from ..rules import (
@@ -54,6 +56,9 @@ LISTS: Final[Mapping[str, str]] = {
     "Flaw": "Flaws",
     "Social Status": "Social Statuses",
 }
+
+#: The longest name of a choice that fits an empty blank.
+_NAME_FITS: Final = 40
 
 #: What they hold already in answer to the choice with that key.
 type GivenFor = Callable[[str], Sequence[TakenEntry]]
@@ -77,6 +82,20 @@ def unfilled(entry: VirtueOrFlaw) -> str:
     return NAME_BLANK.sub(lambda blank: blank[1].title(), entry.name)
 
 
+def standing_alone(catalog: Catalog, entry: VirtueOrFlaw) -> str:
+    """As `unfilled`, with its tier where the name alone wouldn't say it."""
+    return catalog.with_tier(entry, unfilled(entry))
+
+
+#: A name's tiers in the order a list has them, the lesser first.
+_LESSER_FIRST: Final = ordered(VirtueSize, ("free", "minor", "major"))
+
+
+def by_name(entry: VirtueOrFlaw) -> tuple[str, int, str]:
+    """Its place in a list by name, where the tiers of one name come together."""
+    return unfilled(entry).casefold(), _LESSER_FIRST.index(entry.size), entry.id
+
+
 def sort_of(entry: VirtueOrFlaw) -> str:
     """As the book heads it: "Minor Virtue, General"."""
     return f"{entry.size.capitalize()} {entry.kind.capitalize()}, {types_of(entry)}"
@@ -98,7 +117,7 @@ def listing(
         title=title,
         columns=("Name", "Sort"),
         entries=tuple(
-            listed_entry(entry, catalog) for entry in sorted(entries, key=unfilled)
+            listed_entry(entry, catalog) for entry in sorted(entries, key=by_name)
         ),
     )
 
@@ -110,6 +129,7 @@ def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     return Entry(
         key=entry.id,
         cells=(name, sort_of(entry)),
+        alone=standing_alone(catalog, entry),
         facets=(
             Fact(label="Tier", value=size),
             *(
@@ -159,7 +179,7 @@ def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     )
 
 
-def _bare(ability: Ability) -> str:
+def bare(ability: Ability) -> str:
     """Its name without the blank: "Craft"."""
     return NAME_BLANK.sub("", ability.name).rstrip(": ")
 
@@ -459,6 +479,7 @@ class Asking:
             before = gave.get(gift) or other.get(gift.id)
             here = f"{under}+{gift.id}"
             name = self._catalog.filled(known, gift, known.name)
+            name = self._catalog.with_tier(known, name)
             if any(each.id == gift.id for each in gifts[:nth]):
                 here, name = f"{here}:{nth}", self._catalog.label(gift)
             if of := self.realm(known, gift, before, here, named=name, first=first):
@@ -474,7 +495,8 @@ class Asking:
         gives: tuple[Pick, ...] = ()
         if isinstance(entry, VirtueOrFlaw):
             same = was if was and was.id == ref.id else None
-            realm = self.realm(entry, ref, same, under, named=unfilled(entry))
+            named = standing_alone(self._catalog, entry)
+            realm = self.realm(entry, ref, same, under, named=named)
             gives = self.outright(entry, ref, realm, same, under)
         # One that says no realm leaves what they are given again with its own.
         return Pick(choice=choice, entry=ref, realm=realm, gives=gives)
@@ -524,7 +546,7 @@ class Asking:
             for fact in entry.facts_of(Closes)
             if fact.if_chosen and fact.if_chosen.key == (blank.name, picked)
         ]
-        names = [_bare(each) for f in closing for each in covered(self.context, f)]
+        names = [bare(each) for f in closing for each in covered(self.context, f)]
         if not names:
             return ""
         apart = {fact.apart_from: None for fact in closing if fact.apart_from}
@@ -672,11 +694,12 @@ class Asking:
         if own is None:
             return listed
         known = self._catalog.get(own.id)
-        name = self._catalog.label(own)
-        first = Entry(key=own.id, cells=(name,))
+        alone = self._catalog.label(own)
+        name = self._catalog.label(own, tiered=False)
+        first = Entry(key=own.id, cells=(name,), alone=alone)
         if isinstance(known, VirtueOrFlaw):
             entry = listed_entry(known, self._catalog)
-            first = replace(entry, cells=(name, *entry.cells[1:]))
+            first = replace(entry, cells=(name, *entry.cells[1:]), alone=alone)
         others = (each for each in listed.entries if each.key != own.id)
         return replace(listed, entries=(first, *others))
 
@@ -691,7 +714,7 @@ class Asking:
                     for e in self._catalog.entries.values()
                     if isinstance(e, VirtueOrFlaw)
                 ),
-                key=unfilled,
+                key=by_name,
             )
             if fits_slot(choice, each) and not each.grants.choices
         }
@@ -719,12 +742,17 @@ class Asking:
         return self.picked(question)
 
     def one_of(
-        self, key: str, label: str, entries: Iterable[VirtueOrFlaw], what: str
+        self,
+        key: str,
+        label: str,
+        entries: Iterable[VirtueOrFlaw],
+        what: str,
+        now: str = "",
     ) -> str:
         """Ask for one of `entries`, a long list, each of them a `what`: the id
-        of the one picked, or empty while none is."""
+        of the one picked, starting from `now`, or empty while none is."""
         return self._from_list(
-            key, label, what, listing(entries, LISTS[what], self._catalog)
+            key, label, what, listing(entries, LISTS[what], self._catalog), now
         )
 
     def _from_list(
@@ -744,7 +772,9 @@ class Asking:
             now=now if any(now == each.key for each in listed.entries) else "",
             listing=listed,
             opens=f"Choose the {what}",
-            example=f"(choose the {what}...)",
+            example=f"(choose the {what}...)"
+            if len(what) <= _NAME_FITS
+            else "(choose one...)",
             note=note,
         )
         return self.picked(question)

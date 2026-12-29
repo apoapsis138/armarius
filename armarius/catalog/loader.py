@@ -31,6 +31,7 @@ from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
 from .entries import TRADITION_HOUSE_SLOTS, ArtEntry, House, MagicalTradition
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
+from .quick_starts import QuickStart, SampleChildhood
 from .reading import CatalogError, citations_in, parse_entries
 from .references import (
     REFERENCE_CHECKS,
@@ -252,7 +253,7 @@ class CatalogBuild:
         self.packs[info.name] = info
         for label, entry in entries:
             _check_entry_prefix(entry.id, label, info.name)
-            if isinstance(entry, CharacterTemplate):
+            if isinstance(entry, (CharacterTemplate, QuickStart, SampleChildhood)):
                 raise CatalogError(f"{label}: a pack can't bring character templates.")
             self.add(label, entry)
 

@@ -59,7 +59,7 @@ def _edit_form(
             questions.append(
                 Question(key="year", label="Year Born", kind="text", now="1190")
             )
-        return Asked(questions=tuple(questions), says=says)
+        return Asked(questions=tuple(questions), about=says, says=says)
 
     return FormRequest(
         title="Edit Character",
@@ -284,7 +284,7 @@ def test_access_loss_drops_saved_notes_across_reverts_and_keeps_locked_edits_edi
     assert lost.dropped == ("Notes",)
     asked = lost.baseline.asked()
     assert asked.questions == ()
-    assert (asked.says, asked.problem, asked.advice) == ("", "", "")
+    assert (asked.about, asked.says, asked.problem, asked.advice) == ("",) * 4
 
     altered = FormBaseline(request=form0).answer("notes", "my new draft")
     lost_altered = reconcile(altered, NOT_PERMITTED, None)

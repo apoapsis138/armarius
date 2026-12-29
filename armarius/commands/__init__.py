@@ -34,6 +34,7 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
+from .deleting import Delete, sigils_held
 from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -110,7 +111,7 @@ from .taking import (
     DropVirtueOrFlaw,
     Take,
 )
-from .templates import CreateFromTemplate
+from .templates import CreateAndTake, CreateFromTemplate
 from .tradition_drafts import (
     TraditionDraft,
     TraditionGiftDraft,
@@ -170,9 +171,11 @@ __all__ = [
     "ChooseTradition",
     "Command",
     "Create",
+    "CreateAndTake",
     "CreateFromTemplate",
     "CreationXpDraft",
     "DeclareLabSeasons",
+    "Delete",
     "DeleteHouseRule",
     "Desk",
     "DeviceRevocation",
@@ -250,6 +253,7 @@ __all__ = [
     "draft_rules_changed",
     "entered_roll_probe",
     "saga_details_problem",
+    "sigils_held",
     "store_error_refusal",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",

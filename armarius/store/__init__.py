@@ -16,6 +16,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import KINDS, id_taken
+from .removal import FileId, Trash, file_id, put_back_unfinished, trash_saga
 from .repository import (
     DiaryEntry,
     Overflow,
@@ -45,6 +46,7 @@ from .workshop import create_saga
 __all__ = [
     "KINDS",
     "DiaryEntry",
+    "FileId",
     "InvalidRecord",
     "LinkError",
     "MissingRecord",
@@ -70,10 +72,14 @@ __all__ = [
     "StoreError",
     "Stored",
     "Transaction",
+    "Trash",
     "UnreadableSaga",
     "create_saga",
     "export_saga",
+    "file_id",
     "id_taken",
     "import_saga",
     "player_reference_problem",
+    "put_back_unfinished",
+    "trash_saga",
 ]

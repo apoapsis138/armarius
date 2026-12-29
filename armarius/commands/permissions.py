@@ -26,6 +26,7 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
+from .deleting import Delete
 from .edits import Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -62,7 +63,7 @@ from .switches import (
     SwitchRule,
 )
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
-from .templates import CreateFromTemplate
+from .templates import CreateAndTake, CreateFromTemplate
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
@@ -85,9 +86,11 @@ def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
     return viewer.runs(new) or viewer.plays(new)
 
 
-def _may_use_a_template(viewer: Viewer, _: CreateFromTemplate, __: SagaReads) -> bool:
-    """Whoever may make a character of their own, since it has no say in who
-    plays the one it makes."""
+def _may_make_their_own(
+    viewer: Viewer, _: CreateFromTemplate | CreateAndTake, __: SagaReads
+) -> bool:
+    """Whoever may make a character of their own, since neither has a say in
+    who plays the one it makes."""
     return viewer.role == "storyguide" or viewer.id != ""
 
 
@@ -141,7 +144,11 @@ def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
 
 def _runs_the_character(
     viewer: Viewer,
-    asked: AwardConfidence | RaiseConfidenceScore | RollCommand | SaveTraditionAndJoin,
+    asked: AwardConfidence
+    | Delete
+    | RaiseConfidenceScore
+    | RollCommand
+    | SaveTraditionAndJoin,
     saga: SagaReads,
 ) -> bool:
     """The character's own storyguide alone, whoever plays them."""
@@ -168,8 +175,10 @@ def _may_take(
 
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Create: _may_create,
-    CreateFromTemplate: _may_use_a_template,
+    CreateFromTemplate: _may_make_their_own,
+    CreateAndTake: _may_make_their_own,
     Put: _may_put,
+    Delete: _runs_the_character,
     SetPortrait: _may_set_portrait,
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,

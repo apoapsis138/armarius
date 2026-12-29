@@ -229,3 +229,34 @@ async def test_a_storyguides_edit_cant_change_what_was_given(
     assert answer["status"] == "applied"
     assert _ana(saga_path).abilities == (more,)
     pipe.close_peer()
+
+
+async def test_over_the_wire_the_storyguides_seat_deletes_and_a_player_may_not(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    ask: dict[str, Any] = {
+        "type": "delete",
+        "request_id": "d",
+        "kind": "character",
+        "id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "as_role": "player",
+    }
+    ana, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    before = saga_snapshot(saga_path)
+    await send_json(ana, ask)
+    refused = await recv_answer(ana)
+    assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
+    # The Diary's words, the actor and the kind aren't the sender's to choose.
+    for extra in ({"words": "X"}, {"actor": "sg"}, {"kind": "covenant"}):
+        await send_json(ana, ask | extra)
+        assert (await recv_answer(ana))["code"] == "malformed"
+    assert saga_snapshot(saga_path) == before
+
+    seat, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    await send_json(seat, ask | {"as_role": "storyguide"})
+    assert (await recv_answer(seat))["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        assert saga.look_up("ch-ana") is None
+    ana_pipe.close_peer()
+    pipe.close_peer()

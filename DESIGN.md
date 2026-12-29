@@ -291,7 +291,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   copied once by the same functions that build a character by hand, so gifts are
   marked and experience is in the ledger. `CreateFromTemplate` carries only the
   entry's id and the answers to its blanks, and the character keeps no link to
-  it. Content packs can't bring one.
+  it. Content packs can't bring one. A quick start is a Prototype too, but only
+  the form reads it: `CreateAndTake` carries the Virtues and Flaws chosen, so
+  the host judges them as it does any others.
 - **The recipe** (ADR 0053): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each change a rule works out.

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ast_kit import parsed
-from catalog_kit import TEMPLATE
+from catalog_kit import TEMPLATE, quick_start_cases
 from sources_kit import brought_in, renamed
 
 from armarius import catalog as shapes
@@ -45,6 +45,7 @@ from armarius.records import (
 )
 
 PREFIX = "probe"
+NEVER_IN_A_PACK = {"character_template", "quick_start", "sample_childhood"}
 
 #: Every module an authored shape may be written in.
 CATALOG_MODULES = [
@@ -526,6 +527,9 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         },
     }
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
+        **quick_start_cases(
+            head, stage_id, vf_id, target_id, group_id, f"{PREFIX}:kind_target"
+        ),
         **{
             (*key, "template"): {**head, **TEMPLATE, "id": "use:template_a", **changed}
             for key, changed in named.items()
@@ -937,22 +941,20 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     }
 
     missed = [
-        f"{cls.__name__}.{field} ({variant})"
-        for (cls, field, variant), entry in cases.items()
+        key
+        for key, entry in cases.items()
         if used_by(_pack_source("use", [entry]), [target], catalog) != [target]
     ]
     assert not missed, f"Missed catalog entry_id dependencies: {missed}"
-
     # A Content pack file has each of them written again for the saga it is for.
     unwritten = [
-        f"{cls.__name__}.{field} ({variant})"
-        for (cls, field, variant), entry in cases.items()
-        if entry["kind"] != "character_template"
+        key
+        for key, entry in cases.items()
+        if entry["kind"] not in NEVER_IN_A_PACK
         and brought_in(_pack_source("use", [entry]), target, catalog)
         != renamed(entry, target)
     ]
     assert not unwritten, f"Ids left as the file has them: {unwritten}"
-
     covered_catalog_fields = {(cls, field) for cls, field, _ in cases}
     declared_catalog_fields = {
         (cls, name)
@@ -962,7 +964,6 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         if role == "entry_id"
     }
     assert covered_catalog_fields == declared_catalog_fields
-
     words: dict[str, Any] = {
         **virtue,
         "id": "use:vf_words",
@@ -994,6 +995,6 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             }
         ],
     }
-    plain_only = _pack_source("use", [words])
-    assert used_by(plain_only, [target], catalog) == []
-    assert brought_in(plain_only, target, catalog) == words | {"id": "ours:vf_words"}
+    plain = _pack_source("use", [words])
+    assert not used_by(plain, [target], catalog)
+    assert brought_in(plain, target, catalog) == words | {"id": "ours:vf_words"}

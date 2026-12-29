@@ -85,7 +85,7 @@ LEANDRO = Character(
 )
 NO_TEMPLATE = (
     "None: the character starts In Creation, built step by step. A template is a "
-    "ready-to-play character from the book."
+    "ready-to-play character from the book, or its Virtues and Flaws for one."
 )
 RED, BLUE = QColor("#ff0000"), QColor("#0000ff")
 
@@ -586,7 +586,7 @@ def test_a_template_makes_a_character_ready_to_play(
             "Flambeau (age 25, House Flambeau)",
             "Virtues and Flaws: The Gift, Hermetic Magus, Greater Immunity (Fire), "
             "Major Magical Focus (Flames), Affinity with Creo, Affinity with Ignem, "
-            "Life Boost, Puissant Ignem, Enemies, Major Wrathful, Necessary Condition",
+            "Life Boost, Puissant Ignem, Enemies, Necessary Condition, Wrathful (Major)",
             "Best Arts: Creo 12, Ignem 12, Rego 5, Perdo 4",
         ]
         press(box, "Create")

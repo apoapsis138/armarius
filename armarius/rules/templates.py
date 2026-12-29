@@ -1,4 +1,5 @@
-"""Making a character from one of the book's templates (DE pp. 31-42).
+"""Making a character from one of the book's templates (DE pp. 31-42), and
+paying for the scores a kind of Mythic Companion must have.
 
 Pattern: Prototype. The template is copied once, by the same steps that make a
 character by hand, so its gifts are marked, its experience is in the ledger and
@@ -8,16 +9,19 @@ the checks of creation read it as they read any other.
 from __future__ import annotations
 
 from bisect import bisect_left
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Final
 
 from ..catalog import (
     Ability,
+    Catalog,
     CharacterTemplate,
     CreationStage,
     EntryRef,
+    GivenStage,
     House,
+    MythicCompanionKind,
     Spell,
     with_answers,
 )
@@ -43,6 +47,7 @@ from .scores import ART_STEP, xp_for_score
 from .stage_years import is_theirs
 from .taking import take_starting_spell
 
+_UNSAID: Final = "An answer can't be empty or have spaces around it."
 GEAR_NOTE: Final = "Gear from the book: {gear}"
 
 
@@ -68,7 +73,7 @@ def made_from_template(
     if set(answers) != {ask.key for ask in template.asks}:
         raise ValueError("Answer everything the template leaves open.")
     if any(not said or said != said.strip() for said in answers.values()):
-        raise ValueError("An answer can't be empty or have spaces around it.")
+        raise ValueError(_UNSAID)
     named = [
         AbilityKey(each.id, with_answers(each.detail, answers))
         for each in template.abilities
@@ -94,7 +99,7 @@ def made_from_template(
         taken = take_and_settle_house(context, _filled(ref, answers))
         context = replace(context, character=taken)
     context = _with_characteristics(context, template)
-    context = _with_experience(context, template, answers)
+    context = _with_experience(context, _wanted(context, template, answers))
     return _with_spells(context, template)
 
 
@@ -150,25 +155,68 @@ def _with_spells(context: RuleContext, template: CharacterTemplate) -> Character
     return character
 
 
-def _with_experience(
-    context: RuleContext, template: CharacterTemplate, answers: Mapping[str, str]
-) -> RuleContext:
-    """Each printed score paid for with the least that reaches it. The budgets
+def details_asked(catalog: Catalog, kind: MythicCompanionKind) -> tuple[Ability, ...]:
+    """The Abilities the kind asks a least score in without saying which one of
+    that name, such as Area Lore (DE p. 58)."""
+    needed = (catalog.get(need.id) for need in kind.minimums if not need.detail)
+    return tuple(a for a in needed if isinstance(a, Ability) and a.has_blank)
+
+
+def with_least_abilities(
+    context: RuleContext, kind: MythicCompanionKind, details: Mapping[str, str]
+) -> Character:
+    """The character with the least score the kind asks for in each Ability (DE
+    pp. 57-58), as far as they are short of it, each paid for by the years of
+    their life if those may, and by a Virtue's own experience if not. One that
+    nothing they hold opens to them, as a Spirit Votary's Penetration may be, is
+    left for the checks of creation to name. `details` says which one each of `details_asked` is, by
+    its id. ValueError for any other."""
+    if set(details) != {each.id for each in details_asked(context.catalog, kind)}:
+        raise ValueError("Say which of each Ability their kind leaves open.")
+    if any(not said or said != said.strip() for said in details.values()):
+        raise ValueError(_UNSAID)
+    for need in kind.minimums:
+        ability = context.catalog.get(need.id)
+        if not isinstance(ability, Ability):
+            raise ValueError("The catalog lacks an Ability their kind asks for.")
+        want = _Wanted(
+            target=ability,
+            detail=need.detail or details.get(need.id, ""),
+            counts_for=xp_for_score(need.score, ABILITY_STEP),
+        )
+        payers = _payers(context, want)
+        # The last of the years, as a sample childhood replaces what the first
+        # of them paid for.
+        years = [stage for stage in payers if not isinstance(stage, GivenStage)]
+        for stage in (years or payers)[-1:]:
+            context = _pay(context, stage, want)
+    return context.character
+
+
+def _payers(context: RuleContext, want: _Wanted) -> list[CreationStage]:
+    """The budgets that may pay for it, whether or not they have enough left."""
+    return [
+        stage
+        for stage in creation_stages(context)
+        if is_theirs(context, stage)
+        and "spells" not in stage.buys
+        and _may_pay(context, stage, want)
+    ]
+
+
+def _with_experience(context: RuleContext, wanted: Sequence[_Wanted]) -> RuleContext:
+    """Each score paid for with the least that reaches it. The budgets
     that may pay for the fewest of them are spent first, each on what the
     fewest others may pay for. What is over goes to the last that may pay for
     it, where the checks of creation mark it."""
-    wanted = _wanted(context, template, answers)
     stages = [
         stage
         for stage in creation_stages(context)
         if is_theirs(context, stage) and "spells" not in stage.buys
     ]
-    payers = {
-        want: [stage for stage in stages if _may_pay(context, stage, want)]
-        for want in wanted
-    }
+    payers = {want: _payers(context, want) for want in wanted}
     if not all(payers.values()):
-        raise ValueError("Nothing pays for a score that template has.")
+        raise ValueError("Nothing pays for a score they are to have.")
     paid_for = {
         stage.id: sorted(
             (want for want in wanted if stage in payers[want]),

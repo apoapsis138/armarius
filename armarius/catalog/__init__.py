@@ -159,6 +159,14 @@ from .packs import (
     ReadPack,
     read_pack,
 )
+from .quick_starts import (
+    ChildhoodAbility,
+    QuickBlank,
+    QuickSlot,
+    QuickStart,
+    QuickVersion,
+    SampleChildhood,
+)
 from .reading import CatalogError
 from .references import REFERENCE_CHECKS, EntryReference, ReferenceExtractor
 from .shapes import (
@@ -305,6 +313,7 @@ __all__ = [
     "CatalogId",
     "CharacterTemplate",
     "CharacteristicEntry",
+    "ChildhoodAbility",
     "Choice",
     "Citation",
     "CitedTable",
@@ -379,6 +388,10 @@ __all__ = [
     "Part",
     "PendingWarping",
     "PickOne",
+    "QuickBlank",
+    "QuickSlot",
+    "QuickStart",
+    "QuickVersion",
     "Ratio",
     "RatioChange",
     "ReadPack",
@@ -387,6 +400,7 @@ __all__ = [
     "Replacement",
     "RequiredFlaw",
     "Requirement",
+    "SampleChildhood",
     "ScoreOf",
     "SharedPack",
     "SharedXp",

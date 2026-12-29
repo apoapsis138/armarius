@@ -267,7 +267,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             form_fields.wire_tab_order(self._rows, keys, tail)
             self._shown_keys, self._shown_aside = keys, show_aside
         problem = "" if later else asked.problem
-        words = marked(problem or asked.says)
+        lines = (problem, asked.about, "" if problem else asked.says)
+        words = marked("\n".join(filter(None, lines)))
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
         said = form_fields.form_said_html(words, asked.passages, self.p)
@@ -357,7 +358,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 return
             entries = now.listing.entries if now.listing else ()
             if cached[0] is not entries:
-                cached = (entries, {entry.key: entry.cells[0] for entry in entries})
+                cached = (entries, {e.key: e.alone or e.cells[0] for e in entries})
             button.setText(cached[1].get(str(now.now), now.example))
 
         button.clicked.connect(choose)
@@ -422,7 +423,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             return replace(a, questions=a.questions[1:])
 
         entries = first.listing.entries if first.listing else ()
-        names = (entry.cells[0] for entry in entries if entry.key == first.now)
+        names = (e.alone or e.cells[0] for e in entries if e.key == first.now)
         request = FormRequest[dict[str, Answer]](
             title=next(names, self.request.title),
             asks=lambda g: tail(self.request.asked({**given, **g})),

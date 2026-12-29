@@ -315,6 +315,10 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "score": (2,),
             "picture": (None,),
             "folder": (tmp_path,),
+            "childhood": ("childhood_exploring",),
+            "quick_start_id": ("quick_martial", "quick_spirit_votary"),
+            "QuickStartForm.name": ("Morwen",),
+            "covenant_id": (None,),
             "kind": ("virtue", "flaw"),
             "play_state": ("In Creation", "In Play"),
             "trait": (None, BRAVE),
@@ -383,6 +387,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "typed": None,
             "age": None,
             "preset": SavedSagaSettings(saved_on="2026-12-28"),
+            "name": "Matrix",
         }
         functions = _form_functions()
         assert switch_rule in functions
