@@ -27,17 +27,11 @@ from seat_permissions_kit import (
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
-    AdvanceSeason,
-    Applied,
-    Command,
-    Create,
     Delete,
     Desk,
     RecordsRead,
     Seat,
     SingleWriter,
-    UndoSeason,
-    WholeSaga,
 )
 from armarius.port import DeleteCharacterForm, character_sheet
 from armarius.records import Character
@@ -157,48 +151,6 @@ def test_only_whoever_runs_a_character_is_offered_their_delete(path: Path):
             assert sheet is not None and (sheet.delete is not None) is may
             form = DeleteCharacterForm(character_id=who).request(saga, viewer, catalog)
             assert (form is not None) is may
-
-
-def test_the_question_says_whether_undoing_the_season_brings_them_back(
-    path: Path, writer: SingleWriter
-):
-    def last_line(who: str) -> str:
-        with SagaReader.open(path) as saga:
-            form = DeleteCharacterForm(character_id=who).request(
-                saga, Viewer("sg", "storyguide"), load_definitive_edition()
-            )
-            assert form is not None
-            return form.asks({}).says.splitlines()[-1]
-
-    def change(asked: Command | UndoSeason) -> None:
-        assert outcome(writer.submit(asked).result(10)) == "applied"
-
-    def counter() -> int:
-        with SagaReader.open(path) as saga:
-            return saga.change_counter
-
-    never = "This cannot be undone."
-    assert last_line("bens") == never
-    change(AdvanceSeason(actor=Desk(), read=WholeSaga(counter())))
-    undo = "Only undoing the whole season brings them back (see Help)."
-    assert last_line("bens") == undo
-    # One made since then isn't in what undoing goes back to.
-    made = Create(
-        actor=SG,
-        words="Leandro joined.",
-        record=replace(LEANDRO, id="", storyguide_id="sg"),
-    )
-    applied = writer.submit(made).result(10)
-    assert isinstance(applied, Applied) and applied.created_id
-    assert last_line(applied.created_id) == never
-
-    change(delete(SG, "bens"))
-    change(UndoSeason(actor=Desk(), confirm_at=counter()))
-    with SagaReader.open(path) as saga:
-        assert saga.look_up("bens") is not None
-        assert saga.look_up(applied.created_id) is None
-    # Undone, it can't be undone again.
-    assert last_line("bens") == never
 
 
 #: Every stored link to a record or a character, and what `Delete` does about it.

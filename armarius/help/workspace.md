@@ -438,8 +438,6 @@ A magus who holds another magus's voting sigil can't be deleted until it is give
 
 The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.
 
-A deleted character is gone for good, with one exception. If they were in the saga when its season last advanced, undoing that season brings them back as they were just before it advanced. Undoing a season reverses everything done since the advance, not only the deletion: every other change made to the saga in that time is lost too.
-
 ### Print to PDF
 <!-- help: print-record -->
 
