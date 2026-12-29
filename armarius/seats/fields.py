@@ -143,6 +143,7 @@ FIELDS: Table = {
         "season",
         "storyguide",
         "description",
+        "medallions",
         "rule_choices",
         "unoffered_traditions",
     ),

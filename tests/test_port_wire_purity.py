@@ -63,6 +63,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.seats import DESKTOP
+from armarius.settings import SavedSagaSettings
 from armarius.store import SagaReader, SagaReads
 
 CATALOG = load_definitive_edition()
@@ -327,6 +328,9 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "entries": ((SourceEntry(id=rule, entry=json.dumps(MARSH_BORN)),),),
             "tradition_id": ("tradition_beast_masters",),
             "offered": (True, False),
+            "ToggleRuleForm.key": ("stress_dice",),
+            "ToggleRuleForm.on": (True, False),
+            "preset": (SavedSagaSettings(saved_on="2026-12-28"),),
         }
         unopened = set[str]()
         for form in _form_classes():
@@ -348,6 +352,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "catalog": catalog,
             "typed": None,
             "age": None,
+            "preset": SavedSagaSettings(saved_on="2026-12-28"),
         }
         functions = _form_functions()
         assert switch_rule in functions

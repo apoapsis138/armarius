@@ -153,7 +153,15 @@ from .mythic_kinds import (
     open_kinds,
 )
 from .openings import covered
-from .options import OPTIONS, RuleKey, is_on, switched
+from .options import (
+    OPTIONS,
+    RULE_GROUPS,
+    RuleGroup,
+    RuleKey,
+    apply_settings_choices,
+    is_on,
+    switched,
+)
 from .own_copies import fits_slot
 from .personality import (
     PERSONALITY_CITATION,
@@ -250,6 +258,7 @@ __all__ = [
     "NO_AURA",
     "OPTIONS",
     "PERSONALITY_CITATION",
+    "RULE_GROUPS",
     "SIZE_POINTS",
     "SLOT_LABELS",
     "VIRTUE_AND_FLAW_CHECKS",
@@ -273,6 +282,7 @@ __all__ = [
     "RatioLine",
     "Roll",
     "RuleContext",
+    "RuleGroup",
     "RuleKey",
     "SeededDice",
     "SharedApprenticeship",
@@ -289,6 +299,7 @@ __all__ = [
     "advice_on",
     "against",
     "age",
+    "apply_settings_choices",
     "art_score",
     "art_total",
     "arts_hindrance",

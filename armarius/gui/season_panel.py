@@ -8,7 +8,7 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from ..records import Season
+from ..records import STAINED_GLASS, MedallionSet, Season
 from .medallions import Medallion
 from .plain_text import set_plain_tooltip
 from .style import gilding, liveries
@@ -34,7 +34,14 @@ class SeasonPanel(QWidget):
     FRAME_GAP = 3
     CORNER_INSET = 5.5
 
-    def __init__(self, season: Season, year: int, p: Palette) -> None:
+    def __init__(
+        self,
+        season: Season,
+        year: int,
+        p: Palette,
+        *,
+        drawn_as: MedallionSet = STAINED_GLASS,
+    ) -> None:
         super().__init__()
         self.p = p
         self.season, self.year = season, year
@@ -47,7 +54,7 @@ class SeasonPanel(QWidget):
         line.setSpacing(S)
         line.addStretch(1)
         self.medallion = Medallion(
-            self.season, self.year, p, radius=self.RADIUS, now=True
+            self.season, self.year, p, radius=self.RADIUS, now=True, drawn_as=drawn_as
         )
         set_plain_tooltip(self.medallion, "")
         line.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignVCenter)

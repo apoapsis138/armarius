@@ -739,6 +739,7 @@ def character_sheet(
         season=viewed.saga.season,
         year=viewed.saga.year,
         book_codes=catalog.codes,
+        medallions=viewed.saga.medallions,
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),
