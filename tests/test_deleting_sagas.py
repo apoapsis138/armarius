@@ -3,6 +3,9 @@ from where it can be put back whole, or it is refused."""
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -19,7 +22,7 @@ from armarius.commands import AdvanceSeason, Applied, Desk, SetPortrait, WholeSa
 from armarius.commands import RecordsRead as Read
 from armarius.records import Character
 from armarius.saga_list import ListedSaga, delete_saga, listed_sagas, make_saga
-from armarius.store import SagaReader
+from armarius.store import SagaReader, removal
 from armarius.store.writer import claim, release
 
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(16)
@@ -240,7 +243,7 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
     assert there(saves) == set(newer)
     # If they can't be put back either, their copy is kept for the next list.
     with monkeypatch.context() as patch:
-        patch.setattr(Path, "replace", _refuse)
+        patch.setattr(removal, "_move_new", _refuse)
         assert delete_saga(listed(path), into(bin_, but=path.name))
     [kept] = saves.glob(".deleting-*/*-wal")
     assert kept.read_bytes() == newer[log.name]
@@ -326,12 +329,20 @@ def unfinished(saves: Path, tmp_path: Path) -> dict[Path, bytes]:
     return newer
 
 
-@pytest.mark.parametrize("read", [False, True])
+@pytest.mark.parametrize("since", ["", "read", "put back, unsaid"])
 def test_a_delete_cut_short_is_put_back_when_the_list_next_appears(
-    saves: Path, tmp_path: Path, unfinished: dict[Path, bytes], read: bool
+    saves: Path, tmp_path: Path, unfinished: dict[Path, bytes], since: str
 ):
     path, log = unfinished
-    if read:
+    # Another folder of that name, which nobody could read, is no hindrance.
+    spoilt = saves / ".deleting-spoilt"
+    spoilt.mkdir()
+    (spoilt / "sums.json").write_text("[" * 200_000, encoding="utf-8")
+    if since == "put back, unsaid":
+        # Armarius was killed again, as it put the copy back.
+        [copy] = saves.glob(".deleting-*/*-wal")
+        copy.rename(log)
+    elif since:
         # Reading the saga meanwhile leaves an empty `-wal`.
         with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as raw:
             raw.execute("SELECT * FROM saga").fetchall()
@@ -340,7 +351,8 @@ def test_a_delete_cut_short_is_put_back_when_the_list_next_appears(
     [found] = listed_sagas(saves)
     assert found.put_back
     assert {each: each.read_bytes() for each in unfinished} == unfinished
-    assert not list(saves.glob(".deleting-*"))
+    assert list(saves.glob(".deleting-*")) == [spoilt]
+    shutil.rmtree(spoilt)
     # Said once, and it can be deleted again.
     again = listed(path)
     assert not again.put_back
@@ -348,8 +360,44 @@ def test_a_delete_cut_short_is_put_back_when_the_list_next_appears(
     assert there(saves) == set()
 
 
+@pytest.mark.parametrize("spoilt", [False, True])
+def test_only_the_last_delete_cut_short_is_put_back(
+    saves: Path, unfinished: dict[Path, bytes], spoilt: bool
+):
+    path, log = unfinished
+    [last] = saves.glob(".deleting-*")
+    for name, age in ((".deleting-", -60), (".deleting-zzzzzzzz", -30)):
+        # Deletes cut short before the saga's last changes were made.
+        shutil.copytree(last, saves / name)
+        (saves / name / log.name).write_bytes(b"Older changes.")
+        older = saves / name / "sums.json"
+        sums = json.loads(older.read_bytes())
+        sums[log.name] = hashlib.sha256(b"Older changes.").hexdigest()
+        older.write_text(json.dumps(sums), encoding="utf-8")
+        when = (last / "sums.json").stat().st_mtime + age
+        os.utime(older, (when, when))
+    if spoilt:
+        (last / log.name).write_bytes(b"")
+
+    assert listed(path).put_back != spoilt
+    assert (log.read_bytes() if log.exists() else b"") == (
+        b"" if spoilt else unfinished[log]
+    )
+    # And no older one later.
+    assert not listed(path).put_back
+
+
 @pytest.mark.parametrize(
-    "why", ["another saga", "a new -wal", "a spoilt copy", "deleting", "stuck", "gone"]
+    "why",
+    [
+        "another saga",
+        "a new -wal",
+        "a -wal made meanwhile",
+        "a spoilt copy",
+        "deleting",
+        "stuck",
+        "gone",
+    ],
 )
 def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
     saves: Path,
@@ -371,10 +419,20 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
             case "deleting":
                 held = claim(path)
             case "stuck":
-                patch.setattr(Path, "replace", _refuse)
+                patch.setattr(removal, "_move_new", _refuse)
+            case "a -wal made meanwhile":
+                move = vars(removal)["_move_new"]
+
+                def moving(source: Path, to: Path) -> None:
+                    to.write_bytes(b"What was saved since.")
+                    move(source, to)
+
+                patch.setattr(removal, "_move_new", moving)
             case _:
                 path.unlink()
         before = {each: each.read_bytes() for each in (path, log) if each.exists()}
+        if why == "a -wal made meanwhile":
+            before[log] = b"What was saved since."
         kept = copy.read_bytes()
 
         assert not any(each.put_back for each in listed_sagas(saves))

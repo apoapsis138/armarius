@@ -135,8 +135,9 @@ def trash_saga(path: Path, file: FileId, trash: Trash) -> None:
 
 def put_back_unfinished(path: Path) -> bool:
     """Put back the last changes of the saga at `path` if a delete, cut short,
-    left it without them; whether it did. Nothing is put back while the saga is
-    in use or being deleted, and `_put_back` says when else."""
+    left it without them; whether one was. Nothing is put back while the saga is
+    in use or being deleted, and `_put_back` says when else. Of several deletes
+    cut short, only the last had the last changes."""
     if not path.is_file():
         return False
     stages = [each.parent for each in path.parent.glob(f"{_STAGE}*/{_SUMS}")]
@@ -148,7 +149,14 @@ def put_back_unfinished(path: Path) -> bool:
     except StoreError:
         return False
     try:
-        return nobody_has(path) and any(_put_back(path, each) for each in stages)
+        if not nobody_has(path):
+            return False
+        saga = _sum(path)
+        stages = [each for each in stages if _sums_in(each)[path.name] == saga]
+        last = max(stages, key=lambda each: (each / _SUMS).stat().st_mtime_ns)
+        return _put_back(path, last)
+    except OSError, KeyError, ValueError:
+        return False
     finally:
         release(held)
 
@@ -194,30 +202,41 @@ def _copied(path: Path) -> Path | None:
 
 def _put_back(path: Path, stage: Path) -> bool:
     """Move the copies in `stage` back beside the saga at `path`, which the
-    caller holds; whether any was. They stay in `stage` if the saga's file or a
-    copy isn't as it was, if anything else is there now, or if one can't be
-    moved. An empty file, which reading a saga leaves, is nothing."""
+    caller holds; whether each is there now. They stay in `stage` if the saga's
+    file or a copy isn't as it was, if anything else is there now, or if one
+    can't be moved. An empty file, which reading a saga leaves, is nothing."""
     sums = _sums_in(stage)
-    logs = [each for each in _logs(path) if (stage / each.name).exists()]
+    logs = [each for each in _logs(path) if each.name in sums]
     try:
         gone = [each for each in logs if not holds_any(each)]
-        now = [path, *(stage / each.name for each in logs)]
-        now += [each for each in logs if each not in gone]
+        now = [path, *(stage / each.name if each in gone else each for each in logs)]
         if any(sums.get(each.name) != _sum(each) for each in now):
             return False
         for log in gone:
-            (stage / log.name).replace(log)
+            log.unlink(missing_ok=True)
+            _move_new(stage / log.name, log)
     except OSError:
         return False
     shutil.rmtree(stage, ignore_errors=True)
-    return bool(gone)
+    return True
+
+
+def _move_new(file: Path, to: Path) -> None:
+    """Move `file` to `to`; FileExistsError if anything is there, even if it
+    came a moment ago."""
+    if os.name == "nt":
+        file.rename(to)
+    else:
+        # A rename there would write over it.
+        os.link(file, to)
+        file.unlink()
 
 
 def _sums_in(stage: Path) -> dict[str, object]:
     """What `_copied` wrote of the files in `stage`; nothing if it can't be read."""
     try:
         sums = json.loads((stage / _SUMS).read_bytes())
-    except OSError, ValueError:
+    except OSError, ValueError, RecursionError:
         return {}
     return cast("dict[str, object]", sums) if isinstance(sums, dict) else {}
 
