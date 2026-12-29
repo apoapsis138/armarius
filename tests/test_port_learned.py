@@ -511,4 +511,10 @@ def test_a_known_spells_focus_is_changed_and_its_casting_score_counts_it(
         assert isinstance(switch_rule(writer, "magical_focus", on=False), Applied)
     listed, ball = shown()
     assert (ball.cells[-1], listed.notes, listed.entry_acts) == ("18", (), ("Delete",))
-    assert {each.id: each.within_focus for each in _saved(path).spells}[BALL]
+    kept = _saved(path)
+    assert {each.id: each.within_focus for each in kept.spells}[BALL]
+    # So it does once the Focus itself is gone.
+    (elsewhere := tmp_path / "gone").mkdir()
+    path = new_saga(elsewhere, replace(with_held(), spells=kept.spells))
+    listed, ball = shown()
+    assert (ball.cells[-1], listed.notes, listed.entry_acts) == ("18", (), ("Delete",))
