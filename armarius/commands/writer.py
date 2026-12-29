@@ -45,7 +45,6 @@ from ..catalog import (
     load_definitive_edition,
     saga_catalog,
 )
-from ..records import Record
 from ..rules import Check
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, Role, Viewer, seen
@@ -55,7 +54,6 @@ from ..store import (
     SeatRepository,
     StoreError,
     Transaction,
-    player_reference_problem,
 )
 from ..store import snapshot as season_snapshot
 from .checks import refusal, store_error_refusal
@@ -79,7 +77,7 @@ from .creation import FinishCreation
 from .permissions import PERMISSIONS, Rule
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
-from .season import UndoSeason
+from .season import UndoSeason, season_to_undo
 from .seats import Admission, SeatWriter
 
 Request = Command | UndoSeason
@@ -479,41 +477,12 @@ class SingleWriter:
                 f"A {viewer.role} may not make that change.",
             )
         try:
-            loaded = season_snapshot.load_snapshot(store.path)
-            now = store.info()
+            loaded = season_to_undo(store)
             current_counter = store.change_counter
-            saga_id = store.saga_id
-            has_diary = store.has_diary_at(
-                loaded.advance_change_counter,
-                loaded.advanced_to_year,
-                loaded.advanced_to_season,
-            )
         except StoreError as error:
             return store_error_refusal(error)
-        if (now.year, now.season) != (
-            loaded.advanced_to_year,
-            loaded.advanced_to_season,
-        ):
-            return Refused(
-                "invalid",
-                f"The saga has moved on from {loaded.advanced_to_season} "
-                f"{loaded.advanced_to_year}; that season can no longer be undone.",
-            )
-        if (
-            loaded.saga_id != saga_id
-            or current_counter < loaded.advance_change_counter
-            or not has_diary
-        ):
-            return Refused(
-                "invalid",
-                "The season snapshot does not match this saga and cannot be restored.",
-            )
-        if _snapshot_names_removed_or_demoted_player(loaded.records, store):
-            return Refused(
-                "invalid",
-                "A Player named in the season snapshot has since been removed "
-                "or changed role.",
-            )
+        if isinstance(loaded, Refused):
+            return loaded
         if command.confirm_at is not None and (
             command.confirm_at < loaded.advance_change_counter
             or (
@@ -677,19 +646,6 @@ def _remove_snapshot_best_effort(saga_path: Path) -> None:
         season_snapshot.remove_snapshot(saga_path)
     except OSError:
         log.exception("Failed to remove the season-undo snapshot.")
-
-
-def _snapshot_names_removed_or_demoted_player(
-    records: Sequence[Record], store: SagaReads
-) -> bool:
-    """Whether restoring `records` would assign any record to a removed Player
-    or a storyguide who has since been demoted to a player."""
-    retired = store.retired_players()
-    roles = {player.id: player.role for player in store.players()}
-    return any(
-        player_reference_problem(record, retired, roles) is not None
-        for record in records
-    )
 
 
 def _found(command: Command) -> set[str]:

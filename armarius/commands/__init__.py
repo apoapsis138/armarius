@@ -66,7 +66,7 @@ from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, R
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .rolling import LatestRoll, WithCharacter
-from .season import AdvanceSeason, UndoSeason
+from .season import AdvanceSeason, UndoSeason, undo_brings_back
 from .seats import DeviceRevocation, SeatWriter
 from .sources import (
     AddEmptySource,
@@ -231,6 +231,7 @@ __all__ = [
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",
+    "undo_brings_back",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
 ]

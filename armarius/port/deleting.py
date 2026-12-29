@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..commands import Delete, sigils_held
+from ..commands import Delete, sigils_held, undo_brings_back
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import called, run_by
@@ -28,11 +28,16 @@ class DeleteCharacterForm:
                 return None
             who = found.character
             held = sigils_held(saga, viewer, who)
+            undone = undo_brings_back(saga, who.id)
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"
             "The Diary keeps a line saying they were deleted.\n"
-            "This can't be undone."
+            + (
+                "Only undoing the whole season brings them back (see Help)."
+                if undone
+                else "This cannot be undone."
+            )
         )
         command = Delete(actor=found.actor, read=found.read, character_id=who.id)
         return FormRequest(

@@ -71,7 +71,7 @@ def test_manage_deletes_a_character_after_saying_what_goes(
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.",
             "The Diary keeps a line saying they were deleted.",
-            "This can't be undone.",
+            "This cannot be undone.",
         ):
             assert line.replace("'", "&#x27;") in said or line in said
         press(box, "Cancel")
