@@ -13,12 +13,16 @@ from ..catalog import Catalog, Spell
 from ..records import SagaSource
 from ..rules import short_arts
 from .forms import Act
-from .house_rules import AddHouseRuleForm, DeleteHouseRuleForm, EditHouseRuleForm
+from .house_rules import (
+    AddHouseRuleForm,
+    DeleteHouseRuleForm,
+    EditHouseRuleForm,
+    spell_parameter_facts,
+)
 from .sheet import Entry, Fact, SectionView, Summary, with_text
 
 SPELLS: Final = "spells"
 
-#: Short forms of the longer Range, Duration and Target words in a table cell.
 _SHORT_RDT: Final[Mapping[str, str]] = {
     "Arcane Connection": "Arc",
     "Momentary": "Mom",
@@ -31,7 +35,7 @@ _SHORT_RDT: Final[Mapping[str, str]] = {
 
 def spell_facets(spell: Spell, catalog: Catalog) -> tuple[Fact, ...]:
     """The filter facets shared by every spell list: Technique, Form, Type
-    (Ritual or Formulaic) and Book, with no Level."""
+    (Ritual or Formulaic) and Book."""
     return (
         Fact(label="Technique", value=spell.technique.capitalize()),
         Fact(label="Form", value=spell.form.capitalize()),
@@ -52,19 +56,12 @@ def spell_details(spell: Spell, catalog: Catalog) -> Summary:
     """A spell's full details: its Arts and level, parameters, source code and
     description (or summary with the whole text kept for reading in full)."""
     subtitle = f"{spell.technique.capitalize()} {spell.form.capitalize()} {spell.level}"
-    facts = [
-        Fact(label="Range", value=spell.range),
-        Fact(label="Duration", value=spell.duration),
-        Fact(label="Target", value=spell.target),
-    ]
-    if spell.requisites:
-        reqs = ", ".join(art.capitalize() for art in spell.requisites)
-        facts.append(Fact(label="Requisites", value=reqs))
-    if spell.ritual:
-        facts.append(Fact(label="Ritual", value="Yes"))
-    facts.append(Fact(label="Source", value=catalog.book_code(spell.citation)))
+    facts = (
+        *spell_parameter_facts(spell),
+        Fact(label="Source", value=catalog.book_code(spell.citation)),
+    )
     return with_text(
-        Summary(title=spell.label(), subtitle=subtitle, facts=tuple(facts)),
+        Summary(title=spell.label(), subtitle=subtitle, facts=facts),
         spell,
     )
 
@@ -91,7 +88,7 @@ def saga_spells(
             ref = {"source_id": source_id, "entry_id": entry.id}
             acts = (
                 Act(label="Edit", form=EditHouseRuleForm(**ref)),
-                Act(label="Delete", form=DeleteHouseRuleForm(**ref), intent="take_off"),
+                Act(label="Delete", form=DeleteHouseRuleForm(**ref)),
             )
         entries.append(
             Entry(
@@ -114,6 +111,7 @@ def saga_spells(
         key=SPELLS,
         title=f"Spells ({len(entries)})",
         columns=("Spell", "Arts", "Level", "Range/Duration/Target"),
+        numeric_columns=("Level",),
         entries=tuple(entries),
         empty="No spells in play.",
         acts=(Act(label="Add", form=AddHouseRuleForm(kind="spell")),) if runs else (),

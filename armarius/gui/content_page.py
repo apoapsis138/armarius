@@ -1,7 +1,7 @@
 """The Saga Content page: the saga's own sources as cards, each with the switch
 that puts it in play, and the buttons that make one, bring one in, edit one and
-take one out; the magical traditions (`tradition_cards.py`); and the House rules
-in all of them, as cards too."""
+take one out; the magical traditions (`tradition_cards.py`); the House rules in
+all of them, as cards too; and every spell in play, as a filterable table."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
 from .acts import act_button, act_switch, list_buttons, table_section
 from .cards import ClickableCard, PageHeader
-from .character_magic import KnownSpells, SpellsListing
 from .open_saga import SAGA_CONTENT
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
 from .sections import dim_line, fact_grid, section
+from .spell_table import SpellsListing, SpellTable
 from .style.pieces import badge, card_grid, scrolling_page, serif, text, tier_badge
 from .style.tokens import HEADING, HINT, LABEL, XS, L, M, S
 from .themes import Palette
@@ -192,13 +192,13 @@ class SagaContentPage(QWidget):
 
     def _spells(self) -> QWidget:
         p, listed = self.p, self.view.listed_spells
-        table = KnownSpells(
+        table = SpellTable(
             listed,
             p,
             self.picks,
             self.spells_listing,
             kept_as="saga_content_spells",
-            numeric=(2,),
+            fit_to_shown=True,
         )
         return scrolling_page(p, table_section(listed, p, self.picks, self.ask, table))
 
