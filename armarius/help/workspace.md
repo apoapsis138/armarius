@@ -57,10 +57,10 @@ The page Armarius starts on, which names your save folder and shows every saga i
 The saga's page, opened from its card on the Sagas page. It names its storyguide, if one is named, the season it has reached and what it is about, which scrolls if it is long. It opens on The Troupe, or on the chapter you last left if you come back from a character.
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
-- **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
+- **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant.
 - **Saga Settings**, for the storyguide, holds the saga's details, its medallion style, [Saga Content](help:saga-content), saved default settings for new sagas and the Definitive Edition's optional rules (see [Saga Settings](help:saga-settings)). A player finds [Saga Content](help:saga-content) on the **Compendium** in its place.
 
-While nothing is chosen, the Inspector counts the saga's covenants and characters. The rest of the saga's chapters, such as The Region and Stories, come with later versions.
+While nothing is chosen, the Inspector counts the saga's covenants and characters.
 
 ### The Troupe
 <!-- help: saga-troupe -->
@@ -68,6 +68,8 @@ While nothing is chosen, the Inspector counts the saga's covenants and character
 Every character in the saga as a card, by name. A card shows their portrait, or their House's symbol or a figure if they have none, then what they are and their age. Click it, or press **Enter** or **Space** on it, to open their sheet.
 
 **New Character** makes one more, here and in Unassigned Characters.
+
+**Print the Troupe** makes one PDF of the sheet of every character who has a player: one named on their sheet, one at a Remote seat, or the whole troupe. The sheets go by name, each on a fresh page with a bookmark. It asks the same options as [Print to PDF](help:print-record), and the copy you choose is for every sheet. The button is there once a character has a player.
 
 ### New Character
 <!-- help: character-group-new -->
@@ -111,6 +113,8 @@ What a player may look up about the saga. **Content in Play** holds Saga Content
 <!-- help: saga-content -->
 
 What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
+
+Its heading counts the House rules and the spells in the saga's own sources.
 
 It has four chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, [House Rules](help:tab-content-house-rules) has every House rule in them, and [Spells](help:tab-content-spells) lists every spell in play.
 
@@ -620,6 +624,8 @@ Each box saves that row on its own as soon as you leave it — with `Enter`, `Ta
 - **Edit…** changes the area, language or other name of the row you have chosen, such as Area Lore: Rhine. It is one Ability however many steps paid for it, so every step shows the new name and the experience stays. A Virtue or Flaw that names the Ability keeps the old name until you edit it too. An Ability with no such name, or one a Virtue gave for free, can't be edited here.
 - **Delete** (or the `Delete` key when focus is not in a box) removes the chosen Ability from this step, once you agree. Only this step's experience goes, and the app says what other steps put in it, which stays.
 - **Row menu.** Right-clicking a row (including its experience box), or pressing `Menu` or `Shift+F10`, chooses the row and opens a menu with its actions and **Add an Ability…**. Right-clicking inside a Specialty box keeps Cut, Copy and Paste.
+
+**Affinities.** With Affinity with (Ability), experience spent on that Ability gains half again, rounded up, and its limit is 2 higher (DE p. 69), or less if another Virtue or Flaw sets or halves the limit. Later Life says the limit for the character's age (DE p. 48), and how much more an Affinity gives. Choose the Ability to see both in the Inspector, such as "7 (Affinity: 2 higher)". The box keeps the experience you spent.
 
 An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
 

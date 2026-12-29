@@ -18,6 +18,7 @@ from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
 from .new_character import NewCharacterForm
+from .printing import has_player
 from .saga_content import in_play
 from .saga_settings import SagaSettingsView, saga_settings_view
 from .sheet import Fact, PageView, SeenContext, Summary
@@ -57,6 +58,8 @@ class SagaView(PageView):
     covenants: tuple[NamedView, ...]
     #: Making another character.
     new_character: Act
+    #: Whether any of them has a player, so there is a troupe to print.
+    prints_troupe: bool
     #: How many of the saga's own sources are in play.
     saga_sources: str
     #: Whether the viewer runs it.
@@ -118,6 +121,7 @@ def saga_view(
             NamedView(id=each.id, name=each.name or UNNAMED) for each in named
         ),
         new_character=Act(label="New Character", form=NewCharacterForm()),
+        prints_troupe=any(has_player(each) for each in read),
         saga_sources=in_play(own, catalog),
         runs=runs,
         settings=saga_settings_view(info, preset, local=local) if runs else None,

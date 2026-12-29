@@ -165,6 +165,7 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
         window.slot = None
         if made is None and sheet is None:
             # start-up: load SagaPage only when opening a saga.
+            from .print_record import print_troupe
             from .saga_page import SagaPage
             from .saga_settings import (
                 clear_saved_settings,
@@ -187,6 +188,7 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
                 save_settings=partial(save_current_settings, window),
                 load_settings=partial(load_saved_settings, window),
                 clear_settings=partial(clear_saved_settings, window),
+                print_troupe=partial(print_troupe, window),
             )
         tables = changes.evaluate_tables(made, reader, catalog, before)
     if made is not None:

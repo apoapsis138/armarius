@@ -120,7 +120,7 @@ exclude = [
     "armarius/gui/shields.py", "armarius/gui/ships.py", "armarius/gui/sounds.py",
     "armarius/gui/state_banner.py",
     "armarius/gui/stores.py", "armarius/gui/timeline.py", "armarius/gui/title.py",
-    "armarius/gui/tribunal.py", "armarius/gui/troupe_print.py",
+    "armarius/gui/tribunal.py",
     "armarius/gui/troupe_row.py", "armarius/gui/updates.py",
     "armarius/gui/widgets/buttons.py",
     "armarius/gui/widgets/decks.py",
