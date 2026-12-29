@@ -41,6 +41,10 @@ from armarius.store.snapshot import snapshot_path
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
 hypothesis_settings.load_profile("armarius")
 
+#: For `test_core_properties.py` alone, whose properties touch no disk, not
+#: even Hypothesis's example database, so they can afford more examples.
+PURE_MEMORY = hypothesis_settings(max_examples=200, deadline=None, database=None)
+
 # The desktop version's sounds stay silent under test.
 os.environ["ARMARIUS_SOUNDS"] = "off"
 # ...and still: every movement ends at once.

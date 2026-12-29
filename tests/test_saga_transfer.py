@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import functools
 import json
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from armarius.records import Character, Covenant, SagaInfo
+from armarius.records import Character, Covenant, SagaInfo, TakenEntry
 from armarius.store import (
     InvalidRecord,
     LinkError,
@@ -20,6 +24,7 @@ from armarius.store import (
     SavedJoinRequest,
     SavedPasscodeRequest,
     SavedPlayer,
+    StoreError,
 )
 from armarius.store.transfer import export_saga, import_saga
 
@@ -161,6 +166,14 @@ def _not_ascii(document: dict[str, Any]) -> None:
     document["pictures"][0]["data"] = "é"
 
 
+def _far_year(document: dict[str, Any]) -> None:
+    document["info"]["year"] = 2**63
+
+
+def _far_diary_year(document: dict[str, Any]) -> None:
+    document["diary"][0]["year"] = 2**63
+
+
 @pytest.mark.parametrize(
     ("change", "error", "why"),
     [
@@ -175,6 +188,8 @@ def _not_ascii(document: dict[str, Any]) -> None:
         (_not_ascii, InvalidRecord, "isn't base64"),
         (_wordless_diary, InvalidRecord, r"diary\.0\.words"),
         (_blank_diary, InvalidRecord, r"diary\.0\.words"),
+        (_far_year, InvalidRecord, r"saga '\?' in the import is damaged"),
+        (_far_diary_year, InvalidRecord, "isn't one a saga can keep"),
     ],
 )
 def test_an_invalid_import_is_refused_whole(
@@ -412,3 +427,79 @@ def test_export_and_import_carry_player_names_and_roles_without_secrets(
         with pytest.raises(InvalidRecord):
             import_saga(_broken(text, mutator), bad_target)
         assert not bad_target.exists()
+
+
+@functools.cache
+def _sound_export() -> str:
+    """One export with something in every part of the document."""
+    with tempfile.TemporaryDirectory() as folder:
+        info = SagaInfo(name="Durenmar", year=1220, season="Autumn")
+        with SagaStore.create(Path(folder) / "Durenmar.armarius", info) as store:
+            with store.write() as tx:
+                portrait = tx.keep_picture("portraits", PNG)
+                tx.put(Covenant(id="cov-1", name="Durenmar"))
+                held = (TakenEntry(id="vf_tough", copy_id="tough"),)
+                tx.put(
+                    Character(
+                        id="ch-1",
+                        name="Bonisagus",
+                        covenant_id="cov-1",
+                        portrait=portrait,
+                        virtues_and_flaws=held,
+                    )
+                )
+                tx.keep_overflow("ch-1", "Societates", "lineage", ["a"])
+                tx.write_diary("", "Durenmar was founded.", {"ch-1"})
+            store.seats().add_player(
+                SavedPlayer(id="seat-1", name="Ana", role="player")
+            )
+            return export_saga(store)
+
+
+_JSON = st.recursive(
+    st.none()
+    | st.booleans()
+    | st.integers()
+    | st.floats()
+    | st.text(st.characters(codec=None), max_size=8),
+    lambda inner: (
+        st.lists(inner, max_size=3)
+        | st.dictionaries(st.text(max_size=8), inner, max_size=3)
+    ),
+    max_leaves=8,
+)
+
+
+def _places(value: Any) -> list[tuple[Any, Any]]:
+    """Every place in a JSON value that can be set, as its holder and key."""
+    if isinstance(value, dict):
+        keys: Any = list(value)
+    elif isinstance(value, list):
+        keys = range(len(value))
+    else:
+        return []
+    return [place for key in keys for place in [(value, key), *_places(value[key])]]
+
+
+@given(st.data())
+def test_an_export_changed_anyhow_imports_whole_or_leaves_nothing(data: st.DataObject):
+    document = json.loads(_sound_export())
+    for _ in range(data.draw(st.integers(0, 3))):
+        holder, key = data.draw(st.sampled_from(_places(document)))
+        holder[key] = data.draw(_JSON)
+    document |= data.draw(
+        st.dictionaries(st.sampled_from([*document, "surprise"]), _JSON, max_size=1)
+    )
+    text = json.dumps(document)
+    if data.draw(st.booleans()):
+        cut = data.draw(st.integers(0, len(text)))
+        text = text[:cut] + data.draw(st.text(max_size=5)) + text[cut:]
+
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / "Copy.armarius"
+        try:
+            import_saga(text, target).close()
+        except StoreError:
+            assert list(Path(folder).iterdir()) == []
+        else:
+            assert target.is_file()
