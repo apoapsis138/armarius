@@ -152,13 +152,14 @@ def test_what_the_recycle_bin_wont_take_stays_and_delete_can_finish_later(
     assert there(saves) == {path.name}
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="only Windows holds an open file")
-def test_a_saga_open_but_idle_loses_none_of_its_files(saves: Path, tmp_path: Path):
+def test_a_saga_open_but_idle_is_moved_whole_or_not_at_all(saves: Path, tmp_path: Path):
     path = saves / "Durenmar.armarius"
-    before = there(saves)
     with SagaReader.open(path):
-        assert delete_saga(listed(path), into(tmp_path / "bin"))
-    assert (there(saves), there(tmp_path / "bin")) == (before, set())
+        refused = delete_saga(listed(path), into(tmp_path / "bin"))
+    # Windows moves no open file; other systems do, and lose nothing by it.
+    assert (refused is not None) == (sys.platform == "win32")
+    assert there(saves) == (WHOLE if refused else set())
+    assert there(tmp_path / "bin") == (set() if refused else WHOLE)
 
 
 def test_a_file_that_cant_be_read_is_deleted_with_what_is_beside_it(tmp_path: Path):
