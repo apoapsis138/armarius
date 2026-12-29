@@ -7,7 +7,7 @@ and each hands `_save` what writes its own kind of file.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import replace
 from functools import partial
@@ -35,7 +35,11 @@ from .form_window import FormWindow
 from .print_sheet import print_documents
 
 if TYPE_CHECKING:
+    from .open_saga import OpenSaga
     from .window import MainWindow
+
+#: Reads something for a viewer from a saga and the catalog it is played by.
+type _Read[Found] = Callable[[SagaReads, Viewer, Catalog], Found | None]
 
 #: The settings key for the answers given the last time a sheet was printed.
 KEPT = "print_options"
@@ -51,53 +55,65 @@ def exports(window: MainWindow) -> dict[str, Callable[[SheetView], None]]:
 
 def print_to_pdf(window: MainWindow, sheet: SheetView) -> None:
     """Ask how `sheet` is printed, then where its PDF is saved."""
+    if (opened := window.saga) is None:
+        return
     form = PrintForm(character_id=sheet.id, kept=settings.load_settings().get(KEPT))
     title = f"Print {sheet.name} to PDF"
-    if (chosen := _ask_print(window, form.request, title, sheet.name)) is None:
+    box = _ask(window, opened, form.request)
+    if (chosen := _where(window, box, title, sheet.name)) is None:
         return
     options, path = chosen
 
-    def pdf(docs: Sequence[Document]) -> tuple[bytes, str]:
-        written, pages = print_documents(docs[0].title, docs, options)
+    def pdf(doc: Document) -> tuple[bytes, str]:
+        written, pages = print_documents(doc.title, [doc], options)
         said = f"{pages} page{'s' if pages != 1 else ''} saved to {path}."
         return written, said
 
-    _save(window, _one(window, sheet, options), path, "Print to PDF", pdf)
+    read = _one(sheet, options)
+    _save(window, opened, read, path, "Print to PDF", pdf)
 
 
 def print_troupe(window: MainWindow) -> None:
     """Ask how the sheets of everyone with a player are printed, then where the
     one PDF of them is saved."""
-    if (saga := window.saga) is None:
+    if (opened := window.saga) is None:
         return
+
+    def named(saga: SagaReads, *_: object) -> str:
+        return f"{saga.info().name}: The Troupe"
+
+    if (name := _reading(window, opened, named)) is None:
+        return
+    title, nobody = "Print the Troupe", "The troupe has no player characters to print."
     form = PrintTroupeForm(kept=settings.load_settings().get(KEPT))
-    name = f"{saga.reader.info().name}: The Troupe"
-    title = "Print the Troupe to PDF"
-    if (chosen := _ask_print(window, form.request, title, name)) is None:
+    box = _ask(window, opened, form.request, (title, nobody))
+    if (chosen := _where(window, box, f"{title} to PDF", name)) is None:
         return
     options, path = chosen
 
-    def read(reader: SagaReads) -> Sequence[Document]:
-        return printed_troupe(reader, window.viewer, window.loaded_catalog(), options)
+    def read(
+        saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> tuple[str, tuple[Document, ...]] | None:
+        docs = printed_troupe(saga, viewer, catalog, options)
+        return (named(saga), docs) if docs else None
 
-    def pdf(docs: Sequence[Document]) -> tuple[bytes, str]:
-        written, _ = print_documents(name, docs, options, bookmarks=True)
-        count = f"{len(docs)} character{'s' if len(docs) != 1 else ''}"
-        return written, f"{count} saved to {path}."
+    def pdf(found: tuple[str, tuple[Document, ...]]) -> tuple[bytes, str]:
+        written, _ = print_documents(*found, options, bookmarks=True)
+        count = len(found[1])
+        said = f"{count} character{'s' if count != 1 else ''} saved to {path}."
+        return written, said
 
-    none = "The troupe has no player characters to print."
-    _save(window, read, path, "Print the Troupe", pdf, none)
+    _save(window, opened, read, path, title, pdf, nobody)
 
 
-def _ask_print(
+def _where(
     window: MainWindow,
-    request: Callable[[SagaReads, Viewer, Catalog], FormRequest[PrintOptions] | None],
+    box: FormWindow[PrintOptions, PrintOptions] | None,
     title: str,
     name: str,
 ) -> tuple[PrintOptions, Path] | None:
-    """How to print, kept for the next time, then the file to save, offered as
-    `name`; None if either is closed without an answer."""
-    box = _ask(window, request)
+    """How `box` was told to print, kept for the next time, and the file then
+    chosen, offered as `name`; None if either was closed without an answer."""
     if box is None or box.outcome is None:
         return None
     # The sheet prints all the same if the answers can't be kept.
@@ -115,36 +131,53 @@ def _ask_print(
 
 def export_markdown(window: MainWindow, sheet: SheetView) -> None:
     """Ask which copy of `sheet` to write as Markdown, and to which file."""
+    if (opened := window.saga) is None:
+        return
     kept = settings.load_settings().get(KEPT)
     folder = paths.exports_dir()
     form = MarkdownForm(character_id=sheet.id, folder=folder, kept=kept)
-    box = _ask(window, form.request)
+    box = _ask(window, opened, form.request)
     if box is None or (file := box.outcome) is None:
         return
 
-    def markdown(docs: Sequence[Document]) -> tuple[bytes, str]:
+    def markdown(doc: Document) -> tuple[bytes, str]:
         said = f"Exported {sheet.name} as Markdown to {file.path}."
-        return markdown_sheet.render(docs[0]).encode(), said
+        return markdown_sheet.render(doc).encode(), said
 
-    read = _one(window, sheet, file.options)
-    _save(window, read, file.path, "Export as Markdown", markdown)
+    read = _one(sheet, file.options)
+    _save(window, opened, read, file.path, "Export as Markdown", markdown)
+
+
+def _reading[Found](
+    window: MainWindow, opened: OpenSaga, read: _Read[Found]
+) -> Found | None:
+    """What `read` finds in one snapshot of `opened`, the catalog it is played
+    by included; None once that saga is closed."""
+    if window.saga is not opened:
+        return None
+
+    def whole() -> Found | None:
+        with opened.reader.snapshot():
+            return read(opened.reader, window.viewer, window.loaded_catalog())
+
+    return window.reading(whole)
 
 
 def _ask[Built](
     window: MainWindow,
-    request: Callable[[SagaReads, Viewer, Catalog], FormRequest[Built] | None],
+    opened: OpenSaga,
+    request: _Read[FormRequest[Built]],
+    nothing: tuple[str, str] | None = None,
 ) -> FormWindow[Built, Built] | None:
-    """The box of a form of the open saga, once it is closed; None if there is
-    no form to ask."""
-    if (saga := window.saga) is None:
-        return None
+    """The box of a form of the saga `opened`, once it is closed; None if there
+    is no form to ask, which the notice `nothing`, a title and words, says."""
 
     def make() -> FormRequest[Built] | None:
-        return window.reading(
-            lambda: request(saga.reader, window.viewer, window.loaded_catalog())
-        )
+        return _reading(window, opened, request)
 
     if (form := make()) is None:
+        if nothing and window.saga is opened:
+            window.tell(*nothing)
         return None
     box = FormWindow[Built, Built](
         form, make, lambda built: built, window.palette_, window, window.ask
@@ -153,37 +186,29 @@ def _ask[Built](
     return box
 
 
-def _one(
-    window: MainWindow, sheet: SheetView, options: PrintOptions
-) -> Callable[[SagaReads], Sequence[Document]]:
+def _one(sheet: SheetView, options: PrintOptions) -> _Read[Document]:
     """Reads `sheet` as it is printed; nothing once it is gone."""
-
-    def read(reader: SagaReads) -> Sequence[Document]:
-        on = reader, window.viewer, sheet.id, window.loaded_catalog()
-        doc = printed_sheet(*on, options)
-        return () if doc is None else (doc,)
-
-    return read
+    return lambda saga, viewer, catalog: printed_sheet(
+        saga, viewer, sheet.id, catalog, options
+    )
 
 
-def _save(
+def _save[Found](
     window: MainWindow,
-    read: Callable[[SagaReads], Sequence[Document]],
+    opened: OpenSaga,
+    read: _Read[Found],
     path: Path,
     title: str,
-    write: Callable[[Sequence[Document]], tuple[bytes, str]],
-    none: str = "",
+    write: Callable[[Found], tuple[bytes, str]],
+    nothing: str = "",
 ) -> None:
-    """Have `write` make the file at `path` of what `read` finds, and say what
-    came of it under `title`; `none` if it finds nothing."""
-    if (saga := window.saga) is None:
+    """Have `write` make the file at `path` of what `read` finds now, and say
+    what came of it under `title`; `nothing`, if it finds none."""
+    if (found := _reading(window, opened, read)) is None:
+        if nothing and window.saga is opened:
+            window.tell(title, nothing)
         return
-    docs = window.reading(lambda: read(saga.reader))
-    if not docs:
-        if docs is not None and none:
-            window.tell(title, none)
-        return
-    data, said = write(docs)
+    data, said = write(found)
     try:
         settings.write_whole(path, data)
     except OSError as error:

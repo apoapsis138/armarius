@@ -231,6 +231,13 @@ def test_the_troupe_prints_everyone_with_a_player_to_one_pdf(
     assert outline_titles(wanted.read_bytes()) == ["Flamma", "Wat"]
     assert f"2 characters saved to {wanted}." in said
 
+    # Asked for just as the last of them stops having a player, it says so.
+    monkeypatch.setattr("armarius.port.printing.has_player", lambda _: False)
+    said.clear()
+    assert answers(window, lambda box: said.extend(words(box))) == []
+    press_on(window, "Print the Troupe")
+    assert "The troupe has no player characters to print." in said
+
 
 @pytest.mark.shows("page/character | export_markdown (More action)")
 @pytest.mark.shows("dialog/export-markdown")
