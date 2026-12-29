@@ -113,13 +113,13 @@ def settle(path: Path) -> bool:
             saga.execute("PRAGMA journal_mode = DELETE").fetchone()
             saga.execute("BEGIN EXCLUSIVE")
     except NotASaga, NewerSaga:
-        pass
+        pass  # Left as it is, with SQLite's files.
     except StoreError as error:
         match sqlite_code(error) & 0xFF:
             case sqlite3.SQLITE_BUSY | sqlite3.SQLITE_LOCKED:
                 return False
             case sqlite3.SQLITE_CORRUPT | sqlite3.SQLITE_NOTADB:
-                pass
+                pass  # Damaged, so left as it is too.
             case _:
                 raise
     return nobody_has(path)

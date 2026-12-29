@@ -206,16 +206,22 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
     journal = path.with_name(path.name + "-journal")
     for locked in (path, log, journal):
         locked.touch()
+        if locked == log:
+            # On Linux, SQLite makes an empty one writable again.
+            log.write_text("Not SQLite's.")
         locked.chmod(0o444)
         try:
             refused = delete_saga(listed(path), into(bin_))
         finally:
             locked.chmod(0o666)
+            # And reading a read-only saga leaves these read-only too.
+            for each in (log, path.with_name(path.name + "-shm")):
+                each.unlink(missing_ok=True)
         assert refused is not None
         assert f"{locked.name} is read-only" in refused.words
     # One that can't be read to tell is no damaged file.
     before = listed(path)
-    log.unlink()
+    log.unlink(missing_ok=True)
     journal.unlink()
     log.mkdir()
     unread = listed(path)
