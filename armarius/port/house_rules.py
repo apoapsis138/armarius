@@ -932,13 +932,14 @@ class EditHouseRuleForm:
                 draft=draft,
             )
 
-        heading = f"Edit {_called(catalog, kept, name)}"
+        called = _called(catalog, kept, name)
+        heading = f"Edit {called}"
         if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
             as_it_is = AbilityDraft(name=name, type="general", needs_experience=False)
             return agreeing(heading, "", saving(as_it_is), "Save")
         was = draft_of(entry)
         is_virtue = isinstance(entry, VirtueOrFlaw)
-        advice = _held_advice(name, names, is_virtue=is_virtue)
+        advice = _held_advice(called, names, is_virtue=is_virtue)
 
         def asks(box: Box) -> Command | ActForm:
             vf_entry = entry if isinstance(entry, VirtueOrFlaw) else None
@@ -947,7 +948,7 @@ class EditHouseRuleForm:
                 return ConfirmHouseRuleEdit(
                     source_id=source.id,
                     entry_id=kept.id,
-                    name=name,
+                    name=called,
                     is_virtue=is_virtue,
                     names=names,
                     command=saving(draft),
