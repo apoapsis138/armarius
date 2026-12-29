@@ -1,8 +1,9 @@
 """Which fields of an entry each House rule form asks, and which it leaves.
 
-Pattern: Strategy, reduced to plain dicts. Each form has a table beside its
-draft, keyed by the models the form reaches. A field a form leaves alone keeps
-what the entry has stored.
+Each form has a table beside its draft, keyed by the models the form reaches.
+A field a form leaves alone keeps what the entry has stored.
+
+Pattern: Value Object (`FieldSides`) in plain tables.
 """
 
 from __future__ import annotations

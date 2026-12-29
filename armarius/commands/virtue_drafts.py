@@ -195,6 +195,22 @@ VIRTUE_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
         CreationRules: NO_FIELDS.and_also(
             left="xp_increases shared_xp ability_caps halves_xp"
         ),
+        Opens: NO_FIELDS.and_also(
+            asked="target",
+            left="when if_chosen detail stage most_score share detail_chosen",
+        ),
+        TrainedIn: NO_FIELDS.and_also(asked="target", left="when if_chosen"),
+        BarredFrom: NO_FIELDS.and_also(asked="target", left="when if_chosen"),
+        NoUntrainedUse: NO_FIELDS.and_also(left="when if_chosen"),
+        BarsPositiveReputation: NO_FIELDS.and_also(
+            left="when if_chosen of_type in_house"
+        ),
+        Requirement: NO_FIELDS.and_also(
+            asked="condition",
+            left="strength if_chosen if_answered words name citation",
+        ),
+        IsOfType: NO_FIELDS.and_also(asked="type"),
+        Not: NO_FIELDS.and_also(asked="condition"),
     }
 )
 

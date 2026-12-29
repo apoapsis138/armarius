@@ -21,6 +21,7 @@ from ..catalog import (
     MagicalTradition,
     TraditionGift,
 )
+from ..records import Chosen
 from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides
 
 Written = dict[str, object]
@@ -70,7 +71,8 @@ TRADITION_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
             left="picks slots flaws reputations traits",
         ),
         EntryRef: NO_FIELDS.and_also(asked="id detail choices"),
-        GivenAbility: NO_FIELDS.and_also(asked="id detail chosen choices"),
+        GivenAbility: NO_FIELDS.and_also(asked="id detail chosen", left="choices"),
+        Chosen: NO_FIELDS.and_also(asked="blank value detail"),
     }
 )
 

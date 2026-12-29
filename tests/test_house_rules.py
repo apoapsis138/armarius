@@ -6,7 +6,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 import pytest
 from conftest import assert_refused_unchanged, writer_on
@@ -56,6 +56,7 @@ from armarius.commands import (
     SourceSnapshot,
     SpellDraft,
     SwitchSource,
+    TraditionDraft,
     VirtueFlawDraft,
     draft_of,
 )
@@ -109,6 +110,11 @@ FULL_VIRTUE: dict[str, Any] = {
     "realm": "magic",
     "most_copies": None,
     "most_alike": 1,
+    "and_categories": ["social_status"],
+    "status_class": "rights_of_men",
+    "usual_realm": "faerie",
+    "beside_name": ["foe"],
+    "replaces_stages": ["stage_childhood"],
     "choices_differ": True,
     "choice_groups": [["pass"], ["foe"]],
     "handler": "lowest_art_again",
@@ -172,6 +178,8 @@ FULL_ABILITY: dict[str, Any] = {
     "protects_from_the_gift": True,
     "may_penetrate": True,
     "opened_by_penetrating": True,
+    "house": "house_bjornaer",
+    "summary": "Fen.",
     "not_applied": [{"effect": "The fen answers.", "at_table": "story"}],
 }
 FULL_SPELL: dict[str, Any] = {
@@ -201,6 +209,27 @@ FULL_TRADITION: dict[str, Any] = {
     "year_founded": "1040",
     "culture": "Fenfolk",
     "favored_tribunals": "Stonehenge",
+    "house_gifts": [
+        {**gift, "or_similar": "Or its like."} for gift in PACK_TRADITION["house_gifts"]
+    ],
+    "required": {
+        **PACK_TRADITION["required"],
+        "picks": [
+            {
+                "key": "gift",
+                "name": "Gift",
+                "options": [{"id": "vf_second_sight"}, {"id": "vf_animal_ken"}],
+            }
+        ],
+        "flaws": [
+            {
+                "key": "burden",
+                "name": "Burden",
+                "entry": {"id": "vf_blatant_gift"},
+                "size": "major",
+            }
+        ],
+    },
 }
 
 
@@ -908,20 +937,26 @@ def test_a_house_rule_deleted_and_written_again_is_deleted_no_longer(
 
 
 TABLES = {
-    "virtue_or_flaw": VIRTUE_FIELDS,
-    "ability": ABILITY_FIELDS,
-    "spell": SPELL_FIELDS,
-    "magical_tradition": TRADITION_FIELDS,
+    VirtueFlawDraft: VIRTUE_FIELDS,
+    AbilityDraft: ABILITY_FIELDS,
+    SpellDraft: SPELL_FIELDS,
+    TraditionDraft: TRADITION_FIELDS,
 }
+#: Fields no one Virtue can say beside those `FULL_VIRTUE` says.
+NOT_BESIDE_THE_REST = {"or_categories", "tainted", "realm_blank", "same_as"}
 
 
-@pytest.mark.parametrize("kind", TABLES)
-def test_every_entry_field_is_asked_by_its_form_or_left_alone(kind: str):
-    for model, sides in TABLES[kind].items():
+def test_every_kind_of_draft_has_a_table():
+    assert set(TABLES) == set(get_args(Draft))
+
+
+@pytest.mark.parametrize("draft", TABLES)
+def test_every_entry_field_is_asked_by_its_form_or_left_alone(draft: type[Draft]):
+    for model, sides in TABLES[draft].items():
         assert is_dataclass(model)
         every = {each.name for each in fields(model)}
         for name in sorted(every | sides.asked | sides.left):
-            where = f"{kind}: {model.__name__}.{name}"
+            where = f"{draft.__name__}: {model.__name__}.{name}"
             assert name in every, f"{where} is in the table and not on the model"
             assert (name in sides.asked) != (name in sides.left), (
                 f"{where} must be on one side of its table: asked (the form's "
@@ -941,6 +976,8 @@ def test_a_save_of_one_asked_field_keeps_every_other_stored_key(
         entry = played(writer, path).get(stored["id"])
         assert isinstance(entry, VirtueOrFlaw | Ability | Spell | MagicalTradition)
         draft = replace(draft_of(entry), page=9)
+        left = TABLES[type(draft)][type(entry)].left - {"id"}
+        assert left - NOT_BESIDE_THE_REST <= stored.keys(), "fill the fixture"
         before = written(source, entry.id)
         assert isinstance(answer(writer, edit(source, entry.id, draft)), Applied)
         assert written(own(path), entry.id) == {**before, "page": 9}
