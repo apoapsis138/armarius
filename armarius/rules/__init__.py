@@ -242,6 +242,7 @@ from .taking import (
     with_copy_ids,
     with_realms,
 )
+from .templates import made_from_template
 from .the_gift import gift_line, other_person
 from .totals import soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
@@ -421,6 +422,7 @@ __all__ = [
     "label_of",
     "learning_limit",
     "limit_reached",
+    "made_from_template",
     "magnitude",
     "minor_flaws",
     "mode_thrown",

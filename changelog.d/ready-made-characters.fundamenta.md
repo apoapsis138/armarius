@@ -1,0 +1,1 @@
+**Ready-made characters on New Character.** Pick one of the Definitive Edition's 21 templates for a magus, companion or grog (DE pp. 31-42), say where they come from and what they speak, and the finished character is made at once. Clear **Start in play?** to change them in Character Creation first.

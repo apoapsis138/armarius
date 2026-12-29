@@ -39,6 +39,7 @@ from ..commands import (
     ChooseMythicKind,
     ChooseTradition,
     Create,
+    CreateFromTemplate,
     DeclareLabSeasons,
     DropVirtueOrFlaw,
     FinishCreation,
@@ -267,6 +268,23 @@ class CreateRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int] = Field(default_factory=dict)
     words: str = Field(min_length=1, max_length=MOST_WORDS)
+    as_role: Role
+
+
+class CreateFromTemplateMsg(_WireModel):
+    """Which template, and what it leaves open. What the character has is the
+    host's to copy."""
+
+    type: Literal["create_from_template"]
+    request_id: PlainId
+    template_id: CatalogIdStr
+    name: str = Field(min_length=1, max_length=200)
+    covenant_id: PlainId | None = None
+    answers: dict[PlainId, Annotated[str, Field(min_length=1, max_length=200)]] = Field(
+        default_factory=dict, max_length=10
+    )
+    start_in_play: bool
+    read: dict[PlainId, int] = Field(default_factory=dict)
     as_role: Role
 
 
@@ -729,6 +747,7 @@ PreAuthMessage = (
 PasscodeMessage = StartPasscodeChangeMsg | ChangePasscodeMsg
 CommandMessage = (
     CreateRecordMsg
+    | CreateFromTemplateMsg
     | PutRecordMsg
     | AdvanceSeasonMsg
     | UndoSeasonMsg
@@ -1106,6 +1125,16 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 record=_record(message, ""),
                 words=message.words,
+            )
+        case CreateFromTemplateMsg():
+            return CreateFromTemplate(
+                actor=actor,
+                read=RecordsRead(message.read),
+                template_id=message.template_id,
+                name=message.name,
+                covenant_id=message.covenant_id,
+                answers=message.answers,
+                start_in_play=message.start_in_play,
             )
         case PutRecordMsg():
             return Put(
