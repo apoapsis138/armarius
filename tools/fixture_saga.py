@@ -97,6 +97,8 @@ LEANDRO = Character(
     ),
     spells=(TakenEntry(id="spell_pilum_of_fire"), TakenEntry(id="spell_palm_of_flame")),
     virtues_and_flaws=(
+        TakenEntry(id="vf_the_gift", copy_id="mag1-gift"),
+        TakenEntry(id="vf_hermetic_magus", copy_id="mag1-magus"),
         TakenEntry(id="vf_minor_magical_focus", detail="wounds", copy_id="mag1-focus"),
         TakenEntry(id="vf_tough", copy_id="mag1-tough"),
     ),

@@ -351,7 +351,7 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 **Elemental Magic.** At character creation, "assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms" (DE p. 77): Aquam, Auram, Ignem and Terram. Armarius adds this for you, rounding up each Form's half as the book's example does, and the Inspector says how much came from each. The book doesn't say how it combines with Affinity with (Art). Armarius increases only the points you assigned, not the shared ones.
 
-**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who can work Hermetic magic is In Play, for their player and their storyguide. While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
+**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
 
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 
@@ -372,7 +372,7 @@ Under the scores is what else changes the casting:
 
 The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual or Formulaic, and Book.
 
-**Add** opens the spells they don't know yet, under their Forms. It is there once a character who can work Hermetic magic is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
+**Add** opens the spells they don't know yet, under their Forms. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
 
 **Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura and leaves out a Magical Focus, as neither is known until they learn the spell in a laboratory.
 
