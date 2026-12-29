@@ -4,7 +4,6 @@ for good."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 from ..catalog import Catalog
 from ..commands import Delete, sigils_held
@@ -12,7 +11,6 @@ from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import called, run_by
 from .forms import Act, Asked, FormRequest
-from .sources import agreeing
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,7 +35,14 @@ class DeleteCharacterForm:
             "This can't be undone."
         )
         command = Delete(actor=found.actor, read=found.read, character_id=who.id)
-        return agreeing(f"Delete {called(found.seen)}?", says, command, "Delete")
+        return FormRequest(
+            title=f"Delete {called(found.seen)}?",
+            # As a problem, so that a sigil given back while this is open doesn't
+            # turn it into a yes to what it never said.
+            asks=lambda _: Asked(questions=(), says=says, problem=held),
+            build=lambda _: command,
+            confirm="Delete",
+        )
 
 
 def delete_act(seen_character: SeenCharacter) -> Act | None:
@@ -48,9 +53,9 @@ def delete_act(seen_character: SeenCharacter) -> Act | None:
     return Act(label=f"Delete {called(seen_character)}", form=form)
 
 
-def delete_saga_form(name: str, path: Path) -> FormRequest[Path]:
-    """Whether to delete the saga in the file at `path`, which no writer has
-    open to ask it of."""
+def delete_saga_form(name: str) -> FormRequest[None]:
+    """Whether to delete the saga called `name`, which no writer has open to
+    ask it of."""
     says = (
         "Its file and pictures go to the Recycle Bin. Restore them from there to "
         "get the saga back."
@@ -58,6 +63,6 @@ def delete_saga_form(name: str, path: Path) -> FormRequest[Path]:
     return FormRequest(
         title=f"Delete the saga {name}?",
         asks=lambda _: Asked(questions=(), says=says),
-        build=lambda _: path,
+        build=lambda _: None,
         confirm="Delete",
     )

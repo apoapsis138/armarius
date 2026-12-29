@@ -14,8 +14,8 @@ from .edits import refuse_unread
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Delete(Command):
-    """Take a character out of the saga for good, with everything on their
-    sheet. One another record links to stays."""
+    """Take a character out of the saga, with everything on their sheet. One
+    another record links to stays."""
 
     read: RecordsRead
     character_id: str

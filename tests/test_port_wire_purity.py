@@ -350,7 +350,6 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "age": None,
             "preset": SavedSagaSettings(saved_on="2026-12-28"),
             "name": "Matrix",
-            "path": saga.path,
         }
         functions = _form_functions()
         assert switch_rule in functions

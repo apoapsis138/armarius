@@ -25,6 +25,7 @@ from gui_kit import (
 )
 from PySide6.QtWidgets import QDialog, QLabel
 
+from armarius.commands import Applied, Desk, Put, RecordsRead
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -95,9 +96,21 @@ def test_one_who_holds_a_sigil_is_kept_and_the_box_says_whose(
 
     def agree(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        assert "Give the sigil back, then delete Flamma." in box.says.text()
+        assert says.replace("'", "&#x27;") in box.says.text()
+        # Given back meanwhile, by another storyguide: this box never said
+        # what goes with the character, so it still deletes nobody.
+        with SagaReader.open(path) as reader:
+            stored = reader.get(Character, SEVERINUS.id)
+            holder = reader.get(Character, FLAMMA.id)
+        given_back = Put(
+            actor=Desk(),
+            read=RecordsRead({SEVERINUS.id: stored.version, FLAMMA.id: holder.version}),
+            record=replace(stored.record, sigil_holder_id=None),
+            words="Sigil given back.",
+        )
+        assert window.saga is not None
+        assert isinstance(window.saga.writer.submit(given_back).result(10), Applied)
         press(box, "Delete")
-        assert error_of(box) == says
         press(box, "Cancel")
 
     answers(window, agree)

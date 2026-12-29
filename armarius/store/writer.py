@@ -97,13 +97,17 @@ def release(held: Path) -> None:
 
 def settle(path: Path) -> bool:
     """Have the file at `path`, which the caller holds by `claim`, be the whole
-    saga, with none of it in SQLite's files beside it. One that can't be read or
-    changed, or that a newer Armarius saved, is left as it is, with those. False
-    if something else has the saga open to read."""
+    saga, with none of it in SQLite's files beside it. One that is damaged, or
+    that a newer Armarius saved, is left as it is, with those. False if
+    something else has the saga open to read; StoreError if what is beside it
+    can't be put in the file."""
     try:
         saga_version(path, len(MIGRATIONS))
+    except StoreError:
+        return _nobody_has(path)
+    try:
         with (
-            readable(path),
+            readable(path, done="deleted"),
             closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga,
         ):
             # SQLite leaves WAL only for whoever has the file to themself. One
@@ -112,12 +116,21 @@ def settle(path: Path) -> bool:
             saga.execute("BEGIN EXCLUSIVE")
     except StoreError as error:
         code: int = getattr(error.__cause__, "sqlite_errorcode", 0)
-        if code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
-            return False
+        match code & 0xFF:
+            case sqlite3.SQLITE_BUSY | sqlite3.SQLITE_LOCKED:
+                return False
+            case sqlite3.SQLITE_CORRUPT | sqlite3.SQLITE_NOTADB:
+                pass
+            case _:
+                raise
+    return _nobody_has(path)
+
+
+def _nobody_has(path: Path) -> bool:
     try:
         # Windows renames no file that anything has open, even to its own name.
         path.rename(path)
-    except PermissionError:
+    except OSError:
         return False
     return True
 

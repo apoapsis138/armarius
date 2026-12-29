@@ -93,7 +93,7 @@ def _hosted_card(saga: JoinedSaga, p: Palette, actions: HostedShelfActions) -> C
     return card
 
 
-def delete_saga(window: MainWindow, saga: ListedSaga) -> None:
+def confirm_delete(window: MainWindow, saga: ListedSaga) -> None:
     """Ask whether to delete `saga` from the list."""
     # start-up: load the asking only when the user clicks Delete.
     from .delete_saga import ask_delete_saga

@@ -4,8 +4,10 @@ from where it can be put back whole, or it is refused."""
 from __future__ import annotations
 
 import shutil
+import sqlite3
 import sys
 from collections.abc import Callable
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -14,7 +16,7 @@ from conftest import INFO, new_saga, writer_on
 from armarius.commands import AdvanceSeason, Applied, Desk, SetPortrait, WholeSaga
 from armarius.commands import RecordsRead as Read
 from armarius.records import Character
-from armarius.saga_list import delete_saga, listed_sagas, make_saga
+from armarius.saga_list import ListedSaga, delete_saga, listed_sagas, make_saga
 from armarius.store import SagaReader
 
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(16)
@@ -53,6 +55,12 @@ def into(folder: Path, *, but: str = "") -> Callable[[Path], bool]:
     return trash
 
 
+def listed(path: Path) -> ListedSaga:
+    """The saga at `path` as the Saga list has it now."""
+    [found] = [each for each in listed_sagas(path.parent) if each.path == path]
+    return found
+
+
 def there(folder: Path) -> set[str]:
     """What is in `folder`, without the lock and SQLite's working files."""
     return {
@@ -71,20 +79,24 @@ def test_a_deleted_saga_can_be_put_back_whole_and_its_name_used_again(
 ):
     path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
     # Saved by an app that was killed: the last change is only in the `-wal`.
-    with SagaReader.open(path) as reader:
-        copies = {each: each.read_bytes() for each in saves.glob("Durenmar.armarius*")}
-        assert reader.info().season == "Summer"
+    with writer_on(path) as writer:
+        old = path.read_bytes()
+        advance = AdvanceSeason(actor=Desk(), read=WholeSaga(3))
+        assert isinstance(writer.submit(advance).result(10), Applied)
+        saved = [path, path.with_name(path.name + "-wal")]
+        copies = {each: each.read_bytes() for each in saved}
+        assert copies[path] == old
     for each, held in copies.items():
         each.write_bytes(held)
 
-    assert delete_saga(path, into(bin_)) is None
+    assert delete_saga(listed(path), into(bin_)) is None
 
     assert there(saves) == set()
     assert there(bin_) == WHOLE
     assert listed_sagas(saves) == []
     assert make_saga(saves, INFO) == path
     with SagaReader.open(bin_ / path.name) as reader:
-        assert reader.info().season == "Summer"
+        assert reader.info().season == "Autumn"
         assert reader.get(Character, "leandro").record.portrait
 
 
@@ -97,14 +109,16 @@ def test_a_saga_open_or_hosted_anywhere_is_not_deleted(
     trash = into(tmp_path / "bin")
     if use == "reading again":
         # A delete that failed has already folded the saga into one file.
-        assert delete_saga(path, into(tmp_path / "bin", but="Durenmar.pictures"))
+        assert delete_saga(
+            listed(path), into(tmp_path / "bin", but="Durenmar.pictures")
+        )
     if use == "writing":
         with writer_on(path):
-            refused = delete_saga(path, trash)
+            refused = delete_saga(listed(path), trash)
     else:
         with SagaReader.open(path) as reader, reader.snapshot():
             reader.info()
-            refused = delete_saga(path, trash)
+            refused = delete_saga(listed(path), trash)
     assert refused is not None
     assert refused.words == (
         "The saga is open in another window or program. Close it there, then delete it."
@@ -117,20 +131,25 @@ def test_what_the_recycle_bin_wont_take_stays_and_delete_can_finish_later(
     saves: Path, tmp_path: Path, stuck: str
 ):
     path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
-    refused = delete_saga(path, into(bin_, but=stuck))
+    refused = delete_saga(listed(path), into(bin_, but=stuck))
     assert refused is not None
     assert stuck in refused.words
     assert there(saves) | there(bin_) == WHOLE
     assert there(saves) & there(bin_) == set()
     assert ("nothing was deleted" in refused.words) == (there(bin_) == set())
     # It is still listed and still opens, whatever went first.
-    assert [each.name for each in listed_sagas(saves)] == ["Durenmar"]
+    again = listed(path)
+    assert again.counts == (0, 1)
 
-    assert delete_saga(path, into(bin_)) is None
+    assert delete_saga(again, into(bin_)) is None
     assert (there(saves), there(bin_)) == (set(), WHOLE)
-    gone = delete_saga(path, into(bin_))
+    # Neither a file that is gone nor another saga in its place is deleted.
+    gone = delete_saga(again, into(bin_))
+    new_saga(saves)
+    assert gone == delete_saga(again, into(bin_))
     assert gone is not None
     assert gone.words == "The saga's file is no longer in the save folder."
+    assert there(saves) == {path.name}
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="only Windows holds an open file")
@@ -138,7 +157,7 @@ def test_a_saga_open_but_idle_loses_none_of_its_files(saves: Path, tmp_path: Pat
     path = saves / "Durenmar.armarius"
     before = there(saves)
     with SagaReader.open(path):
-        assert delete_saga(path, into(tmp_path / "bin"))
+        assert delete_saga(listed(path), into(tmp_path / "bin"))
     assert (there(saves), there(tmp_path / "bin")) == (before, set())
 
 
@@ -148,7 +167,25 @@ def test_a_file_that_cant_be_read_is_deleted_with_what_is_beside_it(tmp_path: Pa
     path.write_text("Not a saga." * 200)
     log.write_text("What was last saved.")
     # The saga is listed until everything beside it is gone.
-    assert delete_saga(path, into(bin_, but=log.name))
+    assert delete_saga(listed(path), into(bin_, but=log.name))
     assert there(bin_) == set()
-    assert delete_saga(path, into(bin_)) is None
+    assert delete_saga(listed(path), into(bin_)) is None
     assert there(bin_) == {path.name, log.name}
+
+
+def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
+    saves: Path, tmp_path: Path
+):
+    path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
+    path.chmod(0o444)
+    refused = delete_saga(listed(path), into(bin_))
+    path.chmod(0o666)
+    assert refused is not None
+    assert "read-only" in refused.words
+    assert there(bin_) == set()
+
+    with closing(sqlite3.connect(path, autocommit=True)) as raw:
+        raw.execute("PRAGMA user_version = 9999")
+    newer = path.read_bytes()
+    assert delete_saga(listed(path), into(bin_)) is None
+    assert (bin_ / path.name).read_bytes() == newer

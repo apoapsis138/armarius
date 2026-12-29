@@ -27,10 +27,10 @@ def ask_delete_saga(window: MainWindow, saga: ListedSaga) -> None:
     # start-up: load the form's window only when the user clicks Delete.
     from .form_window import FormWindow
 
-    def send(path: Path) -> Refused | None:
-        return delete_saga(path, to_recycle_bin)
+    def send(_: None) -> Refused | None:
+        return delete_saga(saga, to_recycle_bin)
 
-    form = delete_saga_form(saga.name, saga.path)
+    form = delete_saga_form(saga.name)
     window.ask(
         FormWindow(form, lambda: form, send, window.palette_, window, window.ask)
     )

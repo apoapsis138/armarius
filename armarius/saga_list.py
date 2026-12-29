@@ -20,6 +20,7 @@ from .store import (
     Trash,
     UnreadableSaga,
     create_saga,
+    file_id,
     trash_saga,
 )
 
@@ -42,6 +43,8 @@ class ListedSaga:
 
     path: Path
     name: str
+    #: Which file is at `path`, by `file_id`.
+    file: int
     #: Its storyguide, if one is named, and its season.
     byline: str = ""
     #: How many covenants and characters the host may read; None if the saga
@@ -56,15 +59,16 @@ def listed_sagas(folder: Path) -> list[ListedSaga]:
 
 
 def _listed(path: Path) -> ListedSaga:
+    file = file_id(path)
     try:
         with SagaReader.open(path) as saga, saga.snapshot():
             info = saga.info()
             covenants = readable(saga, Covenant, DESKTOP)
             characters = readable(saga, Character, DESKTOP)
     except StoreError:
-        return ListedSaga(path, path.stem)
+        return ListedSaga(path, path.stem, file)
     counts = len(covenants), len(characters)
-    return ListedSaga(path, info.name, byline(info), counts)
+    return ListedSaga(path, info.name, file, byline(info), counts)
 
 
 def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
@@ -93,11 +97,11 @@ def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
     return path
 
 
-def delete_saga(path: Path, trash: Trash) -> Refused | None:
-    """Move the saga at `path`, with its pictures, to the Recycle Bin by
+def delete_saga(saga: ListedSaga, trash: Trash) -> Refused | None:
+    """Move the saga `saga` listed, with its pictures, to the Recycle Bin by
     `trash`; why not, if it is still there or any part of it is."""
     try:
-        trash_saga(path, trash)
+        trash_saga(saga.path, saga.file, trash)
     except StoreError as error:
         return Refused("invalid", str(error))
     return None
