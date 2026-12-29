@@ -83,10 +83,10 @@ def test_a_quick_set_asks_its_choices_and_opens_the_worksheet(
         pick(box, "Martial Ability", "ab_bows")
         press(box, "Use")
         assert box.isVisible()
-        # What the book says of it stays, over what is still to be chosen.
+        # What the book says of it stays, under what is still to be chosen.
         said = box.says.text().split("<br>")
-        assert said[0] == "Martial companion (DE quick) (Definitive Edition, page 47)"
-        assert said[-1] == "Major Personality or Story Flaw: choose one."
+        assert said[1] == "Martial companion (DE quick) (Definitive Edition, page 47)"
+        assert said[0] == "Major Personality or Story Flaw: choose one."
         for label, name in (
             ("Major Personality or Story Flaw", "Enemies"),
             ("More Virtues (up to 2)", "Tough"),

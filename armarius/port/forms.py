@@ -152,7 +152,7 @@ class Asked:
     """What a form asks, given the answers so far."""
 
     questions: tuple[Question, ...]
-    #: What they are asked for, which stays in sight over what is wrong.
+    #: What they are asked for, said under a `problem` and over what it `says`.
     about: str = ""
     #: What these answers would do.
     says: str = ""
