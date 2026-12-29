@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from sqlite3 import Connection
 from urllib.parse import quote
@@ -31,6 +31,12 @@ def readable(path: Path, *, done: str = "read") -> Generator[None]:
         raise UnreadableSaga(f"{path.name} can't be {done}: {error}.") from error
 
 
+def sqlite_code(error: StoreError) -> int:
+    """SQLite's code, with its cause, for what `readable` raised `error` from;
+    0 if there is none."""
+    return getattr(error.__cause__, "sqlite_errorcode", 0)
+
+
 def connect_reader(path: Path) -> Connection:
     """A connection that can only read the saga at `path`: any number may
     be open while the single writer commits (the file is in WAL mode)."""
@@ -43,15 +49,19 @@ def connect_reader(path: Path) -> Connection:
 def saga_version(path: Path, known: int) -> int:
     """The `user_version` of the saga at `path`, read without writing
     anything. NotASaga if it isn't an Armarius saga; NewerSaga if it is past
-    the `known` number of migrations, so a newer Armarius saved it."""
-    connection = connect_reader(path)
+    the `known` number of migrations, so a newer Armarius saved it;
+    UnreadableSaga if it can't be read to tell."""
     try:
-        (application_id,) = connection.execute("PRAGMA application_id").fetchone()
-        (user_version,) = connection.execute("PRAGMA user_version").fetchone()
-    except sqlite3.DatabaseError:
+        with closing(connect_reader(path)) as connection, readable(path):
+            (application_id,) = connection.execute("PRAGMA application_id").fetchone()
+            (user_version,) = connection.execute("PRAGMA user_version").fetchone()
+    except UnreadableSaga as error:
+        if sqlite_code(error) & 0xFF not in (
+            sqlite3.SQLITE_CORRUPT,
+            sqlite3.SQLITE_NOTADB,
+        ):
+            raise
         raise NotASaga(f"{path.name} isn't an Armarius saga.") from None
-    finally:
-        connection.close()
     if application_id != APPLICATION_ID or user_version < 0:
         raise NotASaga(f"{path.name} isn't an Armarius saga.")
     if user_version > known:

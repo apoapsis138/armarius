@@ -44,13 +44,16 @@ def edit_button(
     on_click: Callable[[], object],
     concept: artwork.Concept,
     main: bool = False,
+    danger: bool = False,
 ) -> QPushButton:
     """A section's button (Edit, Add, Delete...), with its verb's icon; the
-    `main` one is in the heading ink, as a dialog's default button is."""
-    ink = p["heading" if main else "label"]
+    `main` one is in the heading ink, as a dialog's default button is, and a
+    `danger` one, which deletes what the page is of, in the error ink."""
+    ink = p["text-error" if danger else "heading" if main else "label"]
     button = QPushButton(pictures.icon(concept, ink, 14), f" {words}")
     button.setObjectName("edit")
     button.setProperty("main", main)
+    button.setProperty("danger", danger)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())
     return button

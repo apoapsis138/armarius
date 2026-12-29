@@ -244,6 +244,8 @@ class SheetView(PageView):
     play_state: PlayState
     #: What moves them to the other state, for whoever may.
     move: Act | None = None
+    #: What deletes them, for whoever may.
+    delete: Act | None = None
     #: Whether the viewer may open their Creation Worksheet.
     has_worksheet: bool = False
     #: Their kept portrait, by name; empty for none.

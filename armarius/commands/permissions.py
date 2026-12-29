@@ -26,6 +26,7 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
+from .deleting import Delete
 from .edits import Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -143,7 +144,11 @@ def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
 
 def _runs_the_character(
     viewer: Viewer,
-    asked: AwardConfidence | RaiseConfidenceScore | RollCommand | SaveTraditionAndJoin,
+    asked: AwardConfidence
+    | Delete
+    | RaiseConfidenceScore
+    | RollCommand
+    | SaveTraditionAndJoin,
     saga: SagaReads,
 ) -> bool:
     """The character's own storyguide alone, whoever plays them."""
@@ -173,6 +178,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     CreateFromTemplate: _may_make_their_own,
     CreateAndTake: _may_make_their_own,
     Put: _may_put,
+    Delete: _runs_the_character,
     SetPortrait: _may_set_portrait,
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,

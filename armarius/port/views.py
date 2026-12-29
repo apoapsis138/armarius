@@ -88,6 +88,7 @@ from .creation import (
     checks_of,
     signed,
 )
+from .deleting import delete_act
 from .description import (
     DESCRIPTION,
     OUT_OF_PLAY,
@@ -745,6 +746,7 @@ def character_sheet(
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),
+        delete=delete_act(viewed.seen),
         has_worksheet=has_worksheet(viewed.seen),
         name=character.name,
         subtitle=_who_where_and_when(viewed, covenant),

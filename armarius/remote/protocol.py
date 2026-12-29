@@ -42,6 +42,7 @@ from ..commands import (
     CreateAndTake,
     CreateFromTemplate,
     DeclareLabSeasons,
+    Delete,
     DropVirtueOrFlaw,
     FinishCreation,
     LatestRoll,
@@ -298,6 +299,17 @@ class PutRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int]
     words: str = Field(min_length=1, max_length=MOST_WORDS)
+    as_role: Role
+
+
+class DeleteRecordMsg(_WireModel):
+    """It carries no words: the Diary's are the host's own."""
+
+    type: Literal["delete"]
+    request_id: PlainId
+    kind: Literal["character"]
+    id: PlainId
+    read: dict[PlainId, int]
     as_role: Role
 
 
@@ -778,6 +790,7 @@ CommandMessage = (
     | CreateFromTemplateMsg
     | CreateAndTakeMsg
     | PutRecordMsg
+    | DeleteRecordMsg
     | AdvanceSeasonMsg
     | UndoSeasonMsg
     | SwitchRuleMsg
@@ -1187,6 +1200,10 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 record=_record(message, message.id),
                 words=message.words,
+            )
+        case DeleteRecordMsg():
+            return Delete(
+                actor=actor, read=RecordsRead(message.read), character_id=message.id
             )
         case AdvanceSeasonMsg():
             return AdvanceSeason(actor=actor, read=WholeSaga(message.change_counter))
