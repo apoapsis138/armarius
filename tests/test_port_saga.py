@@ -17,6 +17,7 @@ from armarius.port import (
     Answer,
     Choice,
     Fact,
+    FormRequest,
     NamedView,
     NewCharacterForm,
     PersonView,
@@ -129,9 +130,15 @@ def test_a_saga_with_no_storyguide_named_says_only_when_it_is(tmp_path: Path) ->
 UNANSWERED: dict[str, Answer] = {
     "name": "",
     "type": "magus",
+    "template:magus": "none",
     "covenant": "none",
     "age": "",
 }
+
+
+def filled(form: FormRequest, **answers: Answer) -> dict[str, Answer]:
+    """Those answers, and what each other question starts from."""
+    return {each.key: each.now for each in form.asked(answers).questions}
 
 
 @pytest.mark.parametrize(
@@ -168,7 +175,7 @@ def test_a_new_character_is_made_in_creation(
             Choice(value="in:cov-keep", label="Keep"),
         )
 
-        result = writer.submit(form.command({**UNANSWERED, **answers})).result(10)
+        result = writer.submit(form.command(filled(form, **answers))).result(10)
         assert isinstance(result, Applied) and result.created_id
         saved = reader.get(Character, result.created_id).record
     assert saved == replace(made, id=result.created_id, play_state="In Creation")
@@ -195,11 +202,66 @@ def test_new_character_says_what_is_wrong_with_what_was_answered(
     assert form.asked(answers).problem == problem
 
 
+@pytest.mark.parametrize(
+    ("kind", "names"),
+    [
+        (
+            "magus",
+            "Bjornaer, Bonisagus, Ex Miscellanea, Flambeau, Guernicus, Jerbiton, "
+            "Mercere, Merinita, Tremere, Tytalus",
+        ),
+        ("companion", "Female Scholar, Knight, Priest, Rogue, Witch"),
+        (
+            "grog",
+            "Berserker, Grizzled Veteran, Hunter, Specialist, Standard Soldier, "
+            "Tough Guy",
+        ),
+        ("Mythic Companion", ""),
+    ],
+)
+def test_new_character_offers_the_books_templates_of_the_type(
+    tmp_path: Path, kind: str, names: str
+) -> None:
+    with SagaReader.open(new_saga(tmp_path, info=MATRIX)) as reader:
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+    # One picked for another type is no answer for this one.
+    asked = form.asked({"type": kind, "template:magus": "template_flambeau"})
+    listed = [
+        [entry.cells[0] for entry in each.listing.entries]
+        for each in asked.questions
+        if each.key == f"template:{kind}" and each.listing
+    ]
+    assert listed == ([["None", *names.split(", ")]] if names else [])
+    assert ("template:magus" in form.asked().questions[2].key) and not asked.problem
+
+
+def test_a_template_with_no_house_or_arts_is_summed_up_without_them(
+    tmp_path: Path,
+) -> None:
+    """The Standard Soldier (DE p. 32), whose Weakness is left open."""
+    with SagaReader.open(new_saga(tmp_path, info=MATRIX)) as reader:
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+    soldier: dict[str, Answer] = {
+        "type": "grog",
+        "template:grog": "template_standard_soldier",
+    }
+    asked = form.asked({**soldier, "blank:area": "Rhine", "blank:weakness": " "})
+    assert [each.label for each in asked.questions] == [
+        *("Name", "Type", "Template", "Area", "Language", "Weakness"),
+        *("Covenant", "Start in play?"),
+    ]
+    assert asked.problem == "Say which weakness."
+    assert asked.says.splitlines()[:2] == [
+        "Standard Soldier (age 25)",
+        "Virtues and Flaws: Covenfolk, Warrior, Minor Weakness",
+    ]
+
+
 def test_a_covenant_gone_since_it_was_offered_makes_no_one(tmp_path: Path) -> None:
     path = new_saga(tmp_path, KEEP, info=MATRIX)
     with SagaReader.open(path) as reader:
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
-    command = form.command({**UNANSWERED, "name": "Alys", "covenant": "in:cov-keep"})
+    command = form.command(filled(form, name="Alys", covenant="in:cov-keep"))
     with SagaStore.open(path) as store, store.write() as tx:
         tx.delete(Covenant, "cov-keep")
     with writer_on(path) as writer, SagaReader.open(path) as reader:
@@ -219,12 +281,15 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
     with SagaReader.open(path) as reader, writer_on(path) as writer:
         writer.admit("ana", "player")
         form = NewCharacterForm().request(reader, Viewer("ana", "player"), CATALOG)
-        answers = {
-            "name": "Gunnar",
-            "type": "Mythic Companion",
-            "covenant": "in:cov-keep",
-        }
-        command = form.command({**UNANSWERED, **answers, "age": "1195"})
+        command = form.command(
+            filled(
+                form,
+                name="Gunnar",
+                type="Mythic Companion",
+                covenant="in:cov-keep",
+                age="1195",
+            )
+        )
         assert isinstance(command, Create) and command.actor == Seat("ana")
         # A ledger sent along is dropped, so it can't say what was paid for.
         line = CreationSpend(budget="stage_childhood", target="ability_brawl", amount=5)

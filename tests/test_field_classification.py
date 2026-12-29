@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ast_kit import parsed
+from catalog_kit import TEMPLATE
 
 from armarius import catalog as shapes
 from armarius import records
@@ -515,7 +516,18 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     with_house = {"kind": "other_person", "of_house": house_id}
     bars = {"of_type": "table_reputation_local", "in_house": "house_jerbiton"}
     # Keyed by (model, field, variant) so covered fields are derived directly.
+    named: dict[tuple[type[Authored], str], dict[str, Any]] = {
+        (shapes.CharacterTemplate, "house"): {"house": house_id},
+        (shapes.CharacterTemplate, "spells"): {"spells": [f"{PREFIX}:spell_target"]},
+        (shapes.TemplateAbility, "id"): {
+            "abilities": [{"id": target_id, "score": 1, "specialty": "any"}]
+        },
+    }
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
+        **{
+            (*key, "template"): {**head, **TEMPLATE, "id": "use:template_a", **changed}
+            for key, changed in named.items()
+        },
         (shapes.Modifier, "target", "ability"): {
             **virtue,
             "id": "use:vf_mod_ab",

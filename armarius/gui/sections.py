@@ -126,6 +126,8 @@ def fact_grid(
     p: Palette,
     columns: int = 3,
     choose: Callable[[str], None] | None = None,
+    *,
+    wrap: bool = True,
 ) -> QWidget:
     """Facts as small-caps labels over their values in the book face, a dim
     dash for one with none, so the ones that have stand out. One with details
@@ -138,7 +140,7 @@ def fact_grid(
     for place, fact in enumerate(facts):
         cell = QVBoxLayout()
         cell.setSpacing(0)
-        cell.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True), wrap=True))
+        cell.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True), wrap=wrap))
         if choose is not None and fact.details is not None and fact.value:
             colour = p["heading"]
             link = rich_label(

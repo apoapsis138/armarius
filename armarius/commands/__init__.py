@@ -35,7 +35,7 @@ from .creation import (
     FinishSteps,
 )
 from .deleting import Delete, sigils_held
-from .edits import Create, Put, SetPortrait
+from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
     RefundCreationXp,
@@ -62,9 +62,20 @@ from .house_rules import (
     draft_of,
     draft_rules_changed,
 )
-from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, Rule
+from .permissions import (
+    HOST_ONLY_COMMANDS,
+    PENDING_REMOTE_WIRE,
+    PERMISSIONS,
+    WHO_ROLLS_HOST_ONLY,
+    Rule,
+)
 from .personality import RollPersonality, RollReputation
-from .questions import BotchDice
+from .questions import (
+    BotchDice,
+    EnteredRollProbe,
+    ask,
+    entered_roll_probe,
+)
 from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
@@ -86,6 +97,7 @@ from .switches import (
     SagaDetails,
     SagaSettingsState,
     SetMedallionStyle,
+    SetWhoRolls,
     SwitchRule,
     clean_saga_line,
     current_saga_details,
@@ -97,6 +109,7 @@ from .taking import (
     DropVirtueOrFlaw,
     Take,
 )
+from .templates import CreateFromTemplate
 from .tradition_drafts import (
     TraditionDraft,
     TraditionGiftDraft,
@@ -128,11 +141,13 @@ __all__ = [
     "EDITABLE_TOTALS",
     "HOST_ONLY_COMMANDS",
     "LEFT_TO_HOST",
+    "MOST_WORDS",
     "OPENABLE_TYPES",
     "PENDING_REMOTE_WIRE",
     "PERMISSIONS",
     "SAGA_DESCRIPTION_LIMIT",
     "SAGA_NAME_LIMIT",
+    "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
     "AddEmptySource",
@@ -154,6 +169,7 @@ __all__ = [
     "ChooseTradition",
     "Command",
     "Create",
+    "CreateFromTemplate",
     "CreationXpDraft",
     "DeclareLabSeasons",
     "Delete",
@@ -164,6 +180,7 @@ __all__ = [
     "DropVirtueOrFlaw",
     "EditSaga",
     "EditSource",
+    "EnteredRollProbe",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
@@ -205,6 +222,7 @@ __all__ = [
     "SetCreationXp",
     "SetMedallionStyle",
     "SetPortrait",
+    "SetWhoRolls",
     "SingleWriter",
     "SourceSnapshot",
     "SpellDraft",
@@ -223,11 +241,13 @@ __all__ = [
     "WholeSaga",
     "WithCharacter",
     "XpSpend",
+    "ask",
     "clean_saga_line",
     "current_saga_details",
     "current_settings_state",
     "draft_of",
     "draft_rules_changed",
+    "entered_roll_probe",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",

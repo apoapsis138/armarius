@@ -383,9 +383,15 @@
           "words": "Faerie Magic is for a magus of House Merinita."
         }
       ],
+      "facts": [
+        {
+          "name": "attuned_to",
+          "realm": "faerie"
+        }
+      ],
       "not_applied": [
         {
-          "effect": "Outer Mystery of Faerie Magic",
+          "effect": "Outer Mystery of Faerie Magic: its Ranges, Durations and Targets, and no Warping from a Faerie aura",
           "moment": "Familiars and creatures",
           "rules": "Mysteries and Initiation"
         }
@@ -1650,14 +1656,32 @@
       "page": 125,
       "verified": true,
       "text": "Almost all totals (including Casting Totals and Lab Totals, but excluding Magic Resistance) to which a particular Form is added are halved. Advancement Totals are not halved. Experience points required are based on the actual value of the Form, before halving.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "formulaic_casting",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "chosen": "form"
+        },
+        {
+          "kind": "ratio",
+          "total": "lab_total",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "chosen": "form"
+        }
+      ],
       "not_applied": [
         {
-          "effect": "Casting Totals using that Form are halved",
+          "effect": "Spontaneous and Ritual Casting Totals using that Form are halved",
           "moment": "Roll at the table",
           "rules": "Casting"
         },
         {
-          "effect": "Lab Totals using that Form are halved",
+          "effect": "Lab Totals using that Form are halved in laboratory work",
           "moment": "A laboratory season",
           "rules": "Laboratory work"
         }
@@ -1679,14 +1703,32 @@
       "page": 125,
       "verified": true,
       "text": "All totals, including Lab and Casting totals, including a particular Technique are halved. Advancement Totals are not halved. Experience points required are based on the actual value of the Technique, before halving.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "formulaic_casting",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "chosen": "technique"
+        },
+        {
+          "kind": "ratio",
+          "total": "lab_total",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "chosen": "technique"
+        }
+      ],
       "not_applied": [
         {
-          "effect": "Casting Totals using that Technique are halved",
+          "effect": "Spontaneous and Ritual Casting Totals using that Technique are halved",
           "moment": "Roll at the table",
           "rules": "Casting"
         },
         {
-          "effect": "Lab Totals using that Technique are halved",
+          "effect": "Lab Totals using that Technique are halved in laboratory work",
           "moment": "A laboratory season",
           "rules": "Laboratory work"
         }

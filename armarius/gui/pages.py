@@ -99,7 +99,6 @@ from .style.pieces import (
 )
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
-from .troupe_print import print_troupe
 from .widgets.buttons import set_anchor
 from .widgets.codex import Codex
 from .widgets.decks import CardDeck
@@ -1278,25 +1277,6 @@ def _stewards_part(saga: Saga, p: Palette) -> list[QWidget]:
     return [chapter_title(f"Stewards ({count})", p), *rows]
 
 
-def _print_troupe_line(
-    saga: Saga, p: Palette, run: Callable[[Command], None]
-) -> QWidget:
-    """Print the Troupe, at the left of a line of its own."""
-    line = QWidget()
-    row = QHBoxLayout(line)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.addWidget(
-        edit_button(
-            "Print the Troupe",
-            p,
-            lambda: run(print_troupe(saga, lambda: p.dark)),
-            menu_icons.get("print", "export"),
-        )
-    )
-    row.addStretch(1)
-    return line
-
-
 #: The Bookmarked groups drawn two across, as their own chapters draw
 #: them (stories as the Stories chapter does); the rest CARDS_ACROSS.
 _TWO_ACROSS = ("covenant", "laboratory", "tribunal", troupe.STORY_GROUP)
@@ -1376,8 +1356,6 @@ def troupe_chapter(
         )
     heading = "Player Characters" if me is None else "The Troupe's Characters"
     parts.append(chapter_title(f"{heading} ({played})", p))
-    if groups and run is not None:
-        parts.append(_print_troupe_line(saga, p, run))
     for covenant, members in groups:
         if len(groups) > 1:
             parts.append(

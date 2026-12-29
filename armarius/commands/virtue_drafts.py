@@ -14,6 +14,7 @@ from typing import Final, Literal, cast, get_args
 
 from ..catalog import (
     LONG_TEXT,
+    RATIO_ONLY,
     STAGE_TOTALS,
     AbilityType,
     AnyModifier,
@@ -64,7 +65,9 @@ AUTHORED_BLANK_KINDS: Final[tuple[AuthoredBlankKind, ...]] = get_args(AuthoredBl
 HermeticFact = Literal["", "trained", "barred"]
 #: Totals editable as flat modifiers in the Virtue/Flaw form.
 EDITABLE_TOTALS: Final[tuple[TotalKind, ...]] = tuple(
-    total for total in get_args(TotalKind) if total not in STAGE_TOTALS
+    total
+    for total in get_args(TotalKind)
+    if total not in STAGE_TOTALS and total not in RATIO_ONLY
 )
 
 

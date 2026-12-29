@@ -57,6 +57,7 @@ from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 from .house_rules import HouseRuleView, house_rules, listed_rules
+from .saga_spells import saga_spells
 from .saga_traditions import TraditionView, how_many_play, saga_traditions
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
 from .sources import UNFIT, agreeing, everyone, own_source
@@ -104,6 +105,7 @@ class SourceView:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaContentView(PageView):
     subtitle: str
+    header_facts: tuple[Fact, ...]
     summary: Summary
     sources: tuple[SourceView, ...]
     #: The same, as a section lists them.
@@ -117,6 +119,8 @@ class SagaContentView(PageView):
     #: section lists them.
     traditions: tuple[TraditionView, ...]
     listed_traditions: SectionView
+    #: Every spell in play in the saga (shipped books and in-play Saga sources).
+    listed_spells: SectionView
 
 
 def saga_content_view(
@@ -132,6 +136,8 @@ def saga_content_view(
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
     rules = house_rules(own, held, catalog, runs)
     traditions, listed = saga_traditions(info, own, people, catalog, runs)
+    listed_spells = saga_spells(own, catalog, runs)
+    own_spells = sum(1 for rule in rules if rule.kind == "spell")
     subtitle = f"What {info.name}'s pickers offer"
     return SagaContentView(
         saga_name=info.name,
@@ -140,6 +146,10 @@ def saga_content_view(
         book_codes=catalog.codes,
         medallions=info.medallions,
         subtitle=subtitle,
+        header_facts=(
+            Fact(label="House Rules", value=str(len(rules))),
+            Fact(label="The Saga's Spells", value=str(own_spells)),
+        ),
         summary=Summary(
             title="Saga Content",
             subtitle=subtitle,
@@ -170,6 +180,7 @@ def saga_content_view(
         ),
         traditions=traditions,
         listed_traditions=listed,
+        listed_spells=listed_spells,
     )
 
 

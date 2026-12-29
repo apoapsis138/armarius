@@ -30,8 +30,10 @@ from .shapes import (
     naming,
 )
 from .vocabulary import (
+    ART_TOTALS,
     MOST_BOTCH_MODIFIER,
     MOST_IN_RATIO,
+    RATIO_ONLY,
     RATIO_TOTALS,
     ROLL_TOTALS,
     SCORED_TOTALS,
@@ -232,6 +234,8 @@ class AmountModifier(AnyModifier):
     amount: int
 
     def __post_init__(self) -> None:
+        if self.total in RATIO_ONLY:
+            raise BadField("only a ratio changes this total", "total")
         if self.chosen:
             self._check_chosen()
         else:
@@ -350,10 +354,15 @@ class Ratio(AnyModifier):
     change: RatioChange
     numerator: int
     denominator: int
+    #: The blank that names the one Art a total must add to be changed; empty
+    #: for any total of its kind.
+    chosen: str = ""
 
     def __post_init__(self) -> None:
         if self.total not in RATIO_TOTALS:
             raise BadField("no ratio changes this total", "total")
+        if self.chosen and self.total not in ART_TOTALS:
+            raise BadField("this total adds no Art", "chosen")
         check_counts(self, "numerator", "denominator", least=1)
         for name in ("numerator", "denominator"):
             if getattr(self, name) > MOST_IN_RATIO:

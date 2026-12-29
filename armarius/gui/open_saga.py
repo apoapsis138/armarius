@@ -27,6 +27,7 @@ from ..port import (
     WorksheetView,
     character_sheet,
     character_worksheet,
+    made_to_change,
     saga_content_view,
     saga_view,
 )
@@ -164,6 +165,7 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
         window.slot = None
         if made is None and sheet is None:
             # start-up: load SagaPage only when opening a saga.
+            from .print_record import print_troupe
             from .saga_page import SagaPage
             from .saga_settings import (
                 clear_saved_settings,
@@ -186,6 +188,7 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
                 save_settings=partial(save_current_settings, window),
                 load_settings=partial(load_saved_settings, window),
                 clear_settings=partial(clear_saved_settings, window),
+                print_troupe=partial(print_troupe, window),
             )
         tables = changes.evaluate_tables(made, reader, catalog, before)
     if made is not None:
@@ -202,3 +205,12 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
     return CharacterSheet(
         sheet, p, *asks, window.open_worksheet, portrait, writes, before
     )
+
+
+def open_new(window: MainWindow, saga: OpenSaga, character_id: str) -> None:
+    """Turn to the sheet of someone just made, or to their worksheet if that
+    is where they are to be changed first."""
+    changing = window.reading(lambda: made_to_change(saga.reader, character_id))
+    if changing is None:
+        return
+    (window.open_worksheet if changing else window.open_character)(character_id)

@@ -1,7 +1,7 @@
 """The Saga Content page: the saga's own sources as cards, each with the switch
 that puts it in play, and the buttons that make one, bring one in, edit one and
-take one out; the magical traditions (`tradition_cards.py`); and the House rules
-in all of them, as cards too."""
+take one out; the magical traditions (`tradition_cards.py`); the House rules in
+all of them, as cards too; and every spell in play, as a filterable table."""
 
 from __future__ import annotations
 
@@ -14,13 +14,14 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
-from .acts import act_button, act_switch, list_buttons
+from .acts import act_button, act_switch, list_buttons, table_section
 from .cards import ClickableCard, PageHeader
 from .open_saga import SAGA_CONTENT
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
-from .sections import dim_line, section
+from .sections import dim_line, fact_grid, section
+from .spell_table import SpellsListing, SpellTable
 from .style.pieces import badge, card_grid, scrolling_page, serif, text, tier_badge
 from .style.tokens import HEADING, HINT, LABEL, XS, L, M, S
 from .themes import Palette
@@ -64,24 +65,37 @@ class SagaContentPage(QWidget):
         )
         entries = {
             Pick(listed.key, entry.key): entry
-            for listed in (view.listed, view.listed_traditions, view.listed_rules)
+            for listed in (
+                view.listed,
+                view.listed_traditions,
+                view.listed_rules,
+                view.listed_spells,
+            )
             for entry in listed.entries
         }
         traditions = TraditionCards(view, p, ask)
         shown = {view.listed_traditions.key: traditions.shown}
         self.picks = Picks(self.codex, entries, shown)
-        if isinstance(before, SagaContentPage) and before.picks.chosen is not None:
-            self.picks.choose(*before.picks.chosen, quietly=True)
+        self.spells_listing = SpellsListing(column=0, order=Qt.SortOrder.AscendingOrder)
+        if isinstance(before, SagaContentPage):
+            self.spells_listing = before.spells_listing
+            if before.picks.chosen is not None:
+                self.picks.choose(*before.picks.chosen, quietly=True)
         self.codex.add("Books", "abilities", self._books)
         self.codex.add("Traditions", "spells", lambda: traditions.chapter(self.picks))
         self.codex.add("House Rules", "virtues_and_flaws", self._house_rules)
+        self.codex.add("Spells", "spells", self._spells)
 
         header = PageHeader(view.summary.title, view.subtitle, p, "abilities")
         header.set_compact(True)
+        top = QHBoxLayout()
+        top.setSpacing(M)
+        top.addWidget(header, 1)
+        top.addWidget(fact_grid(view.header_facts, p, 2, wrap=False))
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
-        column.addWidget(header)
+        column.addLayout(top)
         column.addWidget(self.codex, 1)
 
     def set_compact(self, compact: bool) -> None:
@@ -177,6 +191,18 @@ class SagaContentPage(QWidget):
         key = self.view.listed_rules.key
         card.clicked = partial(self.picks.choose, key, rule.entry.key)
         return at(card, key, rule.entry.key)
+
+    def _spells(self) -> QWidget:
+        p, listed = self.p, self.view.listed_spells
+        table = SpellTable(
+            listed,
+            p,
+            self.picks,
+            self.spells_listing,
+            kept_as="saga_content_spells",
+            fit_to_shown=True,
+        )
+        return scrolling_page(p, table_section(listed, p, self.picks, self.ask, table))
 
     def _switch(self, source: SourceView, state: str) -> StateSwitch:
         switch = act_switch(source.switch, state, TONES, self.p, self.ask)

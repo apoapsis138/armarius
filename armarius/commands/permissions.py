@@ -55,8 +55,15 @@ from .sources import (
     SwitchSource,
     SwitchTradition,
 )
-from .switches import ApplySagaSettings, EditSaga, SetMedallionStyle, SwitchRule
+from .switches import (
+    ApplySagaSettings,
+    EditSaga,
+    SetMedallionStyle,
+    SetWhoRolls,
+    SwitchRule,
+)
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
+from .templates import CreateFromTemplate
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
@@ -66,6 +73,10 @@ def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
     return viewer.role == "storyguide"
 
 
+def _host_only(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
+    return viewer == DESKTOP
+
+
 def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
     """A storyguide creates a record they will run (unassigned or theirs);
     a player creates a character they or the whole troupe will play."""
@@ -73,6 +84,12 @@ def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
     if type(new) not in FIELDS:
         return False
     return viewer.runs(new) or viewer.plays(new)
+
+
+def _may_use_a_template(viewer: Viewer, _: CreateFromTemplate, __: SagaReads) -> bool:
+    """Whoever may make a character of their own, since it has no say in who
+    plays the one it makes."""
+    return viewer.role == "storyguide" or viewer.id != ""
 
 
 def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
@@ -114,7 +131,10 @@ def _may_set_portrait(viewer: Viewer, asked: SetPortrait, saga: SagaReads) -> bo
 
 def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, and only their storyguide where the
-    amount is the storyguide's to pick (DE p. 92, Luck)."""
+    amount is the storyguide's to pick (DE p. 92, Luck). Entered dice faces are
+    accepted from the host desktop alone."""
+    if asked.entered is not None and viewer != DESKTOP:
+        return False
     if asked.picked_amounts:
         return _runs_the_character(viewer, asked, saga)
     return _may_act_for(viewer, asked, saga)
@@ -153,6 +173,7 @@ def _may_take(
 
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Create: _may_create,
+    CreateFromTemplate: _may_use_a_template,
     Put: _may_put,
     Delete: _runs_the_character,
     SetPortrait: _may_set_portrait,
@@ -161,7 +182,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     EditSaga: _a_storyguide,
     SetMedallionStyle: _a_storyguide,
-    ApplySagaSettings: _a_storyguide,
+    SetWhoRolls: _host_only,
+    ApplySagaSettings: _host_only,
     AddSource: _a_storyguide,
     AddEmptySource: _a_storyguide,
     EditSource: _a_storyguide,
@@ -197,10 +219,14 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RaiseConfidenceScore: _runs_the_character,
 }
 
+WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."
+
 #: The Commands only the host's own app may ever ask for, and why. No seat's
 #: message carries one.
 HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
     SetPortrait: "It reads the picture from the host's own disk.",
+    SetWhoRolls: WHO_ROLLS_HOST_ONLY,
+    ApplySagaSettings: "Saved saga settings live on the host's own computer.",
 }
 
 _PACK = "It carries a whole Content pack's entries, which need limits of their own."
@@ -213,7 +239,6 @@ _HOUSE_RULE = "It carries an entry's own text, which needs limits of its own."
 PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     EditSaga: _SETTINGS,
     SetMedallionStyle: _SETTINGS,
-    ApplySagaSettings: _SETTINGS,
     AddSource: _PACK,
     ReplaceSource: _PACK,
     AddEmptySource: _SOURCE,

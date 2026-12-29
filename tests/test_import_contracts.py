@@ -66,7 +66,7 @@ _UNPORTED_GUI = """
     players_section polemic record_sections region research ruled_entry
     saga_content season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner
-    stores timeline title tribunal troupe_print troupe_row updates
+    stores timeline title tribunal troupe_row updates
     widgets/buttons widgets/decks widgets/tables
 """
 

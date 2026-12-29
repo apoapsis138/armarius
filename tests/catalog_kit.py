@@ -33,7 +33,7 @@ from armarius.records import ARTS
 
 _ART_NAMES = "|".join(ARTS)
 CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition)_[a-z0-9_-]*"
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template)_[a-z0-9_-]*"
     rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
 )
@@ -91,6 +91,20 @@ AWAITING_ABILITY_RULES: frozenset[str] = frozenset(
 )
 
 FLAW: dict[str, Any] = {"key": "flaw", "name": "Flaw", "size": "major"}
+
+#: The least a character template is written with.
+TEMPLATE: dict[str, Any] = {
+    "kind": "character_template",
+    "name": "Sample",
+    "type": "grog",
+    "age": 20,
+    "characteristics": [0] * 8,
+    "virtues_and_flaws": [],
+    "abilities": [],
+    "traits": [],
+    "gear": "A stick.",
+    "advice": "Change anything.",
+}
 
 
 def valid_entry(**overrides: Any) -> dict[str, Any]:

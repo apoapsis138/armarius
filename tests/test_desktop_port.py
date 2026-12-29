@@ -319,7 +319,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert pilum.facets == (
         Fact(label="Technique", value="Creo"),
         Fact(label="Form", value="Ignem"),
-        Fact(label="Level", value="20"),
+        Fact(label="Type", value="Formulaic"),
         Fact(label="Book", value="DE"),
     )
     assert pilum.citation == _cited(344)

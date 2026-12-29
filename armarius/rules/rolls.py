@@ -9,18 +9,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from fractions import Fraction
-from typing import Literal, NamedTuple, get_args
+from typing import NamedTuple, get_args
 
 from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
 from ..records import SagaInfo, check_int, choices_text
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .dice import DieSource
+from .dice import DieMode, DieNeed, DieSource
 from .modifiers import collect_modifiers
 from .options import is_on
 from .the_gift import gift_line
-
-DieMode = Literal["simple", "stress"]
 
 ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
 
@@ -53,6 +51,8 @@ class Die:
     faces: tuple[int, ...]
     #: The botch dice, thrown when a stress die's first face is 0.
     botch_faces: tuple[int, ...] = ()
+    #: Whether the faces were entered by hand rather than rolled by the app.
+    entered: bool = False
 
     @property
     def result(self) -> int:
@@ -264,18 +264,29 @@ def roll(
     ValueError, before anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
     thrown_mode = mode_thrown(saga, mode)
+    dice.asking(DieNeed(kind=thrown_mode))
     faces = [_face(dice)]
     while thrown_mode == "stress" and faces[-1] == 1:
+        dice.asking(DieNeed(kind="again"))
         faces.append(_face(dice))
-    botch_faces: tuple[int, ...] = ()
+    botch_faces: list[int] = []
     if thrown_mode == "stress" and faces == [0] and not cant_botch:
         lines = base_botch_dice(breakdown, adjustment=botch_adjustment)
         base = sum(line.amount for line in lines)
-        thrown = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
-        botch_faces = tuple(_face(dice) for _ in range(thrown))
+        thrown_botch = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
+        for index in range(1, thrown_botch + 1):
+            dice.asking(
+                DieNeed(kind="botch", botch_dice=thrown_botch, botch_index=index)
+            )
+            botch_faces.append(_face(dice))
     return Roll(
         breakdown=breakdown,
-        die=Die(mode=thrown_mode, faces=tuple(faces), botch_faces=botch_faces),
+        die=Die(
+            mode=thrown_mode,
+            faces=tuple(faces),
+            botch_faces=tuple(botch_faces),
+            entered=dice.entered,
+        ),
         asked_mode=mode,
         botch_adjustment=botch_adjustment,
         cant_botch=cant_botch,

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from ..catalog import DE_BOOK, BarredFrom, Citation, Tradition, TrainedIn
+from ..catalog import DE_BOOK, Barrable, BarredFrom, Citation, Tradition, TrainedIn
 from .context import RuleContext
 from .modifiers import facts_in_force, has_the_gift
 
@@ -39,10 +39,14 @@ def _hermetic(context: RuleContext) -> Hindrance | None:
     if "hermetic_magic" not in taught:
         words = f"{name} has no training in Hermetic magic"
         return Hindrance(words=words, citation=TAUGHT_CITATION)
+    return _barred(context, "hermetic_magic", "Hermetic magic")
+
+
+def _barred(context: RuleContext, target: Barrable, called: str) -> Hindrance | None:
     for entry, taken, fact in facts_in_force(context, BarredFrom):
-        if fact.target == "hermetic_magic":
+        if fact.target == target:
             label = context.catalog.label(taken)
-            words = f"{label} bars {name} from Hermetic magic"
+            words = f"{label} bars {context.character.name} from {called}"
             return Hindrance(words=words, citation=entry.citation)
     return None
 
@@ -53,6 +57,13 @@ TRADITIONS: Mapping[Tradition, MayWork] = {"hermetic_magic": _hermetic}
 def hindrance(context: RuleContext, tradition: Tradition) -> Hindrance | None:
     """What stops them working that tradition's magic; None if nothing does."""
     return TRADITIONS[tradition](context)
+
+
+def arts_hindrance(context: RuleContext) -> Hindrance | None:
+    """What stops them improving a Hermetic Art; None if nothing does."""
+    return hindrance(context, "hermetic_magic") or _barred(
+        context, "improving_arts", "improving Hermetic Arts"
+    )
 
 
 def hermetic_arts_open(context: RuleContext) -> bool:

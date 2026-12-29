@@ -11,6 +11,7 @@ from typing import Final
 
 from ..catalog import Ability, Catalog, CreationStage, VirtueKind
 from ..commands import (
+    MOST_WORDS,
     Actor,
     BuyCharacteristics,
     Command,
@@ -205,8 +206,11 @@ def how_they_stand(context: RuleContext, *first: str) -> str:
 
 
 def saving(found: Subject, then: Character, did: str) -> Put:
-    """The character kept as `then`, with what they did for the Diary."""
+    """The character kept as `then`, with what they did for the Diary, cut
+    short where it is longer than a Remote seat may send."""
     words = f"{called(found.seen)} {did}."
+    if len(words) > MOST_WORDS:
+        words = f"{words[: MOST_WORDS - 1]}…"
     return Put(actor=found.actor, read=found.read, record=then, words=words)
 
 
