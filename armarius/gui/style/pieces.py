@@ -147,14 +147,27 @@ class Card(QFrame):
             if not isinstance(label, StatusPill):
                 set_ink(label, self.p["dim"])
 
+    def _paint_flourishes(self, painter: QPainter) -> None:
+        frame = QRectF(self.rect()).adjusted(3 if self.edge else 0, 0, 0, 0)
+        corner_flourishes(painter, frame, self.p, 8 if self.height() < 80 else 12)
+
+    def _needs_overlay(self) -> bool:
+        return False
+
+    def _paint_overlay(self, painter: QPainter) -> None:
+        pass
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        if self.faded:
+        if self.faded and not self._needs_overlay():
             return
-        frame = QRectF(self.rect()).adjusted(3 if self.edge else 0, 0, 0, 0)
-        corner_flourishes(
-            QPainter(self), frame, self.p, 8 if self.height() < 80 else 12
-        )
+        painter = QPainter(self)
+        if not self.faded:
+            painter.save()
+            self._paint_flourishes(painter)
+            painter.restore()
+        self._paint_overlay(painter)
+        painter.end()
 
 
 def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:

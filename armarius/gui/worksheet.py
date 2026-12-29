@@ -469,8 +469,10 @@ class BudgetView(QWidget):
         self.column.setSpacing(S)
 
     def show_budget(self, budget: Budget) -> None:
-        for bar in fit_bars(self.bars, budget.meters, partial(MeterBar, p=self.p)):
-            self.column.addWidget(bar)
+        added = fit_bars(self.bars, budget.meters, partial(MeterBar, p=self.p))
+        start = len(self.bars) - len(added)
+        for offset, bar in enumerate(added):
+            self.column.insertWidget(start + offset, bar)
         said = budget.facts, budget.phrases
         if said != (self.budget.facts, self.budget.phrases):
             self._say(*said)

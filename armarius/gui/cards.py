@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -103,6 +103,7 @@ class ClickableCard(Card):
     ) -> None:
         super().__init__(p, pad=pad, edge=edge)
         self.flourished = flourished
+        self.chosen = False
         self.clicked: Callable[[], None] = lambda: None
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -129,17 +130,21 @@ class ClickableCard(Card):
         self.chosen = chosen
         self.update()
 
-    def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
+    def _paint_flourishes(self, painter: QPainter) -> None:
         if self.flourished:
-            painter = QPainter(self)
             corner_flourishes(
                 painter, QRectF(self.rect()).adjusted(1, 1, -1, -1), self.p, 16
             )
-            painter.end()
-        if getattr(self, "chosen", False):
-            painter = QPainter(self)
+        else:
+            super()._paint_flourishes(painter)
+
+    def _needs_overlay(self) -> bool:
+        return self.chosen
+
+    def _paint_overlay(self, painter: QPainter) -> None:
+        if self.chosen:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(QColor(self.p["heading"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
 

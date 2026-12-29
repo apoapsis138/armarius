@@ -155,8 +155,12 @@ class ScoreField(QSpinBox):
 
 def click_at(window: QWidget, spot: QPoint, button: Qt.MouseButton) -> None:
     """Click `button` on whatever in `window` is at the screen point
-    `spot` now, if the window is still open."""
-    if not shiboken6.isValid(window) or not window.isVisible():
+    `spot` now, if the window is still open and no modal dialog is up."""
+    if (
+        not shiboken6.isValid(window)
+        or not window.isVisible()
+        or QApplication.activeModalWidget() is not None
+    ):
         return
     # The page drawn again is laid out first, to find what is there.
     QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)

@@ -120,6 +120,7 @@ class StateSwitch(QWidget):
             painter.setBrush(QColor(self.p["label"]))
             for stop in range(len(self.stops)):
                 painter.drawEllipse(QRectF(7 + self.STOP * stop, 7, 4, 4))
+            painter.end()
             return
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(self.p[self.tones[self.state]]))
@@ -127,3 +128,4 @@ class StateSwitch(QWidget):
         painter.setBrush(QColor(self.p["background"]))
         stop = self.stops.index(self.state)
         painter.drawEllipse(QRectF(2 + self.STOP * stop, 3, 12, 12))
+        painter.end()

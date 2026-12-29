@@ -9,20 +9,32 @@ from gui_kit import (
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
 )
-from PySide6.QtCore import QEvent, QObject, QRectF, QVariantAnimation
-from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QEvent, QObject, QRectF, Qt, QVariantAnimation
+from PySide6.QtGui import QColor, QImage, QKeyEvent, QPainter, QPixmap
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 
 from armarius import artwork
+from armarius.gui import cards as cards_mod
 from armarius.gui import image_cache, motion
+from armarius.gui.cards import ClickableCard
 from armarius.gui.image_cache import ImageCache
+from armarius.gui.points_strip import MeterBar
+from armarius.gui.score_bars import Band
+from armarius.gui.score_field import click_at
 from armarius.gui.style import liveries, mystery_cults, signs
 from armarius.gui.style import look as look_mod
+from armarius.gui.style import pieces as pieces_mod
 from armarius.gui.style.look import WATERMARK, WATERMARK_SIDE, readable
+from armarius.gui.style.ornaments import FleuronRule
+from armarius.gui.style.pieces import Card
 from armarius.gui.style.vellum import SPECKS, TILE, laid_paper, worst_ground
 from armarius.gui.widgets.inspector import Inspector
+from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
+from armarius.gui.worksheet import BudgetView
 from armarius.gui.xp_table import XpTable, table_item
+from armarius.port import Budget, Fact, Meter
 from armarius.style.palettes import READABLE, TEXT, Palette, contrast, luminance, mixed
 
 
@@ -233,3 +245,136 @@ def test_inspector_ink_in_animates_without_layout_mutations(
     assert inspector.title.contentsMargins() == rest_margins
     assert seen_y[0] > inspector.title.y() == rest_y
     inspector.close()
+
+
+def test_card_single_pass_flourish_and_chosen_init(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ClickableCard initializes chosen=False, consolidates painting onto Card
+    so flourished cards draw corner flourishes once, and custom widgets close
+    every QPainter cleanly."""
+    p = liveries.THEMES[0].palette_for(False)
+    card = ClickableCard(p, flourished=True)
+    assert card.chosen is False
+    assert "paintEvent" not in ClickableCard.__dict__
+
+    flourish_calls = 0
+    real_flourish = pieces_mod.corner_flourishes
+
+    def counted_flourish(
+        painter: QPainter, rect: QRectF, palette: Palette, arm: float
+    ) -> None:
+        nonlocal flourish_calls
+        flourish_calls += 1
+        real_flourish(painter, rect, palette, arm)
+
+    monkeypatch.setattr(pieces_mod, "corner_flourishes", counted_flourish)
+    monkeypatch.setattr(cards_mod, "corner_flourishes", counted_flourish)
+    card.resize(240, 120)
+    card.set_chosen(True)
+    card.grab()
+    assert flourish_calls == 1
+
+    # Smoke-paint every widget whose paintEvent had a missing painter.end().
+    for widget in (
+        Card(p),
+        FleuronRule(p),
+        Band("Brave", 0, p, lambda _i: None),
+        StateSwitch(("off", "on"), "on", {"off": "dim", "on": "mark"}, p, None),
+        StateSwitch(("off", "on"), "mixed", {"off": "dim", "on": "mark"}, p, None),
+    ):
+        if isinstance(widget, Band):
+            widget.set_chosen(True)
+        widget.resize(160, 40)
+        widget.grab()
+
+
+def test_widget_edge_cases_score_field_modal_budget_shrink_and_band_guards(
+    app: QApplication,
+) -> None:
+    """click_at does not replay behind a modal dialog, BudgetView shrinks and
+    regrows meters above its facts, and Band ignores right-clicks, auto-repeats,
+    and modified keys."""
+    p = liveries.THEMES[0].palette_for(False)
+
+    # 1. ScoreField.click_at modal guard.
+    host = QWidget()
+    host.resize(200, 120)
+    button = QPushButton("Target", host)
+    button.setGeometry(20, 20, 100, 40)
+    clicks: list[bool] = []
+    button.clicked.connect(lambda: clicks.append(True))
+    host.show()
+    app.processEvents()
+    spot = button.mapToGlobal(button.rect().center())
+
+    modal = QDialog(host)
+    modal.setModal(True)
+    modal.show()
+    app.processEvents()
+    assert QApplication.activeModalWidget() is modal
+    click_at(host, spot, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert clicks == []
+    modal.close()
+    app.processEvents()
+    click_at(host, spot, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert clicks == [True]
+    host.close()
+
+    # 2. BudgetView shrink and regrow keeps MeterBars above facts/phrases.
+    m1 = Meter(label="First", spent=5, total=10)
+    m2 = Meter(label="Second", spent=2, total=10)
+    facts = (Fact(label="Cap", value="5"),)
+    view = BudgetView(p)
+    view.show_budget(Budget(meters=(m1, m2), facts=facts))
+    assert len(view.bars) == 2
+    view.show_budget(Budget(meters=(m1,), facts=facts))
+    assert len(view.bars) == 1
+    view.show_budget(Budget(meters=(), facts=facts))
+    assert len(view.bars) == 0
+    view.show_budget(Budget(meters=(m1, m2), facts=facts))
+    assert len(view.bars) == 2
+    layout_widgets = [
+        view.column.itemAt(i).widget() for i in range(view.column.count())
+    ]
+    assert isinstance(layout_widgets[0], MeterBar)
+    assert isinstance(layout_widgets[1], MeterBar)
+
+    _check_band_guards(app, p)
+
+
+def _check_band_guards(app: QApplication, p: Palette) -> None:
+    chosen: list[int] = []
+    band = Band("Brave", 2, p, chosen.append)
+    band.resize(200, 30)
+    band.show()
+    band.setFocus()
+    app.processEvents()
+    QTest.mouseClick(band, Qt.MouseButton.RightButton)
+    QTest.mouseClick(band, Qt.MouseButton.MiddleButton)
+    assert chosen == []
+    QTest.mouseClick(band, Qt.MouseButton.LeftButton)
+    assert chosen == [2]
+    QApplication.sendEvent(
+        band,
+        QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_Return,
+            Qt.KeyboardModifier.NoModifier,
+            autorep=True,
+        ),
+    )
+    QApplication.sendEvent(
+        band,
+        QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_Return,
+            Qt.KeyboardModifier.ControlModifier,
+        ),
+    )
+    assert chosen == [2]
+    QTest.keyClick(band, Qt.Key.Key_Space)
+    assert chosen == [2, 2]
+    band.close()

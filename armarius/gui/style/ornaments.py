@@ -68,6 +68,7 @@ class _Ornament(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.draw(painter, self.width(), self.HEIGHT / 2)
+        painter.end()
 
     def draw(self, painter: QPainter, width: float, cy: float) -> None:
         raise NotImplementedError
