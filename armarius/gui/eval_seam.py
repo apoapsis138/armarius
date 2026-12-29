@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Any
 
 from PySide6.QtCore import QObject, QTimer
 
@@ -187,8 +186,8 @@ class FormEvaluator:
         return replace(self, ask=ask, tick=tick, initial=initial)
 
 
-def sub_tick(
-    req: FormRequest[Any], ev: FormEvaluator | None, given: Given
+def sub_tick[Built](
+    req: FormRequest[Built], ev: FormEvaluator | None, given: Given
 ) -> Callable[[Given, str, str, tuple[Ticked, ...]], FormRequest[Ticked]] | None:
     if ev is not None or req.tick is None:
         return None
@@ -207,8 +206,8 @@ def send_built[Built, Done](
     return send(made)
 
 
-def dispatch_tick(
-    req: FormRequest[Any],
+def dispatch_tick[Built](
+    req: FormRequest[Built],
     ev: FormEvaluator | None,
     given: Given,
     target: tuple[str, str, tuple[Ticked, ...]],

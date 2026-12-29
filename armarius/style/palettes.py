@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import colorsys
 from dataclasses import dataclass
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from ..records import Season
 
@@ -1702,45 +1702,48 @@ DRAWN = {
     "proclamation": "#D9BF86",
 }
 
-#: Each season's pigments in each set of medallions, by set.
-SEASON_PIGMENTS: dict[str, dict[Season, Any]] = {
-    "glass": {
-        "Spring": ("#8FC27A", "#5E9A4C", "#E2C04A", "#D9718C"),
-        "Summer": ("#4F86C6", "#2E5E9E", "#C8352B", "#F2C230"),
-        "Autumn": ("#D99A45", "#A8642A", "#7A2A22", "#6B3A86"),
-        "Winter": ("#3E62A3", "#26437A", "#D9E3EE", "#EEF4FA"),
-    },
-    "wax": {
-        "Spring": "#3F7A3A",
-        "Summer": "#B0281E",
-        "Autumn": "#8A4A1C",
-        "Winter": "#2B4C7E",
-    },
-    "enamel": {
-        "Spring": "#2E7D5B",
-        "Summer": "#1F4E9C",
-        "Autumn": "#7A2E1E",
-        "Winter": "#1B2F66",
-    },
-    "sky": {
-        "Spring": ("#9CC3E0", "#E8F0E0", "#7FA857"),
-        "Summer": ("#3F7EC2", "#BFD8EE", "#C9A949"),
-        "Autumn": ("#B9A27A", "#EAD9B6", "#8E6A2E"),
-        "Winter": ("#7A8FA8", "#D9DFE6", "#F2F2F0"),
-    },
-    "crowns": {"Spring": "#9CCB6B", "Summer": "#3F7A3A", "Autumn": "#B5652A"},
-    "scene": {
-        "Spring": "#D9718C",
-        "Summer": "#F2C230",
-        "Autumn": "#6B3A86",
-        "Winter": "#FFFFFF",
-    },
-    "wash": {
-        "Spring": "#7FA857",
-        "Summer": "#D9A62E",
-        "Autumn": "#B5652A",
-        "Winter": "#6F8FB4",
-    },
+
+#: Each set of medallions' pigments by season, shaped as that set draws.
+GLASS_PIGMENTS: dict[Season, tuple[str, str, str, str]] = {
+    "Spring": ("#8FC27A", "#5E9A4C", "#E2C04A", "#D9718C"),
+    "Summer": ("#4F86C6", "#2E5E9E", "#C8352B", "#F2C230"),
+    "Autumn": ("#D99A45", "#A8642A", "#7A2A22", "#6B3A86"),
+    "Winter": ("#3E62A3", "#26437A", "#D9E3EE", "#EEF4FA"),
+}
+WAX_PIGMENTS: dict[Season, str] = {
+    "Spring": "#3F7A3A",
+    "Summer": "#B0281E",
+    "Autumn": "#8A4A1C",
+    "Winter": "#2B4C7E",
+}
+ENAMEL_PIGMENTS: dict[Season, str] = {
+    "Spring": "#2E7D5B",
+    "Summer": "#1F4E9C",
+    "Autumn": "#7A2E1E",
+    "Winter": "#1B2F66",
+}
+SKY_PIGMENTS: dict[Season, tuple[str, str, str]] = {
+    "Spring": ("#9CC3E0", "#E8F0E0", "#7FA857"),
+    "Summer": ("#3F7EC2", "#BFD8EE", "#C9A949"),
+    "Autumn": ("#B9A27A", "#EAD9B6", "#8E6A2E"),
+    "Winter": ("#7A8FA8", "#D9DFE6", "#F2F2F0"),
+}
+CROWNS_PIGMENTS: dict[Season, str] = {
+    "Spring": "#9CCB6B",
+    "Summer": "#3F7A3A",
+    "Autumn": "#B5652A",
+}
+SCENE_PIGMENTS: dict[Season, str] = {
+    "Spring": "#D9718C",
+    "Summer": "#F2C230",
+    "Autumn": "#6B3A86",
+    "Winter": "#FFFFFF",
+}
+WASH_PIGMENTS: dict[Season, str] = {
+    "Spring": "#7FA857",
+    "Summer": "#D9A62E",
+    "Autumn": "#B5652A",
+    "Winter": "#6F8FB4",
 }
 
 #: The season dial's weather (gui/season_weather.py): autumn's maple

@@ -15,14 +15,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from itertools import chain
-from typing import Any
 
 from ..commands import Command, NeedsConfirmation, Refused
 from .forms import OUT_OF_DATE, Answer, Asked, FormRequest
 
 
-def _still_answered(
-    form: FormRequest[Any], given: Mapping[str, Answer]
+def _still_answered[Built](
+    form: FormRequest[Built], given: Mapping[str, Answer]
 ) -> dict[str, Answer]:
     """Those of the answers `given` to questions `form` still asks, iterated
     to a fixed point so dropping an invalid parent also drops its dependents."""
@@ -38,8 +37,8 @@ def _still_answered(
         kept = next_kept
 
 
-def _starts_from(
-    form: FormRequest[Any], given: Mapping[str, Answer], key: str
+def _starts_from[Built](
+    form: FormRequest[Built], given: Mapping[str, Answer], key: str
 ) -> Answer | None:
     """What the question under `key` starts from beside the other answers
     `given`; None if it isn't asked."""
@@ -61,8 +60,8 @@ def _same_saved_text(answer: Answer, baseline: Answer) -> bool:
     return False
 
 
-def _is_altered(
-    form: FormRequest[Any],
+def _is_altered[Built](
+    form: FormRequest[Built],
     given: Mapping[str, Answer],
     key: str,
     *,
@@ -352,8 +351,8 @@ def reconcile[Built = Command](
     )
 
 
-def _stale_words(
-    newer: FormRequest[Any],
+def _stale_words[Built](
+    newer: FormRequest[Built],
     kept: Mapping[str, Answer],
     dropped: tuple[str, ...],
     partial: tuple[str, ...],

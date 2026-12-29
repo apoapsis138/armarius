@@ -27,6 +27,11 @@ and neither is a link: an entry outlives the records it names.
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
 
+`diary_about` and `diary_record_id` hold the ids in those two lists again, for
+a write to look one up by. Triggers fill them from `diary`, so nothing else
+writes to them: a row of `diary_about` for each id an entry's `about` has now,
+and each id any entry's `records` ever had, once.
+
 `saga_source` keeps the saga's own sources and `source_entry` their House
 rules, each as the JSON a pack's file has. They are no records: nothing links
 to them, and a character's catalog ids outlive them. `delivered` is the entry
@@ -374,6 +379,43 @@ def _migrate_v12(connection: Connection) -> None:
 #: keeps an older Armarius from a field it can't read.
 _V13: tuple[str, ...] = ()
 
+_KEEP_ABOUT = (
+    "INSERT INTO diary_about (record_id, entry_id) "
+    "SELECT DISTINCT value, NEW.id FROM json_each(NEW.about) WHERE type = 'text';"
+)
+
+_V14 = (
+    "CREATE INDEX diary_change_counter ON diary (change_counter)",
+    """
+    CREATE TABLE diary_about (
+        record_id TEXT NOT NULL,
+        entry_id INTEGER NOT NULL REFERENCES diary (id) ON DELETE CASCADE,
+        PRIMARY KEY (record_id, entry_id)
+    ) STRICT, WITHOUT ROWID
+    """,
+    "CREATE INDEX diary_about_entry ON diary_about (entry_id)",
+    "CREATE TABLE diary_record_id (id TEXT PRIMARY KEY) STRICT, WITHOUT ROWID",
+    "INSERT INTO diary_about (record_id, entry_id) "
+    "SELECT DISTINCT held.value, diary.id FROM diary, json_each(diary.about) AS held "
+    "WHERE held.type = 'text'",
+    "INSERT INTO diary_record_id (id) "
+    "SELECT DISTINCT held.value FROM diary, json_each(diary.records) AS held "
+    "WHERE held.type = 'text'",
+    f"""
+    CREATE TRIGGER diary_entry_kept AFTER INSERT ON diary BEGIN
+        {_KEEP_ABOUT}
+        INSERT OR IGNORE INTO diary_record_id (id)
+        SELECT value FROM json_each(NEW.records) WHERE type = 'text';
+    END
+    """,
+    f"""
+    CREATE TRIGGER diary_about_changed AFTER UPDATE OF about ON diary BEGIN
+        DELETE FROM diary_about WHERE entry_id = OLD.id;
+        {_KEEP_ABOUT}
+    END
+    """,
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -389,4 +431,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v11,
     _migrate_v12,
     _statements(_V13),
+    _statements(_V14),
 )

@@ -100,6 +100,7 @@ from .protocol import (
     ViewUpdateMsg,
     WelcomeMsg,
     WireProtocolError,
+    WireSeatView,
     build_command,
     build_finish,
     build_roll,
@@ -195,7 +196,7 @@ class _Session:
 @dataclass(frozen=True, slots=True)
 class _ReadView:
     view: SeatView
-    wire: dict[str, Any]
+    wire: WireSeatView
 
 
 class RemoteHost:
@@ -1082,7 +1083,7 @@ class RemoteHost:
     async def _send_view(
         self,
         session: _Session,
-        message: Callable[[Role, dict[str, Any]], WelcomeMsg | ViewMsg],
+        message: Callable[[Role, WireSeatView], WelcomeMsg | ViewMsg],
     ) -> None:
         """Send `message` of the seat's view, for the role it has as that is
         sent. StoreError if the saga can't be read."""

@@ -65,7 +65,8 @@ from armarius.rules import (
     soak_total,
 )
 from armarius.seats import DESKTOP
-from armarius.store import SagaReader, SagaStore, export_saga, import_saga
+from armarius.store import SagaReader, SagaStore
+from armarius.store.transfer import export_saga, import_saga
 
 
 def _assert_wide_v2_manifest_skips_unknown_fields(folder: Path) -> None:

@@ -3,6 +3,7 @@ saga, its Diary and the change events are read back as anyone would."""
 
 from __future__ import annotations
 
+import sqlite3
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from conftest import assert_refused_unchanged, holding, writer_on
+from rules_kit import Tens
 
 from armarius.commands import (
     PERMISSIONS,
@@ -20,11 +22,13 @@ from armarius.commands import (
     Command,
     Create,
     Desk,
+    LatestRoll,
     Put,
     RecordsRead,
     Refused,
     Result,
     RollAbility,
+    RollEvent,
     Seat,
     SeatWriter,
     SingleWriter,
@@ -32,19 +36,24 @@ from armarius.commands import (
 )
 from armarius.records import HOST, Character, Covenant, Record
 from armarius.rules import Place
-from armarius.rules.dice import SeededDice
+from armarius.rules.dice import DieSource, SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
 
 
 @pytest.fixture
-def writer(path: Path) -> Iterator[SingleWriter]:
+def dice() -> DieSource:
+    return SeededDice(1220)
+
+
+@pytest.fixture
+def writer(path: Path, dice: DieSource) -> Iterator[SingleWriter]:
     def anyone(_: Viewer, __: Command, ___: SagaReads) -> bool:
         return True
 
-    ours = (Waiting, FoundTwo, Nothing, Remove, MakeAgain)
+    ours = (Waiting, FoundTwo, Nothing, Remove, MakeAgain, SaysItWritesNothing)
     rules = {**PERMISSIONS, **dict.fromkeys(ours, anyone)}
-    with writer_on(path, permissions=rules) as single:
+    with writer_on(path, dice=dice, permissions=rules) as single:
         yield single
 
 
@@ -306,6 +315,61 @@ def test_a_command_that_changes_nothing_leaves_no_trace(
     assert (result, events) == (Applied(None), [])
     with read(path) as saga:
         assert (saga.change_counter, saga.diary()) == (0, [])
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaysItWritesNothing(Command):
+    writes = False
+
+    def apply(self, change: Change) -> str:
+        change.write.put(Character(id="ch-9", name="Tytalus"))
+        return "Added."
+
+
+def test_a_command_that_says_it_writes_nothing_cant(path: Path, writer: SingleWriter):
+    assert_refused_unchanged(
+        writer, path, SaysItWritesNothing(actor=Desk(), read=RecordsRead({}))
+    )
+
+
+@pytest.mark.parametrize("dice", [Tens()])
+def test_a_roll_is_made_while_something_else_has_the_file_to_write(
+    path: Path, writer: SingleWriter, dice: Tens
+):
+    """And it is judged as any Command is: a stale one throws no die."""
+    seat = Seat("seat-1")
+    ana = Character(id="", name="Ana", owner="seat-1")
+    kept = writer.submit(create(Desk(), ana)).result(10)
+    assert isinstance(kept, Applied) and kept.created_id and kept.event
+    who = kept.created_id
+    writer.admit("seat-1", "player")
+    asked = RollAbility(
+        actor=seat,
+        read=RecordsRead({who: kept.event.change_counter}),
+        character_id=who,
+        ability_id="ab_awareness",
+        characteristic="perception",
+        place=Place(realm="mundane", aura=0),
+        mode="simple",
+        request_id="req-1",
+    )
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+    other = sqlite3.connect(path, autocommit=True)
+    other.execute("BEGIN IMMEDIATE")
+    try:
+        made = writer.submit(asked).result(10)
+        assert isinstance(made, Applied) and made.event is None
+        assert [roll.id for roll in heard] == list(made.roll_ids)
+        again = LatestRoll(actor=seat, character_id=who, roll_request_id="req-1")
+        read_back = writer.submit(again).result(10)
+        assert isinstance(read_back, Applied) and read_back.roll_ids == made.roll_ids
+        stale = replace(asked, read=RecordsRead({who: 0}))
+        assert_refused_unchanged(writer, path, stale, reason="stale", dice=dice)
+        assert (len(heard), dice.thrown) == (1, 1)
+    finally:
+        other.execute("ROLLBACK")
+        other.close()
 
 
 def test_the_desk_and_seats_submitting_at_once_all_land_in_order(
