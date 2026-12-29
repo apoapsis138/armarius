@@ -31,6 +31,7 @@ ANY_CAPS: dict[str, int] = {
 
 _ANY = frozenset({"typing.Any", "typing_extensions.Any"})
 _CAST = frozenset({"typing.cast", "typing_extensions.cast"})
+_TYPE_VAR = frozenset({"typing.TypeVar", "typing_extensions.TypeVar"})
 
 
 def _type_positions(node: ast.AST, scope: Scope) -> list[ast.expr]:
@@ -50,10 +51,12 @@ def _type_positions(node: ast.AST, scope: Scope) -> list[ast.expr]:
         case ast.ClassDef(bases=bases):
             return bases
         case ast.Call(func=func, args=args, keywords=keywords):
-            found = [kw.value for kw in keywords if kw.arg in ("typ", "bound")]
-            if scope.resolve_names(func) & _CAST:
-                found += args[:1]
-            return found
+            called = scope.resolve_names(func)
+            if called & _CAST:
+                return [*args[:1], *(kw.value for kw in keywords if kw.arg == "typ")]
+            if called & _TYPE_VAR:
+                return [kw.value for kw in keywords if kw.arg == "bound"]
+            return []
         case _:
             return []
 
@@ -85,7 +88,10 @@ def _any_uses(tree: ast.Module) -> int:
     """How often `tree` writes `typing.Any`, in code or in a quoted type."""
     total = 0
     for node, scope in walk_scopes(tree):
-        if isinstance(node, ast.Name | ast.Attribute):
+        # A name being bound to `Any` writes nothing of its own.
+        if isinstance(node, ast.Name | ast.Attribute) and isinstance(
+            node.ctx, ast.Load
+        ):
             total += bool(scope.resolve_names(node) & _ANY)
         for place in _type_positions(node, scope):
             for text in _quoted(place, scope):
@@ -113,7 +119,9 @@ def any_violations(
         if name in skipped:
             continue
         found, allowed = _any_uses(parsed(path)), caps.get(name, 0)
-        if found < allowed:
+        if name in caps and not found:
+            bad.append(f"{name} writes no Any: remove its ANY_CAPS entry")
+        elif found < allowed:
             bad.append(
                 f"{name} writes Any {found} times: lower its ANY_CAPS entry from "
                 f"{allowed}"

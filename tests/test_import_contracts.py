@@ -677,20 +677,25 @@ def test_no_loose_any_in_live_code(tmp_path: Path):
         'def f[T: "Loose"](x: "Loose", y: Literal["Loose"]) -> None:\n'
         '    """Any words."""\n'
         '    narrow("dict[str, Loose]", x)\n    narrow(typ="Loose", val=x)\n'
-        '    z: Annotated[int, "Loose"] = x.Any\n    print("Loose")\n',
+        '    z: Annotated[int, "Loose"] = x.Any\n    print("Loose", typ="Loose")\n    Alias = Loose\n',
         encoding="utf-8",
     )
     (pkg / "store" / "edge.py").write_text(
         "import typing\nRow = tuple[typing.Any, ...]\n", encoding="utf-8"
     )
+    (pkg / "store" / "none.py").write_text("x = 1\n", encoding="utf-8")
     edge, loose = f"{PACKAGE}/store/edge.py", f"{PACKAGE}/rules/loose.py"
-    caps = {edge: 2, loose: 4, f"{PACKAGE}/store/gone.py": 1}
+    caps = {edge: 2, loose: 5, f"{PACKAGE}/store/gone.py": 1}
     listed, gone, low = any_violations(pkg, caps, QUARANTINED)
     assert listed.startswith(f"{loose}: ANY_CAPS may not list")
     assert gone.startswith(f"{PACKAGE}/store/gone.py: ANY_CAPS may not list")
     assert low == f"{edge} writes Any 1 times: lower its ANY_CAPS entry from 2"
+    none = f"{PACKAGE}/store/none.py"
+    assert f"{none} writes no Any: remove its ANY_CAPS entry" in any_violations(
+        pkg, {none: 0}, QUARANTINED
+    )
     assert any_violations(pkg, {edge: 1}, QUARANTINED)[0].startswith(
-        f"{loose} writes Any 4 times, 0 allowed"
+        f"{loose} writes Any 5 times, 0 allowed"
     )
 
 
