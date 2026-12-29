@@ -18,6 +18,7 @@ from seat_kit import (
     connect,
     edit_ana,
     free_port,
+    place_ana,
     saga_path_fixture,
     writer_fixture,
 )
@@ -25,13 +26,15 @@ from seat_kit import (
 from armarius.commands import SingleWriter
 from armarius.host_desk import DeskRefusal, HostPlan, Tunnel
 from armarius.port import FormRequest, Told
+from armarius.port.forms import Answer
 from armarius.port.hosting import (
     hosting_view,
     invite_form,
     new_passcode_form,
     reject_form,
 )
-from armarius.port.players import edit_player_form, player_entries
+from armarius.port.players import Step, edit_player_form, player_entries
+from armarius.records import Character, CharacterType, Role
 from armarius.remote.desk import SeatsDesk, log_file
 from armarius.remote.identity import MemoryStore, NoKeychainError
 from armarius.remote.limits import Limits
@@ -261,25 +264,67 @@ async def test_answering_an_ask_leaves_one_made_since(
             SavedPasscodeRequest(ana, computer_id, pin, at)
         )
 
+    def waiting_key() -> str:
+        with SagaReader.open(saga_path) as reader:
+            return hosting_view(reader, desk).requests[0].key
+
     ask(first)
+    key = waiting_key()
     with SagaReader.open(saga_path) as reader:
-        answer = new_passcode_form(reader, desk, f"passcode:{first}")
+        answer = new_passcode_form(reader, desk, key)
     assert isinstance(answer, FormRequest)
-    form = reject_form(desk, f"passcode:{first}")
+    form = reject_form(desk, key)
     assert isinstance(form, FormRequest)
     given = {"name": "Anne", "role": "player", "passcode": "another passcode"}
     for computer, at in ((first, 2.0), (second, 1.0)):
         ask(computer, at)
         for step in (form.build({}), answer.build(given)):
-            with pytest.raises(DeskRefusal, match="^That ask .* no longer waiting"):
+            with pytest.raises(DeskRefusal, match="no longer (waiting|asking)"):
                 step()
+        with SagaReader.open(saga_path) as reader:
+            assert isinstance(new_passcode_form(reader, desk, key), Told)
         (waiting,) = desk.seats().waiting
         assert (waiting.id, waiting.asked) == (computer, at)
     assert desk.seats().players[0].name == "Ana"
-    form = reject_form(desk, f"passcode:{second}")
+    form = reject_form(desk, waiting_key())
     assert isinstance(form, FormRequest)
     assert isinstance(form.build({})(), Told)
     assert not desk.seats().waiting
+
+
+@pytest.mark.parametrize(
+    ("kind", "role"), [("grog", "player"), ("companion", "storyguide")]
+)
+def test_a_character_a_player_has_can_always_be_taken_from_them(
+    desk: SeatsDesk,
+    writer: SingleWriter,
+    saga_path: Path,
+    kind: CharacterType,
+    role: Role,
+) -> None:
+    ana = desk.add_player("Ana", role, PASSCODE)
+    ben = desk.add_player("Ben", role, PASSCODE)
+    place_ana(writer, saga_path, type=kind, owner=ana)
+    given = {"name": "Ana", "role": role, "passcode": ""}
+    plays = "plays:ch-ana"
+
+    def form(player_id: str) -> FormRequest[Step]:
+        with SagaReader.open(saga_path) as reader:
+            made = edit_player_form(reader, desk, player_id)
+        assert made is not None
+        return made
+
+    def ticks(player_id: str) -> dict[str, Answer]:
+        asked = form(player_id).asks({}).questions
+        return {each.key: each.now for each in asked if each.key == plays}
+
+    with SagaReader.open(saga_path) as reader:
+        name = reader.get(Character, "ch-ana").record.name
+        assert player_entries(reader, desk.seats())[0].cells[2] == name
+    assert ticks(ana) == {plays: True} and not ticks(ben)
+    form(ana).build({**given, plays: False})()
+    assert not ticks(ana)
+    desk.remove_player(ana)
 
 
 def test_an_edit_that_stops_part_way_says_what_was_kept(

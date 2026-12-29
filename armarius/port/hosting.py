@@ -26,7 +26,7 @@ from ..host_desk import (
 )
 from ..store import SagaReads, StoreError
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told
-from .players import Step, agree_form, by_name, edit_player_form
+from .players import NOT_ASKING, Step, agree_form, by_name, edit_player_form
 
 HOSTING_TITLE: Final = "Host for Players"
 REQUEST_COLUMNS: Final = ("Player", "Device", "Asks for", "Its three words", "Asked")
@@ -175,10 +175,9 @@ def _words(words: tuple[str, ...]) -> str:
 
 
 def _request(asked: Waiting, named: _Names) -> RequestRow:
-    kind = "passcode" if asked.for_passcode else "seat"
     at = time.strftime("%H:%M", time.localtime(asked.asked))
     return RequestRow(
-        key=f"{kind}:{asked.id}",
+        key=_ask_key(asked),
         cells=(
             named.player(asked.player_id),
             asked.computer,
@@ -373,25 +372,27 @@ def invite_form(desk: HostDesk, player_id: str = "") -> FormRequest[Step] | Told
     )
 
 
-_NOT_ASKING: Final = "That player is no longer asking."
-
-
 def new_passcode_form(
     saga: SagaReads, desk: HostDesk, key: str
 ) -> FormRequest[Step] | Told | None:
     """The Player's form, for the new passcode they ask for."""
     found = _waiting(desk, key)
     if found is None:
-        return Told(title="Set New Passcode", words=_NOT_ASKING)
+        return Told(title="Set New Passcode", words=NOT_ASKING)
     asked = found[1]
     return edit_player_form(saga, desk, asked.player_id, asked)
 
 
+def _ask_key(asked: Waiting) -> str:
+    """Names that one ask: a later one from the same computer has its own."""
+    kind = "passcode" if asked.for_passcode else "seat"
+    return f"{kind}:{asked.id}:{asked.asked}"
+
+
 def _waiting(desk: HostDesk, key: str) -> tuple[Seats, Waiting] | None:
     seats = desk.seats()
-    kind, _, computer_id = key.partition(":")
     for each in seats.waiting:
-        if each.id == computer_id and each.for_passcode == (kind == "passcode"):
+        if _ask_key(each) == key:
             return seats, each
     return None
 
@@ -436,7 +437,7 @@ def reject_form(desk: HostDesk, key: str) -> FormRequest[Step] | Told:
     title = "Turn Down" if resetting else "Reject Request"
     found = _waiting(desk, key)
     if found is None:
-        return Told(title=title, words=_NOT_ASKING) if resetting else _no_longer(title)
+        return Told(title=title, words=NOT_ASKING) if resetting else _no_longer(title)
     seats, asked = found
     player = seats.player(asked.player_id)
     name = player.name if player else ""

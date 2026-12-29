@@ -450,3 +450,17 @@ def test_a_storyguides_computer_comes_with_a_warning_and_their_covenant_keeps_th
     managed.window.redraw_in_place()
     _edit(managed, _form(demote))
     assert managed.desk.seats().players[0].role == "storyguide"
+
+    def demote_and_answer(box: FormWindow) -> None:
+        typed(box, "New passcode", "another of their own")
+        demote(box)
+
+    (tower,) = managed.desk.seats().live(ana)
+    assert managed.window.saga is not None
+    managed.window.saga.writer.seats.save_passcode_request(
+        SavedPasscodeRequest(ana, tower.id, managed.desk.key()[1], time.time())
+    )
+    shown.refresh()
+    shown.requests.selectRow(0)
+    _press_over(managed, shown.new_passcode, _form(demote_and_answer))
+    assert shown.view.requests, "the passcode was changed all the same"

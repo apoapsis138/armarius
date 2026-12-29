@@ -15,7 +15,7 @@ The list gives each player's role, the characters they play, and whether they ca
 - **Delete** asks first. A player some record still names can't be deleted until it no longer does.
 - **Issue Invite** makes an [Invite](help:issue-invite) for the player chosen.
 
-A character has one player at most, so a character someone else plays isn't offered. A player needn't have a character, and a storyguide isn't asked for any.
+A character has one player at most, so a character someone else plays isn't offered. A player needn't have a character, and a storyguide isn't offered any. Any character they already have is listed with a tick, a grog or a storyguide's included. Clear it to take the character from them. A player who still has one can't be deleted.
 
 **Storyguides.** A player with the role **Storyguide** sees everything in the saga, Secrets included, except what another storyguide keeps as theirs. They may change any record they see. Making someone a storyguide asks first if their computers already have seats. Who may join, and as what, is decided only on the computer that hosts.
 

@@ -40,15 +40,16 @@ NOT_HOSTING: Final = (
     "Add and Invite needs hosting to be on, since the invite carries your address. "
     "Add only keeps them as a player to invite later."
 )
+NOT_ASKING: Final = "That player is no longer asking."
 #: What a question about a character's player is answered under, before their id.
 _PLAYS = "plays:"
 
 
 def player_entries(saga: SagaReads, seats: Seats) -> tuple[Entry, ...]:
     """Each Player, by name."""
-    played = _characters(saga)
+    characters = _characters(saga)
     return tuple(
-        _entry(each, [who.name for who, _ in played if who.owner == each.id])
+        _entry(each, [who.name for who, _ in characters if who.owner == each.id])
         for each in by_name(seats)
     )
 
@@ -77,15 +78,14 @@ def _entry(player: HostedPlayer, plays: list[str]) -> Entry:
 
 
 def _characters(saga: SagaReads) -> list[tuple[Character, int]]:
-    """Each character but a grog, by name, with the version read."""
+    """Each character, by name, with the version read."""
     found = [(each.record, each.version) for each in saga.find(Character)]
-    chosen = [each for each in found if each[0].type != "grog"]
-    return sorted(chosen, key=lambda each: (each[0].name.casefold(), each[0].id))
+    return sorted(found, key=lambda each: (each[0].name.casefold(), each[0].id))
 
 
 @dataclass(frozen=True, slots=True)
 class _Playable:
-    """A character a Player may be given, as read."""
+    """A character a Player has or may be given, as read."""
 
     character: Character
     version: int
@@ -109,12 +109,16 @@ class _Playable:
 
 
 def _playable(saga: SagaReads, player_id: str) -> tuple[_Playable, ...]:
-    """The characters no other Player has."""
-    free = {"", TROUPE, player_id}
-    return tuple(
+    """Every character they have, and each but a grog that no Player has."""
+    found = (
         _Playable(who, version, bool(player_id) and who.owner == player_id)
         for who, version in _characters(saga)
-        if who.owner in free
+    )
+    return tuple(
+        each
+        for each in found
+        if each.theirs
+        or (each.character.owner in {"", TROUPE} and each.character.type != "grog")
     )
 
 
@@ -200,15 +204,13 @@ def edit_player_form(
         role = _role(answers, player.role)
 
         def edit() -> None:
+            if passcode and asked and asked not in desk.seats().waiting:
+                raise DeskRefusal(NOT_ASKING)
             changes: list[Callable[[], None]] = []
             if role != player.role:
                 changes.append(partial(desk.set_role, player_id, role))
             if passcode:
-                # First if it answers an ask, which may be gone by now.
-                at = 0 if asked else len(changes)
-                changes.insert(
-                    at, partial(desk.set_passcode, player_id, passcode, asked)
-                )
+                changes.append(partial(desk.set_passcode, player_id, passcode, asked))
             if name != player.name:
                 changes.append(partial(desk.rename_player, player_id, name))
             changes += _gives(desk, playable, answers, player_id, name)
@@ -278,7 +280,8 @@ def _who(
     role: Role,
     playable: tuple[_Playable, ...],
 ) -> tuple[Question, ...]:
-    """What is asked of any Player: a storyguide has no characters of their own."""
+    """What is asked of any Player. A storyguide is offered no characters, but may
+    give up those they have, which would keep them from being deleted."""
     asked = (
         Question(key="name", label="Name", kind="text", now=name),
         Question(
@@ -291,8 +294,7 @@ def _who(
             ),
         ),
     )
-    if _role(given, role) == "storyguide":
-        return asked
+    offering = _role(given, role) == "player"
     ticks = (
         Question(
             key=each.key,
@@ -301,6 +303,7 @@ def _who(
             now=each.theirs,
         )
         for each in playable
+        if offering or each.theirs
     )
     return *asked, *ticks
 
