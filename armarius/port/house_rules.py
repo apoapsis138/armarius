@@ -67,7 +67,7 @@ from ..rules import SIZE_POINTS, count, short_arts
 from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .description import tradition_summary
-from .entry_choices import joined, types_of
+from .entry_choices import by_name, joined, types_of
 from .forms import (
     Act,
     ActForm,
@@ -932,13 +932,14 @@ class EditHouseRuleForm:
                 draft=draft,
             )
 
-        heading = f"Edit {name}"
+        called = _called(catalog, kept, name)
+        heading = f"Edit {called}"
         if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
             as_it_is = AbilityDraft(name=name, type="general", needs_experience=False)
             return agreeing(heading, "", saving(as_it_is), "Save")
         was = draft_of(entry)
         is_virtue = isinstance(entry, VirtueOrFlaw)
-        advice = _held_advice(name, names, is_virtue=is_virtue)
+        advice = _held_advice(called, names, is_virtue=is_virtue)
 
         def asks(box: Box) -> Command | ActForm:
             vf_entry = entry if isinstance(entry, VirtueOrFlaw) else None
@@ -947,7 +948,7 @@ class EditHouseRuleForm:
                 return ConfirmHouseRuleEdit(
                     source_id=source.id,
                     entry_id=kept.id,
-                    name=name,
+                    name=called,
                     is_virtue=is_virtue,
                     names=names,
                     command=saving(draft),
@@ -1033,7 +1034,7 @@ class DeleteHouseRuleForm:
             in_use = holders(everyone(saga), alone, catalog) or entries_using(
                 kept.id, sources, catalog
             )
-        _, name = titled(kept)
+        name = _called(catalog, kept, titled(kept)[1])
         is_tradition = entry_fields(kept.entry).get("kind") == "magical_tradition"
         title, says = f"Delete {name}", ""
         if not in_use:
@@ -1050,6 +1051,14 @@ class DeleteHouseRuleForm:
             instead_of=SeenEntry.of(kept),
         )
         return agreeing(title, says, command, "Delete")
+
+
+def _called(catalog: Catalog, kept: SourceEntry, name: str) -> str:
+    """`name`, with the tier of a Virtue or Flaw that needs it said."""
+    entry, _ = _read(kept)
+    if not isinstance(entry, VirtueOrFlaw):
+        return name
+    return catalog.with_tier(entry, name)
 
 
 def kept_entry(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
@@ -1184,7 +1193,9 @@ def _movable_rows(
 ) -> list[tuple[SagaSource, SourceEntry, str, str, Summary | None]]:
     """Movable House rules and saga traditions across `sources`, in chapter
     sort order, paired with their disclosure-safe Inspector summary."""
-    rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
+    rows: list[
+        tuple[int, str, int, SagaSource, SourceEntry, str, str, Summary | None]
+    ] = []
     for source in sources:
         for kept in source.entries:
             if not is_house_rule(kept):
@@ -1205,9 +1216,13 @@ def _movable_rows(
                         if isinstance(parsed, MagicalTradition)
                         else Summary(title=name, subtitle=title)
                     )
-            rows.append((order, name.casefold(), source, kept, title, name, details))
-    rows.sort(key=lambda each: each[:2])
+            entry, _ = _read(kept)
+            tier = by_name(entry)[1] if isinstance(entry, VirtueOrFlaw) else 0
+            called = _called(catalog, kept, name)
+            place = order, name.casefold(), tier
+            rows.append((*place, source, kept, title, called, details))
+    rows.sort(key=lambda each: each[:3])
     return [
         (src, kept, title, name, details)
-        for _, _, src, kept, title, name, details in rows
+        for *_, src, kept, title, name, details in rows
     ]

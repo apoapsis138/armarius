@@ -166,4 +166,4 @@ def _named(catalog: Catalog, ref: EntryRef) -> str:
     entry = catalog.known(ref.id)
     if not isinstance(entry, VirtueOrFlaw):
         return catalog.label(ref)
-    return catalog.filled(entry, ref, entry.name)
+    return catalog.with_tier(entry, catalog.filled(entry, ref, entry.name))

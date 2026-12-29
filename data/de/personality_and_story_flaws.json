@@ -171,7 +171,7 @@
     {
       "id": "vf_major_avaricious",
       "kind": "flaw",
-      "name": "Major Avaricious",
+      "name": "Avaricious",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -201,7 +201,7 @@
     {
       "id": "vf_minor_avaricious",
       "kind": "flaw",
-      "name": "Minor Avaricious",
+      "name": "Avaricious",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -439,7 +439,7 @@
     {
       "id": "vf_major_compassionate",
       "kind": "flaw",
-      "name": "Major Compassionate",
+      "name": "Compassionate",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -469,7 +469,7 @@
     {
       "id": "vf_minor_compassionate",
       "kind": "flaw",
-      "name": "Minor Compassionate",
+      "name": "Compassionate",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -486,7 +486,7 @@
     {
       "id": "vf_major_compulsion",
       "kind": "flaw",
-      "name": "Major Compulsion",
+      "name": "Compulsion",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -522,7 +522,7 @@
     {
       "id": "vf_minor_compulsion",
       "kind": "flaw",
-      "name": "Minor Compulsion",
+      "name": "Compulsion",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -545,7 +545,7 @@
     {
       "id": "vf_major_compulsive_lying",
       "kind": "flaw",
-      "name": "Major Compulsive Lying",
+      "name": "Compulsive Lying",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -575,7 +575,7 @@
     {
       "id": "vf_minor_compulsive_lying",
       "kind": "flaw",
-      "name": "Minor Compulsive Lying",
+      "name": "Compulsive Lying",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -759,7 +759,7 @@
     {
       "id": "vf_major_depraved",
       "kind": "flaw",
-      "name": "Major Depraved",
+      "name": "Depraved",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -789,7 +789,7 @@
     {
       "id": "vf_minor_depraved",
       "kind": "flaw",
-      "name": "Minor Depraved",
+      "name": "Depraved",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -872,7 +872,7 @@
     {
       "id": "vf_major_driven",
       "kind": "flaw",
-      "name": "Major Driven",
+      "name": "Driven",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -908,7 +908,7 @@
     {
       "id": "vf_minor_driven",
       "kind": "flaw",
-      "name": "Minor Driven",
+      "name": "Driven",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -1009,7 +1009,7 @@
     {
       "id": "vf_major_envious",
       "kind": "flaw",
-      "name": "Major Envious",
+      "name": "Envious",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1039,7 +1039,7 @@
     {
       "id": "vf_minor_envious",
       "kind": "flaw",
-      "name": "Minor Envious",
+      "name": "Envious",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1275,7 +1275,7 @@
     {
       "id": "vf_major_gender_nonconforming",
       "kind": "flaw",
-      "name": "Major Gender Nonconforming",
+      "name": "Gender Nonconforming",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1309,7 +1309,7 @@
     {
       "id": "vf_minor_gender_nonconforming",
       "kind": "flaw",
-      "name": "Minor Gender Nonconforming",
+      "name": "Gender Nonconforming",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1326,7 +1326,7 @@
     {
       "id": "vf_major_generous",
       "kind": "flaw",
-      "name": "Major Generous",
+      "name": "Generous",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1356,7 +1356,7 @@
     {
       "id": "vf_minor_generous",
       "kind": "flaw",
-      "name": "Minor Generous",
+      "name": "Generous",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1373,7 +1373,7 @@
     {
       "id": "vf_major_greedy",
       "kind": "flaw",
-      "name": "Major Greedy",
+      "name": "Greedy",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1403,7 +1403,7 @@
     {
       "id": "vf_minor_greedy",
       "kind": "flaw",
-      "name": "Minor Greedy",
+      "name": "Greedy",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1443,7 +1443,7 @@
     {
       "id": "vf_major_hatred",
       "kind": "flaw",
-      "name": "Major Hatred",
+      "name": "Hatred",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -1479,7 +1479,7 @@
     {
       "id": "vf_minor_hatred",
       "kind": "flaw",
-      "name": "Minor Hatred",
+      "name": "Hatred",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -1561,7 +1561,7 @@
     {
       "id": "vf_major_higher_purpose",
       "kind": "flaw",
-      "name": "Major Higher Purpose",
+      "name": "Higher Purpose",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -1597,7 +1597,7 @@
     {
       "id": "vf_minor_higher_purpose",
       "kind": "flaw",
-      "name": "Minor Higher Purpose",
+      "name": "Higher Purpose",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -1698,7 +1698,7 @@
     {
       "id": "vf_major_lecherous",
       "kind": "flaw",
-      "name": "Major Lecherous",
+      "name": "Lecherous",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1728,7 +1728,7 @@
     {
       "id": "vf_minor_lecherous",
       "kind": "flaw",
-      "name": "Minor Lecherous",
+      "name": "Lecherous",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1881,7 +1881,7 @@
     {
       "id": "vf_major_meddler",
       "kind": "flaw",
-      "name": "Major Meddler",
+      "name": "Meddler",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1911,7 +1911,7 @@
     {
       "id": "vf_minor_meddler",
       "kind": "flaw",
-      "name": "Minor Meddler",
+      "name": "Meddler",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2026,7 +2026,7 @@
     {
       "id": "vf_major_obsessed",
       "kind": "flaw",
-      "name": "Major Obsessed",
+      "name": "Obsessed",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -2062,7 +2062,7 @@
     {
       "id": "vf_minor_obsessed",
       "kind": "flaw",
-      "name": "Minor Obsessed",
+      "name": "Obsessed",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -2085,7 +2085,7 @@
     {
       "id": "vf_major_optimistic",
       "kind": "flaw",
-      "name": "Major Optimistic",
+      "name": "Optimistic",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2115,7 +2115,7 @@
     {
       "id": "vf_minor_optimistic",
       "kind": "flaw",
-      "name": "Minor Optimistic",
+      "name": "Optimistic",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2132,7 +2132,7 @@
     {
       "id": "vf_major_overconfident",
       "kind": "flaw",
-      "name": "Major Overconfident",
+      "name": "Overconfident",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2162,7 +2162,7 @@
     {
       "id": "vf_minor_overconfident",
       "kind": "flaw",
-      "name": "Minor Overconfident",
+      "name": "Overconfident",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2179,7 +2179,7 @@
     {
       "id": "vf_major_oversensitive",
       "kind": "flaw",
-      "name": "Major Oversensitive",
+      "name": "Oversensitive",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -2215,7 +2215,7 @@
     {
       "id": "vf_minor_oversensitive",
       "kind": "flaw",
-      "name": "Minor Oversensitive",
+      "name": "Oversensitive",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -2238,7 +2238,7 @@
     {
       "id": "vf_major_pagan",
       "kind": "flaw",
-      "name": "Major Pagan",
+      "name": "Pagan",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -2307,7 +2307,7 @@
     {
       "id": "vf_minor_pagan",
       "kind": "flaw",
-      "name": "Minor Pagan",
+      "name": "Pagan",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -2390,7 +2390,7 @@
     {
       "id": "vf_major_pious",
       "kind": "flaw",
-      "name": "Major Pious",
+      "name": "Pious",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2420,7 +2420,7 @@
     {
       "id": "vf_minor_pious",
       "kind": "flaw",
-      "name": "Minor Pious",
+      "name": "Pious",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2483,7 +2483,7 @@
     {
       "id": "vf_major_proud",
       "kind": "flaw",
-      "name": "Major Proud",
+      "name": "Proud",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2513,7 +2513,7 @@
     {
       "id": "vf_minor_proud",
       "kind": "flaw",
-      "name": "Minor Proud",
+      "name": "Proud",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2530,7 +2530,7 @@
     {
       "id": "vf_major_rebellious",
       "kind": "flaw",
-      "name": "Major Rebellious",
+      "name": "Rebellious",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2560,7 +2560,7 @@
     {
       "id": "vf_minor_rebellious",
       "kind": "flaw",
-      "name": "Minor Rebellious",
+      "name": "Rebellious",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2577,7 +2577,7 @@
     {
       "id": "vf_major_reckless",
       "kind": "flaw",
-      "name": "Major Reckless",
+      "name": "Reckless",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2607,7 +2607,7 @@
     {
       "id": "vf_minor_reckless",
       "kind": "flaw",
-      "name": "Minor Reckless",
+      "name": "Reckless",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -3174,7 +3174,7 @@
     {
       "id": "vf_major_vow",
       "kind": "flaw",
-      "name": "Major Vow",
+      "name": "Vow",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -3217,7 +3217,7 @@
     {
       "id": "vf_minor_vow",
       "kind": "flaw",
-      "name": "Minor Vow",
+      "name": "Vow",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -3262,7 +3262,7 @@
     {
       "id": "vf_major_weakness",
       "kind": "flaw",
-      "name": "Major Weakness",
+      "name": "Weakness",
       "size": "major",
       "category": "personality",
       "blanks": [
@@ -3298,7 +3298,7 @@
     {
       "id": "vf_minor_weakness",
       "kind": "flaw",
-      "name": "Minor Weakness",
+      "name": "Weakness",
       "size": "minor",
       "category": "personality",
       "blanks": [
@@ -3338,7 +3338,7 @@
     {
       "id": "vf_major_wrathful",
       "kind": "flaw",
-      "name": "Major Wrathful",
+      "name": "Wrathful",
       "size": "major",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -3368,7 +3368,7 @@
     {
       "id": "vf_minor_wrathful",
       "kind": "flaw",
-      "name": "Minor Wrathful",
+      "name": "Wrathful",
       "size": "minor",
       "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",

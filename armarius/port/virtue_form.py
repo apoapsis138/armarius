@@ -53,6 +53,7 @@ from ..records import (
     CharacterType,
     SupernaturalRealm,
 )
+from .entry_choices import by_name, sort_of
 from .forms import Answer, AnswerKind, Asked, Choice, FormRequest, Question, Ticked
 from .sheet import Entry, SectionView
 
@@ -569,7 +570,7 @@ def _ask_granted_entries(
             and not entry.blanks
             and entry.id != editing_id
         ),
-        key=lambda e: (e.name.casefold(), e.id),
+        key=by_name,
     )
     by_id = {vf.id: vf for vf in vfs}
     prior = old.granted_entries if old else ()
@@ -582,7 +583,7 @@ def _ask_granted_entries(
     rows = tuple(
         Entry(
             key=vf.id,
-            cells=(vf.name, f"{vf.size.capitalize()} {vf.kind.capitalize()}"),
+            cells=(vf.name, sort_of(vf)),
         )
         for vf in vfs
     )
@@ -601,7 +602,9 @@ def _ask_granted_entries(
             may_be_empty=True,
             opens="Choose Virtues & Flaws",
             example="None",
-            ticked=", ".join(by_id[v].name for v in selected),
+            ticked=", ".join(
+                catalog.with_tier(by_id[v], by_id[v].name) for v in selected
+            ),
         )
     )
     return _restore_unlisted(prior, lambda eid: eid not in by_id, selected)

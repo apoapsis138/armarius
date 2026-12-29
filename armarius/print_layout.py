@@ -790,6 +790,13 @@ def _taken(entries: Sequence[Listed]) -> list[Entry]:
     ]
 
 
+def _alone(entry: Listed) -> Listed:
+    """`entry` under the name it goes by with nothing beside it."""
+    return (
+        replace(entry, cells=(entry.alone, *entry.cells[1:])) if entry.alone else entry
+    )
+
+
 def _virtues_and_flaws(section: SectionView) -> list[Block]:
     """The Virtues, then the Flaws, as one stream in two balanced columns."""
     stream: list[Block] = []
@@ -802,7 +809,9 @@ def _virtues_and_flaws(section: SectionView) -> list[Block]:
 def _virtue_and_flaw_names(section: SectionView) -> list[Block]:
     """The Virtues beside the Flaws, by name only."""
     names = {
-        title.split(" ·")[0]: Paragraph(", ".join(e.name for e in _taken(entries)))
+        title.split(" ·")[0]: Paragraph(
+            ", ".join(e.name for e in _taken([_alone(each) for each in entries]))
+        )
         for title, entries in _groups(section)
     }
     loose = [names.pop("")] if "" in names else []

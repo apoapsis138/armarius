@@ -46,7 +46,12 @@ def chosen(name: str) -> Callable[[QDialog], None]:
         assert isinstance(box, FormWindow)
         listed = box.findChild(QListWidget)
         assert listed is not None
-        item = listed_in(box)[name]
+        plain, _, tier = name.partition(" (")
+        if tier in ("Minor)", "Major)"):
+            start = f"{plain}  [{tier.rstrip(')')} "
+            (item,) = listed.findItems(start, Qt.MatchFlag.MatchStartsWith)
+        else:
+            item = listed_in(box)[name]
         listed.setCurrentItem(item)
         if item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
             item.setCheckState(Qt.CheckState.Checked)
@@ -107,7 +112,7 @@ def test_a_quick_set_asks_its_choices_and_opens_the_worksheet(
             ("Major Personality or Story Flaw", "Enemies"),
             ("Social Status", "Craftsman"),
             ("More Virtues (up to 2)", "Tough"),
-            ("More Flaws (up to 3)", "Minor Pious"),
+            ("More Flaws (up to 3)", "Pious (Minor)"),
         ):
             takes(box, label, name)
         press(box, "Use")
@@ -179,7 +184,7 @@ def test_a_mythic_companion_is_made_with_their_least_abilities(
     def choices(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         takes(box, "One more Major Supernatural Virtue or three Minor", "Shapeshifter")
-        takes(box, "Major Pagan (Magic Lore)", "Enemies")
+        takes(box, "Pagan (Magic Lore) (Major)", "Enemies")
         pick(box, "Second Sight associated with", "faerie")
         for ticked in (False, True):
             least = rows(box)["The book's minimum Abilities"]

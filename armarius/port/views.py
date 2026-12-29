@@ -325,9 +325,12 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     rules = context.rules
 
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
-        label, out = context.catalog.label(held), context.catalog.set_aside(entry.id)
+        free = is_given_free(rules, held)
+        # A "Free" badge leaves the name to say which of two sizes it is.
+        label = context.catalog.label(held, tiered=free)
+        out = context.catalog.set_aside(entry.id)
         category = ", ".join(map(plain_label, entry.categories(held)))
-        size = "Free" if is_given_free(rules, held) else entry.size.capitalize()
+        size = "Free" if free else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),
             Fact(label="Tier", value=size),
@@ -341,6 +344,7 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
         return Entry(
             key=entry.id,
             cells=(label, size, OUT_OF_PLAY if out else category),
+            alone=context.catalog.label(held),
             group=entry.kind,
             citation=entry.citation,
             details=with_text(
@@ -414,7 +418,8 @@ def _shared(rules: RuleContext, art: Art) -> Iterator[Fact]:
     """The experience other Arts share with it, by what has them share it."""
     for entry, by_art in shared_art_xp(rules, art):
         each = ", ".join(f"{other.capitalize()} {xp}" for other, xp in by_art.items())
-        yield Fact(label=entry.name, value=f"+{sum(by_art.values())} xp ({each})")
+        label = rules.catalog.with_tier(entry, entry.name)
+        yield Fact(label=label, value=f"+{sum(by_art.values())} xp ({each})")
 
 
 def arts(context: SeenContext) -> tuple[Entry, ...]:

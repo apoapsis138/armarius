@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
@@ -117,6 +117,10 @@ class Catalog:
     _ability_groups: tuple[AbilityGroup, ...] = field(
         init=False, repr=False, compare=False
     )
+    #: The kind and name of each Virtue or Flaw that comes in more than one tier.
+    _two_tiered: frozenset[tuple[str, str]] = field(
+        init=False, repr=False, compare=False
+    )
     #: Every creation stage, in the order they are loaded.
     creation_stages: tuple[CreationStage, ...] = field(
         init=False, repr=False, compare=False
@@ -177,6 +181,13 @@ class Catalog:
         object.__setattr__(self, "_arts", MappingProxyType(arts))
         groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
         object.__setattr__(self, "_ability_groups", groups)
+        sizes: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
+        for source in (frozen, *(out.entries for out in self.out_of_play)):
+            for entry in source.values():
+                if isinstance(entry, VirtueOrFlaw):
+                    sizes[entry.kind, entry.name].add(entry.size)
+        two_tiered = frozenset(key for key, tiers in sizes.items() if len(tiers) > 1)
+        object.__setattr__(self, "_two_tiered", two_tiered)
         stages = tuple(e for e in frozen.values() if isinstance(e, CreationStage))
         object.__setattr__(self, "creation_stages", stages)
         object.__setattr__(
@@ -277,7 +288,7 @@ class Catalog:
             gives = replace(gives, abilities=tuple(named.values()))
             return GivenStage(
                 id=entry.id,
-                name=NAME_BLANK.sub(r"\1", entry.name),
+                name=self.with_tier(entry, NAME_BLANK.sub(r"\1", entry.name)),
                 citation=entry.citation,
                 xp=gives.most,
                 gives=gives,
@@ -306,12 +317,20 @@ class Catalog:
                     inside.append(group.id)
         return frozenset(found)
 
-    def label(self, held: Held | AbilityXp) -> str:
+    def with_tier(self, entry: VirtueOrFlaw, text: str) -> str:
+        """`text`, that entry's name, followed by its tier where the name alone
+        wouldn't say which of two is meant."""
+        if (entry.kind, entry.name) not in self._two_tiered:
+            return text
+        return f"{text} ({entry.size.capitalize()})"
+
+    def label(self, held: Held | AbilityXp, *, tiered: bool = True) -> str:
         """What a held thing is called, each of its blanks filled by what was
         chosen and by the blank's own word while nothing is. What fills a blank
         its name leaves out follows in brackets, but for its type, for several
         answers to one blank, for an answer that only led to another and for one
-        the entry says to leave out."""
+        the entry says to leave out. Its tier comes last where `with_tier` says
+        it, unless it is not `tiered`, for where the tier is shown beside it."""
         entry = self.known(held.id)
         if entry is None:
             choices = () if isinstance(held, AbilityXp) else held.choices
@@ -331,7 +350,8 @@ class Catalog:
             and not blank.several
             and (chosen := entry.answer(held, blank.name))
         ]
-        return _bracketed(self.filled(entry, held, entry.name), rest)
+        named = _bracketed(self.filled(entry, held, entry.name), rest)
+        return self.with_tier(entry, named) if tiered else named
 
     def left_unsaid(self, held: Held) -> Iterator[tuple[str, str]]:
         """Each blank of `held` that its entry leaves out of what it is called,
