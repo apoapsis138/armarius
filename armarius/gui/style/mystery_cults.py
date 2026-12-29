@@ -186,8 +186,10 @@ class Bjornaer(MysteryCult):
     along the frame, and feathers hung from the family's rings and lying
     along its rules, for the heartbeasts."""
 
-    def __init__(self, mark: Path | None = None) -> None:
-        super().__init__(mark)
+    def __init__(
+        self, mark: Path | None = None, *, sign_mark: Path | None = None
+    ) -> None:
+        super().__init__(mark, sign_mark=sign_mark)
         self._fur: dict[tuple[int, int], list[QLineF]] = {}
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
@@ -283,8 +285,6 @@ class Merinita(MysteryCult):
     moss-dark one at twilight or birch at midday, barely there; leaves
     sprung from the family's rings and lying along its rules, and an oak's
     vine through the headpiece."""
-
-    sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(43)
@@ -392,8 +392,6 @@ class Verditius(MysteryCult):
     planished all over with faint dents and catching the forge's light in a
     few soft glints of polish; a stone set in each of the family's rings,
     and hammer and tongs crossed in the headpiece."""
-
-    sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(47)

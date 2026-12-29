@@ -345,8 +345,6 @@ class Jerbiton(Societas):
     tessera at each of the frame's cuts, and over the headpiece the House's own pennant flown from its staff,
     marked with mercury's sign."""
 
-    sign_drawn = True
-
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(59)
         # The weave, whole across the tile: threads every few pixels (a
@@ -400,8 +398,6 @@ class ExMiscellanea(Societas):
     to the next along stitched seams, with the mist of Cad Gadu's lake
     drifting over it; its pennants dyed one muted colour for each
     tradition."""
-
-    sign_drawn = True
 
     def pennant(self, p: Palette, i: int) -> str:
         dye = EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]

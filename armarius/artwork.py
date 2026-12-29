@@ -20,6 +20,12 @@ HOUSE_SYMBOLS = {
     f"house_{'guernicus' if path.stem == 'quaesitor' else path.stem}": path
     for path in (SYMBOLS / "houses").glob("*.svg")
 }
+#: Each House's borderless sign (without its stone tile or frame), by the
+#: House's catalog id, for watermarks and chapter tailpieces.
+HOUSE_SIGNS = {
+    f"house_{'guernicus' if path.stem == 'quaesitor' else path.stem}": path
+    for path in (SYMBOLS / "signs").glob("*.svg")
+}
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
 

@@ -80,7 +80,6 @@ class Diedne(Look):
 
     heading_family = title_family = fonts.DISPLAY
     frames_window = True
-    sign_drawn = True
 
     def initial_edge(self, painter: QPainter, shape: QPainterPath, p: Palette) -> None:
         """No gilt: a Diedne initial is the plain letter in the heading's

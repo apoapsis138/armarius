@@ -136,6 +136,9 @@ Changes made:
 - The symbols were trimmed, centred on a square and traced
   from the original black-and-white bitmaps to vector outlines (SVG), drawn
   in a single colour that the app tints to its theme.
+- The borderless House signs in `armarius/assets/symbols/signs/` are the same
+  House symbols with their outer tiles and frames stripped for watermarks and
+  chapter tailpieces.
 - House Guernicus has no released symbol and shows the Quaesitor symbol.
 - The sigil was scaled down, and its light parts are cut out of a block as
   the Code of Hermes Ability's mark.
