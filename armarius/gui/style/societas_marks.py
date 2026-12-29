@@ -6,7 +6,7 @@ import math
 import random
 from functools import cache
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -100,11 +100,12 @@ def charred_strip(edge: int, length: int, p: Palette, ratio: float) -> QPixmap:
     of a light Flambeau page, `length` points long at `ratio` device pixels.
     Each edge uses its own fixed seed so growing a page keeps earlier burns."""
     horizontal = edge in (0, 2)
-    size = QSize(length, CHAR_DEPTH) if horizontal else QSize(CHAR_DEPTH, length)
-    image = QImage(size * ratio, QImage.Format.Format_ARGB32_Premultiplied)
-    image.setDevicePixelRatio(ratio)
+    w, h = (length, CHAR_DEPTH) if horizontal else (CHAR_DEPTH, length)
+    px_w, px_h = max(1, math.ceil(w * ratio)), max(1, math.ceil(h * ratio))
+    image = QImage(px_w, px_h, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
+    painter.scale(px_w / w, px_h / h)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
     char, brown = p["shadow"], p["heading"]

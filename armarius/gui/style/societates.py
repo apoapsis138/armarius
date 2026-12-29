@@ -308,21 +308,26 @@ class Flambeau(Societas):
         if width <= 0 or height <= 0:
             return
         ratio = painter.device().devicePixelRatioF()
-        origin = rect.topLeft()
+        left, top, right, bottom = (
+            rect.left(),
+            rect.top(),
+            rect.right(),
+            rect.bottom(),
+        )
         edges = (
-            (0, width, origin),
-            (1, height, origin),
-            (2, width, origin + QPointF(0, height - CHAR_DEPTH)),
-            (3, height, origin + QPointF(width - CHAR_DEPTH, 0)),
+            (0, width, QRectF(left, top, rect.width(), CHAR_DEPTH)),
+            (1, height, QRectF(left, top, CHAR_DEPTH, rect.height())),
+            (2, width, QRectF(left, bottom - CHAR_DEPTH, rect.width(), CHAR_DEPTH)),
+            (3, height, QRectF(right - CHAR_DEPTH, top, CHAR_DEPTH, rect.height())),
         )
         painter.save()
-        painter.setClipRect(rect)
-        for edge, length, at in edges:
+        painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
+        for edge, length, target in edges:
             key = (charred_strip, edge, length, p["shadow"], p["heading"], ratio)
             strip = image_cache.IMAGES.kept(
                 key, lambda e=edge, n=length: charred_strip(e, n, p, ratio)
             )
-            painter.drawPixmap(at, strip)
+            painter.drawPixmap(target, strip, QRectF(strip.rect()))
         painter.restore()
 
     def corner_piece(
