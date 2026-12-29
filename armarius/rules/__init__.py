@@ -247,7 +247,7 @@ from .taking import (
     with_copy_ids,
     with_realms,
 )
-from .templates import made_from_template
+from .templates import details_asked, made_from_template, with_least_abilities
 from .the_gift import gift_line, other_person
 from .totals import soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
@@ -380,6 +380,7 @@ __all__ = [
     "creation_stages",
     "declare_lab_seasons",
     "declared_circumstances",
+    "details_asked",
     "drop_entry",
     "ease_factor",
     "ending",
@@ -493,6 +494,7 @@ __all__ = [
     "virtue_points",
     "with_copy_ids",
     "with_every_roll",
+    "with_least_abilities",
     "with_realms",
     "with_reputation",
     "with_type_gifts",
