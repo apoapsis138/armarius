@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Final, Literal, Protocol, runtime_checkable
 
 from ..catalog import Catalog
 from ..commands import (
@@ -309,13 +309,16 @@ def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     return replace(question, now="") if question.kind == "pick" else question
 
 
+type ActRequest = FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm]
+
+
 class ActForm(Protocol):
     """Which form an act asks: a frozen dataclass of only the ids and values
     the page was made from."""
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm] | None:
+    ) -> ActRequest | None:
         """The form as the saga now stands; None if `viewer` may not be asked
         it, or there is nothing left to ask. One whose answers settle what to
         ask next becomes that form in place of a Command."""
@@ -331,7 +334,7 @@ class CheckedForm(Protocol):
 
     def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest[Any] | Refused: ...
+    ) -> ActRequest | Refused: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,7 +343,7 @@ class PreparedForm:
     snapshot, so opening it does not re-read the saga."""
 
     form: ActForm
-    request: FormRequest[Any] | None = None
+    request: ActRequest | None = None
 
 
 def prepare_next(

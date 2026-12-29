@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Never, cast
 
 from ..records import (
     CHARACTERISTICS,
@@ -58,11 +58,11 @@ class Field:
     #: refused to all but its storyguide, `change` notwithstanding. For what a
     #: Command of its own changes. The refusal says that the value differs, so
     #: only a field every reader reads whole may have one.
-    closed: Callable[[Any], bool] | None = None
+    closed: Callable[[Never], bool] | None = None
     #: The part of its value, for the record as the saga has it, that an edit
     #: by anyone but the record's storyguide may not alter, refused as an edit
     #: of a closed field is.
-    fixed: Callable[[Any, Any], object] | None = None
+    fixed: Callable[[Never, Never], object] | None = None
     #: What it may be in a new record though it is closed: `closed` alone gives
     #: way, and every other rule here still holds. Where there are any, a new
     #: record from anyone but its storyguide must have one of them, and its
@@ -76,12 +76,25 @@ class Field:
         if self.starts and self.change != "player":
             raise ValueError("Only a field its player sets may say how it starts.")
 
+    # Each rule takes its own kind of record; the table pairs them by that kind.
+    def is_closed(self, record: Kept) -> bool:
+        closed = cast("Callable[[Kept], bool] | None", self.closed)
+        return closed is not None and closed(record)
+
+    def fixed_part(self, record: Kept, value: object) -> object:
+        """What of `value` `fixed` holds still; None where nothing does."""
+        fixed = cast("Callable[[Kept, object], object] | None", self.fixed)
+        return None if fixed is None else fixed(record, value)
+
 
 @dataclass(frozen=True, slots=True)
 class Shape:
     fields: Mapping[str, Field]
     #: Whether someone who doesn't run the record may know this exists.
-    shown: Callable[[Any], bool]
+    shown: Callable[[Never], bool]
+
+    def shows(self, kept: Kept) -> bool:
+        return cast("Callable[[Kept], bool]", self.shown)(kept)
 
 
 Table = Mapping[type[Kept], Shape]
@@ -286,4 +299,4 @@ FIELDS: Table = {
 def can_read(viewer: Viewer, record: Record, table: Table = FIELDS) -> bool:
     """Whether `viewer` may know that `record` exists."""
     shape = table.get(type(record))
-    return shape is not None and (viewer.runs(record) or shape.shown(record))
+    return shape is not None and (viewer.runs(record) or shape.shows(record))

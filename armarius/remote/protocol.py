@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Mapping
 from dataclasses import replace
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Any, Literal, TypedDict, cast
 
 from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    SkipValidation,
     TypeAdapter,
     ValidationError,
     model_validator,
@@ -77,6 +79,7 @@ from ..records import (
     NonBlankText,
     Realm,
     Record,
+    Season,
     SupernaturalRealm,
     check_catalog_id,
     check_plain_id,
@@ -1285,16 +1288,45 @@ def _json_value(value: object) -> object:
     return value
 
 
-def serialize_seat_view(view: SeatView) -> dict[str, Any]:
+class WireRecord(TypedDict):
+    kind: str
+    version: int
+    fields: dict[str, object]
+
+
+class WireDiaryEntry(TypedDict):
+    year: int
+    season: Season
+    actor: str
+    words: str
+
+
+class WireSeatView(TypedDict):
+    """A `SeatView` as a message carries it. The host builds this shape; a
+    seat's app takes nothing about it on trust until `parse_remote_view` has
+    checked it."""
+
+    change_counter: int
+    info: dict[str, object]
+    records: list[WireRecord]
+    pictures: list[str]
+    diary: list[WireDiaryEntry]
+
+
+def _json_object(values: Mapping[str, object]) -> dict[str, object]:
+    return {key: _json_value(value) for key, value in values.items()}
+
+
+def serialize_seat_view(view: SeatView) -> WireSeatView:
     """Convert a `SeatView` into a JSON-ready dict for the wire."""
     return {
         "change_counter": view.change_counter,
-        "info": _json_value(dict(view.info)),
+        "info": _json_object(view.info),
         "records": [
             {
                 "kind": rec.kind,
                 "version": rec.version,
-                "fields": _json_value(dict(rec.fields)),
+                "fields": _json_object(rec.fields),
             }
             for rec in view.records
         ],
@@ -1381,18 +1413,18 @@ class WelcomeMsg(_WireModel):
     type: Literal["welcome"] = "welcome"
     seat_id: str
     role: Role
-    view: dict[str, Any]
+    view: SkipValidation[WireSeatView]
 
 
 class ViewMsg(_WireModel):
     type: Literal["view"] = "view"
     request_id: str
-    view: dict[str, Any]
+    view: SkipValidation[WireSeatView]
 
 
 class ViewUpdateMsg(_WireModel):
     type: Literal["view_update"] = "view_update"
-    view: dict[str, Any]
+    view: SkipValidation[WireSeatView]
     role: Role | None = None
 
 

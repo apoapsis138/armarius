@@ -30,11 +30,19 @@ from .medallion_emblems import (
     roman,
 )
 from .style.paper import shade
-from .themes import DRAWN, SEASON_PIGMENTS, Palette
+from .themes import (
+    CROWNS_PIGMENTS,
+    DRAWN,
+    SCENE_PIGMENTS,
+    SKY_PIGMENTS,
+    WASH_PIGMENTS,
+    WAX_PIGMENTS,
+    Palette,
+)
 
 # -- 3. a wax seal --
 
-WAX = SEASON_PIGMENTS["wax"]
+WAX = WAX_PIGMENTS
 
 
 def _wax(g: QPainter, c: QPointF, r: float, colour: QColor, rng: random.Random) -> None:
@@ -162,9 +170,9 @@ def wax_seal(
 
 # -- 5. a Book of Hours calendar roundel --
 
-SKY = SEASON_PIGMENTS["sky"]
-_CROWNS = SEASON_PIGMENTS["crowns"]
-_SCENE = SEASON_PIGMENTS["scene"]
+SKY = SKY_PIGMENTS
+_CROWNS = CROWNS_PIGMENTS
+_SCENE = SCENE_PIGMENTS
 
 
 def book_of_hours(
@@ -224,7 +232,7 @@ def book_of_hours(
 
 # -- 6. pen and wash --
 
-WASH = SEASON_PIGMENTS["wash"]
+WASH = WASH_PIGMENTS
 
 
 def pen_and_wash(

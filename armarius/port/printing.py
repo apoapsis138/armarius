@@ -9,7 +9,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Final, cast
+from typing import Final, NotRequired, Required, TypedDict, cast
 
 from ..catalog import Catalog, Spell
 from ..print_layout import (
@@ -20,10 +20,13 @@ from ..print_layout import (
     PLAY_SHEET,
     PLAYER_COPY,
     STORYGUIDE_COPY,
+    Copy,
     Document,
     KnownSpell,
+    Paper,
     PrintedCharacter,
     PrintOptions,
+    SheetKind,
     character_document,
 )
 from ..records import Character, TakenEntry
@@ -39,9 +42,18 @@ from .spell_focus import MARK, SpellFocus, counted, spell_focus
 from .views import UNKNOWN, character_sheet
 
 type _Answers = Mapping[str, Answer]
-type _Picks = Mapping[str, Any]
 
 _THEMED, _WHITE = "textured", "white"
+
+
+class _Picks(TypedDict):
+    """The print form's answers, each one of its question's choices."""
+
+    paper: NotRequired[Paper]
+    background: NotRequired[str]
+    copy: NotRequired[Copy]
+    sheet: Required[SheetKind]
+    theme: NotRequired[str]
 
 
 def _pick(
@@ -130,7 +142,7 @@ def _questions(kept: object, *more: Question, asks_copy: bool) -> tuple[Question
 
 
 def _options(answers: _Answers) -> PrintOptions:
-    said = cast("_Picks", answers)  # each one of its question's choices
+    said = cast("_Picks", answers)
     return PrintOptions(
         paper=said.get("paper", LETTER),
         textured=said.get("background") != _WHITE,

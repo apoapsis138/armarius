@@ -65,6 +65,7 @@ from .protocol import (
     ViewMsg,
     ViewUpdateMsg,
     WelcomeMsg,
+    WireSeatView,
 )
 from .registry import JoinState
 from .secure import (
@@ -1886,7 +1887,7 @@ class SeatClient:
         return False
 
     async def _apply_view(
-        self, raw_view: dict[str, Any], new_role: Role | None, gen: int
+        self, raw_view: WireSeatView, new_role: Role | None, gen: int
     ) -> bool:
         try:
             view = parse_remote_view(raw_view)

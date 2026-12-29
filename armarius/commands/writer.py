@@ -77,7 +77,7 @@ from .command import (
     actor_name,
 )
 from .creation import FinishCreation
-from .permissions import PERMISSIONS, Rule
+from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
@@ -474,7 +474,7 @@ class SingleWriter:
         `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
         for a Remote seat when another storyguide made post-advance changes
         or one of the changed records is one the seat can't read."""
-        if rule is None or not rule(viewer, command, store):
+        if rule is None or not permits(rule, viewer, command, store):
             return Refused(
                 "not permitted",
                 f"A {viewer.role} may not make that change.",
