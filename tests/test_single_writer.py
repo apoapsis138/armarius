@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from conftest import assert_refused_unchanged, holding, writer_on
+from rules_kit import Tens
 
 from armarius.commands import (
     PERMISSIONS,
@@ -35,19 +36,24 @@ from armarius.commands import (
 )
 from armarius.records import HOST, Character, Covenant, Record
 from armarius.rules import Place
-from armarius.rules.dice import SeededDice
+from armarius.rules.dice import DieSource, SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
 
 
 @pytest.fixture
-def writer(path: Path) -> Iterator[SingleWriter]:
+def dice() -> DieSource:
+    return SeededDice(1220)
+
+
+@pytest.fixture
+def writer(path: Path, dice: DieSource) -> Iterator[SingleWriter]:
     def anyone(_: Viewer, __: Command, ___: SagaReads) -> bool:
         return True
 
     ours = (Waiting, FoundTwo, Nothing, Remove, MakeAgain, SaysItWritesNothing)
     rules = {**PERMISSIONS, **dict.fromkeys(ours, anyone)}
-    with writer_on(path, permissions=rules) as single:
+    with writer_on(path, dice=dice, permissions=rules) as single:
         yield single
 
 
@@ -326,8 +332,9 @@ def test_a_command_that_says_it_writes_nothing_cant(path: Path, writer: SingleWr
     )
 
 
+@pytest.mark.parametrize("dice", [Tens()])
 def test_a_roll_is_made_while_something_else_has_the_file_to_write(
-    path: Path, writer: SingleWriter
+    path: Path, writer: SingleWriter, dice: Tens
 ):
     """And it is judged as any Command is: a stale one throws no die."""
     seat = Seat("seat-1")
@@ -358,8 +365,8 @@ def test_a_roll_is_made_while_something_else_has_the_file_to_write(
         read_back = writer.submit(again).result(10)
         assert isinstance(read_back, Applied) and read_back.roll_ids == made.roll_ids
         stale = replace(asked, read=RecordsRead({who: 0}))
-        assert_refused_unchanged(writer, path, stale, reason="stale")
-        assert len(heard) == 1
+        assert_refused_unchanged(writer, path, stale, reason="stale", dice=dice)
+        assert (len(heard), dice.thrown) == (1, 1)
     finally:
         other.execute("ROLLBACK")
         other.close()

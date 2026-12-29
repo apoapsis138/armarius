@@ -658,6 +658,7 @@ class Transaction:
             self._list_picture(kind, name)
             if pictures.write(self._path, kind, name, data):
                 self._made_pictures.add((kind, name))
+        self._non_record_changed = True
         return name
 
     def remove_made_pictures(self) -> None:
@@ -679,6 +680,7 @@ class Transaction:
         if not pictures.is_kept_name(name):
             raise InvalidRecord(f"{name!r} isn't the name of a kept {kind} picture.")
         self._list_picture(kind, name)
+        self._non_record_changed = True
 
     def _list_picture(self, kind: pictures.PictureKindName, name: str) -> None:
         self._change()
@@ -687,7 +689,6 @@ class Transaction:
             "ON CONFLICT (kind, name) DO NOTHING",
             (kind, name),
         )
-        self._non_record_changed = True
 
     def keep_overflow(
         self, record_id: str | None, book: str, path: str, value: object

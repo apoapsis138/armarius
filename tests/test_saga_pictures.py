@@ -148,7 +148,6 @@ def test_a_write_that_fails_takes_back_only_the_picture_files_it_made(
     def files() -> list[str]:
         return sorted(p.name for p in folder.rglob("*") if p.is_file())
 
-    # The map is one the saga lists already, so its file stays once it is back.
     assert files() == [gone, shared]
     assert saga.missing_pictures() == []
     assert saga.kept_pictures() == [(gone, "maps"), (shared, "portraits")]
@@ -161,3 +160,18 @@ def test_a_write_that_fails_takes_back_only_the_picture_files_it_made(
         tx.keep_picture("handouts", JPEG)
     assert files() == [gone, shared]
     assert len(saga.kept_pictures()) == 2
+
+
+def test_a_picture_that_couldnt_be_kept_isnt_told_as_a_change(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch
+):
+    def full(*_: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("os.replace", full)
+    with saga.write() as tx:
+        with pytest.raises(OSError, match="disk full"):
+            tx.keep_picture("handouts", JPEG)
+        tx.put(Character(id="ch-1", name="Milo"))
+        tx.write_diary("", "Milo came.")
+    assert saga.changes_since(0) == (("ch-1",), False)

@@ -67,8 +67,8 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
     its body must be an object that says nothing else of the row's columns."""
     text = body.strip(_JSON_SPACE) if isinstance(body, str) else ""
     if text.startswith("{"):
-        # Joined as text, so the body is parsed once. The columns go first: a
-        # body that holds one too overrides it, and so is caught below.
+        # Joined as text, so the body is parsed once. The columns go first, so
+        # the last value a body gives one is the value compared below.
         rest = text[1:].lstrip(_JSON_SPACE)
         joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
         record: K = _parsed(kind, joined, columns, found_in="saga")
