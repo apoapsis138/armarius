@@ -704,7 +704,6 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         abilities=(
             AbilityXp(id="ab_awareness", xp=5),
             AbilityXp(id="ab_area_lore", detail="Normandy", xp=15),
-            AbilityXp(id="ab_area_lore", detail="normandy", xp=15),
             AbilityXp(id="ab_area_lore", detail="Provence", xp=15),
         ),
         virtues_and_flaws=(

@@ -19,6 +19,7 @@ from ..catalog import (
 )
 from ..records import (
     UNNAMED,
+    AbilityKey,
     Character,
     Chosen,
     Record,
@@ -108,18 +109,14 @@ def _refuse_wrong_choices(
 def _refuse_wrong_abilities(
     new: Character, saved: Character | None, catalog: Catalog
 ) -> None:
-    """Refuse an edit that adds an Ability they have already, in another case
-    or not, or that names a kind of one the catalog says has none, in play or
-    not. As many as are saved may stay."""
-    was = Counter(held.key.canonical for held in (saved.abilities if saved else ()))
-    has = Counter(held.key.canonical for held in new.abilities)
-    for (ability_id, detail), count in has.items():
-        if count > max(1, was[ability_id, detail]):
-            raise Refusal("An Ability can be held only once.")
-        ability = catalog.known(ability_id)
+    """Refuse an edit that names a kind of an Ability the catalog says has
+    none, in play or not. One that is saved may stay."""
+    was = {held.key for held in saved.abilities} if saved else set[AbilityKey]()
+    for held in new.abilities:
+        ability = catalog.known(held.id)
         if (
-            detail
-            and (ability_id, detail) not in was
+            held.detail
+            and held.key not in was
             and isinstance(ability, Ability)
             and not ability.has_blank
         ):

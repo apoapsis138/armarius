@@ -12,7 +12,6 @@ from ..records import AbilityXp
 from ..rules import (
     RuleContext,
     ability_held,
-    ability_row,
     label_of,
     renameable,
     spends_of,
@@ -39,8 +38,8 @@ class EditAbilityForm:
         found = subject(saga, viewer, self.character_id, catalog)
         if found is None:
             return None
-        held = _meant(found, self.ability, self.detail)
-        ability = renameable(found.context, held) if held else None
+        held = ability_held(found.character, self.ability, self.detail)
+        ability = renameable(found.context, held)
         if ability is None:
             return None
 
@@ -49,10 +48,10 @@ class EditAbilityForm:
                 key="detail",
                 label=ability.blank.capitalize(),
                 kind="text",
-                now=self.detail,
+                now=held.detail,
             )
             says = "Every step that paid for it shows the new name and keeps its xp."
-            blank = not text(given, "detail", self.detail).strip()
+            blank = not text(given, "detail", held.detail).strip()
             problem = f"Say which {ability.blank}." if blank else ""
             return Asked(questions=(question,), says=says, problem=problem)
 
@@ -62,14 +61,14 @@ class EditAbilityForm:
                 read=found.read,
                 character_id=self.character_id,
                 target=self.ability,
-                detail=self.detail,
+                detail=held.detail,
                 to=text(answers, "detail").strip(),
             )
 
         ending = f": {{{ability.blank}}}"
-        named = f"{ability.name.removesuffix(ending)} ({self.detail})"
+        named = f"{ability.name.removesuffix(ending)} ({held.detail})"
         if not ability.name.endswith(ending):
-            named = ability.label(self.detail)
+            named = ability.label(held.detail)
         return FormRequest(
             title=f"Edit {named}", asks=asks, build=build, confirm="Save"
         )
@@ -97,15 +96,14 @@ class DeleteAbilityForm:
         stage = found.context.budget(self.stage) if found else None
         if found is None or stage is None:
             return None
-        held = _meant(found, self.ability, self.detail)
-        row = ability_row(found.character, self.ability, self.detail)
+        held = ability_held(found.character, self.ability, self.detail)
         scoped = self.by_year or self.age is not None
         if stage.follows:
             lump = takes_no_year(found.context, stage)
             if scoped == lump:
                 return None
-        paid = found.pays(stage, age=self.age, by_year=scoped).get(row, 0)
-        if held is None or not _deletable(found, held, paid):
+        paid = found.pays(stage, age=self.age, by_year=scoped).get(held.key, 0)
+        if not _deletable(found, held, paid):
             return None
         name = label_of(found.context, "abilities", held.id, held.detail)
         if self.age is not None:
@@ -164,13 +162,6 @@ def ability_acts(
     )
 
 
-def _meant(found: Subject, ability: str, detail: str) -> AbilityXp | None:
-    """The Ability of that very name, whether or not anything is left in it;
-    None if all they have is one that differs in case."""
-    held = ability_held(found.character, ability, detail)
-    return held if held.detail == detail else None
-
-
 def _deletable(found: Subject, held: AbilityXp, paid: int) -> bool:
     """Whether a step that `paid` that much for it can take it back, which it
     can't from one the catalog no longer has."""
@@ -180,10 +171,8 @@ def _deletable(found: Subject, held: AbilityXp, paid: int) -> bool:
 def spent_on(context: RuleContext, held: AbilityXp) -> Iterator[tuple[str, str, int]]:
     """Each line of their ledger that paid for the Ability: its budget's id,
     what that is called, and how much."""
-    character = context.character
-    row = ability_row(character, held.id, held.detail)
-    for line in spends_of(character):
-        if ability_row(character, line.target, line.detail) == row:
+    for line in spends_of(context.character):
+        if line.ability_key == held.key:
             stage = context.budget(line.budget)
             label = stage.label() if stage else "Another step"
             yield line.budget, label, line.amount
@@ -200,9 +189,8 @@ def _what_stays(
     """What is left in the Ability without what the step `paid`, and from
     where, unless a change by hand makes that no longer add up."""
     others = Counter[str]()
-    row = ability_row(context.character, held.id, held.detail)
     for line in spends_of(context.character):
-        if ability_row(context.character, line.target, line.detail) != row:
+        if line.ability_key != held.key:
             continue
         if line.budget == stage.id and (not by_year or line.age == age):
             continue

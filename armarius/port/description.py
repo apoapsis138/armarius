@@ -307,8 +307,9 @@ def type_name(table: CitedTable | None, id: str) -> str:
 
 def told_apart(held: HeldReputation, bad: Iterable[HeldReputation]) -> str:
     """One of the `bad` Reputations by its name, with its type if another of
-    them has the same name."""
-    alike = sum(each.content == held.content for each in bad)
+    them has the same name in any case."""
+    name, _ = held.key
+    alike = sum(each.key[0] == name for each in bad)
     return (
         f"{held.content} ({type_name(held.table, held.type)})"
         if alike > 1
@@ -339,7 +340,7 @@ def _known_for(
     context: RuleContext, held: HeldReputation, saved: Reputation | None
 ) -> Summary:
     old = replaced_by(context, saved) if saved else None
-    bad = {(e.content, e.type): e for e in held_reputations(context) if e.bad}
+    bad = {e.key: e for e in held_reputations(context) if e.bad}
     facts = (
         ("Score", signed(held.line.amount)),
         ("Reaches", saved.reach if saved else ""),

@@ -56,14 +56,6 @@ USUAL_STEP: Final = 6
 # --- Personality Traits ---
 
 
-def _others(
-    held: Iterable[PersonalityTrait], one: PersonalityTrait
-) -> tuple[PersonalityTrait, ...]:
-    """Those kept under another name. A name counts as `held_traits` counts it,
-    so what the sheet shows as one Trait is changed or deleted as one."""
-    return tuple(each for each in held if each.key != one.key)
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TraitForm:
     """A Personality Trait of theirs, changed or new."""
@@ -81,8 +73,7 @@ class TraitForm:
         before = self.trait
         if found is None or (before and before not in held):
             return None
-        others = _others(held, before) if before else held
-        names = {trait.key for trait in others}
+        names = {trait.key for trait in held if trait != before}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
             asking = Asking(found.context, given)
@@ -116,11 +107,7 @@ class TraitForm:
             _, name, score = answered(answers)
             made = PersonalityTrait(name=name, score=score)
             kept = (
-                tuple(
-                    made if trait == before else trait
-                    for trait in held
-                    if trait == before or trait in others
-                )
+                tuple(made if trait == before else trait for trait in held)
                 if before
                 else (*held, made)
             )
@@ -152,7 +139,8 @@ class DeleteTraitForm:
         if found is None or gone not in held:
             return None
         what = f"Personality Trait {gone.name} {signed(gone.score)}"
-        left = replace(found.character, personality_traits=_others(held, gone))
+        kept = tuple(trait for trait in held if trait != gone)
+        left = replace(found.character, personality_traits=kept)
         return deleting(found, gone.name, left, what)
 
 
@@ -318,31 +306,11 @@ def _reputation(
     )
     bad = asking.yes("bad", "Bad Reputation?", now=before.bad if before else False)
     replaces, replaces_type = _replaced(asking, before)
-    same_identity = (
-        before is not None
-        and content
-        and (NonBlankText(content), type) == (before.content_key, before.type)
-    )
-    if (
-        replaces
-        and content
-        and (
-            (replaces, replaces_type) == (content, type)
-            if same_identity
-            else (NonBlankText(replaces), replaces_type)
-            == (NonBlankText(content), type)
-        )
-    ):
+    key = (NonBlankText(content), type) if content else None
+    if key and replaces and key == (NonBlankText(replaces), replaces_type):
         asking.wrong("Give it another name or type than the one it replaces.")
     others = [held for held in context.character.reputations if held != before]
-    if content and any(
-        (
-            (held.content, held.type) == (content, type)
-            if same_identity
-            else (held.content_key, held.type) == (NonBlankText(content), type)
-        )
-        for held in others
-    ):
+    if key and key in (held.key for held in others):
         asking.wrong(f"They have the {types[type]} Reputation {content} already.")
     as_it_was = before is not None and score == bought
     if score < 1 and not as_it_was:
@@ -350,20 +318,33 @@ def _reputation(
     if asking.problem or asking.unmade:
         return asking, None
     made = (
-        replace(before, content=content, type=type, bad=bad)
+        before
         if before is not None and as_it_was
         else reputation_at(score, content=content, type=type, bad=bad)
     )
     return asking, replace(
-        made, reach=reach, replaces=replaces, replaces_type=replaces_type
+        made,
+        content=content,
+        type=type,
+        bad=bad,
+        reach=reach,
+        replaces=replaces,
+        replaces_type=replaces_type,
     )
+
+
+def _named(held: HeldReputation) -> str:
+    """The answer that means the Reputation, the same for one of its name that
+    something else gives them too."""
+    content, type = held.key
+    return f"{type} {content.canonical}"
 
 
 def _replaced(asking: Asking, before: Reputation | None) -> tuple[str, str]:
     """Ask which bad Reputation it is meant to replace, if there is one: its
     content and type, both empty for none."""
     others = {
-        f"{held.type} {held.content}": held
+        _named(held): held
         for held, saved in keyed_reputations(asking.context).values()
         if held.bad and (before is None or saved != before)
     }
@@ -375,7 +356,7 @@ def _replaced(asking: Asking, before: Reputation | None) -> tuple[str, str]:
         "replaces",
         "Replaces",
         {NONE: "(no bad Reputation)", **named},
-        f"{now.type} {now.content}" if now else NONE,
+        _named(now) if now else NONE,
         "A new Reputation started by a spectacular deed can replace a bad one: "
         "deeds that support it count toward it (DE p. 386).",
     )

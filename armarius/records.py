@@ -845,12 +845,19 @@ class Reputation(Kept):
             check_catalog_id(self.replaces_type, "Reputation type")
         if bool(self.replaces) != bool(self.replaces_type):
             raise ValueError("A Reputation replaces one of a type.")
-        if (self.replaces, self.replaces_type) == (self.content, self.type):
+        if self.replaces_key == self.key:
             raise ValueError("A Reputation replaces one of another name or type.")
 
     @property
-    def content_key(self) -> NonBlankText:
-        return NonBlankText(self.content)
+    def key(self) -> tuple[NonBlankText, str]:
+        return NonBlankText(self.content), self.type
+
+    @property
+    def replaces_key(self) -> tuple[NonBlankText, str] | None:
+        """The `key` of the one it is meant to replace; None for none."""
+        if not self.replaces:
+            return None
+        return NonBlankText(self.replaces), self.replaces_type
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1004,15 +1011,11 @@ class Character(Record):
             raise ValueError("Only a spell is within a Magical Focus.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
+        _check_distinct([held.key for held in self.abilities], "abilities")
         _check_distinct(
-            [(held.id, held.detail) for held in self.abilities], "abilities"
+            [trait.key for trait in self.personality_traits], "personality_traits"
         )
-        _check_distinct(
-            [trait.name for trait in self.personality_traits], "personality_traits"
-        )
-        _check_distinct(
-            [(held.content, held.type) for held in self.reputations], "reputations"
-        )
+        _check_distinct([held.key for held in self.reputations], "reputations")
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")

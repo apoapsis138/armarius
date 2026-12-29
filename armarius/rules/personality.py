@@ -44,16 +44,13 @@ def held_traits(context: RuleContext) -> tuple[HeldTrait, ...]:
     """Every Personality Trait the character has: those kept on them, then the
     others their Virtues and Flaws give, which last as long as the entry does.
     One kept that an entry gives too stays under the name it is kept by, at the
-    entry's score unless they may raise it. Of several kept or given under one
+    entry's score unless they may raise it. Of several given under one
     name, that furthest from 0 counts."""
     gifts: dict[NonBlankText, HeldTrait] = {}
     for gift in _gifts(context):
         key = NonBlankText(gift.name)
         gifts[key] = max(gifts.get(key, gift), gift, key=_rank)
-    own: dict[NonBlankText, PersonalityTrait] = {}
-    for trait in context.character.personality_traits:
-        key = trait.key
-        own[key] = max(own.get(key, trait), trait, key=_furthest)
+    own = {trait.key: trait for trait in context.character.personality_traits}
     kept = tuple(_counted(trait, gifts.get(key)) for key, trait in own.items())
     return kept + tuple(gift for key, gift in gifts.items() if key not in own)
 
@@ -63,11 +60,6 @@ def _rank(gift: HeldTrait) -> tuple[int, bool, int, str]:
     then one they may raise. The rest only keeps the order they are held in
     from choosing."""
     return abs(gift.score), gift.or_more, gift.score, gift.line.source_id
-
-
-def _furthest(trait: PersonalityTrait) -> tuple[int, int]:
-    """The higher counts of two as far from 0."""
-    return abs(trait.score), trait.score
 
 
 def _yields(gift: HeldTrait, kept: PersonalityTrait) -> bool:

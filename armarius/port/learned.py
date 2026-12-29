@@ -25,7 +25,6 @@ from ..rules import (
     Hindrance,
     RuleContext,
     ability_held,
-    ability_row,
     ability_score,
     ability_score_total,
     art_score,
@@ -101,8 +100,7 @@ def row_key(held: AbilityXp | TakenEntry) -> str:
 
 def _none_yet(asking: Asking, found: Subject, ability_id: str, detail: str) -> None:
     """Say what is wrong with adding an Ability they have already."""
-    held = ability_held(found.character, ability_id, detail)
-    if held in found.character.abilities:
+    if held := _held(found, ability_id, detail):
         asking.wrong(f"They have {found.context.catalog.label(held)} already.")
 
 
@@ -298,9 +296,8 @@ class AbilityForm:
 
 
 def _held(found: Subject, ability_id: str, detail: str) -> AbilityXp | None:
-    row = ability_id, detail
-    held = found.character.abilities
-    return next((each for each in held if (each.id, each.detail) == row), None)
+    held = ability_held(found.character, ability_id, detail)
+    return held if held in found.character.abilities else None
 
 
 def _knowing(found: Subject, made: AbilityXp) -> Character:
@@ -336,12 +333,10 @@ def _from_the_worksheet(found: Subject, held: AbilityXp, name: str) -> str:
     who = found.character
     if who.play_state != "In Creation" or not _learns(found):
         return ""
-    row = ability_row(who, held.id, held.detail)
     spent = sum(
         line.amount
         for line in spends_of(who)
-        if line.buys == "abilities"
-        and ability_row(who, line.target, line.detail) == row
+        if line.buys == "abilities" and line.ability_key == held.key
     )
     if not spent:
         return ""

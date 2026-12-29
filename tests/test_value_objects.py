@@ -26,6 +26,7 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.port import Typed, character_worksheet
+from armarius.port.houses import told
 from armarius.port.traits import ReputationForm, TraitForm
 from armarius.records import (
     AbilityKey,
@@ -60,8 +61,8 @@ from armarius.rules import (
 from armarius.rules.ledger import as_they_were
 from armarius.rules.taking import paid_copies
 from armarius.seats import DESKTOP
-from armarius.store import SagaReader
-from armarius.store.transfer import export_saga
+from armarius.store import InvalidRecord, SagaReader
+from armarius.store.transfer import export_saga, import_saga
 
 CATALOG = load_definitive_edition()
 SAGA = SagaInfo(name="Test", year=1220, season="Spring")
@@ -202,90 +203,89 @@ def test_ability_lookups_grants_ledger_and_modifiers_match_across_case_and_space
     assert stored.record == character
 
 
-def test_legacy_case_twins_stay_separate_across_refund_as_they_were_and_advice() -> (
+def test_lines_in_any_case_are_the_one_abilitys_in_as_they_were_refund_and_advice() -> (
     None
 ):
-    """Legacy saved characters holding two case-twin Abilities keep each twin
-    distinct in `as_they_were`, `refund_xp` (regardless of refund order), and
-    hand-edited advice without losing display casing."""
-    after_app = CATALOG.get("stage_after_apprenticeship")
+    """What each line paid for, in whatever case, comes off the one Ability,
+    and an Ability taken away by hand is named as its line spells it."""
     childhood = CATALOG.get("stage_childhood")
-    assert isinstance(after_app, CreationStage) and after_app.follows
     assert isinstance(childhood, CreationStage)
-    twins = Character(
+
+    def line(detail: str, amount: int, age: int | None = None) -> CreationSpend:
+        return CreationSpend(
+            budget="stage_after_apprenticeship" if age else "stage_later_life",
+            target="ab_dead_language",
+            detail=detail,
+            amount=amount,
+            age=age,
+        )
+
+    titus = Character(
         id="ch-2",
         name="Titus",
         play_state="In Creation",
         year_of_birth=1195,
-        abilities=(
-            AbilityXp(id="ab_dead_language", detail="Latin", xp=30),
-            AbilityXp(id="ab_dead_language", detail="latin", xp=30),
-        ),
-        creation_ledger=(
-            CreationSpend(
-                budget="stage_after_apprenticeship",
-                target="ab_dead_language",
-                detail="Latin",
-                amount=20,
-                age=23,
-            ),
-        ),
+        abilities=(AbilityXp(id="ab_dead_language", detail="Latin", xp=30),),
+        creation_ledger=(line("LATIN", 15, 23), line("latin", 5, 24)),
     )
-    earlier = as_they_were(
-        RuleContext(saga=SAGA, character=twins, place=None, catalog=CATALOG),
-        childhood,
-        None,
-    )
-    by_exact = {(a.id, a.detail): a.xp for a in earlier.abilities}
-    assert by_exact["ab_dead_language", "Latin"] == 10
-    assert by_exact["ab_dead_language", "latin"] == 30
 
-    # A line whose own twin was deleted is the survivor's, in either order, as it
-    # is where what a budget paid is counted.
-    deleted_twin = Character(
-        id="ch-2",
-        name="Titus",
-        play_state="In Creation",
-        abilities=(AbilityXp(id="ab_dead_language", detail="latin", xp=20),),
-        creation_ledger=(
-            CreationSpend(
-                budget="stage_later_life",
-                target="ab_dead_language",
-                detail="Latin",
-                amount=10,
-            ),
-            CreationSpend(
-                budget="stage_later_life",
-                target="ab_dead_language",
-                detail="latin",
-                amount=5,
-            ),
-        ),
-    )
-    order_a = refund_xp(refund_xp(deleted_twin, 0), 0)
-    order_b = refund_xp(refund_xp(deleted_twin, 1), 0)
-    assert ability_held(order_a, "ab_dead_language", "latin").xp == 5
-    assert ability_held(order_b, "ab_dead_language", "latin").xp == 5
+    def context(character: Character) -> RuleContext:
+        return RuleContext(saga=SAGA, character=character, place=None, catalog=CATALOG)
 
-    # Deleted Ability with a "Latin" ledger line preserves "Latin" display casing.
-    unheld = Character(
-        id="ch-2",
-        name="Titus",
-        play_state="In Creation",
-        creation_ledger=(
-            CreationSpend(
-                budget="stage_later_life",
-                target="ab_dead_language",
-                detail="Latin",
-                amount=10,
-            ),
-        ),
-    )
-    checks = check_experience(
-        RuleContext(saga=SAGA, character=unheld, place=None, catalog=CATALOG)
-    )
+    earlier = as_they_were(context(titus), childhood, None)
+    assert [(held.detail, held.xp) for held in earlier.abilities] == [("Latin", 10)]
+    for order in ((0, 0), (1, 0)):
+        left = titus
+        for index in order:
+            left = refund_xp(left, index)
+        assert [(held.detail, held.xp) for held in left.abilities] == [("Latin", 10)]
+
+    unheld = replace(titus, abilities=(), creation_ledger=(line("Latin", 10),))
+    checks = check_experience(context(unheld))
     by_hand = next(c for c in checks if c.step == "Experience by hand")
     assert "Latin" in by_hand.words
+
+
+_LOCAL = "table_reputation_local"
+
+
+@pytest.mark.parametrize(
+    ("field", "one", "same"),
+    [
+        (
+            "abilities",
+            AbilityXp(id="ab_dead_language", detail="Latin", xp=5),
+            {"detail": "LATIN"},
+        ),
+        (
+            "personality_traits",
+            PersonalityTrait(name="Brave", score=2),
+            {"name": "brave"},
+        ),
+        (
+            "reputations",
+            Reputation(content="Black Hand", type=_LOCAL, bad=False, xp=5),
+            {"content": "black  hand"},
+        ),
+    ],
+    ids=["ability", "trait", "reputation"],
+)
+def test_a_character_holds_nothing_twice_in_another_case(
+    tmp_path: Path, field: str, one: Any, same: dict[str, str]
+) -> None:
+    """Neither a new character nor one read from an import may."""
+    character = replace(Character(id="ch-3", name="Marcus"), **{field: (one,)})
+    with pytest.raises(ValueError, match="must not contain duplicate"):
+        replace(character, **{field: (one, replace(one, **same))})
+
+    path = new_saga(tmp_path, character)
+    with SagaReader.open(path) as saga:
+        exported = json.loads(export_saga(saga))
+    (saved,) = exported["records"]["character"]
+    saved[field].append({**saved[field][0], **same})
+    with pytest.raises(InvalidRecord, match="must not contain duplicate"):
+        import_saga(json.dumps(exported), tmp_path / "copy.armarius")
+    assert not (tmp_path / "copy.armarius").exists()
 
 
 def test_catalog_book_titles_specialties_grants_and_abbreviations_normalize() -> None:
@@ -323,109 +323,112 @@ def test_catalog_book_titles_specialties_grants_and_abbreviations_normalize() ->
     assert "Give the source an abbreviation" in abbreviation_problem("   ", ())
 
 
-def test_traits_and_reputations_match_canonically_and_preserve_legacy_twins(
-    tmp_path: Path,
-) -> None:
-    """Personality Traits and Reputations compare canonically across rules and
-    forms while keeping legacy case-twin Reputations addressable individually."""
-    rep_type = "table_reputation_local"
-    coward_upper = Reputation(content="Coward", type=rep_type, bad=True, xp=5)
-    coward_lower = Reputation(content="coward", type=rep_type, bad=True, xp=30)
+def test_traits_and_reputations_match_in_any_case(tmp_path: Path) -> None:
+    """Rules and forms find a Personality Trait or Reputation by its name in
+    any case, and one that replaces another follows it."""
+    coward = Reputation(content="Coward", type=_LOCAL, bad=True, xp=30)
     hero = Reputation(
         content="Hero",
-        type=rep_type,
+        type=_LOCAL,
         bad=False,
         xp=5,
-        replaces="coward",
-        replaces_type=rep_type,
+        replaces="COWARD",
+        replaces_type=_LOCAL,
     )
-    legacy_self = Reputation(
-        content="Brave",
-        type=rep_type,
-        bad=False,
-        xp=5,
-        replaces="brave",
-        replaces_type=rep_type,
-    )
+    with pytest.raises(ValueError, match="another name or type"):
+        replace(hero, replaces="hero")
     character = Character(
         id="ch-3",
         name="Marcus",
         known=True,
         personality_traits=(PersonalityTrait(name="Brave", score=2),),
-        reputations=(coward_upper, coward_lower, hero, legacy_self),
+        reputations=(coward, hero),
     )
-    saga_path = new_saga(tmp_path, character)
-    with SagaReader.open(saga_path) as saga:
-        stored = saga.get(Character, "ch-3")
-        assert stored is not None and stored.record == character
+    with SagaReader.open(new_saga(tmp_path, character)) as saga:
         trait_form = TraitForm(character_id="ch-3").request(saga, DESKTOP, CATALOG)
         assert trait_form is not None
         assert "already" in trait_form.asks({"name": "  brave  ", "score": 1}).problem
 
-        rep_form = ReputationForm(character_id="ch-3").request(saga, DESKTOP, CATALOG)
-        assert rep_form is not None
-        dup_asked = rep_form.asks(
-            {"content": "  hero ", "type": rep_type, "score": 1, "bad": False}
-        )
-        assert "already" in dup_asked.problem
+        def asked(reputation: Reputation | None, **answers: Any) -> Any:
+            form = ReputationForm(character_id="ch-3", reputation=reputation)
+            request = form.request(saga, DESKTOP, CATALOG)
+            assert request is not None
+            return request.asks(answers)
 
-        # Editing score of one legacy case-twin Reputation succeeds.
-        edit_lower = ReputationForm(
-            character_id="ch-3", reputation=coward_lower
-        ).request(saga, DESKTOP, CATALOG)
-        assert edit_lower is not None
-        assert edit_lower.asks({"score": 4}).problem == ""
-
-        # Editing score of a legacy Reputation that replaces its case-twin succeeds.
-        edit_self = ReputationForm(character_id="ch-3", reputation=legacy_self).request(
-            saga, DESKTOP, CATALOG
-        )
-        assert edit_self is not None
-        assert edit_self.asks({"score": 2}).problem == ""
+        again = {"content": "  hero ", "type": _LOCAL, "score": 1, "bad": False}
+        assert "already" in asked(None, **again).problem
+        # The one it replaces is still chosen, however the link spells it.
+        editing = asked(hero, content="HERO", score=2)
+        assert editing.problem == ""
+        (now,) = (q for q in editing.questions if q.key == "replaces")
+        assert now.now == f"{_LOCAL} coward"
+        assert [choice.label for choice in now.choices][1:] == ["Coward"]
 
     ctx = RuleContext(saga=SAGA, character=character, place=None, catalog=CATALOG)
     assert held_traits(ctx)[0].name == "Brave"
     breakdown, _ = personality_roll(ctx, trait="  brave  ", ease_factor=9)
     assert breakdown.total == 2
+    for content, score in (("  hero ", 1), ("coward", 3)):
+        roll, _ = reputation_roll(
+            ctx, content=content, type=_LOCAL, given_by=None, step=6
+        )
+        assert roll.total == score
 
-    # Legacy case-twin Reputations resolve exact-first on roll, replaced_by, and delete.
-    lower_roll, _ = reputation_roll(
-        ctx, content="coward", type=rep_type, given_by=None, step=6
-    )
-    assert lower_roll.total == 3
     replaced = replaced_by(ctx, hero)
-    assert replaced is not None and replaced.content == "coward"
-    after_delete = with_reputation(ctx, coward_upper, None)
-    hero_after = next(r for r in after_delete.reputations if r.content == "Hero")
-    assert hero_after.replaces == "coward"
+    assert replaced is not None and replaced.content == "Coward"
+    renamed = with_reputation(ctx, coward, replace(coward, content="Craven"))
+    assert renamed.reputations[1].replaces == "Craven"
+    assert with_reputation(ctx, coward, None).reputations == (
+        replace(hero, replaces="", replaces_type=""),
+    )
 
-    # Deleting the second twin does not clear a link that resolved to the first twin.
-    hero_upper_ref = Reputation(
+
+def test_a_reputation_is_edited_and_told_apart_by_its_name_in_any_case(
+    tmp_path: Path,
+) -> None:
+    """One may take the name it was to replace once nobody is known for that,
+    and two bad ones of a name are shown with their types."""
+    hero = Reputation(
         content="Hero",
-        type=rep_type,
+        type=_LOCAL,
         bad=False,
         xp=5,
-        replaces="COWARD",
-        replaces_type=rep_type,
+        replaces="Coward",
+        replaces_type=_LOCAL,
     )
-    twin_ctx = RuleContext(
-        saga=SAGA,
-        character=Character(
-            id="ch-3b",
-            name="Marcus",
-            reputations=(coward_upper, coward_lower, hero_upper_ref),
-        ),
-        place=None,
-        catalog=CATALOG,
-    )
-    after_del_second = with_reputation(twin_ctx, coward_lower, None)
-    assert after_del_second.reputations[1].replaces == "COWARD"
+    coward = Reputation(content="Coward", type=_LOCAL, bad=True, xp=5)
+    other = replace(coward, content="COWARD", type="table_reputation_hermetic")
+    alone = Character(id="ch-3", name="Marcus", known=True, reputations=(hero,))
+    beside = replace(alone, id="ch-4", reputations=(coward, other, hero))
+    with SagaReader.open(new_saga(tmp_path, alone, beside)) as saga:
+        form = ReputationForm(character_id="ch-3", reputation=hero)
+        request = form.request(saga, DESKTOP, CATALOG)
+        assert request is not None
+        assert request.asks({"content": "COWARD"}).problem == ""
 
-    # Non-twin canonical lookup still works across case/whitespace.
-    hero_roll, _ = reputation_roll(
-        ctx, content="  hero ", type=rep_type, given_by=None, step=6
-    )
-    assert hero_roll.total == 1
+        form = ReputationForm(character_id="ch-4", reputation=hero)
+        request = form.request(saga, DESKTOP, CATALOG)
+        assert request is not None
+        (now,) = (q for q in request.asks({}).questions if q.key == "replaces")
+        assert [choice.label for choice in now.choices][1:] == [
+            "Coward (Local)",
+            "COWARD (Hermetic)",
+        ]
+
+
+def test_an_ability_given_again_in_another_case_is_neither_lost_nor_gained() -> None:
+    def taught(detail: str) -> Character:
+        latin = AbilityXp(
+            id="ab_dead_language",
+            detail=detail,
+            xp=5,
+            granted_xp=5,
+            grants=(Grant(reason="Taught by a House", book=DE_BOOK, page=49),),
+        )
+        return Character(id="ch-3", name="Marcus", abilities=(latin,))
+
+    ctx = RuleContext(saga=SAGA, character=taught("Latin"), place=None, catalog=CATALOG)
+    assert list(told(ctx, taught("LATIN"))) == []
 
 
 def test_takes_drops_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None:

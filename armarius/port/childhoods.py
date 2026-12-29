@@ -20,7 +20,6 @@ from ..rules import (
     ABILITY_STEP,
     ability_access,
     ability_held,
-    ability_row,
     xp_for_score,
 )
 from ..seats import Viewer
@@ -182,7 +181,7 @@ def _problem(
     """Why they can't have had that childhood; empty if they can."""
     catalog, before = found.context.catalog, set[AbilityKey]()
     native = [
-        (each, {AbilityKey(*row) for row in found.pays(each)})
+        (each, set(found.pays(each)))
         for each in catalog.creation_stages
         if goes_into_one(catalog, each)
     ]
@@ -209,10 +208,10 @@ def _replaced(
     """The stage's experience as that childhood has it, and none besides."""
     character, paid = found.character, found.pays(stage)
     spends = {
-        row: row_spend(ability_held(character, *row), xp, 0) for row, xp in paid.items()
+        key: row_spend(ability_held(character, key.ability_id, key.detail), xp, 0)
+        for key, xp in paid.items()
     }
     for ability, detail, xp in _taught(found.context.catalog, sample, answers):
-        row = ability_row(character, ability.id, detail)
         held = ability_held(character, ability.id, detail)
-        spends[row] = row_spend(held, paid.get(row, 0), xp)
+        spends[held.key] = row_spend(held, paid.get(held.key, 0), xp)
     return found.spend(stage, tuple(spends.values()))
