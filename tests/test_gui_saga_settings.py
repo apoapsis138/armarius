@@ -61,7 +61,7 @@ from armarius.settings import (
     save_saga_settings,
     saved_saga_settings,
 )
-from armarius.store import SagaReader
+from armarius.store import SagaReader, StoreError
 
 LED = replace(INFO, storyguide="Alex", description="A young covenant.")
 
@@ -433,6 +433,48 @@ def test_player_hides_saga_settings_and_remote_storyguide_hides_local_saved_sett
     assert "Saved Saga Settings" not in words(shown)
 
 
+def _assert_unwritable_and_unreadable_paths(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = saved_saga_settings()
+    assert kept is not None and kept.medallions == "book_of_hours"
+
+    def fail_write(*_args: object, **_kwargs: object) -> bool:
+        raise PermissionError("settings file locked")
+
+    def confirm_and_see_error(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Replace")
+        assert box.isVisible() and "locked" in box.error.text().lower()
+        press(box, "Cancel")
+
+    monkeypatch.setattr(gui_saga_settings, "save_saga_settings", fail_write)
+    answers(window, confirm_and_see_error)
+    press_on(_chapter(window), "Save Current Settings")
+    assert clear_saga_settings(expected=kept)
+    window.redraw_in_place()
+    answers(window, _noticed("locked"))
+    press_on(_chapter(window), "Save Current Settings")
+
+    assert window.saga is not None
+    monkeypatch.setattr(
+        window.saga.reader,
+        "info",
+        lambda: (_ for _ in ()).throw(StoreError("disk gone")),
+    )
+    seen_notices: list[str] = []
+
+    def capture_notice(box: QDialog) -> int:
+        assert isinstance(box, Notice)
+        seen_notices.append(box.windowTitle())
+        box.accept()
+        return int(QDialog.DialogCode.Accepted)
+
+    window.ask = capture_notice
+    press_on(_chapter(window), "Save Current Settings")
+    assert seen_notices == ["This Saga Can't Be Opened"] and window.saga is None
+
+
 def test_stale_and_unwritable_local_saved_settings_paths_refuse_safely(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -491,28 +533,9 @@ def test_stale_and_unwritable_local_saved_settings_paths_refuse_safely(
             )
             return False
         assert isinstance(info, type(LED))
-        return real_save(info, today, expected=None if expected is None else kept)
+        return real_save(info, today, expected=None)
 
     monkeypatch.setattr(gui_saga_settings, "save_saga_settings", race_first_save)
     answers(window, _asked("Cancel", "15 December 2026"))
     press_on(_chapter(window), "Save Current Settings")
-    kept = saved_saga_settings()
-    assert kept is not None and kept.medallions == "book_of_hours"
-
-    # Unwritable settings file surfaces the refusal inside the dialog and via notice.
-    def fail_write(*_args: object, **_kwargs: object) -> bool:
-        raise PermissionError("settings file locked")
-
-    def confirm_and_see_error(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        press(box, "Replace")
-        assert box.isVisible() and "locked" in box.error.text().lower()
-        press(box, "Cancel")
-
-    monkeypatch.setattr(gui_saga_settings, "save_saga_settings", fail_write)
-    answers(window, confirm_and_see_error)
-    press_on(_chapter(window), "Save Current Settings")
-    assert clear_saga_settings(expected=kept)
-    window.redraw_in_place()
-    answers(window, _noticed("locked"))
-    press_on(_chapter(window), "Save Current Settings")
+    _assert_unwritable_and_unreadable_paths(window, monkeypatch)

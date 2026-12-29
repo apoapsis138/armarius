@@ -286,8 +286,43 @@ def _assert_v5_preserved(v5_entry: dict[str, object]) -> None:
     assert saved["saved_saga_settings"] == v5_entry
 
 
+def _assert_damaged_and_missing_leave_no_residue(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    settings_path: Path,
+    cleaned: object,
+) -> None:
+    from armarius.settings import SavedSagaSettings
+
+    assert isinstance(cleaned, SavedSagaSettings)
+    # Missing data directory: refused Clear leaves neither folder nor lock file.
+    missing_dir = tmp_path / "never-created"
+    with monkeypatch.context() as ctx:
+        ctx.setenv(paths.ENV_VAR, str(missing_dir))
+        assert not clear_saga_settings(expected=cleaned)
+        assert not missing_dir.exists()
+
+    # Damaged settings file: refused Clear/Save leaves file untouched, and a
+    # failing recovery backup leaves app_settings.json intact rather than discarding it.
+    original_bytes = settings_path.read_bytes()
+    settings_path.write_text("{damaged", encoding="utf-8")
+    assert not clear_saga_settings(expected=cleaned)
+    assert not save_saga_settings(INFO, date(2026, 12, 29), expected=cleaned)
+    assert settings_path.read_text(encoding="utf-8") == "{damaged"
+    damaged_copy = settings_path.with_suffix(".damaged.json")
+    assert not damaged_copy.exists()
+    damaged_copy.mkdir()
+    try:
+        with pytest.raises(OSError):
+            save_saga_settings(INFO, date(2026, 12, 29), expected=None)
+        assert settings_path.read_text(encoding="utf-8") == "{damaged"
+    finally:
+        damaged_copy.rmdir()
+    settings_path.write_bytes(original_bytes)
+
+
 def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
-    tmp_path: Path, isolated_data: Path
+    tmp_path: Path, isolated_data: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     v5_entry: dict[str, object] = {
         "saved_on": "2026-10-01",
@@ -371,14 +406,9 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
             and len(reader.diary()) == 1
         )
 
-    # Refused Clear or Save against a damaged file leaves app_settings.json untouched.
-    original_bytes = settings_path.read_bytes()
-    settings_path.write_text("{damaged", encoding="utf-8")
-    assert not clear_saga_settings(expected=cleaned)
-    assert not save_saga_settings(INFO, date(2026, 12, 29), expected=cleaned)
-    assert settings_path.read_text(encoding="utf-8") == "{damaged"
-    assert not settings_path.with_suffix(".damaged.json").exists()
-    settings_path.write_bytes(original_bytes)
+    _assert_damaged_and_missing_leave_no_residue(
+        tmp_path, monkeypatch, settings_path, cleaned
+    )
 
     # Clearing removes only the v6 preset, keeping theme and 5.x saved settings.
     clear_plan = clear_settings_form(cleaned).command({})

@@ -364,9 +364,8 @@ class SettingsChapter:
             words = QVBoxLayout()
             words.setSpacing(0)
             words.addStretch(1)
-            label = f"{sample.name} (in use)" if sample.active else sample.name
             ink = p["heading" if sample.active else "foreground"]
-            words.addWidget(text(label, ink, serif(LABEL, bold=True), wrap=True))
+            words.addWidget(text(sample.label, ink, serif(LABEL, bold=True), wrap=True))
             words.addWidget(
                 text(sample.looks, p["label"], serif(HINT, italic=True), wrap=True)
             )
@@ -455,8 +454,9 @@ def _run_local_settings[Plan, Done](
     apply: Callable[[Plan], Done | NeedsConfirmation | Refused],
 ) -> None:
     if (request := make()) is None:
-        window.redraw_in_place()
-        window.tell(title, OUT_OF_DATE)
+        if window.saga is not None:
+            window.redraw_in_place()
+            window.tell(title, OUT_OF_DATE)
         return
     asked = request.asked()
     if not (asked.questions or asked.says or asked.problem or asked.passages):

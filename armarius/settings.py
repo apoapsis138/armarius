@@ -469,18 +469,20 @@ def save_saga_settings(
             saved = {}
         if _parse_saved_saga_settings(saved.get(SAVED_SAGA_SETTINGS_KEY)) != expected:
             return False
-        _write(path, saved | {SAVED_SAGA_SETTINGS_KEY: entry})
         if damaged_bytes is not None:
-            with suppress(OSError):
-                write_whole(path.with_suffix(".damaged.json"), damaged_bytes)
+            write_whole(path.with_suffix(".damaged.json"), damaged_bytes)
+        _write(path, saved | {SAVED_SAGA_SETTINGS_KEY: entry})
         return True
 
 
 def clear_saga_settings(*, expected: SavedSagaSettings) -> bool:
     """Forget the saved saga settings on this computer, keeping every other
-    app setting. Returns False without modifying `app_settings.json` if the
-    stored preset no longer matches `expected` or the file is damaged."""
+    app setting. Returns False without modifying `app_settings.json` or
+    creating files if the stored preset no longer matches `expected` or the
+    file is missing or damaged."""
     path = paths.settings_file()
+    if not path.exists():
+        return False
     with _settings_lock(path):
         try:
             saved = _read()

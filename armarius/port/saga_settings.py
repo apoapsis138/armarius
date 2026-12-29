@@ -69,10 +69,11 @@ class SettingView:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MedallionSampleView:
-    """One medallion set to show as a sample with its name, look and active flag."""
+    """One medallion set to show as a sample with its name, label, look and active flag."""
 
     key: MedallionSet
     name: str
+    label: str
     looks: str
     active: bool
 
@@ -179,6 +180,11 @@ def saga_settings_view(
         MedallionSampleView(
             key=key,
             name=MEDALLION_STYLES[key].name,
+            label=(
+                f"{MEDALLION_STYLES[key].name} (in use)"
+                if key == info.medallions
+                else MEDALLION_STYLES[key].name
+            ),
             looks=MEDALLION_STYLES[key].looks,
             active=key == info.medallions,
         )
