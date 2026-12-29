@@ -275,7 +275,7 @@ def test_card_single_pass_flourish_and_chosen_init(
     card.grab()
     assert flourish_calls == 1
 
-    # Smoke-paint every widget whose paintEvent had a missing painter.end().
+    # Paint each custom widget to verify every QPainter closes cleanly.
     for widget in (
         Card(p),
         FleuronRule(p),

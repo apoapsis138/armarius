@@ -11,7 +11,7 @@ from PySide6.QtGui import QColor, QImage, QPixmap
 from ...style.palettes import Palette
 from ..image_cache import cached_image
 
-#: Linear luminance weights scaled to 0..255 so byte math stays in integers.
+#: Precomputed BT.709 luminance channel contributions per byte value.
 _R_WEIGHT = tuple(0.2126 * c / 255 for c in range(256))
 _G_WEIGHT = tuple(0.7152 * c / 255 for c in range(256))
 _B_WEIGHT = tuple(0.0722 * c / 255 for c in range(256))
