@@ -128,6 +128,12 @@ from .holdings import (
     unfit_message,
 )
 from .loader import DATA_DE, load_catalog, load_definitive_edition, load_pack
+from .pack_file import (
+    NeededSource,
+    SharedPack,
+    pack_file_text,
+    read_pack_file,
+)
 from .pack_merge import (
     CONFLICT_CHOICES,
     HOUSE_RULE_KINDS,
@@ -175,6 +181,7 @@ from .shapes import (
 from .sources import (
     abbreviation_problem,
     catalog_problem,
+    entries_in_saga,
     entries_using,
     entry_of,
     entry_references,
@@ -356,6 +363,7 @@ __all__ = [
     "ModifierAim",
     "MustSpend",
     "MythicCompanionKind",
+    "NeededSource",
     "NewerPack",
     "NoUntrainedUse",
     "Not",
@@ -379,6 +387,7 @@ __all__ = [
     "RequiredFlaw",
     "Requirement",
     "ScoreOf",
+    "SharedPack",
     "SharedXp",
     "Spell",
     "StageAdvice",
@@ -421,6 +430,7 @@ __all__ = [
     "check_target",
     "collision_message",
     "copies_held",
+    "entries_in_saga",
     "entries_named",
     "entries_using",
     "entry_fields",
@@ -441,11 +451,13 @@ __all__ = [
     "load_catalog",
     "load_definitive_edition",
     "load_pack",
+    "pack_file_text",
     "parse_catalog_id",
     "problem_beside",
     "problem_if_played",
     "problem_of",
     "read_pack",
+    "read_pack_file",
     "replacement",
     "saga_catalog",
     "source_entries",

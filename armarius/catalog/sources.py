@@ -17,10 +17,12 @@ from ..records import (
     NonBlankText,
     SagaSource,
     SourceEntry,
+    check_catalog_id,
 )
 from .contents import Catalog, OutOfPlay, PackInfo
 from .entries import MagicalTradition
 from .loader import CatalogBuild
+from .pack_file import SharedPack, shortened
 from .pack_merge import entry_fields, titled
 from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, map_citations, parse_entry
@@ -52,6 +54,53 @@ def source_entries(pack: ReadPack) -> tuple[SourceEntry, ...]:
         for raw in _raw_entries(file.text, file.label)
         for text in (json.dumps(raw, ensure_ascii=False, allow_nan=False),)
     )
+
+
+def entries_in_saga(
+    shared: SharedPack, prefix: str, sources: Iterable[SagaSource]
+) -> tuple[SourceEntry, ...]:
+    """The entries of a Content pack file for a source of this saga whose ids
+    start with `prefix`. Those of each source it needs are named as they are
+    here, found among `sources` by its lasting id. CatalogError, naming the
+    source, if the saga lacks one."""
+    here = {source.id: source.prefix for source in sources}
+    named = {shared.pack.info.name: prefix}
+    for need in shared.needs:
+        if need.id not in here:
+            raise CatalogError(
+                f"It uses entries from {shortened(need.title)}, which this saga "
+                "doesn't have. Import that source first."
+            )
+        named[need.name] = here[need.id]
+    return tuple(
+        SourceEntry(id=raw["id"], entry=text, delivered=text)
+        for kept in source_entries(shared.pack)
+        for raw in (_ids_under(named, json.loads(kept.entry)),)
+        for text in (json.dumps(raw, ensure_ascii=False, allow_nan=False),)
+    )
+
+
+def _ids_under(named: Mapping[str, str], value: Any) -> Any:
+    """`value` with every catalog id in it that starts with a key of `named`
+    starting with what `named` gives instead."""
+    if isinstance(value, dict):
+        fields = cast("dict[str, object]", value)
+        return {key: _ids_under(named, each) for key, each in fields.items()}
+    if isinstance(value, list):
+        return [_ids_under(named, each) for each in cast("list[object]", value)]
+    if isinstance(value, str) and ":" in value:
+        name, _, rest = value.partition(":")
+        if name in named and _is_catalog_id(value):
+            return f"{named[name]}:{rest}"
+    return value
+
+
+def _is_catalog_id(text: str) -> bool:
+    try:
+        check_catalog_id(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:
