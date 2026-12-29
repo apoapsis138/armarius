@@ -4,6 +4,7 @@ from where it can be put back whole, or it is refused."""
 from __future__ import annotations
 
 import shutil
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -87,18 +88,23 @@ def test_a_deleted_saga_can_be_put_back_whole_and_its_name_used_again(
         assert reader.get(Character, "leandro").record.portrait
 
 
-@pytest.mark.parametrize("use", ["writing", "reading"])
+@pytest.mark.parametrize("use", ["writing", "reading", "reading again"])
 def test_a_saga_open_or_hosted_anywhere_is_not_deleted(
     saves: Path, tmp_path: Path, use: str
 ):
     path = saves / "Durenmar.armarius"
     before = there(saves)
     trash = into(tmp_path / "bin")
-    in_use = writer_on(path) if use == "writing" else SagaReader.open(path)
-    with in_use as user:
-        if isinstance(user, SagaReader):
-            user.info()
-        refused = delete_saga(path, trash)
+    if use == "reading again":
+        # A delete that failed has already folded the saga into one file.
+        assert delete_saga(path, into(tmp_path / "bin", but="Durenmar.pictures"))
+    if use == "writing":
+        with writer_on(path):
+            refused = delete_saga(path, trash)
+    else:
+        with SagaReader.open(path) as reader, reader.snapshot():
+            reader.info()
+            refused = delete_saga(path, trash)
     assert refused is not None
     assert refused.words == (
         "The saga is open in another window or program. Close it there, then delete it."
@@ -127,10 +133,22 @@ def test_what_the_recycle_bin_wont_take_stays_and_delete_can_finish_later(
     assert gone.words == "The saga's file is no longer in the save folder."
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows holds an open file")
+def test_a_saga_open_but_idle_loses_none_of_its_files(saves: Path, tmp_path: Path):
+    path = saves / "Durenmar.armarius"
+    before = there(saves)
+    with SagaReader.open(path):
+        assert delete_saga(path, into(tmp_path / "bin"))
+    assert (there(saves), there(tmp_path / "bin")) == (before, set())
+
+
 def test_a_file_that_cant_be_read_is_deleted_with_what_is_beside_it(tmp_path: Path):
     path, bin_ = tmp_path / "Damaged.armarius", tmp_path / "bin"
     log = tmp_path / "Damaged.armarius-wal"
     path.write_text("Not a saga." * 200)
     log.write_text("What was last saved.")
+    # The saga is listed until everything beside it is gone.
+    assert delete_saga(path, into(bin_, but=log.name))
+    assert there(bin_) == set()
     assert delete_saga(path, into(bin_)) is None
     assert there(bin_) == {path.name, log.name}

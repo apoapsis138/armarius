@@ -30,8 +30,9 @@ class Delete(Command):
 
 
 def sigils_held(saga: SagaReads, viewer: Viewer, who: Character) -> str:
-    """Why `who` can't be deleted while they hold another's voting sigil, in
-    words that name only magi `viewer` may know of; empty if they hold none."""
+    """Why `who`, whom `viewer` runs, can't be deleted while they hold another's
+    voting sigil, in words that name only magi `viewer` may know of; empty if
+    they hold none."""
     giving = [
         stored.record
         for stored in saga.find(Character)

@@ -18,8 +18,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import IO
 
-from .errors import NewerSaga, StoreError, UnreadableSaga
-from .reader import saga_version
+from .errors import StoreError, UnreadableSaga
+from .reader import readable, saga_version
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
 Seed = Callable[[sqlite3.Connection], None]
@@ -97,21 +97,29 @@ def release(held: Path) -> None:
 
 def settle(path: Path) -> bool:
     """Have the file at `path`, which the caller holds by `claim`, be the whole
-    saga, with none of it in SQLite's files beside it. One that can't be read
-    is left as it is, with those. False if something else has the saga open to read."""
+    saga, with none of it in SQLite's files beside it. One that can't be read or
+    changed, or that a newer Armarius saved, is left as it is, with those. False
+    if something else has the saga open to read."""
     try:
         saga_version(path, len(MIGRATIONS))
-    except NewerSaga:
-        pass
-    except StoreError:
-        return True
+        with (
+            readable(path),
+            closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga,
+        ):
+            # SQLite leaves WAL only for whoever has the file to themself. One
+            # already out of it needs the lock asked for.
+            saga.execute("PRAGMA journal_mode = DELETE").fetchone()
+            saga.execute("BEGIN EXCLUSIVE")
+    except StoreError as error:
+        code: int = getattr(error.__cause__, "sqlite_errorcode", 0)
+        if code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            return False
     try:
-        with closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga:
-            # SQLite leaves WAL only for whoever has the file to themself.
-            (mode,) = saga.execute("PRAGMA journal_mode = DELETE").fetchone()
-    except sqlite3.Error as error:
-        return error.sqlite_errorcode != sqlite3.SQLITE_BUSY
-    return mode == "delete"
+        # Windows renames no file that anything has open, even to its own name.
+        path.rename(path)
+    except PermissionError:
+        return False
+    return True
 
 
 def _connect(path: Path, *, check_same_thread: bool = True) -> sqlite3.Connection:

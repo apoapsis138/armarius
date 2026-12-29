@@ -62,9 +62,9 @@ def _stayed(name: str, *, partly: bool) -> str:
 
 
 def _files_of(path: Path) -> Iterator[Path]:
-    """What there is of the saga, asked as each is reached. Only one that
-    can't be read has a `-wal` or `-shm` left."""
+    """What there is of the saga, asked as each is reached. Only one `settle`
+    left as it was has a `-wal` or `-shm`."""
     beside = [path.with_name(path.name + end) for end in ("-wal", "-shm")]
-    for each in (pictures.folder_of(path), snapshot_path(path), path, *beside):
+    for each in (pictures.folder_of(path), snapshot_path(path), *beside, path):
         if os.path.lexists(each):
             yield each
