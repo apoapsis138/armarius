@@ -4,8 +4,8 @@ under it, which goes on to a second line where they don't fit. A list that
 leaves entries out at first has **Show all** at the end of that row.
 
 A facet of 2 to 4 values is drawn as chips, filled when chosen; one of more, or
-the Book, as a drop-down; a level as From and To. The filters, but not the
-words typed, are kept in the app's settings for the next sheet.
+the Book, as a drop-down. The filters, but not the words typed, are kept in
+the app's settings for the next sheet.
 """
 
 from __future__ import annotations
@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -34,9 +33,6 @@ from PySide6.QtWidgets import (
 from .. import settings
 from ..port import SectionView
 from ..port.filters import (
-    ANY_LEVEL,
-    LEVEL,
-    LOWEST_LEVEL,
     Narrowing,
     as_saved,
     count,
@@ -50,7 +46,7 @@ from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import FlowLayout, choice_chips, relight_chips
-from .widgets.combos import filter_choice, level_box
+from .widgets.combos import filter_choice
 
 #: How narrow the search box may be squeezed (pixels).
 SHRINK_TO = 48
@@ -108,26 +104,22 @@ class FilterBar(QWidget):
         #: How many are left out until all are asked for.
         self.beyond = sum(entry.is_beyond for entry in section.entries)
         self.facets = offered(section.entries)
-        levelled = any(f.label == LEVEL for e in section.entries for f in e.facets)
         kept = _kept(_kept(settings.load_settings(), PAGE_FILTERS), kept_as)
-        asked = replace(from_saved(kept, self.facets), words=words)
-        self.asked = asked if levelled else replace(asked, levels=ANY_LEVEL)
-        shown = {*self.facets, *([LEVEL] if levelled else [])}
+        self.asked = replace(from_saved(kept, self.facets), words=words)
         #: What was kept for filters these entries give no control for.
-        self._hidden = {name: v for name, v in kept.items() if name not in shown}
+        self._hidden = {name: v for name, v in kept.items() if name not in self.facets}
 
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(XS)
-        column.addLayout(self._search_row(section, words, filters=bool(shown)))
+        column.addLayout(self._search_row(section, words, filters=bool(self.facets)))
         self._chips: dict[str, QWidget] = {}
         self._boxes: dict[str, QComboBox] = {}
-        self._levels: tuple[QSpinBox, ...] = ()
         self.show_all = at(QCheckBox("Show all"), section.key, "show all")
         self.show_all.setFont(serif(LABEL))
         self.show_all.toggled.connect(self._show_all)
         under = QHBoxLayout()
-        under.addLayout(self._filter_row(section.key, levelled=levelled), 1)
+        under.addLayout(self._filter_row(section.key), 1)
         under.addWidget(self.show_all, 0, Qt.AlignmentFlag.AlignVCenter)
         self.show_all.setHidden(not self.beyond)
         column.addLayout(under)
@@ -154,29 +146,15 @@ class FilterBar(QWidget):
             clear.hide()
         return top
 
-    def _filter_row(self, key: str, *, levelled: bool) -> FlowLayout:
+    def _filter_row(self, key: str) -> FlowLayout:
         row = FlowLayout(spacing=XS)
         for name, values in self.facets.items():
-            if name == LEVEL:
-                continue
             if name != NEVER_CHIPS and len(values) <= MOST_CHIPS:
                 control = self._chips[name] = self._chip_row(key, name, values)
             else:
                 control = self._boxes[name] = self._drop_down(name, values)
                 at(control, key, name)
             row.addWidget(control)
-        if levelled:
-            self._levels = level_box("Level from"), level_box("to")
-            # From and To stay on one line together.
-            ends = QWidget()
-            pair = QHBoxLayout(ends)
-            pair.setContentsMargins(0, 0, 0, 0)
-            pair.setSpacing(XS)
-            for spin, name in zip(self._levels, ("Lowest", "Highest"), strict=True):
-                at(spin, key, name).setAccessibleName(f"{name} level")
-                spin.valueChanged.connect(self._level_set)
-                pair.addWidget(spin)
-            row.addWidget(ends)
         return row
 
     def _chip_row(self, key: str, name: str, values: tuple[str, ...]) -> QWidget:
@@ -202,13 +180,6 @@ class FilterBar(QWidget):
         if value is not None:
             chosen[name] = value
         self._ask(replace(self.asked, chosen=chosen))
-
-    def _level_set(self, _value: int) -> None:
-        low, high = (
-            None if spin.value() < LOWEST_LEVEL else spin.value()
-            for spin in self._levels
-        )
-        self._ask(replace(self.asked, levels=(low, high)))
 
     def _show_all(self, on: bool) -> None:
         self._ask(replace(self.asked, show_all=on))
@@ -279,14 +250,11 @@ class FilterBar(QWidget):
                 )
             # The value in full, where the box cuts it short.
             set_plain_tooltip(combo, combo.currentText())
-        for spin, level in zip(self._levels, self.asked.levels, strict=False):
-            with QSignalBlocker(spin):
-                spin.setValue(spin.minimum() if level is None else level)
 
     def show_count(self, shown: int) -> None:
-        """Say how many are listed, or what is wrong with what is asked for."""
+        """Say how many are listed out of those offered."""
         among = len(self.entries) - (0 if self.asked.show_all else self.beyond)
-        self.count.setText(self.asked.problem() or count(shown, among))
+        self.count.setText(count(shown, among))
 
 
 def _kept(settings_: Mapping[str, object], name: str) -> dict[str, object]:

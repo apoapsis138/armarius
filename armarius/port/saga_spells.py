@@ -20,6 +20,7 @@ from .house_rules import (
     spell_parameter_facts,
 )
 from .sheet import Entry, Fact, SectionView, Summary, with_text
+from .spell_choices import spell_facets
 
 SPELLS: Final = "spells"
 
@@ -31,17 +32,6 @@ _SHORT_RDT: Final[Mapping[str, str]] = {
     "Individual": "Ind",
     "Structure": "Str",
 }
-
-
-def spell_facets(spell: Spell, catalog: Catalog) -> tuple[Fact, ...]:
-    """The filter facets shared by every spell list: Technique, Form, Type
-    (Ritual or Formulaic) and Book."""
-    return (
-        Fact(label="Technique", value=spell.technique.capitalize()),
-        Fact(label="Form", value=spell.form.capitalize()),
-        Fact(label="Type", value="Ritual" if spell.ritual else "Formulaic"),
-        Fact(label="Book", value=catalog.book_code(spell.citation)),
-    )
 
 
 def rdt_short(spell: Spell) -> str:

@@ -154,15 +154,25 @@ def _assert_filters_and_sort(
     assert _spell_names(chapter) == ["Aegis of the Old Well"]
     assert f"1 of {total}" in words(chapter)
     _press_chip(chapter, "Formulaic")
-    assert "Aegis of the Old Well" not in _spell_names(chapter)
+    formulaic = _spell_names(chapter)
+    assert "Aegis of the Old Well" not in formulaic and len(formulaic) == total - 1
     _combo(chapter, "Technique").setCurrentText("Muto")
+    muto = _spell_names(chapter)
+    assert "Aura of Ennobled Presence" in muto and "Agony of the Beast" not in muto
     _combo(chapter, "Form").setCurrentText("Imaginem")
+    muim = _spell_names(chapter)
+    assert "Aura of Ennobled Presence" in muim and "Lungs of the Fish" not in muim
+    _combo(chapter, "Book").setCurrentText("PP")
+    assert _spell_names(chapter) == []
     _combo(chapter, "Book").setCurrentText("DE")
     assert "Aura of Ennobled Presence" in _spell_names(chapter)
     press_on(chapter, "Clear filters")
     assert len(_spell_names(chapter)) == total
 
     search = _search(chapter)
+    search.setText("supernatural illumination")
+    assert _spell_names(chapter) == ["Aura of Ennobled Presence"]
+    assert f"1 of {total}" in words(chapter)
     search.setText("zzznope")
     assert "Nothing matches." in words(chapter) and f"0 of {total}" in words(chapter)
     assert shown.codex.inspector.title.text() == "Saga Content"
@@ -227,6 +237,25 @@ def test_spells_chapter_lists_sorts_filters_and_inspects_spells(
     window.help.close()
 
 
+def _add_mist_spell(box: QDialog) -> None:
+    assert isinstance(box, FormWindow) and "Kind" not in rows(box)
+    typed(box, "Name", "Wandering Mist")
+    pick(box, "Technique", "creo")
+    pick(box, "Form", "auram")
+    typed(box, "Level", "10")
+    desc = rows(box)["Description"]
+    assert isinstance(desc, QPlainTextEdit)
+    desc.setPlainText("A pale mist rises over the fen.")
+    press(box, "Save")
+
+
+def _edit_mist_spell(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    typed(box, "Name", "Drifting Mist")
+    typed(box, "Level", "15")
+    press(box, "Save")
+
+
 @pytest.mark.shows("tab/content/Spells | Spells > The spells")
 def test_storyguide_adds_edits_and_deletes_saga_spells(
     window: MainWindow, sagas: Path
@@ -239,38 +268,20 @@ def test_storyguide_adds_edits_and_deletes_saga_spells(
         spells=(TakenEntry(id="practice:aegis_old_well"),),
     )
     path = new_saga(sagas, magus, info=INFO)
-    pp = pack(sagas, AEGIS)
-    with_sources(path, sagas, ("PP", "Practice Pack", pp))
+    with_sources(path, sagas, ("PP", "Practice Pack", pack(sagas, AEGIS)))
     _open_spells(window, path)
 
-    def add_spell(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        assert "Kind" not in rows(box)
-        typed(box, "Name", "Wandering Mist")
-        pick(box, "Technique", "creo")
-        pick(box, "Form", "auram")
-        typed(box, "Level", "10")
-        desc = rows(box)["Description"]
-        assert isinstance(desc, QPlainTextEdit)
-        desc.setPlainText("A pale mist rises over the fen.")
-        press(box, "Save")
-
-    def edit_spell(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        typed(box, "Name", "Drifting Mist")
-        typed(box, "Level", "15")
-        press(box, "Save")
-
     def refuse_held(box: QDialog) -> None:
-        assert isinstance(box, Notice)
-        assert "Flamma" in "\n".join(words(box))
+        assert isinstance(box, Notice) and "Flamma" in "\n".join(words(box))
 
     def confirm_delete(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         assert "No character has it." in "\n".join(words(box))
         press(box, "Delete")
 
-    titles = answers(window, add_spell, edit_spell, refuse_held, confirm_delete)
+    titles = answers(
+        window, _add_mist_spell, _edit_mist_spell, refuse_held, confirm_delete
+    )
     press_on(_page(window), "Add")
     chapter = _page(window).codex.pages.currentWidget()
     assert chapter is not None and "Wandering Mist" in _spell_names(chapter)
@@ -283,13 +294,18 @@ def test_storyguide_adds_edits_and_deletes_saga_spells(
     assert chapter is not None and "Drifting Mist" in _spell_names(chapter)
     assert "Creo Auram 15" in _inspected(_page(window))
 
-    # Deleting a spell a character knows is refused.
+    with SagaReader.open(path) as saga:
+        before_counter, before_sources = saga.change_counter, saga.saga_sources()
     click_row(chapter, "Aegis of the Old Well")
     press_on(_page(window), "Delete")
     chapter = _page(window).codex.pages.currentWidget()
     assert chapter is not None and "Aegis of the Old Well" in _spell_names(chapter)
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, saga.saga_sources()) == (
+            before_counter,
+            before_sources,
+        )
 
-    # Deleting an unheld saga spell removes it after confirmation.
     click_row(chapter, "Drifting Mist")
     press_on(_page(window), "Delete")
     chapter = _page(window).codex.pages.currentWidget()

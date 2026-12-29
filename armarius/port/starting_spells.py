@@ -30,8 +30,8 @@ from ..store import SagaReads
 from .creation import Meter, Subject, called, stage_meter, subject
 from .description import OUT_OF_PLAY, why_out_of_play
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
-from .saga_spells import spell_facets
 from .sheet import Entry, Fact, SectionView, Summary, with_text
+from .spell_choices import spell_facets
 from .stage_years import year_meter
 from .views import UNKNOWN
 

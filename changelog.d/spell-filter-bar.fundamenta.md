@@ -1,0 +1,1 @@
+**All spell lists now share one filter bar.** Before, Known Spells had a Level from/to filter and lacked Ritual/Formulaic, and Add Spells lacked Ritual/Formulaic. Now Add Spells, Known Spells and Saga Content's Spells all filter by search, Technique, Form, Ritual/Formulaic type and Book.

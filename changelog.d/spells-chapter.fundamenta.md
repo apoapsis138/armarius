@@ -1,1 +1,1 @@
-**Spells chapter on Saga Content.** Browse and filter every catalog and saga spell in play by Technique, Form, Ritual or Formulaic type and Book, inspect parameters, descriptions and summaries, and add, edit or delete the saga's own spells. All spell lists now share the same filter bar without Level from/to.
+**Spells chapter on Saga Content.** Browse and filter every catalog and saga spell in play by Technique, Form, Ritual or Formulaic type and Book, read parameters, descriptions and summaries in the Inspector, and add, edit or delete the saga's own spells.

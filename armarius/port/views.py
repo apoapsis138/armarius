@@ -106,7 +106,6 @@ from .learned import (
     with_spell_acts,
 )
 from .portrait import portrait_edits
-from .saga_spells import spell_facets
 from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
@@ -122,6 +121,7 @@ from .sheet import (
     for_magi,
     with_text,
 )
+from .spell_choices import spell_facets
 from .traditions import (
     abilities_of_tradition,
     as_chapter,
