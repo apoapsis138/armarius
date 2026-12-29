@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from conftest import INFO
+from conftest import INFO, assert_refused_unchanged
 from gui_kit import (
     RECORDS,
     answers,
@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 
 from armarius import paths
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Desk, FinishCreation, RecordsRead, Refused
+from armarius.commands import Applied, Desk, FinishCreation, RecordsRead
 from armarius.gui import saga_settings as gui_saga_settings
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
@@ -283,13 +283,11 @@ def test_optional_rules_toggle_immediately_on_cards_and_in_inspector_with_source
         if key == "strict_creation":
             assert window.saga is not None
             broken_read = RecordsRead({broken.id: 1})
-            assert isinstance(
-                window.saga.writer.submit(
-                    FinishCreation(
-                        actor=Desk(), read=broken_read, character_id=broken.id
-                    )
-                ).result(10),
-                Refused,
+            assert_refused_unchanged(
+                window.saga.writer,
+                path,
+                FinishCreation(actor=Desk(), read=broken_read, character_id=broken.id),
+                reason="invalid",
             )
 
         _click_switch(insp_switch)
