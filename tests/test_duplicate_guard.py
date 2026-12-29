@@ -114,7 +114,9 @@ def _meanings(files: dict[str, ast.Module]) -> dict[str, dict[str, str]]:
             node.name for node in nodes if isinstance(node, (*_FUNCTIONS, ast.ClassDef))
         ]
         found[path] = imported | {name: f"{module}.{name}" for name in own}
-        passed_on |= {f"{module}.{name}": to for name, to in imported.items()}
+        passed_on |= {
+            f"{module}.{name}": to for name, to in imported.items() if name not in own
+        }
     for names in found.values():
         for name, target in names.items():
             seen: set[str] = set()
@@ -133,10 +135,25 @@ def _spelled_out(value: ast.expr, meanings: dict[str, str]) -> str:
     return ast.dump(value)
 
 
+def _own(function: ast.FunctionDef | ast.AsyncFunctionDef) -> Iterator[ast.AST]:
+    """The nodes of `function`'s own scope, not those of functions inside it."""
+    stack: list[ast.AST] = list(function.body)
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, _FUNCTIONS):
+            stack.extend(ast.iter_child_nodes(node))
+
+
 def _locals(function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     """Argument and local names of `function`, in the order first met."""
     names: list[str] = []
-    outer: set[str] = set()
+    outer = {
+        name
+        for node in _own(function)
+        if isinstance(node, ast.Nonlocal)
+        for name in node.names
+    }
     for node in ast.walk(function):
         match node:
             case ast.Global():
@@ -178,54 +195,63 @@ def _body_key(
     if len(body) < 3:
         return None
     numbered = {name: f"_{index}" for index, name in enumerate(_locals(function))}
-    imported = _imports(
-        function.body, ast.walk(function), module, is_package=is_package
-    )
-    names = meanings | numbered | imported
+
+    def spell(node: ast.AST, names: dict[str, str]) -> None:
+        if isinstance(node, _FUNCTIONS):
+            names = names | _imports(
+                node.body, _own(node), module, is_package=is_package
+            )
+        match node:
+            case ast.Name():
+                node.id = names.get(node.id, node.id)
+            case ast.arg():
+                node.arg = numbered.get(node.arg, node.arg)
+            case (
+                ast.FunctionDef()
+                | ast.AsyncFunctionDef()
+                | ast.ClassDef()
+                | ast.ExceptHandler()
+                | ast.MatchAs()
+                | ast.MatchStar()
+            ) if node.name is not None:
+                node.name = numbered.get(node.name, node.name)
+            case ast.MatchMapping() if node.rest is not None:
+                node.rest = numbered.get(node.rest, node.rest)
+            case ast.Nonlocal():
+                node.names = [numbered.get(name, name) for name in node.names]
+            case ast.ImportFrom():
+                node.module = resolve_import_from(node, module, is_package=is_package)
+                node.level = 0
+            case ast.alias():
+                node.asname = None
+            case _:
+                pass
+        for child in ast.iter_child_nodes(node):
+            spell(child, names)
+
+    imported = _imports(function.body, _own(function), module, is_package=is_package)
     dumps: list[str] = []
     for statement in copy.deepcopy(body):
-        for node in ast.walk(statement):
-            match node:
-                case ast.Name():
-                    node.id = names.get(node.id, node.id)
-                case ast.arg():
-                    node.arg = numbered.get(node.arg, node.arg)
-                case (
-                    ast.FunctionDef()
-                    | ast.AsyncFunctionDef()
-                    | ast.ClassDef()
-                    | ast.ExceptHandler()
-                    | ast.MatchAs()
-                    | ast.MatchStar()
-                ) if node.name is not None:
-                    node.name = numbered.get(node.name, node.name)
-                case ast.MatchMapping() if node.rest is not None:
-                    node.rest = numbered.get(node.rest, node.rest)
-                case ast.Nonlocal():
-                    node.names = [numbered.get(name, name) for name in node.names]
-                case ast.ImportFrom():
-                    node.module = resolve_import_from(
-                        node, module, is_package=is_package
-                    )
-                    node.level = 0
-                case ast.alias():
-                    node.asname = None
-                case _:
-                    pass
+        spell(statement, meanings | numbered | imported)
         dumps.append(ast.dump(statement))
     return "\n".join(dumps)
 
 
 def _functions(
-    node: ast.AST, prefix: str = ""
-) -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
+    node: ast.AST, prefix: str = "", *, in_class: bool = False
+) -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef, bool]]:
+    """`(qualified name, function, whether a method)` of each function."""
     for child in ast.iter_child_nodes(node):
         if isinstance(child, _FUNCTIONS):
-            yield prefix + child.name, child
+            yield prefix + child.name, child, in_class
         if isinstance(child, (*_FUNCTIONS, ast.ClassDef)):
-            yield from _functions(child, f"{prefix}{child.name}.")
+            yield from _functions(
+                child,
+                f"{prefix}{child.name}.",
+                in_class=isinstance(child, ast.ClassDef),
+            )
         else:
-            yield from _functions(child, prefix)
+            yield from _functions(child, prefix, in_class=in_class)
 
 
 def _copies(files: dict[str, ast.Module]) -> tuple[Groups, Groups]:
@@ -237,9 +263,10 @@ def _copies(files: dict[str, ast.Module]) -> tuple[Groups, Groups]:
     for path, tree in files.items():
         module = module_name(REPO / path)
         is_package = path.endswith("__init__.py")
-        for name, function in _functions(tree):
-            # A top-level function calling itself reads the same in any copy.
-            known = meanings[path] | {name: "<itself>"}
+        for name, function, method in _functions(tree):
+            # A function calling itself reads the same in any copy.
+            itself = {} if method else {function.name: "<itself>"}
+            known = meanings[path] | itself
             key = _body_key(function, known, module, is_package=is_package)
             if key is not None:
                 bodies[key].add(f"{path}::{name}")
@@ -344,6 +371,31 @@ def test_a_body_copied_with_other_local_names_is_caught() -> None:
         two="from .one import GOLD\n" + shared,
     )[0]
 
+    nested = (
+        "def f(a):\n    def g(x):\n        from .y import helper as {0}\n"
+        "        return {0}(x)\n    b = g(a)\n    return b\n"
+    )
+    assert len(_planted(one=nested.format("h"), two=nested.format("k"))[0]) == 1
+    walk = (
+        "def a():\n    def {0}(n):\n        m = n - 1\n        t = {0}(m)\n"
+        "        return t\n    return {0}\n"
+    )
+    assert _planted(one=walk.format("walk"), two=walk.format("go"))[0]
+
+
+def test_nested_functions_reaching_different_names_are_not_copies() -> None:
+    hidden = (
+        "from .{} import h\ndef f(a):\n    def g(x):\n"
+        "        from .foo import h\n        return h(x)\n    b = h(a)\n    return g(b)\n"
+    )
+    assert _planted(one=hidden.format("y"), two=hidden.format("z"))[0] == set()
+    bump = (
+        "    def bump_{0}():\n        nonlocal {0}\n        {0} += 1\n"
+        "        log.info()\n        return {0}\n"
+    )
+    both = "def f():\n    left = right = 0\n" + bump.format("left")
+    assert _planted(one=both + bump.format("right"))[0] == set()
+
 
 def test_a_short_or_different_body_is_not_a_copy() -> None:
     short = 'def f(a):\n    """Doc."""\n    a.go()\n    return a\n'
@@ -387,6 +439,15 @@ def test_a_logger_or_another_value_is_not_a_copy() -> None:
     assert _planted(one=log + "A = 1\n", two=log + "A = 2\n")[1] == set()
     limit = "BASE = {}\nLIMIT = BASE * 2\n"
     assert _planted(one=limit.format(1), two=limit.format(10))[1] == set()
+    rebound = "from .base import BASE\n{}LIMIT = BASE * 2\n"
+    assert (
+        _planted(
+            base="BASE = 1\n",
+            one=rebound.format("BASE = BASE + 1\n"),
+            two=rebound.format(""),
+        )[1]
+        == set()
+    )
     empty = "from .{} import Record\nEMPTY = Record()\n"
     assert _planted(one=empty.format("x"), two=empty.format("y"))[1] == set()
 
