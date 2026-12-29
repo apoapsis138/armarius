@@ -46,7 +46,7 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
         if pictures.folder_of(built).exists():
             pictures.folder_of(built).rename(folder)
             moved_folder = True
-        _publish(built, path)
+        publish(built, path)
     except BaseException:
         if moved_folder:
             shutil.rmtree(folder, ignore_errors=True)
@@ -64,7 +64,7 @@ def holds_any(log: Path) -> bool:
         return False
 
 
-def _publish(source: Path, target: Path) -> None:
+def publish(source: Path, target: Path) -> None:
     """Give the finished file `source` the name `target`, never in place of
     a file already there, however lately made (FileExistsError). A hard link
     does it in one step, so `target` never names half a file; on a drive

@@ -106,16 +106,18 @@ def sagas_on_shelf(window: MainWindow, folder: Path) -> list[ListedSaga]:
     """The sagas in `folder`. Once the page is on show, the host is told of
     each one that a delete that was cut short has left in the list."""
     sagas = listed_sagas(folder)
-    for saga in sagas:
-        if saga.put_back:
-            words = (
-                f"Deleting {saga.name} didn't finish, so it's still in your list. "
-                "Delete it again if you still want it gone."
-            )
-            QTimer.singleShot(
-                0, window, partial(window.tell, "Saga Not Deleted", words)
-            )
+    if put_back := [saga.name for saga in sagas if saga.put_back]:
+        QTimer.singleShot(0, window, partial(_tell_put_back, window, put_back))
     return sagas
+
+
+def _tell_put_back(window: MainWindow, names: Sequence[str]) -> None:
+    for name in names:
+        window.tell(
+            "Saga Not Deleted",
+            f"Deleting {name} didn't finish, so it's still in your list. "
+            "Delete it again if you still want it gone.",
+        )
 
 
 def _card_buttons(card: Card, *buttons: QPushButton) -> None:

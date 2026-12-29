@@ -9,6 +9,7 @@ that comes later finds what is still there. Its `.lock` file stays, as `writer.c
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -26,7 +27,7 @@ from .errors import NewerSaga, NotASaga, ReadOnlySaga, StoreError, UnreadableSag
 from .reader import connect_reader, readable, saga_version, sqlite_code
 from .schema import MIGRATIONS
 from .snapshot import snapshot_path
-from .workshop import holds_any
+from .workshop import holds_any, publish
 from .writer import claim, nobody_has, release, settle
 
 _IN_USE: Final = (
@@ -152,10 +153,10 @@ def put_back_unfinished(path: Path) -> bool:
         if not nobody_has(path):
             return False
         saga = _sum(path)
-        stages = [each for each in stages if _sums_in(each)[path.name] == saga]
+        stages = [each for each in stages if _sums_in(each).get(path.name) == saga]
         last = max(stages, key=lambda each: (each / _SUMS).stat().st_mtime_ns)
         return _put_back(path, last)
-    except OSError, KeyError, ValueError:
+    except OSError, ValueError:
         return False
     finally:
         release(held)
@@ -201,42 +202,48 @@ def _copied(path: Path) -> Path | None:
 
 
 def _put_back(path: Path, stage: Path) -> bool:
-    """Move the copies in `stage` back beside the saga at `path`, which the
-    caller holds; whether each is there now. They stay in `stage` if the saga's
-    file or a copy isn't as it was, if anything else is there now, or if one
-    can't be moved. An empty file, which reading a saga leaves, is nothing."""
+    """Put the copies in `stage` back beside the saga at `path`, which the
+    caller holds; whether each is there now, and `stage` done with. They stay
+    in it if the saga's file or a copy isn't as it was, if anything else is
+    there now, or if one can't be put back. An empty file, which reading a saga
+    leaves, is nothing. A link is never followed."""
     sums = _sums_in(stage)
     logs = [each for each in _logs(path) if each.name in sums]
+    copies = [stage / each.name for each in logs]
+    if any(each.is_symlink() or each.is_junction() for each in (stage, *logs, *copies)):
+        return False
     try:
         gone = [each for each in logs if not holds_any(each)]
         now = [path, *(stage / each.name if each in gone else each for each in logs)]
-        if any(sums.get(each.name) != _sum(each) for each in now):
+        if not logs or any(sums.get(each.name) != _sum(each) for each in now):
             return False
         for log in gone:
-            log.unlink(missing_ok=True)
-            _move_new(stage / log.name, log)
+            _take_empty(log, stage / "empty")
+            publish(stage / log.name, log)
     except OSError:
         return False
     shutil.rmtree(stage, ignore_errors=True)
-    return True
+    # If it won't go, what was put back before is not told of again.
+    return bool(gone) or not os.path.lexists(stage)
 
 
-def _move_new(file: Path, to: Path) -> None:
-    """Move `file` to `to`; FileExistsError if anything is there, even if it
-    came a moment ago."""
-    if os.name == "nt":
-        file.rename(to)
-    else:
-        # A rename there would write over it.
-        os.link(file, to)
-        file.unlink()
+def _take_empty(log: Path, aside: Path) -> None:
+    """Take away an empty `log`, if there is one; FileExistsError, leaving it
+    there, if it was written to a moment ago."""
+    with contextlib.suppress(FileNotFoundError):
+        log.replace(aside)
+        if holds_any(aside):
+            publish(aside, log)
+            raise FileExistsError(f"{log.name} is in use.")
 
 
 def _sums_in(stage: Path) -> dict[str, object]:
     """What `_copied` wrote of the files in `stage`; nothing if it can't be read."""
     try:
-        sums = json.loads((stage / _SUMS).read_bytes())
-    except OSError, ValueError, RecursionError:
+        with (stage / _SUMS).open("rb") as file:
+            # `_copied` writes less. A longer one could be too much to read.
+            sums = json.loads(file.read(4096))
+    except OSError, ValueError:
         return {}
     return cast("dict[str, object]", sums) if isinstance(sums, dict) else {}
 

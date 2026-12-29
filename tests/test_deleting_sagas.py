@@ -243,7 +243,7 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
     assert there(saves) == set(newer)
     # If they can't be put back either, their copy is kept for the next list.
     with monkeypatch.context() as patch:
-        patch.setattr(removal, "_move_new", _refuse)
+        patch.setattr(removal, "publish", _refuse)
         assert delete_saga(listed(path), into(bin_, but=path.name))
     [kept] = saves.glob(".deleting-*/*-wal")
     assert kept.read_bytes() == newer[log.name]
@@ -392,7 +392,10 @@ def test_only_the_last_delete_cut_short_is_put_back(
     [
         "another saga",
         "a new -wal",
-        "a -wal made meanwhile",
+        "a -wal made as it is checked",
+        "a -wal made as it is moved",
+        "no log named",
+        "being read",
         "a spoilt copy",
         "deleting",
         "stuck",
@@ -416,22 +419,31 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
                 log.write_bytes(b"What was saved since.")
             case "a spoilt copy":
                 copy.write_bytes(unfinished[log][:-1])
+            case "no log named":
+                sums = copy.with_name("sums.json")
+                sums.write_text(
+                    json.dumps({path.name: json.loads(sums.read_bytes())[path.name]})
+                )
             case "deleting":
                 held = claim(path)
             case "stuck":
-                patch.setattr(removal, "_move_new", _refuse)
-            case "a -wal made meanwhile":
-                move = vars(removal)["_move_new"]
+                patch.setattr(removal, "publish", _refuse)
+            case "a -wal made as it is checked" | "a -wal made as it is moved":
+                step = "_sum" if why.endswith("checked") else "publish"
+                do = vars(removal)[step]
 
-                def moving(source: Path, to: Path) -> None:
-                    to.write_bytes(b"What was saved since.")
-                    move(source, to)
+                def meanwhile(*asked: Path) -> object:
+                    if asked[0] == copy:
+                        log.write_bytes(b"What was saved since.")
+                    return do(*asked)
 
-                patch.setattr(removal, "_move_new", moving)
+                patch.setattr(removal, step, meanwhile)
+            case "being read":
+                held = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
             case _:
                 path.unlink()
         before = {each: each.read_bytes() for each in (path, log) if each.exists()}
-        if why == "a -wal made meanwhile":
+        if "made as" in why:
             before[log] = b"What was saved since."
         kept = copy.read_bytes()
 
@@ -441,9 +453,11 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
             now = each.read_bytes() if each.exists() else b""
             assert now == before.get(each, b"")
         assert copy.read_bytes() == kept
-    if held:
+    if isinstance(held, sqlite3.Connection):
+        held.close()
+    elif held:
         release(held)
     # What only had to wait is put back the next time.
-    waited = why in ("deleting", "stuck")
+    waited = why in ("deleting", "being read", "stuck")
     assert any(each.put_back for each in listed_sagas(saves)) == waited
     assert copy.exists() != waited

@@ -159,30 +159,38 @@ def test_the_list_says_a_delete_that_was_cut_short_was_put_back(
         pass
 
     def trash(each: Path) -> bool:
-        if each == path:
+        if each.suffix == ".armarius":
             raise KilledError
         each.unlink()
         return True
 
     # One that can't be put in one file, with its last changes beside it.
-    path = sagas / "Durenmar.armarius"
-    log = path.with_name(path.name + "-wal")
-    path.write_text("Not a saga." * 200)
-    log.write_text("What was last saved.")
-    [found] = listed_sagas(sagas)
-    with pytest.raises(KilledError):
-        delete_saga(found, trash)
-    assert not log.exists()
+    names = "Durenmar", "Magvillus"
+    logs = [sagas / f"{name}.armarius-wal" for name in names]
+    for name, log in zip(names, logs, strict=True):
+        (sagas / f"{name}.armarius").write_text("Not a saga." * 200)
+        log.write_text("What was last saved.")
+    for found in listed_sagas(sagas):
+        with pytest.raises(KilledError):
+            delete_saga(found, trash)
+    assert not any(log.exists() for log in logs)
 
     said: list[str] = []
-    titles = answers(window, lambda box: said.extend(words(box)))
+
+    def answered(box: QDialog) -> None:
+        # One at a time.
+        QApplication.processEvents()
+        said.extend(words(box))
+
+    titles = answers(window, answered, answered)
     window.redraw()
     window.redraw(keep_place=True)
     QApplication.processEvents()
 
-    assert titles == ["Saga Not Deleted"]
-    assert (
-        "Deleting Durenmar didn't finish, so it's still in your list. "
+    assert titles == ["Saga Not Deleted"] * 2
+    assert [each for each in said if each.startswith("Deleting ")] == [
+        f"Deleting {name} didn't finish, so it's still in your list. "
         "Delete it again if you still want it gone."
-    ) in said
-    assert log.read_text() == "What was last saved."
+        for name in names
+    ]
+    assert {log.read_text() for log in logs} == {"What was last saved."}
