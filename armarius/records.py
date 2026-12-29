@@ -51,7 +51,7 @@ WHO_ROLLS_LABELS: Final[Mapping[WhoRolls, str]] = {
 
 
 def who_rolls_named(said: str) -> WhoRolls | None:
-    """The who-rolls choice those words name, if they name one."""
+    """Match an exact stored `WhoRolls` key, or None."""
     for choice in WHO_ROLLS_VALUES:
         if said == choice:
             return choice

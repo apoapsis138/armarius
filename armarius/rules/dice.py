@@ -17,7 +17,7 @@ from typing import Final, Literal, Protocol, get_args
 from ..records import check_int, choices_text
 
 #: Upper bound on entered d10 faces in one roll (covers `MOST_BOTCH_DICE` plus
-#: exploding 1s without letting a caller pass an unbounded sequence).
+#: the initial 0, with headroom for exploding 1s).
 MOST_ENTERED_FACES: Final = 230
 
 DieMode = Literal["simple", "stress"]
@@ -86,6 +86,15 @@ def check_entered_faces(faces: Sequence[int]) -> tuple[int, ...]:
 
 
 class DieSource(Protocol):
+    @property
+    def entered(self) -> bool:
+        """Whether the faces were read off real dice by a person."""
+        ...
+
+    def asking(self, need: DieNeed) -> None:
+        """Tell the source which throw the next `face(10)` call is for."""
+        ...
+
     def face(self, sides: int) -> int:
         """One die of `sides` sides thrown: a face from 1 to `sides`."""
         ...
@@ -97,6 +106,13 @@ class SeededDice:
     def __init__(self, seed: int) -> None:
         self._random = random.Random(seed)
 
+    @property
+    def entered(self) -> bool:
+        return False
+
+    def asking(self, need: DieNeed) -> None:
+        pass
+
     def face(self, sides: int) -> int:
         return self._random.randint(1, sides)
 
@@ -106,6 +122,13 @@ class SystemDice:
 
     def __init__(self) -> None:
         self._random = secrets.SystemRandom()
+
+    @property
+    def entered(self) -> bool:
+        return False
+
+    def asking(self, need: DieNeed) -> None:
+        pass
 
     def face(self, sides: int) -> int:
         return self._random.randint(1, sides)
@@ -120,6 +143,10 @@ class EnteredDice:
         self._given = 0
         self._need = DieNeed(kind="simple")
 
+    @property
+    def entered(self) -> bool:
+        return True
+
     def asking(self, need: DieNeed) -> None:
         """Record which throw the next `face(10)` call is for."""
         self._need = need
@@ -132,10 +159,6 @@ class EnteredDice:
         shown = self._faces[self._given]
         self._given += 1
         return shown or 10
-
-    @property
-    def used(self) -> int:
-        return self._given
 
     @property
     def unused(self) -> int:

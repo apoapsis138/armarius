@@ -15,7 +15,7 @@ from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
 from ..records import SagaInfo, check_int, choices_text
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .dice import DieMode, DieNeed, DieSource, EnteredDice
+from .dice import DieMode, DieNeed, DieSource
 from .modifiers import collect_modifiers
 from .options import is_on
 from .the_gift import gift_line
@@ -264,10 +264,10 @@ def roll(
     ValueError, before anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
     thrown_mode = mode_thrown(saga, mode)
-    _expect(dice, DieNeed(kind=thrown_mode))
+    dice.asking(DieNeed(kind=thrown_mode))
     faces = [_face(dice)]
     while thrown_mode == "stress" and faces[-1] == 1:
-        _expect(dice, DieNeed(kind="again"))
+        dice.asking(DieNeed(kind="again"))
         faces.append(_face(dice))
     botch_faces: list[int] = []
     if thrown_mode == "stress" and faces == [0] and not cant_botch:
@@ -275,9 +275,8 @@ def roll(
         base = sum(line.amount for line in lines)
         thrown_botch = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
         for index in range(1, thrown_botch + 1):
-            _expect(
-                dice,
-                DieNeed(kind="botch", botch_dice=thrown_botch, botch_index=index),
+            dice.asking(
+                DieNeed(kind="botch", botch_dice=thrown_botch, botch_index=index)
             )
             botch_faces.append(_face(dice))
     return Roll(
@@ -286,7 +285,7 @@ def roll(
             mode=thrown_mode,
             faces=tuple(faces),
             botch_faces=tuple(botch_faces),
-            entered=isinstance(dice, EnteredDice),
+            entered=dice.entered,
         ),
         asked_mode=mode,
         botch_adjustment=botch_adjustment,
@@ -295,11 +294,6 @@ def roll(
         whole_season=whole_season,
         claimed_circumstances=claimed_circumstances,
     )
-
-
-def _expect(dice: DieSource, need: DieNeed) -> None:
-    if isinstance(dice, EnteredDice):
-        dice.asking(need)
 
 
 def _face(dice: DieSource) -> int:

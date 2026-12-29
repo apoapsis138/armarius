@@ -34,6 +34,7 @@ from ..port import (
     XpRows,
     XpTableSave,
     bring_in,
+    check_next,
     lab_seasons_command,
     read_picture,
     xp_row_command,
@@ -93,18 +94,19 @@ class Changes:
             QTimer.singleShot(0, self.window, self.window.redraw_in_place)
 
     def ask_act(self, act: Act) -> Applied | None:
-        """Make the change an act a page was handed is for, asking what it
-        needs in a pop-up box: what came of it, or None if it wasn't made."""
         return self._ask(act.form)
 
     def _ask(self, form: ActForm) -> Applied | None:
+        if self.window.saga is None:
+            return None
+        if isinstance(checked := self._send(form), Refused):
+            self.window.tell(getattr(form, "title", "Change"), checked.words)
+            return None
         return self.ask_form(self._reads(form.request))
 
     def _reads[Asks](
         self, request: Callable[[SagaReads, Viewer, Catalog], Asks | None]
     ) -> Callable[[], Asks | None]:
-        """What asks a form from the open saga as it then is; None with none
-        open."""
         if self.window.saga is None:
             return lambda: None
         saga = self.window.saga.reader
@@ -171,27 +173,17 @@ class Changes:
         else:
             self.ask_act(edits.act(picture))
 
-    def ask_form(
-        self,
-        make: Callable[
-            [],
-            FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm] | None,
-        ],
-    ) -> Applied | None:
-        """Show the pop-up box for a change to the open saga: what came of it,
-        or None if none was made. `make` asks the form from the saga as it is,
-        and None shows nothing. A form with nothing to ask or say is made at
-        once, and one that leads on to another has that asked in its turn."""
+    def ask_form(self, make: Callable[[], FormRequest[Any] | None]) -> Applied | None:
+        """Show the pop-up box for a saga change; None if none was made."""
         if self.window.saga is None or (request := self.window.reading(make)) is None:
             return None
         asked = request.asked()
         if not (asked.questions or asked.says or asked.problem or asked.passages):
             return self._make_now(request)
-        again = partial(self.window.reading, make)
         box = FormWindow[Any, Applied | ActForm](
             request,
-            again,
-            lambda made: self._submit(made) if isinstance(made, Command) else made,
+            partial(self.window.reading, make),
+            self._send,
             self.window.palette_,
             self.window,
             self.window.ask,
@@ -208,33 +200,36 @@ class Changes:
         if told is not None:
             self.window.tell(told.title, told.words)
 
-    def _make_now(
-        self,
-        request: FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm],
-    ) -> Applied | None:
-        """Make the change of a form that asks nothing, or tell why not."""
-        made = request.command({})
-        if not isinstance(made, Command):
-            return self._ask(made)
-        result = self._submit(made)
+    def _make_now(self, request: FormRequest[Any]) -> Applied | None:
+        result = self._send(request.command({}))
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
             return result
+        if not isinstance(result, (NeedsConfirmation, Refused)):
+            return self._ask(result)
         told = request.refused(result) if isinstance(result, Refused) else None
-        if told is not None:
-            self.window.tell(told.title, told.words)
-        else:
-            self.window.tell(request.title, result.words)
+        self.window.tell(
+            told.title if told is not None else request.title,
+            told.words if told is not None else result.words,
+        )
         return None
 
+    def _send(
+        self, made: Command | ActForm
+    ) -> Applied | ActForm | NeedsConfirmation | Refused:
+        if isinstance(made, Command):
+            return self._submit(made)
+        checked = self.window.reading(self._reads(partial(check_next, made)))
+        return checked or Refused("invalid", "Could not read the saga.")
+
     def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
-        """Have a Command applied to the open saga. One refused as out of date
-        is said in plain words, as the writer's own name records by their ids."""
-        assert self.window.saga is not None  # a page of it asked
+        assert self.window.saga is not None
         result = self.window.saga.writer.submit(command).result()
-        if isinstance(result, Refused) and result.reason == "stale":
-            return replace(result, words=OUT_OF_DATE)
-        return result
+        return (
+            replace(result, words=OUT_OF_DATE)
+            if isinstance(result, Refused) and result.reason == "stale"
+            else result
+        )
 
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the

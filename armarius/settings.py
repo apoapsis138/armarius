@@ -396,7 +396,7 @@ class SavedSagaSettings:
     #: Calendar day in ISO `YYYY-MM-DD` form.
     saved_on: str
     medallions: MedallionSet = STAINED_GLASS
-    #: None when loaded from an older preset saved before who_rolls existed.
+    #: None when the saved settings don't hold it; the saga keeps its own.
     who_rolls: WhoRolls | None = None
     rule_choices: tuple[RuleChoice, ...] = ()
 

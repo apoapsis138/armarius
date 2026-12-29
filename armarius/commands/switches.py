@@ -191,8 +191,7 @@ class ApplySagaSettings(Command):
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: SagaSettingsState
     medallions: MedallionSet
-    #: None leaves the saga's current `who_rolls` untouched (for presets saved
-    #: before `who_rolls` existed).
+    #: None when the saved settings don't hold it; the saga keeps its own.
     who_rolls: WhoRolls | None
     rule_choices: tuple[RuleChoice, ...]
 

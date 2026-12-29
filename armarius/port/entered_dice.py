@@ -2,9 +2,9 @@
 the Entered dice form that grows boxes in one window as faces are typed (DE
 p. 7).
 
-Pattern: Builder (`EnteredDiceForm` builds one `FormRequest` whose `asks`
-replays the frozen `EnteredRollProbe` through `EnteredDice` outside the single
-writer, never touching the saga while the window is open).
+`EnteredDiceForm` is an `ActForm` factory whose `asks` replays the frozen
+`EnteredRollProbe` through the `EnteredDice` Strategy outside the single
+writer, never touching the saga while the window is open.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ DICE_CHOICES: Final[Mapping[str, str]] = {
 def ask_dice_choice(asking: Asking, viewer: Viewer) -> DiceChoice:
     """Offer Roll for me / I'll roll it on the host desktop while entered dice
     are allowed, return `enter` silently under Every die entered, and return
-    `roll` otherwise (joined seats never enter dice yet)."""
+    `roll` otherwise (joined seats roll with the host's dice)."""
     if viewer != DESKTOP:
         return DICE_ROLL
     setting = asking.context.saga.who_rolls
@@ -81,7 +81,7 @@ def _parse_face(raw: str) -> int | None:
 
 
 def _botch_boxes(
-    need: DieNeed, given: Mapping[str, Answer]
+    mode: str, need: DieNeed, given: Mapping[str, Answer]
 ) -> tuple[list[Question], list[int] | None, str]:
     boxes: list[Question] = []
     values: list[int] = []
@@ -91,7 +91,7 @@ def _botch_boxes(
         label = DieNeed(
             kind="botch", botch_dice=need.botch_dice, botch_index=index
         ).label
-        key = f"botch_{index}"
+        key = f"{mode}_botch_{index}"
         boxes.append(Question(key=key, label=label, kind="short_text", now=""))
         if key not in given:
             complete = False
@@ -115,6 +115,7 @@ def _evaluate(
     window as the die explodes or calls for botch dice."""
     questions: list[Question] = []
     faces: list[int] = []
+    mode = probe.thrown_mode
     note = f"{title}: the face your d10 shows, 0 to 9."
     for _ in range(MOST_ENTERED_FACES + 1):
         step = probe.step(faces)
@@ -123,14 +124,14 @@ def _evaluate(
         if isinstance(step, Refused):
             return tuple(questions), None, step.words
         if step.kind == "botch":
-            boxes, values, problem = _botch_boxes(step, given)
+            boxes, values, problem = _botch_boxes(mode, step, given)
             questions.extend(boxes)
             if values is None:
                 return tuple(questions), None, problem
             faces.extend(values)
             continue
         index = len(faces)
-        key = f"face_{index}"
+        key = f"{mode}_face_{index}"
         questions.append(
             Question(
                 key=key,
@@ -164,6 +165,13 @@ class EnteredDiceForm:
     title: str
     command: RollCommand
     outcome: RollOutcome
+
+    def check(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> Refused | None:
+        with saga.snapshot():
+            probe = entered_roll_probe(self.command, viewer, saga, catalog)
+        return probe if isinstance(probe, Refused) else None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog

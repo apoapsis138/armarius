@@ -14,6 +14,7 @@ from typing import Final, Literal
 
 from ..catalog import Catalog
 from ..commands import (
+    WHO_ROLLS_HOST_ONLY,
     ApplySagaSettings,
     Command,
     Desk,
@@ -45,7 +46,6 @@ from .sheet import Entry, Fact, Summary
 SETTINGS_SECTION: Final = "saga_settings"
 MEDALLIONS_KEY: Final = "medallions"
 WHO_ROLLS_KEY: Final = "who_rolls"
-WHO_ROLLS_HOST_ONLY: Final = "Only the host changes who rolls the dice."
 SAVED_SETTINGS_KEY: Final = "saved_settings"
 SAVED_TITLE: Final = "Saved Saga Settings"
 NOTHING_SAVED: Final = (

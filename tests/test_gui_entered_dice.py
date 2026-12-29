@@ -35,7 +35,7 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
 
 from armarius import paths
 from armarius.catalog import load_definitive_edition
@@ -322,11 +322,128 @@ def _check_every_simple_entered(window: MainWindow) -> None:
 
 
 class _Faces:
+    entered = False
+
     def __init__(self, *faces: int) -> None:
         self.next = list(faces)
 
+    def asking(self, need: object) -> None:
+        pass
+
     def face(self, sides: int) -> int:
         return self.next.pop(0)
+
+
+def _check_cancel_after_zero(window: MainWindow, path: Path, dice: _Faces) -> None:
+    assert window.saga is not None
+    rolls_seen: list[object] = []
+    window.saga.writer.on_roll(rolls_seen.append)
+    with SagaReader.open(path) as reader:
+        before_counter = reader.change_counter
+    before_dice = list(dice.next)
+
+    def cancel_after_zero(box: QDialog) -> None:
+        form = _form(box)
+        typed(form, "Stress die", "0")
+        assert list(rows(form)) == ["Stress die", "A 0: the botch die"]
+        press(form, "Cancel")
+
+    _press_section(window, "Roll", TRAITS, _pick_dice("enter"), cancel_after_zero)
+    assert rolls_seen == []
+    assert dice.next == before_dice
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == before_counter
+
+
+def _check_player_seat_roll(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert window.saga is not None
+    writer = window.saga.writer
+    assert isinstance(
+        writer.submit(
+            SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
+        ).result(WAIT),
+        Applied,
+    )
+    writer.admit("ana", "player")
+    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
+    window.open_character(PIA.id)
+
+    def seat_roll(box: QDialog) -> None:
+        form = _form(box)
+        assert "Dice" not in rows(form)
+        press(form, "Roll")
+
+    _press_section(
+        window,
+        "Roll",
+        TRAITS,
+        seat_roll,
+        _reads("Stress die 5, Brave +3 = 8 vs 6: succeeds by 2."),
+    )
+
+
+def _check_refusal_between_roll_and_entered(window: MainWindow, path: Path) -> None:
+    """A stale character or switched who_rolls between Roll form and Entered
+    dice form shows its refusal in the Roll window instead of vanishing."""
+    assert window.saga is not None
+    writer = window.saga.writer
+    assert isinstance(
+        writer.submit(
+            SetWhoRolls(actor=Desk(), instead_of="every", who_rolls="allowed")
+        ).result(WAIT),
+        Applied,
+    )
+    QApplication.processEvents()
+
+    def stale_between_windows(box: QDialog) -> None:
+        form = _form(box)
+        pick(form, "Dice", "enter")
+        with SagaReader.open(path) as reader:
+            stored = reader.get(Character, PIA.id)
+        assert isinstance(
+            writer.submit(
+                Put(
+                    actor=Desk(),
+                    read=RecordsRead({PIA.id: stored.version}),
+                    record=replace(
+                        stored.record,
+                        personality_traits=(PersonalityTrait(name="Brave", score=1),),
+                    ),
+                    words="Calmer.",
+                )
+            ).result(WAIT),
+            Applied,
+        )
+        press(form, "Roll")
+        assert form.isVisible() and form.error.text()
+        press(form, "Cancel")
+
+    _press_section(window, "Roll", TRAITS, stale_between_windows)
+
+    def app_between_windows(box: QDialog) -> None:
+        form = _form(box)
+        pick(form, "Dice", "enter")
+        assert isinstance(
+            writer.submit(
+                SetWhoRolls(actor=Desk(), instead_of="allowed", who_rolls="app")
+            ).result(WAIT),
+            Applied,
+        )
+        press(form, "Roll")
+        assert form.isVisible() and "doesn't allow entered dice" in form.error.text()
+        assert "Dice" not in rows(form)
+        press(form, "Cancel")
+
+    _press_section(window, "Roll", TRAITS, app_between_windows)
+    assert isinstance(
+        writer.submit(
+            SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="every")
+        ).result(WAIT),
+        Applied,
+    )
+    QApplication.processEvents()
 
 
 @pytest.mark.shows("tab/saga/Saga Settings | Who Rolls the Dice")
@@ -391,7 +508,7 @@ def test_who_rolls_setting_card_inspector_dialog_and_saved_preset(
 def test_entered_dice_window_grows_boxes_validates_cancels_and_marks_result(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    dice = _Faces(4)
+    dice = _Faces(4, 9)
     monkeypatch.setattr("armarius.gui.open_saga.SystemDice", lambda: dice)
     path = saga(sagas, replace(LED, who_rolls="allowed"), (PIA,))
     window.open_saga(path)
@@ -439,20 +556,7 @@ def test_entered_dice_window_grows_boxes_validates_cancels_and_marks_result(
         ),
     )
 
-    # 3. First 0 opens the botch die box in the same window, and Cancel
-    #    leaves the saga untouched.
-    with SagaReader.open(path) as reader:
-        before_counter = reader.change_counter
-
-    def cancel_after_zero(box: QDialog) -> None:
-        form = _form(box)
-        typed(form, "Stress die", "0")
-        assert list(rows(form)) == ["Stress die", "A 0: the botch die"]
-        press(form, "Cancel")
-
-    _press_section(window, "Roll", TRAITS, _pick_dice("enter"), cancel_after_zero)
-    with SagaReader.open(path) as reader:
-        assert reader.change_counter == before_counter
+    _check_cancel_after_zero(window, path, dice)
 
     _check_multi_botch_entered(window)
 
@@ -487,13 +591,13 @@ def test_entered_dice_window_handles_concurrent_saga_change_and_remote_seat(
     assert window.saga is not None
     writer = window.saga.writer
 
-    # 1. Switching stress_dice off while Entered dice window is open refuses as
-    #    stale and reconciles the window to Simple die.
+    # 1. Switching stress_dice off after entering stress 0 + botch die refuses
+    #    as stale and clears the old stress face so Simple die must be entered fresh.
     def flip_stress_while_open(box: QDialog) -> None:
         form = _form(box)
         assert list(rows(form)) == ["Stress die"]
-        typed(form, "Stress die", "1")
-        typed(form, "A 1: roll again and double", "4")
+        typed(form, "Stress die", "0")
+        typed(form, "A 0: the botch die", "5")
         assert isinstance(
             writer.submit(SwitchRule(actor=Desk(), key="stress_dice", on=False)).result(
                 WAIT
@@ -503,19 +607,34 @@ def test_entered_dice_window_handles_concurrent_saga_change_and_remote_seat(
         press(form, "Enter")
         assert form.isVisible() and form.error.text()
         assert list(rows(form)) == ["Simple die"]
-        press(form, "Cancel")
+        simple_field = rows(form)["Simple die"]
+        assert isinstance(simple_field, QLineEdit) and simple_field.text() == ""
+        press(form, "Enter")
+        assert form.isVisible() and "0 to 9" in form.says.text()
+        typed(form, "Simple die", "6")
+        press(form, "Enter")
 
     _press_section(
-        window, "Roll", TRAITS, _press_button("Roll"), flip_stress_while_open
+        window,
+        "Roll",
+        TRAITS,
+        _press_button("Roll"),
+        flip_stress_while_open,
+        _reads(
+            "Simple die 6, Brave +2 = 8 vs 6: succeeds by 2 "
+            "(entered by the storyguide).",
+            "It holds.",
+        ),
     )
 
-    # Restore stress_dice on.
     assert isinstance(
         writer.submit(SwitchRule(actor=Desk(), key="stress_dice", on=True)).result(
             WAIT
         ),
         Applied,
     )
+
+    _check_refusal_between_roll_and_entered(window, path)
 
     # 2. Editing the character while Entered dice window is open locks the window.
     def edit_character_while_open(box: QDialog) -> None:
@@ -564,29 +683,7 @@ def test_entered_dice_window_handles_concurrent_saga_change_and_remote_seat(
         window, "Roll", TRAITS, _press_button("Roll"), turn_off_entered_while_open
     )
 
-    # 4. A player seat sees no Dice choice under "allowed" and rolls with host dice.
-    assert isinstance(
-        writer.submit(
-            SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
-        ).result(WAIT),
-        Applied,
-    )
-    writer.admit("ana", "player")
-    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
-    window.open_character(PIA.id)
-
-    def seat_roll(box: QDialog) -> None:
-        form = _form(box)
-        assert "Dice" not in rows(form)
-        press(form, "Roll")
-
-    _press_section(
-        window,
-        "Roll",
-        TRAITS,
-        seat_roll,
-        _reads("Stress die 5, Brave +3 = 8 vs 6: succeeds by 2."),
-    )
+    _check_player_seat_roll(window, monkeypatch)
 
 
 def test_entered_dice_help_topic_opens_and_links_cleanly(
@@ -601,6 +698,10 @@ def test_entered_dice_help_topic_opens_and_links_cleanly(
     window.help.open()
     page = window.page()
     assert isinstance(page, HelpPage)
+    assert page.topic_id == "saga-settings"
+    assert "help:entered-dice" in page.page.toHtml()
+    listed = [page.topics.item(i).text().strip() for i in range(page.topics.count())]
+    assert "Who rolls the dice" in listed
     page.page.anchorClicked.emit(QUrl("help:entered-dice"))
     assert page.topic_id == "entered-dice"
     assert "Who Rolls the Dice" in page.page.toPlainText()

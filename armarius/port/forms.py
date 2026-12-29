@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal, Protocol, runtime_checkable
 
 from ..catalog import Catalog
 from ..commands import (
@@ -289,6 +289,32 @@ class ActForm(Protocol):
         it, or there is nothing left to ask. One whose answers settle what to
         ask next becomes that form in place of a Command."""
         ...
+
+
+@runtime_checkable
+class CheckedForm(Protocol):
+    """An `ActForm` whose preconditions can refuse before the previous window
+    closes."""
+
+    def check(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> Refused | None: ...
+
+
+def check_next(
+    form: ActForm, saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> ActForm | Refused:
+    """Return `form` if ready to open, or its `Refused` precondition."""
+    if isinstance(form, CheckedForm):
+        with saga.snapshot():
+            refused = form.check(saga, viewer, catalog)
+        if refused is not None:
+            if refused.reason == "stale":
+                from .form_retry import OUT_OF_DATE
+
+                return replace(refused, words=OUT_OF_DATE)
+            return refused
+    return form
 
 
 #: What an act does, for a front-end that shows some of them its own way: moves

@@ -12,9 +12,7 @@ from ..rules import (
     Breakdown,
     DieMode,
     DieNeed,
-    EnteredDice,
     Line,
-    NeedDie,
     Roll,
     base_botch_dice,
     mode_thrown,
@@ -24,7 +22,7 @@ from ..store import SagaReads, StoreError
 from .checks import refusal, store_error_refusal
 from .command import Command, Refusal, Refused, SagaCommand
 from .permissions import PERMISSIONS, Rule
-from .rolling import RollCommand
+from .rolling import RollCommand, require_entered_allowed
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,22 +52,15 @@ class EnteredRollProbe:
 
     def step(self, faces: Sequence[int]) -> DieNeed | Roll | Refused:
         try:
-            entered = EnteredDice(faces)
-        except ValueError as error:
-            return Refused("invalid", str(error))
-        try:
-            made = self.command.throw_with(
+            return self.command.throw_entered(
                 self.shown,
                 saga=self.saga_info,
                 target=self.target,
                 claimed_circumstances=self.claimed_circumstances,
-                dice=entered,
+                faces=faces,
             )
-        except NeedDie as need:
-            return need.need
-        if entered.unused:
-            return Refused("invalid", "More dice were entered than this roll needed.")
-        return made
+        except Refusal as error:
+            return Refused(error.reason, str(error))
 
 
 def ask[A](
@@ -109,11 +100,8 @@ def botch_dice_for(
 def _probe_for(
     asked: RollCommand, saga: SagaReads, catalog: Catalog, viewer: Viewer
 ) -> EnteredRollProbe:
-    if viewer != DESKTOP:
-        raise Refusal("Only the host desktop may enter dice.", reason="not permitted")
     ready = asked.work_out(saga, catalog, viewer)
-    if ready.context.saga.who_rolls == "app":
-        raise Refusal("This saga doesn't allow entered dice.")
+    require_entered_allowed(ready.context.saga)
     return EnteredRollProbe(
         command=asked,
         shown=ready.shown,
@@ -133,6 +121,8 @@ def entered_roll_probe(
 ) -> EnteredRollProbe | Refused:
     """Check `asked` inside one snapshot and return a frozen `EnteredRollProbe`
     holding only shown lines, or `Refused`."""
+    if viewer != DESKTOP:
+        return Refused("not permitted", "Only the host desktop may enter dice.")
     return ask(
         asked,
         viewer,
@@ -140,20 +130,3 @@ def entered_roll_probe(
         permissions,
         lambda v: _probe_for(asked, saga, catalog, v),
     )
-
-
-def entered_roll_for(
-    asked: RollCommand,
-    saga: SagaReads,
-    catalog: Catalog,
-    viewer: Viewer,
-    faces: Sequence[int],
-) -> DieNeed | Roll:
-    """Replay `asked` against `EnteredDice(faces)` using only what `viewer` may
-    read, returning the next `DieNeed` or the shown `Roll`. Raises `Refusal` on
-    disallowed entered dice, invalid faces, or unused extra faces."""
-    probe = _probe_for(asked, saga, catalog, viewer)
-    result = probe.step(faces)
-    if isinstance(result, Refused):
-        raise Refusal(result.words, reason=result.reason)
-    return result

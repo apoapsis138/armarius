@@ -46,7 +46,7 @@ from ..catalog import (
     saga_catalog,
 )
 from ..records import Record
-from ..rules import Check, DieNeed, Roll
+from ..rules import Check
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, Role, Viewer, seen
 from ..store import (
@@ -77,7 +77,7 @@ from .command import (
 )
 from .creation import FinishCreation
 from .permissions import PERMISSIONS, Rule
-from .questions import BotchDice, ask, botch_dice_for, entered_roll_for
+from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
 from .seats import Admission, SeatWriter
@@ -258,26 +258,6 @@ class SingleWriter:
             saga,
             expected_role,
             lambda viewer: botch_dice_for(asked, saga, self.catalog_for(saga), viewer),
-        )
-
-    def entered_roll(
-        self,
-        asked: RollCommand,
-        saga: SagaReads,
-        faces: Sequence[int] = (),
-        *,
-        expected_role: Role | None = None,
-    ) -> DieNeed | Roll | Refused:
-        """Dry-run `asked` against `faces` on the caller's thread inside one
-        snapshot, with permission and version checks and only what the viewer
-        may read, returning the next `DieNeed`, the shown `Roll`, or `Refused`."""
-        return self._ask(
-            asked,
-            saga,
-            expected_role,
-            lambda viewer: entered_roll_for(
-                asked, saga, self.catalog_for(saga), viewer, faces
-            ),
         )
 
     def creation_checklist(

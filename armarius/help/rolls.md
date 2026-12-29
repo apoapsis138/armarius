@@ -32,9 +32,9 @@ A character can't make a roll with themselves.
 
 - **The app rolls**: every die is the app's, and nothing asks.
 - **Entered dice allowed**: each roll offers **Dice** with **Roll for me** or **I'll roll it**, so you can roll real ten-sided dice at the table and enter the faces roll by roll.
-- **Every die entered**: the app never rolls at the host computer; every roll asks for its faces straight away, with no **Dice** choice.
+- **Every die entered**: the app never rolls at the host computer; every roll skips the **Dice** choice and opens the Entered dice window for the faces.
 
-In this version, Personality Trait and Reputation rolls from a character's sheet take entered dice.
+Personality Trait and Reputation rolls from a character's sheet take entered dice.
 
 ### Entering dice
 <!-- help: entered-dice-entering -->
@@ -53,7 +53,7 @@ You can fix an earlier face before pressing **Enter**; changing a 1 or a 0 remov
 
 **The mark.** Any roll made with entered faces ends with **(entered by the storyguide)** in its result.
 
-**Remote seats.** Joined seats cannot enter dice yet; a player's seat rolls with the host's dice and never sees the **Dice** choice.
+**Remote seats.** Joined seats roll with the host's dice and never see the **Dice** choice.
 
 # The Gift
 <!-- help: the-gift -->

@@ -61,13 +61,18 @@ from .house_rules import (
     draft_of,
     draft_rules_changed,
 )
-from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, Rule
+from .permissions import (
+    HOST_ONLY_COMMANDS,
+    PENDING_REMOTE_WIRE,
+    PERMISSIONS,
+    WHO_ROLLS_HOST_ONLY,
+    Rule,
+)
 from .personality import RollPersonality, RollReputation
 from .questions import (
     BotchDice,
     EnteredRollProbe,
     ask,
-    entered_roll_for,
     entered_roll_probe,
 )
 from .rolling import LatestRoll, WithCharacter
@@ -139,6 +144,7 @@ __all__ = [
     "PERMISSIONS",
     "SAGA_DESCRIPTION_LIMIT",
     "SAGA_NAME_LIMIT",
+    "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
     "AddEmptySource",
@@ -236,7 +242,6 @@ __all__ = [
     "current_settings_state",
     "draft_of",
     "draft_rules_changed",
-    "entered_roll_for",
     "entered_roll_probe",
     "saga_details_problem",
     "store_error_refusal",

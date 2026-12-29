@@ -33,6 +33,7 @@ from .forms import (
     Question,
     Ticked,
     Told,
+    check_next,
     switch_rule,
 )
 from .house_rules import (
@@ -248,6 +249,7 @@ __all__ = [
     "byline",
     "character_sheet",
     "character_worksheet",
+    "check_next",
     "clear_settings_form",
     "file_stem",
     "lab_seasons_command",
