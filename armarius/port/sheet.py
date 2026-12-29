@@ -122,6 +122,8 @@ class Entry:
     cells: tuple[str, ...]
     #: What is said of it in place of the cells it lacks.
     note: str = ""
+    #: Extra words search matches alongside `cells`, such as a spell's text.
+    search_text: str = ""
     #: The `key` of the group it is listed in; empty for none.
     group: str = ""
     #: The Art it is, or the Form of what it is.

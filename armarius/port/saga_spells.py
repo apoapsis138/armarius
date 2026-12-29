@@ -90,6 +90,7 @@ def saga_spells(
                     rdt_short(entry),
                 ),
                 art=entry.form,
+                search_text=entry.text,
                 facets=spell_facets(entry, catalog),
                 citation=entry.citation,
                 details=spell_details(entry, catalog),
