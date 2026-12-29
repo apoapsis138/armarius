@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO
+from conftest import INFO, MAY_CAST
 from gui_kit import (
     FLAMMA,
     RECORDS,
@@ -682,8 +682,8 @@ def _form(codex: Codex) -> QComboBox:
 def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     window: MainWindow, sagas: Path
 ):
-    # A saved Level filter is ignored, and no Level spinbox shows.
-    kept = {"character_spells": {"Level": [10, 20]}}
+    # What is no choice on the bar is not one that was kept.
+    kept = {"character_spells": {"Level": [5, 20]}}
     settings.update_settings(page_filters=kept)
     codex = _open_spells(window, sagas)
     page = codex.pages.currentWidget()
@@ -787,7 +787,11 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
 def test_a_sheet_is_drawn_again_when_its_character_changes(
     window: MainWindow, sagas: Path
 ):
-    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    gifted = replace(
+        FLAMMA,
+        virtues_and_flaws=(*FLAMMA.virtues_and_flaws, *MAY_CAST),
+    )
+    window.open_saga(saga(sagas, records=(*RECORDS, gifted)))
     opened = window.saga
     assert opened is not None
     window.open_character("ch-flamma")
@@ -799,7 +803,7 @@ def test_a_sheet_is_drawn_again_when_its_character_changes(
     assert "Pilum of Fire" in words(window.page())
 
     learnt = replace(
-        FLAMMA, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
+        gifted, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
     )
     change = Put(
         actor=Desk(),

@@ -14,7 +14,7 @@ from .conditions import (
     answers_named,
 )
 from .creation import XpIncrease
-from .effects import AIMED_BY, AmountModifier, Modifier
+from .effects import AIMED_BY, Modifier, Ratio
 from .shapes import NAME_BLANK, BadField, naming
 from .vocabulary import REALM_BLANK, TYPE_BLANK
 
@@ -273,15 +273,16 @@ def _check_choice_groups(entry: VirtueOrFlaw) -> None:
 
 
 def _check_aims(entry: VirtueOrFlaw) -> None:
-    """ValueError for a `Modifier` aimed by a blank that may go unfilled
+    """ValueError for a modifier aimed by a blank that may go unfilled
     while it counts, or that can't be what its total is of."""
     aims = {blank.name: blank for blank in entry.blanks}
     for index, modifier in enumerate(entry.modifiers):
-        if not isinstance(modifier, AmountModifier) or not modifier.chosen:
+        if not modifier.chosen:
             continue
+        may_be = AIMED_BY["art" if isinstance(modifier, Ratio) else modifier.total]
         with naming("modifiers", index, "chosen"):
             blank = aims.get(modifier.chosen)
             if not blank or blank.if_chosen not in (None, modifier.if_chosen):
                 raise ValueError("the entry has no such blank")
-            if blank.kind not in AIMED_BY[modifier.total]:
+            if blank.kind not in may_be:
                 raise ValueError("that blank can't name what this total is of")

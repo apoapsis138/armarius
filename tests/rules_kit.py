@@ -130,7 +130,11 @@ FLAMMA = Character(
 class Tens:
     """Dice that always fall on the 0."""
 
+    entered = False
     thrown = 0
+
+    def asking(self, need: object) -> None:
+        pass
 
     def face(self, sides: int) -> int:
         self.thrown += 1

@@ -61,6 +61,7 @@ from ..rules import (
     confidence_score,
     counted_art_xp,
     counted_xp,
+    halved_arts,
     in_points,
     is_given_free,
     next_ability_score_xp,
@@ -77,6 +78,7 @@ from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .biography import with_biography_act, with_notes_act
+from .casting_notes import marked, with_casting_notes
 from .creation import (
     MoveToCreationForm,
     MoveToPlayForm,
@@ -103,6 +105,7 @@ from .learned import (
     row_key,
     score_cell,
     with_ability_acts,
+    with_art_acts,
     with_spell_acts,
 )
 from .portrait import portrait_edits
@@ -454,16 +457,17 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
 def casting_scores(context: SeenContext) -> tuple[Entry, ...]:
     """Every Technique with every Form."""
     rules = context.rules
-    entries: list[Entry] = []
+    halved, entries = halved_arts(rules), list[Entry]()
     for technique in TECHNIQUES:
         for form in FORMS:
             made = bare_casting_score(rules, technique, form)
             names = technique.capitalize(), form.capitalize()
+            ratios = *halved.get(technique, ()), *halved.get(form, ())
             entries.append(
                 Entry(
                     key=f"{technique} {form}",
                     art=form,
-                    cells=(*names, str(made.total)),
+                    cells=(*names, marked(made.total, ratios)),
                     breakdown=made,
                     details=Summary(
                         title=" ".join(names),
@@ -670,10 +674,13 @@ def _move(seen_character: SeenCharacter) -> Act | None:
     return None
 
 
-#: What puts in a section what its viewer may do there, by the section's key.
-_ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
+#: What adds to a section what its viewer may do there, or what to know of it as
+#: a whole, by the section's key.
+_ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "abilities": with_ability_acts,
     "virtues_and_flaws": with_virtue_acts,
+    "arts": with_art_acts,
+    "casting_scores": with_casting_notes,
     "spells": with_spell_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
@@ -715,7 +722,7 @@ def character_sheet(
         actor=actor_for(viewer),
     )
 
-    acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
+    added = {**_ADDED, "hermetic_background": partial(with_sigil, holder=holder)}
 
     def listed(key: str, section: Section) -> SectionView:
         view = SectionView(
@@ -727,13 +734,14 @@ def character_sheet(
             groups=section.groups(viewed),
             empty=section.empty,
         )
-        return acts[key](subject, view) if key in acts else view
+        return added[key](subject, view) if key in added else view
 
     return SheetView(
         saga_name=viewed.saga.name,
         season=viewed.saga.season,
         year=viewed.saga.year,
         book_codes=catalog.codes,
+        medallions=viewed.saga.medallions,
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),

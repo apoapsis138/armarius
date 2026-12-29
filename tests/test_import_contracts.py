@@ -64,7 +64,7 @@ _UNPORTED_GUI = """
     forms/menu_drop forms/steps forms/window hall heraldry hosting
     laboratory ledger_rows manage menus mystery_cults note overview pages
     players_section polemic record_sections region research ruled_entry
-    saga_content saga_settings season_dial season_weather seasons seat_chip
+    saga_content season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner
     stores timeline title tribunal troupe_print troupe_row updates
     widgets/buttons widgets/decks widgets/tables

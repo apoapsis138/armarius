@@ -9,8 +9,17 @@ from .abilities import (
 from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
+from .auras import attunements
 from .breakdown import Breakdown, Line, RatioLine
-from .casting import bare_casting_score, casting_score, casting_total, short_arts
+from .casting import (
+    bare_casting_score,
+    casting_changes,
+    casting_score,
+    casting_total,
+    halved_arts,
+    magnitude,
+    short_arts,
+)
 from .changed_in_play import (
     exchange_refusal,
     gain_notes,
@@ -61,7 +70,19 @@ from .creation import (
     worst,
 )
 from .creation_limits import creation_ability_cap, halvings
-from .dice import DieSource, SeededDice, SystemDice
+from .dice import (
+    MOST_ENTERED_FACES,
+    DieMode,
+    DieNeed,
+    DieNeedKind,
+    DieSource,
+    EnteredDice,
+    EnteredFaces,
+    NeedDie,
+    SeededDice,
+    SystemDice,
+    check_entered_faces,
+)
 from .experience import (
     check_abandoned_age,
     check_aging_rolls,
@@ -131,6 +152,7 @@ from .modifiers import (
     created_house,
     declared_circumstances,
     fact_targets,
+    facts_in_force,
     has_the_gift,
     other_house,
     social_statuses,
@@ -143,7 +165,15 @@ from .mythic_kinds import (
     open_kinds,
 )
 from .openings import covered
-from .options import OPTIONS, RuleKey, is_on, switched
+from .options import (
+    OPTIONS,
+    RULE_GROUPS,
+    RuleGroup,
+    RuleKey,
+    apply_settings_choices,
+    is_on,
+    switched,
+)
 from .own_copies import fits_slot
 from .personality import (
     PERSONALITY_CITATION,
@@ -168,8 +198,8 @@ from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
     MOST_EASE_FACTOR,
+    ROLL_CITATION,
     Die,
-    DieMode,
     Outcome,
     Roll,
     against,
@@ -197,7 +227,8 @@ from .stage_years import (
     yearly_xp,
     years_given,
 )
-from .starting_spells import starting_spell_limit
+from .starting_spells import learning_limit, starting_spell_limit
+from .structural import held_focus
 from .supernatural import check_supernatural_abilities
 from .taking import (
     as_created,
@@ -213,7 +244,7 @@ from .taking import (
 )
 from .the_gift import gift_line, other_person
 from .totals import soak_total
-from .traditions import Hindrance, hermetic_arts_open, hindrance
+from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
     SIZE_POINTS,
     VIRTUE_AND_FLAW_CHECKS,
@@ -236,9 +267,12 @@ __all__ = [
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
     "MOST_EASE_FACTOR",
+    "MOST_ENTERED_FACES",
     "NO_AURA",
     "OPTIONS",
     "PERSONALITY_CITATION",
+    "ROLL_CITATION",
+    "RULE_GROUPS",
     "SIZE_POINTS",
     "SLOT_LABELS",
     "VIRTUE_AND_FLAW_CHECKS",
@@ -249,12 +283,17 @@ __all__ = [
     "CreationPart",
     "Die",
     "DieMode",
+    "DieNeed",
+    "DieNeedKind",
     "DieSource",
+    "EnteredDice",
+    "EnteredFaces",
     "HeldReputation",
     "HeldTrait",
     "Hindrance",
     "Line",
     "Mark",
+    "NeedDie",
     "OtherPerson",
     "Outcome",
     "Pick",
@@ -262,6 +301,7 @@ __all__ = [
     "RatioLine",
     "Roll",
     "RuleContext",
+    "RuleGroup",
     "RuleKey",
     "SeededDice",
     "SharedApprenticeship",
@@ -278,18 +318,22 @@ __all__ = [
     "advice_on",
     "against",
     "age",
+    "apply_settings_choices",
     "art_score",
     "art_total",
+    "arts_hindrance",
     "as_art",
     "as_created",
     "as_new_type",
     "as_they_were",
+    "attunements",
     "award_confidence",
     "bare_casting_score",
     "base_botch_dice",
     "belongs_to_tradition",
     "botch_chance",
     "bought_label",
+    "casting_changes",
     "casting_score",
     "casting_total",
     "character_tradition",
@@ -301,6 +345,7 @@ __all__ = [
     "check_apprenticeship",
     "check_characteristics",
     "check_claimed",
+    "check_entered_faces",
     "check_experience",
     "check_house",
     "check_mythic_kind",
@@ -335,6 +380,7 @@ __all__ = [
     "exchange_with_gifts",
     "experience_left",
     "fact_targets",
+    "facts_in_force",
     "fits_slot",
     "flaw_points",
     "gain_notes",
@@ -344,11 +390,13 @@ __all__ = [
     "given_by_kind",
     "gives_a_tradition",
     "grant_ability",
+    "halved_arts",
     "halvings",
     "has_apprenticeship",
     "has_the_gift",
     "has_tradition_house",
     "held_copy",
+    "held_focus",
     "held_reputations",
     "held_traits",
     "hermetic_arts_open",
@@ -371,7 +419,9 @@ __all__ = [
     "is_unmet",
     "join_house",
     "label_of",
+    "learning_limit",
     "limit_reached",
+    "magnitude",
     "minor_flaws",
     "mode_thrown",
     "moves_characteristics",

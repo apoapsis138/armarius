@@ -4,19 +4,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from typing import Final
 
+from ..commands import clean_saga_line, saga_details_problem
 from ..records import SEASONS, SagaInfo
+from ..settings import SavedSagaSettings, apply_saved_saga_settings
 from .forms import Answer, Asked, Choice, FormRequest, Question
 
-#: The longest name and description someone may give a saga here, in
-#: characters. They hold for what is asked, never for what is read.
-NAME_LIMIT: Final = 100
-DESCRIPTION_LIMIT: Final = 2_000
 
-
-def new_saga_form() -> FormRequest[SagaInfo]:
-    """The form for a saga of its own, so it reads no other."""
+def new_saga_form(preset: SavedSagaSettings | None = None) -> FormRequest[SagaInfo]:
+    """The form for a saga of its own, so it reads no other. Given `preset`,
+    the new saga starts with those saved medallion style and rule choices."""
     questions = (
         Question(
             key="name", label="Name", kind="text", now="", example="e.g. Dammerstein"
@@ -44,46 +41,34 @@ def new_saga_form() -> FormRequest[SagaInfo]:
             example="A one-line premise for the saga",
         ),
     )
+
+    def build(answers: Mapping[str, Answer]) -> SagaInfo:
+        info = SagaInfo(
+            name=clean_saga_line(str(answers["name"])),
+            year=int(str(answers["year"]).strip()),
+            season=next(each for each in SEASONS if each == answers["season"]),
+            storyguide=clean_saga_line(str(answers["storyguide"])),
+            description=str(answers["description"]).strip(),
+        )
+        return apply_saved_saga_settings(info, preset) if preset is not None else info
+
     return FormRequest(
         title="Create a New Saga",
         confirm="Start",
         asks=lambda given: Asked(questions=questions, problem=_problem(given)),
-        build=_info,
+        build=build,
     )
 
 
 def _problem(given: Mapping[str, Answer]) -> str:
-    """What is wrong with the answers `given`. One not given yet is not wrong
-    yet."""
-    if not _line(given.get("name", "unanswered")):
-        return "Name: give the saga one."
+    """What is wrong with the answers `given`, in form order. One not given
+    yet is not wrong yet."""
+    if problem := saga_details_problem(
+        str(given.get("name", "unanswered")),
+        str(given.get("storyguide", "")),
+        "",
+    ):
+        return problem
     if not re.fullmatch(r"[0-9]{1,4}", str(given.get("year", "1220")).strip()):
         return "Start Year: a year such as 1220."
-    lengths = (
-        ("Name", _line(given.get("name", "")), NAME_LIMIT),
-        ("Storyguide", _line(given.get("storyguide", "")), NAME_LIMIT),
-        ("Description", _words(given.get("description", "")), DESCRIPTION_LIMIT),
-    )
-    for label, said, limit in lengths:
-        if len(said) > limit:
-            return f"{label}: {limit:,} characters at most. This has {len(said):,}."
-    return ""
-
-
-def _line(answer: Answer) -> str:
-    """An answer kept as one line, however it was pasted."""
-    return " ".join(str(answer).split())
-
-
-def _words(answer: Answer) -> str:
-    return str(answer).strip()
-
-
-def _info(answers: Mapping[str, Answer]) -> SagaInfo:
-    return SagaInfo(
-        name=_line(answers["name"]),
-        year=int(_words(answers["year"])),
-        season=next(each for each in SEASONS if each == answers["season"]),
-        storyguide=_line(answers["storyguide"]),
-        description=_words(answers["description"]),
-    )
+    return saga_details_problem("ok", "", str(given.get("description", "")))

@@ -169,12 +169,22 @@ def test_all_spell_lists_share_facets_without_level(tmp_path: Path) -> None:
         ).request(saga, DESKTOP, catalog)
 
     spells = sg_view.listed_spells
-    facets = offered(spells.entries)
+    facets = offered(spells)
     assert (list(facets), facets["Type"]) == (
         ["Technique", "Form", "Type", "Book"],
         ("Ritual", "Formulaic"),
     )
     assert "Level" not in facets
+    de_dir = tmp_path / "de_only"
+    de_dir.mkdir()
+    with SagaReader.open(new_saga(de_dir)) as de_saga:
+        de_only = saga_content_view(de_saga, DESKTOP, CATALOG)
+    de_facets = offered(de_only.listed_spells)
+    assert (list(de_facets), de_facets["Type"], de_facets["Book"]) == (
+        ["Technique", "Form", "Type", "Book"],
+        ("Ritual", "Formulaic"),
+        ("DE",),
+    )
     rituals = [
         e.key
         for e in spells.entries

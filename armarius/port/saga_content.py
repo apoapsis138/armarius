@@ -144,6 +144,7 @@ def saga_content_view(
         season=info.season,
         year=info.year,
         book_codes=catalog.codes,
+        medallions=info.medallions,
         subtitle=subtitle,
         header_facts=(
             Fact(label="House Rules", value=str(len(rules))),

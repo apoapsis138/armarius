@@ -54,7 +54,13 @@ from .sources import (
     SwitchSource,
     SwitchTradition,
 )
-from .switches import SwitchRule
+from .switches import (
+    ApplySagaSettings,
+    EditSaga,
+    SetMedallionStyle,
+    SetWhoRolls,
+    SwitchRule,
+)
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
@@ -63,6 +69,10 @@ Rule = Callable[[Viewer, Any, SagaReads], bool]
 
 def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
     return viewer.role == "storyguide"
+
+
+def _host_only(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
+    return viewer == DESKTOP
 
 
 def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
@@ -113,7 +123,10 @@ def _may_set_portrait(viewer: Viewer, asked: SetPortrait, saga: SagaReads) -> bo
 
 def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, and only their storyguide where the
-    amount is the storyguide's to pick (DE p. 92, Luck)."""
+    amount is the storyguide's to pick (DE p. 92, Luck). Entered dice faces are
+    accepted from the host desktop alone."""
+    if asked.entered is not None and viewer != DESKTOP:
+        return False
     if asked.picked_amounts:
         return _runs_the_character(viewer, asked, saga)
     return _may_act_for(viewer, asked, saga)
@@ -153,6 +166,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
+    EditSaga: _a_storyguide,
+    SetMedallionStyle: _a_storyguide,
+    SetWhoRolls: _host_only,
+    ApplySagaSettings: _host_only,
     AddSource: _a_storyguide,
     AddEmptySource: _a_storyguide,
     EditSource: _a_storyguide,
@@ -188,19 +205,26 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RaiseConfidenceScore: _runs_the_character,
 }
 
+WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."
+
 #: The Commands only the host's own app may ever ask for, and why. No seat's
 #: message carries one.
 HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
     SetPortrait: "It reads the picture from the host's own disk.",
+    SetWhoRolls: WHO_ROLLS_HOST_ONLY,
+    ApplySagaSettings: "Saved saga settings live on the host's own computer.",
 }
 
 _PACK = "It carries a whole Content pack's entries, which need limits of their own."
 _SOURCE = "It waits for Saga Content to be opened from a seat."
+_SETTINGS = "It waits for Saga Settings to be opened from a seat."
 _HOUSE_RULE = "It carries an entry's own text, which needs limits of its own."
 
 #: The Commands a seat's role permits that no message carries yet, and why each
 #: waits. One leaves the list when its message and its limits are written.
 PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
+    EditSaga: _SETTINGS,
+    SetMedallionStyle: _SETTINGS,
     AddSource: _PACK,
     ReplaceSource: _PACK,
     AddEmptySource: _SOURCE,

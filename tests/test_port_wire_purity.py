@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import MAY_CAST, new_saga, writer_on
 from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
@@ -30,8 +30,10 @@ from armarius.commands import (
     Applied,
     Desk,
     RecordsRead,
+    RollPersonality,
     SaveHouseRule,
     SetPortrait,
+    SetWhoRolls,
 )
 from armarius.port import (
     Answer,
@@ -39,6 +41,7 @@ from armarius.port import (
     Entry,
     FormRequest,
     Question,
+    RollOutcome,
     SectionView,
     SeenContext,
     character_sheet,
@@ -63,6 +66,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.seats import DESKTOP
+from armarius.settings import SavedSagaSettings
 from armarius.store import SagaReader, SagaReads
 
 CATALOG = load_definitive_edition()
@@ -223,7 +227,11 @@ ABANDONED = Character(
         TakenEntry(id="vf_abandoned_apprentice", copy_id="c-abandoned"),
     ),
 )
-CAST = (PLAYED, CREATING, MYTHIC, ABANDONED)
+#: In Play, and able to learn more Hermetic magic.
+STUDIES = replace(
+    FLAMMA, id="ch-studies", virtues_and_flaws=(*FLAMMA.virtues_and_flaws, *MAY_CAST)
+)
+CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
 def _form_classes() -> Iterator[type[Any]]:
@@ -279,6 +287,12 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         ("VA", "Vale", pack(tmp_path, {**FEN_LORE, "id": "vale:lore"}, name="vale")),
     )
     with writer_on(path) as writer, SagaReader.open(path) as saga:
+        assert isinstance(
+            writer.submit(
+                SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
+            ).result(10),
+            Applied,
+        )
         catalog = played(writer, path)
         first = saga.saga_sources()[0]
         rule = first.entries[0].id
@@ -323,6 +337,28 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "entries": ((SourceEntry(id=rule, entry=json.dumps(MARSH_BORN)),),),
             "tradition_id": ("tradition_beast_masters",),
             "offered": (True, False),
+            "ToggleRuleForm.key": ("stress_dice",),
+            "ToggleRuleForm.on": (True, False),
+            "preset": (SavedSagaSettings(saved_on="2026-12-28"),),
+            "EnteredDiceForm.title": ("Brave: Flamma",),
+            "EnteredDiceForm.command": (
+                RollPersonality(
+                    actor=Desk(),
+                    read=RecordsRead({FLAMMA.id: 1}),
+                    character_id=FLAMMA.id,
+                    trait=BRAVE.name,
+                    ease_factor=6,
+                ),
+            ),
+            "EnteredDiceForm.outcome": (
+                RollOutcome(
+                    title="Brave: Flamma",
+                    added="Brave +2",
+                    held="It holds.",
+                    failed="It fails.",
+                    botched="A botch.",
+                ),
+            ),
         }
         unopened = set[str]()
         for form in _form_classes():
@@ -344,6 +380,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "catalog": catalog,
             "typed": None,
             "age": None,
+            "preset": SavedSagaSettings(saved_on="2026-12-28"),
         }
         functions = _form_functions()
         assert switch_rule in functions

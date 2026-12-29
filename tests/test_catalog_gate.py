@@ -47,6 +47,7 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     FACTS,
+    RATIO_ONLY,
     STAGE_TOTALS,
     Ability,
     ArtEntry,
@@ -308,6 +309,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
             **({"target": targets[total]} if total in targets else {}),
         }
         for total in get_args(TotalKind)
+        if total not in RATIO_ONLY
     ]
     write_entries(
         tmp_path / "pack.json",
@@ -343,7 +345,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     assert circumstances_no_roll_can_claim(pack) == [
         f"vf_everywhere: {total!r} on {total}"
         for total in get_args(TotalKind)
-        if total not in CLAIMABLE | AWAITING_A_ROLL
+        if total not in CLAIMABLE | AWAITING_A_ROLL | RATIO_ONLY
     ]
 
 
@@ -388,6 +390,7 @@ ONE_SO_FAR: dict[FactName, str] = {
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
     "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
+    "attuned_to": "Faerie Magic alone attunes to a second realm (DE p. 236)",
     "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",

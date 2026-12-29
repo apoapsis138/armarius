@@ -20,7 +20,7 @@ from .house_rules import (
     spell_parameter_facts,
 )
 from .sheet import Entry, Fact, SectionView, Summary, with_text
-from .spell_choices import spell_facets
+from .spell_choices import SPELL_FILTERS, spell_facets
 
 SPELLS: Final = "spells"
 
@@ -104,6 +104,7 @@ def saga_spells(
         columns=("Spell", "Arts", "Level", "Range/Duration/Target"),
         numeric_columns=("Level",),
         entries=tuple(entries),
+        filters=SPELL_FILTERS,
         empty="No spells in play.",
         acts=(Act(label="Add", form=AddHouseRuleForm(kind="spell")),) if runs else (),
         entry_acts=("Edit", "Delete") if runs else (),

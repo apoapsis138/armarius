@@ -3,9 +3,9 @@ filters at its right, then a control for each of the port's facets on a row
 under it, which goes on to a second line where they don't fit. A list that
 leaves entries out at first has **Show all** at the end of that row.
 
-A facet of 2 to 4 values is drawn as chips, filled when chosen; one of more, or
-the Book, as a drop-down. The filters, but not the words typed, are kept in
-the app's settings for the next sheet.
+A facet of up to 4 values is drawn as chips, filled when chosen; one of more, or
+the Book, as a drop-down. The filters, but not the words typed, are kept in the
+app's settings for the next sheet.
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ class FilterBar(QWidget):
         self.entries = section.entries
         #: How many are left out until all are asked for.
         self.beyond = sum(entry.is_beyond for entry in section.entries)
-        self.facets = offered(section.entries)
+        self.facets = offered(section)
         kept = _kept(_kept(settings.load_settings(), PAGE_FILTERS), kept_as)
         self.asked = replace(from_saved(kept, self.facets), words=words)
         #: What was kept for filters these entries give no control for.
@@ -252,7 +252,7 @@ class FilterBar(QWidget):
             set_plain_tooltip(combo, combo.currentText())
 
     def show_count(self, shown: int) -> None:
-        """Say how many are listed out of those offered."""
+        """Say how many are listed."""
         among = len(self.entries) - (0 if self.asked.show_all else self.beyond)
         self.count.setText(count(shown, among))
 

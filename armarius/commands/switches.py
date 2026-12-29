@@ -1,11 +1,86 @@
-"""Switching a rule on or off for the saga, as a Command (ADR 0053)."""
+"""Changing a saga's own details, medallion style, rule switches and saved
+settings as Commands (ADR 0048, ADR 0053)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Final
 
-from ..rules import OPTIONS, RuleKey, switched
+from ..records import (
+    MEDALLION_SETS,
+    MEDALLION_STYLES,
+    WHO_ROLLS_LABELS,
+    WHO_ROLLS_VALUES,
+    MedallionSet,
+    RuleChoice,
+    SagaInfo,
+    WhoRolls,
+)
+from ..rules import OPTIONS, RuleKey, apply_settings_choices, is_on, switched
 from .command import Change, Command, RecordsRead, Refusal
+
+#: The longest name, storyguide and description a form or edit may give a saga.
+SAGA_NAME_LIMIT: Final = 100
+SAGA_DESCRIPTION_LIMIT: Final = 2_000
+
+
+def clean_saga_line(text: str) -> str:
+    """One line of saga text, however it was pasted."""
+    return " ".join(text.split())
+
+
+def saga_details_problem(name: str, storyguide: str, description: str) -> str:
+    """What is wrong with a saga's details; empty when they fit."""
+    clean_name = clean_saga_line(name)
+    if not clean_name:
+        return "Name: give the saga one."
+    lengths = (
+        ("Name", clean_name, SAGA_NAME_LIMIT),
+        ("Storyguide", clean_saga_line(storyguide), SAGA_NAME_LIMIT),
+        ("Description", description.strip(), SAGA_DESCRIPTION_LIMIT),
+    )
+    for label, said, limit in lengths:
+        if len(said) > limit:
+            return f"{label}: {limit:,} characters at most. This has {len(said):,}."
+    return ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SagaDetails:
+    """The editable saga details carried as a concurrency guard on `EditSaga`."""
+
+    name: str
+    storyguide: str
+    description: str
+
+
+def current_saga_details(info: SagaInfo) -> SagaDetails:
+    """Snapshot of `info`'s editable details for `EditSaga.instead_of`."""
+    return SagaDetails(
+        name=info.name,
+        storyguide=info.storyguide,
+        description=info.description,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SagaSettingsState:
+    """Snapshot of `info`'s medallion style, who rolls and optional rule states
+    for `ApplySagaSettings.instead_of`."""
+
+    medallions: MedallionSet
+    who_rolls: WhoRolls
+    rule_choices: tuple[RuleChoice, ...]
+
+
+def current_settings_state(info: SagaInfo) -> SagaSettingsState:
+    """The medallion style, who rolls and known rule states of `info`, for
+    concurrency checks."""
+    return SagaSettingsState(
+        medallions=info.medallions,
+        who_rolls=info.who_rolls,
+        rule_choices=tuple(RuleChoice(key=key, on=is_on(info, key)) for key in OPTIONS),
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -25,3 +100,121 @@ class SwitchRule(Command):
         if after != info:
             change.write.set_info(after)
         return f"{OPTIONS[self.key].name} was switched {'on' if self.on else 'off'}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditSaga(Command):
+    """Change the saga's name, storyguide and description, refusing as stale
+    only if those details changed while the form was open."""
+
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: SagaDetails
+    name: str
+    storyguide: str
+    description: str
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if current_saga_details(info) != self.instead_of:
+            raise Refusal(
+                "Saga details changed since they were opened.", reason="stale"
+            )
+        if problem := saga_details_problem(
+            self.name, self.storyguide, self.description
+        ):
+            raise Refusal(problem)
+        after = replace(
+            info,
+            name=clean_saga_line(self.name),
+            storyguide=clean_saga_line(self.storyguide),
+            description=self.description.strip(),
+        )
+        if after != info:
+            change.write.set_info(after)
+        return "Saga details were updated."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetMedallionStyle(Command):
+    """Choose the set of medallions drawn for the saga, refusing as stale if
+    the medallion style changed while the form was open."""
+
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: MedallionSet
+    medallions: MedallionSet
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if info.medallions != self.instead_of:
+            raise Refusal(
+                "Medallion style changed since it was opened.", reason="stale"
+            )
+        if self.medallions not in MEDALLION_SETS:
+            raise Refusal("That is not a medallion style.")
+        after = replace(info, medallions=self.medallions)
+        if after != info:
+            change.write.set_info(after)
+        return (
+            f"Medallion style was changed to {MEDALLION_STYLES[self.medallions].name}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetWhoRolls(Command):
+    """Choose who rolls the saga's dice (host-only), refusing as stale if the
+    setting changed while the form was open."""
+
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: WhoRolls
+    who_rolls: WhoRolls
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if info.who_rolls != self.instead_of:
+            raise Refusal(
+                "Who rolls the dice changed since it was opened.", reason="stale"
+            )
+        if self.who_rolls not in WHO_ROLLS_VALUES:
+            raise Refusal("That is not a setting for who rolls the dice.")
+        after = replace(info, who_rolls=self.who_rolls)
+        if after != info:
+            change.write.set_info(after)
+        return f"Who rolls the dice was changed to {WHO_ROLLS_LABELS[self.who_rolls]}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ApplySagaSettings(Command):
+    """Apply saved medallion style, who rolls and optional rule choices onto
+    the saga in one transaction, refusing as stale if saga settings changed
+    while confirming."""
+
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: SagaSettingsState
+    medallions: MedallionSet
+    #: None when the saved settings don't hold it; the saga keeps its own.
+    who_rolls: WhoRolls | None
+    rule_choices: tuple[RuleChoice, ...]
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if current_settings_state(info) != self.instead_of:
+            raise Refusal(
+                "Saga settings changed since this was opened.", reason="stale"
+            )
+        if self.medallions not in MEDALLION_SETS:
+            raise Refusal("That is not a medallion style.")
+        if self.who_rolls is not None and self.who_rolls not in WHO_ROLLS_VALUES:
+            raise Refusal("That is not a setting for who rolls the dice.")
+        seen_keys: set[str] = set()
+        for choice in self.rule_choices:
+            if choice.key not in OPTIONS:
+                raise Refusal(f"{choice.key!r} is not a rule that can be switched.")
+            if choice.key in seen_keys:
+                raise Refusal("Each rule may only be given once.")
+            seen_keys.add(choice.key)
+        after = apply_settings_choices(
+            info, self.medallions, self.rule_choices, who_rolls=self.who_rolls
+        )
+        if after != info:
+            change.write.set_info(after)
+        return "Saved saga settings were loaded."

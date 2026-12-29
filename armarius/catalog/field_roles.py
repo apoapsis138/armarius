@@ -11,6 +11,7 @@ from ..records import CHARACTERISTICS, Kept
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
 from .conditions import (
     AnyOf,
+    AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
     Closes,
@@ -130,7 +131,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SagaInfo: _f(
                 "unoffered_traditions",
                 "rule_choices",
-                "name year season storyguide description",
+                "name year season storyguide description medallions who_rolls",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
@@ -183,7 +184,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "target", "when if_chosen", "total detail affects amount chosen among"
             ),
             Ratio: _f(
-                nested="when if_chosen", plain="total change numerator denominator"
+                nested="when if_chosen",
+                plain="total change numerator denominator chosen",
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
             GivenReputation: _f(
@@ -235,6 +237,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
+            AttunedTo: _f(nested=_FACT, plain="realm"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),

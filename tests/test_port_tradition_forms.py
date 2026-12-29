@@ -21,13 +21,19 @@ from sources_kit import (
 )
 
 from armarius import port
-from armarius.catalog import LONG_TEXT, EntryRef, load_definitive_edition
+from armarius.catalog import (
+    LONG_TEXT,
+    EntryRef,
+    GivenAbility,
+    load_definitive_edition,
+)
 from armarius.commands import (
     AddEmptySource,
     Applied,
     Desk,
     JoinHouse,
     MoveHouseRules,
+    RemoveSource,
     SaveHouseRule,
     SaveTraditionAndJoin,
     SwitchSource,
@@ -486,3 +492,249 @@ def test_move_house_rules_form_includes_saga_traditions(
     )
     assert isinstance(cmd, MoveHouseRules)
     assert cmd.moving[0].instead_of.delivered is True
+
+
+def _assert_unlisted_required_ability_round_trip(tmp_path: Path, path: Path) -> None:
+    alpha_ab = {
+        **CITED,
+        "id": "alpha:fen_lore",
+        "kind": "ability",
+        "name": "Fen Lore: {area}",
+        "type": "general",
+        "needs_experience": False,
+        "text": "Lore of the fens.",
+    }
+    beta_trad = {
+        **CITED,
+        "id": "beta:marsh",
+        "kind": "magical_tradition",
+        "name": "Marsh Folk",
+        "text": "Marsh folk.",
+        "required": {
+            "abilities": [
+                {"id": "alpha:fen_lore", "detail": "North"},
+                {"id": "alpha:fen_lore", "detail": "South"},
+            ]
+        },
+    }
+    with writer_on(path) as writer:
+        a_src = bring_in(
+            writer, pack(tmp_path, alpha_ab, name="alpha"), "AP", "Alpha Pack"
+        )
+        b_src = bring_in(
+            writer, pack(tmp_path, beta_trad, name="beta"), "BP", "Beta Pack"
+        )
+        assert isinstance(
+            answer(writer, SwitchSource(actor=Desk(), source_id=b_src, in_play=False)),
+            Applied,
+        )
+        assert isinstance(
+            answer(writer, RemoveSource(actor=Desk(), source_id=a_src)), Applied
+        )
+        cat_after = played(writer, path)
+    with SagaReader.open(path) as saga:
+        b_req = port.EditTraditionForm(source_id=b_src, entry_id="beta:marsh").request(
+            saga, DESKTOP, cat_after
+        )
+    assert b_req is not None
+    b_init = b_req.asked()
+    b_ab = next(q for q in b_init.questions if q.key == "required_abilities")
+    assert isinstance(b_ab.now, tuple) and len(b_ab.now) == 2
+    assert len({t.value for t in b_ab.now}) == 2
+    b_base = {q.key: q.now for q in b_init.questions}
+    kept_cmd = b_req.command({**b_base, "founder": "Aldric"})
+    assert isinstance(kept_cmd, SaveHouseRule) and isinstance(
+        kept_cmd.draft, TraditionDraft
+    )
+    assert kept_cmd.draft.required_abilities == (
+        GivenAbility(id="alpha:fen_lore", detail="North"),
+        GivenAbility(id="alpha:fen_lore", detail="South"),
+    )
+    with writer_on(path) as writer:
+        assert isinstance(answer(writer, kept_cmd), Applied)
+        cat_mid = played(writer, path)
+    with SagaReader.open(path) as saga:
+        raw_kept = json.loads(
+            next(
+                e.entry
+                for s in saga.saga_sources()
+                if s.id == b_src
+                for e in s.entries
+                if e.id == "beta:marsh"
+            )
+        )
+    assert len(raw_kept["required"]["abilities"]) == 2
+    with SagaReader.open(path) as saga:
+        b_req2 = port.EditTraditionForm(source_id=b_src, entry_id="beta:marsh").request(
+            saga, DESKTOP, cat_mid
+        )
+    assert b_req2 is not None
+    b2_init = b_req2.asked()
+    b2_ab = next(q for q in b2_init.questions if q.key == "required_abilities")
+    assert isinstance(b2_ab.now, tuple) and len(b2_ab.now) == 2
+    b2_base = {q.key: q.now for q in b2_init.questions}
+    partial_cmd = b_req2.command({**b2_base, "required_abilities": (b2_ab.now[1],)})
+    assert isinstance(partial_cmd, SaveHouseRule) and isinstance(
+        partial_cmd.draft, TraditionDraft
+    )
+    assert partial_cmd.draft.required_abilities == (
+        GivenAbility(id="alpha:fen_lore", detail="South"),
+    )
+    repaired_cmd = b_req2.command({**b2_base, "required_abilities": ()})
+    assert isinstance(repaired_cmd, SaveHouseRule)
+    with writer_on(path) as writer:
+        assert isinstance(answer(writer, repaired_cmd), Applied)
+    with SagaReader.open(path) as saga:
+        raw_repaired = json.loads(
+            next(
+                e.entry
+                for s in saga.saga_sources()
+                if s.id == b_src
+                for e in s.entries
+                if e.id == "beta:marsh"
+            )
+        )
+    assert "required" not in raw_repaired
+    retick = b_req2.tick_request(b2_base, "required_abilities", b2_ab.now[0].value, ())
+    assert "isn't in the catalog" in retick.asked().problem
+
+
+def _assert_prior_pack_ability_preserved_past_new_input_limits(
+    tmp_path: Path, path: Path
+) -> None:
+    """Editing a founder on a pack tradition whose stored required Ability
+    exceeds new-input detail length preserves it without warning or loss."""
+    long_detail = "d" * 201
+    long_trad = {
+        **CITED,
+        "id": "longpack:wardens",
+        "kind": "magical_tradition",
+        "name": "Long Wardens",
+        "text": "Keepers of a long-named place.",
+        "required": {
+            "abilities": [{"id": "ab_area_lore", "detail": long_detail}],
+        },
+    }
+    with writer_on(path) as writer:
+        l_src = bring_in(
+            writer, pack(tmp_path, long_trad, name="longpack"), "LP", "Long Pack"
+        )
+        cat = played(writer, path)
+    set_tradition(path, "longpack:wardens", "ch-ben")
+    with SagaReader.open(path) as saga:
+        req = port.EditTraditionForm(
+            source_id=l_src, entry_id="longpack:wardens"
+        ).request(saga, DESKTOP, cat)
+    assert req is not None
+    init = req.asked()
+    base = {q.key: q.now for q in init.questions}
+    cmd = req.command({**base, "founder": "Bede"})
+    assert isinstance(cmd, SaveHouseRule) and cmd.confirm_at is None
+    assert isinstance(cmd.draft, TraditionDraft)
+    assert cmd.draft.required_abilities == (
+        GivenAbility(id="ab_area_lore", detail=long_detail),
+    )
+
+
+def test_required_abilities_port_picker_blanks_dedup_pack_edit_and_unlisted(
+    tmp_path: Path, path: Path
+) -> None:
+    """AddTraditionForm and EditTraditionForm expose Required Abilities with
+    detail ticks, AbilityKey deduplication, held-member confirmation, no
+    unexposed note when only required Abilities are set, and visibility/removal
+    of an Ability whose source was removed."""
+    put_magi(path)
+    catalog = load_definitive_edition()
+    with SagaReader.open(path) as saga:
+        req = port.AddTraditionForm().request(saga, DESKTOP, catalog)
+    assert req is not None
+    initial = req.asked()
+    keys = [q.key for q in initial.questions]
+    assert keys.index("required_abilities") == keys.index("required_entries") + 1
+    assert keys.index("suggested") == keys.index("required_abilities") + 1
+    ab_q = next(q for q in initial.questions if q.key == "required_abilities")
+    assert (ab_q.label, ab_q.opens, ab_q.note) == (
+        "Required Abilities",
+        "Choose Required Abilities",
+        "Abilities every member must also have.",
+    )
+    assert "ab_area_lore" in ab_q.again and "ab_animal_handling" not in ab_q.again
+
+    base = {q.key: q.now for q in initial.questions}
+    plain_tick = req.tick_request(base, "required_abilities", "ab_animal_handling", ())
+    assert plain_tick.asked().questions == ()
+    t_plain = plain_tick.command({})
+    assert t_plain == port.Ticked(value="ab_animal_handling")
+
+    blank_tick = req.tick_request(base, "required_abilities", "ab_area_lore", ())
+    assert "Say which region." in blank_tick.asked().problem
+    assert "too long" in blank_tick.asked({"detail": "x" * 201}).problem
+    t_fens = blank_tick.command({"detail": " the Fens "})
+    assert t_fens == port.Ticked(
+        value="ab_area_lore", answers=(("detail", "the Fens"),)
+    )
+
+    dup_tick = req.tick_request(base, "required_abilities", "ab_area_lore", (t_fens,))
+    assert "ticked already" in dup_tick.asked({"detail": "The Fens"}).problem
+    t_stone = dup_tick.command({"detail": "Stonehenge"})
+
+    filled = {
+        **base,
+        "name": "Fen-Wardens",
+        "required_abilities": (
+            t_fens,
+            port.Ticked(value="ab_area_lore", answers=(("detail", "The Fens"),)),
+            t_stone,
+            t_plain,
+        ),
+    }
+    asked_filled = req.asked(filled)
+    ab_filled = next(q for q in asked_filled.questions if q.key == "required_abilities")
+    assert (
+        ab_filled.ticked
+        == "Area Lore: the Fens, Area Lore: Stonehenge, Animal Handling"
+    )
+    cmd = req.command({q.key: q.now for q in asked_filled.questions})
+    assert isinstance(cmd, SaveHouseRule) and isinstance(cmd.draft, TraditionDraft)
+    assert cmd.draft.required_abilities == (
+        GivenAbility(id="ab_area_lore", detail="the Fens"),
+        GivenAbility(id="ab_area_lore", detail="Stonehenge"),
+        GivenAbility(id="ab_animal_handling"),
+    )
+
+    pack_ab_only = {
+        **CITED,
+        "id": "fenpack:wardens",
+        "kind": "magical_tradition",
+        "name": "Fen-Wardens",
+        "text": "Keepers of the marsh.",
+        "required": {
+            "entries": [{"id": "vf_second_sight"}],
+            "abilities": [
+                {"id": "ab_area_lore", "detail": "the Fens"},
+                {"id": "ab_animal_handling"},
+            ],
+        },
+    }
+    with writer_on(path) as writer:
+        src_id = bring_in(
+            writer, pack(tmp_path, pack_ab_only, name="fenpack"), "FP", "Fen Pack"
+        )
+        cat = played(writer, path)
+    set_tradition(path, "fenpack:wardens", "ch-ana")
+    with SagaReader.open(path) as saga:
+        edit_req = port.EditTraditionForm(
+            source_id=src_id, entry_id="fenpack:wardens"
+        ).request(saga, DESKTOP, cat)
+    assert edit_req is not None
+    edit_initial = edit_req.asked()
+    assert edit_initial.passages == ()
+    edit_ab = next(q for q in edit_initial.questions if q.key == "required_abilities")
+    assert edit_ab.ticked == "Area Lore: the Fens, Animal Handling"
+    edit_base = {q.key: q.now for q in edit_initial.questions}
+    assert isinstance(
+        edit_req.command({**edit_base, "required_abilities": (t_plain,)}),
+        ConfirmTraditionEdit,
+    )
+    _assert_unlisted_required_ability_round_trip(tmp_path, path)
+    _assert_prior_pack_ability_preserved_past_new_input_limits(tmp_path, path)

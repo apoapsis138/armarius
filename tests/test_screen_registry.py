@@ -27,7 +27,7 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: place may start waiting, so the sum never rises.
 WAITING = {
     "1": 0,
-    "2": 5,
+    "2": 4,
     "3": 34,
     "4": 17,
     "5": 20,
@@ -45,7 +45,7 @@ PART_KINDS = {
     "action": 251,
     "control": 760,
     "dialog-part": 95,
-    "inspector": 99,
+    "inspector": 100,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.
@@ -55,9 +55,9 @@ VERBS = 1520
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
     "1": 0,
-    "2": 25,
-    "3": 87,
-    "4": 50,
+    "2": 12,
+    "3": 88,
+    "4": 49,
     "5": 146,
     "6": 152,
     "7": 174,

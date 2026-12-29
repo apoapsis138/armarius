@@ -7,17 +7,30 @@ import ipaddress
 import json
 import os
 import re
+import sys
 import tempfile
+import threading
 import time
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Generator
+from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 from typing import cast
 from urllib.parse import urlsplit, urlunsplit
 
 from . import paths
-from .records import check_plain_id
+from .records import (
+    STAINED_GLASS,
+    MedallionSet,
+    RuleChoice,
+    SagaInfo,
+    WhoRolls,
+    check_plain_id,
+    medallion_named,
+    who_rolls_named,
+)
+from .rules import OPTIONS, apply_settings_choices, is_on
 
 #: Windows refuses to rename or delete a file while a sync client or virus
 #: scanner has it open, so that is tried this often, this many seconds apart.
@@ -25,7 +38,46 @@ _REPLACE_TRIES, _REPLACE_WAIT = 5, 0.05
 
 #: The settings key holding hosted sagas this computer has joined.
 JOINED_SAGAS_KEY = "joined_sagas"
+#: The settings key holding saved default saga settings on this computer, kept
+#: separate from 5.x's `saved_saga_settings` so neither app overwrites the other.
+SAVED_SAGA_SETTINGS_KEY = "saved_saga_settings_6"
 _PIN = re.compile(r"^[0-9a-f]{64}$")
+#: Serializes read-modify-write calls on `app_settings.json` within this process;
+#: paired with a kernel file lock on `.lock` for cross-process safety.
+_SETTINGS_THREAD_LOCK = threading.Lock()
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock_settings_file(fd: int) -> None:
+        msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+
+    def _unlock_settings_file(fd: int) -> None:
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+else:
+    import fcntl
+
+    def _lock_settings_file(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+    def _unlock_settings_file(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+@contextmanager
+def _settings_lock(path: Path) -> Generator[None]:
+    """Hold an in-process and OS file lock around read-compare-write on `path`."""
+    lock_path = path.with_suffix(".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with _SETTINGS_THREAD_LOCK, lock_path.open("a+b") as lock_file:
+        lock_file.seek(0)
+        _lock_settings_file(lock_file.fileno())
+        try:
+            yield
+        finally:
+            lock_file.seek(0)
+            with suppress(OSError):
+                _unlock_settings_file(lock_file.fileno())
 
 
 def _is_loopback_host(hostname: str) -> bool:
@@ -150,11 +202,14 @@ def _update_joined_raw(
     a transient `OSError` aborts instead of erasing other entries, and raw
     unrecognized entries are preserved."""
     path = paths.settings_file()
-    saved = _read_or_recover(path)
-    raw_list = saved.get(JOINED_SAGAS_KEY)
-    current = list(cast("list[object]", raw_list)) if isinstance(raw_list, list) else []
-    updated = transform(current)
-    _write(path, saved | {JOINED_SAGAS_KEY: updated})
+    with _settings_lock(path):
+        saved = _read_or_recover(path)
+        raw_list = saved.get(JOINED_SAGAS_KEY)
+        current = (
+            list(cast("list[object]", raw_list)) if isinstance(raw_list, list) else []
+        )
+        updated = transform(current)
+        _write(path, saved | {JOINED_SAGAS_KEY: updated})
 
 
 def remember_joined_saga(saga: JoinedSaga) -> None:
@@ -296,8 +351,9 @@ def update_settings(**changes: object) -> None:
     aside as app_settings.damaged.json (in place of an earlier one) and a new
     one started. OSError if the file can't be read or written."""
     path = paths.settings_file()
-    saved = _read_or_recover(path)
-    _write(path, saved | changes)
+    with _settings_lock(path):
+        saved = _read_or_recover(path)
+        _write(path, saved | changes)
 
 
 def _write(path: Path, saved: dict[str, object]) -> None:
@@ -330,3 +386,132 @@ def _once_let_go(change: Callable[[], None]) -> None:
             if not tries_left:
                 raise
             time.sleep(_REPLACE_WAIT)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SavedSagaSettings:
+    """Default saga settings saved on this computer for new sagas and for
+    loading into another saga."""
+
+    #: Calendar day in ISO `YYYY-MM-DD` form.
+    saved_on: str
+    medallions: MedallionSet = STAINED_GLASS
+    #: None when the saved settings don't hold it; the saga keeps its own.
+    who_rolls: WhoRolls | None = None
+    rule_choices: tuple[RuleChoice, ...] = ()
+
+    def __post_init__(self) -> None:
+        date.fromisoformat(self.saved_on)
+
+
+def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
+    if not isinstance(entry, dict):
+        return None
+    raw = cast("dict[str, object]", entry)
+    saved_text = raw.get("saved_on")
+    if not isinstance(saved_text, str):
+        return None
+    try:
+        saved_on = date.fromisoformat(saved_text).isoformat()
+    except ValueError:
+        return None
+    medallion_raw = raw.get("medallions")
+    medallions = (
+        medallion_named(medallion_raw) or STAINED_GLASS
+        if isinstance(medallion_raw, str)
+        else STAINED_GLASS
+    )
+    who_rolls_raw = raw.get("who_rolls")
+    who_rolls = (
+        who_rolls_named(who_rolls_raw) if isinstance(who_rolls_raw, str) else None
+    )
+    rules_raw = raw.get("rule_options")
+    rule_map = (
+        cast("dict[str, object]", rules_raw) if isinstance(rules_raw, dict) else {}
+    )
+    choices = tuple(
+        RuleChoice(
+            key=key,
+            on=val
+            if type(val := rule_map.get(key)) is bool
+            else OPTIONS[key].on_by_default,
+        )
+        for key in OPTIONS
+    )
+    return SavedSagaSettings(
+        saved_on=saved_on,
+        medallions=medallions,
+        who_rolls=who_rolls,
+        rule_choices=choices,
+    )
+
+
+def saved_saga_settings() -> SavedSagaSettings | None:
+    """The saved saga settings on this computer, or None if none are saved or
+    the entry can't be read. Rules this version lacks and values of the wrong
+    kind are skipped."""
+    return _parse_saved_saga_settings(load_settings().get(SAVED_SAGA_SETTINGS_KEY))
+
+
+def save_saga_settings(
+    info: SagaInfo,
+    today: date,
+    *,
+    expected: SavedSagaSettings | None,
+) -> bool:
+    """Save `info`'s medallion style and optional rule choices on this
+    computer for new sagas and Load Saved Settings. Returns False without
+    modifying `app_settings.json` if the stored preset no longer matches
+    `expected`."""
+    path = paths.settings_file()
+    entry = {
+        "saved_on": today.isoformat(),
+        "medallions": info.medallions,
+        "who_rolls": info.who_rolls,
+        "rule_options": {key: is_on(info, key) for key in OPTIONS},
+    }
+    with _settings_lock(path):
+        damaged_bytes: bytes | None = None
+        try:
+            saved = _read()
+        except ValueError:
+            if expected is not None:
+                return False
+            damaged_bytes = path.read_bytes()
+            saved = {}
+        if _parse_saved_saga_settings(saved.get(SAVED_SAGA_SETTINGS_KEY)) != expected:
+            return False
+        if damaged_bytes is not None:
+            write_whole(path.with_suffix(".damaged.json"), damaged_bytes)
+        _write(path, saved | {SAVED_SAGA_SETTINGS_KEY: entry})
+        return True
+
+
+def clear_saga_settings(*, expected: SavedSagaSettings) -> bool:
+    """Forget the saved saga settings on this computer, keeping every other
+    app setting. Returns False without modifying `app_settings.json` or
+    creating files if the stored preset no longer matches `expected` or the
+    file is missing or damaged."""
+    path = paths.settings_file()
+    if not path.exists():
+        return False
+    with _settings_lock(path):
+        try:
+            saved = _read()
+        except ValueError:
+            return False
+        if _parse_saved_saga_settings(saved.get(SAVED_SAGA_SETTINGS_KEY)) != expected:
+            return False
+        if SAVED_SAGA_SETTINGS_KEY in saved:
+            _write(
+                path, {k: v for k, v in saved.items() if k != SAVED_SAGA_SETTINGS_KEY}
+            )
+        return True
+
+
+def apply_saved_saga_settings(info: SagaInfo, preset: SavedSagaSettings) -> SagaInfo:
+    """`info` with `preset`'s medallion style, who rolls and known rule choices
+    applied."""
+    return apply_settings_choices(
+        info, preset.medallions, preset.rule_choices, who_rolls=preset.who_rolls
+    )

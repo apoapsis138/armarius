@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, runtime_checkable
 
 from ..catalog import Catalog
 from ..commands import (
@@ -28,6 +28,9 @@ from ..store import SagaReads
 
 if TYPE_CHECKING:
     from .sheet import Passage, SectionView
+
+#: What is said of a change to something changed since it was asked about.
+OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -291,6 +294,42 @@ class ActForm(Protocol):
         ...
 
 
+@runtime_checkable
+class CheckedForm(Protocol):
+    """An `ActForm` that builds its `FormRequest` or returns `Refused` inside
+    one snapshot before the previous window closes."""
+
+    title: str
+
+    def prepare(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest[Any] | Refused: ...
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedForm:
+    """An `ActForm` paired with the `FormRequest` already prepared from one
+    snapshot, so opening it does not re-read the saga."""
+
+    form: ActForm
+    request: FormRequest[Any] | None = None
+
+
+def prepare_next(
+    form: ActForm, saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> PreparedForm | Refused:
+    """Prepare `form` in one snapshot, returning `PreparedForm` or `Refused`."""
+    if isinstance(form, CheckedForm):
+        with saga.snapshot():
+            made = form.prepare(saga, viewer, catalog)
+        if isinstance(made, Refused):
+            if made.reason == "stale":
+                return replace(made, words=OUT_OF_DATE)
+            return made
+        return PreparedForm(form=form, request=made)
+    return PreparedForm(form=form)
+
+
 #: What an act does, for a front-end that shows some of them its own way: moves
 #: its character to In Play, takes a thing off them, or makes any other change.
 ActIntent = Literal["change", "move_to_play", "take_off"]
@@ -322,7 +361,8 @@ def actor_for(viewer: Viewer) -> Actor:
 
 def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
     """Ask whether the saga uses the rule (ADR 0053)."""
-    name = OPTIONS[key].name
+    option = OPTIONS[key]
+    name = option.name
 
     def build(answers: Mapping[str, Answer]) -> Command:
         on = answers.get("on")
@@ -330,9 +370,8 @@ def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
             raise ValueError(f"{name} is used or it isn't.")
         return SwitchRule(actor=actor, key=key, on=on)
 
-    question = Question(
-        key="on", label=f"Use {name}", kind="yes_no", now=is_on(info, key)
-    )
+    label = option.question or f"Use {name}"
+    question = Question(key="on", label=label, kind="yes_no", now=is_on(info, key))
     return FormRequest(
         title=name, asks=lambda _: Asked(questions=(question,)), build=build
     )

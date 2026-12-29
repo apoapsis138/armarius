@@ -1,5 +1,5 @@
-"""What narrows a long list: words typed and a choice for each facet its entries
-share.
+"""What narrows a long list: words typed, and a choice for each facet its
+entries share.
 
 Pattern: Specification. A `Narrowing` says whether it lets an entry through,
 and the facets are read off the entries themselves, so any section whose
@@ -8,12 +8,12 @@ entries have `facets` can be narrowed.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import cast
 
 from ..records import ARTS
-from .sheet import Entry
+from .sheet import Entry, SectionView
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -43,22 +43,19 @@ class Narrowing:
         )
 
 
-def offered(entries: Iterable[Entry]) -> dict[str, tuple[str, ...]]:
-    """Each facet the `entries` have, with its values: Arts, tiers and spell
-    types in book order, anything else by name. A facet of one value would
-    narrow nothing."""
-    found: dict[str, set[str]] = {}
-    for entry in entries:
+def offered(section: SectionView) -> dict[str, tuple[str, ...]]:
+    """Each facet the entries have, with its values: Arts and tiers in the
+    book's order, anything else by name. A facet of one value would narrow
+    nothing, so it is offered only where the section asks for it."""
+    if not section.entries:
+        return {}
+    always = {each.facet: each.values for each in section.filters}
+    found = {facet: set(values) for facet, values in always.items()}
+    for entry in section.entries:
         for fact in entry.facets:
             found.setdefault(fact.label, set()).add(fact.value)
-    ordered = [
-        *(art.capitalize() for art in ARTS),
-        "Minor",
-        "Major",
-        "Free",
-        "Ritual",
-        "Formulaic",
-    ]
+    ordered = [*(art.capitalize() for art in ARTS), "Minor", "Major", "Free"]
+    ordered += ["Ritual", "Formulaic"]
 
     def place(value: str) -> tuple[int, str]:
         return (ordered.index(value) if value in ordered else len(ordered), value)
@@ -66,7 +63,7 @@ def offered(entries: Iterable[Entry]) -> dict[str, tuple[str, ...]]:
     return {
         name: tuple(sorted(values, key=place))
         for name, values in found.items()
-        if len(values) > 1
+        if len(values) > 1 or name in always
     }
 
 

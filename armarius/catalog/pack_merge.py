@@ -493,7 +493,7 @@ def _required_shape(grants: Grants) -> object:
     display-only wording (`name` and `about`) while keeping entry order."""
     return (
         grants.entries,
-        frozenset(grants.abilities),
+        frozenset((a.ability_key, a.chosen) for a in grants.abilities),
         frozenset(grants.reputations),
         frozenset((pick.key, frozenset(pick.options)) for pick in grants.picks),
         frozenset(

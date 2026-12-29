@@ -350,28 +350,30 @@ def test_spells_are_added_together_within_the_levels_left(tmp_path: Path) -> Non
     offered = {entry.key: entry for entry in question.listing.entries}
     assert not {BALL, PALM} & set(offered)
     pilum, lightning = offered[PILUM], offered[LIGHTNING]
-    assert pilum.cells == ("Pilum of Fire", "CrIg 20")
-    assert lightning.cells == ("✘ The Incantation of Lightning", "limit 17, CrAu 35")
+    assert pilum.cells == ("Pilum of Fire", "CrIg 20", "DE")
+    assert lightning.cells == (
+        "✘ The Incantation of Lightning",
+        "CrAu 35",
+        "DE",
+    )
     assert lightning.details is not None
     assert [fact.label for fact in lightning.details.facts] == [
-        "Arts",
-        "Level",
         "Range",
         "Duration",
         "Target",
+        "Level",
         "Your limit",
-        "Source",
     ]
     # One over its limit waits for Show all.
     assert Narrowing().lets_through(pilum)
     assert not Narrowing().lets_through(lightning)
     assert Narrowing(show_all=True).lets_through(lightning)
-    assert {fact.label for fact in pilum.facets} == {
+    assert [fact.label for fact in pilum.facets] == [
         "Technique",
         "Form",
         "Type",
         "Book",
-    }
+    ]
 
     assert asked.says == "Tick the spells to add.\n80 levels left"
     assert (asked.confirm, bool(asked.problem)) == ("Add 0", False)

@@ -387,7 +387,7 @@
 {"screen": "dialog/sieges", "help": "sieges", "left": "supplement only, waits for Lords of Men"},
 {"screen": "dialog/group-morale", "help": "group-morale", "left": "supplement only, waits for Lords of Men"},
 {"screen": "dialog/siege-actions", "help": "siege-actions", "left": "supplement only, waits for Lords of Men"},
-{"screen": "dialog/entered-dice", "help": "entered-dice", "moment": 2},
+{"screen": "dialog/entered-dice", "help": "entered-dice", "on_screen": true, "test": "tests/test_gui_entered_dice.py::test_entered_dice_window_grows_boxes_validates_cancels_and_marks_result"},
 {"screen": "dialog/assign-storyguide", "help": "assign-storyguide", "moment": 7},
 {"screen": "dialog/mark-unknown", "help": "mark-unknown", "moment": 7},
 {"screen": "dialog/atlas-place", "help": "atlas-place", "moment": 7},

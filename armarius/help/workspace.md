@@ -58,7 +58,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
-- **Saga Settings**, for the storyguide, holds the way to [Saga Content](help:saga-content). A player finds it on the **Compendium** in its place.
+- **Saga Settings**, for the storyguide, holds the saga's details, its medallion style, [Saga Content](help:saga-content), saved default settings for new sagas and the Definitive Edition's optional rules (see [Saga Settings](help:saga-settings)). A player finds [Saga Content](help:saga-content) on the **Compendium** in its place.
 
 While nothing is chosen, the Inspector counts the saga's covenants and characters. The rest of the saga's chapters, such as The Region and Stories, come with later versions.
 
@@ -84,7 +84,15 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 ### Saga Settings
 <!-- help: saga-settings -->
 
-What the storyguide sets for the whole saga. **Content in Play** holds Saga Content's card, which says how many of the saga's own sources are in play. Click it to open [Saga Content](help:saga-content). The saga's other settings come with later versions.
+What the storyguide sets for the whole saga. Click any setting card to read about it in full in the Inspector.
+
+- **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
+- **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
+- **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting and optional rules onto this saga in one step. Rules that this version lacks are skipped.
+  - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
+- **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 
 ### Compendium
 <!-- help: saga-compendium -->
@@ -143,7 +151,7 @@ Click a card to read in the Inspector what the tradition gives and requires, who
 
 **Add** writes a new magical tradition into a Saga source (creating **House Rules (HR)** if the saga has no sources yet). Leave all three House Ex Miscellanea pickers blank for a tradition outside that House, or fill all three together, and use **Add a section…** for Year founded, Culture or Favored Tribunals.
 
-**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three or Required entries while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
+**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three, Required entries or Required Abilities while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
 
 **Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted.
 
@@ -215,8 +223,8 @@ The filter controls narrow the spell list as you change them:
 
 - **Search** matches words in the listed spell columns and descriptions; every word must match.
 - **Technique** and **Form** narrow to spells of that primary Technique or Form.
-- **Type** narrows to **Ritual** or **Formulaic** spells when the saga has both.
-- **Book** narrows to one book or Saga source when more than one is in play.
+- **Type** narrows to **Ritual** or **Formulaic** spells.
+- **Book** narrows to one book or Saga source.
 - **Clear filters** resets every filter back to any while keeping what you typed in Search. The count shows how many spells match out of those in play.
 
 Filter choices, but not search text, are remembered on this computer between opens.
@@ -267,7 +275,7 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -280,7 +288,7 @@ One that grows by experience also shows the experience it has and what its next 
 
 **Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 
-**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->
@@ -378,6 +386,8 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 **Elemental Magic.** At character creation, "assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms" (DE p. 77): Aquam, Auram, Ignem and Terram. Armarius adds this for you, rounding up each Form's half as the book's example does, and the Inspector says how much came from each. The book doesn't say how it combines with Affinity with (Art). Armarius increases only the points you assigned, not the shared ones.
 
+**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
+
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 
 ### Casting Scores
@@ -385,10 +395,23 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 Each Technique paired with each Form as a Casting Score (Technique + Form + Stamina – Encumbrance + Aura Modifier, plus any Formulaic casting modifiers; DE p. 213). Choose a cell to read its breakdown in the Inspector.
 
+The notes on **Casting Scores** list what else changes the casting:
+
+- **½** after a score means the Casting Total is halved, after the die is added. Deficient Technique and Deficient Form do this for the Arts they name (DE p. 125), and the note names the Art.
+- **Magical Focus** names what the focus covers. Where a spell is within it, the lowest applicable Art counts again (DE pp. 94, 98). The scores leave it out, as it depends on the spell.
+- **Other Virtues and Flaws** that change Casting Totals are listed with what each adds, and "when it applies" where it depends on the casting.
+- **Hybrid magic.** Faerie Magic gives a magus the full benefit of a Faerie aura as well as a Magic one, and neither adds botch dice (DE p. 236).
+
 ### Known Spells
 <!-- help: section-known-spells -->
 
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
+The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual or Formulaic, and Book.
+
+**Add** opens the spells they don't know yet, under their Forms. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
+
+**Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura and leaves out a Magical Focus, as neither is known until they learn the spell in a laboratory.
+
+Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -603,7 +626,7 @@ An Ability should have a specialty, so the last experience step lists those with
 
 **Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. **Limit** is that number for each spell, and choosing a spell shows what it is made of. One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
 
-- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic type and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
+- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic, and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘**. Choose a spell to read its level and your limit. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
 - **Edit…** is greyed out, as these spells have nothing to change.
 
@@ -679,7 +702,7 @@ The quick name is this character's alone. Someone else of the same tradition nee
 
 1. **Start from the quick version or Saga Content.** Click **Write it in full** on the quick version to carry over the Name and any House picks and join that character on save, or open [Traditions](help:tab-content-traditions) in [Saga Content](help:saga-content) and click **Add**.
 2. **Fill in the tradition.** Choose a Saga source (if the saga has none yet, saving makes **House Rules (HR)** in play), then enter **Name**, optional **Page**, **Description** (with **Summary** past 750 characters), **Founder** and **History**.
-3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
+3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Required Abilities** (which House Ex Miscellanea members buy to score 1 or more with their own experience), or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
 4. **Click Save.** From **Write it in full**, saving adds the tradition and joins that character to it in one step; **Cancel** returns to the quick version without creating a source. From **Traditions**, use **Edit** and **Delete** to update or remove Saga-source traditions later.
 
 **See also:** [Magical traditions](help:tradition-chapter), [Traditions](help:tab-content-traditions), [House and status Virtue](help:creation-worksheet-house)

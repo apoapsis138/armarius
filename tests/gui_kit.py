@@ -232,8 +232,9 @@ def listed_in(box: QDialog) -> dict[str, QListWidgetItem]:
     """What a picker lists now, by its name alone."""
     listed = box.findChild(QListWidget, "chooseList")
     assert listed is not None
-    items = [listed.item(row) for row in range(listed.count())]
-    return {item.text().split("  [")[0]: item for item in items}
+    rows = [listed.item(row) for row in range(listed.count())]
+    items = [row for row in rows if row.data(Qt.ItemDataRole.UserRole)]
+    return {item.text().split("  ")[0]: item for item in items}
 
 
 def picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) -> str:

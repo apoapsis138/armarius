@@ -488,7 +488,7 @@ def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
         assert sp_req is not None and sp_req.asked().questions[0].listing is not None
         sp = next(iter(sp_req.asked().questions[0].listing.entries))
         assert _facets(sp)["Book"] == "DE"
-        assert _facts(sp)["Source"].startswith("DE p. ")
+        assert sp.details is not None and ", p. " in sp.details.note
         house_req = EditHouseForm(character_id=magus.id).request(saga, player, catalog)
         assert (
             house_req is not None and house_req.asked().questions[0].listing is not None

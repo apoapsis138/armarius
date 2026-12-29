@@ -361,7 +361,7 @@ def test_several_spells_are_ticked_and_added_together(
         assert bar.count.text() == f"{whole} of {whole}"
         name = "✘ The Incantation of Lightning"
         lightning = listed_in(box)[name]
-        assert lightning.text() == f"{name}  [limit 17, CrAu 35]"
+        assert lightning.text() == f"{name}  CrAu 35  DE"
         lightning.setCheckState(Qt.CheckState.Checked)
         # Hidden again, it is still ticked.
         bar.show_all.click()

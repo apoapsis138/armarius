@@ -13,6 +13,7 @@ from typing import cast
 from ..catalog import (
     LONG_TEXT,
     EntryRef,
+    GivenAbility,
     HouseSlotKey,
     MagicalTradition,
 )
@@ -44,6 +45,7 @@ class TraditionDraft:
     favored_tribunals: str = ""
     house_gifts: tuple[TraditionGiftDraft, ...] = ()
     required_entries: tuple[EntryRef, ...] = ()
+    required_abilities: tuple[GivenAbility, ...] = ()
     suggested: tuple[EntryRef, ...] = ()
 
     kind = "magical_tradition"
@@ -71,6 +73,7 @@ def tradition_draft_of(entry: MagicalTradition) -> TraditionDraft:
             for gift in entry.house_gifts
         ),
         required_entries=entry.required.entries,
+        required_abilities=entry.required.abilities,
         suggested=entry.suggested,
     )
 
@@ -81,8 +84,6 @@ def unexposed_tradition_parts(entry: MagicalTradition) -> tuple[str, ...]:
     parts: list[str] = []
     if entry.required.slots or entry.required.picks or entry.required.flaws:
         parts.append("required choices")
-    if entry.required.abilities:
-        parts.append("required Abilities")
     if entry.required.reputations:
         parts.append("required Reputations")
     if any(g.or_similar for g in entry.house_gifts if g.slot != "major_virtue"):
@@ -97,12 +98,25 @@ def _gifts_by_slot(
 
 
 def tradition_rules_changed(before: TraditionDraft, now: TraditionDraft) -> bool:
-    """Whether `now` changes House-three or required entries rather than name,
-    prose, metadata, or optional suggested entries alone."""
+    """Whether `now` changes House-three, required entries, or required
+    Abilities rather than name, prose, metadata, or optional suggested entries
+    alone. Required Abilities compare by `AbilityKey` set, so reordering or
+    detail capitalization alone is not a rules change."""
     return (
         _gifts_by_slot(before.house_gifts) != _gifts_by_slot(now.house_gifts)
         or before.required_entries != now.required_entries
+        or {a.ability_key for a in before.required_abilities}
+        != {a.ability_key for a in now.required_abilities}
     )
+
+
+def _write_ability_ref(ref: GivenAbility) -> Written:
+    out: Written = {"id": ref.id}
+    if ref.detail:
+        out["detail"] = ref.detail
+    if ref.chosen:
+        out["chosen"] = ref.chosen
+    return out
 
 
 def _write_entry_ref(ref: EntryRef) -> Written:
@@ -154,10 +168,15 @@ def tradition_fields(draft: TraditionDraft) -> Written:
             fields[key] = value
     if draft.house_gifts:
         fields["house_gifts"] = [_write_house_gift(g) for g in draft.house_gifts]
+    required: Written = {}
     if draft.required_entries:
-        fields["required"] = {
-            "entries": [_write_entry_ref(ref) for ref in draft.required_entries]
-        }
+        required["entries"] = [_write_entry_ref(ref) for ref in draft.required_entries]
+    if draft.required_abilities:
+        required["abilities"] = [
+            _write_ability_ref(ref) for ref in draft.required_abilities
+        ]
+    if required:
+        fields["required"] = required
     if draft.suggested:
         fields["suggested"] = [_write_entry_ref(ref) for ref in draft.suggested]
     return fields
@@ -177,8 +196,11 @@ def merge_tradition_json(
             fields["house_gifts"] = [_write_house_gift(g) for g in now.house_gifts]
         else:
             fields.pop("house_gifts", None)
-    if now.required_entries != before.required_entries:
-        _merge_required_entries(fields, now.required_entries)
+    if (
+        now.required_entries != before.required_entries
+        or now.required_abilities != before.required_abilities
+    ):
+        _merge_required(fields, before, now)
     if now.suggested != before.suggested:
         if now.suggested:
             fields["suggested"] = [_write_entry_ref(ref) for ref in now.suggested]
@@ -223,13 +245,23 @@ def _merge_scalars(
                 fields.pop(key, None)
 
 
-def _merge_required_entries(fields: Written, entries: tuple[EntryRef, ...]) -> None:
+def _merge_required(
+    fields: Written, before: TraditionDraft, now: TraditionDraft
+) -> None:
     raw = fields.get("required")
     req: Written = dict(cast("dict[str, object]", raw)) if isinstance(raw, dict) else {}
-    if entries:
-        req["entries"] = [_write_entry_ref(ref) for ref in entries]
-    else:
-        req.pop("entries", None)
+    if now.required_entries != before.required_entries:
+        if now.required_entries:
+            req["entries"] = [_write_entry_ref(ref) for ref in now.required_entries]
+        else:
+            req.pop("entries", None)
+    if now.required_abilities != before.required_abilities:
+        if now.required_abilities:
+            req["abilities"] = [
+                _write_ability_ref(ref) for ref in now.required_abilities
+            ]
+        else:
+            req.pop("abilities", None)
     if req:
         fields["required"] = req
     else:
