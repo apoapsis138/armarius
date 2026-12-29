@@ -341,11 +341,15 @@ def test_a_source_that_cant_be_shared_says_why_and_writes_nothing(
     window: MainWindow, sagas: Path, files: Files, monkeypatch: pytest.MonkeyPatch
 ):
     path = new_saga(sagas, info=INFO)
+    # What it only asks for may be missing, and it still passes every check.
+    asks = {"kind": "holds", "entry": "practice:marsh_born", "least": 1}
+    needs = [{"condition": asks, "words": "Only for the Marsh-Born."}]
+    warden = {**WARDEN, "grants": {}, "requires": needs}
     with_sources(
         path,
         sagas,
-        ("PP", "Practice Pack", pack(sagas, FEN_LORE)),
-        ("VP", "Vale Pack", pack(sagas, WARDEN, name="vale")),
+        ("PP", "Practice Pack", pack(sagas, FEN_LORE, MARSH_BORN)),
+        ("VP", "Vale Pack", pack(sagas, warden, name="vale")),
     )
     content(window, path)
     choose(window, "Practice Pack")
@@ -368,8 +372,8 @@ def test_a_source_that_cant_be_shared_says_why_and_writes_nothing(
 
     answers(window, changed_meanwhile, notice("saved"))
     files("Export Pack", sent)
-    [listed] = json.loads(sent.read_text(encoding="utf-8"))["entries"]
-    assert listed == FEN_LORE
+    listed = json.loads(sent.read_text(encoding="utf-8"))["entries"]
+    assert listed == [FEN_LORE, MARSH_BORN]
     content(window, path)
     choose(window, "Practice Pack")
     titles = answers(window, notice("Practice Pack wasn't exported.", "Fen Lore has"))
@@ -385,6 +389,6 @@ def test_a_source_that_cant_be_shared_says_why_and_writes_nothing(
     submit(window, RemoveSource(actor=Desk(), source_id=practice))
     content(window, path)
     choose(window, "Vale Pack")
-    titles = answers(window, notice("Vale Pack wasn't exported."))
+    titles = answers(window, notice("a source this saga no longer has"))
     files("Export Pack", sagas / "vale.json")
     assert titles == ["Pack not exported"] and not (sagas / "vale.json").exists()

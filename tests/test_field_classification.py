@@ -14,6 +14,7 @@ from typing import Any
 
 from ast_kit import parsed
 from catalog_kit import TEMPLATE
+from sources_kit import brought_in, renamed
 
 from armarius import catalog as shapes
 from armarius import records
@@ -481,8 +482,9 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
 
 
 def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> None:
-    """Every CatalogEntry entry_id field is extracted by used_by, and plain text
-    fields naming a source's entry id do not create a dependency."""
+    """Every CatalogEntry entry_id field is extracted by used_by and written
+    again for the saga a file goes to, and plain text fields naming a source's
+    entry id do not create a dependency and stay as they were written."""
     catalog = load_definitive_edition()
     head: dict[str, Any] = {"book": "House Rules", "page": 1, "verified": False}
     virtue = {**head, "kind": "virtue", "size": "minor", "category": "general"}
@@ -941,6 +943,16 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     ]
     assert not missed, f"Missed catalog entry_id dependencies: {missed}"
 
+    # A Content pack file has each of them written again for the saga it is for.
+    unwritten = [
+        f"{cls.__name__}.{field} ({variant})"
+        for (cls, field, variant), entry in cases.items()
+        if entry["kind"] != "character_template"
+        and brought_in(_pack_source("use", [entry]), target, catalog)
+        != renamed(entry, target)
+    ]
+    assert not unwritten, f"Ids left as the file has them: {unwritten}"
+
     covered_catalog_fields = {(cls, field) for cls, field, _ in cases}
     declared_catalog_fields = {
         (cls, name)
@@ -951,40 +963,37 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     }
     assert covered_catalog_fields == declared_catalog_fields
 
-    plain_only = _pack_source(
-        "plain",
-        [
+    words: dict[str, Any] = {
+        **virtue,
+        "id": "use:vf_words",
+        "name": f"Mentions {target_id}",
+        "text": f"See {target_id} and {vf_id}.",
+        "summary": f"Summary {target_id}.",
+        "not_applied": [{"effect": target_id, "at_table": vf_id}],
+        "grants": {
+            "entries": [
+                {
+                    "id": "vf_dark_secret",
+                    "choices": [{"blank": "secret", "value": target_id}],
+                }
+            ],
+            "reputations": [
+                {
+                    "type": "table_reputation_local",
+                    "bad": False,
+                    "score": 1,
+                    "content": target_id,
+                }
+            ],
+            "traits": [{"name": target_id, "score": 1}],
+        },
+        "requires": [
             {
-                **virtue,
-                "id": "plain:vf_words",
-                "name": f"Mentions {target_id}",
-                "text": f"See {target_id} and {vf_id}.",
-                "summary": f"Summary {target_id}.",
-                "not_applied": [{"effect": target_id, "at_table": vf_id}],
-                "grants": {
-                    "entries": [
-                        {
-                            "id": "vf_dark_secret",
-                            "choices": [{"blank": "secret", "value": target_id}],
-                        }
-                    ],
-                    "reputations": [
-                        {
-                            "type": "table_reputation_local",
-                            "bad": False,
-                            "score": 1,
-                            "content": target_id,
-                        }
-                    ],
-                    "traits": [{"name": target_id, "score": 1}],
-                },
-                "requires": [
-                    {
-                        "condition": {"kind": "kind_virtue"},
-                        "words": f"Must hold {target_id}.",
-                    }
-                ],
+                "condition": {"kind": "kind_virtue"},
+                "words": f"Must hold {target_id}.",
             }
         ],
-    )
+    }
+    plain_only = _pack_source("use", [words])
     assert used_by(plain_only, [target], catalog) == []
+    assert brought_in(plain_only, target, catalog) == words | {"id": "ours:vf_words"}

@@ -9,11 +9,9 @@ from typing import Final
 from ..catalog import (
     Catalog,
     CatalogError,
-    NeededSource,
-    pack_file_text,
     problem_beside,
+    text_to_share,
     titled,
-    used_by,
 )
 from ..records import SourceEntry
 from ..seats import Viewer
@@ -49,11 +47,7 @@ def pack_export(
     try:
         others = [each for each in sources if each.id != source_id]
         if not (why := why or problem_beside(source, others, catalog)):
-            needs = [
-                NeededSource(id=each.id, name=each.prefix, title=each.title)
-                for each in used_by(source, others, catalog)
-            ]
-            text = pack_file_text(source, needs)
+            text = text_to_share(source, others, catalog)
     except CatalogError as error:
         why = str(error)
     if why:

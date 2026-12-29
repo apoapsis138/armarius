@@ -19,6 +19,7 @@ from armarius.catalog import (
     NewerPack,
     PackLimits,
     entries_in_saga,
+    load_definitive_edition,
     pack_file_text,
     read_pack,
     read_pack_file,
@@ -35,6 +36,8 @@ from armarius.commands import (
 )
 from armarius.records import SagaSource, SourceEntry
 from armarius.store import SagaReader
+
+BOOKS = load_definitive_edition()
 
 
 def envelope(**changes: Any) -> dict[str, Any]:
@@ -185,9 +188,9 @@ def test_ids_fit_the_saga_that_takes_a_file_by_the_lasting_ids_of_its_sources(
 
     stranger = source("source-stranger", "other")
     with pytest.raises(CatalogError, match="uses entries from Other"):
-        entries_in_saga(shared, "practice_2", (stranger,))
+        entries_in_saga(shared, "practice_2", (stranger,), BOOKS)
     theirs = source("source-other", "other_2")
-    marsh, fen = entries_in_saga(shared, "practice_2", (stranger, theirs))
+    marsh, fen = entries_in_saga(shared, "practice_2", (stranger, theirs), BOOKS)
     assert (marsh.id, fen.id) == ("practice_2:marsh_born", "practice_2:fen_lore")
     kept = json.loads(marsh.entry)
     assert kept["grants"]["entries"] == [
@@ -200,16 +203,61 @@ def test_ids_fit_the_saga_that_takes_a_file_by_the_lasting_ids_of_its_sources(
     def naming(entry_id: str) -> tuple[SourceEntry, ...]:
         one = {**MARSH_BORN, "grants": {"entries": [{"id": entry_id}]}}
         file = json.dumps(envelope(needs=[OTHER], entries=[one]))
-        return entries_in_saga(shared_pack(file, "a"), "practice", (stranger, theirs))
+        held = (stranger, theirs)
+        return entries_in_saga(shared_pack(file, "a"), "practice", held, BOOKS)
 
     [lacks] = naming("other:eel")
     assert json.loads(lacks.entry)["grants"]["entries"] == [{"id": "other_2:eel"}]
     with pytest.raises(CatalogError, match="a source it doesn't name"):
         naming("anyone:eel")
 
+    # Words typed for a choice are the author's, even ones that look like an id.
+    # Which blank is for words is said by the entry that has it.
+    def answers(prefix: str, words: str) -> dict[str, Any]:
+        lore = f"{prefix}:fen_lore"
+        outlaw = {"blank": "crime", "value": words}
+        careless = {"blank": "ability", "value": lore}
+        return {
+            "requires": [
+                {
+                    "condition": {"kind": "holds", "entry": "vf_outlaw", "least": 1}
+                    | {"if_chosen": outlaw},
+                    "words": "An outlaw.",
+                }
+            ],
+            "grants": {
+                "entries": [
+                    {"id": "vf_outlaw", "choices": [outlaw]},
+                    {"id": "vf_careless_with_ability", "choices": [careless]},
+                ]
+            },
+        }
+
+    for words in ("practice:fen_lore", "vale:reed"):
+        born = {**MARSH_BORN, **answers("practice", words)}
+        text = json.dumps(envelope(entries=[born, FEN_LORE]))
+        marsh, _ = entries_in_saga(shared_pack(text, "a"), "here", (), BOOKS)
+        said = json.loads(marsh.entry)
+        asked = answers("here", words)
+        assert {key: said[key] for key in asked} == asked
+
+    # So is a column a table's author named, though ids go by that name elsewhere.
+    table = {
+        **{key: MARSH_BORN[key] for key in ("book", "page", "verified")},
+        "id": "practice:odd",
+        "kind": "table",
+        "name": "Odd",
+        "measures": "reputation_type",
+        "columns": {"distance": "text", "value": "text"},
+        "rows": [{"at": 1, "values": {"distance": "Far", "value": "vale:reed"}}],
+    }
+    text = json.dumps(envelope(entries=[table]))
+    [odd] = entries_in_saga(shared_pack(text, "a"), "here", (), BOOKS)
+    assert json.loads(odd.entry) == {**table, "id": "here:odd"}
+
     long = envelope(entries=[{**FEN_LORE, "id": "practice:" + "x" * 191}])
     with pytest.raises(CatalogError, match="entry id"):
-        entries_in_saga(shared_pack(json.dumps(long), "a"), "practice_2", ())
+        entries_in_saga(shared_pack(json.dumps(long), "a"), "practice_2", (), BOOKS)
 
 
 def test_the_writer_refuses_a_file_whose_sources_changed_as_it_was_asked_about(
@@ -271,7 +319,7 @@ def test_a_file_changed_anyhow_is_read_or_refused_and_nothing_else(
             assert str(error).startswith("Fen.json")
             continue
         try:
-            entries = entries_in_saga(shared, "here", ())
+            entries = entries_in_saga(shared, "here", (), BOOKS)
         except CatalogError:
             continue
         for kept in entries:

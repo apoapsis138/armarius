@@ -687,7 +687,7 @@ def _as_here(
     needed = {need.id for need in shared.needs}
     return PackForm(
         name=prefix,
-        entries=entries_in_saga(shared, prefix, sources),
+        entries=entries_in_saga(shared, prefix, sources, catalog),
         lasting_id=shared.id,
         abbreviation=shared.abbreviation,
         title=shared.title,
