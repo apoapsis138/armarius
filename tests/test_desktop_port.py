@@ -864,3 +864,21 @@ def test_the_port_names_nothing_of_how_it_is_drawn() -> None:
                 found.append(f"{path.name}:{getattr(node, 'lineno', 0)}: {said!r}")
 
     assert not found, "\n".join(found)
+
+
+def test_a_free_one_of_two_sizes_says_which_on_its_card(tmp_path: Path) -> None:
+    # Its badge says only "Free".
+    given = TakenEntry(
+        id="vf_major_wrathful",
+        copy_id="w",
+        grant=Grant(
+            by="house_flambeau", by_house=True, reason="House Flambeau", book=DE_BOOK
+        ),
+    )
+    flamma = replace(FLAMMA, virtues_and_flaws=(given,))
+    path = new_saga(tmp_path, KNOWN, flamma, HIDDEN, LAIR, PLAYED)
+    with SagaReader.open(path) as reader:
+        sheet = character_sheet(reader, DESKTOP, "ch-flamma", load_definitive_edition())
+    assert sheet is not None
+    [wrathful] = _section(sheet, "virtues_and_flaws").entries
+    assert wrathful.cells[:2] == ("Wrathful (Major)", "Free")
