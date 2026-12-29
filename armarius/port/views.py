@@ -100,6 +100,7 @@ from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
+from .known import known_seal
 from .learned import (
     ability_in_use,
     changed,
@@ -774,4 +775,5 @@ def character_sheet(
         glance=_glance(viewed, covenant),
         acts=(*header_acts(subject),),
         scores=score_edits(subject),
+        seal=known_seal(subject),
     )

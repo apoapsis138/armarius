@@ -7,7 +7,7 @@ Armarius shows one page at a time, like a book: the Saga list, an open saga, or 
 - **The chapter rail** lists the chapters of a record's page. Click a chapter, or use **Up** and **Down** while the rail has focus, to turn to it. A chapter longer than the window scrolls. Leave a record's page and come back, and it reopens on the chapter you left it at while the app stays open. The season card shows the saga's current season and year.
 - **Choosing an item.** Click a row or card, or press **Enter** or **Space** on it, to choose it. A card for a saga or a character opens its page; a row on a character's sheet shows its rule or worked total in the Inspector.
 - **The Inspector** shows a brief summary of the page when nothing is chosen, and shows the chosen entry's details, worked total and page citation once you choose one. Use the Inspector's fold grip to collapse it into a narrow strip and give the chapter more room; click the strip to open it again. Whether the Inspector is folded is remembered on this computer across pages, never in the saga. Choosing an entry while the Inspector is folded pulses the strip once (unless motion is reduced) without unfolding it.
-- **Keyboard.** **Tab** moves through the chapter rail, the chapter on show, the Inspector (or its folded strip), the page header, the trail, Help and Settings, and the window controls last. **Shift+Tab** goes back. Whatever Tab lands on wears a focus ring in the theme's heading ink. **Esc** cancels an open form or goes back a page; `q` quits when no form is open and focus is not in a text field. [Keys](help:keys) lists them all.
+- **Keyboard.** **Tab** moves through the chapter rail, the chapter on show, the Inspector (or its folded strip), the page header, the trail, the [Player view](help:player-view) eye, Help and Settings, and the window controls last. **Shift+Tab** goes back. Whatever Tab lands on wears a focus ring in the theme's heading ink. **Esc** cancels an open form or goes back a page; `q` quits when no form is open and focus is not in a text field. [Keys](help:keys) lists them all.
 - **Moving and sizing.** Drag the app's name in the title bar to move the window, double-click it to maximise or restore, and drag any edge or corner to resize.
 
 ### Using Help
@@ -510,13 +510,36 @@ Every Secret by its title, or by its first words if it has none, and whether it 
 
 - **Add** and **Edit** ask for a **Title**, which is optional, and the **Secret** itself. It can have **bold** and *italic* words.
 - **Delete** takes one off.
-- **Reveal** lets the players read it, marked with the current season and year. They find it under Known. If they don't know of the character yet, it shows only once they do. **Hide Again** takes it back.
+- **Reveal** lets the players read it, marked with the current season and year. They find it under Known. If they don't know of the character yet, it shows only once [they do](help:player-view-seal). **Hide Again** takes it back.
 - **Split** is for a Secret of several paragraphs. It shows them first, then makes each a Secret of its own. The first keeps the title, and each counts as revealed if the whole did.
 
 ### Known
 <!-- help: section-known-secrets -->
 
 The Secrets that have been revealed, each written out in full, with the season and year. A sheet with none revealed has no such chapter, and nothing says that there might be any.
+
+# Player view
+<!-- help: player-view -->
+
+The storyguide's own window, shown as the players see the saga. Use it on a screen your players can see across the table, or as a guard against spoilers in a saga you play alone.
+
+Click the **eye**, or press **Space** on it, to turn Player view on. It's marked with the words "Player view" while it's on. Click it again to see everything. Changing it cancels any form that's open.
+
+It's off each time a saga opens, and closing the saga resets it.
+
+- **Left out:** characters and covenants the players don't know of, Secrets that haven't been revealed, each character's Notes, and Saga Settings. Nothing on a page says that something was left out. If the page on show is of someone the players don't know of, the saga's own page takes its place.
+- **Shown:** everyone else, and each revealed Secret under [Known](help:section-known-secrets).
+- **Changes** wait until you turn it off. No page offers to add, edit or delete anything.
+- **Printing and exporting** a sheet while it's on writes only what the players may read.
+
+### The seal: Hidden or Known
+<!-- help: player-view-seal -->
+
+An eye in a ring on the sheet of a character no player plays says whether the players know of them. It's struck through while the character is hidden from the players, and plain once they're known. Point at it to read which.
+
+Click it to **Reveal** the character to the players or to **Hide** them again. The app asks first. Only their storyguide has the seal, and Player view leaves it off. A character someone plays has none, as the players always know of them.
+
+**See also:** [Secrets and Known](help:tab-secrets)
 
 # The Character sheet: Manage
 <!-- help: tab-manage -->
