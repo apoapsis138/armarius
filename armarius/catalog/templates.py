@@ -130,6 +130,8 @@ class CharacterTemplate(CatalogEntry):
     abilities: tuple[TemplateAbility, ...]
     arts: tuple[TemplateArt, ...] = ()
     spells: tuple[str, ...] = ()
+    #: Which of the spells its printed scores count as within its Magical Focus.
+    within_focus: tuple[str, ...] = ()
     traits: tuple[TemplateTrait, ...]
     gear: str
     #: The page's notes on changing the template, shortened.
@@ -153,12 +155,16 @@ class CharacterTemplate(CatalogEntry):
             ("abilities", [AbilityKey(a.id, a.detail) for a in self.abilities]),
             ("arts", [a.art for a in self.arts]),
             ("spells", self.spells),
+            ("within_focus", self.within_focus),
             ("traits", [NonBlankText(a.name) for a in self.traits]),
             ("asks", [a.key for a in self.asks]),
         ):
             with naming(name):
                 if len(set(named)) != len(named):
                     raise ValueError("names one twice")
+        with naming("within_focus"):
+            if not set(self.within_focus) <= set(self.spells):
+                raise ValueError("names only its spells")
         with naming("asks"):
             used = {key for words in self._words() for key in _ANSWER.findall(words)}
             if used != {ask.key for ask in self.asks}:

@@ -519,6 +519,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     named: dict[tuple[type[Authored], str], dict[str, Any]] = {
         (shapes.CharacterTemplate, "house"): {"house": house_id},
         (shapes.CharacterTemplate, "spells"): {"spells": [f"{PREFIX}:spell_target"]},
+        (shapes.CharacterTemplate, "within_focus"): {
+            "spells": [f"{PREFIX}:spell_target"],
+            "within_focus": [f"{PREFIX}:spell_target"],
+        },
         (shapes.TemplateAbility, "id"): {
             "abilities": [{"id": target_id, "score": 1, "specialty": "any"}]
         },

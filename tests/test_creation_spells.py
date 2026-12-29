@@ -97,11 +97,13 @@ def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Cat
     assert isinstance(stage, CreationStage)
     assert isinstance(spell, Spell) and isinstance(both, Spell)
 
-    def limit(of: Spell, *held_ids: str, **changed: Any) -> Breakdown:
+    def limit(
+        of: Spell, *held_ids: str, within_focus: bool = False, **changed: Any
+    ) -> Breakdown:
         virtues = tuple(TakenEntry(id=key) for key in held_ids)
         who = replace(APPRENTICED, virtues_and_flaws=virtues, **changed)
         context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=spells)
-        return starting_spell_limit(context, stage, of)
+        return starting_spell_limit(context, stage, of, within_focus=within_focus)
 
     # His Puissant Perdo makes 13 of 10, and his Puissant Magic Theory 6 of 4.
     lines = limit(spell, "vf_perdo", "vf_theory").lines
@@ -121,6 +123,14 @@ def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Cat
     assert limit(both).total == 2 + 0 + 11
     assert limit(both, arts=rego).total == 2 + 8 + 11
     assert limit(both, "vf_rego", arts=rego).total == 2 + 10 + 11
+    # Within a Magical Focus the lowest, a requisite included, counts again
+    # (DE p. 94), and for no one without one.
+    focus = "vf_minor_magical_focus"
+    focused = limit(both, focus, within_focus=True, arts=rego)
+    assert focused.total == 2 + 8 + 11 + 2
+    assert (focused.lines[-2].source_id, focused.lines[-2].amount) == (focus, 2)
+    assert limit(both, focus, arts=rego).total == 2 + 8 + 11
+    assert limit(both, within_focus=True, arts=rego).total == 2 + 8 + 11
     untrained = limit(spell, abilities=())
     assert untrained.total == 2 + 10 + 6
     # What adds to an Ability gives no score in one never learnt.
@@ -201,6 +211,8 @@ def test_only_a_magus_or_whoever_it_is_opened_to_takes_starting_spells(
     refused(several(spells=("spell_over",), budget=SPELLS, age=26))
     refused(several(spells=("spell_over",), budget=AFTER))
     refused(several(spells=(), budget=SPELLS))
+    untaken = frozenset({"spell_twice"})
+    refused(several(spells=("spell_over",), budget=SPELLS, within_focus=untaken))
     refused(
         send(
             caster,

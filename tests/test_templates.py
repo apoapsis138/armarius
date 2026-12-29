@@ -27,6 +27,7 @@ from armarius.catalog import (
     Catalog,
     CatalogError,
     CharacterTemplate,
+    Spell,
     load_catalog,
     load_definitive_edition,
     load_pack,
@@ -47,6 +48,7 @@ from armarius.rules import (
     RuleContext,
     ability_score,
     art_score,
+    casting_score,
     characteristic_total,
     creation_stages,
     experience_left,
@@ -79,6 +81,23 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
     with writer_on(path) as single:
         single.admit("ana", "player")
         yield single
+
+
+#: Which spells the Mercere's weather Focus counts in, and each Casting Score as
+#: printed (DE p. 41).
+MERCERE_CASTS = {
+    "spell_clouds_of_rain_and_thunder": (True, 35),
+    "spell_clouds_of_summer_snow": (True, 35),
+    "spell_wings_of_the_soaring_wind": (True, 27),
+    "spell_jupiters_resounding_blow": (False, 26),
+    "spell_pull_of_the_skybound_winds": (False, 26),
+}
+
+
+def spell_of(spell_id: str) -> Spell:
+    spell = CATALOG.entries[spell_id]
+    assert isinstance(spell, Spell)
+    return spell
 
 
 def making(
@@ -313,6 +332,7 @@ HELD = {"score": 1, "specialty": "any"}
         ({"age": 9, "apprenticed_at": 10}, "apprenticed_at"),
         ({"abilities": [{"id": "ab_nothing"} | HELD]}, ""),
         ({"spells": ["ab_awareness"]}, ""),
+        ({"within_focus": ["spell_palm_of_flame"]}, "within_focus"),
     ],
 )
 def test_a_template_written_wrong_is_refused(
@@ -354,10 +374,8 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
     answers = {ask.key: f"The {ask.key}" for ask in template.asks}
     strict = SwitchRule(actor=Desk(), key="strict_creation", on=True)
     assert isinstance(writer.submit(strict).result(10), Applied)
-    # A spell of level 30 within a Magical Focus, which the limit leaves out.
-    starts = template.id != "template_mercere"
-    who = made(writer, path, making(template.id, answers=answers, start_in_play=starts))
-    assert who.play_state == ("In Play" if starts else "In Creation")
+    who = made(writer, path, making(template.id, answers=answers))
+    assert who.play_state == "In Play"
     rules = rules_of(who)
     assert (
         tuple(characteristic_total(rules, each).total for each in CHARACTERISTICS)
@@ -381,6 +399,18 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
         # An Affinity adds half, so it may pass what is printed by one.
         assert counted_art_xp(rules, art.art) - paid in (0, 1), art.art
     assert {each.id for each in who.spells} == set(template.spells)
+    if template.id == "template_mercere":
+        assert {
+            each.id: (
+                each.within_focus,
+                casting_score(
+                    rules, spell_of(each.id), within_focus=each.within_focus
+                ).total,
+            )
+            for each in who.spells
+        } == MERCERE_CASTS
+    else:
+        assert not any(each.within_focus for each in who.spells)
     for stage in creation_stages(rules):
         if stage.id in spent(who):
             assert experience_left(rules, stage).total == 0, stage.id

@@ -369,6 +369,12 @@ def _migrate_v12(connection: Connection) -> None:
     _backfill_saga_field(connection, "who_rolls", "app")
 
 
+#: A learned spell may be within its magus's Magical Focus. One kept without
+#: saying so reads as outside it, so nothing is rewritten: the version alone
+#: keeps an older Armarius from a field it can't read.
+_V13: tuple[str, ...] = ()
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -382,4 +388,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V10),
     _migrate_v11,
     _migrate_v12,
+    _statements(_V13),
 )

@@ -249,9 +249,12 @@ class TakeStartingSpell(CreationCommand):
     #: The age they reached in the year that pays, for a budget that gives
     #: each year's apart.
     age: int | None = None
+    #: Whether the player says it is within their Magical Focus.
+    within_focus: bool = False
 
     def apply(self, change: Change) -> str:
-        return _take_spells(self, change, self.budget, (self.spell,), self.age)
+        ticked = frozenset({self.spell}) if self.within_focus else frozenset[str]()
+        return _take_spells(self, change, self.budget, (self.spell,), self.age, ticked)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -263,9 +266,14 @@ class TakeStartingSpells(CreationCommand):
     budget: str
     spells: tuple[str, ...]
     age: int | None = None
+    #: Which of `spells` the player says are within their Magical Focus.
+    within_focus: frozenset[str] = frozenset()
 
     def apply(self, change: Change) -> str:
-        return _take_spells(self, change, self.budget, self.spells, self.age)
+        ticked = self.within_focus
+        if not ticked <= set(self.spells):
+            raise Refusal("A spell within their Focus isn't one of those taken.")
+        return _take_spells(self, change, self.budget, self.spells, self.age, ticked)
 
 
 def _take_spells(
@@ -274,9 +282,11 @@ def _take_spells(
     budget: str,
     spells: tuple[str, ...],
     age: int | None,
+    ticked: frozenset[str],
 ) -> str:
     """Have the character know every one of `spells`, each paid from the budget,
-    and say so. Refusal if any of them can't be."""
+    those `ticked` within their Magical Focus, and say so. Refusal if any of
+    them can't be."""
     context = asked.subject(change.saga, change.catalog)
     stage = _stage(context, budget)
     if not spells:
@@ -290,7 +300,9 @@ def _take_spells(
         if not isinstance(spell, Spell):
             raise Refusal("The catalog has no such spell.")
         try:
-            character = take_starting_spell(character, stage, spell, age)
+            character = take_starting_spell(
+                character, stage, spell, age, within_focus=id in ticked
+            )
         except ValueError as error:
             raise Refusal(str(error)) from error
         said.append(f"{spell.label()}, level {spell.level}")

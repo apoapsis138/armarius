@@ -36,7 +36,7 @@ from test_port_apprenticeship import (
     PILUM,
 )
 
-from armarius.catalog import Catalog, Citation, Spell
+from armarius.catalog import Catalog, Citation, OutOfPlay, Spell
 from armarius.commands import (
     MOST_WORDS,
     Applied,
@@ -48,6 +48,7 @@ from armarius.commands import (
     Seat,
 )
 from armarius.port import (
+    Entry,
     FormRequest,
     SectionView,
     Ticked,
@@ -55,6 +56,7 @@ from armarius.port import (
 )
 from armarius.port.filters import Narrowing
 from armarius.port.learned import EditArtsForm, LearnSpellsForm
+from armarius.port.spell_focus import EditSpellForm
 from armarius.records import ArtXp, Character, TakenEntry
 from armarius.rules import (
     NO_AURA,
@@ -71,6 +73,7 @@ from armarius.store import SagaReader
 PLAYED = replace(MARCUS, play_state="In Play")
 LEARN = LearnSpellsForm(character_id=PLAYED.id)
 STUDY = EditArtsForm(character_id=PLAYED.id)
+FOCUS = taken_as("vf_major_magical_focus", "fire", copy_id="focus")
 DEFICIENT = taken_as("vf_deficient_form", "ignem", copy_id="v2")
 
 
@@ -79,15 +82,19 @@ def with_held(*held: TakenEntry) -> Character:
 
 
 def _asked(
-    path: Path, form: LearnSpellsForm | EditArtsForm, viewer: Viewer = DESKTOP
+    path: Path,
+    form: LearnSpellsForm | EditArtsForm | EditSpellForm,
+    viewer: Viewer = DESKTOP,
 ) -> FormRequest | None:
     with SagaReader.open(path) as saga:
         return form.request(saga, viewer, CATALOG)
 
 
-def _sections(path: Path, viewer: Viewer = DESKTOP) -> dict[str, SectionView]:
+def _sections(
+    path: Path, viewer: Viewer = DESKTOP, catalog: Catalog = CATALOG
+) -> dict[str, SectionView]:
     with SagaReader.open(path) as saga:
-        sheet = character_sheet(saga, viewer, PLAYED.id, CATALOG)
+        sheet = character_sheet(saga, viewer, PLAYED.id, catalog)
     assert sheet is not None
     return {each.key: each for each in sheet.sections}
 
@@ -382,10 +389,20 @@ def test_a_lab_total_limits_what_is_learned_and_a_deficient_form_halves_it(
 ) -> None:
     pilum = PILUM_OF_FIRE
     # Creo 9 + Ignem 9 + Intelligence 2 + Magic Theory 3, whatever the aura.
-    assert learning_limit(context_of(PLAYED), pilum).total == 23
-    assert learning_limit(context_of(with_held(DEFICIENT)), pilum).total == 11
+    assert learning_limit(context_of(PLAYED), pilum, within_focus=False).total == 23
+    assert (
+        learning_limit(
+            context_of(with_held(DEFICIENT)), pilum, within_focus=False
+        ).total
+        == 11
+    )
     lightning = _spell(LIGHTNING)
-    assert learning_limit(context_of(with_held(DEFICIENT)), lightning).total == 14
+    assert (
+        learning_limit(
+            context_of(with_held(DEFICIENT)), lightning, within_focus=False
+        ).total
+        == 14
+    )
 
 
 def test_faerie_magic_is_helped_by_a_faerie_aura_as_by_a_magic_one(
@@ -404,3 +421,111 @@ def test_faerie_magic_is_helped_by_a_faerie_aura_as_by_a_magic_one(
 
 def test_a_spells_magnitude_rounds_up() -> None:
     assert [magnitude(level) for level in (1, 5, 6, 20)] == [1, 1, 2, 4]
+
+
+ARC = "spell_arc_of_fiery_ribbons"
+BENEATH = (
+    "† Within Magical Focus: fire. Its lowest applicable Art, a requisite "
+    "included, counts again (DE p. 94)."
+)
+
+
+def test_a_chosen_spell_is_learned_as_within_the_focus(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, with_held(FOCUS))
+    request = _asked(path, LEARN)
+    assert request is not None
+
+    def arc(*ticks: Ticked) -> tuple[str, str, bool, str]:
+        (question,) = request.asked({"entries": ticks}).questions
+        assert question.listing is not None
+        (row,) = (each for each in question.listing.entries if each.key == ARC)
+        assert row.details is not None
+        limit = {fact.label: fact.value for fact in row.details.facts}["Your limit"]
+        return row.cells[0], row.cells[-1], row.is_beyond, limit
+
+    # Creo and Ignem are 9 each, so the lowest again makes 23 into 32.
+    over = "✘ level 25, limit 23; 32 within my Focus"
+    assert arc() == ("✘ Arc of Fiery Ribbons", "DE", False, over)
+    (question,) = request.asked().questions
+    assert question.also is None and request.asked().says
+    plain = Ticked(value=ARC)
+    asked = request.asked({"entries": (plain, Ticked(value=PILUM))})
+    also = asked.questions[0].also
+    assert also is not None and asked.says == ""
+    assert also.heading == "Within Magical Focus: fire"
+    assert list(also.names.values()) == ["Arc of Fiery Ribbons", "Pilum of Fire"]
+    within = plain.saying(also.key, yes=True)
+    assert within.saying(also.key, yes=False) == plain
+    assert arc(within) == (
+        "Arc of Fiery Ribbons",
+        "DE  · Focus",
+        False,
+        "32 within my Focus",
+    )
+    with writer_on(path) as writer:
+        made = request.command({"entries": (within, Ticked(value=PILUM))})
+        assert isinstance(writer.submit(made).result(10), Applied)
+    kept = {each.id: each.within_focus for each in _saved(path).spells}
+    assert kept == {PALM: False, BALL: False, ARC: True, PILUM: False}
+
+
+def test_a_known_spells_focus_is_changed_and_its_casting_score_counts_it(
+    tmp_path: Path,
+) -> None:
+    marcus = with_held(FOCUS)
+    out = TakenEntry(id="ours:spell_palm", within_focus=True)
+    path = new_saga(tmp_path, replace(marcus, spells=(*marcus.spells, out)))
+    # A mark in a spell's own name says nothing of a Focus, and one out of play
+    # has no Casting Score to mark.
+    palm = replace(_spell(PALM), name="Palm †")
+    ours = {out.id: replace(palm, id=out.id)}
+    pack = OutOfPlay(source_id="s", prefix="ours", title="Ours", entries=ours)
+    named = Catalog({**CATALOG.entries, PALM: palm}, out_of_play=(pack,))
+
+    def shown(viewer: Viewer = DESKTOP) -> tuple[SectionView, Entry]:
+        listed = _sections(path, viewer, named)["spells"]
+        (ball,) = (each for each in listed.entries if each.key == BALL)
+        return listed, ball
+
+    listed, ball = shown()
+    assert (listed.entry_acts, listed.notes) == (("Edit", "Delete"), ())
+    assert [each.cells[0] for each in listed.entries].count("Palm †") == 2
+    assert ball.cells[-1] == "18"
+    assert shown(BEN)[1].acts == ()
+    form = ball.acts[0].form
+    assert isinstance(form, EditSpellForm)
+    request = _asked(path, form, ANA)
+    assert request is not None and request.title == "Edit Ball of Abysmal Flame"
+    asked = request.asked()
+    (question,) = asked.questions
+    assert (question.label, question.now) == ("Within my Focus", False)
+    assert question.note == (
+        "Magical Focus: fire. The lowest applicable Art counts again (DE p. 94)."
+    )
+    assert asked.says == "Casting Score 27 within my Focus, 18 outside it."
+    with writer_on(path) as writer:
+        made = request.command({question.key: True})
+        assert isinstance(made, Put)
+        assert made.words == (
+            "Marcus has Ball of Abysmal Flame within their Magical Focus."
+        )
+        assert isinstance(
+            writer.submit(replace(made, actor=Desk())).result(10), Applied
+        )
+        listed, ball = shown()
+        assert (ball.cells[-1], listed.notes) == ("27 †", (BENEATH,))
+        assert ball.details is not None
+        assert [fact.value for fact in ball.details.facts[-2:]] == ["27 †", "Yes"]
+        # The page's Edit was for the spell as it stood before.
+        assert _asked(path, form) is None
+        # With the rule off the tick stays, and counts for nothing.
+        assert isinstance(switch_rule(writer, "magical_focus", on=False), Applied)
+    listed, ball = shown()
+    assert (ball.cells[-1], listed.notes, listed.entry_acts) == ("18", (), ("Delete",))
+    kept = _saved(path)
+    assert {each.id: each.within_focus for each in kept.spells}[BALL]
+    # So it does once the Focus itself is gone.
+    (elsewhere := tmp_path / "gone").mkdir()
+    path = new_saga(elsewhere, replace(with_held(), spells=kept.spells))
+    listed, ball = shown()
+    assert (ball.cells[-1], listed.notes, listed.entry_acts) == ("18", (), ("Delete",))

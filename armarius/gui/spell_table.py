@@ -183,7 +183,8 @@ def _word(words: str) -> QStandardItem:
 
 
 def _figure(words: str) -> QStandardItem:
-    """A cell sorted as the number it is, under them all if it is none."""
+    """A cell sorted as the number it starts with, whatever marks it, under
+    them all if it has none."""
     item = table_item(words)
-    item.setData(int(words) if words else -1000, SORT)
+    item.setData(int(words.split()[0]) if words else -1000, SORT)
     return item
