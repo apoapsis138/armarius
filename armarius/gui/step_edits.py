@@ -189,9 +189,9 @@ class StepEdits(QWidget):
         def edited(words: str) -> None:
             saved = self._saved_specialty.get(row.key, row.saved_specialty)
             if words.strip() == saved:
-                self._set_editing(self.editing.without_specialty(row.key))
+                self.editing = self.editing.without_specialty(row.key)
             else:
-                self._set_editing(self.editing.with_specialty(row.key, saved, words))
+                self.editing = self.editing.with_specialty(row.key, saved, words)
 
         line.textEdited.connect(edited)
         self._watch(line, row.key, "specialty")
@@ -301,7 +301,7 @@ class StepEdits(QWidget):
             line.blockSignals(True)
             line.setText(saved_words)
             line.blockSignals(False)
-        self._set_editing(self.editing.without_specialty(key))
+        self.editing = self.editing.without_specialty(key)
 
     def _commit_field(self, key: str, kind: FieldKind) -> SaveOutcome:
         if self._detached or self._committing:

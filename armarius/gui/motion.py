@@ -17,7 +17,7 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from typing import Protocol
 
 from PySide6.QtCore import (
@@ -34,6 +34,7 @@ from PySide6.QtWidgets import QWidget
 
 from .. import settings
 from ..records import is_whole_number
+from . import image_cache
 
 #: Turns every movement off whatever the setting says (the tests set it).
 ENV_VAR = "ARMARIUS_MOTION"
@@ -286,17 +287,45 @@ class PressedSeal(QWidget):
     centred on a point with a radius. It takes no clicks."""
 
     RADIUS = 34
+    MAX_SCALE = 1.25
 
     def __init__(
-        self, host: QWidget, draw: Callable[[QPainter, QPointF, float], None]
+        self,
+        host: QWidget,
+        draw: Callable[[QPainter, QPointF, float], None],
+        *,
+        cache_key: Hashable | None = None,
     ) -> None:
         super().__init__(host)
         self.draw = draw
-        self.scale, self.shown = 1.25, 0.0
+        self._cache_key = cache_key
+        self._cached: tuple[float, QPixmap] | None = None
+        self.scale, self.shown = self.MAX_SCALE, 0.0
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         side = self.RADIUS * 3
         self.resize(side, side)
         self.move(host.width() - side - 24, host.height() - side - 24)
+
+    def _pixmap(self, ratio: float) -> QPixmap:
+        side = self.width()
+
+        def render() -> QPixmap:
+            picture = QPixmap(round(side * ratio), round(side * ratio))
+            picture.fill(Qt.GlobalColor.transparent)
+            picture.setDevicePixelRatio(ratio)
+            g = QPainter(picture)
+            g.setRenderHint(QPainter.RenderHint.Antialiasing)
+            self.draw(g, QPointF(side / 2, side / 2), self.RADIUS)
+            g.end()
+            return picture
+
+        if self._cache_key is not None:
+            return image_cache.IMAGES.kept(
+                (PressedSeal, self._cache_key, side, ratio), render
+            )
+        if self._cached is None or self._cached[0] != ratio:
+            self._cached = (ratio, render())
+        return self._cached[1]
 
     def press(self) -> None:
         self.show()
@@ -304,7 +333,7 @@ class PressedSeal(QWidget):
         tween(self, self._press, QUICK, name="press", done=self._pressed)
 
     def _press(self, value: float) -> None:
-        self.scale, self.shown = 1.25 - 0.25 * value, value
+        self.scale, self.shown = self.MAX_SCALE - 0.25 * value, value
         self.update()
 
     def _pressed(self) -> None:
@@ -329,20 +358,32 @@ class PressedSeal(QWidget):
         if self.shown <= 0:
             return
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.setOpacity(self.shown)
-        centre = QRectF(self.rect()).center()
-        self.draw(painter, centre, self.RADIUS * self.scale)
+        ratio = max(1.0, self.devicePixelRatioF())
+        picture = self._pixmap(ratio)
+        if self.scale == 1.0:
+            painter.drawPixmap(0, 0, picture)
+        else:
+            centre = QRectF(self.rect()).center()
+            size = self.width() * self.scale
+            target = QRectF(centre.x() - size / 2, centre.y() - size / 2, size, size)
+            painter.drawPixmap(
+                target, picture, QRectF(0, 0, picture.width(), picture.height())
+            )
         painter.end()
 
 
 def press_seal(
-    host: QWidget, draw: Callable[[QPainter, QPointF, float], None]
+    host: QWidget,
+    draw: Callable[[QPainter, QPointF, float], None],
+    *,
+    cache_key: Hashable | None = None,
 ) -> PressedSeal | None:
     """Press a seal (`draw`) on `host`'s lower right; with no motion,
     none is pressed."""
     if not moving():
         return None
-    seal = PressedSeal(host, draw)
+    seal = PressedSeal(host, draw, cache_key=cache_key)
     seal.press()
     return seal

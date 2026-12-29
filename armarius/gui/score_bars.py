@@ -10,7 +10,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QGridLayout, QWidget
 
-from .cards import as_written, card_clicked, card_key
+from .cards import card_clicked, card_key
 from .plain_text import set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, VALUE, M, S
@@ -89,7 +89,7 @@ def trait_list(
         number = text(f"{score:+d}", p["heading"], serif(HEADING, bold=True))
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         parts: list[QWidget] = [
-            as_written(text(name, p["foreground"], serif(VALUE))),
+            text(name, p["foreground"], serif(VALUE)),
             number,
             ScoreBar(score, p, from_middle=True),
         ]

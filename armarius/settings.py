@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import ipaddress
 import json
 import os
@@ -226,13 +227,62 @@ def update_joined_address(saga_id: str, pin: str, address: str) -> JoinedSaga | 
     return result[0] if result else None
 
 
+#: Cached `(path, stat_key, data)` for `load_settings()`. The cached dict must
+#: come from the exact JSON file version identified by `stat_key` (or `None`
+#: when the file is absent); `_write()` clears the cache instead of pairing an
+#: in-memory dict with a separate post-replace `stat()`.
+_settings_cache: tuple[Path, tuple[int, int, int] | None, dict[str, object]] | None = (
+    None
+)
+
+
+def _stat_key(path: Path) -> tuple[int, int, int] | None:
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return None
+    return (st.st_mtime_ns, st.st_size, st.st_ino)
+
+
+def _read_stamped(
+    path: Path,
+) -> tuple[tuple[int, int, int] | None, dict[str, object]]:
+    """Read `path` and its stat signature from the same open handle, binding
+    the decoded JSON payload to the file version that was read."""
+    try:
+        with path.open("rb") as file:
+            st = os.fstat(file.fileno())
+            raw = file.read().decode("utf-8")
+    except FileNotFoundError:
+        return None, {}
+    data: object = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("The settings aren't a JSON object.")
+    return (st.st_mtime_ns, st.st_size, st.st_ino), cast("dict[str, object]", data)
+
+
 def load_settings() -> dict[str, object]:
     """The saved settings; none when the file is missing or damaged, which
-    must never stop the app starting."""
+    must never stop the app starting. Cached in memory per file path and stat
+    signature so repeated reads avoid file reads and JSON parsing."""
+    global _settings_cache
+    path = paths.settings_file()
     try:
-        return _read()
+        stamp = _stat_key(path)
+    except OSError:
+        return {}
+    if (
+        _settings_cache is not None
+        and _settings_cache[0] == path
+        and _settings_cache[1] == stamp
+    ):
+        return copy.deepcopy(_settings_cache[2])
+    try:
+        read_stamp, data = _read_stamped(path)
     except OSError, ValueError:
         return {}
+    _settings_cache = (path, read_stamp, copy.deepcopy(data))
+    return data
 
 
 def _read() -> dict[str, object]:
@@ -256,7 +306,9 @@ def update_settings(**changes: object) -> None:
 
 
 def _write(path: Path, saved: dict[str, object]) -> None:
+    global _settings_cache
     write_whole(path, json.dumps(saved, indent=2).encode())
+    _settings_cache = None
 
 
 def write_whole(path: Path, data: bytes) -> None:

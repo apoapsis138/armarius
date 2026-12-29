@@ -50,6 +50,7 @@ from .cards import PageHeader
 from .places import at
 from .plain_text import set_plain_tooltip
 from .style.pieces import data_font, serif
+from .style.sheet import styled
 from .style.tokens import DATA, VALUE, L, M, S
 from .themes import Palette
 
@@ -184,10 +185,7 @@ class HelpPage(QWidget):
         self.page.setAccessibleName("Topic")
         self.page.setOpenLinks(False)
         self.page.anchorClicked.connect(self._link)
-        self.page.setStyleSheet(
-            f"QTextBrowser {{ background:{p['surface']}; color:{p['foreground']};"
-            " border:none; padding:8px 14px; }"
-        )
+        styled(self.page, p, "helpPage")
         self.split = QSplitter()
         self.split.addWidget(side)
         self.split.addWidget(self.page)

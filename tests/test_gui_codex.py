@@ -271,7 +271,7 @@ def _assert_creation_scroll_resets(
     bar.setValue(120)
     with monkeypatch.context() as patch:
         patch.setattr(
-            "armarius.gui.window.character_worksheet", lambda *_a, **_kw: None
+            "armarius.gui.open_saga.character_worksheet", lambda *_a, **_kw: None
         )
         window.redraw(keep_place=True)
         QApplication.processEvents()

@@ -7,38 +7,25 @@ import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
-    QBrush,
     QColor,
-    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
     QRadialGradient,
 )
 
-from ...style.palettes import BURNISH, PIGMENTS
-
-LAPIS = QColor(PIGMENTS["lapis"])
-LAPIS_DEEP = QColor(PIGMENTS["lapis-deep"])
-VERMILION = QColor(PIGMENTS["vermilion"])
-VERMILION_DEEP = QColor(PIGMENTS["vermilion-deep"])
-VERDIGRIS = QColor(PIGMENTS["verdigris"])
-VERDIGRIS_LIGHT = QColor(PIGMENTS["verdigris-light"])
-INK = QColor(PIGMENTS["ink"])
-WHITE = QColor(PIGMENTS["lead-white"])
-KNOT_GROUND = QColor(PIGMENTS["knot-ground"])
-GOLD = QColor(PIGMENTS["gold"])
-GOLD_LIGHT = QColor(PIGMENTS["gold-light"])
-GOLD_DARK = QColor(PIGMENTS["gold-dark"])
-
-
-def gold(rect: QRectF) -> QBrush:
-    """Burnished gold across `rect`, corner to corner."""
-    gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
-    for stop, colour in BURNISH:
-        gradient.setColorAt(stop, QColor(colour))
-    return QBrush(gradient)
-
+from ...style.palettes import PIGMENTS
+from .illumination import (
+    GOLD,
+    GOLD_DARK,
+    GOLD_LIGHT,
+    INK,
+    KNOT_GROUND,
+    VERDIGRIS,
+    VERDIGRIS_LIGHT,
+    VERMILION_DEEP,
+    WHITE,
+)
 
 # -- the pen-work on the ground --
 

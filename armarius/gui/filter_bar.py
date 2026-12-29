@@ -10,12 +10,17 @@ words typed, are kept in the app's settings for the next sheet.
 
 from __future__ import annotations
 
+import os
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import cast
 
-from PySide6.QtCore import QSignalBlocker, Qt
+import shiboken6
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer
+from PySide6.QtGui import QHideEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QHBoxLayout,
@@ -38,6 +43,7 @@ from ..port.filters import (
     from_saved,
     offered,
 )
+from . import motion
 from .places import at
 from .plain_text import set_plain_tooltip
 from .style.pieces import serif, text
@@ -52,6 +58,18 @@ SHRINK_TO = 48
 PAGE_FILTERS = "page_filters"
 #: The most values a facet has chips for, and the one that never has them.
 MOST_CHIPS, NEVER_CHIPS = 4, "Book"
+#: Coalesce rapid search keystrokes and filter setting writes (ms).
+SEARCH_DEBOUNCE_MS, SAVE_DEBOUNCE_MS = 120, 250
+#: Live filter bars that may hold a debounced settings write.
+_ACTIVE_BARS: weakref.WeakSet[FilterBar] = weakref.WeakSet()
+_quit_wired = False
+
+
+def flush_pending_filters() -> None:
+    """Persist any debounced filter writes held by live FilterBars."""
+    for bar in list(_ACTIVE_BARS):
+        if shiboken6.isValid(bar):
+            bar.flush_kept()
 
 
 class FilterBar(QWidget):
@@ -67,9 +85,25 @@ class FilterBar(QWidget):
         changed: Callable[[], None],
         *,
         words: str = "",
+        search_delay_ms: int = SEARCH_DEBOUNCE_MS,
+        save_delay_ms: int = SAVE_DEBOUNCE_MS,
     ) -> None:
         super().__init__()
         self.p, self.kept_as, self._changed = p, kept_as, changed
+        self._search_delay_ms, self._save_delay_ms = search_delay_ms, save_delay_ms
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.timeout.connect(self._fire_search)
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.timeout.connect(self.flush_kept)
+        self._pending_keep: dict[str, object] | None = None
+        flush_pending_filters()
+        _ACTIVE_BARS.add(self)
+        global _quit_wired
+        if not _quit_wired and (app := QApplication.instance()) is not None:
+            app.aboutToQuit.connect(flush_pending_filters)
+            _quit_wired = True
         self.entries = section.entries
         #: How many are left out until all are asked for.
         self.beyond = sum(entry.is_beyond for entry in section.entries)
@@ -181,7 +215,37 @@ class FilterBar(QWidget):
 
     def _typed(self, words: str) -> None:
         self.asked = replace(self.asked, words=words)
+        delay = (
+            0
+            if not words or os.environ.get(motion.ENV_VAR) == "off"
+            else self._search_delay_ms
+        )
+        if delay > 0:
+            self._search_timer.start(delay)
+        else:
+            self._search_timer.stop()
+            self._changed()
+
+    def _fire_search(self) -> None:
         self._changed()
+
+    def flush_search(self) -> None:
+        """Apply any debounced search text immediately."""
+        if self._search_timer.isActive():
+            self._search_timer.stop()
+            self._changed()
+
+    def flush_kept(self) -> None:
+        """Persist any debounced filter settings to disk immediately."""
+        if shiboken6.isValid(self._save_timer):
+            self._save_timer.stop()
+        if self._pending_keep is not None:
+            filters, self._pending_keep = self._pending_keep, None
+            _keep(self.kept_as, filters)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.flush_kept()
+        super().hideEvent(event)
 
     def clear_filters(self) -> None:
         """Let any through, and keep no filter for the next sheet either."""
@@ -190,9 +254,14 @@ class FilterBar(QWidget):
 
     def _ask(self, asked: Narrowing) -> None:
         """Narrow by these filters, and keep them."""
+        self._search_timer.stop()
         self.asked = asked
         self._draw()
-        _keep(self.kept_as, as_saved(asked, self._hidden))
+        self._pending_keep = as_saved(asked, self._hidden)
+        if self._save_delay_ms > 0:
+            self._save_timer.start(self._save_delay_ms)
+        else:
+            self.flush_kept()
         self._changed()
 
     def _draw(self) -> None:

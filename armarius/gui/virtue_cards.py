@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from ..markup import markdown_text, plain
 from ..port import Act, Entry, Group, SectionView, Summary
 from .acts import list_buttons
-from .cards import ClickableCard, as_written
+from .cards import ClickableCard
 from .picks import Picks, mark_among
 from .places import at
 from .sections import section
@@ -35,7 +35,7 @@ def vf_card(
     card.setAccessibleName(name)
     top = QHBoxLayout()
     title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
-    top.addWidget(as_written(title), 1)
+    top.addWidget(title, 1)
     if tier:
         top.addWidget(tier_badge(tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
     card.column.addLayout(top)
@@ -47,7 +47,7 @@ def vf_card(
         ink = p["text-error" if each.mark == "✘" else "foreground"]
         words = f"{each.mark} {each.words}"
         said = text(words, ink, serif(VALUE, symbols=True), wrap=True)
-        card.column.addWidget(as_written(said))
+        card.column.addWidget(said)
     card.column.addWidget(
         text(category or entry.note, p["dim"], serif(LABEL, caps=True))
     )

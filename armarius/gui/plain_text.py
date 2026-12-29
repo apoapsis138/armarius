@@ -45,7 +45,11 @@ def rich_label(html_text: str = "", parent: QWidget | None = None) -> QLabel:
     return RichLabel(html_text, parent)
 
 
+def plain_tooltip(text: str) -> str:
+    """Format `text` so Qt's QToolTip renders it literally, never as HTML."""
+    return Qt.convertFromPlainText(text) if text and Qt.mightBeRichText(text) else text
+
+
 def set_plain_tooltip(widget: _HasToolTip, text: str) -> None:
     """Set `widget`'s tooltip so `text` renders literally, never as HTML."""
-    tip = Qt.convertFromPlainText(text) if text and Qt.mightBeRichText(text) else text
-    widget.setToolTip(tip)
+    widget.setToolTip(plain_tooltip(text))

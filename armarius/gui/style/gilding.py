@@ -220,11 +220,21 @@ def gild_application(app: QApplication, p: Palette) -> None:
         app.installEventFilter(_rods)
     _rods.p = p
     palette = app.palette()
+    foreground = QColor(p["foreground"])
+    placeholder = QColor(foreground)
+    placeholder.setAlpha(128)
+    for group in (
+        QPalette.ColorGroup.Active,
+        QPalette.ColorGroup.Inactive,
+        QPalette.ColorGroup.Disabled,
+    ):
+        palette.setColor(group, QPalette.ColorRole.WindowText, foreground)
+        palette.setColor(group, QPalette.ColorRole.Text, foreground)
+        palette.setColor(group, QPalette.ColorRole.ButtonText, foreground)
+        palette.setColor(group, QPalette.ColorRole.PlaceholderText, placeholder)
     for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive):
         palette.setColor(group, QPalette.ColorRole.Highlight, QColor(p["selection"]))
-        palette.setColor(
-            group, QPalette.ColorRole.HighlightedText, QColor(p["foreground"])
-        )
+        palette.setColor(group, QPalette.ColorRole.HighlightedText, foreground)
         palette.setColor(group, QPalette.ColorRole.Accent, QColor(p["accent"]))
         palette.setColor(group, QPalette.ColorRole.Link, QColor(p["heading"]))
     app.setPalette(palette)

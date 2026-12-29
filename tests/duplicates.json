@@ -30,43 +30,43 @@
     ],
     [
       "armarius/gui/medallion_emblems.py::GOLD",
-      "armarius/gui/style/illumination_ornament.py::GOLD"
+      "armarius/gui/style/illumination.py::GOLD"
     ],
     [
       "armarius/gui/medallion_emblems.py::GOLD_DARK",
-      "armarius/gui/style/illumination_ornament.py::GOLD_DARK"
+      "armarius/gui/style/illumination.py::GOLD_DARK"
     ],
     [
       "armarius/gui/medallion_emblems.py::GOLD_LIGHT",
-      "armarius/gui/style/illumination_ornament.py::GOLD_LIGHT"
+      "armarius/gui/style/illumination.py::GOLD_LIGHT"
     ],
     [
       "armarius/gui/medallion_emblems.py::INK",
-      "armarius/gui/style/illumination_ornament.py::INK"
+      "armarius/gui/style/illumination.py::INK"
     ],
     [
       "armarius/gui/medallion_emblems.py::LAPIS",
-      "armarius/gui/style/illumination_ornament.py::LAPIS"
+      "armarius/gui/style/illumination.py::LAPIS"
     ],
     [
       "armarius/gui/medallion_emblems.py::LAPIS_DEEP",
-      "armarius/gui/style/illumination_ornament.py::LAPIS_DEEP"
+      "armarius/gui/style/illumination.py::LAPIS_DEEP"
     ],
     [
       "armarius/gui/medallion_emblems.py::VERDIGRIS",
-      "armarius/gui/style/illumination_ornament.py::VERDIGRIS"
+      "armarius/gui/style/illumination.py::VERDIGRIS"
     ],
     [
       "armarius/gui/medallion_emblems.py::VERMILION",
-      "armarius/gui/style/illumination_ornament.py::VERMILION"
+      "armarius/gui/style/illumination.py::VERMILION"
     ],
     [
       "armarius/gui/medallion_emblems.py::VERMILION_DEEP",
-      "armarius/gui/style/illumination_ornament.py::VERMILION_DEEP"
+      "armarius/gui/style/illumination.py::VERMILION_DEEP"
     ],
     [
       "armarius/gui/medallion_emblems.py::WHITE",
-      "armarius/gui/style/illumination_ornament.py::WHITE"
+      "armarius/gui/style/illumination.py::WHITE"
     ],
     [
       "armarius/port/houses.py::NONE",

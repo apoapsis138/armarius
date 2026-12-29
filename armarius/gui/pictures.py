@@ -188,14 +188,20 @@ DISABLED_OPACITY = 0.35
 
 def faded(picture: QPixmap, opacity: float = DISABLED_OPACITY) -> QPixmap:
     """`picture` drawn at `opacity`, as a disabled button's icon."""
-    out = QPixmap(picture.size())
-    out.setDevicePixelRatio(picture.devicePixelRatio())
-    out.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(out)
-    painter.setOpacity(opacity)
-    painter.drawPixmap(0, 0, picture)
-    painter.end()
-    return out
+
+    def draw() -> QPixmap:
+        out = QPixmap(picture.size())
+        out.setDevicePixelRatio(picture.devicePixelRatio())
+        out.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(out)
+        painter.setOpacity(opacity)
+        painter.drawPixmap(0, 0, picture)
+        painter.end()
+        return out
+
+    return IMAGES.kept(
+        (faded, picture.cacheKey(), opacity, picture.devicePixelRatio()), draw
+    )
 
 
 def icon(concept: artwork.Concept, colour: str, size: int = 20) -> QIcon:
@@ -207,9 +213,8 @@ def icon(concept: artwork.Concept, colour: str, size: int = 20) -> QIcon:
     return shown
 
 
-def gear_icon(colour: str, size: int = 20, ratio: float = 2.0) -> QIcon:
-    """A gear drawn in `colour` (the title bar's settings): a toothed
-    ring round a hole, outlined as the Phosphor icons are."""
+@cached_image
+def _gear_pixmap(colour: str, size: int, ratio: float) -> QPixmap:
     side = round(size * ratio)
     picture = QPixmap(side, side)
     picture.fill(Qt.GlobalColor.transparent)
@@ -236,4 +241,10 @@ def gear_icon(colour: str, size: int = 20, ratio: float = 2.0) -> QIcon:
     painter.drawEllipse(centre, 2.6, 2.6)
     painter.end()
     picture.setDevicePixelRatio(ratio)
-    return QIcon(picture)
+    return picture
+
+
+def gear_icon(colour: str, size: int = 20, ratio: float = 2.0) -> QIcon:
+    """A gear drawn in `colour` (the title bar's settings): a toothed
+    ring round a hole, outlined as the Phosphor icons are."""
+    return QIcon(_gear_pixmap(colour, size, ratio))

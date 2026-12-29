@@ -11,7 +11,6 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWi
 
 from ..markup import markdown_text
 from ..port import Fact
-from .cards import as_written
 from .markup_html import to_html
 from .plain_text import rich_label
 from .style.ornaments import FleuronRule
@@ -158,7 +157,7 @@ def fact_grid(
         else:
             ink = p["foreground"] if fact.value else p["dim"]
             value = text(fact.value or "—", ink, serif(VALUE), wrap=True)
-            cell.addWidget(as_written(value))
+            cell.addWidget(value)
         cell.addStretch(1)
         grid.addLayout(cell, *divmod(place, columns))
     for column in range(columns):

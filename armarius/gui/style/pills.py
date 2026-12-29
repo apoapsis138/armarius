@@ -12,8 +12,9 @@ from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 from ...style import palettes as pal
 from ...style.palettes import Palette
 from ..plain_text import PlainLabel
-from .tokens import DATA, XS, L, S
-from .typography import heading_ink, own_sheet
+from .sheet import card_edge_token, repolish
+from .tokens import DATA, S
+from .typography import own_sheet
 
 #: Every tier pill's size, wide enough for Minor and Major.
 TIER_BADGE = QSize(72, 24)
@@ -43,15 +44,15 @@ class SettingValue(QPushButton):
 
     CARET = 4.0
 
-    def __init__(self, words: str, colour: str) -> None:
+    def __init__(self, words: str, colour: str, p: Palette | None = None) -> None:
         super().__init__(words)
         self.colour = colour
         self.setObjectName("picker")
-        self.setStyleSheet(
-            own_sheet(
-                f"color:{colour}; text-align:left; padding:3px {L + XS}px 3px {S}px"
-            )
-        )
+        self.setProperty("setting", True)
+        if p is not None:
+            self.setProperty("draft", p.ruled)
+            if (token := card_edge_token(colour, p)) is not None:
+                self.setProperty("tone", token)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
@@ -157,7 +158,7 @@ def pill(
     if on_click is None:
         raise TypeError(f"a {kind} pill needs on_click")
     if kind == SETTING:
-        button: QPushButton = SettingValue(words, colour)
+        button: QPushButton = SettingValue(words, colour, p)
     else:
         assert kind == FILTER, kind
         button = QPushButton(words)
@@ -182,17 +183,24 @@ def light_chip(button: QPushButton, chosen: bool, colour: str, p: Palette) -> No
     """Draw a FILTER pill (`pill`) lit, filled in heading ink, or not,
     outlined in `colour`: as it is made, and again by a page that keeps its
     chips when the choice changes."""
+    token = card_edge_token(colour, p)
+    tone = token if token and token != "label" else None
+    if (
+        button.property("chip") is True
+        and button.property(_CHOSEN) is chosen
+        and button.property("draft") is p.ruled
+        and button.property("tone") == tone
+        and button.property("paletteName") == p.name
+        and button.isChecked() is chosen
+    ):
+        return
+    button.setProperty("chip", True)
+    button.setProperty("draft", p.ruled)
     button.setProperty(_CHOSEN, chosen)
+    button.setProperty("tone", tone)
+    button.setProperty("paletteName", p.name)
     button.setChecked(chosen)
-    fill = heading_ink(p) if chosen else "transparent"
-    ink = p["background"] if chosen else colour
-    edge = heading_ink(p) if chosen else colour
-    button.setStyleSheet(
-        own_sheet(
-            f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
-            f" padding:1px {S + XS // 2}px; background:{fill}"
-        )
-    )
+    repolish(button)
 
 
 def badge(words: str, colour: str, p: Palette) -> QLabel:

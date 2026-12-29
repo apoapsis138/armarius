@@ -11,15 +11,33 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Final
 
 from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtWidgets import QWidget
 
 from ..catalog import Catalog
 from ..commands import ChangeEvent
 from ..commands.writer import SingleWriter
+from ..port import (
+    PageView,
+    SheetView,
+    WorksheetView,
+    character_sheet,
+    character_worksheet,
+    saga_content_view,
+    saga_view,
+)
 from ..rules.dice import SystemDice
 from ..store import SagaReader
+
+if TYPE_CHECKING:
+    from .window import MainWindow
+
+#: The Saga Content page's key (`MainWindow.open_page`).
+SAGA_CONTENT: Final = "saga-content"
 
 log = logging.getLogger(__name__)
 
@@ -80,3 +98,88 @@ class OpenSaga(QObject):
         self.writer.off_change(self._emit_committed)
         self.writer.close()
         self.reader.close()
+
+
+def _head(window: MainWindow, view: PageView, *under: str) -> None:
+    window.set_head(view.saga_name, (view.season, view.year), *under)
+
+
+def _worksheet(window: MainWindow) -> WorksheetView | None:
+    if window.saga is None or window.character_id is None or not window.making:
+        return None
+    chosen = window.changes.chosen_years_for(window.character_id)
+    made = character_worksheet(
+        window.saga.reader,
+        window.viewer,
+        window.character_id,
+        window.loaded_catalog(),
+        chosen_years=chosen,
+    )
+    window.making = made is not None
+    return made
+
+
+def _sheet(window: MainWindow) -> SheetView | None:
+    if window.saga is None or window.character_id is None:
+        return None
+    sheet = character_sheet(
+        window.saga.reader, window.viewer, window.character_id, window.loaded_catalog()
+    )
+    if sheet is None:
+        window.character_id = None
+    return sheet
+
+
+def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
+    """Build the active page of `window`'s open local saga, loading page
+    classes only when their route is entered."""
+    assert window.saga is not None
+    reader = window.saga.reader
+    with reader.snapshot():
+        made = _worksheet(window)
+        sheet = _sheet(window) if made is None else None
+        mode = sheet.play_state if sheet else None
+        window.set_drafting(made is not None or mode == "In Creation")
+        if window.slot is not None:
+            # start-up: load shell slot pages only when a slot route opens.
+            from .slots import SHELL_PAGES
+
+            if (added := SHELL_PAGES.get(window.slot)) is not None:
+                view, page = added.build(window.saga, window.viewer, window.palette_)
+                _head(window, view, added.title)
+                return page
+        p, changes, catalog = window.palette_, window.changes, window.loaded_catalog()
+        portrait = window.saga.portrait
+        if window.slot == SAGA_CONTENT:
+            # start-up: load SagaContentPage only when opening Saga Content.
+            from .content_page import SagaContentPage
+
+            content = saga_content_view(reader, window.viewer, catalog)
+            _head(window, content, "Saga Content")
+            acts = changes.ask_act, changes.bring_in
+            return SagaContentPage(content, p, *acts, before)
+        window.slot = None
+        if made is None and sheet is None:
+            # start-up: load SagaPage only when opening a saga.
+            from .saga_page import SagaPage
+
+            front = saga_view(reader, window.viewer, catalog)
+            _head(window, front)
+            acts = window.open_character, changes.ask_new, portrait
+            to_content = partial(window.open_page, SAGA_CONTENT)
+            return SagaPage(front, p, *acts, to_content)
+        tables = changes.evaluate_tables(made, reader, catalog, before)
+    if made is not None:
+        _head(window, made, made.name, "Creation Worksheet")
+        return changes.worksheet_page(made, tables, before)
+    assert sheet is not None
+    # start-up: load CharacterSheet and print exports only when opening a sheet.
+    from .character_sheet import CharacterSheet
+    from .print_record import exports
+
+    _head(window, sheet, sheet.name)
+    asks = changes.switch_mode, changes.ask_act, changes.change_portrait
+    writes = exports(window)
+    return CharacterSheet(
+        sheet, p, *asks, window.open_worksheet, portrait, writes, before
+    )

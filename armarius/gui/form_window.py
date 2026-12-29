@@ -10,7 +10,6 @@ question its field).
 
 from __future__ import annotations
 
-import itertools
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
@@ -76,6 +75,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         *,
         evaluator: eval_seam.FormEvaluator | None = None,
         run_aside: Callable[[Act], object] | None = None,
+        initial: Asked | None = None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
@@ -83,8 +83,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         # A form that asks nothing is a yes or no: its window has one size, and
         # its words are in the book face.
         ev = evaluator
-        initial = ev.initial if ev is not None else request.asked()
-        confirming = not (questions := initial.questions)
+        asked = ev.initial if ev is not None else (initial or request.asked())
+        confirming = not (questions := asked.questions)
         if confirming:
             self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
@@ -92,7 +92,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self._run_aside_act, self._aside_act = run_aside, None
         self.aside_done = False
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
-        self._evaluator, self._asked = ev, initial
+        self._evaluator, self._asked = ev, asked
         self._eval_failed = self._closed = self._waits = False
         self._draft: dict[str, Answer] = {}
         self._eval = ev.coalescer(self, self._on_eval) if ev else None
@@ -102,6 +102,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.outcome: Done | None = None
         #: Each question on show, by its key.
         self._rows: dict[str, FormRow] = {}
+        self._shown_keys: list[str] = []
+        self._shown_aside: bool | None = None
         self.add_heading(request.title)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(L)
@@ -127,7 +129,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             summary_height=_SUMMARY,
         )
         self._add_buttons(confirming=confirming)
-        self._draw()
+        self._draw_asked(asked)
         if self._listing:
             self.resize(PICKER_WIDTH, PICKER_HEIGHT)
             next(iter(self._rows.values())).field.widget.setFocus()
@@ -230,7 +232,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
         else:
             shown, later = asked.questions, False
         keys = [question.key for question in shown]
-        form_fields.clear_stale_rows(self.grid, self._rows, keys)
+        relayout = keys != self._shown_keys or any(k not in self._rows for k in keys)
+        if relayout:
+            form_fields.clear_stale_rows(self.grid, self._rows, keys)
+            self._shown_keys = []
         labels = form_fields.mnemonic_labels(
             ["" if self._listing else q.label for q in shown]
         )
@@ -245,30 +250,22 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row.note.setText(question.note)
             if row.beside:
                 row.beside.setText(question.beside)
-            for widget in row.widgets():
-                self.grid.removeWidget(widget)
-            beside = 0 if self._listing else 1  # a long list has no label
-            if beside:
-                self.grid.addWidget(row.label, 2 * at, 0)
-            self.grid.addWidget(row.cell, 2 * at, beside, 1, 2 - beside)
-            self.grid.addWidget(row.note, 2 * at + 1, 1)
-            # A layout shows a new widget only at the next event.
-            row.label.setVisible(bool(beside))
-            row.cell.show()
+            if relayout:
+                form_fields.place_row(self.grid, row, at, listing=self._listing)
             row.note.setVisible(bool(question.note))
         self._aside_act = asked.aside if self._run_aside_act is not None else None
         show_aside = self._aside_act is not None and not self._listing
         if self._aside_act is not None:
             self.aside.setText(self._aside_act.label)
         self.aside.setVisible(show_aside)
-        tail_buttons = [
-            *([] if not show_aside else [self.aside]),
-            self.cancel,
-            self.confirm,
-        ]
-        order = [self._rows[key].field.widget for key in keys]
-        for first, then in itertools.pairwise([*order, *tail_buttons]):
-            QWidget.setTabOrder(first, then)
+        if relayout or show_aside != self._shown_aside:
+            tail = [
+                *([] if not show_aside else [self.aside]),
+                self.cancel,
+                self.confirm,
+            ]
+            form_fields.wire_tab_order(self._rows, keys, tail)
+            self._shown_keys, self._shown_aside = keys, show_aside
         problem = "" if later else asked.problem
         words = marked(problem or asked.says)
         if asked.advice:
@@ -351,13 +348,17 @@ class FormWindow[Built = Command, Done = Applied](Window):
             if (picked := self._asked_first(request, sub)) is not None:
                 said(picked)
 
+        cached: tuple[object, dict[str, str]] = (None, {})
+
         def show(now: Question) -> None:
+            nonlocal cached
             if now.kind == "several":
                 button.setText(now.ticked or now.example)
                 return
             entries = now.listing.entries if now.listing else ()
-            named = {entry.key: entry.cells[0] for entry in entries}
-            button.setText(named.get(str(now.now), now.example))
+            if cached[0] is not entries:
+                cached = (entries, {entry.key: entry.cells[0] for entry in entries})
+            button.setText(cached[1].get(str(now.now), now.example))
 
         button.clicked.connect(choose)
         return Field(button, show)
@@ -465,10 +466,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._eval.request(dict(self._draft))
 
     def _agree(self) -> None:
-        # Settling a drop-down may change which rows there are.
+        # Settling a drop-down or pending search may change rows or the pick.
         for row in tuple(self._rows.values()):
             field = row.field.widget
-            if isinstance(field, NarrowingPick) and not field.settle():
+            if isinstance(field, (ListedField, NarrowingPick)) and not field.settle():
                 return
         if self._eval and self._eval.is_pending:
             self._eval.flush()

@@ -15,7 +15,8 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
 from .acts import act_button, act_switch, list_buttons
-from .cards import ClickableCard, PageHeader, as_written
+from .cards import ClickableCard, PageHeader
+from .open_saga import SAGA_CONTENT
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
@@ -27,8 +28,8 @@ from .tradition_cards import TraditionCards
 from .widgets import Codex
 from .widgets.switches import StateSwitch
 
-#: The page's key (`MainWindow.open_page`).
-SAGA_CONTENT: Final = "saga-content"
+__all__ = ["RULE_TONES", "SAGA_CONTENT", "TONES", "SagaContentPage"]
+
 #: What the switch stands at, and its colour there.
 TONES: Final = {"Disabled": "dim", "In play": "text-success"}
 #: The colour of a House rule's card and of its badge, by its kind.
@@ -106,7 +107,7 @@ class SagaContentPage(QWidget):
         card.setAccessibleName(f"{source.title}: {state}")
         top = QHBoxLayout()
         top.setSpacing(XS)
-        top.addWidget(as_written(badge(source.abbreviation, tone, p)))
+        top.addWidget(badge(source.abbreviation, tone, p))
         top.addStretch(1)
         word = text(state, p[TONES[state]], serif(HINT, italic=True))
         switch = self._switch(source, state)
@@ -118,7 +119,7 @@ class SagaContentPage(QWidget):
             source.title, p["foreground"], serif(HEADING, bold=True), wrap=True
         )
         own = text(source.subtitle, p["label"], serif(HINT, italic=True))
-        for line in (as_written(title), own):
+        for line in (title, own):
             card.column.addWidget(line)
         for words, ink in (
             (source.holds, "label"),
@@ -152,7 +153,7 @@ class SagaContentPage(QWidget):
         above = Qt.AlignmentFlag.AlignTop
         top = QHBoxLayout()
         title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
-        top.addWidget(as_written(title), 1)
+        top.addWidget(title, 1)
         if not rule.in_play:
             said.append(OUT_OF_PLAY)
             ink = p["text-error" if rule.problem else "dim"]
@@ -160,13 +161,13 @@ class SagaContentPage(QWidget):
         if rule.badge:
             top.addWidget(tier_badge(rule.badge, p[of_badge], p), 0, above)
         card.column.addLayout(top)
-        card.column.addWidget(as_written(text(rule.line, p["label"], wrap=True)))
+        card.column.addWidget(text(rule.line, p["label"], wrap=True))
         if rule.problem:
             said.append(rule.problem.removeprefix("✘ "))
             line = text(rule.problem, p["text-error"], serif(HINT, symbols=True))
             card.column.addWidget(line)
         filed = text(rule.filed, p["dim"], serif(LABEL, caps=True))
-        card.column.addWidget(as_written(filed))
+        card.column.addWidget(filed)
         card.column.addStretch(1)
         card.setAccessibleName(". ".join(said))
         if not rule.in_play and not rule.problem:

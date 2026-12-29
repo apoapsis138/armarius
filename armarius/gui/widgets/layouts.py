@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from ..places import at
 from ..plain_text import plain_label
-from ..style.pieces import FILTER, NameTitle, light_chip, pill, serif, text
+from ..style.pieces import NameTitle, serif, text
 from ..style.sheet import styled
 from ..style.tokens import HINT, XS, S
 from ..themes import Palette
@@ -65,6 +65,9 @@ def chip_row(
     heading = text(label, p["label"], serif(HINT, italic=True))
     line.addWidget(heading, 0, Qt.AlignmentFlag.AlignTop)
     block = FlowBlock()
+    # start-up: load pill widgets only when building a filter chip row.
+    from ..style.pills import FILTER, pill
+
     for words, lit, on_click in chips:
         block.flow.addWidget(
             pill(FILTER, words, p["label"], p, on_click=on_click, chosen=lit)
@@ -182,6 +185,9 @@ def relight_chips(row: QWidget, lit: Sequence[bool], p: Palette) -> None:
     """Light a `chip_row`'s chips again, in order, without drawing the row
     again: a page that keeps its row (so the chip clicked keeps the focus)
     calls it as the choice changes."""
+    # start-up: load chip styling only when relighting a chip row.
+    from ..style.pills import light_chip
+
     chips = row.findChildren(QPushButton)
     for chip, on in zip(chips, lit, strict=True):
         light_chip(chip, on, p["label"], p)

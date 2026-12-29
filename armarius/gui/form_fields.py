@@ -7,7 +7,8 @@ draws it, and a kind the box doesn't draw this way isn't in it.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import itertools
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
@@ -378,6 +379,31 @@ def clear_stale_rows(
             grid.removeWidget(widget)
             widget.hide()
             widget.deleteLater()
+
+
+def place_row(grid: QGridLayout, row: FormRow, at: int, *, listing: bool) -> None:
+    """Place `row`'s widgets at slot `at` in `grid`."""
+    for widget in row.widgets():
+        grid.removeWidget(widget)
+    beside = 0 if listing else 1  # a long list has no label
+    if beside:
+        grid.addWidget(row.label, 2 * at, 0)
+    grid.addWidget(row.cell, 2 * at, beside, 1, 2 - beside)
+    grid.addWidget(row.note, 2 * at + 1, 1)
+    # A layout shows a new widget only at the next event.
+    row.label.setVisible(bool(beside))
+    row.cell.show()
+
+
+def wire_tab_order(
+    rows: dict[str, FormRow],
+    keys: list[str],
+    tail: Sequence[QWidget],
+) -> None:
+    """Order Tab through the visible row fields and then the footer buttons."""
+    order = [rows[key].field.widget for key in keys]
+    for first, then in itertools.pairwise([*order, *tail]):
+        QWidget.setTabOrder(first, then)
 
 
 def make_words(

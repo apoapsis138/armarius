@@ -23,7 +23,6 @@ from ...markup import BULLET, escape, markdown_text
 from ...port import Passage, Summary
 from ...rules import Breakdown
 from .. import motion, pictures
-from ..cards import as_written
 from ..markup_html import marked, to_html
 from ..places import at
 from ..plain_text import plain_label, rich_label
@@ -199,15 +198,11 @@ class Inspector(QFrame):
         self.reading = Reading()
         self.symbol = plain_label()
         top.addWidget(self.symbol)
-        self.title = as_written(
-            text("", p["heading"], heading_font(HEADING, p), wrap=True)
-        )
+        self.title = text("", p["heading"], heading_font(HEADING, p), wrap=True)
         self.title.setContentsMargins(0, 0, 0, self.DRIFT)
         top.addWidget(self.title, 1)
         column.addLayout(top)
-        self.subtitle = as_written(
-            text("", p["label"], serif(HINT, italic=True), wrap=True)
-        )
+        self.subtitle = text("", p["label"], serif(HINT, italic=True), wrap=True)
         column.addWidget(self.subtitle)
         column.addWidget(rule(p))
         #: The words, and those said under them until another item is shown.

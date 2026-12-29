@@ -30,10 +30,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
     QFontMetricsF,
     QImage,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -44,6 +46,7 @@ from PySide6.QtGui import (
 
 from ...style import fonts
 from ...style.palettes import (
+    PIGMENTS,
     READABLE,
     TEXT,
     Palette,
@@ -54,10 +57,31 @@ from ...style.palettes import (
     theme_of,
 )
 from .. import image_cache, pictures
-from . import flourish, illumination
+from . import flourish
 from .flourish import fading
-from .signs import lit_sign, watermark_ink
 from .vellum import TILE, laid_paper, shade, worst_ground
+
+#: The width of gilt_hairline's gold line, and how far across a letter
+#: (as a fraction of its width, from its left) the gold fades out.
+_HAIRLINE, _HAIRLINE_REACH = 1.7, 0.55
+
+
+def gilt_hairline(painter: QPainter, shape: QPainterPath, p: Palette) -> None:
+    """Gild the outline of `shape`, one filled letter, with a gold hairline
+    along its left edges that fades out across it, as light catches
+    raised gold. It shines up to white gold; on a dark page, where the
+    letter is gold already, it starts at white to show."""
+    gold = QColor(PIGMENTS["gold"])
+    gold_light = QColor(PIGMENTS["gold-light"])
+    white = QColor(PIGMENTS["lead-white"])
+    box = shape.boundingRect()
+    edge = QLinearGradient(box.left(), 0, box.left() + box.width() * _HAIRLINE_REACH, 0)
+    edge.setColorAt(0.0, white if p.dark else gold_light)
+    edge.setColorAt(0.4, gold_light)
+    edge.setColorAt(0.7, gold)
+    edge.setColorAt(1.0, QColor(gold.red(), gold.green(), gold.blue(), 0))
+    painter.strokePath(shape, QPen(QBrush(edge), _HAIRLINE))
+
 
 #: The kinds of page: the main window's body, a dialog's sheet, and a
 #: page with no frame (a card's, a picture's).
@@ -214,9 +238,8 @@ class Look:
 
     def initial_edge(self, painter: QPainter, shape: QPainterPath, p: Palette) -> None:
         """The edge on a letter's outline `shape`, drawn over the filled
-        letter in `p`: Scriptorum's is a gold hairline
-        (illumination.gilt_hairline)."""
-        illumination.gilt_hairline(painter, shape, p)
+        letter in `p`: Scriptorum's is a gold hairline (`gilt_hairline`)."""
+        gilt_hairline(painter, shape, p)
 
     def tile(self, p: Palette) -> QPixmap:
         """A tile of this look's paper in `p`, with its texture as strong
@@ -323,6 +346,9 @@ class Look:
         opacity = self.watermark_opacity(p)
         if side < 60 or opacity <= 0:
             return
+        # start-up: load sign watermark helpers only when painting the Inspector.
+        from .signs import lit_sign, watermark_ink
+
         if self.sign_mark is not None:
             sign = self.sign(watermark_ink(p), WATERMARK_SIDE)
         else:
@@ -349,6 +375,9 @@ class Look:
         if self._is_builtin(p):
             found = WATERMARK
         else:
+            # start-up: load watermark ink only for non-builtin palettes.
+            from .signs import watermark_ink
+
             # The Inspector's leaf: the page's paper with the panel over it.
             ground = mixed(
                 worst_ground(self.tile(p).toImage(), p.dark), p["panel"], 70 / 255

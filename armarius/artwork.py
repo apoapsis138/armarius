@@ -31,6 +31,11 @@ HOUSE_SYMBOLS = _house_svgs(SYMBOLS / "houses")
 HOUSE_SIGNS = _house_svgs(SYMBOLS / "signs")
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
+#: Pre-rendered illuminated "A" app icon sizes.
+APP_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+APP_ICONS: dict[int, Path] = {
+    size: ASSETS / "app" / f"icon-{size}.png" for size in APP_ICON_SIZES
+}
 
 #: What the app has an icon for.
 Concept = Literal[

@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from ..port import Act, Entry, SagaContentView, TraditionView
 from .acts import act_switch, list_buttons
-from .cards import ClickableCard, as_written
+from .cards import ClickableCard
 from .picks import Picks, Shown, mark_among
 from .places import at
 from .plain_text import set_plain_tooltip
@@ -63,7 +63,7 @@ class TraditionCards:
         for group in self.listed.groups:
             caps = heading_font(HEADING, p, caps=True)
             title = text(group.title, p["heading"], caps, wrap=True)
-            grid.addWidget(as_written(title), at_row, 0, 1, ACROSS)
+            grid.addWidget(title, at_row, 0, 1, ACROSS)
             under = [each for each in self.listed.entries if each.group == group.key]
             for n, entry in enumerate(under):
                 if n % ACROSS == 0:
@@ -81,7 +81,7 @@ class TraditionCards:
         top = QHBoxLayout()
         top.setSpacing(XS)
         title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
-        top.addWidget(as_written(title), 1)
+        top.addWidget(title, 1)
         switch = self._switch(view, self.listed.key)
         top.addWidget(switch)
         card.column.addLayout(top)
