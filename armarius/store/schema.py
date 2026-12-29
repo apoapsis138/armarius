@@ -53,6 +53,7 @@ from collections.abc import Callable, Sequence
 from sqlite3 import Connection
 from typing import Any, cast
 
+from ..records import fold_text, is_whole_number
 from .errors import InvalidRecord
 
 Migration = Callable[[Connection], None]
@@ -416,6 +417,116 @@ _V14 = (
     """,
 )
 
+#: What the rows merged below may hold, by the type a merge needs it to be.
+_TEXTS = (
+    *("id", "detail", "specialty", "name", "content", "type", "reach"),
+    *("replaces", "replaces_type"),
+)
+_NUMBERS = ("xp", "granted_xp", "score")
+
+
+def _rows_alike(held: object, words: str, beside: str) -> list[list[dict[str, Any]]]:
+    """A list's rows in groups that name one thing: those whose `words` are the
+    same in any case and spacing, and whose `beside` is the same. No groups if
+    any row isn't shaped as they are, for the store's door to refuse."""
+    alike: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for each in cast("list[object]", held) if isinstance(held, list) else ():
+        if not isinstance(each, dict):
+            return []
+        row = cast("dict[str, Any]", each)
+        if not (
+            all(isinstance(row.get(name, ""), str) for name in _TEXTS)
+            and all(is_whole_number(row.get(name, 0)) for name in _NUMBERS)
+            and isinstance(row.get("grants", []), list)
+        ):
+            return []
+        key = fold_text(row.get(words, "")), row.get(beside, "")
+        alike.setdefault(key, []).append(row)
+    return list(alike.values())
+
+
+def _first_said(rows: Sequence[dict[str, Any]], name: str) -> str:
+    return next((row[name] for row in rows if row.get(name)), "")
+
+
+def _one_ability(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """All the experience of `rows`, with what was given for free counted once,
+    however many gave it."""
+    given = max(row.get("granted_xp", 0) for row in rows)
+    grants: list[object] = []
+    for grant in (grant for row in rows for grant in row.get("grants", [])):
+        if grant not in grants:
+            grants.append(grant)
+    return {
+        **rows[0],
+        "xp": given + sum(row.get("xp", 0) - row.get("granted_xp", 0) for row in rows),
+        "granted_xp": given,
+        "grants": grants,
+        "specialty": _first_said(rows, "specialty"),
+    }
+
+
+def _one_trait(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """The score furthest from 0, and the higher of two as far."""
+    scores = (row.get("score", 0) for row in rows)
+    return {**rows[0], "score": max(scores, key=lambda score: (abs(score), score))}
+
+
+def _one_reputation(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """The one with the most experience, good or bad as it is, and what the
+    others say that it leaves out. It replaces none of its own name."""
+    best = sorted(rows, key=lambda row: -row.get("xp", 0))
+    content, kind = rows[0].get("content", ""), rows[0].get("type", "")
+    replaced = (
+        (row["replaces"], row.get("replaces_type", ""))
+        for row in best
+        if row.get("replaces")
+    )
+    others = (
+        each
+        for each in replaced
+        if (fold_text(each[0]), each[1]) != (fold_text(content), kind)
+    )
+    replaces, replaces_type = next(others, ("", ""))
+    return {
+        **best[0],
+        "content": content,
+        "reach": _first_said(best, "reach"),
+        "replaces": replaces,
+        "replaces_type": replaces_type,
+    }
+
+
+def _merge_alike(character: dict[str, Any]) -> bool:
+    """Make one of each Ability, Personality Trait and Reputation that a
+    character's JSON fields hold more than once, and say whether any changed."""
+    changed = False
+    for name, words, beside, merge in (
+        ("abilities", "detail", "id", _one_ability),
+        ("personality_traits", "name", "type", _one_trait),
+        ("reputations", "content", "type", _one_reputation),
+    ):
+        # A Reputation held once may still be meant to replace itself.
+        now = [
+            merge(rows) if len(rows) > 1 or merge is _one_reputation else rows[0]
+            for rows in _rows_alike(character.get(name), words, beside)
+        ]
+        if now and now != character[name]:
+            character[name] = now
+            changed = True
+    return changed
+
+
+def _migrate_v15(connection: Connection) -> None:
+    rows = connection.execute("SELECT id, body FROM character").fetchall()
+    for record_id, body in rows:
+        fields = json.loads(body)
+        if isinstance(fields, dict) and _merge_alike(cast("dict[str, Any]", fields)):
+            connection.execute(
+                "UPDATE character SET body = ? WHERE id = ?",
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+            )
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -432,4 +543,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v12,
     _statements(_V13),
     _statements(_V14),
+    _migrate_v15,
 )

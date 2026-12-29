@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import secrets
 import sqlite3
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -13,8 +13,12 @@ from conftest import bare, new_saga
 
 from armarius.catalog import load_definitive_edition
 from armarius.records import (
+    AbilityXp,
     Character,
     Covenant,
+    Grant,
+    PersonalityTrait,
+    Reputation,
     SagaSource,
     SourceEntry,
     TakenEntry,
@@ -31,6 +35,8 @@ from armarius.store import (
     writer,
 )
 from armarius.store.schema import MIGRATIONS
+
+BRAVE = PersonalityTrait(name="Brave", score=2)
 
 
 def _saga(tmp_path: Path) -> Path:
@@ -61,7 +67,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 14
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 15
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -154,12 +160,132 @@ def test_a_spell_from_before_the_focus_was_kept_opens_as_outside_it(tmp_path: Pa
 
     ticked = replace(old, spells=(replace(pilum, within_focus=True),))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 14
+        assert _user_version(path) == 15
         assert saga.get(Character, "ch-1").record == old
         with saga.write() as tx:
             tx.put(ticked)
     with SagaStore.open(path) as saga:
         assert saga.get(Character, "ch-1").record == ticked
+
+
+def _with_fields(path: Path, version: int, **fields: object) -> None:
+    """Have `ch-1` hold `fields` as they are, in a saga from `version`."""
+    raw = sqlite3.connect(path)
+    for name, value in fields.items():
+        raw.execute(
+            f"UPDATE character SET body = json_set(body, '$.{name}', json(?))"
+            " WHERE id = 'ch-1'",
+            (json.dumps(value),),
+        )
+    raw.commit()
+    raw.close()
+    _set_user_version(path, version)
+
+
+def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Path):
+    """The first one's spelling stays, with all the experience of an Ability,
+    whose free score of 1 counts once however many gave it (DE p. 49), and the
+    score furthest from 0 of a Personality Trait or Reputation."""
+    path = _saga(tmp_path)
+    alone = Character(id="ch-2", name="Corvus", personality_traits=(BRAVE,))
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Darius"))
+        tx.put(alone)
+    with SagaStore.open(path) as saga:
+        kept_at = saga.get(Character, "ch-1").version, saga.change_counter
+    house, friend = (
+        Grant(reason=reason, book="House Rules", page=9)
+        for reason in ("Taught by a House", "Taught by a friend")
+    )
+    latin, local = {"id": "ab_dead_language"}, {"type": "table_reputation_local"}
+    _with_fields(
+        path,
+        14,
+        abilities=[
+            {
+                **latin,
+                "detail": "Latin",
+                "xp": 20,
+                "granted_xp": 5,
+                "grants": [asdict(house)],
+            },
+            {"id": "ab_awareness", "xp": 5},
+            {**latin, "detail": "LATIN", "xp": 15, "specialty": "Prayers"}
+            | {"granted_xp": 5, "grants": [asdict(house), asdict(friend)]},
+            {**latin, "detail": "Greek", "xp": 5},
+            {**latin, "detail": "latin", "xp": 1, "specialty": "Verse"},
+        ],
+        personality_traits=[
+            {"name": "Brave", "score": 2},
+            {"name": "Loyal", "score": 1},
+            {"name": "BRAVE", "score": -3},
+            {"name": "brave", "score": 3},
+        ],
+        reputations=[
+            {**local, "content": "Black  Knight", "bad": False, "xp": 5}
+            | {"reach": "Rhine"},
+            {**local, "content": "Hero", "bad": False, "xp": 5}
+            | {"replaces": "BLACK knight", "replaces_type": "table_reputation_local"},
+            {**local, "content": "black knight", "bad": True, "xp": 30}
+            | {"replaces": "Black Knight", "replaces_type": "table_reputation_local"},
+            {"type": "table_reputation_hermetic", "content": "hero"}
+            | {"bad": False, "xp": 5},
+        ],
+    )
+
+    with SagaStore.open(path) as saga:
+        assert _user_version(path) == 15
+        stored = saga.get(Character, "ch-1")
+        assert saga.get(Character, "ch-2").record == alone
+        assert (stored.version, saga.change_counter) == kept_at
+    hero = Reputation(content="Hero", type="table_reputation_local", bad=False, xp=5)
+    assert stored.record == Character(
+        id="ch-1",
+        name="Darius",
+        abilities=(
+            AbilityXp(
+                id="ab_dead_language",
+                detail="Latin",
+                xp=31,
+                specialty="Prayers",
+                granted_xp=5,
+                grants=(house, friend),
+            ),
+            AbilityXp(id="ab_awareness", xp=5),
+            AbilityXp(id="ab_dead_language", detail="Greek", xp=5),
+        ),
+        personality_traits=(
+            PersonalityTrait(name="Brave", score=3),
+            PersonalityTrait(name="Loyal", score=1),
+        ),
+        reputations=(
+            Reputation(
+                content="Black  Knight",
+                type="table_reputation_local",
+                bad=True,
+                xp=30,
+                reach="Rhine",
+            ),
+            replace(hero, replaces="BLACK knight", replaces_type=hero.type),
+            replace(hero, content="hero", type="table_reputation_hermetic"),
+        ),
+    )
+    # Opened again, nothing more is added up.
+    with SagaStore.open(path) as saga:
+        assert saga.get(Character, "ch-1") == stored
+
+
+@pytest.mark.parametrize("damaged", [7, [7], [{"id": "ab_x", "xp": "5"}] * 2])
+def test_abilities_too_damaged_to_make_one_are_refused_as_they_are_read(
+    tmp_path: Path, damaged: object
+):
+    path = _saga(tmp_path)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Darius"))
+    _with_fields(path, 14, abilities=damaged)
+
+    with SagaStore.open(path) as saga, pytest.raises(StoreError):
+        saga.get(Character, "ch-1")
 
 
 @pytest.mark.parametrize("copy_id", [None, 7, "made_up"])
@@ -492,7 +618,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 14
+        assert _user_version(path) == len(MIGRATIONS) == 15
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -546,7 +672,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 14
+        assert _user_version(path) == len(MIGRATIONS) == 15
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         assert saga.get(Covenant, "cov-1").record == Covenant(
@@ -594,7 +720,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 14
+        assert _user_version(path) == len(MIGRATIONS) == 15
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"
@@ -646,7 +772,7 @@ def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
     tokens = iter((old, read, fresh))
     monkeypatch.setattr(secrets, "token_hex", lambda _n=12: next(tokens))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 14
+        assert _user_version(path) == 15
         assert [e.about for e in saga.diary()] == [
             None if about is None else frozenset(json.loads(about))
             for _, about in diary
