@@ -239,7 +239,7 @@ def test_tradition_edit_keeps_id_on_rename_clears_summary_and_preserves_unexpose
         trad = played(writer, path).get("practice:pack_wardens")
         assert isinstance(trad, MagicalTradition)
         parts = unexposed_tradition_parts(trad)
-        assert {"required choices", "required Abilities"} <= set(parts)
+        assert "required choices" in parts and "required Abilities" not in parts
 
         focus = Pick(
             choice="focus",

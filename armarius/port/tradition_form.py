@@ -598,6 +598,7 @@ def _tradition_asked(
         favored_tribunals=extras["favored_tribunals"],
         house_gifts=house_gifts,
         required_entries=required,
+        required_abilities=was.required_abilities if was else (),
         suggested=suggested,
     )
 
