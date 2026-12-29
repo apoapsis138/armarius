@@ -499,7 +499,7 @@ def _assert_unlisted_required_ability_round_trip(tmp_path: Path, path: Path) -> 
         **CITED,
         "id": "alpha:fen_lore",
         "kind": "ability",
-        "name": "Fen Lore",
+        "name": "Fen Lore: {area}",
         "type": "general",
         "needs_experience": False,
         "text": "Lore of the fens.",
@@ -510,7 +510,12 @@ def _assert_unlisted_required_ability_round_trip(tmp_path: Path, path: Path) -> 
         "kind": "magical_tradition",
         "name": "Marsh Folk",
         "text": "Marsh folk.",
-        "required": {"abilities": [{"id": "alpha:fen_lore"}]},
+        "required": {
+            "abilities": [
+                {"id": "alpha:fen_lore", "detail": "North"},
+                {"id": "alpha:fen_lore", "detail": "South"},
+            ]
+        },
     }
     with writer_on(path) as writer:
         a_src = bring_in(
@@ -534,27 +539,108 @@ def _assert_unlisted_required_ability_round_trip(tmp_path: Path, path: Path) -> 
     assert b_req is not None
     b_init = b_req.asked()
     b_ab = next(q for q in b_init.questions if q.key == "required_abilities")
-    assert b_ab.now == (port.Ticked(value="alpha:fen_lore"),)
+    assert isinstance(b_ab.now, tuple) and len(b_ab.now) == 2
+    assert len({t.value for t in b_ab.now}) == 2
     b_base = {q.key: q.now for q in b_init.questions}
     kept_cmd = b_req.command({**b_base, "founder": "Aldric"})
     assert isinstance(kept_cmd, SaveHouseRule) and isinstance(
         kept_cmd.draft, TraditionDraft
     )
-    assert kept_cmd.draft.required_abilities == (GivenAbility(id="alpha:fen_lore"),)
-    repaired_cmd = b_req.command({**b_base, "required_abilities": ()})
-    assert isinstance(repaired_cmd, SaveHouseRule) and isinstance(
-        repaired_cmd.draft, TraditionDraft
+    assert kept_cmd.draft.required_abilities == (
+        GivenAbility(id="alpha:fen_lore", detail="North"),
+        GivenAbility(id="alpha:fen_lore", detail="South"),
     )
-    assert repaired_cmd.draft.required_abilities == ()
-    retick = b_req.tick_request(b_base, "required_abilities", "alpha:fen_lore", ())
+    with writer_on(path) as writer:
+        assert isinstance(answer(writer, kept_cmd), Applied)
+        cat_mid = played(writer, path)
+    with SagaReader.open(path) as saga:
+        raw_kept = json.loads(
+            next(
+                e.entry
+                for s in saga.saga_sources()
+                if s.id == b_src
+                for e in s.entries
+                if e.id == "beta:marsh"
+            )
+        )
+    assert len(raw_kept["required"]["abilities"]) == 2
+    with SagaReader.open(path) as saga:
+        b_req2 = port.EditTraditionForm(source_id=b_src, entry_id="beta:marsh").request(
+            saga, DESKTOP, cat_mid
+        )
+    assert b_req2 is not None
+    b2_init = b_req2.asked()
+    b2_ab = next(q for q in b2_init.questions if q.key == "required_abilities")
+    assert isinstance(b2_ab.now, tuple) and len(b2_ab.now) == 2
+    b2_base = {q.key: q.now for q in b2_init.questions}
+    partial_cmd = b_req2.command({**b2_base, "required_abilities": (b2_ab.now[1],)})
+    assert isinstance(partial_cmd, SaveHouseRule) and isinstance(
+        partial_cmd.draft, TraditionDraft
+    )
+    assert partial_cmd.draft.required_abilities == (
+        GivenAbility(id="alpha:fen_lore", detail="South"),
+    )
+    repaired_cmd = b_req2.command({**b2_base, "required_abilities": ()})
+    assert isinstance(repaired_cmd, SaveHouseRule)
+    with writer_on(path) as writer:
+        assert isinstance(answer(writer, repaired_cmd), Applied)
+    with SagaReader.open(path) as saga:
+        raw_repaired = json.loads(
+            next(
+                e.entry
+                for s in saga.saga_sources()
+                if s.id == b_src
+                for e in s.entries
+                if e.id == "beta:marsh"
+            )
+        )
+    assert "required" not in raw_repaired
+    retick = b_req2.tick_request(b2_base, "required_abilities", b2_ab.now[0].value, ())
     assert "isn't in the catalog" in retick.asked().problem
+
+
+def _assert_prior_pack_ability_preserved_past_new_input_limits(
+    tmp_path: Path, path: Path
+) -> None:
+    """Editing a founder on a pack tradition whose stored required Ability
+    exceeds new-input detail length preserves it without warning or loss."""
+    long_detail = "d" * 201
+    long_trad = {
+        **CITED,
+        "id": "longpack:wardens",
+        "kind": "magical_tradition",
+        "name": "Long Wardens",
+        "text": "Keepers of a long-named place.",
+        "required": {
+            "abilities": [{"id": "ab_area_lore", "detail": long_detail}],
+        },
+    }
+    with writer_on(path) as writer:
+        l_src = bring_in(
+            writer, pack(tmp_path, long_trad, name="longpack"), "LP", "Long Pack"
+        )
+        cat = played(writer, path)
+    set_tradition(path, "longpack:wardens", "ch-ben")
+    with SagaReader.open(path) as saga:
+        req = port.EditTraditionForm(
+            source_id=l_src, entry_id="longpack:wardens"
+        ).request(saga, DESKTOP, cat)
+    assert req is not None
+    init = req.asked()
+    base = {q.key: q.now for q in init.questions}
+    cmd = req.command({**base, "founder": "Bede"})
+    assert isinstance(cmd, SaveHouseRule) and cmd.confirm_at is None
+    assert isinstance(cmd.draft, TraditionDraft)
+    assert cmd.draft.required_abilities == (
+        GivenAbility(id="ab_area_lore", detail=long_detail),
+    )
 
 
 def test_required_abilities_port_picker_blanks_dedup_pack_edit_and_unlisted(
     tmp_path: Path, path: Path
 ) -> None:
     """AddTraditionForm and EditTraditionForm expose Required Abilities with
-    detail ticks, AbilityKey deduplication, held-member confirmation, dropped
+    detail ticks, AbilityKey deduplication, held-member confirmation, no
     unexposed note when only required Abilities are set, and visibility/removal
     of an Ability whose source was removed."""
     put_magi(path)
@@ -651,3 +737,4 @@ def test_required_abilities_port_picker_blanks_dedup_pack_edit_and_unlisted(
         ConfirmTraditionEdit,
     )
     _assert_unlisted_required_ability_round_trip(tmp_path, path)
+    _assert_prior_pack_ability_preserved_past_new_input_limits(tmp_path, path)

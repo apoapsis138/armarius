@@ -98,8 +98,10 @@ def _gifts_by_slot(
 
 
 def tradition_rules_changed(before: TraditionDraft, now: TraditionDraft) -> bool:
-    """Whether `now` changes House-three or required entries/Abilities rather
-    than name, prose, metadata, or optional suggested entries alone."""
+    """Whether `now` changes House-three, required entries, or required
+    Abilities rather than name, prose, metadata, or optional suggested entries
+    alone. Required Abilities compare by `AbilityKey` set, so reordering or
+    detail capitalization alone is not a rules change."""
     return (
         _gifts_by_slot(before.house_gifts) != _gifts_by_slot(now.house_gifts)
         or before.required_entries != now.required_entries

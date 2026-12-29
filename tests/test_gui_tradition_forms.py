@@ -486,6 +486,23 @@ def _drive_edit_pack_required_abilities(box: QDialog) -> None:
     assert field.text() == "Area Lore: the Fens, Animal Handling"
     before = box.ask
 
+    def cancel_change(chooser: QDialog) -> int:
+        assert isinstance(chooser, FormWindow)
+        chooser.show()
+        listed_in(chooser)["Animal Handling"].setCheckState(Qt.CheckState.Unchecked)
+        QApplication.processEvents()
+        press(chooser, "Cancel")
+        chooser.close()
+        return chooser.result()
+
+    box.ask = cancel_change
+    try:
+        field.click()
+        QApplication.processEvents()
+    finally:
+        box.ask = before
+    assert field.text() == "Area Lore: the Fens, Animal Handling"
+
     def untick_handling(chooser: QDialog) -> int:
         assert isinstance(chooser, FormWindow)
         chooser.show()
@@ -510,9 +527,9 @@ def test_gui_tradition_form_required_abilities_add_edit_and_held_warning(
 ) -> None:
     """Clicking Required Abilities on Add/Edit opens Choose Required Abilities,
     supports blanked Abilities (and Tick another copy) plus plain Abilities,
-    drops the unexposed note on pack traditions with required Abilities, and
-    warns disclosure-safely before applying Required Abilities edits on held
-    traditions."""
+    keeps prior selection on Cancel, shows no unexposed note when only required
+    Abilities are set, and warns disclosure-safely before applying Required
+    Abilities edits on held traditions."""
     pack_with_ab = {
         **PACK_FEN,
         "required": {

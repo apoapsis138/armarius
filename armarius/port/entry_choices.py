@@ -23,13 +23,14 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
-    folded_choice,
 )
 from ..catalog import (
     Choice as GiftChoice,
 )
 from ..records import (
+    MAX_CHOICE_LENGTH,
     SUPERNATURAL_REALMS,
+    AbilityKey,
     Chosen,
     SupernaturalRealm,
     TakenEntry,
@@ -183,36 +184,62 @@ def _ticked(blank: Blank, tick: Ticked) -> Chosen:
     return Chosen(blank=blank.name, value=tick.value, detail=detail)
 
 
-def _ticking(
-    blank: Blank, ability: Ability, others: tuple[Ticked, ...]
+def tick_ability(
+    ability: Ability,
+    others: tuple[Ticked, ...],
+    *,
+    key: str = _KIND,
+    check: Callable[[str], str] | None = None,
 ) -> FormRequest[Ticked]:
-    """Which kind of `ability` is meant, for one with a blank, beside the
-    `others` ticked."""
-    ticked = {folded_choice(_ticked(blank, each)) for each in others}
+    """Ask which kind of `ability` is meant for one with a `{blank}`, rejecting
+    blanks, overlong values, and case-folded duplicates."""
+    ticked = {
+        AbilityKey(each.value, text(dict(each.answers), key).strip())
+        for each in others
+        if each.value == ability.id
+    }
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         if not ability.has_blank:
             return Asked(questions=())
-        kind = text(given, _KIND).strip()
-        problem = "" if kind else f"Say which {ability.blank}."
-        try:
-            made = Chosen(blank=blank.name, value=ability.id, detail=kind)
-        except ValueError as error:
-            problem = str(error)
-        else:
-            if folded_choice(made) in ticked:
-                problem = f"{ability.label(kind)} is ticked already."
-        which = Question(
-            key=_KIND, label="Which one", kind="text", now="", example=WHICH
-        )
+        detail = text(given, key).strip()
+        problem = ""
+        if not detail:
+            problem = f"Say which {ability.blank}."
+        elif len(detail) > MAX_CHOICE_LENGTH:
+            problem = "What is chosen is too long."
+        elif check is not None and (bad := check(detail)):
+            problem = bad
+        elif AbilityKey(ability.id, detail) in ticked:
+            problem = f"{ability.label(detail)} is ticked already."
+        which = Question(key=key, label="Which one", kind="text", now="", example=WHICH)
         return Asked(questions=(which,), says=problem, problem=problem)
+
+    def build(answers: Mapping[str, Answer]) -> Ticked:
+        if not ability.has_blank:
+            return Ticked(value=ability.id)
+        detail = text(answers, key).strip()
+        return Ticked(value=ability.id, answers=((key, detail),))
 
     return FormRequest(
         title=ability.unfilled(),
         asks=asks,
-        build=lambda answers: Ticked(value=ability.id, answers=tuple(answers.items())),
+        build=build,
         confirm="Tick it",
     )
+
+
+def _ticking(
+    blank: Blank, ability: Ability, others: tuple[Ticked, ...]
+) -> FormRequest[Ticked]:
+    def check(detail: str) -> str:
+        try:
+            Chosen(blank=blank.name, value=ability.id, detail=detail)
+        except ValueError as error:
+            return str(error)
+        return ""
+
+    return tick_ability(ability, others, key=_KIND, check=check)
 
 
 @dataclass(slots=True)

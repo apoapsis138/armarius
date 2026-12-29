@@ -133,7 +133,6 @@ def test_required_abilities_round_trip_pack_preservation_and_validation(
         assert draft_of(trad) == FEN_WARDENS
         assert unexposed_tradition_parts(trad) == ()
 
-        # Clearing all required entries and Abilities drops the empty required key.
         cleared = replace(FEN_WARDENS, required_entries=(), required_abilities=())
         assert isinstance(
             answer(
@@ -150,7 +149,6 @@ def test_required_abilities_round_trip_pack_preservation_and_validation(
         )
         assert "required" not in json.loads(_entry(_sources(path)[0], trad_id).entry)
 
-        # Pack tradition with both unexposed slots and required Abilities.
         pp_id = bring_in(writer, pack(tmp_path, PACK_TRADITION, FEN_LORE))
         pack_trad = played(writer, path).get("practice:pack_wardens")
         assert isinstance(pack_trad, MagicalTradition)
@@ -161,8 +159,6 @@ def test_required_abilities_round_trip_pack_preservation_and_validation(
         assert isinstance(pack_draft, TraditionDraft)
         assert pack_draft.required_abilities == (GivenAbility(id="ab_animal_handling"),)
 
-        # Editing required_abilities on the pack tradition preserves slots and
-        # ties the tradition to a custom source Ability so deletion refuses.
         pp_src = next(s for s in _sources(path) if s.id == pp_id)
         updated_draft = replace(
             pack_draft,
@@ -206,6 +202,65 @@ def test_required_abilities_round_trip_pack_preservation_and_validation(
             ),
             match="while another entry uses it",
         )
+
+
+def _assert_pack_update_recase_and_refusal(tmp_path: Path, path: Path) -> None:
+    v1 = {
+        **PACK_TRADITION,
+        "id": "recase:wardens",
+        "required": {
+            "abilities": [{"id": "ab_area_lore", "detail": "the Fens"}],
+        },
+    }
+    with writer_on(path) as writer:
+        r_src = bring_in(writer, pack(tmp_path, v1, name="recase"), "RP", "RP")
+    set_tradition(path, "recase:wardens", "ch-ben")
+    with writer_on(path) as writer:
+        v2 = {
+            **v1,
+            "required": {
+                "abilities": [{"id": "ab_area_lore", "detail": "The Fens"}],
+            },
+        }
+        r_before = next(s for s in _sources(path) if s.id == r_src)
+        replaced = answer(
+            writer,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=r_src,
+                instead_of=SourceSnapshot.of(r_before),
+                entries=source_entries(
+                    read_pack(pack(tmp_path / "v2", v2, name="recase"))
+                ),
+            ),
+        )
+        assert isinstance(replaced, Applied), replaced
+        updated = played(writer, path).get("recase:wardens")
+        assert isinstance(updated, MagicalTradition)
+        assert updated.required.abilities == (
+            GivenAbility(id="ab_area_lore", detail="The Fens"),
+        )
+
+        v3 = {
+            **v2,
+            "required": {
+                "abilities": [{"id": "ab_area_lore", "detail": "Stonehenge"}],
+            },
+        }
+        r_after_v2 = next(s for s in _sources(path) if s.id == r_src)
+        refused_v3 = assert_refused_unchanged(
+            writer,
+            path,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=r_src,
+                instead_of=SourceSnapshot.of(r_after_v2),
+                entries=source_entries(
+                    read_pack(pack(tmp_path / "v3", v3, name="recase"))
+                ),
+            ),
+        )
+        assert "Ben" in refused_v3.words
 
 
 def test_required_abilities_held_member_warning_and_creation_check(
@@ -328,40 +383,4 @@ def test_required_abilities_held_member_warning_and_creation_check(
                 )
             )
         assert passed is not None and passed.mark == "✔"
-
-        # A held pack tradition whose required Ability detail only changes case
-        # updates cleanly via ReplaceSource without an unfit refusal.
-        v1 = {
-            **PACK_TRADITION,
-            "id": "recase:wardens",
-            "required": {
-                "abilities": [{"id": "ab_area_lore", "detail": "the Fens"}],
-            },
-        }
-        r_src = bring_in(writer, pack(tmp_path, v1, name="recase"), "RP", "RP")
-    set_tradition(path, "recase:wardens", "ch-ben")
-    with writer_on(path) as writer:
-        v2 = {
-            **v1,
-            "required": {
-                "abilities": [{"id": "ab_area_lore", "detail": "The Fens"}],
-            },
-        }
-        r_before = next(s for s in _sources(path) if s.id == r_src)
-        replaced = answer(
-            writer,
-            ReplaceSource(
-                actor=Desk(),
-                source_id=r_src,
-                instead_of=SourceSnapshot.of(r_before),
-                entries=source_entries(
-                    read_pack(pack(tmp_path / "v2", v2, name="recase"))
-                ),
-            ),
-        )
-        assert isinstance(replaced, Applied), replaced
-        updated = played(writer, path).get("recase:wardens")
-        assert isinstance(updated, MagicalTradition)
-        assert updated.required.abilities == (
-            GivenAbility(id="ab_area_lore", detail="The Fens"),
-        )
+    _assert_pack_update_recase_and_refusal(tmp_path, path)
