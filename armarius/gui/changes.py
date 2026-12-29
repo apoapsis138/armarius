@@ -45,6 +45,7 @@ from ..store import SagaReads, StoreError
 from . import medallions, motion
 from .eval_seam import sync_eval
 from .form_window import FormWindow
+from .open_saga import open_new
 from .pictures import why_not_drawn
 from .places import Place
 from .step_edits import SaveOutcome, TableActions, dropped_live_edit
@@ -116,10 +117,10 @@ class Changes:
         return make
 
     def ask_new(self, act: Act) -> None:
-        """Ask what an act that makes someone asks, then show their sheet."""
+        """Ask what an act that makes someone asks, then show them."""
         opened, done = self.window.saga, self.ask_act(act)
-        if done is not None and done.created_id and self.window.saga is opened:
-            self.window.open_character(done.created_id)
+        if done and done.created_id and opened and self.window.saga is opened:
+            open_new(self.window, opened, done.created_id)
 
     def bring_in(self) -> None:
         """Ask which folder a Content pack is in, and copy it into the saga."""

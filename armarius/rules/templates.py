@@ -89,7 +89,7 @@ def made_from_template(
     )
     context = replace(context, character=character)
     context = replace(context, character=with_type_gifts(context))
-    context = _with_house(context, template)
+    context = _with_house(context, template, answers)
     for ref in template.virtues_and_flaws:
         taken = take_and_settle_house(context, _filled(ref, answers))
         context = replace(context, character=taken)
@@ -112,12 +112,15 @@ def _filled(ref: EntryRef, answers: Mapping[str, str]) -> EntryRef:
     )
 
 
-def _with_house(context: RuleContext, template: CharacterTemplate) -> RuleContext:
+def _with_house(
+    context: RuleContext, template: CharacterTemplate, answers: Mapping[str, str]
+) -> RuleContext:
     house = context.catalog.get(template.house) if template.house else None
     if not isinstance(house, House):
         return context
     picks = tuple(
-        Pick(choice=pick.choice, entry=pick.entry) for pick in template.house_picks
+        Pick(choice=pick.choice, entry=_filled(pick.entry, answers))
+        for pick in template.house_picks
     )
     return replace(
         context, character=choose_house_with_tradition(context, house, picks)
@@ -174,7 +177,11 @@ def _with_experience(
         for stage in stages
     }
     for stage in sorted(stages, key=lambda stage: len(paid_for[stage.id])):
-        for want in paid_for[stage.id][: 1 if stage.one_ability else None]:
+        paid = paid_for[stage.id]
+        if stage.one_ability:
+            # Of two living languages, the native one is the one known best.
+            paid = sorted(paid, key=lambda want: -want.counts_for)[:1]
+        for want in paid:
             most = experience_left(context, stage).total
             context = _pay(context, stage, want, most)
     for want in wanted:
@@ -226,7 +233,8 @@ def _may_pay(context: RuleContext, stage: CreationStage, want: _Wanted) -> bool:
         return "arts" in stage.buys
     allowed = ability_access(context, want.target, stage, want.detail).allowed
     if allowed and stage.refuses(want.detail):
-        raise ValueError(f"{stage.label()} can't be spent on {want.detail}.")
+        refused = " or ".join(stage.refused_details)
+        raise ValueError(f"{stage.label()} can't be spent on {refused}.")
     return allowed
 
 

@@ -54,6 +54,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.gui.cards import ClickableCard, NewCard
+from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.style.few_lines import FewLines
@@ -62,6 +63,7 @@ from armarius.gui.style.tab_order import stops
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
+from armarius.gui.worksheet import WorksheetPage
 from armarius.port import FormRequest, saga_view, switch_rule
 from armarius.port.biography import AgeForm
 from armarius.records import Character, Covenant
@@ -601,7 +603,7 @@ def test_a_template_makes_a_character_ready_to_play(
 
     answered(window, drive)
     [made] = characters(path)
-    assert window.crumb_names()[-1] == "Leandro"
+    assert isinstance(window.page(), CharacterSheet if starts else WorksheetPage)
     assert made.play_state == ("In Play" if starts else "In Creation")
     assert {"Rhine", "German"} <= {row.detail for row in made.abilities}
 

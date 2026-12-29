@@ -77,10 +77,20 @@ async def test_a_character_from_a_template_is_made_over_wire(
         assert (made.owner, made.play_state) == ("ana", "In Play")
         assert made.house == "house_flambeau"
 
-        # Both of what the window allows are used, by any way of making one.
-        await send_json(ana, {**ASKED, "request_id": "r3"})
-        limited = await recv_answer(ana)
-        assert (limited["type"], limited["code"]) == ("error", "rate_limited")
+        # Both of what the window allows are used, whichever way one is made.
+        after = saga_snapshot(saga_path)
+        by_hand = {
+            "type": "create",
+            "kind": "character",
+            "fields": {"name": "Trianoma", "play_state": "In Creation"},
+            "words": "Joined.",
+            "as_role": "player",
+        }
+        for third in (ASKED, by_hand):
+            await send_json(ana, {**third, "request_id": "r3"})
+            limited = await recv_answer(ana)
+            assert (limited["type"], limited["code"]) == ("error", "rate_limited")
+        assert saga_snapshot(saga_path) == after
         pipe.close_peer()
     finally:
         host.stop()

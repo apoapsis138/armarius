@@ -36,7 +36,7 @@ from .house_rules import (
     RuleKind,
 )
 from .identity import ScoreEdits
-from .new_character import NewCharacterForm
+from .new_character import NewCharacterForm, made_to_change
 from .new_saga import new_saga_form
 from .portrait import ConfirmPrompt, PortraitEdits, read_picture
 from .printing import MarkdownForm, PrintForm, file_stem, printed_sheet
@@ -187,6 +187,7 @@ __all__ = [
     "character_worksheet",
     "file_stem",
     "lab_seasons_command",
+    "made_to_change",
     "new_saga_form",
     "printed_sheet",
     "read_picture",

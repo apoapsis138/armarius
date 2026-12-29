@@ -51,6 +51,8 @@ from armarius.rules import (
     creation_stages,
     experience_left,
 )
+from armarius.rules.counted_xp import counted_art_xp
+from armarius.rules.scores import ART_STEP, xp_for_score
 from armarius.store import SagaReader
 
 CATALOG = load_definitive_edition()
@@ -228,10 +230,17 @@ def test_one_not_started_in_play_waits_in_creation_with_its_experience_spent(
             {"answers": {**RHINE, "area": " Rhine"}},
             "An answer can't be empty or have spaces around it.",
         ),
+        (
+            {
+                "template": "template_bjornaer",
+                "answers": {**RHINE, "second": "rhine"},
+            },
+            "They would have one Ability twice, so change an answer.",
+        ),
         # No one speaks Latin from birth (DE p. 164).
         (
             {"answers": {**RHINE, "language": "latin"}},
-            "Native Language can't be spent on latin.",
+            "Native Language can't be spent on Latin.",
         ),
     ],
 )
@@ -297,7 +306,10 @@ HELD = {"score": 1, "specialty": "any"}
             "abilities",
         ),
         ({"traits": [{"name": "Brave", "score": 7}]}, "traits.0.score"),
-        ({"traits": [{"name": "Brave", "score": 1}] * 2}, "traits"),
+        (
+            {"traits": [{"name": of, "score": 1} for of in ("Brave", "brave")]},
+            "traits",
+        ),
         ({"age": 9, "apprenticed_at": 10}, "apprenticed_at"),
         ({"abilities": [{"id": "ab_nothing"} | HELD]}, ""),
         ({"spells": ["ab_awareness"]}, ""),
@@ -364,6 +376,10 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
     assert {a.art: art_score(rules, a.art) for a in who.arts} == {
         a.art: a.score for a in template.arts
     }
+    for art in template.arts:
+        paid = xp_for_score(art.score, ART_STEP) + art.xp
+        # An Affinity adds half, so it may pass what is printed by one.
+        assert counted_art_xp(rules, art.art) - paid in (0, 1), art.art
     assert {each.id for each in who.spells} == set(template.spells)
     for stage in creation_stages(rules):
         if stage.id in spent(who):

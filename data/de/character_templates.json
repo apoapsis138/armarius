@@ -152,7 +152,7 @@
         { "name": "Quiet", "score": 1 }
       ],
       "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
-      "advice": "Can easily focus on a different Ability, though you may want to swap the Characteristics around too, and to change Warrior for another Virtue that grants experience, such as Educated or Well-Traveled. The Flaws can be changed without changing the concept.",
+      "advice": "Can easily focus on a different Ability, though you may want to swap the Characteristics around too, and to change Warrior for another Virtue that grants experience, such as Educated or Well-Traveled. Their Afflicted Tongue is a stammer. The Flaws can be changed without changing the concept.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
         { "key": "language", "label": "Language", "example": "e.g. German" }
@@ -243,7 +243,7 @@
         { "name": "Overconfident", "score": 3 }
       ],
       "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
-      "advice": "Works well as a defender for a magus, able to take a lot of punishment before dropping. The Virtues depend on the concept, but the Flaws can be changed freely, and the combat scores swapped between their combat Abilities.",
+      "advice": "Works well as a defender for a magus, able to take a lot of punishment before dropping, and overconfident enough to believe they can't really be hurt. The Virtues depend on the concept, but the Flaws can be changed freely, and the combat scores swapped between their combat Abilities.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
         { "key": "language", "label": "Language", "example": "e.g. German" }
@@ -278,7 +278,7 @@
         { "id": "vf_social_handicap", "choices": [{ "blank": "handicap", "value": "Outspoken advocate of the abilities of women" }] }
       ],
       "abilities": [
-        { "id": "ab_dead_language", "detail": "Arabic", "score": 1, "specialty": "medical terms" },
+        { "id": "ab_living_language", "detail": "Arabic", "score": 1, "specialty": "medical terms" },
         { "id": "ab_area_lore", "detail": "{area}", "score": 2, "specialty": "nunneries" },
         { "id": "ab_artes_liberales", "score": 3, "specialty": "rhetoric" },
         { "id": "ab_charm", "score": 2, "specialty": "scholars" },

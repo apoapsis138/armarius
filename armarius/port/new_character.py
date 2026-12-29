@@ -119,6 +119,13 @@ class NewCharacterForm:
         )
 
 
+def made_to_change(saga: SagaReads, character_id: str) -> bool:
+    """Whether someone just made is to be changed on their Creation Worksheet
+    first: a template's character, not yet In Play."""
+    who = saga.get(Character, character_id).record
+    return who.play_state == "In Creation" and bool(who.creation_ledger)
+
+
 def _character_type(raw: str) -> CharacterType:
     for each in TYPE_NAMES:
         if each == raw:

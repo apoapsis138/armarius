@@ -18,6 +18,7 @@ from ..records import (
     AbilityKey,
     Art,
     CharacterType,
+    NonBlankText,
     check_catalog_id,
     check_trait_score,
 )
@@ -92,8 +93,6 @@ class TemplateArt(Authored):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TemplateTrait(Authored):
-    """A printed Personality Trait."""
-
     name: str
     score: int
 
@@ -154,7 +153,7 @@ class CharacterTemplate(CatalogEntry):
             ("abilities", [AbilityKey(a.id, a.detail) for a in self.abilities]),
             ("arts", [a.art for a in self.arts]),
             ("spells", self.spells),
-            ("traits", [a.name for a in self.traits]),
+            ("traits", [NonBlankText(a.name) for a in self.traits]),
             ("asks", [a.key for a in self.asks]),
         ):
             with naming(name):
@@ -170,7 +169,8 @@ class CharacterTemplate(CatalogEntry):
     def _words(self) -> Iterator[str]:
         """All its words that an answer may stand in."""
         yield from (ability.detail for ability in self.abilities)
-        for ref in self.virtues_and_flaws:
+        picked = (pick.entry for pick in self.house_picks)
+        for ref in (*picked, *self.virtues_and_flaws):
             for chosen in ref.choices:
                 yield from (chosen.value, chosen.detail)
 

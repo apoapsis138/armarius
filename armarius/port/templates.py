@@ -12,14 +12,17 @@ from ..catalog import (
     EntryRef,
     House,
     VirtueOrFlaw,
+    VirtueSize,
 )
-from ..records import CharacterType
+from ..records import CharacterType, ordered
 from .forms import Answer, Question
 from .sheet import Entry, SectionView
 
 _NONE: Final = "none"
 #: How many of the Arts they are best at are named.
 _BEST_ARTS: Final = 4
+#: The order the book lists Virtues and Flaws in.
+_SIZES: Final = ordered(VirtueSize, ("free", "major", "minor"))
 NO_TEMPLATE: Final = (
     "None: the character starts In Creation, built step by step. A template is a "
     "ready-to-play character from the book."
@@ -140,7 +143,7 @@ def _virtues_and_flaws(catalog: Catalog, template: CharacterTemplate) -> list[st
     for ref in theirs:
         entry = catalog.get(ref.id)
         if isinstance(entry, VirtueOrFlaw):
-            rank = ("free", "major", "minor").index(entry.size)
+            rank = _SIZES.index(entry.size)
             named.append((entry.kind == "flaw", rank, _named(catalog, ref)))
     given = allowed.grants.entries if allowed else ()
     return [
