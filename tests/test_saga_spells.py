@@ -262,17 +262,20 @@ def test_add_spell_form_skips_kind_and_defaults_to_in_play_source(
     assert any(e.cells[0] == "Wandering Mist" for e in view.listed_spells.entries)
 
 
+def _switch(path: Path, source_id: str, *, in_play: bool) -> None:
+    with writer_on(path) as writer:
+        cmd = SwitchSource(actor=Desk(), source_id=source_id, in_play=in_play)
+        assert isinstance(writer.submit(cmd).result(10), Applied)
+
+
 def test_add_source_default_and_out_of_play_advice(tmp_path: Path) -> None:
-    # Disabled source added FIRST, in-play source SECOND: default picks the in-play one.
     path = new_saga(tmp_path)
     vale = pack(tmp_path / "vale_pack", OUT_SPELL, name="vale")
     pp = pack(tmp_path / "pp_pack", AEGIS)
     with_sources(path, tmp_path, ("HV", "The Vale", vale), ("PP", "Practice Pack", pp))
     with SagaReader.open(path) as saga:
         by_prefix = {s.prefix: s.id for s in saga.saga_sources()}
-    with writer_on(path) as writer:
-        off = SwitchSource(actor=Desk(), source_id=by_prefix["vale"], in_play=False)
-        assert isinstance(writer.submit(off).result(10), Applied)
+    _switch(path, by_prefix["vale"], in_play=False)
 
     spell_form, rule_form = AddHouseRuleForm(kind="spell"), AddHouseRuleForm()
     catalog = _live_catalog(path)
@@ -288,12 +291,7 @@ def test_add_source_default_and_out_of_play_advice(tmp_path: Path) -> None:
     rule_advice = rule_req.asked({"kind": "spell", "source": by_prefix["vale"]}).advice
     assert "The Vale is disabled" in rule_advice and "appear in pickers" in rule_advice
 
-    # All-disabled fallback picks the first source and warns it is disabled.
-    with writer_on(path) as writer:
-        off_pp = SwitchSource(
-            actor=Desk(), source_id=by_prefix["practice"], in_play=False
-        )
-        assert isinstance(writer.submit(off_pp).result(10), Applied)
+    _switch(path, by_prefix["practice"], in_play=False)
     catalog = _live_catalog(path)
     with SagaReader.open(path) as saga:
         all_off = spell_form.request(saga, DESKTOP, catalog)
@@ -303,12 +301,7 @@ def test_add_source_default_and_out_of_play_advice(tmp_path: Path) -> None:
     assert first_q.now == by_prefix["vale"]
     assert "The Vale is disabled" in all_off_asked.advice
 
-    # Unreadable source (in_play=True, fails checks) never advises "put in play on Books".
-    with writer_on(path) as writer:
-        on_pp = SwitchSource(
-            actor=Desk(), source_id=by_prefix["practice"], in_play=True
-        )
-        assert isinstance(writer.submit(on_pp).result(10), Applied)
+    _switch(path, by_prefix["practice"], in_play=True)
     damage(path, AEGIS["id"], {**AEGIS, "level": 0})
     catalog = _live_catalog(path)
     with SagaReader.open(path) as saga:
@@ -317,3 +310,12 @@ def test_add_source_default_and_out_of_play_advice(tmp_path: Path) -> None:
     unfit_advice = unfit_req.asked({"source": by_prefix["practice"]}).advice
     assert "doesn't pass this version's checks" in unfit_advice
     assert "put in play on Books" not in unfit_advice
+
+    _switch(path, by_prefix["practice"], in_play=False)
+    catalog = _live_catalog(path)
+    with SagaReader.open(path) as saga:
+        both_req = spell_form.request(saga, DESKTOP, catalog)
+    assert both_req is not None
+    both_advice = both_req.asked({"source": by_prefix["practice"]}).advice
+    assert "doesn't pass this version's checks" in both_advice
+    assert "fixed and it is put in play on Books" in both_advice

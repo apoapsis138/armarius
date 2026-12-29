@@ -784,7 +784,17 @@ class AddHouseRuleForm:
             target = by_id.get(chosen_id)
             if target is not None and target.prefix not in catalog.packs:
                 where = "Spells" if self.kind == "spell" else "pickers"
-                if problem_of(target, catalog) or target.in_play:
+                if problem_of(target, catalog):
+                    tail = (
+                        "until that is fixed and it is put in play on Books."
+                        if not target.in_play
+                        else "until that is fixed on Books."
+                    )
+                    advice = (
+                        f"☞ {why_not_played(target, catalog)} "
+                        f"This won't appear in {where} {tail}"
+                    )
+                elif target.in_play:
                     advice = (
                         f"☞ {why_not_played(target, catalog)} "
                         f"This won't appear in {where} until that is fixed on Books."
