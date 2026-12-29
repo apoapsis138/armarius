@@ -712,6 +712,14 @@ def house_rules(window: MainWindow, path: Path) -> SagaContentPage:
     return shown
 
 
+def header_counts(window: MainWindow) -> dict[str, str]:
+    said = words(page(window))
+    return {
+        name: said[said.index(name) + 1]
+        for name in ("House Rules", "The Saga's Spells")
+    }
+
+
 def entry_ids(path: Path) -> list[str]:
     return [entry.id for each in sources(path).values() for entry in each.entries]
 
@@ -721,6 +729,7 @@ def is_whole(box: QDialog) -> bool:
     return box.height() >= min(box.heightForWidth(box.width()), TALLEST)
 
 
+@pytest.mark.shows("page/content | Saga Content > Header counts")
 @pytest.mark.shows("tab/content/House Rules")
 @pytest.mark.shows("tab/content/House Rules | House Rules > The house rules")
 def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
@@ -728,6 +737,7 @@ def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
 ):
     path = made(sagas)
     assert "No House rules yet." in words(house_rules(window, path))
+    assert header_counts(window) == {"House Rules": "0", "The Saga's Spells": "0"}
     assert [*buttons_of(page(window), "house_rules")] == ["Add"]
 
     def write(box: QDialog) -> None:
@@ -759,6 +769,7 @@ def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
     codex = page(window).codex
     assert codex.chapters()[codex.rail.currentRow()] == "House Rules"
     assert "House Rules (2)" in words(page(window))
+    assert header_counts(window) == {"House Rules": "2", "The Saga's Spells": "0"}
     choose(window, "Mist Sight: Major Virtue")
     assert button_of(page(window), "Edit").isEnabled()
     choose(window, "Mist Sight: Supernatural Ability")

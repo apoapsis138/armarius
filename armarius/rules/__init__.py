@@ -69,7 +69,12 @@ from .creation import (
     is_unmet,
     worst,
 )
-from .creation_limits import creation_ability_cap, halvings
+from .creation_limits import (
+    affinity_raises,
+    affinity_with,
+    creation_ability_cap,
+    halvings,
+)
 from .dice import (
     MOST_ENTERED_FACES,
     DieMode,
@@ -317,6 +322,8 @@ __all__ = [
     "ability_score_total",
     "ability_total",
     "advice_on",
+    "affinity_raises",
+    "affinity_with",
     "against",
     "age",
     "apply_settings_choices",

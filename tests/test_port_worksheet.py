@@ -248,7 +248,7 @@ def _shows(path: Path, viewer: Viewer) -> None:
     assert childhood.facts == () and childhood.phrases == ()
     assert later.phrases == (
         "Later Life: age 5 to 20 (now), 15 years at 15 xp = 225 xp",
-        "Ability cap at this age: 5",
+        "Ability cap at this age: 5 (2 more with an Affinity)",
     )
     assert [step.title for step in made.steps if step.pins_meters] == [
         "Early Childhood",

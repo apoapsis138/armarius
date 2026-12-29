@@ -25,6 +25,8 @@ from ..rules import (
     ability_key,
     ability_row,
     ability_score,
+    affinity_raises,
+    affinity_with,
     art_score,
     as_art,
     as_they_were,
@@ -251,7 +253,11 @@ def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[str]:
         table = context.catalog.table_for("creation_ability_cap")
         by_age = table and all(line.source_id == table.id for line in cap.lines)
         what = "Ability cap at this age" if by_age else "Ability cap"
-        said.append(f"{what}: {cap.total}")
+        more = affinity_raises(context) if by_age else 0
+        said.append(
+            f"{what}: {cap.total}"
+            + (f" ({more} more with an Affinity)" if more else "")
+        )
     return said
 
 
@@ -940,9 +946,16 @@ def _details(context: SeenContext, held: AbilityXp) -> Summary:
     entry = ability_entry(context, ability, held)
     assert entry.details is not None
     facts = list(entry.details.facts)
+    higher = ""
+    if affinity := affinity_with(rules, held.id, held.detail):
+        part = "half" if affinity.part == Fraction(1, 2) else str(affinity.part)
+        gains = f"experience spent on it gains {part} again, rounded up"
+        facts.append(Fact(label="Affinity", value=gains))
+        if affinity.higher:
+            higher = f" (Affinity: {affinity.higher} higher)"
     if cap := creation_ability_cap(rules, held.id, held.detail):
         over = " (over it)" if ability_score(rules, held) > cap.total else ""
-        facts.append(Fact(label="Creation cap", value=f"{cap.total}{over}"))
+        facts.append(Fact(label="Creation cap", value=f"{cap.total}{higher}{over}"))
     spent = [f"{label} {amount}" for _, label, amount in spent_on(rules, held)]
     if spent:
         facts.append(Fact(label="Spent on it", value=", ".join(spent)))
