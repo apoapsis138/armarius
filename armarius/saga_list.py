@@ -1,5 +1,5 @@
 """The save folder: what the Saga list shows of each saga in it, read without
-opening it for writing, and making a new one there."""
+opening it for writing, making a new one there, and deleting one."""
 
 from __future__ import annotations
 
@@ -14,7 +14,17 @@ from .commands import Refused
 from .port import byline
 from .records import Character, Covenant, SagaInfo
 from .seats import DESKTOP, readable
-from .store import SagaReader, StoreError, UnreadableSaga, create_saga
+from .store import (
+    FileId,
+    SagaReader,
+    StoreError,
+    Trash,
+    UnreadableSaga,
+    create_saga,
+    file_id,
+    put_back_unfinished,
+    trash_saga,
+)
 
 SAGA_SUFFIX = ".armarius"
 #: What Windows allows in no file name, kept out of every saga's so that it
@@ -35,29 +45,36 @@ class ListedSaga:
 
     path: Path
     name: str
+    #: Which file is at `path`, by `file_id`.
+    file: FileId
     #: Its storyguide, if one is named, and its season.
     byline: str = ""
     #: How many covenants and characters the host may read; None if the saga
     #: can't be read. Any hidden from them are not counted (ADR 0015).
     counts: tuple[int, int] | None = None
+    #: Whether a delete of it was cut short, and it is whole again only now.
+    put_back: bool = False
 
 
 def listed_sagas(folder: Path) -> list[ListedSaga]:
-    """The sagas in `folder`, by file name; none if there is no folder."""
+    """The sagas in `folder`, by file name; none if there is no folder. One that
+    a delete, cut short, left without its last changes gets them back first."""
     found = sorted(folder.glob(f"*{SAGA_SUFFIX}"))
     return [_listed(path) for path in found if path.is_file()]
 
 
 def _listed(path: Path) -> ListedSaga:
+    put_back = put_back_unfinished(path)
+    file = file_id(path)
     try:
         with SagaReader.open(path) as saga, saga.snapshot():
             info = saga.info()
             covenants = readable(saga, Covenant, DESKTOP)
             characters = readable(saga, Character, DESKTOP)
     except StoreError:
-        return ListedSaga(path, path.stem)
+        return ListedSaga(path, path.stem, file, put_back=put_back)
     counts = len(covenants), len(characters)
-    return ListedSaga(path, info.name, byline(info), counts)
+    return ListedSaga(path, info.name, file, byline(info), counts, put_back)
 
 
 def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
@@ -84,6 +101,16 @@ def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
     except (StoreError, OSError) as error:
         return _not_made(folder, error)
     return path
+
+
+def delete_saga(saga: ListedSaga, trash: Trash) -> Refused | None:
+    """Move the saga `saga` listed, with its pictures, to the Recycle Bin by
+    `trash`; why not, if it is still there or any part of it is."""
+    try:
+        trash_saga(saga.path, saga.file, trash)
+    except StoreError as error:
+        return Refused("invalid", str(error))
+    return None
 
 
 def _file_name(name: str) -> str:

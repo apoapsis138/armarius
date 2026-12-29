@@ -34,6 +34,7 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
+from .deleting import Delete, sigils_held
 from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -172,6 +173,7 @@ __all__ = [
     "CreateFromTemplate",
     "CreationXpDraft",
     "DeclareLabSeasons",
+    "Delete",
     "DeleteHouseRule",
     "Desk",
     "DeviceRevocation",
@@ -248,6 +250,7 @@ __all__ = [
     "draft_rules_changed",
     "entered_roll_probe",
     "saga_details_problem",
+    "sigils_held",
     "store_error_refusal",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
