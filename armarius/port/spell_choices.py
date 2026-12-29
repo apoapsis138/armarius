@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Container, Mapping
 
 from ..catalog import Catalog, Spell
-from ..records import FORMS, TECHNIQUES
+from ..records import FORMS, TECHNIQUES, parse_catalog_id
 from ..rules import Breakdown, magnitude, short_arts
 from .forms import Answer, Asked, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, Filter, Group, SectionView, Summary, with_text
@@ -93,7 +93,11 @@ def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
         Fact(label="Level", value=level),
         Fact(label="Your limit", value=over or str(limit.total)),
     )
-    kind = "House rule" if spell.citation.pack else "catalog spell, read-only"
+    kind = (
+        "House rule"
+        if parse_catalog_id(spell.id).prefix
+        else "catalog spell, read-only"
+    )
     source = f"From {spell.citation.in_full} ({kind})."
     return Entry(
         key=spell.id,

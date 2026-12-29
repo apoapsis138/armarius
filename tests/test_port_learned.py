@@ -181,7 +181,7 @@ def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(
 
 
 def test_a_house_rule_spell_is_said_to_be_one(tmp_path: Path) -> None:
-    cited = Citation(book="Covenant Rules", page=None, verified=False, pack="cr")
+    cited = Citation(book="Covenants", page=50, verified=False)
     ours = replace(PILUM_OF_FIRE, id="cr:spell_ours", name="Ours", citation=cited)
     catalog = Catalog({**CATALOG.entries, ours.id: ours})
     with SagaReader.open(new_saga(tmp_path, PLAYED)) as saga:
@@ -194,7 +194,7 @@ def test_a_house_rule_spell_is_said_to_be_one(tmp_path: Path) -> None:
         for entry in question.listing.entries
         if entry.details
     }
-    assert sources[ours.id] == "From Covenant Rules (House rule)."
+    assert sources[ours.id] == "From Covenants, p. 50 (House rule)."
     assert sources[PILUM].endswith("(catalog spell, read-only).")
 
 
