@@ -257,12 +257,16 @@ class Inspector(QFrame):
         def step(value: float) -> None:
             ink.at = value
             drift = round(self.DRIFT * (1 - min(1.0, value * 1.5)))
-            self.title.setContentsMargins(0, drift, 0, self.DRIFT - drift)
+            self.title.move(self.title.x(), self.top.geometry().top() + drift)
             ink.update()
+
+        def done() -> None:
+            self.title.move(self.title.x(), self.top.geometry().top())
+            ink.hide()
 
         ink.show()
         ink.raise_()
-        motion.tween(ink, step, motion.SLOW, name="ink", done=ink.hide)
+        motion.tween(ink, step, motion.SLOW, name="ink", done=done)
 
     def show_item(
         self,

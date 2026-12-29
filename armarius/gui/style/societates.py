@@ -25,7 +25,8 @@ from . import illumination
 from .flourish import alpha, corners_of, fading, lozenge
 from .look import Look, wrapped, wrapped_marks
 from .societas_marks import (
-    charred,
+    CHAR_DEPTH,
+    charred_strip,
     draw_flame,
     lake_mist,
     lifted,
@@ -303,10 +304,26 @@ class Flambeau(Societas):
         if p.dark:
             return
         size = rect.toRect().size()
+        width, height = size.width(), size.height()
+        if width <= 0 or height <= 0:
+            return
         ratio = painter.device().devicePixelRatioF()
-        key = (charred, p.name, size.width(), size.height(), ratio)
-        drawn = image_cache.IMAGES.kept(key, lambda: charred(size, p, ratio))
-        painter.drawPixmap(rect.topLeft(), drawn)
+        origin = rect.topLeft()
+        edges = (
+            (0, width, origin),
+            (1, height, origin),
+            (2, width, origin + QPointF(0, height - CHAR_DEPTH)),
+            (3, height, origin + QPointF(width - CHAR_DEPTH, 0)),
+        )
+        painter.save()
+        painter.setClipRect(rect)
+        for edge, length, at in edges:
+            key = (charred_strip, edge, length, p["shadow"], p["heading"], ratio)
+            strip = image_cache.IMAGES.kept(
+                key, lambda e=edge, n=length: charred_strip(e, n, p, ratio)
+            )
+            painter.drawPixmap(at, strip)
+        painter.restore()
 
     def corner_piece(
         self, painter: QPainter, x: float, y: float, sx: int, sy: int, p: Palette

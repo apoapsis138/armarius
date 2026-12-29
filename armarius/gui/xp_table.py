@@ -69,6 +69,11 @@ def table_item(words: str = "", *, font: QFont | None = None) -> QStandardItem:
 _XP_DRAWN: dict[tuple[str, str], float] = {}
 
 
+def clear_xp_memory() -> None:
+    """Forget remembered experience bar lengths when a saga closes."""
+    _XP_DRAWN.clear()
+
+
 class XpTable(QTreeView):
     """Arts or Abilities as a table grouped under headings, the last column
     an experience bar to the next score. A row's key goes to `on_choose`
