@@ -25,8 +25,10 @@ from .records import (
     MedallionSet,
     RuleChoice,
     SagaInfo,
+    WhoRolls,
     check_plain_id,
     medallion_named,
+    who_rolls_named,
 )
 from .rules import OPTIONS, apply_settings_choices, is_on
 
@@ -394,6 +396,8 @@ class SavedSagaSettings:
     #: Calendar day in ISO `YYYY-MM-DD` form.
     saved_on: str
     medallions: MedallionSet = STAINED_GLASS
+    #: None when the saved settings don't hold it; the saga keeps its own.
+    who_rolls: WhoRolls | None = None
     rule_choices: tuple[RuleChoice, ...] = ()
 
     def __post_init__(self) -> None:
@@ -417,6 +421,10 @@ def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
         if isinstance(medallion_raw, str)
         else STAINED_GLASS
     )
+    who_rolls_raw = raw.get("who_rolls")
+    who_rolls = (
+        who_rolls_named(who_rolls_raw) if isinstance(who_rolls_raw, str) else None
+    )
     rules_raw = raw.get("rule_options")
     rule_map = (
         cast("dict[str, object]", rules_raw) if isinstance(rules_raw, dict) else {}
@@ -431,7 +439,10 @@ def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
         for key in OPTIONS
     )
     return SavedSagaSettings(
-        saved_on=saved_on, medallions=medallions, rule_choices=choices
+        saved_on=saved_on,
+        medallions=medallions,
+        who_rolls=who_rolls,
+        rule_choices=choices,
     )
 
 
@@ -456,6 +467,7 @@ def save_saga_settings(
     entry = {
         "saved_on": today.isoformat(),
         "medallions": info.medallions,
+        "who_rolls": info.who_rolls,
         "rule_options": {key: is_on(info, key) for key in OPTIONS},
     }
     with _settings_lock(path):
@@ -498,5 +510,8 @@ def clear_saga_settings(*, expected: SavedSagaSettings) -> bool:
 
 
 def apply_saved_saga_settings(info: SagaInfo, preset: SavedSagaSettings) -> SagaInfo:
-    """`info` with `preset`'s medallion style and known rule choices applied."""
-    return apply_settings_choices(info, preset.medallions, preset.rule_choices)
+    """`info` with `preset`'s medallion style, who rolls and known rule choices
+    applied."""
+    return apply_settings_choices(
+        info, preset.medallions, preset.rule_choices, who_rolls=preset.who_rolls
+    )

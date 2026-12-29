@@ -43,4 +43,5 @@ def dice_line(roll: Roll, added: str) -> str:
         if not roll.botched:  # a botch fails, even one that reaches 0
             did = "succeeds" if outcome.met else "fails"
             line += f": {did} by {abs(outcome.margin)}"
-    return line + _botch_dice(roll)
+    mark = " (entered by the storyguide)" if roll.die.entered else ""
+    return line + _botch_dice(roll) + mark

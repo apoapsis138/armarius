@@ -30,8 +30,10 @@ from armarius.commands import (
     Applied,
     Desk,
     RecordsRead,
+    RollPersonality,
     SaveHouseRule,
     SetPortrait,
+    SetWhoRolls,
 )
 from armarius.port import (
     Answer,
@@ -39,6 +41,7 @@ from armarius.port import (
     Entry,
     FormRequest,
     Question,
+    RollOutcome,
     SectionView,
     SeenContext,
     character_sheet,
@@ -280,6 +283,12 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         ("VA", "Vale", pack(tmp_path, {**FEN_LORE, "id": "vale:lore"}, name="vale")),
     )
     with writer_on(path) as writer, SagaReader.open(path) as saga:
+        assert isinstance(
+            writer.submit(
+                SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
+            ).result(10),
+            Applied,
+        )
         catalog = played(writer, path)
         first = saga.saga_sources()[0]
         rule = first.entries[0].id
@@ -327,6 +336,25 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "ToggleRuleForm.key": ("stress_dice",),
             "ToggleRuleForm.on": (True, False),
             "preset": (SavedSagaSettings(saved_on="2026-12-28"),),
+            "EnteredDiceForm.title": ("Brave: Flamma",),
+            "EnteredDiceForm.command": (
+                RollPersonality(
+                    actor=Desk(),
+                    read=RecordsRead({FLAMMA.id: 1}),
+                    character_id=FLAMMA.id,
+                    trait=BRAVE.name,
+                    ease_factor=6,
+                ),
+            ),
+            "EnteredDiceForm.outcome": (
+                RollOutcome(
+                    title="Brave: Flamma",
+                    added="Brave +2",
+                    held="It holds.",
+                    failed="It fails.",
+                    botched="A botch.",
+                ),
+            ),
         }
         unopened = set[str]()
         for form in _form_classes():

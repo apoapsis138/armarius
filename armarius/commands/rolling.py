@@ -8,30 +8,37 @@ says only what its total is made of.
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import ClassVar, get_args
 
 from ..catalog import BeingKind, Catalog
-from ..records import Character
+from ..records import Character, SagaInfo
 from ..rules import (
     NO_AURA,
     Breakdown,
     DieMode,
+    DieNeed,
+    DieSource,
+    EnteredDice,
+    EnteredFaces,
     Line,
+    NeedDie,
     OtherPerson,
     Place,
+    Roll,
     RuleContext,
     check_claimed,
     check_picked,
     check_throw,
     declared_circumstances,
+    mode_thrown,
     other_person,
     roll,
     with_every_roll,
 )
-from ..seats import Viewer, as_seen, seen
+from ..seats import DESKTOP, Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, RollEvent
 
@@ -60,6 +67,12 @@ class WorkedOut:
     shown: Breakdown
 
 
+def require_entered_allowed(saga: SagaInfo) -> None:
+    """Refuse entered faces when the saga is set to The app rolls."""
+    if saga.who_rolls == "app":
+        raise Refusal("This saga doesn't allow entered dice.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RollCommand(Command):
     """It carries the roller's choices and no figure worked out before, so
@@ -83,6 +96,9 @@ class RollCommand(Command):
     #: What the storyguide picks for each held entry whose claimed amount the
     #: book prints as a range, by entry id. No seat's message carries it.
     picked_amounts: Mapping[str, int] = field(default_factory=dict[str, int])
+    #: Ten-sided faces entered by hand at the host desktop, paired with the
+    #: thrown die mode they were collected for; None for app-rolled dice.
+    entered: EnteredFaces | None = None
     #: What the asker's app calls this request, to find the roll by if the
     #: answer is lost.
     request_id: str = ""
@@ -206,20 +222,90 @@ class RollCommand(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
 
-    def apply(self, change: Change) -> str:
-        ready = self.work_out(change.saga, change.catalog, change.viewer)
-        character = ready.context.character
-        made = roll(
-            change.dice,
-            ready.breakdown,
-            saga=ready.context.saga,
+    def throw_with(
+        self,
+        breakdown: Breakdown,
+        *,
+        saga: SagaInfo,
+        target: Line | None,
+        claimed_circumstances: frozenset[str],
+        dice: DieSource,
+    ) -> Roll:
+        """Shared throw path so entered-dice preview and submission use identical
+        throw options."""
+        return roll(
+            dice,
+            breakdown,
+            saga=saga,
             mode=self.mode,
             botch_adjustment=self.botch_adjustment,
             cant_botch=self.cant_botch,
-            target=ready.target,
+            target=target,
             whole_season=self.whole_season,
-            claimed_circumstances=ready.context.claimed_circumstances,
+            claimed_circumstances=claimed_circumstances,
         )
+
+    def throw_entered(
+        self,
+        breakdown: Breakdown,
+        *,
+        saga: SagaInfo,
+        target: Line | None,
+        claimed_circumstances: frozenset[str],
+        faces: Sequence[int],
+    ) -> DieNeed | Roll:
+        """Replay entered `faces` through `throw_with`, keeping preview and
+        submission on one path. Returns `DieNeed` when short; raises `Refusal`
+        when the saga disallows entered dice, a face is invalid, or extra faces
+        go unused."""
+        require_entered_allowed(saga)
+        try:
+            entered = EnteredDice(faces)
+            made = self.throw_with(
+                breakdown,
+                saga=saga,
+                target=target,
+                claimed_circumstances=claimed_circumstances,
+                dice=entered,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        except NeedDie as need:
+            return need.need
+        if entered.unused:
+            raise Refusal("More dice were entered than this roll needed.")
+        return made
+
+    def apply(self, change: Change) -> str:
+        ready = self.work_out(change.saga, change.catalog, change.viewer)
+        character = ready.context.character
+        if self.entered is not None:
+            require_entered_allowed(ready.context.saga)
+            thrown = mode_thrown(ready.context.saga, self.mode)
+            if self.entered.mode != thrown:
+                raise Refusal(
+                    "Stress dice changed since this roll was opened.", reason="stale"
+                )
+            replayed = self.throw_entered(
+                ready.breakdown,
+                saga=ready.context.saga,
+                target=ready.target,
+                claimed_circumstances=ready.context.claimed_circumstances,
+                faces=self.entered.faces,
+            )
+            if isinstance(replayed, DieNeed):
+                raise Refusal("This roll needed more dice than were entered.")
+            made = replayed
+        else:
+            if change.viewer == DESKTOP and ready.context.saga.who_rolls == "every":
+                raise Refusal("Every die must be entered in this saga.")
+            made = self.throw_with(
+                ready.breakdown,
+                saga=ready.context.saga,
+                target=ready.target,
+                claimed_circumstances=ready.context.claimed_circumstances,
+                dice=change.dice,
+            )
         change.rolls.append(
             RollEvent(
                 change.viewer,

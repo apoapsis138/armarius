@@ -1,0 +1,1 @@
+**Entered dice and Who Rolls the Dice.** Choose in Saga Settings whether the app rolls, allows entered dice, or asks for entered dice on every roll. Typing a 1 or a stress 0 opens the extra die boxes in the same window, and the result notes it was entered by the storyguide.

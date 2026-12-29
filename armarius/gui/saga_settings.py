@@ -207,7 +207,8 @@ class SettingsChapter:
 
     def _change(self, item: SettingView) -> None:
         self._choose(item.key)
-        self.ask(item.act)
+        if item.act is not None:
+            self.ask(item.act)
 
     def _dropdown(
         self, item: SettingView, *, place: str = SETTINGS_SECTION
@@ -215,11 +216,14 @@ class SettingsChapter:
         chosen = pill(
             SETTING,
             item.choice,
-            self.p["text-accent"],
+            self.p["text-accent"] if item.act is not None else self.p["dim"],
             self.p,
             on_click=partial(self._change, item),
         )
-        set_plain_tooltip(chosen, "Click to change it.")
+        chosen.setEnabled(item.act is not None)
+        set_plain_tooltip(
+            chosen, "Click to change it." if item.act is not None else item.refused
+        )
         return at(chosen, place, item.key, "choice")
 
     def _switch(
@@ -321,7 +325,11 @@ class SettingsChapter:
         if entry.key == MEDALLIONS_KEY:
             return self._dropdown(self.settings.medallion, place="Inspector")
         if (item := self._rules.get(entry.key)) is not None:
-            return self._switch(item, place="Inspector")
+            return (
+                self._dropdown(item, place="Inspector")
+                if item.choice
+                else self._switch(item, place="Inspector")
+            )
         return None
 
     def _inspect_extra(self, entry: Entry) -> QWidget | None:
