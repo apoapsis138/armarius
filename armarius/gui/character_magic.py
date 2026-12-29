@@ -30,8 +30,8 @@ from .filter_bar import FilterBar
 from .picks import Picks
 from .places import at
 from .sheet_parts import side_by_side
-from .style.pieces import chapter_title, serif, text
-from .style.tokens import HINT, LABEL
+from .style.pieces import chapter_title, data_font, serif, text
+from .style.tokens import DATA, HINT, LABEL
 from .themes import Palette
 from .widgets.ledgers import (
     KEY,
@@ -77,11 +77,15 @@ def magic_parts(
             )
             picks.listed(arts.key, partial(mark_key, table))
             tables.append(at(table, arts.key, group.key))
-        parts += [chapter_title(arts.title, p), side_by_side(*tables, spacing=14)]
+        both = side_by_side(*tables, spacing=14)
+        parts.append(table_section(arts, p, picks, ask, both))
     if (scores := sections.get("casting_scores")) is not None:
         grid = arts_heat_grid(scores, p, picks.chooser(scores.key))
         picks.listed(scores.key, partial(mark_key, grid))
         parts += [chapter_title(scores.title, p), at(grid, scores.key)]
+        if scores.notes:
+            said = "\n".join(scores.notes)
+            parts.append(text(said, p["foreground"], data_font(DATA), wrap=True))
     if (spells := sections.get("spells")) is not None:
         title = f"{spells.title} ({len(spells.entries)})"
         known = KnownSpells(spells, p, picks, listing)

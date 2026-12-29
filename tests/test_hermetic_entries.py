@@ -361,7 +361,7 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
         writer, path, taking(pair_same), match="choices must differ"
     )
 
-    # Deficient Form saves its Form choice with no effect yet (p. 125).
+    # Deficient Form saves its Form choice (p. 125).
     assert isinstance(taking(_entry("vf_deficient_form", form="ignem"))(), Applied)
 
     # Affinity with Art: most_copies 2, most_alike 1 (p. 69).

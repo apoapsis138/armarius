@@ -359,6 +359,8 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 **Elemental Magic.** At character creation, "assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms" (DE p. 77): Aquam, Auram, Ignem and Terram. Armarius adds this for you, rounding up each Form's half as the book's example does, and the Inspector says how much came from each. The book doesn't say how it combines with Affinity with (Art). Armarius increases only the points you assigned, not the shared ones.
 
+**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
+
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 
 ### Casting Scores
@@ -366,10 +368,23 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 Each Technique paired with each Form as a Casting Score (Technique + Form + Stamina – Encumbrance + Aura Modifier, plus any Formulaic casting modifiers; DE p. 213). Choose a cell to read its breakdown in the Inspector.
 
+The notes on **Casting Scores** list what else changes the casting:
+
+- **½** after a score means the Casting Total is halved, after the die is added. Deficient Technique and Deficient Form do this for the Arts they name (DE p. 125), and the note names the Art.
+- **Magical Focus** names what the focus covers. Where a spell is within it, the lowest applicable Art counts again (DE pp. 94, 98). The scores leave it out, as it depends on the spell.
+- **Other Virtues and Flaws** that change Casting Totals are listed with what each adds, and "when it applies" where it depends on the casting.
+- **Hybrid magic.** Faerie Magic gives a magus the full benefit of a Faerie aura as well as a Magic one, and neither adds botch dice (DE p. 236).
+
 ### Known Spells
 <!-- help: section-known-spells -->
 
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
+The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual or Formulaic, and Book.
+
+**Add** opens the spells they don't know yet, under their Forms. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
+
+**Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura and leaves out a Magical Focus, as neither is known until they learn the spell in a laboratory.
+
+Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -584,7 +599,7 @@ An Ability should have a specialty, so the last experience step lists those with
 
 **Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. **Limit** is that number for each spell, and choosing a spell shows what it is made of. One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
 
-- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique and Form, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
+- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic, and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘**. Choose a spell to read its level and your limit. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
 - **Edit…** is greyed out, as these spells have nothing to change.
 

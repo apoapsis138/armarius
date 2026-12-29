@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ..catalog import HandlerName
+from ..catalog import HandlerName, VirtueOrFlaw
+from ..records import TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_entries
@@ -28,15 +29,20 @@ def _lowest_art_again(arts: Sequence[Breakdown]) -> int:
 HANDLERS: Mapping[HandlerName, Handler] = {"lowest_art_again": _lowest_art_again}
 
 
-def magical_focus(context: RuleContext, arts: Sequence[Breakdown]) -> tuple[Line, ...]:
-    """What a Magical Focus adds to a spell within it, while the saga has the
-    rule on: once however many are held, since a character has one, major or
-    minor (DE p. 94)."""
+def held_focus(context: RuleContext) -> tuple[VirtueOrFlaw, TakenEntry] | None:
+    """The Magical Focus that counts for them, while the saga has the rule on:
+    one however many are held, since a character has one, major or minor (DE
+    p. 94)."""
     if not is_on(context.saga, "magical_focus"):
-        return ()
+        return None
     held, _ = held_entries(context)
-    for entry, taken in held:
-        if entry.handler == "lowest_art_again":
-            label = context.catalog.label(taken)
-            return (entry_line(entry, label, HANDLERS[entry.handler](arts)),)
-    return ()
+    return next((each for each in held if each[0].handler == "lowest_art_again"), None)
+
+
+def magical_focus(context: RuleContext, arts: Sequence[Breakdown]) -> tuple[Line, ...]:
+    """What a Magical Focus adds to a spell within it."""
+    if (held := held_focus(context)) is None:
+        return ()
+    entry, taken = held
+    added = HANDLERS["lowest_art_again"](arts)
+    return (entry_line(entry, context.catalog.label(taken), added),)

@@ -235,6 +235,7 @@ class Falls:
 BLANKS = {
     "vf_cautious_with_ability": "ability",
     "vf_custos": "abilities",
+    "vf_deficient_form": "form",
     "vf_doctor_in_faculty": "faculty",
     "vf_ferocity": "situation",
     "vf_great_characteristic": "characteristic",
