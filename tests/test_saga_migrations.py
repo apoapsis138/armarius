@@ -123,6 +123,33 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
         assert saga.get(Character, "ch-1").record == now
 
 
+def test_a_spell_from_before_the_focus_was_kept_opens_as_outside_it(tmp_path: Path):
+    path = _saga(tmp_path)
+    pilum = TakenEntry(id="spell_pilum_of_fire")
+    old = Character(id="ch-1", name="Darius", spells=(pilum,))
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(old)
+    raw = sqlite3.connect(path)
+    (body,) = raw.execute("SELECT body FROM character WHERE id = 'ch-1'").fetchone()
+    fields = json.loads(body)
+    del fields["spells"][0]["within_focus"]
+    raw.execute(
+        "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
+    )
+    raw.commit()
+    raw.close()
+    _set_user_version(path, 12)
+
+    ticked = replace(old, spells=(replace(pilum, within_focus=True),))
+    with SagaStore.open(path) as saga:
+        assert _user_version(path) == 13
+        assert saga.get(Character, "ch-1").record == old
+        with saga.write() as tx:
+            tx.put(ticked)
+    with SagaStore.open(path) as saga:
+        assert saga.get(Character, "ch-1").record == ticked
+
+
 @pytest.mark.parametrize("copy_id", [None, 7, "made_up"])
 def test_an_older_saga_with_a_copy_id_it_cant_have_is_refused_untouched(
     tmp_path: Path, copy_id: object

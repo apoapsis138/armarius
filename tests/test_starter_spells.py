@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import MAY_CAST, Falls, new_saga, writer_on
+from conftest import MAY_CAST, Falls, assert_refused_unchanged, new_saga, writer_on
 from creation_kit import MAKING, SPELLS, held, send, xp_of
 from rules_kit import (
     CAST,
@@ -28,6 +29,7 @@ from armarius.commands import (
 )
 from armarius.records import Art, ArtXp, Form, TakenEntry
 from armarius.rules import NO_AURA
+from armarius.store import SagaReader
 
 SCORES: dict[Art, int] = {
     "creo": 2,
@@ -127,8 +129,8 @@ def test_a_magus_takes_starter_spells_and_casts_them_with_their_requisites(
 def test_a_cast_starts_from_what_is_kept_with_the_spell(
     path: Path, tens: SingleWriter
 ) -> None:
-    """Pilum of Fire is 28 with the die, and 5 more for Creo again within her
-    Focus (DE p. 94). The caster may say otherwise."""
+    """Pilum of Fire is 28 with the die, and 5 more for Creo again within
+    their Focus (DE p. 94). The caster may say otherwise."""
     ticked = replace(FLAMMA.spells[0], within_focus=True)
     put_record(tens, replace(FLAMMA, spells=(ticked, *FLAMMA.spells[1:])), 1, "Ticked.")
     heard: list[int] = []
@@ -141,4 +143,13 @@ def test_a_cast_starts_from_what_is_kept_with_the_spell(
     assert isinstance(switch_rule(tens, "magical_focus", on=False), Applied)
     kept = tens.submit(replace(asked, within_focus=None)).result(10)
     assert isinstance(kept, Applied)
+    said = replace(asked, within_focus=True, mode="stress")
+    with SagaReader.open(path) as saga:
+        # One read before the tick changed, then one that says what it can't.
+        for each, reason in (
+            (replace(said, read=CAST.read), "stale"),
+            (said, "invalid"),
+        ):
+            for asking in (each, partial(tens.base_botch_dice, each, saga)):
+                assert_refused_unchanged(tens, path, asking, reason=reason)
     assert heard == [33, 28, 33, 28]

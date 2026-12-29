@@ -90,9 +90,11 @@ def _asked(
         return form.request(saga, viewer, CATALOG)
 
 
-def _sections(path: Path, viewer: Viewer = DESKTOP) -> dict[str, SectionView]:
+def _sections(
+    path: Path, viewer: Viewer = DESKTOP, catalog: Catalog = CATALOG
+) -> dict[str, SectionView]:
     with SagaReader.open(path) as saga:
-        sheet = character_sheet(saga, viewer, PLAYED.id, CATALOG)
+        sheet = character_sheet(saga, viewer, PLAYED.id, catalog)
     assert sheet is not None
     return {each.key: each for each in sheet.sections}
 
@@ -471,14 +473,17 @@ def test_a_known_spells_focus_is_changed_and_its_casting_score_counts_it(
     tmp_path: Path,
 ) -> None:
     path = new_saga(tmp_path, with_held(FOCUS))
+    # A mark in a spell's own name says nothing of a Focus.
+    named = Catalog({**CATALOG.entries, PALM: replace(_spell(PALM), name="Palm †")})
 
     def shown(viewer: Viewer = DESKTOP) -> tuple[SectionView, Entry]:
-        listed = _sections(path, viewer)["spells"]
+        listed = _sections(path, viewer, named)["spells"]
         (ball,) = (each for each in listed.entries if each.key == BALL)
         return listed, ball
 
     listed, ball = shown()
     assert (listed.entry_acts, listed.notes) == (("Edit", "Delete"), ())
+    assert "Palm †" in {each.cells[0] for each in listed.entries}
     assert ball.cells[-1] == "18"
     assert shown(BEN)[1].acts == ()
     form = ball.acts[0].form

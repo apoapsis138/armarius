@@ -227,12 +227,11 @@ class ListedField(QWidget):
         self._draft_pick = question.now
         self._set_draft_ticks(question.now if isinstance(question.now, tuple) else ())
         self.also.show_question(question, self.again)
-        if question.listing is not None and question.listing != self.listing:
-            if self._relisted(question.listing):
-                return
+        listing = question.listing
+        if listing not in (None, self.listing) and not self._relisted(listing):
             words, show_all = self.bar.search.text(), self.bar.asked.show_all
-            self.listing = question.listing
-            self._by_key = {e.key: e for e in self.listing.entries}
+            self.listing = listing
+            self._by_key = {e.key: e for e in listing.entries}
             old, self.bar = self.bar, self._bar(self.listing)
             self.column.replaceWidget(old, self.bar)
             old.hide()
@@ -259,9 +258,15 @@ class ListedField(QWidget):
         with QSignalBlocker(self.list):
             for item in self._items():
                 item.setText(self._row_words(self._by_key[str(item.data(_KEY))]))
-        self._sync_checks()
         self._highlight()
         return True
+
+    def changeEvent(self, event: QEvent) -> None:
+        """What is asked of the ticks is drawn elsewhere in the window, and a
+        list nothing more can be said to takes it along."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.EnabledChange:
+            self.also.setEnabled(self.isEnabled())
 
     def _row_words(self, entry: Entry) -> str:
         name, *rest = entry.cells

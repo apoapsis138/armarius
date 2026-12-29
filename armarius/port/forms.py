@@ -55,8 +55,8 @@ Answer = str | int | bool | tuple[Ticked, ...]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AlsoAsked:
-    """A yes or no asked of each thing ticked in a long list, under the list.
-    It is answered in that thing's own `Ticked`, so it goes when it does."""
+    """A yes or no asked of each thing ticked in a long list. It is answered in
+    that thing's own `Ticked`, so it goes when it does."""
 
     #: The name it is answered under in `Ticked.answers`.
     key: str

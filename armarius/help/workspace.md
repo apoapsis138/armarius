@@ -700,9 +700,9 @@ An Ability should have a specialty, so the last experience step lists those with
 
 **Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. A Magical Focus counts for a spell you mark as within it, as it would in a Lab Total. **Limit** is that number for each spell, with **†** where the focus is counted, and choosing a spell shows what it is made of. **Edit…** changes whether the chosen spell is [within the focus](help:section-known-spells). One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
 
-- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic, and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘**. Choose a spell to read its level and your limit. You can still take one, and it is marked afterwards.
+- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic, and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘**. One that your Magical Focus could bring within the limit is listed without it. Choose a spell to read its level and your limit. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
-- **Edit…** is greyed out, as these spells have nothing to change.
+- **Edit…** is greyed out for a magus with no Magical Focus, as nothing else about these spells can change.
 
 ### After Apprenticeship
 <!-- help: creation-worksheet-after-apprenticeship -->

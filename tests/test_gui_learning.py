@@ -25,6 +25,7 @@ from gui_kit import (
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextDocumentFragment
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -46,9 +47,12 @@ from test_port_learned import (
 from armarius.catalog import Catalog
 from armarius.gui.filter_bar import FilterBar
 from armarius.gui.form_window import FormWindow
-from armarius.gui.listed_field import ListedField
+from armarius.gui.listed_field import Asks, ListedField
+from armarius.gui.themes import liveries
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
+from armarius.port.forms import Question
+from armarius.port.sheet import Entry, SectionView
 from armarius.records import Character, TakenEntry
 from armarius.store import SagaReader
 
@@ -195,12 +199,14 @@ def test_a_spell_is_marked_within_the_focus_as_it_is_added_and_later(
             "Cancel",
         ]
         ribbons.click()
-        # The list, its search and what is highlighted are as they were.
         assert listed_in(box)[arc].text().endswith("DE  · Focus")
         assert field.list.currentItem() is listed_in(box)[arc]
         assert "32 within my Focus" in field.facts.text()
         assert field.bar.search.text() == "fi"
         assert list(field.also.boxes.values()) == [flame, ribbons]
+        field.setDisabled(True)
+        assert not ribbons.isEnabled()
+        field.setDisabled(False)
         listed_in(box)[FLAME].setCheckState(Qt.CheckState.Unchecked)
         assert list(field.also.boxes.values()) == [ribbons] and ribbons.isChecked()
         press(box, "Add 1")
@@ -223,6 +229,32 @@ def test_a_spell_is_marked_within_the_focus_as_it_is_added_and_later(
     page = _magic(window)
     assert "27 †" not in words(page) and BENEATH not in words(page)
     assert _saved(path).spells[-1] == TakenEntry(id="spell_arc_of_fiery_ribbons")
+
+
+def test_a_list_to_pick_one_from_says_a_new_row_without_a_tick_box(
+    app: QApplication,
+) -> None:
+    def listing(name: str) -> SectionView:
+        entry = Entry(key="flame", cells=(name,))
+        return SectionView(
+            key="Spells", title="Spells", columns=("Name",), entries=(entry,)
+        )
+
+    def asked(name: str) -> Question:
+        return Question(
+            key="spell", label="Spell", kind="pick", now="", listing=listing(name)
+        )
+
+    def ignored(*_: object) -> None:
+        pass
+
+    asks = Asks(said=ignored, refused=ignored, tick=ignored, agree=ignored)
+    palette = liveries.THEMES[0].palette_for(False)
+    field = ListedField(asked("Flame"), listing("Flame"), asks, palette)
+    field.show_question(asked("Flame of Old"))
+    row = field.list.item(0)
+    assert row.text() == "Flame of Old"
+    assert row.data(Qt.ItemDataRole.CheckStateRole) is None
 
 
 @pytest.mark.shows("tab/character/Hermetic Magic | Magical Arts: Edit")

@@ -156,8 +156,9 @@ def _copies(character: Character | None) -> dict[str, str]:
 
 def _marks(character: Character | None) -> Counter[tuple[object, ...]]:
     """Each mark that says what gave something, with all it is on that was
-    given: a Virtue, Flaw or spell as it was taken, whether or not it is within
-    their Magical Focus, and an Ability with the experience given in it."""
+    given: a Virtue, Flaw or spell as it was taken, and an Ability with the
+    experience given in it. Whether a given spell is within their Magical Focus
+    is left out, as that stays theirs to change."""
     marks: Counter[tuple[object, ...]] = Counter()
     if character is None:
         return marks

@@ -67,16 +67,17 @@ def spells_offered(catalog: Catalog, had: Container[str]) -> dict[str, Spell]:
 type LimitOf = Callable[[Spell, bool], Breakdown]
 
 
-def _limit_said(spell: Spell, limit_of: LimitOf, *, focus: bool, within: bool) -> str:
+def _limit_said(
+    spell: Spell, limit: Breakdown, focused: Breakdown | None, *, within: bool
+) -> str:
     """The highest level it may be, and with a Magical Focus what it may be
     within that."""
-    limit = limit_of(spell, within)
     said = over_limit(spell, limit) or str(limit.total)
-    if not focus:
+    if focused is None:
         return said
     if within:
         return f"{said} within my Focus"
-    return f"{said}; {limit_of(spell, True).total} within my Focus"
+    return f"{said}; {focused.total} within my Focus"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -112,18 +113,18 @@ class SpellChoices:
         asked for, unless their Focus could bring it within."""
         catalog, name = self.catalog, spell.label()
         arts = f"{arts_of(spell)} {spell.level}"
-        focus = self.focus is not None
-        over = over_limit(spell, self.limit_of(spell, within))
-        most = self.limit_of(spell, focus)
+        focused = self.limit_of(spell, True) if self.focus else None
+        limit = focused if within and focused else self.limit_of(spell, False)
+        over = over_limit(spell, limit)
         level = f"{spell.level} (magnitude {magnitude(spell.level)})"
         under = f"{arts}  Ritual" if spell.ritual else arts
-        limit = _limit_said(spell, self.limit_of, focus=focus, within=within)
+        said = _limit_said(spell, limit, focused, within=within)
         facts = (
             Fact(label="Range", value=spell.range),
             Fact(label="Duration", value=spell.duration, runs_on=True),
             Fact(label="Target", value=spell.target, runs_on=True),
             Fact(label="Level", value=level),
-            Fact(label="Your limit", value=limit),
+            Fact(label="Your limit", value=said),
         )
         kind = (
             "House rule"
@@ -141,7 +142,7 @@ class SpellChoices:
                 f"{book}  · Focus" if within else book,
             ),
             facets=spell_facets(spell, catalog),
-            is_beyond=bool(over_limit(spell, most)),
+            is_beyond=bool(over_limit(spell, focused or limit)),
             citation=spell.citation,
             details=with_text(
                 Summary(title=name, subtitle=under, facts=facts, note=source), spell

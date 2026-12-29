@@ -422,7 +422,6 @@ class Foot(QScrollArea):
         self.setFixedHeight(_SUMMARY)
 
     def put_over(self, widget: QWidget) -> None:
-        """Have `widget` over what the answers would do."""
         self._column.insertWidget(0, widget)
 
 

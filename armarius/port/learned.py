@@ -555,7 +555,7 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
 
 def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
     focus, learns, id = spell_focus(found.context), _learns(found), found.character.id
-    marked = any(MARK in cell for entry in listed.entries for cell in entry.cells)
+    marked = any(entry.cells[-1].endswith(MARK) for entry in listed.entries)
 
     def acts(spell: TakenEntry) -> Iterator[Act]:
         yield from edit_spell_act(found, spell, "Edit")
