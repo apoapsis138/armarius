@@ -6,7 +6,9 @@ from __future__ import annotations
 import json
 import socket
 import threading
+import time
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -240,10 +242,15 @@ def test_the_log_leaves_out_what_it_cant_read(
     with log_file(SAGA).open("a", encoding="utf-8") as file:
         file.writelines(json.dumps(entry | {"ts": ts}) + "\n" for ts in times)
         file.write("{not json\n[]\n")
+    shown = ["Player added"]
+    try:
+        time.localtime(datetime.fromisoformat(times[-1]).timestamp())
+    except OverflowError, ValueError, OSError:
+        pass  # Windows can't show so late a time, and Linux can
+    else:
+        shown.insert(0, "Signed in")
     with SagaReader.open(saga_path) as reader:
-        assert [row.cells[1] for row in hosting_view(reader, desk).log] == [
-            "Player added"
-        ]
+        assert [row.cells[1] for row in hosting_view(reader, desk).log] == shown
 
 
 def test_a_saga_named_as_a_path_keeps_its_log_in_the_hosting_folder() -> None:
