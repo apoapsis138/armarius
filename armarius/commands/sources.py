@@ -38,6 +38,19 @@ class SourceCommand(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class UsedSource:
+    """Another source that a pack's entries name entries of, as whoever asked saw
+    it: their ids hold its prefix."""
+
+    id: str
+    prefix: str
+
+    @classmethod
+    def of(cls, source: SagaSource) -> UsedSource:
+        return cls(id=source.id, prefix=source.prefix)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class AddSource(SourceCommand):
     """Copy a Content pack's entries into the saga as a source, in play."""
 
@@ -50,9 +63,8 @@ class AddSource(SourceCommand):
     #: The lasting id of the source it is a copy of; empty for a pack's folder,
     #: which has none, for the writer to give it one.
     lasting_id: str = ""
-    #: The lasting id and the prefix, as whoever asked saw them, of each other
-    #: source its entries name entries of.
-    uses: tuple[tuple[str, str], ...] = ()
+    #: Each other source its entries name entries of.
+    uses: tuple[UsedSource, ...] = ()
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
@@ -245,11 +257,10 @@ class ReplaceSource(SourceCommand):
     entries: tuple[SourceEntry, ...]
     #: Per-conflict choices, each `(entry_id, "saga" | "pack")`.
     choices: tuple[tuple[str, ConflictChoice], ...] = ()
-    #: Whether the copy is of this very source, by its lasting id, not of a pack
-    #: that has its name.
+    #: Whether the copy has this source's lasting id, not only its pack's name.
     same_source: bool = False
     #: As `AddSource.uses`.
-    uses: tuple[tuple[str, str], ...] = ()
+    uses: tuple[UsedSource, ...] = ()
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
@@ -289,11 +300,11 @@ class ReplaceSource(SourceCommand):
 
 
 def _refuse_if_moved(
-    uses: tuple[tuple[str, str], ...], sources: Collection[SagaSource]
+    uses: tuple[UsedSource, ...], sources: Collection[SagaSource]
 ) -> None:
     """Refusal if a source in `uses` has gone or goes by another prefix: the
     entries would name someone else's."""
-    if not {*uses} <= {(source.id, source.prefix) for source in sources}:
+    if not {*uses} <= {UsedSource.of(source) for source in sources}:
         raise Refusal("A source it uses has changed since. Import the file again.")
 
 

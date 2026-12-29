@@ -767,10 +767,11 @@ def test_a_house_rule_in_use_is_not_deleted_and_names_only_who_may_be_known(
         for command in (delete(path, "practice:vf_mist_sight"), sight):
             assert isinstance(answer(writer, command), Applied)
         assert_refused_unchanged(writer, path, sight, match="no longer has")
-        assert own(path).deleted_ids == ()
+        gone = ("practice:vf_mist_sight", "practice:ab_mist_sight")
+        assert own(path).deleted_ids == gone
 
         assert isinstance(answer(writer, delete(path, "practice:fen_lore")), Applied)
-        assert own(path).deleted_ids == ("practice:fen_lore",)
+        assert own(path).deleted_ids == (*gone, "practice:fen_lore")
 
 
 def test_a_house_rule_this_version_cannot_read_is_deleted_but_not_edited(

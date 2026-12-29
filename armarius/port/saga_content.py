@@ -19,6 +19,7 @@ from ..catalog import (
     Conflict,
     ConflictChoice,
     Holding,
+    ReadPack,
     Replacement,
     SharedPack,
     abbreviation_problem,
@@ -33,7 +34,6 @@ from ..catalog import (
     problem_beside,
     problem_of,
     read_pack,
-    read_pack_file,
     replacement,
     source_entries,
     title_problem,
@@ -41,7 +41,6 @@ from ..catalog import (
     told_of,
     unfit_holdings,
     unfit_message,
-    used_by,
     users_of,
     with_book,
 )
@@ -54,6 +53,7 @@ from ..commands import (
     ReplaceSource,
     SourceSnapshot,
     SwitchSource,
+    UsedSource,
     untaken,
 )
 from ..records import MAX_PACK_NAME_LENGTH, Character, SagaSource, SourceEntry
@@ -461,8 +461,8 @@ class PackForm:
     lasting_id: str = ""
     abbreviation: str = ""
     title: str = ""
-    #: The lasting id and the prefix here of each other source it uses.
-    uses: tuple[tuple[str, str], ...] = ()
+    #: Each other source it uses.
+    uses: tuple[UsedSource, ...] = ()
 
     def replacing(self, source: SagaSource, held: list[Holding]) -> Replacement:
         """What this copy makes of `source`, which an earlier one brought."""
@@ -485,6 +485,8 @@ class PackForm:
             sources = saga.saga_sources()
             for source in sources:
                 if self.brought(source):
+                    if source.prefix != self.name:
+                        return None  # its ids were written for another prefix
                     return self._instead_of(source, saga, viewer, catalog)
         return self._as_new(sources, viewer)
 
@@ -642,17 +644,21 @@ def _change_passages(
 
 
 def bring_in(
-    path: Path, saga: SagaReads, viewer: Viewer, played_by: Callable[[], Catalog]
+    path: Path,
+    saga: SagaReads,
+    viewer: Viewer,
+    played_by: Callable[[], Catalog],
+    read: Callable[[Path], ReadPack | SharedPack] = read_pack,
 ) -> Act | Told:
-    """Adding the Content pack in the folder or the file at `path`, read once,
-    or why it can't be brought into the saga. `played_by` gives the saga's
+    """Adding the Content pack at `path`, which is `read` once as a folder or, by
+    `read_pack_file`, as a file, or why it can't be brought into the saga. `played_by` gives the saga's
     catalog, and is asked only in the snapshot the pack is checked in: a folder
     may be slow to read, and no snapshot is held open for it."""
     where = path.name or str(path)
     if viewer.role != "storyguide":
         return _not_added(where, "Only a storyguide may bring one in.")
     try:
-        pack = read_pack(path) if path.is_dir() else read_pack_file(path)
+        pack = read(path)
         with saga.snapshot():
             sources, catalog = saga.saga_sources(), played_by()
             form = (
@@ -672,25 +678,20 @@ def _as_here(
     shared: SharedPack, sources: tuple[SagaSource, ...], catalog: Catalog
 ) -> PackForm:
     """The file as this saga takes it: its ids under the prefix of the source it
-    is a copy of, or under one no other source has. CatalogError if it names
-    entries of a source it doesn't say it needs, which could be anyone's."""
+    is a copy of, or under one no other source has. CatalogError if it uses a
+    source it doesn't name or the saga doesn't have."""
     copy = next((each for each in sources if each.id == shared.id), None)
     taken = {source.prefix for source in sources} | catalog.packs.keys()
     name = shared.pack.info.name
     prefix = copy.prefix if copy else untaken(name, taken, MAX_PACK_NAME_LENGTH)
-    entries = entries_in_saga(shared, prefix, sources)
-    coming = _coming(prefix, entries)
     needed = {need.id for need in shared.needs}
-    for used in used_by(coming, sources, catalog):
-        if used.id not in needed and used is not copy:
-            raise CatalogError("It uses entries from a source it doesn't name.")
     return PackForm(
         name=prefix,
-        entries=entries,
+        entries=entries_in_saga(shared, prefix, sources),
         lasting_id=shared.id,
         abbreviation=shared.abbreviation,
         title=shared.title,
-        uses=tuple((each.id, each.prefix) for each in sources if each.id in needed),
+        uses=tuple(UsedSource.of(each) for each in sources if each.id in needed),
     )
 
 

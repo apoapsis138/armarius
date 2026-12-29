@@ -122,8 +122,8 @@ class SharedPack:
 
 def pack_file_text(source: SagaSource, needs: Sequence[NeededSource] = ()) -> str:
     """`source` as the text of a Content pack file: its entries as the saga has
-    them, and nothing of what the saga keeps about them. CatalogError if a saga
-    couldn't take it back in."""
+    them, and nothing of what the saga keeps about them. CatalogError if it
+    couldn't be read back as one. Its entries aren't checked."""
     try:
         entries: list[Any] = [json.loads(kept.entry) for kept in source.entries]
         text = json.dumps(

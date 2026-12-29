@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from PySide6.QtWidgets import QFileDialog
 
 from .. import port
+from ..catalog import ReadPack, SharedPack, read_pack, read_pack_file
 from ..port import Act, ExportedPack, FormRequest, Told
 from .form_window import FormWindow
 from .print_record import where_to_save, write_and_tell
@@ -43,16 +44,19 @@ def import_file(window: MainWindow) -> None:
     """Ask which file a Content pack is, and copy it into the saga."""
     title = "Choose the Content Pack File"
     chosen, _ = QFileDialog.getOpenFileName(window, title, "", _KINDS)
-    _bring_in(window, chosen)
+    _bring_in(window, chosen, read_pack_file)
 
 
 def import_folder(window: MainWindow) -> None:
     """Ask which folder a Content pack is in, and copy it into the saga."""
     title = "Choose the Content Pack's Folder"
-    _bring_in(window, QFileDialog.getExistingDirectory(window, title))
+    chosen = QFileDialog.getExistingDirectory(window, title)
+    _bring_in(window, chosen, read_pack)
 
 
-def _bring_in(window: MainWindow, chosen: str) -> None:
+def _bring_in(
+    window: MainWindow, chosen: str, read: Callable[[Path], ReadPack | SharedPack]
+) -> None:
     if not chosen or window.saga is None:
         return
     saga, played_by, viewer = (
@@ -60,7 +64,9 @@ def _bring_in(window: MainWindow, chosen: str) -> None:
         window.loaded_catalog,
         window.viewer,
     )
-    found = window.reading(lambda: port.bring_in(Path(chosen), saga, viewer, played_by))
+    found = window.reading(
+        lambda: port.bring_in(Path(chosen), saga, viewer, played_by, read)
+    )
     if isinstance(found, Act):
         window.changes.ask_act(found)
     elif found is not None:

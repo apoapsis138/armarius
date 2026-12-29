@@ -11,7 +11,7 @@ from ..catalog import (
     CatalogError,
     NeededSource,
     pack_file_text,
-    problem_of,
+    problem_beside,
     titled,
     used_by,
 )
@@ -47,10 +47,11 @@ def pack_export(
     why = "" if source.entries else "It has no House rules."
     text = ""
     try:
-        if not (why := why or problem_of(source, catalog)):
+        others = [each for each in sources if each.id != source_id]
+        if not (why := why or problem_beside(source, others, catalog)):
             needs = [
                 NeededSource(id=each.id, name=each.prefix, title=each.title)
-                for each in used_by(source, sources, catalog)
+                for each in used_by(source, others, catalog)
             ]
             text = pack_file_text(source, needs)
     except CatalogError as error:

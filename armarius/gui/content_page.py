@@ -131,7 +131,8 @@ class SagaContentPage(QWidget):
             export = waiting_button(
                 EXPORT, own, named, p, self.picks, self.packs.export, listed.key
             )
-            buttons.insert(-1, export)  # Remove comes last
+            before = len(listed.entry_acts) - listed.entry_acts.index("Remove")
+            buttons.insert(-before, export)
         shown = card_grid([*cards.values()], 3) if cards else dim_line(listed.empty, p)
         return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))
 

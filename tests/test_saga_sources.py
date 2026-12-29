@@ -725,7 +725,9 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                 source_id=source,
                 instead_of=SourceSnapshot(
                     entries=had,
-                    deleted_ids=(),
+                    deleted_ids=("practice:ab_night_lore",)
+                    if role == "storyguide"
+                    else (),
                     abbreviation="P2" if role == "storyguide" else "PP",
                     title="Two" if role == "storyguide" else "Practice Pack",
                 ),

@@ -206,9 +206,10 @@ def replacement(
 ) -> Replacement:
     """Three-way merge of `source` with the entries now `delivered`, given the
     held copies per entry id and per-conflict `choices` (defaulting to
-    `"saga"`). With `same_source`, what is delivered is known to come of this
-    very source, so an entry written here is the one of the same id there: it is
-    a conflict if they differ, and stays the saga's own whichever is kept."""
+    `"saga"`). `same_source` says that what is delivered has this source's
+    lasting id, so an entry written here is taken for the one of the same id
+    there: it is a conflict if they differ, and stays the saga's own whichever
+    is kept."""
     picked = choices or {}
     normalized = tuple(replace(entry, delivered=entry.entry) for entry in delivered)
     incoming = {entry.id: entry for entry in normalized}

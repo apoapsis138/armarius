@@ -214,7 +214,7 @@ When characters hold a House rule, the box warns who has it. Wording, name, summ
 
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
 
-**Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; any that came from a Content pack stays deleted from its old pack when that pack updates. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
+**Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; a Content pack that updates the old source doesn't bring it back there. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
 
 ## Spells
 <!-- help: tab-content-spells -->

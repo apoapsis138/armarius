@@ -25,8 +25,16 @@ from armarius.catalog import (
     source_entries,
 )
 from armarius.catalog.pack_file import shared_pack
-from armarius.commands import AddSource, Applied, Desk
+from armarius.commands import (
+    AddSource,
+    Applied,
+    Desk,
+    ReplaceSource,
+    SourceSnapshot,
+    UsedSource,
+)
 from armarius.records import SagaSource, SourceEntry
+from armarius.store import SagaReader
 
 
 def envelope(**changes: Any) -> dict[str, Any]:
@@ -158,7 +166,7 @@ def test_ids_fit_the_saga_that_takes_a_file_by_the_lasting_ids_of_its_sources(
     """A prefix says nothing of whose a source is: two sagas may use one."""
     uses = {
         **MARSH_BORN,
-        "text": "practice:latin",
+        "text": "practice:fen_lore",
         "grants": {"entries": [{"id": "practice:fen_lore"}, {"id": "other:reed"}]},
     }
     file = envelope(needs=[OTHER], entries=[uses, FEN_LORE])
@@ -188,6 +196,17 @@ def test_ids_fit_the_saga_that_takes_a_file_by_the_lasting_ids_of_its_sources(
     ]
     assert kept["text"] == uses["text"] and marsh.entry == marsh.delivered
 
+    # What the source it needs lacks isn't found in the one with that prefix.
+    def naming(entry_id: str) -> tuple[SourceEntry, ...]:
+        one = {**MARSH_BORN, "grants": {"entries": [{"id": entry_id}]}}
+        file = json.dumps(envelope(needs=[OTHER], entries=[one]))
+        return entries_in_saga(shared_pack(file, "a"), "practice", (stranger, theirs))
+
+    [lacks] = naming("other:eel")
+    assert json.loads(lacks.entry)["grants"]["entries"] == [{"id": "other_2:eel"}]
+    with pytest.raises(CatalogError, match="a source it doesn't name"):
+        naming("anyone:eel")
+
     long = envelope(entries=[{**FEN_LORE, "id": "practice:" + "x" * 191}])
     with pytest.raises(CatalogError, match="entry id"):
         entries_in_saga(shared_pack(json.dumps(long), "a"), "practice_2", ())
@@ -206,12 +225,22 @@ def test_the_writer_refuses_a_file_whose_sources_changed_as_it_was_asked_about(
         entries=(marsh,),
         lasting_id="source-fen",
     )
-    gone = replace(add, uses=(("source-other", "other"),))
+    gone = replace(add, uses=(UsedSource(id="source-other", prefix="other"),))
     again = replace(add, prefix="marsh", abbreviation="MP", title="Marsh Pack")
     with writer_on(path) as writer:
         assert_refused_unchanged(writer, path, gone, match="has changed since")
         assert isinstance(writer.submit(add).result(5), Applied)
         assert_refused_unchanged(writer, path, again, match="already has a copy")
+        with SagaReader.open(path) as saga:
+            [fen] = saga.saga_sources()
+        newer = ReplaceSource(
+            actor=Desk(),
+            source_id=fen.id,
+            instead_of=SourceSnapshot.of(fen),
+            entries=(marsh,),
+            uses=(UsedSource(id=fen.id, prefix="marsh"),),
+        )
+        assert_refused_unchanged(writer, path, newer, match="has changed since")
 
 
 _JSON = st.recursive(
@@ -236,11 +265,16 @@ def test_a_file_changed_anyhow_is_read_or_refused_and_nothing_else(
     text = json.dumps(sound)
     for each in (text, text[:cut] + junk + text[cut:], text[:cut]):
         try:
-            read = shared_pack(each, "Fen.json").pack
-            entries = source_entries(read)
+            shared = shared_pack(each, "Fen.json")
+            source_entries(shared.pack)
         except CatalogError as error:
             assert str(error).startswith("Fen.json")
             continue
+        try:
+            entries = entries_in_saga(shared, "here", ())
+        except CatalogError:
+            continue
         for kept in entries:
             kept.entry.encode("utf-8")
-            assert kept.id.startswith(f"{read.info.name}:")
+            assert kept.id.startswith("here:")
+            assert json.loads(kept.entry)["id"] == kept.id

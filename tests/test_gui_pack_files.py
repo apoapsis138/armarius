@@ -31,7 +31,16 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QFileDialog
 from sources_kit import FEN_LORE, MARSH_BORN, NIGHT_LORE, damage, pack, with_sources
 
-from armarius.commands import Applied, Desk, SaveHouseRule
+from armarius.commands import (
+    Applied,
+    Command,
+    DeleteHouseRule,
+    Desk,
+    RemoveSource,
+    SaveHouseRule,
+    SeenEntry,
+    SwitchSource,
+)
 from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
 from armarius.gui.form_window import FormWindow
@@ -44,6 +53,13 @@ __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
 type Files = Callable[[str, Path], None]
 THEIRS = replace(INFO, name="Lotharingia")
+WARDEN: dict[str, Any] = {
+    **MARSH_BORN,
+    "id": "vale:warden",
+    "name": "Warden",
+    "book": "Vale Pack",
+    "grants": {"abilities": [{"id": "practice:fen_lore"}]},
+}
 
 
 @pytest.fixture(name="files")
@@ -81,6 +97,11 @@ def choose(window: MainWindow, title: str) -> None:
 def sources(path: Path) -> dict[str, SagaSource]:
     with SagaReader.open(path) as saga:
         return {source.title: source for source in saga.saga_sources()}
+
+
+def submit(window: MainWindow, command: Command) -> None:
+    assert window.saga is not None
+    assert isinstance(window.saga.writer.submit(command).result(WAIT), Applied)
 
 
 def said_of(source: SagaSource) -> dict[str, dict[str, Any]]:
@@ -188,6 +209,14 @@ def test_a_newer_file_updates_the_source_it_is_a_copy_of(
 
     answers(window, renamed)
     files("Import Pack", sent)
+    [came] = sources(path).values()
+    ours = SaveHouseRule(
+        actor=Desk(),
+        source_id=came.id,
+        entry_id="practice:fen_lore",
+        instead_of=came.entries[1].entry,
+        draft=NIGHT_LORE,
+    )
     newer = file | {
         "name": "marsh",
         "title": "Marsh Pack",
@@ -211,23 +240,29 @@ def test_a_newer_file_updates_the_source_it_is_a_copy_of(
     assert said["practice:fen_lore"]["text"] == "Reeds and eels."
     assert {each["book"] for each in said.values()} == {"Our Fens"}
 
+    # What was changed here meanwhile stays, unless the newer one is picked.
+    [now] = sources(path).values()
+    submit(window, replace(ours, instead_of=now.entries[1].entry))
+    entries = [{**each, "summary": "Newer."} for each in newer["entries"]]
+    sent.write_text(json.dumps(newer | {"entries": entries}), encoding="utf-8")
+    answers(window, boxed("Replace", "Conflicts", "Night Lore"))
+    files("Import Pack", sent)
+    [kept] = sources(path).values()
+    said = said_of(kept)
+    assert said["practice:marsh_born"]["summary"] == "Newer."
+    assert said["practice:fen_lore"]["name"] == "Night Lore"
+    assert "summary" not in said["practice:fen_lore"]
+
 
 def test_a_file_that_uses_another_source_finds_it_or_says_what_is_missing(
     window: MainWindow, sagas: Path, files: Files
 ):
-    warden = {
-        **MARSH_BORN,
-        "id": "vale:warden",
-        "name": "Warden",
-        "book": "Vale Pack",
-        "grants": {"abilities": [{"id": "practice:fen_lore"}]},
-    }
     mine = new_saga(sagas, info=INFO)
     with_sources(
         mine,
         sagas,
         ("PP", "Practice Pack", pack(sagas, FEN_LORE)),
-        ("VP", "Vale Pack", pack(sagas, warden, name="vale")),
+        ("VP", "Vale Pack", pack(sagas, WARDEN, name="vale")),
     )
     content(window, mine)
     sent = {title: sagas / f"{title}.json" for title in ("Practice Pack", "Vale Pack")}
@@ -289,21 +324,67 @@ def test_a_copy_sent_back_to_its_author_asks_of_each_rule_that_differs(
     [own] = [each for each in now.entries if each.id == night["id"]]
     assert own.delivered is None
 
+    # Once it is deleted, a copy of it doesn't bring it back.
+    gone = DeleteHouseRule(
+        actor=Desk(),
+        source_id=now.id,
+        entry_id=own.id,
+        instead_of=SeenEntry.of(own),
+    )
+    submit(window, gone)
+    titles = answers(window, notice("Stayed deleted", "Night Lore"))
+    files("Import Pack", sent)
+    assert titles == ["Pack not imported"]
+
 
 def test_a_source_that_cant_be_shared_says_why_and_writes_nothing(
-    window: MainWindow, sagas: Path, files: Files
+    window: MainWindow, sagas: Path, files: Files, monkeypatch: pytest.MonkeyPatch
 ):
     path = new_saga(sagas, info=INFO)
-    with_sources(path, sagas, ("PP", "Practice Pack", pack(sagas, FEN_LORE)))
+    with_sources(
+        path,
+        sagas,
+        ("PP", "Practice Pack", pack(sagas, FEN_LORE)),
+        ("VP", "Vale Pack", pack(sagas, WARDEN, name="vale")),
+    )
     content(window, path)
     choose(window, "Practice Pack")
-    (sent := sagas / "fen.json").mkdir()
-    titles = answers(window, boxed("Export"), notice("Couldn't write fen.json"))
-    files("Export Pack", sent)
+    sent = sagas / "fen.json"
+    sent.write_text("an older one", encoding="utf-8")
+
+    def full(*_: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as stopped:
+        stopped.setattr("armarius.settings.os.replace", full)
+        titles = answers(window, boxed("Export"), notice("Couldn't write fen.json"))
+        files("Export Pack", sent)
     assert titles == ["Export Pack", "Export Pack"]
-    damage(path, "practice:fen_lore", {**FEN_LORE, "colour": "red"})
+    assert sent.read_text(encoding="utf-8") == "an older one"
+
+    def changed_meanwhile(box: QDialog) -> None:
+        damage(path, "practice:fen_lore", {**FEN_LORE, "colour": "red"})
+        boxed("Export", "Fen Lore")(box)
+
+    answers(window, changed_meanwhile, notice("saved"))
+    files("Export Pack", sent)
+    [listed] = json.loads(sent.read_text(encoding="utf-8"))["entries"]
+    assert listed == FEN_LORE
     content(window, path)
     choose(window, "Practice Pack")
     titles = answers(window, notice("Practice Pack wasn't exported.", "Fen Lore has"))
     files("Export Pack", sagas / "marsh.json")
     assert titles == ["Pack not exported"] and not (sagas / "marsh.json").exists()
+
+    # A disabled one that could no longer be put in play is no use to anyone.
+    damage(path, "practice:fen_lore", FEN_LORE)
+    content(window, path)
+    held = sources(path)
+    vale, practice = held["Vale Pack"].id, held["Practice Pack"].id
+    submit(window, SwitchSource(actor=Desk(), source_id=vale, in_play=False))
+    submit(window, RemoveSource(actor=Desk(), source_id=practice))
+    content(window, path)
+    choose(window, "Vale Pack")
+    titles = answers(window, notice("Vale Pack wasn't exported."))
+    files("Export Pack", sagas / "vale.json")
+    assert titles == ["Pack not exported"] and not (sagas / "vale.json").exists()

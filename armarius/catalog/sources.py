@@ -14,13 +14,16 @@ from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from ..records import (
+    Kept,
     NonBlankText,
     SagaSource,
     SourceEntry,
     check_catalog_id,
+    parse_catalog_id,
 )
 from .contents import Catalog, OutOfPlay, PackInfo
 from .entries import MagicalTradition
+from .field_roles import FIELD_ROLES
 from .loader import CatalogBuild
 from .pack_file import SharedPack, shortened
 from .pack_merge import entry_fields, titled
@@ -33,6 +36,15 @@ from .virtues import entry_ids_in, ids_chosen
 Labelled = tuple[str, CatalogEntry]
 #: An entry by its id, if anything says what it is.
 Known = Callable[[str], CatalogEntry | None]
+#: Each field of an authored entry that says an entry's id, by the name it has
+#: in a pack's JSON.
+_ID_FIELDS = frozenset(
+    name
+    for shape, roles in FIELD_ROLES.items()
+    if not issubclass(shape, Kept)
+    for name, role in roles.items()
+    if role == "entry_id"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,41 +73,54 @@ def entries_in_saga(
 ) -> tuple[SourceEntry, ...]:
     """The entries of a Content pack file for a source of this saga whose ids
     start with `prefix`. Those of each source it needs are named as they are
-    here, found among `sources` by its lasting id. CatalogError, naming the
-    source, if the saga lacks one."""
+    here, found among `sources` by its lasting id. CatalogError if the saga
+    lacks one, naming it, or if an entry names one of a source that the file
+    doesn't say it needs, which here could be anyone's."""
     here = {source.id: source for source in sources}
-    coming = source_entries(shared.pack)
-    ids = {kept.id: f"{prefix}:{kept.id.partition(':')[2]}" for kept in coming}
+    prefixes = {shared.pack.info.name: prefix}
     for need in shared.needs:
         if need.id not in here:
             raise CatalogError(
                 f"It uses entries from {shortened(need.title)}, which this saga "
                 "doesn't have. Import that source first."
             )
-        for kept in here[need.id].entries:
-            ids[f"{need.name}:{kept.id.partition(':')[2]}"] = kept.id
-    for new_id in ids.values():
-        try:
-            check_catalog_id(new_id, "entry id")
-        except ValueError as error:
-            raise CatalogError(str(error)) from None
+        prefixes[need.name] = here[need.id].prefix
     return tuple(
-        SourceEntry(id=ids[kept.id], entry=text, delivered=text)
-        for kept in coming
-        for raw in (_with_ids(ids, json.loads(kept.entry)),)
+        SourceEntry(id=raw["id"], entry=text, delivered=text)
+        for kept in source_entries(shared.pack)
+        for raw in (_named_here(prefixes, json.loads(kept.entry)),)
         for text in (json.dumps(raw, ensure_ascii=False, allow_nan=False),)
     )
 
 
-def _with_ids(ids: Mapping[str, str], value: Any) -> Any:
-    """`value` with every string in it that is a key of `ids` made what `ids`
-    gives instead."""
+def _named_here(prefixes: Mapping[str, str], value: Any, *, ids: bool = False) -> Any:
+    """`value`, which says ids if `ids`, with a prefix from `prefixes` for each
+    pack's id. Only `_ID_FIELDS` say ids: any other text is the author's words."""
     if isinstance(value, dict):
         fields = cast("dict[str, object]", value)
-        return {key: _with_ids(ids, each) for key, each in fields.items()}
+        return {
+            key: _named_here(prefixes, each, ids=key in _ID_FIELDS)
+            for key, each in fields.items()
+        }
     if isinstance(value, list):
-        return [_with_ids(ids, each) for each in cast("list[object]", value)]
-    return ids.get(value, value) if isinstance(value, str) else value
+        each_of = cast("list[object]", value)
+        return [_named_here(prefixes, each, ids=ids) for each in each_of]
+    return _id_here(prefixes, value) if ids and isinstance(value, str) else value
+
+
+def _id_here(prefixes: Mapping[str, str], value: str) -> str:
+    try:
+        named = parse_catalog_id(value)
+    except ValueError:
+        return value
+    if named.prefix is None:
+        return value
+    if named.prefix not in prefixes:
+        raise CatalogError("It uses entries from a source it doesn't name.")
+    try:
+        return check_catalog_id(f"{prefixes[named.prefix]}:{named.name}", "entry id")
+    except ValueError as error:
+        raise CatalogError(str(error)) from None
 
 
 def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:
