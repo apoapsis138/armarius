@@ -89,10 +89,10 @@ What the storyguide sets for the whole saga. Click any setting card to read abou
 - **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
 - **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
 - **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
-  - **Save Current Settings** remembers this saga's medallion style and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
-  - **Load Saved Settings** asks first, then puts the saved medallion style and optional rules onto this saga in one step. Rules that this version lacks are skipped.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting and optional rules onto this saga in one step. Rules that this version lacks are skipped.
   - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
-- **Optional Rules** lists the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
+- **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 
 ### Compendium
 <!-- help: saga-compendium -->
@@ -248,7 +248,7 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -261,7 +261,7 @@ One that grows by experience also shows the experience it has and what its next 
 
 **Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 
-**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->

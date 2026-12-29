@@ -25,6 +25,36 @@ A roll is a die and everything added to it. Each part has a line of its own, wit
 
 A character can't make a roll with themselves.
 
+## Who rolls the dice
+<!-- help: entered-dice -->
+
+**Who Rolls the Dice**, in [Saga Settings](help:saga-settings) under **Dice and Combat**, has three settings. Only the host changes it.
+
+- **The app rolls**: every die is the app's, and nothing asks.
+- **Entered dice allowed**: each roll offers **Dice** with **Roll for me** or **I'll roll it**, so you can roll real ten-sided dice at the table and enter the faces roll by roll.
+- **Every die entered**: the app never rolls at the host computer; every roll asks for its faces straight away, with no **Dice** choice.
+
+In this version, Personality Trait and Reputation rolls from a character's sheet take entered dice.
+
+### Entering dice
+<!-- help: entered-dice-entering -->
+
+Choosing **I'll roll it** (or rolling under **Every die entered**) opens the Entered dice window. Type the face your d10 shows, from 0 to 9: any other text or number is refused.
+
+The window adds a box as the rules call for more dice (Ars Magica Definitive Edition, p. 7):
+
+- On a stress die, a **1** adds **A 1: roll again and double**, and another **1** adds another box.
+- A first **0** adds a box for each botch die (**A 0: the botch die**, or **A 0: botch die 1 of 3**). With no botch dice, the 0 needs no more.
+- On a simple die (or with **Stress dice** switched off), no extra boxes appear.
+
+You can fix an earlier face before pressing **Enter**; changing a 1 or a 0 removes boxes no longer needed. Armarius works out every doubling and botch from the faces.
+
+**Cancelling and concurrent changes.** Pressing **Cancel** or `Esc` saves nothing and rolls nothing. If the character changes, or **Who Rolls the Dice** is switched back to **The app rolls**, while the window is open, the roll is refused with nothing saved. If **Stress dice** is switched on or off while the window is open, the window updates its boxes and asks you to confirm again.
+
+**The mark.** Any roll made with entered faces ends with **(entered by the storyguide)** in its result.
+
+**Remote seats.** Joined seats cannot enter dice yet; a player's seat rolls with the host's dice and never sees the **Dice** choice.
+
 # The Gift
 <!-- help: the-gift -->
 

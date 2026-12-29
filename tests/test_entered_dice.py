@@ -25,7 +25,6 @@ from armarius.commands import (
     Desk,
     Put,
     RecordsRead,
-    Refused,
     RollPersonality,
     Seat,
     SetWhoRolls,
@@ -307,9 +306,12 @@ def test_entered_roll_question_and_commands_at_host_and_refused_for_seats(
                 entered=EnteredFaces(faces=(5,), mode="stress"),
             )
             assert_refused_unchanged(writer, path, seat_cmd, reason="not permitted")
-            q_refused = writer.entered_roll(replace(seat_cmd, entered=None), reader, ())
-            assert (
-                isinstance(q_refused, Refused) and q_refused.reason == "not permitted"
+            probe_cmd = replace(seat_cmd, entered=None)
+            assert_refused_unchanged(
+                writer,
+                path,
+                lambda probe_cmd=probe_cmd: writer.entered_roll(probe_cmd, reader, ()),
+                reason="not permitted",
             )
 
         # Wire decoder rejects entered_faces / entered as unknown fields.
@@ -342,12 +344,20 @@ def test_entered_roll_question_and_commands_at_host_and_refused_for_seats(
             with_whom=WithCharacter(OTHER_SG_MUNDANE.id),
         )
         assert writer.entered_roll(cmd, reader, (1,)) == DieNeed(kind="again")
-        bad_q = writer.entered_roll(cmd, reader, (10,))
-        assert isinstance(bad_q, Refused) and bad_q.reason == "invalid"
-        stale_q = writer.entered_roll(
-            replace(cmd, read=RecordsRead({GIFTED_PIA.id: 99})), reader, ()
+        assert_refused_unchanged(
+            writer,
+            path,
+            lambda: writer.entered_roll(cmd, reader, (10,)),
+            reason="invalid",
         )
-        assert isinstance(stale_q, Refused) and stale_q.reason == "stale"
+        assert_refused_unchanged(
+            writer,
+            path,
+            lambda: writer.entered_roll(
+                replace(cmd, read=RecordsRead({GIFTED_PIA.id: 99})), reader, ()
+            ),
+            reason="stale",
+        )
         preview = writer.entered_roll(cmd, reader, (5,))
         assert isinstance(preview, Roll)
         gift_labels = [line.label for line in preview.lines if "Gift" in line.label]

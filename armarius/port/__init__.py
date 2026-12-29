@@ -13,6 +13,14 @@ from .creation import (
     Picked,
     short_name,
 )
+from .entered_dice import (
+    DICE_CHOICES,
+    DICE_ENTER,
+    DICE_ROLL,
+    DiceChoice,
+    EnteredDiceForm,
+    RollOutcome,
+)
 from .form_retry import OUT_OF_DATE, FormBaseline, Reconciled, reconcile
 from .forms import (
     Act,
@@ -57,6 +65,8 @@ from .saga_settings import (
     SAVED_SETTINGS_KEY,
     SAVED_TITLE,
     SETTINGS_SECTION,
+    WHO_ROLLS_HOST_ONLY,
+    WHO_ROLLS_KEY,
     ClearSettingsPlan,
     EditSagaForm,
     LoadSettingsPlan,
@@ -70,6 +80,7 @@ from .saga_settings import (
     SaveSettingsPlan,
     SettingView,
     ToggleRuleForm,
+    WhoRollsForm,
     clear_settings_form,
     load_settings_form,
     save_settings_form,
@@ -124,6 +135,9 @@ from .xp_table import (
 )
 
 __all__ = [
+    "DICE_CHOICES",
+    "DICE_ENTER",
+    "DICE_ROLL",
     "MEDALLIONS_KEY",
     "NOTHING_SAVED",
     "OUT_OF_DATE",
@@ -133,6 +147,8 @@ __all__ = [
     "SECTIONS",
     "SETTINGS_SECTION",
     "SHORT_NAMES",
+    "WHO_ROLLS_HOST_ONLY",
+    "WHO_ROLLS_KEY",
     "Act",
     "ActForm",
     "AddHouseRuleForm",
@@ -151,12 +167,14 @@ __all__ = [
     "DeleteHouseRuleForm",
     "DeleteLabYearForm",
     "DeleteSpellForm",
+    "DiceChoice",
     "Edit",
     "EditAbilityForm",
     "EditCharacteristicsForm",
     "EditHouseRuleForm",
     "EditSagaForm",
     "EditTraditionForm",
+    "EnteredDiceForm",
     "Entry",
     "Fact",
     "FormBaseline",
@@ -190,6 +208,7 @@ __all__ = [
     "Reconciled",
     "Remark",
     "RemoveSourceForm",
+    "RollOutcome",
     "RuleGroupView",
     "RuleKind",
     "SagaContentView",
@@ -214,6 +233,7 @@ __all__ = [
     "Told",
     "TraditionView",
     "Typed",
+    "WhoRollsForm",
     "WorksheetView",
     "WriteTraditionForm",
     "XpColumn",

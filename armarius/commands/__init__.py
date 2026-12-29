@@ -63,7 +63,13 @@ from .house_rules import (
 )
 from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
-from .questions import BotchDice, ask, entered_roll_for
+from .questions import (
+    BotchDice,
+    EnteredRollProbe,
+    ask,
+    entered_roll_for,
+    entered_roll_probe,
+)
 from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
@@ -163,6 +169,7 @@ __all__ = [
     "DropVirtueOrFlaw",
     "EditSaga",
     "EditSource",
+    "EnteredRollProbe",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
@@ -230,6 +237,7 @@ __all__ = [
     "draft_of",
     "draft_rules_changed",
     "entered_roll_for",
+    "entered_roll_probe",
     "saga_details_problem",
     "store_error_refusal",
     "unexposed_tradition_parts",

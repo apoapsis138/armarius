@@ -7,7 +7,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..catalog import Catalog
+from ..records import SagaInfo
 from ..rules import (
+    Breakdown,
+    DieMode,
     DieNeed,
     EnteredDice,
     Line,
@@ -20,7 +23,7 @@ from ..seats import DESKTOP, Viewer
 from ..store import SagaReads, StoreError
 from .checks import refusal, store_error_refusal
 from .command import Command, Refusal, Refused, SagaCommand
-from .permissions import Rule
+from .permissions import PERMISSIONS, Rule
 from .rolling import RollCommand
 
 
@@ -34,6 +37,39 @@ class BotchDice:
     #: stress die while the saga has them switched off, or a roll said to be
     #: unable to botch.
     can_botch: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EnteredRollProbe:
+    """Frozen snapshot of a roll worked out for `viewer` using shown lines
+    alone, so a front-end can replay `EnteredDice` on each keystroke without
+    reading the saga again or holding a writer lock."""
+
+    command: RollCommand
+    shown: Breakdown
+    saga_info: SagaInfo
+    target: Line | None
+    claimed_circumstances: frozenset[str]
+    thrown_mode: DieMode
+
+    def step(self, faces: Sequence[int]) -> DieNeed | Roll | Refused:
+        try:
+            entered = EnteredDice(faces)
+        except ValueError as error:
+            return Refused("invalid", str(error))
+        try:
+            made = self.command.throw_with(
+                self.shown,
+                saga=self.saga_info,
+                target=self.target,
+                claimed_circumstances=self.claimed_circumstances,
+                dice=entered,
+            )
+        except NeedDie as need:
+            return need.need
+        if entered.unused:
+            return Refused("invalid", "More dice were entered than this roll needed.")
+        return made
 
 
 def ask[A](
@@ -70,6 +106,42 @@ def botch_dice_for(
     )
 
 
+def _probe_for(
+    asked: RollCommand, saga: SagaReads, catalog: Catalog, viewer: Viewer
+) -> EnteredRollProbe:
+    if viewer != DESKTOP:
+        raise Refusal("Only the host desktop may enter dice.", reason="not permitted")
+    ready = asked.work_out(saga, catalog, viewer)
+    if ready.context.saga.who_rolls == "app":
+        raise Refusal("This saga doesn't allow entered dice.")
+    return EnteredRollProbe(
+        command=asked,
+        shown=ready.shown,
+        saga_info=ready.context.saga,
+        target=ready.target,
+        claimed_circumstances=ready.context.claimed_circumstances,
+        thrown_mode=mode_thrown(ready.context.saga, asked.mode),
+    )
+
+
+def entered_roll_probe(
+    asked: RollCommand,
+    viewer: Viewer,
+    saga: SagaReads,
+    catalog: Catalog,
+    permissions: Mapping[type[SagaCommand], Rule] = PERMISSIONS,
+) -> EnteredRollProbe | Refused:
+    """Check `asked` inside one snapshot and return a frozen `EnteredRollProbe`
+    holding only shown lines, or `Refused`."""
+    return ask(
+        asked,
+        viewer,
+        saga,
+        permissions,
+        lambda v: _probe_for(asked, saga, catalog, v),
+    )
+
+
 def entered_roll_for(
     asked: RollCommand,
     saga: SagaReads,
@@ -80,25 +152,8 @@ def entered_roll_for(
     """Replay `asked` against `EnteredDice(faces)` using only what `viewer` may
     read, returning the next `DieNeed` or the shown `Roll`. Raises `Refusal` on
     disallowed entered dice, invalid faces, or unused extra faces."""
-    if viewer != DESKTOP:
-        raise Refusal("Only the host desktop may enter dice.", reason="not permitted")
-    ready = asked.work_out(saga, catalog, viewer)
-    if ready.context.saga.who_rolls == "app":
-        raise Refusal("This saga doesn't allow entered dice.")
-    try:
-        entered = EnteredDice(faces)
-    except ValueError as error:
-        raise Refusal(str(error)) from error
-    try:
-        made = asked.throw_with(
-            ready.shown,
-            saga=ready.context.saga,
-            target=ready.target,
-            claimed_circumstances=ready.context.claimed_circumstances,
-            dice=entered,
-        )
-    except NeedDie as need:
-        return need.need
-    if entered.unused:
-        raise Refusal("More dice were entered than this roll needed.")
-    return made
+    probe = _probe_for(asked, saga, catalog, viewer)
+    result = probe.step(faces)
+    if isinstance(result, Refused):
+        raise Refusal(result.words, reason=result.reason)
+    return result

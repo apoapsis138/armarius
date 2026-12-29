@@ -40,9 +40,11 @@ from armarius.port import (
     switch_rule,
 )
 from armarius.port.saga_settings import (
+    WHO_ROLLS_KEY,
     EditSagaForm,
     MedallionStyleForm,
     ToggleRuleForm,
+    WhoRollsForm,
 )
 from armarius.records import Character, RuleChoice, SagaInfo
 from armarius.rules import OPTIONS, is_on
@@ -468,7 +470,10 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         by_key = {
             item.key: item for group in settings.rule_groups for item in group.items
         }
-        assert set(by_key) == set(OPTIONS)
+        assert set(by_key) == set(OPTIONS) | {WHO_ROLLS_KEY}
+        assert by_key[WHO_ROLLS_KEY].choice == "The app rolls"
+        assert WhoRollsForm().request(reader, ANA, CATALOG) is None
+        assert WhoRollsForm().request(reader, SG2, CATALOG) is None
         assert by_key["strict_creation"].entry.citation is None
         assert by_key["stress_dice"].entry.citation == OPTIONS["stress_dice"].citation
 
