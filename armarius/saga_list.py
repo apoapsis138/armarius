@@ -15,6 +15,7 @@ from .port import byline
 from .records import Character, Covenant, SagaInfo
 from .seats import DESKTOP, readable
 from .store import (
+    FileId,
     SagaReader,
     StoreError,
     Trash,
@@ -44,7 +45,7 @@ class ListedSaga:
     path: Path
     name: str
     #: Which file is at `path`, by `file_id`.
-    file: int
+    file: FileId
     #: Its storyguide, if one is named, and its season.
     byline: str = ""
     #: How many covenants and characters the host may read; None if the saga

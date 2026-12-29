@@ -150,6 +150,23 @@ def test_what_the_recycle_bin_wont_take_stays_and_delete_can_finish_later(
     assert gone is not None
     assert gone.words == "The saga's file is no longer in the save folder."
     assert there(saves) == {path.name}
+    # Nor is one in a file given the same number.
+    before = listed(path)
+    other = new_saga(tmp_path)
+    path.write_bytes(other.read_bytes())
+    assert listed(path).file[:2] == before.file[:2]
+    assert delete_saga(before, into(bin_)) == gone
+
+
+def test_a_saga_from_before_sagas_had_ids_is_deleted(saves: Path, tmp_path: Path):
+    path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
+    with closing(sqlite3.connect(path, autocommit=True)) as raw:
+        raw.execute("ALTER TABLE saga DROP COLUMN saga_id")
+        raw.execute("PRAGMA user_version = 1")
+    older = listed(path)
+    assert delete_saga(older, into(bin_, but=path.name))
+    assert delete_saga(older, into(bin_)) is None
+    assert there(bin_) == WHOLE
 
 
 def test_a_saga_open_but_idle_is_moved_whole_or_not_at_all(saves: Path, tmp_path: Path):
@@ -178,15 +195,36 @@ def test_a_saga_this_armarius_cant_fold_into_one_file_is_left_as_it_is(
     saves: Path, tmp_path: Path
 ):
     path, bin_ = saves / "Durenmar.armarius", tmp_path / "bin"
-    path.chmod(0o444)
+    log = path.with_name(path.name + "-wal")
+    log.touch()
+    for locked in (path, log):
+        locked.chmod(0o444)
+        try:
+            refused = delete_saga(listed(path), into(bin_))
+        finally:
+            locked.chmod(0o666)
+        assert refused is not None
+        assert f"{locked.name} is read-only" in refused.words
+    # One that can't be read to tell is no damaged file.
+    log.unlink()
+    log.mkdir()
     refused = delete_saga(listed(path), into(bin_))
-    path.chmod(0o666)
+    log.rmdir()
     assert refused is not None
-    assert "read-only" in refused.words
+    assert "can't be read" in refused.words
     assert there(bin_) == set()
 
+    # Saved by a newer Armarius that was killed: so says only the `-wal`.
     with closing(sqlite3.connect(path, autocommit=True)) as raw:
+        raw.execute("PRAGMA journal_mode = WAL")
         raw.execute("PRAGMA user_version = 9999")
-    newer = path.read_bytes()
+        newer = {each.name: each.read_bytes() for each in (path, log)}
+    for name, held in newer.items():
+        (saves / name).write_bytes(held)
+    # If the Recycle Bin won't take the saga's file, its last changes stay too.
+    assert delete_saga(listed(path), into(bin_, but=path.name))
+    assert {name: (saves / name).read_bytes() for name in newer} == newer
+    assert there(saves) == set(newer)
     assert delete_saga(listed(path), into(bin_)) is None
-    assert (bin_ / path.name).read_bytes() == newer
+    assert there(saves) == set()
+    assert {name: (bin_ / name).read_bytes() for name in newer} == newer

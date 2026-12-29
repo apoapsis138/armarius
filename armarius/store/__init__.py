@@ -16,7 +16,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import KINDS, id_taken
-from .removal import Trash, file_id, trash_saga
+from .removal import FileId, Trash, file_id, trash_saga
 from .repository import (
     DiaryEntry,
     Overflow,
@@ -46,6 +46,7 @@ from .workshop import create_saga
 __all__ = [
     "KINDS",
     "DiaryEntry",
+    "FileId",
     "InvalidRecord",
     "LinkError",
     "MissingRecord",

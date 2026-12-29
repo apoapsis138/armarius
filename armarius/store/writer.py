@@ -18,7 +18,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import IO
 
-from .errors import StoreError, UnreadableSaga
+from .errors import NewerSaga, NotASaga, StoreError, UnreadableSaga
 from .reader import readable, saga_version
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
@@ -103,9 +103,6 @@ def settle(path: Path) -> bool:
     can't be put in the file."""
     try:
         saga_version(path, len(MIGRATIONS))
-    except StoreError:
-        return _nobody_has(path)
-    try:
         with (
             readable(path, done="deleted"),
             closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga,
@@ -114,6 +111,8 @@ def settle(path: Path) -> bool:
             # already out of it needs the lock asked for.
             saga.execute("PRAGMA journal_mode = DELETE").fetchone()
             saga.execute("BEGIN EXCLUSIVE")
+    except NotASaga, NewerSaga:
+        pass
     except StoreError as error:
         code: int = getattr(error.__cause__, "sqlite_errorcode", 0)
         match code & 0xFF:
