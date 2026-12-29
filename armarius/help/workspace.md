@@ -85,7 +85,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 **With a template**, the window says who the character is, their Virtues and Flaws, a magus's best Arts, and how the book suggests changing them. It takes their age from the book instead of asking for it, and asks what the book leaves open:
 
 - **Area** and **Language**, where they come from and what they grew up speaking, such as Rhine and German. The language can't be Latin, which no one speaks from birth (DE p. 164). A few templates leave something more open, such as a second area or a Weakness.
-- **Start in play?** Ticked, they are In Play at once, as the book has them. If the saga enforces the rules of creation and they break one, the window says so, and you can clear the box instead. Cleared, they open In Creation, with the book's experience already spent, so you change only what you want to.
+- **Start in play?** Ticked, they are In Play at once, as the book has them. If the saga enforces the rules of creation and they break one, the window says so, and you can clear the box instead. Cleared, they stay In Creation and their [Creation Worksheet](help:creation-worksheet) opens, with the book's experience already spent, so you change only what you want to.
 
 The character has every score, Virtue, Flaw and spell the book gives them. The gear the book lists is a line in their [notes](help:section-char-notes). Nothing ties them to the template afterwards, so change them as you would anyone.
 
