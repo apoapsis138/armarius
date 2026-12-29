@@ -172,6 +172,7 @@ class ListedField(QWidget):
         it as its tooltip."""
         listed = QListWidget()
         listed.setObjectName("chooseList")
+        listed.setProperty("lists", self.listing.key)
         listed.setAccessibleName(self.listing.title)
         listed.setFont(serif(VALUE))
         listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)

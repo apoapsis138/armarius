@@ -214,7 +214,7 @@ def _control_colours(p: Palette, *, draft: bool = False) -> str:
         background: {p["surface"]}; border: 1px solid {p["label"]};
     }}
     {scoped("QSplitter::handle")} {{ background: {p["rule-strong"]}; }}
-    {scoped("QCheckBox::indicator")} {{
+    {scoped("QCheckBox::indicator", 'QListWidget[lists="Spells"]::indicator:unchecked')} {{
         border: 1px solid {p["label"]}; background: {p["background"]};
     }}
     {scoped("QCheckBox::indicator:checked")} {{
