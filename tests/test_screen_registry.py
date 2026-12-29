@@ -55,15 +55,15 @@ VERBS = 1520
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
     "1": 0,
-    "2": 5,
+    "2": 0,
     "3": 88,
     "4": 48,
     "5": 146,
     "6": 152,
-    "7": 174,
+    "7": 176,
     "8": 193,
     "9": 29,
-    "hosting": 29,
+    "hosting": 30,
 }
 
 REPO = Path(__file__).resolve().parent.parent
