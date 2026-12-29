@@ -43,6 +43,7 @@ from armarius.gui.hosting_session import HostSession
 from armarius.gui.window import MainWindow
 from armarius.port.players import agree_form
 from armarius.records import Character, Covenant
+from armarius.remote.desk import log_file
 from armarius.remote.invites import decode_invite
 from armarius.store import SagaStore, SavedPasscodeRequest
 
@@ -464,3 +465,11 @@ def test_a_storyguides_computer_comes_with_a_warning_and_their_covenant_keeps_th
     shown.requests.selectRow(0)
     _press_over(managed, shown.new_passcode, _form(demote_and_answer))
     assert shown.view.requests, "the passcode was changed all the same"
+
+    kept = log_file(managed.window.saga.reader.saga_id)
+    kept.unlink()
+    kept.mkdir()
+    shown.log_filter.setCurrentText("Ana")
+    shown.refresh()
+    (only,) = [shown.log.item(row, 1) for row in range(shown.log.rowCount())]
+    assert only is not None and "can't be read" in only.text()

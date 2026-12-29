@@ -387,7 +387,7 @@ class HostingWindow(Window):
         rows = [
             (each.key, each.cells)
             for each in self.view.log
-            if player_id in ("", each.player_id)
+            if each.for_all or player_id in ("", each.player_id)
         ]
         fill_ledger(self.log, rows)
 

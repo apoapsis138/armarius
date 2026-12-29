@@ -82,6 +82,8 @@ class SeatRow(DeskRow):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LogRow(DeskRow):
     player_id: str
+    #: Shown whichever player's rows are.
+    for_all: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -139,7 +141,7 @@ def _log(saga: SagaReads, desk: HostDesk, named: _Names) -> tuple[LogRow, ...]:
             records = {each: _record_name(saga, each) for each in changed}
     except (DeskRefusal, StoreError) as error:
         words = f"The log can't be read: {error}"
-        return (LogRow(key="", cells=("", words, "", ""), player_id=""),)
+        return (LogRow(key="", cells=("", words, "", ""), player_id="", for_all=True),)
     return tuple(_log_row(each, named, records) for each in lines)
 
 
