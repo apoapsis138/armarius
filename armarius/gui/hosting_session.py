@@ -9,7 +9,7 @@ and draws both again.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from PySide6.QtWidgets import QDialog, QWidget
 
@@ -22,6 +22,7 @@ from ..port.hosting import (
     hosting_view,
     invite_form,
     leave_form,
+    new_passcode_form,
 )
 from ..port.players import (
     Adding,
@@ -45,6 +46,8 @@ if TYPE_CHECKING:
 #: What a step may end with to be shown; None for nothing.
 type Ended = Told | IssuedInvite | None
 
+_UNCHANGED: Final = "Nothing was changed."
+
 
 def host_session(window: MainWindow) -> HostSession:
     """The open saga's, made on first use."""
@@ -62,16 +65,27 @@ class HostSession:
         #: The Host for Players window, once opened.
         self.shown: HostingWindow | None = None
         self._closed = False
+        #: What is asked now, each box over the one before it.
+        self._asking: list[QDialog] = []
         saga.on_close(self.close)
 
     def close(self) -> None:
-        """Stop hosting, as the saga closes."""
+        """Stop hosting and take back what is asked, as the saga closes."""
         self._closed = True
+        for box in reversed(self._asking):
+            box.reject()
         if self.shown is not None:
             self.shown.hide()
             self.shown.deleteLater()
             self.shown = None
         self.desk.close()
+
+    def _ask(self, box: QDialog) -> None:
+        self._asking.append(box)
+        try:
+            self.window.ask(box)
+        finally:
+            self._asking.remove(box)
 
     def may_end(self, what: str) -> bool:
         """Whether hosting may end, as closing `what` does: asked first while
@@ -80,7 +94,7 @@ class HostSession:
             return True
         prompt = leave_form(what)
         box = self._box(prompt, lambda: prompt, self.window)
-        self.window.ask(box)
+        self._ask(box)
         return box.result() == box.DialogCode.Accepted
 
     # The window
@@ -130,21 +144,26 @@ class HostSession:
     def run(
         self,
         make: Callable[[], FormRequest[Step] | Told | None],
-        over: QWidget | None = None,
+        *,
+        beside: bool = False,
     ) -> None:
-        """Ask the form `make` gives over the page, or `over` a window, and
-        do what is agreed to. `make` is called again after a refusal."""
-        parent = over or self.window
+        """Ask the form `make` gives over the page, or over the window `beside`
+        it, and do what is agreed to. `make` is called again after a refusal."""
         try:
             made = make()
         except (DeskRefusal, StoreError) as refused:
             made = Told(title=HOSTING_TITLE, words=str(refused))
         if isinstance(made, FormRequest):
-            box = self._box(made, lambda: self._again(make), parent)
-            self.window.ask(box)
-            self._finish(box.outcome, parent)
+            box = self._box(made, lambda: self._again(make), self._under(beside))
+            self._ask(box)
+            self._finish(box.outcome, beside)
         else:
-            self._finish(made, parent)
+            self._finish(made, beside)
+
+    def _under(self, beside: bool) -> QWidget:
+        """What a box is drawn over. Asked for each: a theme change makes the
+        window anew."""
+        return self.shown if beside and self.shown is not None else self.window
 
     def _again[Plan](
         self, make: Callable[[], FormRequest[Plan] | Told | None]
@@ -171,14 +190,15 @@ class HostSession:
         def send(step: Step) -> Ended | Refused:
             return does(step) if does else self._do(step, box)
 
-        ask = self.window.ask
         box = FormWindow[Step, Ended](
-            request, again, send, self._palette(), parent, ask
+            request, again, send, self._palette(), parent, self._ask
         )
         return box
 
     def _do(self, step: Step, box: QWidget) -> Ended | Refused:
         """Take the step, asking first over `box` what it asks in turn."""
+        if self._closed:
+            return Refused("invalid", _UNCHANGED)
         try:
             end = step()
         except DeskRefusal as refused:
@@ -186,13 +206,12 @@ class HostSession:
         if not isinstance(end, FormRequest):
             return end
         agreed: list[Step] = []
-        self.window.ask(self._box(end, lambda: end, box, agreed.append))
-        if not agreed or self._closed:
-            return Refused("invalid", "Nothing was changed.")
-        # Over the box that asked first, whose form is made afresh if refused.
+        self._ask(self._box(end, lambda: end, box, agreed.append))
+        if not agreed:
+            return Refused("invalid", _UNCHANGED)
         return self._do(agreed[0], box)
 
-    def _finish(self, end: Ended, parent: QWidget) -> None:
+    def _finish(self, end: Ended, beside: bool = False) -> None:
         """Show what a step ended with, over everything as it now is. The saga
         may have closed while it was asked."""
         if self._closed:
@@ -201,11 +220,11 @@ class HostSession:
         self.window.redraw_in_place()
         if self._closed:
             return
-        p = self._palette()
+        p, parent = self._palette(), self._under(beside)
         if isinstance(end, Told):
-            self.window.ask(Notice(end.title, end.words, p, parent))
+            self._ask(Notice(end.title, end.words, p, parent))
         elif end is not None:
-            self.window.ask(InviteDialog(end, p, parent))
+            self._ask(InviteDialog(end, p, parent))
 
     # The Players
 
@@ -223,7 +242,7 @@ class HostSession:
         try:
             made = make()
         except (DeskRefusal, StoreError) as refused:
-            self._finish(Told(title="Add Player", words=str(refused)), self.window)
+            self._finish(Told(title="Add Player", words=str(refused)))
             return
         box = AddPlayerWindow(
             made,
@@ -231,23 +250,33 @@ class HostSession:
             send,
             self._palette(),
             self.window,
-            self.window.ask,
+            self._ask,
             hosting=desk.hosting,
         )
-        self.window.ask(box)
-        self._finish(box.outcome, self.window)
+        self._ask(box)
+        self._finish(box.outcome)
 
-    def edit_player(self, player_id: str, over: QWidget | None = None) -> None:
+    def edit_player(self, player_id: str) -> None:
         reader = self.saga.reader
 
         def make() -> FormRequest[Step] | None:
             with reader.snapshot():
                 return edit_player_form(reader, self.desk, player_id)
 
-        self.run(make, over)
+        self.run(make)
+
+    def new_passcode(self, key: str) -> None:
+        """Answer the ask for one in the row `key`."""
+        reader = self.saga.reader
+
+        def make() -> FormRequest[Step] | Told | None:
+            with reader.snapshot():
+                return new_passcode_form(reader, self.desk, key)
+
+        self.run(make, beside=True)
 
     def delete_player(self, player_id: str) -> None:
         self.run(lambda: delete_player_form(self.desk, player_id))
 
-    def invite(self, player_id: str = "", over: QWidget | None = None) -> None:
-        self.run(lambda: invite_form(self.desk, player_id), over)
+    def invite(self, player_id: str = "", *, beside: bool = False) -> None:
+        self.run(lambda: invite_form(self.desk, player_id), beside=beside)

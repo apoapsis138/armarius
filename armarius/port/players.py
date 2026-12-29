@@ -17,6 +17,7 @@ from ..host_desk import (
     HostedPlayer,
     IssuedInvite,
     Seats,
+    Waiting,
 )
 from ..records import MAX_SEAT_NAME_LENGTH, ROLES, TROUPE, Character, Role
 from ..store import SagaReads
@@ -166,9 +167,10 @@ def add_player_form(
 
 
 def edit_player_form(
-    saga: SagaReads, desk: HostDesk, player_id: str
+    saga: SagaReads, desk: HostDesk, player_id: str, asked: Waiting | None = None
 ) -> FormRequest[Step] | None:
-    """None if there is no such Player any more."""
+    """None if there is no such Player any more. `asked` is the ask for a new
+    passcode that it answers."""
     seats = desk.seats()
     player = seats.player(player_id)
     if player is None:
@@ -202,7 +204,11 @@ def edit_player_form(
             if role != player.role:
                 changes.append(partial(desk.set_role, player_id, role))
             if passcode:
-                changes.append(partial(desk.set_passcode, player_id, passcode))
+                # First if it answers an ask, which may be gone by now.
+                at = 0 if asked else len(changes)
+                changes.insert(
+                    at, partial(desk.set_passcode, player_id, passcode, asked)
+                )
             if name != player.name:
                 changes.append(partial(desk.rename_player, player_id, name))
             changes += _gives(desk, playable, answers, player_id, name)
@@ -214,15 +220,18 @@ def edit_player_form(
                         raise
                     raise DeskRefusal(f"Only part was saved. {refused}") from refused
 
-        computers = ", ".join(each.name for each in desk.seats().live(player_id))
-        if role != "storyguide" or player.role == role or not computers:
-            return edit
-        words = (
-            f"Make {player.name} a storyguide? Within seconds {computers} will see "
-            "everything in the saga but another storyguide's stories, Secrets "
-            "included, and may change any record in it but those."
-        )
-        return lambda: agree_form("Make Storyguide", words, edit)
+        def step() -> FormRequest[Step] | None:
+            computers = ", ".join(each.name for each in desk.seats().live(player_id))
+            if role != "storyguide" or player.role == role or not computers:
+                return edit()
+            words = (
+                f"Make {player.name} a storyguide? Within seconds {computers} will see "
+                "everything in the saga but another storyguide's stories, Secrets "
+                "included, and may change any record in it but those."
+            )
+            return agree_form("Make Storyguide", words, edit)
+
+        return step
 
     return FormRequest(
         title=f"Edit {player.name}", asks=asks, build=build, confirm="Save"

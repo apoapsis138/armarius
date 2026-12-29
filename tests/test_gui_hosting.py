@@ -4,7 +4,6 @@ kept in Saga Management."""
 from __future__ import annotations
 
 import asyncio
-import socket
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -17,7 +16,7 @@ import pytest
 from gui_kit import (
     INFO,
     answers,
-    app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    app_fixture,
     button_of,
     click_rail,
     click_row,
@@ -26,33 +25,41 @@ from gui_kit import (
     press_on,
     rows,
     saga,
-    sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    sagas_fixture,
     typed,
     wait_until,
-    window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    window_fixture,
     words,
 )
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QCheckBox, QDialog, QLineEdit, QPushButton
-from seat_kit import Computer, connect
+from seat_kit import Computer, connect, free_port
 
 from armarius.gui import widgets
 from armarius.gui.form_window import FormWindow
 from armarius.gui.hosting import HostingWindow, InviteDialog
 from armarius.gui.hosting_session import HostSession
 from armarius.gui.window import MainWindow
-from armarius.records import Character
+from armarius.port.players import agree_form
+from armarius.records import Character, Covenant
 from armarius.remote.invites import decode_invite
-from armarius.store import SavedPasscodeRequest
+from armarius.store import SagaStore, SavedPasscodeRequest
+
+__all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
 ADDRESS = "https://saga.example.org"
 
 
 @pytest.fixture(name="managed")
 def managed_fixture(window: MainWindow, sagas: Path) -> Iterator[HostSession]:
-    """The saga open at Saga Management, with Host for Players beside it."""
-    window.open_saga(saga(sagas))
+    """The saga open at Saga Management, with Host for Players beside it. One
+    covenant is assigned to the storyguide `player-ana`, whom a test may add."""
+    path = saga(sagas)
+    theirs = Covenant(id="cov-1", name="Semita", storyguide_id="player-ana")
+    with SagaStore.open(path) as store, store.write() as saved:
+        saved.put(theirs)
+    window.open_saga(path)
     codex = widgets.codex_of(window.page())
     assert codex is not None
     click_rail(codex, "Saga Management")
@@ -87,16 +94,10 @@ def _noted(said: str) -> Callable[[QDialog], None]:
     return drive
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 def _host(session: HostSession) -> None:
     def fill(box: FormWindow) -> None:
         typed(box, "Tunnel address", ADDRESS)
-        typed(box, "Port", str(_free_port()))
+        typed(box, "Port", str(free_port()))
         press(box, "Host")
 
     answers(session.window, _form(fill), _noted("Hosting for Remote seats."))
@@ -207,7 +208,7 @@ def test_leaving_a_hosted_saga_asks_before_it_stops_hosting(
     window = managed.window
     other = saga(sagas, replace(INFO, name="Semitae"))
     leave = (
-        ("the saga", lambda: window._up_to(0)),  # pyright: ignore[reportPrivateUsage]
+        ("the saga", window.back),
         ("the saga", lambda: window.open_saga(other)),
         ("the app", window.close),
     )
@@ -231,6 +232,35 @@ def test_leaving_a_hosted_saga_asks_before_it_stops_hosting(
     assert window.saga is not None and window.saga is not managed.saga
 
 
+def test_what_is_asked_ends_with_the_saga_and_outlives_a_new_theme(
+    managed: HostSession,
+) -> None:
+    window, first = managed.window, _shown(managed)
+
+    def repaint(box: FormWindow) -> None:
+        window.choose_theme("Flambeau", True)
+        typed(box, "Tunnel address", ADDRESS)
+        typed(box, "Port", str(free_port()))
+        press(box, "Host")
+
+    drawn_over: list[object] = []
+    answers(window, _form(repaint), lambda box: drawn_over.append(box.parent()))
+    press_on(first, "Host")
+    second = _shown(managed)
+    assert second is not first and drawn_over == [second]
+
+    done: list[str] = []
+
+    def closed_under(box: FormWindow) -> None:
+        managed.close()
+        assert not box.isVisible()
+        press(box, "Go on")
+
+    answers(window, _form(closed_under))
+    managed.run(lambda: agree_form("Asked", "?", lambda: done.append("did"), "Go on"))
+    assert not done and not managed.desk.hosting
+
+
 def _join(session: HostSession, line: str, name: str = "Study") -> None:
     """A computer redeems the Invite `line`, and waits to be let in."""
     host = session.desk.host
@@ -243,6 +273,13 @@ def _join(session: HostSession, line: str, name: str = "Study") -> None:
 
     asyncio.run(redeem())
     _shown(session).refresh()
+
+
+def _edit(session: HostSession, *drives: Callable[[QDialog], None]) -> None:
+    """Edit Ana, from the page."""
+    click_row(session.window.page(), "Ana")
+    answers(session.window, *drives)
+    press_on(session.window.page(), "Edit", "players")
 
 
 def _press_over(
@@ -295,11 +332,11 @@ def test_each_request_and_seat_is_decided_in_the_window(managed: HostSession) ->
         shown.requests.selectRow(0)
         _press_over(managed, shown.approve, _agree("Approve"), _noted(name))
 
-    shown.seats.selectRow([each.cells[1] for each in shown.shown.seats].index("Study"))
+    shown.seats.selectRow([each.cells[1] for each in shown.view.seats].index("Study"))
     assert shown.revoke.isEnabled()
     _press_over(managed, shown.revoke, _agree("Revoke"), _noted("Study is cut off now"))
     assert not shown.revoke.isEnabled()
-    assert {each.cells[1]: each.live for each in shown.shown.seats} == {
+    assert {each.cells[1]: each.live for each in shown.view.seats} == {
         "Study": False,
         "Tower": True,
     }
@@ -319,17 +356,17 @@ def test_each_request_and_seat_is_decided_in_the_window(managed: HostSession) ->
         press(box, "Save")
 
     _press_over(managed, shown.new_passcode, _form(give))
-    assert not shown.shown.requests
+    assert not shown.view.requests
 
     _press_over(managed, shown.rotate, _agree("Rotate Host Key"), _noted("new key"))
     assert managed.desk.key()[1] != pin
-    assert not any(each.live for each in shown.shown.seats)
+    assert not any(each.live for each in shown.view.seats)
 
-    said = [each.cells[1] for each in shown.shown.log]
+    said = [each.cells[1] for each in shown.view.log]
     assert said[0] == "Host key rotated" and "Request rejected" in said
     shown.log_filter.setCurrentText("Ana")
-    listed = {shown.log.item(row, 2).text() for row in range(shown.log.rowCount())}  # pyright: ignore[reportOptionalMemberAccess]
-    assert listed == {"Ana"}
+    cells = [shown.log.item(row, 2) for row in range(shown.log.rowCount())]
+    assert {each.text() for each in cells if each} == {"Ana"} and all(cells)
 
     _press_over(managed, shown.stop, _agree("Stop Hosting"), _noted("Stopped hosting"))
     assert not managed.desk.hosting and shown.start.isVisible()
@@ -361,11 +398,9 @@ def test_a_player_is_edited_or_deleted_unless_the_saga_needs_them(
         assert "Within seconds Study will see" in " ".join(words(box))
         box.reject()
 
-    answers(managed.window, _form(promote), think_again)
-    managed.edit_player(ana)
+    _edit(managed, _form(promote), think_again)
     assert managed.desk.seats().players[0].role == "player"
-    answers(managed.window, _form(promote), _agree("Make Storyguide"))
-    managed.edit_player(ana)
+    _edit(managed, _form(promote), _agree("Make Storyguide"))
     assert managed.desk.seats().players[0].role == "storyguide"
 
     def refused(box: FormWindow) -> None:
@@ -387,3 +422,31 @@ def test_a_player_is_edited_or_deleted_unless_the_saga_needs_them(
     titles = answers(managed.window, _agree("Delete"))
     press_on(managed.window.page(), "Delete", "players")
     assert titles == ["Delete Player"] and managed.desk.seats().player(ben) is None
+
+
+def test_a_storyguides_computer_comes_with_a_warning_and_their_covenant_keeps_them(
+    managed: HostSession,
+) -> None:
+    _host(managed)
+    shown = _shown(managed)
+    ana, host = "player-ana", managed.desk.host
+    assert host is not None
+    host.add_player(ana, "storyguide", "a passcode of their own", name="Ana")
+    _join(managed, managed.desk.issue_invite(ana).line, "Tower")
+    shown.requests.selectRow(0)
+
+    def warned(box: QDialog) -> None:
+        said = " ".join(words(box))
+        assert "☞" in said and "Ana is a storyguide" in said, said
+        _agree("Approve")(box)
+
+    _press_over(managed, shown.approve, warned, _noted("Tower"))
+
+    def demote(box: FormWindow) -> None:
+        pick(box, "Role", "player")
+        press(box, "Save")
+        assert "Cannot change that storyguide" in box.error.text()
+
+    managed.window.redraw_in_place()
+    _edit(managed, _form(demote))
+    assert managed.desk.seats().players[0].role == "storyguide"

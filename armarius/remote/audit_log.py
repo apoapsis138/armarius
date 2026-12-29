@@ -20,21 +20,22 @@ MOST_READ = 1000
 class AuditLog:
     def __init__(self, path: Path) -> None:
         self.path = path
-        #: What was last read, and the file's size then: it only grows.
-        self._read: tuple[int, tuple[LogLine, ...]] = (0, ())
+        #: What was last read, and the file's size and time of change then.
+        self._read: tuple[tuple[int, int], tuple[LogLine, ...]] = ((0, 0), ())
 
     def lines(self) -> tuple[LogLine, ...]:
         """The newest `MOST_READ` entries, newest first. One that can't be read
         is left out."""
         try:
-            size = self.path.stat().st_size
+            now = self.path.stat()
         except FileNotFoundError:
             return ()
-        if size != self._read[0]:
+        stamp = now.st_size, now.st_mtime_ns
+        if stamp != self._read[0]:
             with self.path.open(encoding="utf-8", errors="replace") as file:
                 newest = deque(file, MOST_READ)
             found = (_line(each) for each in reversed(newest))
-            self._read = size, tuple(each for each in found if each)
+            self._read = stamp, tuple(each for each in found if each)
         return self._read[1]
 
 

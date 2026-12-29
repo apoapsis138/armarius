@@ -26,7 +26,7 @@ from ..host_desk import (
 )
 from ..store import SagaReads, StoreError
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told
-from .players import Step, agree_form, by_name
+from .players import Step, agree_form, by_name, edit_player_form
 
 HOSTING_TITLE: Final = "Host for Players"
 REQUEST_COLUMNS: Final = ("Player", "Device", "Asks for", "Its three words", "Asked")
@@ -96,6 +96,7 @@ class HostingView:
     problem: str = ""
     requests: tuple[RequestRow, ...] = ()
     seats: tuple[SeatRow, ...] = ()
+    #: What happened, or one row that says why it can't be read.
     log: tuple[LogRow, ...] = ()
     #: Whose entries of the log may be shown alone: ids and names.
     players: tuple[tuple[str, str], ...] = ()
@@ -114,29 +115,39 @@ def hosting_view(saga: SagaReads, desk: HostDesk) -> HostingView:
     )
     try:
         words, fingerprint = desk.key()
-        seats, lines = desk.seats(), desk.log()
-        changed = {each for line in lines for each in line.record_ids}
-        with saga.snapshot():
-            records = {each: _record_name(saga, each) for each in changed}
-    except (DeskRefusal, StoreError) as error:
+        seats = desk.seats()
+    except DeskRefusal as error:
         return replace(shown, problem=str(error))
-    named = _Names(seats, records)
+    named = _Names(seats)
     return replace(
         shown,
         words=words,
         fingerprint=fingerprint,
         requests=tuple(_request(each, named) for each in seats.waiting),
         seats=tuple(_seat(each, named) for each in seats.computers),
-        log=tuple(_log_row(each, named) for each in lines),
+        log=_log(saga, desk, named),
         players=tuple((each.id, each.name) for each in by_name(seats)),
     )
 
 
-class _Names:
-    """What the players, computers and records named by id are called now."""
+def _log(saga: SagaReads, desk: HostDesk, named: _Names) -> tuple[LogRow, ...]:
+    """The log alone fails if it can't be read: requests can still be answered."""
+    try:
+        lines = desk.log()
+        changed = {each for line in lines for each in line.record_ids}
+        with saga.snapshot():
+            records = {each: _record_name(saga, each) for each in changed}
+    except (DeskRefusal, StoreError) as error:
+        words = f"The log can't be read: {error}"
+        return (LogRow(key="", cells=("", words, "", ""), player_id=""),)
+    return tuple(_log_row(each, named, records) for each in lines)
 
-    def __init__(self, seats: Seats, records: Mapping[str, str]) -> None:
-        self._seats, self.records = seats, records
+
+class _Names:
+    """What the players and computers named by id are called now."""
+
+    def __init__(self, seats: Seats) -> None:
+        self._seats = seats
         self._computers = {each.id: each.name for each in seats.computers}
         self._computers |= {each.id: each.computer for each in seats.waiting}
 
@@ -195,11 +206,11 @@ def _seat(computer: Computer, named: _Names) -> SeatRow:
     )
 
 
-def _log_row(line: LogLine, named: _Names) -> LogRow:
+def _log_row(line: LogLine, named: _Names, records: Mapping[str, str]) -> LogRow:
     done = line.outcome in _DONE
     said, refused = _EVENTS.get(line.event, ("", "Change refused"))
     if not said:
-        changed = ", ".join(map(named.records.__getitem__, line.record_ids))
+        changed = ", ".join(map(records.__getitem__, line.record_ids))
         said = f"Changed: {changed}" if changed else "Changed the saga"
     return LogRow(
         key=f"{line.when}:{line.event}:{line.player_id}:{line.computer_id}",
@@ -362,6 +373,20 @@ def invite_form(desk: HostDesk, player_id: str = "") -> FormRequest[Step] | Told
     )
 
 
+_NOT_ASKING: Final = "That player is no longer asking."
+
+
+def new_passcode_form(
+    saga: SagaReads, desk: HostDesk, key: str
+) -> FormRequest[Step] | Told | None:
+    """The Player's form, for the new passcode they ask for."""
+    found = _waiting(desk, key)
+    if found is None:
+        return Told(title="Set New Passcode", words=_NOT_ASKING)
+    asked = found[1]
+    return edit_player_form(saga, desk, asked.player_id, asked)
+
+
 def _waiting(desk: HostDesk, key: str) -> tuple[Seats, Waiting] | None:
     seats = desk.seats()
     kind, _, computer_id = key.partition(":")
@@ -409,10 +434,9 @@ def reject_form(desk: HostDesk, key: str) -> FormRequest[Step] | Told:
     """Turn away a computer, or a Player's ask for a new passcode."""
     resetting = key.startswith("passcode:")
     title = "Turn Down" if resetting else "Reject Request"
-    gone = "That player is no longer asking."
     found = _waiting(desk, key)
     if found is None:
-        return Told(title=title, words=gone) if resetting else _no_longer(title)
+        return Told(title=title, words=_NOT_ASKING) if resetting else _no_longer(title)
     seats, asked = found
     player = seats.player(asked.player_id)
     name = player.name if player else ""
@@ -421,14 +445,7 @@ def reject_form(desk: HostDesk, key: str) -> FormRequest[Step] | Told:
             f"Turn down {name}'s ask for a new passcode, from {asked.computer}?\n\n"
             "Do so if it wasn't really them."
         )
-
-        def turn_down() -> None:
-            # The host turns down whatever the player asks now, so it must still
-            # be from this computer.
-            if _waiting(desk, key) is None:
-                raise DeskRefusal(gone)
-            desk.turn_down_passcode(asked.player_id)
-
+        turn_down = partial(desk.turn_down_passcode, asked)
         done = f"Turned down. {name} keeps the passcode they have."
         return agree_form(title, words, _noted(turn_down, done))
     words = (

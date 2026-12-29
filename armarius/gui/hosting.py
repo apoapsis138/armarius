@@ -178,7 +178,7 @@ class HostingWindow(Window):
         super().__init__(HOSTING_TITLE, p, parent)
         self.setModal(False)
         self.session = session
-        self.shown = HostingView(hosting=False, status="")
+        self.view = HostingView(hosting=False, status="")
         self.add_heading(HOSTING_TITLE)
         self.column.addWidget(
             text(
@@ -217,7 +217,7 @@ class HostingWindow(Window):
         """A button that asks a form of the desk."""
 
         def ask() -> None:
-            self.session.run(partial(form, self.session.desk), self)
+            self.session.run(partial(form, self.session.desk), beside=True)
 
         return edit_button(label, self.p, ask, icon)
 
@@ -236,7 +236,7 @@ class HostingWindow(Window):
         def ask() -> None:
             nonlocal chosen
             chosen = ledger_choice(table)
-            self.session.run(partial(about, self.session.desk), self)
+            self.session.run(partial(about, self.session.desk), beside=True)
 
         chosen = ""
         return edit_button(label, self.p, ask, icon)
@@ -333,7 +333,7 @@ class HostingWindow(Window):
 
     def refresh(self) -> None:
         """Draw the status and every list again as they now are."""
-        view = self.shown = self.session.view()
+        view = self.view = self.session.view()
         self.status.setText(view.status)
         self.start.setVisible(not view.hosting)
         self.stop.setVisible(view.hosting)
@@ -357,7 +357,7 @@ class HostingWindow(Window):
         """Approve acts on a computer's request, Set New Passcode on a
         player's ask for one, Reject on either."""
         key = ledger_choice(self.requests)
-        chosen = next((each for each in self.shown.requests if each.key == key), None)
+        chosen = next((each for each in self.view.requests if each.key == key), None)
         resetting = chosen is not None and chosen.for_passcode
         self.approve.setEnabled(chosen is not None and not resetting)
         self.new_passcode.setEnabled(resetting)
@@ -366,12 +366,12 @@ class HostingWindow(Window):
     def _seat_chosen(self) -> None:
         """Revoke acts on a live seat only."""
         key = ledger_choice(self.seats)
-        self.revoke.setEnabled(any(s.key == key and s.live for s in self.shown.seats))
+        self.revoke.setEnabled(any(s.key == key and s.live for s in self.view.seats))
 
     def _fill_filter(self) -> None:
         """Offer each player in the filter, keeping the one chosen."""
         box = self.log_filter
-        wanted = [("", EVERYONE), *self.shown.players]
+        wanted = [("", EVERYONE), *self.view.players]
         if wanted == [(box.itemData(i), box.itemText(i)) for i in range(box.count())]:
             return
         chosen = box.currentData()
@@ -386,7 +386,7 @@ class HostingWindow(Window):
         player_id = self.log_filter.currentData()
         rows = [
             (each.key, each.cells)
-            for each in self.shown.log
+            for each in self.view.log
             if player_id in ("", each.player_id)
         ]
         fill_ledger(self.log, rows)
@@ -394,11 +394,7 @@ class HostingWindow(Window):
     # Acting
 
     def _issue(self) -> None:
-        self.session.invite(over=self)
+        self.session.invite(beside=True)
 
     def _set_new_passcode(self) -> None:
-        key = ledger_choice(self.requests)
-        for each in self.shown.requests:
-            if each.key == key:
-                self.session.edit_player(each.player_id, over=self)
-                return
+        self.session.new_passcode(ledger_choice(self.requests))

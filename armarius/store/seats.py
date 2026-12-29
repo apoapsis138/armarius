@@ -66,6 +66,22 @@ def _check_name(value: str, what: str) -> str:
     return value
 
 
+def _drop_request(conn: Connection, request: SavedPasscodeRequest) -> None:
+    """Drop that very request, so one made since in its place is left."""
+    dropped = conn.execute(
+        "DELETE FROM passcode_request WHERE player_id = ? AND host_pin = ? "
+        "AND computer_id = ? AND requested_at = ?",
+        (
+            request.player_id,
+            request.host_pin,
+            request.computer_id,
+            request.requested_at,
+        ),
+    ).rowcount
+    if not dropped:
+        raise MissingRecord("That ask for a new passcode is no longer waiting.")
+
+
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
     if not pattern.fullmatch(value):
         raise InvalidRecord(f"{what} has an invalid format.")
@@ -569,12 +585,21 @@ class SeatRepository(SeatAuthReads):
             conn.execute("INSERT INTO retired_player (id) VALUES (?)", (player_id,))
             conn.execute("DELETE FROM player WHERE id = ?", (player_id,))
 
-    def set_passcode(self, player_id: str, salt: str, digest: str) -> None:
+    def set_passcode(
+        self,
+        player_id: str,
+        salt: str,
+        digest: str,
+        *,
+        answers: SavedPasscodeRequest | None = None,
+    ) -> None:
         """Replace a Player's passcode hash and drop any forgotten-passcode
-        request in one transaction."""
+        request in one transaction, refused if the one it `answers` is gone."""
         _check_hex(salt, _HEX32, "Passcode salt")
         _check_hex(digest, _HEX64, "Passcode digest")
         with self._write() as conn:
+            if answers is not None:
+                _drop_request(conn, answers)
             changed = conn.execute(
                 "UPDATE player SET passcode_salt = ?, passcode_digest = ? WHERE id = ?",
                 (salt, digest, player_id),
@@ -797,13 +822,9 @@ class SeatRepository(SeatAuthReads):
                 ),
             )
 
-    def clear_passcode_request(self, player_id: str, *, host_pin: str) -> None:
-        _check_hex(host_pin, _HEX64, "Host pin")
+    def clear_passcode_request(self, request: SavedPasscodeRequest) -> None:
         with self._write() as conn:
-            conn.execute(
-                "DELETE FROM passcode_request WHERE player_id = ? AND host_pin = ?",
-                (player_id, host_pin),
-            )
+            _drop_request(conn, request)
 
     def revoke_device(self, computer_id: str, *, host_pin: str) -> RevokedDevice:
         """Mark one live computer revoked, drop any passcode request sent by

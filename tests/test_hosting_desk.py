@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import socket
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -15,20 +16,28 @@ from seat_kit import (
     PASSCODE,
     Computer,
     connect,
-    identity_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
-    saga_path_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
-    writer_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    edit_ana,
+    free_port,
+    saga_path_fixture,
+    writer_fixture,
 )
 
 from armarius.commands import SingleWriter
 from armarius.host_desk import DeskRefusal, HostPlan, Tunnel
 from armarius.port import FormRequest, Told
-from armarius.port.hosting import hosting_view, reject_form
-from armarius.port.players import edit_player_form
+from armarius.port.hosting import (
+    hosting_view,
+    invite_form,
+    new_passcode_form,
+    reject_form,
+)
+from armarius.port.players import edit_player_form, player_entries
 from armarius.remote.desk import SeatsDesk, log_file
 from armarius.remote.identity import MemoryStore, NoKeychainError
 from armarius.remote.limits import Limits
 from armarius.store import SagaReader, SavedPasscodeRequest
+
+__all__ = ["saga_path_fixture", "writer_fixture"]
 
 SAGA = "saga-1"
 ADDRESS = "https://saga.example.org"
@@ -71,15 +80,26 @@ def _again(writer: SingleWriter, saga_path: Path, keys: Keychain) -> SeatsDesk:
     return SeatsDesk(writer, saga_path, SAGA, keys=keys)
 
 
-def test_a_change_stands_when_the_log_cant_be_written(desk: SeatsDesk) -> None:
-    log_file(SAGA).mkdir(parents=True)
-    player_id = desk.add_player("Ana", "player", PASSCODE)
-    desk.rename_player(player_id, "Anne")
-    assert [each.name for each in desk.seats().players] == ["Anne"]
+async def test_a_change_stands_and_the_rest_shows_when_the_log_cant_be_kept(
+    desk: SeatsDesk, saga_path: Path
+) -> None:
+    ana = await _seat(desk, "Ana")
+    log_file(SAGA).unlink()
+    log_file(SAGA).mkdir()
+    desk.rename_player(ana, "Anne")
+    with SagaReader.open(saga_path) as reader:
+        view = hosting_view(reader, desk)
+    assert view.players == ((ana, "Anne"),)
+    assert not view.problem and [each.live for each in view.seats] == [True]
+    assert ["can't be read" in each.cells[1] for each in view.log] == [True]
 
 
-def test_a_key_that_cant_be_kept_ends_no_seat(
-    desk: SeatsDesk, writer: SingleWriter, saga_path: Path, keys: Keychain
+def test_a_key_that_cant_be_kept_or_used_ends_no_seat(
+    desk: SeatsDesk,
+    writer: SingleWriter,
+    saga_path: Path,
+    keys: Keychain,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _, pin = desk.key()
     desk.add_player("Ana", "player", PASSCODE)
@@ -87,6 +107,15 @@ def test_a_key_that_cant_be_kept_ends_no_seat(
     with pytest.raises(DeskRefusal, match="Locked"):
         desk.rotate_key()
     keys.locked = False
+
+    def unusable(_: object) -> None:
+        raise OSError("No room.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("armarius.remote.host.server_context", unusable)
+        with pytest.raises(DeskRefusal, match="No room"):
+            desk.rotate_key()
+    assert desk.host is not None and desk.host.registry.pin == pin
     assert desk.key()[1] == pin
     assert _again(writer, saga_path, keys).key()[1] == pin
 
@@ -95,15 +124,9 @@ def test_a_key_that_cant_be_kept_ends_no_seat(
     assert _again(writer, saga_path, keys).key() == desk.key()
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 async def _seat(desk: SeatsDesk, name: str) -> str:
     """A Player with one approved computer; their id."""
-    desk.start(HostPlan(ADDRESS, _free_port()))
+    desk.start(HostPlan(ADDRESS, free_port()))
     player_id = desk.add_player(name, "player", PASSCODE)
     await _approve_computer(desk, player_id)
     return player_id
@@ -143,22 +166,60 @@ async def test_with_no_key_players_are_kept_and_computers_still_count(
         asked = form.build(given)()
         assert isinstance(asked, FormRequest) and "Study" in asked.asks({}).says
         with pytest.raises(DeskRefusal):
-            later.start(HostPlan(ADDRESS, _free_port()))
+            later.start(HostPlan(ADDRESS, free_port()))
         later.close()
 
 
-def test_a_port_another_program_has_is_refused_and_the_next_one_hosts(
-    desk: SeatsDesk,
+def _hosts_running() -> int:
+    return sum(each.name == "remote-host" for each in threading.enumerate())
+
+
+def test_hosting_that_cant_start_is_refused_and_leaves_no_host_running(
+    desk: SeatsDesk, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    for plan, why in (
+        (HostPlan("http://saga.example.org"), "https address"),
+        (HostPlan("https://me:word@saga.example.org"), "name or password"),
+        (HostPlan(f"{ADDRESS}/ws"), "nothing after the name"),
+        (HostPlan(ADDRESS, 80), "from 1024 to 65535"),
+    ):
+        with pytest.raises(DeskRefusal, match=why):
+            desk.start(plan)
+    before = _hosts_running()
+
+    def fails(*_: object, **__: object) -> None:
+        raise TimeoutError
+
+    for broken in (
+        "armarius.remote.desk.keep_plan",
+        "armarius.remote.host.RemoteHost.start_websocket",
+    ):
+        with monkeypatch.context() as patch:
+            patch.setattr(broken, fails)
+            with pytest.raises(DeskRefusal, match="took too long"):
+                desk.start(HostPlan(ADDRESS, free_port()))
+        assert not desk.hosting and _hosts_running() == before
     with socket.socket() as other:
         other.bind(("127.0.0.1", 0))
         other.listen()
         taken = other.getsockname()[1]
         with pytest.raises(DeskRefusal, match=f"Port {taken} is in use"):
             desk.start(HostPlan(ADDRESS, taken))
-        assert not desk.hosting
-    desk.start(HostPlan(ADDRESS, _free_port()))
+        assert not desk.hosting and _hosts_running() == before
+    desk.start(HostPlan(ADDRESS, free_port()))
     assert desk.hosting
+
+
+def test_a_player_with_no_passcode_is_kept_for_the_table_only(
+    desk: SeatsDesk, writer: SingleWriter, saga_path: Path
+) -> None:
+    writer.seats.create_player("Cei", "player")
+    with SagaReader.open(saga_path) as reader:
+        (cei,) = player_entries(reader, desk.seats())
+    assert cei.cells[-1] == "✘ No passcode: table only"
+    desk.start(HostPlan(ADDRESS, free_port()))
+    told = invite_form(desk)
+    assert isinstance(told, Told) and told.words == "Cei: has no passcode yet."
 
 
 def test_the_log_leaves_out_what_it_cant_read(
@@ -187,26 +248,34 @@ def test_a_saga_named_as_a_path_keeps_its_log_in_the_hosting_folder() -> None:
     assert log_file("../../elsewhere").resolve().parent == folder.resolve()
 
 
-async def test_turning_down_an_ask_leaves_one_made_since(
-    desk: SeatsDesk, writer: SingleWriter
+async def test_answering_an_ask_leaves_one_made_since(
+    desk: SeatsDesk, writer: SingleWriter, saga_path: Path
 ) -> None:
     ana = await _seat(desk, "Ana")
     await _approve_computer(desk, ana)
     pin = desk.key()[1]
     first, second = (each.id for each in desk.seats().live(ana))
 
-    def ask(computer_id: str) -> None:
+    def ask(computer_id: str, at: float = 1.0) -> None:
         writer.seats.save_passcode_request(
-            SavedPasscodeRequest(ana, computer_id, pin, 1.0)
+            SavedPasscodeRequest(ana, computer_id, pin, at)
         )
 
     ask(first)
+    with SagaReader.open(saga_path) as reader:
+        answer = new_passcode_form(reader, desk, f"passcode:{first}")
+    assert isinstance(answer, FormRequest)
     form = reject_form(desk, f"passcode:{first}")
     assert isinstance(form, FormRequest)
-    ask(second)
-    with pytest.raises(DeskRefusal, match="no longer asking"):
-        form.build({})()
-    assert [each.id for each in desk.seats().waiting] == [second]
+    given = {"name": "Anne", "role": "player", "passcode": "another passcode"}
+    for computer, at in ((first, 2.0), (second, 1.0)):
+        ask(computer, at)
+        for step in (form.build({}), answer.build(given)):
+            with pytest.raises(DeskRefusal, match="^That ask .* no longer waiting"):
+                step()
+        (waiting,) = desk.seats().waiting
+        assert (waiting.id, waiting.asked) == (computer, at)
+    assert desk.seats().players[0].name == "Ana"
     form = reject_form(desk, f"passcode:{second}")
     assert isinstance(form, FormRequest)
     assert isinstance(form.build({})(), Told)
@@ -214,19 +283,20 @@ async def test_turning_down_an_ask_leaves_one_made_since(
 
 
 def test_an_edit_that_stops_part_way_says_what_was_kept(
-    desk: SeatsDesk, saga_path: Path
+    desk: SeatsDesk, writer: SingleWriter, saga_path: Path
 ) -> None:
+    edit_ana(writer, saga_path, owner="")
     ana = desk.add_player("Ana", "player", PASSCODE)
     with SagaReader.open(saga_path) as reader:
         form = edit_player_form(reader, desk, ana)
         assert form is not None
-        given = {"name": "Anne", "role": "storyguide", "passcode": "too short"}
-        # As the page would refuse it, but the desk meets it part way.
+        given = {"name": "Anne", "role": "player", "passcode": ""}
         long = form.asks({**given, "name": "A" * 121})
         assert "at most 120" in long.problem
-        with pytest.raises(DeskRefusal, match="Only part was saved. Passcode"):
-            form.build(given)()
-        assert [each.role for each in desk.seats().players] == ["storyguide"]
+        edit_ana(writer, saga_path, name="Tytalus the Younger")
+        with pytest.raises(DeskRefusal, match="^Only part was saved"):
+            form.build({**given, "plays:ch-ana": True})()
+        assert [each.name for each in desk.seats().players] == ["Anne"]
         desk.remove_player(ana)
         gone = r"^That player is no longer in the saga\.$"
         with pytest.raises(DeskRefusal, match=gone):
@@ -244,7 +314,7 @@ async def test_connections_are_counted_by_the_address_the_tunnel_gives(
     desk: SeatsDesk, tunnel: Tunnel, header: str, others: str
 ) -> None:
     """A header the tunnel doesn't set is the sender's own word."""
-    port = _free_port()
+    port = free_port()
     desk.start(HostPlan(ADDRESS, port, tunnel))
     async with aiohttp.ClientSession() as client:
 

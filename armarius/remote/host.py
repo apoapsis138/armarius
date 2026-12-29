@@ -52,6 +52,7 @@ from ..store import (
     InvalidRecord,
     MissingRecord,
     SagaReader,
+    SavedPasscodeRequest,
     SavedPlayer,
     StoreError,
 )
@@ -190,6 +191,14 @@ class _Session:
     #: Whether a push is waiting to read a view, which will be the latest.
     view_owed: bool = False
     closed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ResetAsk:
+    """Which ask for a new passcode is answered: from which computer, and when."""
+
+    computer_id: str
+    at: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -396,27 +405,40 @@ class RemoteHost:
         self._log_made("issue_invite", seat_id, "ok")
         return token
 
-    def set_passcode(self, seat_id: str, passcode: str) -> None:
+    def set_passcode(
+        self, seat_id: str, passcode: str, asked: ResetAsk | None = None
+    ) -> None:
         """Give a Player another passcode, asked for or not. All their
-        computers sign in again with it."""
+        computers sign in again with it. Refused if it answers `asked` and
+        that is no longer what they ask."""
         hashed = Passcode.of(passcode)
         with self._seats_lock:
+            answers = self._saved_ask(seat_id, asked) if asked else None
             try:
-                self._writer.seats.set_passcode(seat_id, hashed.salt, hashed.digest)
+                self._writer.seats.set_passcode(
+                    seat_id, hashed.salt, hashed.digest, answers=answers
+                )
             except MissingRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.set_passcode(seat_id, hashed)
         self._soon(self._schedule_end_sessions)
         self._log_made("set_passcode", seat_id, "ok")
 
-    def reject_passcode_request(self, seat_id: str) -> None:
-        """Turn away a pending forgotten-passcode request."""
+    def reject_passcode_request(self, seat_id: str, asked: ResetAsk) -> None:
+        """Turn away a forgotten-passcode request, unless it has since been
+        answered or another made in its place."""
         with self._seats_lock:
-            self._writer.seats.clear_passcode_request(
-                seat_id, host_pin=self.registry.pin
-            )
+            self._writer.seats.clear_passcode_request(self._saved_ask(seat_id, asked))
             self.registry.reject_reset(seat_id)
         self._log_made("reject_reset", seat_id, "ok")
+
+    def _saved_ask(self, seat_id: str, asked: ResetAsk) -> SavedPasscodeRequest:
+        return SavedPasscodeRequest(
+            player_id=seat_id,
+            computer_id=asked.computer_id,
+            host_pin=self.registry.pin,
+            requested_at=asked.at,
+        )
 
     def _audit(
         self,
@@ -543,11 +565,15 @@ class RemoteHost:
                 self._soon(self._schedule_end_sessions)
         self._log_made("revoke", seat_id, "ok")
 
-    def rotate_host_key(self, identity: HostIdentity) -> None:
+    def rotate_host_key(
+        self, identity: HostIdentity, keep: Callable[[], None] = lambda: None
+    ) -> None:
         """Rotate the host key: mark saved devices bound to the previous host
         key revoked, clear its Invites and requests, revoke all active seats,
-        and switch TLS to `identity`."""
+        and switch TLS to `identity`. `keep` stores the new key, once it is
+        known to serve; nothing has changed if either fails."""
         new_context = server_context(identity)
+        keep()
         with self._seats_lock:
             old_pin = self.registry.pin
             try:
@@ -598,7 +624,6 @@ class RemoteHost:
             app = web.Application()
             app.router.add_get("/ws", partial(self._ws_handler, address_header))
             runner = web.AppRunner(app)
-            await runner.setup()
             family = socket.AF_INET6 if addr.version == 6 else socket.AF_INET
             sock = socket.socket(family, socket.SOCK_STREAM)
             # On Windows SO_REUSEADDR would let two programs share the port.
@@ -607,11 +632,12 @@ class RemoteHost:
             else:
                 alone = socket.SO_REUSEADDR
             try:
+                await runner.setup()
                 sock.setsockopt(socket.SOL_SOCKET, alone, 1)
                 sock.bind((host, port))
                 bound_port = int(sock.getsockname()[1])
                 await web.SockSite(runner, sock).start()
-            except OSError:
+            except BaseException:  # cancelled too, if the host stops meanwhile
                 sock.close()
                 await runner.cleanup()
                 raise

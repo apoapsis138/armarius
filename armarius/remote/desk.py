@@ -15,8 +15,6 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from cryptography.hazmat.primitives.asymmetric import ec
-
 from ..commands import NeedsConfirmation, Put, Refused, SingleWriter
 from ..host_desk import (
     Computer,
@@ -34,15 +32,15 @@ from ..paths import data_dir
 from ..records import Role
 from ..store import StoreError
 from .audit_log import AuditLog
-from .host import RemoteHost
+from .host import RemoteHost, ResetAsk
 from .identity import (
     HostIdentity,
     KeychainStore,
     KeyStore,
     NoKeychainError,
-    build,
+    fresh,
+    keep,
     load_or_create,
-    rotate,
 )
 from .invites import pin_words, suggest_passcode
 from .registry import INVITE_TTL_SECONDS, JOIN_TTL_SECONDS
@@ -65,6 +63,10 @@ def _in_words() -> Generator[None]:
     except OSError as error:
         words = error.strerror or str(error) or "This computer took too long to answer."
         raise DeskRefusal(words) from error
+
+
+def _ask(asked: Waiting) -> ResetAsk:
+    return ResetAsk(asked.id, asked.asked)
 
 
 class SeatsDesk:
@@ -180,20 +182,22 @@ class SeatsDesk:
             raise DeskRefusal(plan.problem)
         with _in_words():
             self._own_key()
+            keep_plan(self._saga_id, plan)
             self.close()
             host = self._host()
-            keep_plan(self._saga_id, plan)
             try:
                 host.start_websocket(port=plan.port, address_header=plan.address_header)
+                self._plan = plan
             except OSError as error:
-                self.close()
                 if error.errno not in (errno.EADDRINUSE, errno.EACCES):
                     raise
                 raise DeskRefusal(
                     f"Port {plan.port} is in use: another program (or a host left "
                     "running) has it. Choose another port."
                 ) from error
-        self._plan = plan
+            finally:
+                if not self.hosting:
+                    self.close()
 
     def stop(self) -> None:
         self.close()
@@ -201,9 +205,13 @@ class SeatsDesk:
     def rotate_key(self) -> None:
         with _in_words():
             self._own_key()
-            host = self._host()
-            self._identity = rotate(self._keys, self._key_name)
-            host.rotate_host_key(self._identity)
+            new = fresh()
+
+            def kept() -> None:
+                keep(self._keys, self._key_name, new)
+                self._identity = new
+
+            self._host().rotate_host_key(new, kept)
 
     # Players and their computers
 
@@ -227,9 +235,11 @@ class SeatsDesk:
         with _in_words():
             self._host().set_role(player_id, role)
 
-    def set_passcode(self, player_id: str, passcode: str) -> None:
+    def set_passcode(
+        self, player_id: str, passcode: str, asked: Waiting | None = None
+    ) -> None:
         with _in_words():
-            self._host().set_passcode(player_id, passcode)
+            self._host().set_passcode(player_id, passcode, asked and _ask(asked))
 
     def remove_player(self, player_id: str) -> None:
         with _in_words():
@@ -258,9 +268,9 @@ class SeatsDesk:
         with _in_words():
             self._host().reject_computer(computer_id)
 
-    def turn_down_passcode(self, player_id: str) -> None:
+    def turn_down_passcode(self, asked: Waiting) -> None:
         with _in_words():
-            self._host().reject_passcode_request(player_id)
+            self._host().reject_passcode_request(asked.player_id, _ask(asked))
 
     def revoke(self, computer_id: str) -> None:
         with _in_words():
@@ -291,7 +301,7 @@ class SeatsDesk:
         try:
             identity, keyless = self._own_key(), False
         except NoKeychainError:
-            identity, keyless = build(ec.generate_private_key(ec.SECP256R1())), True
+            identity, keyless = fresh(), True
         if self.host is not None and self._keyless and not keyless:
             self.close()
         if self.host is None:
