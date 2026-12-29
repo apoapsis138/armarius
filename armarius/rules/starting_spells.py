@@ -30,7 +30,7 @@ from .options import is_on
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
 SPECIALTY_CITATION = Citation(book=DE_BOOK, page=50, verified=True)
-LAB_TOTAL_CITATION = Citation(book=DE_BOOK, page=250, verified=True)
+LAB_TOTAL_CITATION = Citation(book=DE_BOOK, page=249, verified=True)
 LIMIT_BONUS = 3
 
 
@@ -56,7 +56,7 @@ def starting_spell_limit(
 def learning_limit(context: RuleContext, spell: Spell) -> Breakdown:
     """The highest level `spell` may be for them to learn it: their Lab Total in
     its Arts (DE p. 251), which is Technique + Form + Intelligence + Magic
-    Theory + Aura Modifier (DE p. 250), in a place with no aura. A creation
+    Theory + Aura Modifier (DE p. 249), in a place with no aura. A creation
     stage says which Ability is Magic Theory."""
     stages = context.catalog.entries.values()
     stage = next(

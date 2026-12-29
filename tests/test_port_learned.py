@@ -2,8 +2,9 @@
 offers, and what it says beside the Casting Scores.
 
 Books cited, all Ars Magica Fifth Edition: Definitive Edition:
-- Lab Totals, and the highest level a spell may be to learn it: pp. 250-251
+- Lab Totals, and the highest level a spell may be to learn it: pp. 249, 251
 - Deficient Form: p. 125
+- Magnitude: p. 301
 - Magical Foci: p. 94
 - Being attuned to a second realm's auras: p. 236
 """
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import pytest
 from conftest import (
+    Falls,
     assert_refused_unchanged,
     made_up_pack,
     new_saga,
@@ -34,8 +36,17 @@ from test_port_apprenticeship import (
     PILUM,
 )
 
-from armarius.catalog import Spell
-from armarius.commands import Applied, Create, Desk, Put, RecordsRead, Seat
+from armarius.catalog import Catalog, Citation, Spell
+from armarius.commands import (
+    MOST_WORDS,
+    Applied,
+    CastSpell,
+    Create,
+    Desk,
+    Put,
+    RecordsRead,
+    Seat,
+)
 from armarius.port import (
     FormRequest,
     SectionView,
@@ -45,7 +56,14 @@ from armarius.port import (
 from armarius.port.filters import Narrowing
 from armarius.port.learned import EditArtsForm, LearnSpellsForm
 from armarius.records import ArtXp, Character, TakenEntry
-from armarius.rules import Place, RuleContext, learning_limit
+from armarius.rules import (
+    NO_AURA,
+    Place,
+    RuleContext,
+    learning_limit,
+    magnitude,
+    switched,
+)
 from armarius.rules.auras import aura_on_magic
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -85,6 +103,7 @@ def _spell(id: str) -> Spell:
     return found
 
 
+PILUM_OF_FIRE = _spell(PILUM)
 SG = Viewer("sg", "storyguide")
 UNTAUGHT = replace(PLAYED, virtues_and_flaws=(TakenEntry(id="vf_the_gift"),))
 
@@ -141,7 +160,6 @@ def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(
     both = request.asked({"entries": ticks})
     assert (both.confirm, both.problem) == ("Add 2", "")
     assert request.asked({"entries": (*ticks, *ticks)}).confirm == "Add 2"
-    # A Remote seat sends no more than 500 letters of what was done.
     every = tuple(Ticked(value=id) for id in offered)
     assert _words(request, ticks) == (
         "Marcus learned Pilum of Fire, The Incantation of Lightning."
@@ -160,6 +178,24 @@ def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(
     kept = _saved(path)
     assert kept.stamina == 1
     assert [each.id for each in kept.spells] == [PALM, BALL, PILUM, LIGHTNING]
+
+
+def test_a_house_rule_spell_is_said_to_be_one(tmp_path: Path) -> None:
+    cited = Citation(book="Covenant Rules", page=None, verified=False, pack="cr")
+    ours = replace(PILUM_OF_FIRE, id="cr:spell_ours", name="Ours", citation=cited)
+    catalog = Catalog({**CATALOG.entries, ours.id: ours})
+    with SagaReader.open(new_saga(tmp_path, PLAYED)) as saga:
+        request = LEARN.request(saga, DESKTOP, catalog)
+    assert request is not None
+    (question,) = request.asked().questions
+    assert question.listing is not None
+    sources = {
+        entry.key: entry.details.note
+        for entry in question.listing.entries
+        if entry.details
+    }
+    assert sources[ours.id] == "From Covenant Rules (House rule)."
+    assert sources[PILUM].endswith("(catalog spell, read-only).")
 
 
 def _words(request: FormRequest, ticks: tuple[Ticked, ...]) -> str:
@@ -199,6 +235,15 @@ def test_one_barred_from_improving_arts_still_learns_spells(tmp_path: Path) -> N
     assert sheet is not None
     acts = {each.key: each.acts for each in sheet.sections}
     assert (acts["arts"], len(acts["spells"])) == ((), 1)
+    who = _saved(path)
+    more = replace(who, arts=(*who.arts, ArtXp(art="vim", xp=1)))
+    known = replace(who, spells=(*who.spells, TakenEntry(id=PILUM)))
+    with writer_on(path, catalog=catalog) as writer:
+        read = RecordsRead({who.id: 1})
+        edit = Put(actor=Desk(), read=read, record=more, words="Studied.")
+        assert_refused_unchanged(writer, path, edit, reason="invalid")
+        learnt = writer.submit(replace(edit, record=known)).result(10)
+        assert isinstance(learnt, Applied)
 
 
 def test_arts_are_edited_in_play_and_say_what_each_buys(tmp_path: Path) -> None:
@@ -221,6 +266,17 @@ def test_arts_are_edited_in_play_and_say_what_each_buys(tmp_path: Path) -> None:
     assert _saved(path).arts == (ArtXp(art="creo", xp=55), ArtXp(art="vim", xp=1))
 
 
+def test_what_is_told_of_a_long_name_is_cut_to_what_a_seat_may_send(
+    tmp_path: Path,
+) -> None:
+    path = new_saga(tmp_path, replace(PLAYED, name="M" * 400))
+    request = _asked(path, STUDY)
+    assert request is not None
+    command = request.command({q.key: 5 for q in request.asked().questions})
+    assert isinstance(command, Put)
+    assert len(command.words) == MOST_WORDS and command.words.endswith("…")
+
+
 def test_what_changes_a_casting_total_is_said_beside_the_scores(
     tmp_path: Path,
 ) -> None:
@@ -239,11 +295,74 @@ def test_what_changes_a_casting_total_is_said_beside_the_scores(
     cells = {entry.key: entry.cells[2] for entry in scores.entries}
     assert (cells["creo ignem"], cells["creo aquam"]) == ("18 ½", "9")
 
-    # The focus is said only while the saga plays by it.
-    with writer_on(path) as writer:
-        assert isinstance(switch_rule(writer, "magical_focus", on=False), Applied)
-    notes = _sections(path)["casting_scores"].notes
-    assert not any("Focus" in note for note in notes) and len(notes) == 2
+    said = scores.notes
+    for rule, left in (("magical_focus", said[::2]), ("realm_interaction", said[:1])):
+        with writer_on(path) as writer:
+            assert isinstance(switch_rule(writer, rule, on=False), Applied)
+        assert _sections(path)["casting_scores"].notes == left
+
+
+def _virtue(id: str, **more: object) -> dict[str, object]:
+    kind = {"kind": "virtue", "size": "minor", "category": "general"}
+    return {"id": id, "name": id.removeprefix("vf_").title(), **kind, **more}
+
+
+def test_a_virtue_that_changes_casting_is_said_with_what_it_adds(
+    tmp_path: Path,
+) -> None:
+    def adds(amount: int, **more: object) -> dict[str, object]:
+        when = {"kind": "circumstance", "circumstance": "exact_casting_method"}
+        always = {"total": "formulaic_casting", "amount": amount}
+        return {**always, "when": when, **more} if more else always
+
+    made = (
+        _virtue("vf_steady", modifiers=[adds(5)]),
+        _virtue("vf_outdone", modifiers=[adds(3, kind="unstacked")]),
+        _virtue("vf_fickle", modifiers=[adds(-1, amount_to=-3)]),
+        _virtue("vf_infernal", facts=[{"name": "attuned_to", "realm": "infernal"}]),
+    )
+    catalog = made_up_pack(tmp_path, *made, base=CATALOG)
+    shipped = ("vf_method_caster", "vf_cyclic_magic_positive", "vf_short_ranged_magic")
+    ids = (*(str(each["id"]) for each in made), *shipped)
+    held = (TakenEntry(id=id, copy_id=f"c{at}") for at, id in enumerate(ids))
+    path = new_saga(tmp_path, with_held(*held))
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, DESKTOP, PLAYED.id, catalog)
+    assert sheet is not None
+    (notes,) = (s.notes for s in sheet.sections if s.key == "casting_scores")
+    assert sorted(notes) == [
+        "Cyclic Magic (positive): +3 to the Casting Score when it applies (DE p. 75).",
+        "Fickle: −1 to −3 to the Casting Total when it applies (House Rules, p. 9).",
+        "Infernal: an Infernal aura helps as much as a Magic one, and neither adds "
+        "botch dice (House Rules, p. 9).",
+        "Method Caster: +3 to the Casting Total when it applies (DE p. 98).",
+        "Short-Ranged Magic: Casting Totals are halved when it applies (DE p. 144).",
+        "Steady: +5 to the Casting Total (House Rules, p. 9).",
+    ]
+
+
+def test_a_deficient_form_halves_only_the_casts_that_add_it(tmp_path: Path) -> None:
+    who = with_held(DEFICIENT)
+    who = replace(who, spells=(*who.spells, TakenEntry(id=LIGHTNING)))
+    path = new_saga(tmp_path, who)
+    totals = list[int]()
+    with writer_on(path, dice=Falls(4, 4)) as writer:
+        for spell_id in (BALL, LIGHTNING):
+            cast = CastSpell(
+                actor=Desk(),
+                read=RecordsRead({who.id: 1}),
+                character_id=who.id,
+                spell_id=spell_id,
+                place=NO_AURA,
+                mode="simple",
+                botch_adjustment=0,
+                within_focus=False,
+            )
+            done = writer.submit(cast).result(10)
+            assert isinstance(done, Applied)
+            totals += [roll.total for roll in done.rolls]
+    # Creo 9 + Ignem 9 + the die's 4, halved; and Creo 9 + the die's 4.
+    assert totals == [11, 13]
 
 
 @pytest.fixture(name="context_of")
@@ -261,7 +380,7 @@ def context_of_fixture(tmp_path: Path) -> Callable[[Character], RuleContext]:
 def test_a_lab_total_limits_what_is_learned_and_a_deficient_form_halves_it(
     context_of: Callable[[Character], RuleContext],
 ) -> None:
-    pilum = _spell(PILUM)
+    pilum = PILUM_OF_FIRE
     # Creo 9 + Ignem 9 + Intelligence 2 + Magic Theory 3, whatever the aura.
     assert learning_limit(context_of(PLAYED), pilum).total == 23
     assert learning_limit(context_of(with_held(DEFICIENT)), pilum).total == 11
@@ -276,4 +395,12 @@ def test_faerie_magic_is_helped_by_a_faerie_aura_as_by_a_magic_one(
     assert ([line.amount for line in helped], len(foreign)) == ([2], 1)
     attuned = with_held(TakenEntry(id="vf_faerie_magic", copy_id="v4"))
     helped, foreign = aura_on_magic(context_of(attuned))
-    assert ([line.amount for line in helped], foreign) == ([5], ())
+    ((aura,), none) = helped, foreign
+    assert (aura.amount, aura.citation.page, none) == (5, 236, ())
+    context = context_of(attuned)
+    off = switched(context.saga, "realm_interaction", on=False)
+    assert aura_on_magic(replace(context, saga=off)) == ((), ())
+
+
+def test_a_spells_magnitude_rounds_up() -> None:
+    assert [magnitude(level) for level in (1, 5, 6, 20)] == [1, 1, 2, 4]

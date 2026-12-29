@@ -78,7 +78,8 @@ class Asks:
 
 def _facts_of(entry: Entry, *, grouped: bool) -> str:
     """What is said beside the list of the highlighted one, as markup. In a list
-    under headings that starts with its name and ends its facts with its note."""
+    under headings that starts with its name and ends its facts with its note,
+    which says where it is printed."""
     if (details := entry.details) is None:
         return ""
     facts_block = ""
@@ -87,13 +88,14 @@ def _facts_of(entry: Entry, *, grouped: bool) -> str:
         facts_block += f"[b]{escape(it.label)}:[/] {escape(it.value)}"
     parts = [facts_block] if facts_block else []
     if grouped:
-        name = f"[b]{escape(details.title)}[/] {escape(details.subtitle)}"
-        parts = ["\n".join((name, facts_block, escape(details.note)))]
+        name = f"[b]{escape(details.title)}[/] {escape(details.subtitle)}".rstrip()
+        parts = ["\n".join(filter(None, (name, facts_block, escape(details.note))))]
     if details.description:
         parts.append(markdown_text(details.description))
     if details.description and details.abridged:
         parts.append(f"[dim]{LONG_ENTRY_HINT}[/]")
-    said = grouped or any(it.label == "Source" for it in details.facts)
+    noted = grouped and bool(details.note)
+    said = noted or any(it.label == "Source" for it in details.facts)
     if entry.citation and not said:
         parts.append(f"[dim]Source: {escape(entry.citation.printed)}[/]")
     return "\n\n".join(parts)
@@ -287,7 +289,7 @@ class ListedField(QWidget):
         return head
 
     def _items(self) -> list[QListWidgetItem]:
-        """The entries' rows, without the headings."""
+        """The entries' rows: a heading's has no `_KEY`."""
         rows = (self.list.item(row) for row in range(self.list.count()))
         return [item for item in rows if item.data(_KEY)]
 

@@ -93,7 +93,8 @@ def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
         Fact(label="Level", value=level),
         Fact(label="Your limit", value=over or str(limit.total)),
     )
-    source = f"From {spell.citation.in_full} (catalog spell, read-only)."
+    kind = "House rule" if spell.citation.pack else "catalog spell, read-only"
+    source = f"From {spell.citation.in_full} ({kind})."
     return Entry(
         key=spell.id,
         group=spell.form,

@@ -57,7 +57,8 @@ def casting_changes(
     """What changes a Formulaic spell's Casting Total and isn't in the bare
     Casting Scores, whatever its Arts, each beside whether it changes the
     `score` or the `total`: what always does, then what each circumstance would
-    if it alone were claimed."""
+    if it alone were claimed. One that a better one leaves with nothing to add
+    is left out."""
     for claimed in ("", *sorted(declared_circumstances(context))):
         then = replace(
             context, claimed_circumstances=frozenset({claimed} if claimed else ())
@@ -66,7 +67,7 @@ def casting_changes(
         for affects in aims:
             added, _ = collect_modifiers(then, "formulaic_casting", affects=affects)
             for line in added:
-                if line.circumstance == claimed:
+                if line.amount and line.circumstance == claimed:
                     yield affects, line
         for ratio in collect_ratios(then, "formulaic_casting"):
             if ratio.circumstance == claimed:

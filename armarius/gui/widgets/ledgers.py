@@ -230,11 +230,16 @@ def arts_heat_grid(
 ) -> QTableView:
     """A total for every Technique (down) and Form (across) as a heat map, the
     higher the deeper its colour. Each entry's cells are its Technique, its
-    Form and the total, which a mark may follow; choosing one calls `choose` with its key."""
+    Form and the total, which a mark may follow, and its breakdown is of that
+    total; choosing one calls `choose` with its key."""
     entries = {(entry.cells[0], entry.cells[1]): entry for entry in section.entries}
     techniques = list(dict.fromkeys(technique for technique, _form in entries))
     forms = list(dict.fromkeys(form for _technique, form in entries))
-    totals = {pair: int(entry.cells[2].split()[0]) for pair, entry in entries.items()}
+    totals = {
+        pair: entry.breakdown.total
+        for pair, entry in entries.items()
+        if entry.breakdown is not None
+    }
     low, high = min(totals.values()), max(totals.values())
     model = QStandardItemModel(len(techniques), len(forms))
     for column, form in enumerate(forms):

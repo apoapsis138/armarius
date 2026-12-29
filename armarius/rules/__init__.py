@@ -9,7 +9,7 @@ from .abilities import (
 from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
-from .auras import ATTUNED_CITATION
+from .auras import attunements
 from .breakdown import Breakdown, Line, RatioLine
 from .casting import (
     bare_casting_score,
@@ -239,7 +239,6 @@ from .virtue_points import (
 __all__ = [
     "ABILITY_STEP",
     "ART_STEP",
-    "ATTUNED_CITATION",
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
@@ -297,6 +296,7 @@ __all__ = [
     "as_created",
     "as_new_type",
     "as_they_were",
+    "attunements",
     "award_confidence",
     "bare_casting_score",
     "base_botch_dice",

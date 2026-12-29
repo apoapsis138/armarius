@@ -34,7 +34,7 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
-from .edits import Create, Put, SetPortrait
+from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
     RefundCreationXp,
@@ -114,6 +114,7 @@ __all__ = [
     "EDITABLE_TOTALS",
     "HOST_ONLY_COMMANDS",
     "LEFT_TO_HOST",
+    "MOST_WORDS",
     "OPENABLE_TYPES",
     "PENDING_REMOTE_WIRE",
     "PERMISSIONS",

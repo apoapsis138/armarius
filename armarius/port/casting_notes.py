@@ -9,16 +9,15 @@ from dataclasses import replace
 from fractions import Fraction
 from typing import Final
 
-from ..catalog import AttunedTo, VirtueOrFlaw
+from ..catalog import VirtueOrFlaw
 from ..catalog.entries import art_kind
 from ..records import Art
 from ..rules import (
-    ATTUNED_CITATION,
     Line,
     RatioLine,
     RuleContext,
+    attunements,
     casting_changes,
-    facts_in_force,
     halved_arts,
     held_focus,
 )
@@ -64,17 +63,24 @@ def _notes(context: RuleContext) -> Iterator[str]:
     for affects, change in casting_changes(context):
         what = f"Casting {affects.capitalize()}"
         if isinstance(change, Line):
-            said = f"{change.amount:+} to the {what}".replace("-", "−")
+            said = f"{_amount(change)} to the {what}"
         else:
             said = f"{what}s are {_changed(change)}"
         when = " when it applies" if change.circumstance else ""
         yield f"{change.label}: {said}{when} ({cite(change.citation)})."
-    for entry, _, fact in facts_in_force(context, AttunedTo):
+    for entry, realm, page in attunements(context):
         yield (
-            f"{entry.name}: {_article(fact.realm)} {fact.realm.capitalize()} aura "
+            f"{entry.name}: {_article(realm)} {realm.capitalize()} aura "
             "helps as much as a Magic one, and neither adds botch dice "
-            f"({cite(ATTUNED_CITATION)})."
+            f"({cite(page)})."
         )
+
+
+def _amount(line: Line) -> str:
+    """What it adds, or the ends of the range the storyguide picks it from."""
+    ends = (line.picked_from[0], line.picked_from[-1]) if line.picked_from else ()
+    said = " to ".join(f"{each:+}" for each in sorted(ends, key=abs))
+    return (said or f"{line.amount:+}").replace("-", "−")
 
 
 def _article(realm: str) -> str:

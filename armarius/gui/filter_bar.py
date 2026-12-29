@@ -3,7 +3,7 @@ filters at its right, then a control for each of the port's facets on a row
 under it, which goes on to a second line where they don't fit. A list that
 leaves entries out at first has **Show all** at the end of that row.
 
-A facet of 2 to 4 values is drawn as chips, filled when chosen; one of more, or
+A facet of up to 4 values is drawn as chips, filled when chosen; one of more, or
 the Book, as a drop-down. The filters, but not the words typed, are kept in the
 app's settings for the next sheet.
 """

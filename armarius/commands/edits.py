@@ -44,6 +44,10 @@ from ..seats import put_back
 from ..store import player_reference_problem
 from .command import Change, Command, RecordsRead, Refusal
 
+#: The most letters of what was done that a `Create` or `Put` from another
+#: computer may carry for the Diary.
+MOST_WORDS: Final = 500
+
 #: What a catalog id an edit adds to a character must name, in a refusal's
 #: words.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {

@@ -29,6 +29,7 @@ from pydantic import (
 
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
+    MOST_WORDS,
     AdvanceSeason,
     AwardConfidence,
     BuyCharacteristics,
@@ -265,7 +266,7 @@ class CreateRecordMsg(_WireModel):
     kind: RecordKindName
     fields: RecordFields
     read: dict[PlainId, int] = Field(default_factory=dict)
-    words: str = Field(min_length=1, max_length=500)
+    words: str = Field(min_length=1, max_length=MOST_WORDS)
     as_role: Role
 
 
@@ -276,7 +277,7 @@ class PutRecordMsg(_WireModel):
     id: PlainId
     fields: RecordFields
     read: dict[PlainId, int]
-    words: str = Field(min_length=1, max_length=500)
+    words: str = Field(min_length=1, max_length=MOST_WORDS)
     as_role: Role
 
 

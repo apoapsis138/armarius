@@ -673,8 +673,9 @@ def _move(seen_character: SeenCharacter) -> Act | None:
     return None
 
 
-#: What puts in a section what its viewer may do there, by the section's key.
-_ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
+#: What adds to a section what its viewer may do there, or what to know of it as
+#: a whole, by the section's key.
+_ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "abilities": with_ability_acts,
     "virtues_and_flaws": with_virtue_acts,
     "arts": with_art_acts,
@@ -720,7 +721,7 @@ def character_sheet(
         actor=actor_for(viewer),
     )
 
-    acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
+    added = {**_ADDED, "hermetic_background": partial(with_sigil, holder=holder)}
 
     def listed(key: str, section: Section) -> SectionView:
         view = SectionView(
@@ -731,7 +732,7 @@ def character_sheet(
             groups=section.groups(viewed),
             empty=section.empty,
         )
-        return acts[key](subject, view) if key in acts else view
+        return added[key](subject, view) if key in added else view
 
     return SheetView(
         saga_name=viewed.saga.name,

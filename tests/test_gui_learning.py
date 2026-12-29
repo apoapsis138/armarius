@@ -3,6 +3,7 @@ editing Arts, and what is said beneath the Casting Scores."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,18 +24,21 @@ from gui_kit import (
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextDocumentFragment
 from PySide6.QtWidgets import QComboBox, QDialog, QListWidget, QSpinBox, QWidget
-from test_port_apprenticeship import BALL, LIGHTNING, PALM, PILUM
-from test_port_learned import DEFICIENT, PLAYED, with_held
+from test_port_apprenticeship import BALL, CATALOG, LIGHTNING, PALM, PILUM
+from test_port_learned import DEFICIENT, PILUM_OF_FIRE, PLAYED, with_held
 
+from armarius.catalog import Catalog
+from armarius.gui.filter_bar import FilterBar
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character
+from armarius.records import Character, TakenEntry
 from armarius.store import SagaReader
 
 FLAME = "Pilum of Fire"
 OVER = "✘ The Incantation of Lightning"
+RITE = replace(PILUM_OF_FIRE, id="spell_made_rite", name="Rite of Fire", ritual=True)
 
 
 def _magic(window: MainWindow) -> QWidget:
@@ -47,6 +51,7 @@ def _magic(window: MainWindow) -> QWidget:
 
 def _open(window: MainWindow, sagas: Path, who: Character) -> Path:
     path = saga(sagas, records=(who,))
+    window.catalog = Catalog({**CATALOG.entries, RITE.id: RITE})
     window.open_saga(path)
     window.open_character(who.id)
     return path
@@ -80,7 +85,7 @@ def test_spells_are_ticked_and_added_to_someone_in_play(
         assert heading.text() == "Animal"
         assert not heading.flags() & Qt.ItemFlag.ItemIsSelectable
         press_on(bar, "Ritual")
-        assert FLAME not in listed_in(box)
+        assert list(listed_in(box)) == [RITE.name]
         bar.clear_filters()
         listed_in(box)[FLAME].setCheckState(Qt.CheckState.Checked)
         listed.setCurrentItem(listed_in(box)[FLAME])
@@ -103,6 +108,38 @@ def test_spells_are_ticked_and_added_to_someone_in_play(
     page = _magic(window)
     assert "Known Spells (4)" in words(page)
     click_row(page, FLAME)
+
+
+@pytest.mark.shows(
+    "tab/character/Hermetic Magic | Known Spells: spell filter bar and search"
+)
+def test_known_spells_narrow_by_words_type_and_book(
+    window: MainWindow, sagas: Path
+) -> None:
+    rite = TakenEntry(id=RITE.id)
+    _open(window, sagas, replace(PLAYED, spells=(*PLAYED.spells, rite)))
+    page = _magic(window)
+    bar = page.findChild(FilterBar)
+    assert bar is not None
+    both, ritual = ["Ball of Abysmal Flame", "Palm of Flame"], [RITE.name]
+
+    def known() -> list[str]:
+        said = words(page)
+        return [name for name in (*both, *ritual) if name in said]
+
+    assert known() == [*both, *ritual]
+    press_on(bar, "Ritual")
+    assert known() == ritual
+    press_on(bar, "Formulaic")
+    assert known() == both
+    bar.search.setText("abysmal")
+    bar.flush_search()
+    assert known() == both[:1]
+    bar.search.clear()
+    bar.clear_filters()
+    (book,) = (b for b in bar.findChildren(QComboBox) if b.accessibleName() == "Book")
+    book.setCurrentText("DE")
+    assert bar.asked.chosen == {"Book": "DE"} and known() == [*both, *ritual]
 
 
 @pytest.mark.shows("tab/character/Hermetic Magic | Magical Arts: Edit")
