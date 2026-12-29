@@ -11,13 +11,22 @@ import tempfile
 import time
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from datetime import date
 from pathlib import Path
 from typing import cast
 from urllib.parse import urlsplit, urlunsplit
 
 from . import paths
-from .records import check_plain_id
+from .records import (
+    STAINED_GLASS,
+    MedallionSet,
+    RuleChoice,
+    SagaInfo,
+    check_plain_id,
+    medallion_named,
+)
+from .rules import OPTIONS, is_on, switched
 
 #: Windows refuses to rename or delete a file while a sync client or virus
 #: scanner has it open, so that is tried this often, this many seconds apart.
@@ -25,6 +34,8 @@ _REPLACE_TRIES, _REPLACE_WAIT = 5, 0.05
 
 #: The settings key holding hosted sagas this computer has joined.
 JOINED_SAGAS_KEY = "joined_sagas"
+#: The settings key holding saved default saga settings on this computer.
+SAVED_SAGA_SETTINGS_KEY = "saved_saga_settings"
 _PIN = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -330,3 +341,85 @@ def _once_let_go(change: Callable[[], None]) -> None:
             if not tries_left:
                 raise
             time.sleep(_REPLACE_WAIT)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SavedSagaSettings:
+    """Default saga settings saved on this computer for new sagas and for
+    loading into another saga."""
+
+    saved_on: date
+    medallions: MedallionSet = STAINED_GLASS
+    rule_choices: tuple[RuleChoice, ...] = ()
+
+
+def saved_saga_settings() -> SavedSagaSettings | None:
+    """The saved saga settings on this computer, or None if none are saved or
+    the entry can't be read. Rules this version lacks and values of the wrong
+    kind are skipped."""
+    entry = load_settings().get(SAVED_SAGA_SETTINGS_KEY)
+    if not isinstance(entry, dict):
+        return None
+    raw = cast("dict[str, object]", entry)
+    saved_text = raw.get("saved_on")
+    if not isinstance(saved_text, str):
+        return None
+    try:
+        saved_on = date.fromisoformat(saved_text)
+    except ValueError:
+        return None
+    medallion_raw = raw.get("medallions")
+    if not isinstance(medallion_raw, str) and isinstance(raw.get("general"), dict):
+        medallion_raw = cast("dict[str, object]", raw["general"]).get("medallions")
+    medallions = (
+        medallion_named(medallion_raw) or STAINED_GLASS
+        if isinstance(medallion_raw, str)
+        else STAINED_GLASS
+    )
+    rules_raw = raw.get("rule_options")
+    rule_map = (
+        cast("dict[str, object]", rules_raw) if isinstance(rules_raw, dict) else {}
+    )
+    choices = tuple(
+        RuleChoice(
+            key=key,
+            on=val
+            if type(val := rule_map.get(key)) is bool
+            else OPTIONS[key].on_by_default,
+        )
+        for key in OPTIONS
+    )
+    return SavedSagaSettings(
+        saved_on=saved_on, medallions=medallions, rule_choices=choices
+    )
+
+
+def save_saga_settings(info: SagaInfo, today: date) -> None:
+    """Save `info`'s medallion style and optional rule choices on this
+    computer for new sagas and Load Saved Settings."""
+    entry = {
+        "saved_on": today.isoformat(),
+        "medallions": info.medallions,
+        "rule_options": {key: is_on(info, key) for key in OPTIONS},
+    }
+    update_settings(**{SAVED_SAGA_SETTINGS_KEY: entry})
+
+
+def clear_saga_settings() -> None:
+    """Forget the saved saga settings on this computer, keeping every other
+    app setting."""
+    path = paths.settings_file()
+    saved = _read_or_recover(path)
+    if SAVED_SAGA_SETTINGS_KEY in saved:
+        _write(path, {k: v for k, v in saved.items() if k != SAVED_SAGA_SETTINGS_KEY})
+
+
+def apply_saved_saga_settings(info: SagaInfo, preset: SavedSagaSettings) -> SagaInfo:
+    """`info` with `preset`'s medallion style and known rule choices applied."""
+    updated = replace(info, medallions=preset.medallions)
+    for choice in preset.rule_choices:
+        for key in OPTIONS:
+            if key == choice.key:
+                updated = switched(updated, key, on=choice.on)
+                break
+    return updated

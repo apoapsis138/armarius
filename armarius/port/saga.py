@@ -13,11 +13,13 @@ from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
 from ..seats import SeenCharacter, Viewer, readable
+from ..settings import saved_saga_settings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
 from .new_character import NewCharacterForm
 from .saga_content import in_play
+from .saga_settings import SagaSettingsView, saga_settings_view
 from .sheet import Fact, PageView, SeenContext, Summary
 from .views import what_they_are
 
@@ -59,6 +61,8 @@ class SagaView(PageView):
     saga_sources: str
     #: Whether the viewer runs it.
     runs: bool
+    #: The Saga Settings chapter, for a storyguide; None for a player.
+    settings: SagaSettingsView | None = None
 
 
 def byline(info: SagaInfo) -> str:
@@ -78,11 +82,13 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     people = tuple(_person(each, info, catalog) for each in read)
     named = covenants_by_name(covenants, viewer, known)
     subtitle = byline(info)
+    runs = viewer.role == "storyguide"
     return SagaView(
         saga_name=info.name,
         season=info.season,
         year=info.year,
         book_codes=catalog.codes,
+        medallions=info.medallions,
         subtitle=subtitle,
         description=info.description,
         summary=Summary(
@@ -104,7 +110,8 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         ),
         new_character=Act(label="New Character", form=NewCharacterForm()),
         saga_sources=in_play(own, catalog),
-        runs=viewer.role == "storyguide",
+        runs=runs,
+        settings=saga_settings_view(info, saved_saga_settings()) if runs else None,
     )
 
 

@@ -1,11 +1,45 @@
-"""Switching a rule on or off for the saga, as a Command (ADR 0053)."""
+"""Changing a saga's own details, medallion style, rule switches and saved
+settings as Commands (ADR 0048, ADR 0053)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Final
 
+from ..records import (
+    MEDALLION_SETS,
+    MEDALLION_STYLES,
+    MedallionSet,
+    RuleChoice,
+    SagaInfo,
+)
 from ..rules import OPTIONS, RuleKey, switched
-from .command import Change, Command, RecordsRead, Refusal
+from .command import Change, Command, RecordsRead, Refusal, WholeSaga
+
+#: The longest name, storyguide and description a form or edit may give a saga.
+SAGA_NAME_LIMIT: Final = 100
+SAGA_DESCRIPTION_LIMIT: Final = 2_000
+
+
+def clean_saga_line(text: str) -> str:
+    """One line of saga text, however it was pasted."""
+    return " ".join(text.split())
+
+
+def saga_details_problem(name: str, storyguide: str, description: str) -> str:
+    """What is wrong with a saga's details; empty when they fit."""
+    clean_name = clean_saga_line(name)
+    if not clean_name:
+        return "Name: give the saga one."
+    lengths = (
+        ("Name", clean_name, SAGA_NAME_LIMIT),
+        ("Storyguide", clean_saga_line(storyguide), SAGA_NAME_LIMIT),
+        ("Description", description.strip(), SAGA_DESCRIPTION_LIMIT),
+    )
+    for label, said, limit in lengths:
+        if len(said) > limit:
+            return f"{label}: {limit:,} characters at most. This has {len(said):,}."
+    return ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -25,3 +59,78 @@ class SwitchRule(Command):
         if after != info:
             change.write.set_info(after)
         return f"{OPTIONS[self.key].name} was switched {'on' if self.on else 'off'}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditSaga(Command):
+    """Change the saga's name, storyguide and description, refusing a stale
+    edit if another storyguide changed the saga meanwhile."""
+
+    read: WholeSaga
+    name: str
+    storyguide: str
+    description: str
+
+    def apply(self, change: Change) -> str:
+        if problem := saga_details_problem(
+            self.name, self.storyguide, self.description
+        ):
+            raise Refusal(problem)
+        info = change.saga.info()
+        after = replace(
+            info,
+            name=clean_saga_line(self.name),
+            storyguide=clean_saga_line(self.storyguide),
+            description=self.description.strip(),
+        )
+        if after != info:
+            change.write.set_info(after)
+        return "Saga details were updated."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetMedallionStyle(Command):
+    """Choose the set of medallions drawn for the saga."""
+
+    read: WholeSaga
+    medallions: MedallionSet
+
+    def apply(self, change: Change) -> str:
+        if self.medallions not in MEDALLION_SETS:
+            raise Refusal("That is not a medallion style.")
+        info = change.saga.info()
+        after = replace(info, medallions=self.medallions)
+        if after != info:
+            change.write.set_info(after)
+        return (
+            f"Medallion style was changed to {MEDALLION_STYLES[self.medallions].name}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ApplySagaSettings(Command):
+    """Apply saved medallion style and optional rule choices onto the saga in
+    one transaction."""
+
+    read: WholeSaga
+    medallions: MedallionSet
+    rule_choices: tuple[RuleChoice, ...]
+
+    def apply(self, change: Change) -> str:
+        if self.medallions not in MEDALLION_SETS:
+            raise Refusal("That is not a medallion style.")
+        seen_keys: set[str] = set()
+        for choice in self.rule_choices:
+            if choice.key not in OPTIONS:
+                raise Refusal(f"{choice.key!r} is not a rule that can be switched.")
+            if choice.key in seen_keys:
+                raise Refusal("Each rule may only be given once.")
+            seen_keys.add(choice.key)
+        info = change.saga.info()
+        after: SagaInfo = replace(info, medallions=self.medallions)
+        for choice in self.rule_choices:
+            key: RuleKey = next(each for each in OPTIONS if each == choice.key)
+            after = switched(after, key, on=choice.on)
+        if after != info:
+            change.write.set_info(after)
+        return "Saved saga settings were loaded."

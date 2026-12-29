@@ -51,7 +51,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 10
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 11
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -453,7 +453,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 10
+        assert _user_version(path) == len(MIGRATIONS) == 11
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -464,3 +464,37 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
             tx.record_storyguide_change("sg2")
         assert saga.other_storyguide_changed_since(3, "sg1")
         assert not saga.other_storyguide_changed_since(3, "sg2")
+
+
+def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
+    tmp_path: Path,
+):
+    path = tmp_path / "Durenmar.armarius"
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+            "VALUES (1, 1220, 'Spring', 4, '{\"name\": \"Durenmar\"}', 'saga-v10')"
+        )
+        connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES ('cov-1', 'covenant', 2, 2)"
+        )
+        connection.execute(
+            "INSERT INTO covenant (id, body) VALUES ('cov-1', '{\"name\": \"Durenmar\"}')"
+        )
+
+    writer.create(path, seed, MIGRATIONS[:10]).close()
+    assert _user_version(path) == 10
+
+    with SagaStore.open(path) as saga:
+        assert _user_version(path) == len(MIGRATIONS) == 11
+        assert saga.change_counter == 4
+        assert saga.info().medallions == "stained_glass"
+        assert saga.get(Covenant, "cov-1").record == Covenant(
+            id="cov-1", name="Durenmar"
+        )
+        with saga.write() as tx:
+            tx.set_info(replace(saga.info(), medallions="wax_seal"))
+    with SagaStore.open(path) as saga:
+        assert saga.info().medallions == "wax_seal"
