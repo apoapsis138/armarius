@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from functools import cache
 from typing import Any
 
@@ -99,7 +99,7 @@ def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -
 
 
 def _parsed[K: Kept](
-    kind: Kind[K], text: str, known: dict[str, Any], *, found_in: str
+    kind: Kind[K], text: str, known: Mapping[str, object], *, found_in: str
 ) -> K:
     """The record `text` holds, checked, its refusal naming the id in `known`."""
     try:
