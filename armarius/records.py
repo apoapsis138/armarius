@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import Field, dataclass, replace
 from enum import StrEnum
 from types import UnionType
 from typing import (
     Any,
     ClassVar,
+    Final,
     Literal,
     TypeAliasType,
     TypeGuard,
@@ -27,6 +28,61 @@ from typing import (
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
+
+MedallionSet = Literal[
+    "stained_glass",
+    "illuminated",
+    "wax_seal",
+    "enamel",
+    "book_of_hours",
+    "pen_and_wash",
+]
+MEDALLION_SETS: tuple[MedallionSet, ...] = get_args(MedallionSet)
+STAINED_GLASS: Final[MedallionSet] = "stained_glass"
+
+
+def medallion_named(said: str) -> MedallionSet | None:
+    """The medallion set those words name, if they name one."""
+    for style in MEDALLION_SETS:
+        if said == style:
+            return style
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class MedallionStyle:
+    """One set of season and figure medallions: its display name and look."""
+
+    name: str
+    looks: str
+
+
+MEDALLION_STYLES: Final[Mapping[MedallionSet, MedallionStyle]] = {
+    "stained_glass": MedallionStyle(
+        "Stained glass",
+        "Leaded panes with light through them, the season worked in its own glass.",
+    ),
+    "illuminated": MedallionStyle(
+        "As an illuminated letter",
+        "The initial's lapis and vermilion, white pen-work, a gold plait and ivy.",
+    ),
+    "wax_seal": MedallionStyle(
+        "A wax seal",
+        "Coloured wax, the season's Latin name and the year.",
+    ),
+    "enamel": MedallionStyle(
+        "Limoges enamel",
+        "Gilt copper, a jewelled ring and enamel.",
+    ),
+    "book_of_hours": MedallionStyle(
+        "A Book of Hours roundel",
+        "A calendar page's little landscape: the season's sky and tree.",
+    ),
+    "pen_and_wash": MedallionStyle(
+        "Pen and wash",
+        "The quietest: inked and hatched over a wash.",
+    ),
+}
 
 Characteristic = Literal[
     "intelligence",
@@ -397,6 +453,8 @@ class SagaInfo(Kept):
     storyguide: str = ""
     #: What it is about, in the storyguide's own words, for all to read.
     description: str = ""
+    #: Which set of roundels draws every season and figure medallion.
+    medallions: MedallionSet = STAINED_GLASS
     #: Only the rules someone chose about; the others are as the list has them.
     rule_choices: tuple[RuleChoice, ...] = ()
     #: Catalog ids of magical traditions the storyguide switched off for pickers.

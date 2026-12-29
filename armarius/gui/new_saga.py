@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from .. import paths
 from ..port import new_saga_form
 from ..saga_list import make_saga
+from ..settings import saved_saga_settings
 from .form_window import FormWindow
 
 if TYPE_CHECKING:
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 
 def start_saga(window: MainWindow) -> None:
     """Ask what a new saga is, and open it on its page once it is made."""
-    form = new_saga_form()
+    form = new_saga_form(saved_saga_settings())
     make = partial(make_saga, paths.sagas_dir())
     box = FormWindow(form, lambda: form, make, window.palette_, window, window.ask)
     window.ask(box)

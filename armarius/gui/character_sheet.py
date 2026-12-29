@@ -89,7 +89,9 @@ class CharacterSheet(QWidget):
             _cant_draw(frame, sheet, read),
             book_codes=sheet.book_codes,
         )
-        self.codex.set_foot(SeasonPanel(sheet.season, sheet.year, p))
+        self.codex.set_foot(
+            SeasonPanel(sheet.season, sheet.year, p, drawn_as=sheet.medallions)
+        )
         entries = {
             Pick(section.key, entry.key): entry
             for section in sheet.sections

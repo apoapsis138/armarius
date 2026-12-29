@@ -54,7 +54,7 @@ from .sources import (
     SwitchSource,
     SwitchTradition,
 )
-from .switches import SwitchRule
+from .switches import ApplySagaSettings, EditSaga, SetMedallionStyle, SwitchRule
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
@@ -153,6 +153,9 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
+    EditSaga: _a_storyguide,
+    SetMedallionStyle: _a_storyguide,
+    ApplySagaSettings: _a_storyguide,
     AddSource: _a_storyguide,
     AddEmptySource: _a_storyguide,
     EditSource: _a_storyguide,
@@ -196,11 +199,15 @@ HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
 
 _PACK = "It carries a whole Content pack's entries, which need limits of their own."
 _SOURCE = "It waits for Saga Content to be opened from a seat."
+_SETTINGS = "It waits for Saga Settings to be opened from a seat."
 _HOUSE_RULE = "It carries an entry's own text, which needs limits of its own."
 
 #: The Commands a seat's role permits that no message carries yet, and why each
 #: waits. One leaves the list when its message and its limits are written.
 PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
+    EditSaga: _SETTINGS,
+    SetMedallionStyle: _SETTINGS,
+    ApplySagaSettings: _SETTINGS,
     AddSource: _PACK,
     ReplaceSource: _PACK,
     AddEmptySource: _SOURCE,

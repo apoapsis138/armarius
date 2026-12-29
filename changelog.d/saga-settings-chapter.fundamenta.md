@@ -1,0 +1,1 @@
+**Saga Settings on the saga page.** Storyguides can now edit a saga's name, storyguide and description, choose its medallion style across the headpiece and season panel, switch the five Definitive Edition optional rules on or off with Inspector details, and save, load or clear default settings on this computer for new sagas.

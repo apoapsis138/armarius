@@ -322,7 +322,8 @@ def actor_for(viewer: Viewer) -> Actor:
 
 def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
     """Ask whether the saga uses the rule (ADR 0053)."""
-    name = OPTIONS[key].name
+    option = OPTIONS[key]
+    name = option.name
 
     def build(answers: Mapping[str, Answer]) -> Command:
         on = answers.get("on")
@@ -330,9 +331,8 @@ def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
             raise ValueError(f"{name} is used or it isn't.")
         return SwitchRule(actor=actor, key=key, on=on)
 
-    question = Question(
-        key="on", label=f"Use {name}", kind="yes_no", now=is_on(info, key)
-    )
+    label = option.question or f"Use {name}"
+    question = Question(key="on", label=label, kind="yes_no", now=is_on(info, key))
     return FormRequest(
         title=name, asks=lambda _: Asked(questions=(question,)), build=build
     )
