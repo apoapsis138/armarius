@@ -360,6 +360,20 @@ def test_a_delete_cut_short_is_put_back_when_the_list_next_appears(
     assert there(saves) == set()
 
 
+def test_a_delete_cut_short_waits_for_whoever_reads_the_saga(
+    saves: Path, unfinished: dict[Path, bytes]
+):
+    path, log = unfinished
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)):
+        meanwhile = listed(path).put_back
+    after = listed(path).put_back
+    # Only Windows tells of one who reads.
+    assert (meanwhile, after) == (
+        (False, True) if sys.platform == "win32" else (True, False)
+    )
+    assert log.read_bytes() == unfinished[log]
+
+
 @pytest.mark.parametrize("last_is", ["whole", "spoilt", "not known"])
 def test_only_the_last_delete_cut_short_is_put_back(
     saves: Path, unfinished: dict[Path, bytes], last_is: str
@@ -402,12 +416,6 @@ def test_only_the_last_delete_cut_short_is_put_back(
         "a -wal made, then killed",
         "a folder of that name",
         "no log named",
-        pytest.param(
-            "being read",
-            marks=pytest.mark.skipif(
-                sys.platform != "win32", reason="Only Windows tells of a reader."
-            ),
-        ),
         "a spoilt copy",
         "deleting",
         "stuck",
@@ -456,8 +464,6 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
                     return do(*asked)
 
                 patch.setattr(removal, step, meanwhile)
-            case "being read":
-                held = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
             case _:
                 path.unlink()
         before = {each: each.read_bytes() for each in (path, log) if each.is_file()}
@@ -472,11 +478,9 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
             assert now == before.get(each, b"")
         assert copy.read_bytes() == kept
         assert not log.is_dir() or (log / "kept.txt").exists()
-    if isinstance(held, sqlite3.Connection):
-        held.close()
-    elif held:
+    if held:
         release(held)
     # What only had to wait is put back the next time.
-    waited = why in ("deleting", "being read", "stuck")
+    waited = why in ("deleting", "stuck")
     assert any(each.put_back for each in listed_sagas(saves)) == waited
     assert copy.exists() != waited
