@@ -19,8 +19,8 @@ from ..records import (
 )
 from ..rules import (
     RuleContext,
+    SpendRow,
     ability_held,
-    ability_row,
     as_art,
     bought_label,
     check_experience,
@@ -136,15 +136,15 @@ class SetCreationXp(CreationCommand):
 
 def _budget_paid_and_dated(
     character: Character, budget: str, age: int | None, *, all_years: bool
-) -> tuple[Counter[tuple[str, str, str]], set[tuple[str, str, str]]]:
+) -> tuple[Counter[SpendRow], set[SpendRow]]:
     """Existing XP paid per row in `budget` (for `age` or every year) and the
     rows that already carry a dated spend."""
-    paid = Counter[tuple[str, str, str]]()
-    dated = set[tuple[str, str, str]]()
+    paid = Counter[SpendRow]()
+    dated = set[SpendRow]()
     for line in spends_of(character):
         if line.budget != budget or line.buys == "spells":
             continue
-        row = spend_row(character, line.buys, line.target, line.detail)
+        row = spend_row(line.buys, line.target, line.detail)
         if line.age is not None:
             dated.add(row)
         if all_years or line.age == age:
@@ -176,12 +176,12 @@ def _set_budget(
         raise Refusal(unopened)
     if not spends:
         raise Refusal("No Art or Ability was named.")
-    named: set[tuple[str, str, str]] = set()
+    named: set[SpendRow] = set()
     for spend in spends:
         art = as_art(spend.target)
         buys: Purchase = "arts" if art else "abilities"
         try:
-            key = spend_row(context.character, buys, spend.target, spend.detail)
+            key = spend_row(buys, spend.target, spend.detail)
         except ValueError as error:
             raise Refusal("The catalog has no such Art or Ability.") from error
         if (
@@ -408,18 +408,16 @@ class RenameAbility(CreationCommand):
             raise Refusal("The new name can't start or end with a space.")
         character = context.character
         held = ability_held(character, self.target, self.detail)
-        name = label_of(context, "abilities", self.target, self.detail)
+        name = label_of(context, "abilities", held.id, held.detail)
         now = label_of(context, "abilities", held.id, self.to)
-        # One that differs only in case isn't the one meant. What was asked for
-        # may be of any length, so it isn't repeated.
-        if held not in character.abilities or held.detail != self.detail:
+        # What was asked for may be of any length, so it isn't repeated.
+        if held not in character.abilities:
             raise Refusal("They have no such Ability.")
         if renameable(context, held) is None:
             raise Refusal(f"{name} can't be given another name.")
-        row = held.id, held.detail
         for line in spends_of(character):
             stage = change.catalog.budget(line.budget)
-            pays = ability_row(character, line.target, line.detail) == row
+            pays = line.ability_key == held.key
             if pays and stage and stage.refuses(self.to):
                 raise Refusal(f"{stage.label()} can't be spent on that.")
         try:

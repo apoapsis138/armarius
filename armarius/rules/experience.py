@@ -30,7 +30,7 @@ from ..records import (
     Purchase,
     check_int,
 )
-from .abilities import ability_held, ability_key, ability_row
+from .abilities import ability_held, ability_key
 from .access import (
     ability_access,
     check_access,
@@ -45,6 +45,7 @@ from .counted_xp import ability_score
 from .creation import Check, Mark, worst
 from .creation_limits import creation_ability_cap, halvings, is_limited_by_age
 from .ledger import (
+    SpendRow,
     as_art,
     bought_label,
     count,
@@ -146,11 +147,11 @@ def refund_xp(character: Character, line: int, *, keep_paid: bool = False) -> Ch
 def _paid_for(character: Character, spend: CreationSpend) -> int:
     """What the lines of their ledger put in the Art or Ability `spend` did."""
 
-    row = spend_row(character, spend.buys, spend.target, spend.detail)
+    row = spend_row(spend.buys, spend.target, spend.detail)
     return sum(
         line.amount
         for line in spends_of(character)
-        if spend_row(character, line.buys, line.target, line.detail) == row
+        if spend_row(line.buys, line.target, line.detail) == row
     )
 
 
@@ -215,7 +216,7 @@ def _set_line(
     as they are, notes and all."""
     check_int(amount, "Experience", minimum=0)
     target, detail = asked
-    row = spend_row(character, buys, target, detail)
+    row = spend_row(buys, target, detail)
     ledger: list[CreationSpend | LabSeasons] = []
     paid, at = 0, None
     for line in character.creation_ledger:
@@ -223,7 +224,7 @@ def _set_line(
             isinstance(line, CreationSpend)
             and line.budget == budget
             and (all_years or line.age == age)
-            and spend_row(character, line.buys, line.target, line.detail) == row
+            and spend_row(line.buys, line.target, line.detail) == row
         ):
             at = len(ledger) if at is None else at
             paid += line.amount
@@ -258,12 +259,12 @@ def rename_ability(character: Character, held: AbilityXp, to: str) -> Character:
     of each line of their ledger that paid for it, so that the two still agree.
     ValueError if another Ability of theirs, or a line that paid for one since
     taken away, is that one already."""
-    row, now = ability_row(character, held.id, held.detail), ability_key(held.id, to)
+    now = ability_key(held.id, to)
     ledger: list[CreationSpend | LabSeasons] = []
     others = {each.key for each in character.abilities if each != held}
     for line in character.creation_ledger:
         if isinstance(line, CreationSpend) and line.buys == "abilities":
-            if ability_row(character, line.target, line.detail) == row:
+            if line.ability_key == held.key:
                 line = replace(line, detail=to)
             else:
                 others.add(line.ability_key)
@@ -653,18 +654,12 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
         yield "☞", "The catalog has no entry for something it was spent on."
 
 
-def _bought(
-    context: RuleContext, stage_id: str
-) -> dict[tuple[Purchase, str | AbilityKey], str]:
-    """What each thing the stage's points went into is called, by what sort of
-    thing it is and its canonical identity."""
-    bought: dict[tuple[Purchase, str | AbilityKey], str] = {}
-    for spend in spends_from(context, stage_id):
-        target: str | AbilityKey = (
-            spend.ability_key if spend.buys == "abilities" else spend.target
-        )
-        bought[spend.buys, target] = bought_label(context, spend)
-    return bought
+def _bought(context: RuleContext, stage_id: str) -> dict[SpendRow, str]:
+    """What each thing the stage's points went into is called."""
+    return {
+        spend_row(spend.buys, spend.target, spend.detail): bought_label(context, spend)
+        for spend in spends_from(context, stage_id)
+    }
 
 
 def _check_cap(context: RuleContext) -> Check | None:
@@ -719,26 +714,25 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     about what a budget the catalog has lost paid for. None if there is
     nothing to say."""
     character = context.character
-    unpaid: dict[tuple[Purchase, str, str], int] = {}
-    shown: dict[tuple[Purchase, str, str], str] = {}
+    unpaid: dict[SpendRow, int] = {}
+    shown: dict[SpendRow, str] = {}
     for held in character.abilities:
-        row = ("abilities", *ability_row(character, held.id, held.detail))
+        row = spend_row("abilities", held.id, held.detail)
         unpaid[row] = held.xp - held.granted_xp
-        shown[row] = held.detail
+        shown[row] = label_of(context, "abilities", held.id, held.detail)
     for art in character.arts:
-        art_key: tuple[Purchase, str, str] = ("arts", art.art, "")
-        unpaid[art_key] = art.xp
-        shown[art_key] = ""
+        row = spend_row("arts", art.art)
+        unpaid[row] = art.xp
+        shown[row] = label_of(context, "arts", art.art)
     spends = [s for s in spends_of(character) if s.buys != "spells"]
     for spend in spends:
-        key = spend_row(character, spend.buys, spend.target, spend.detail)
-        unpaid[key] = unpaid.get(key, 0) - spend.amount
-        shown.setdefault(key, spend.detail)
+        row = spend_row(spend.buys, spend.target, spend.detail)
+        unpaid[row] = unpaid.get(row, 0) - spend.amount
+        shown.setdefault(row, label_of(context, spend.buys, spend.target, spend.detail))
     words = [
-        f"{label_of(context, buys, target, shown[buys, target, detail])}: "
-        f"{count(abs(xp), 'experience point')} "
+        f"{shown[row]}: {count(abs(xp), 'experience point')} "
         + ("from no step." if xp > 0 else "fewer than its steps paid for.")
-        for (buys, target, detail), xp in unpaid.items()
+        for row, xp in unpaid.items()
         if xp
     ]
     if gone := lost_step(context, spends, "experience point"):

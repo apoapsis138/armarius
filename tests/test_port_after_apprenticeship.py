@@ -725,16 +725,15 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
     assert out_lab.command is None and out_lab.refused is not None
     assert stale_lab.command is None and stale_lab.refused is not None
 
-    # Case-distinct saved Ability details keep separate Before totals under lump sum.
+    # Lines in any case add up to the one Ability's Before total under lump sum.
     case_dir = tmp_path / "case_details"
     case_dir.mkdir()
     base = _magus()
-    distinct = replace(
+    respelt = replace(
         base,
         abilities=(
             *base.abilities,
-            AbilityXp(id="ab_area_lore", detail="Rhine", xp=15),
-            AbilityXp(id="ab_area_lore", detail="rhine", xp=10),
+            AbilityXp(id="ab_area_lore", detail="Rhine", xp=25),
         ),
         creation_ledger=(
             *base.creation_ledger,
@@ -755,7 +754,7 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
             ),
         ),
     )
-    case_path = new_saga(case_dir, distinct)
+    case_path = new_saga(case_dir, respelt)
     with writer_on(case_path) as writer:
         assert isinstance(
             writer.submit(
@@ -766,8 +765,8 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
     case_step = _after(case_path)
     assert case_step.table is not None
     by_detail = {r.name: r for r in case_step.table.rows}
-    assert by_detail["Area Lore: Rhine"].earlier == (10,)
-    assert by_detail["Area Lore: rhine"].earlier == (10,)
+    assert by_detail["Area Lore: Rhine"].earlier == (20,)
+    assert "Area Lore: rhine" not in by_detail
 
 
 def test_closed_stage_lab_removal_long_span_and_carried_overspend(

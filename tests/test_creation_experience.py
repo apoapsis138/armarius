@@ -6,10 +6,11 @@ from __future__ import annotations
 import itertools
 import tempfile
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import INFO, made_up_pack, writer_on
+from conftest import INFO, assert_refused_unchanged, made_up_pack, writer_on
 from creation_kit import (
     ADVICE,
     ANA,
@@ -642,38 +643,34 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
     )
 
 
-def test_an_ability_saved_in_two_cases_has_a_row_for_each(
+def test_an_ability_paid_for_in_any_case_has_one_row(
     path: Path, request: pytest.FixtureRequest
 ):
-    """None of what paid for the first is taken for the second."""
     tongue = "ab_living_language"
-    first = AbilityXp(id=tongue, detail="Greek", xp=75)
-    second = AbilityXp(id=tongue, detail="greek", xp=10)
+    greek = AbilityXp(id=tongue, detail="Greek", xp=75)
     paid = CreationSpend(budget=NATIVE, target=tongue, detail="Greek", amount=75)
     now, _ = held(path)
-    seed(path, replace(now, abilities=(first, second), creation_ledger=(paid,)))
+    seed(path, replace(now, abilities=(greek,), creation_ledger=(paid,)))
     writer: SingleWriter = request.getfixturevalue("writer")
 
-    def ask(*amounts: tuple[int, str]) -> object:
+    def ask(budget: str, *amounts: tuple[int, str]) -> Result:
         spends = tuple(
-            XpSpend(target=tongue, amount=amount, detail=detail, specialty="")
+            XpSpend(target=tongue, amount=amount, detail=detail)
             for amount, detail in amounts
         )
-        asked = send(writer, path, SetCreationXp, budget=NATIVE, spends=spends)
-        assert isinstance(asked, Applied)
-        return held(path)[0].abilities
+        return send(writer, path, SetCreationXp, budget=budget, spends=spends)
 
-    def step(budget: str, amount: int, detail: str) -> object:
-        spends = (XpSpend(target=tongue, amount=amount, detail=detail),)
-        moved = send(writer, path, SetCreationXp, budget=budget, spends=spends)
-        assert isinstance(moved, Applied)
-        return held(path)[0].abilities
-
-    assert ask((0, "greek")) == (first, second)
-    # Named in a third case, it goes to whichever was listed first.
-    assert step(LATER, 10, "GREEK") == (replace(first, xp=85), second)
-    assert step(LATER, 0, "Greek") == (first, second)
-    assert ask((0, "Greek"), (5, "greek")) == (replace(second, xp=15),)
+    for budget, amount, detail, xp in (
+        (LATER, 10, "GREEK", 85),
+        (LATER, 0, "greek", 75),
+        (NATIVE, 60, "greek", 60),
+    ):
+        assert isinstance(ask(budget, (amount, detail)), Applied)
+        assert held(path)[0].abilities == (replace(greek, xp=xp),)
+    twice = partial(ask, LATER, (5, "Greek"), (5, "greek"))
+    assert_refused_unchanged(
+        writer, path, twice, reason="invalid", match="is there twice"
+    )
 
 
 @pytest.mark.parametrize(

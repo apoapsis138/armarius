@@ -275,14 +275,31 @@ def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Pa
         assert saga.get(Character, "ch-1") == stored
 
 
-@pytest.mark.parametrize("damaged", [7, [7], [{"id": "ab_x", "xp": "5"}] * 2])
-def test_abilities_too_damaged_to_make_one_are_refused_as_they_are_read(
-    tmp_path: Path, damaged: object
+_LATIN = {"id": "ab_dead_language", "detail": "Latin", "xp": 5}
+_HERO = {"content": "Hero", "type": "table_reputation_local", "bad": False, "xp": 5}
+
+
+@pytest.mark.parametrize(
+    ("field", "damaged"),
+    [
+        ("abilities", 7),
+        ("abilities", [7]),
+        ("abilities", [{**_LATIN, "xp": "5"}] * 2),
+        ("abilities", [_LATIN, {**_LATIN, "granted_xp": 9}]),
+        ("abilities", [_LATIN, {**_LATIN, "extra": 1}]),
+        ("personality_traits", [{"name": "Brave", "score": 9}] * 2),
+        ("reputations", 7),
+        ("reputations", [{**_HERO, "bad": "yes"}, {**_HERO, "xp": 15}]),
+        ("reputations", [{**_HERO, "replaces_type": _HERO["type"]}]),
+    ],
+)
+def test_what_is_too_damaged_to_make_one_is_refused_as_it_is_read(
+    tmp_path: Path, field: str, damaged: object
 ):
     path = _saga(tmp_path)
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Character(id="ch-1", name="Darius"))
-    _with_fields(path, 14, abilities=damaged)
+    _with_fields(path, 14, **{field: damaged})
 
     with SagaStore.open(path) as saga, pytest.raises(StoreError):
         saga.get(Character, "ch-1")

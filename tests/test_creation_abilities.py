@@ -335,7 +335,6 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
     lore, tongue = "ab_area_lore", "ab_living_language"
     taught = Grant(reason="Taught by a friend", book="House Rules", page=9)
     rhine = AbilityXp(id=lore, detail="Rhine", xp=15, specialty="towns")
-    twin = AbilityXp(id=lore, detail="rhine", xp=5)
     german = AbilityXp(id=tongue, detail="German", xp=80)
     given = AbilityXp(
         id="ab_dead_language", detail="Latin", xp=5, granted_xp=5, grants=(taught,)
@@ -356,7 +355,7 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
         line(LATER, lore, 5, "Alps"),
     )
     now, _ = held(path)
-    abilities = (rhine, AbilityXp(id="ab_awareness", xp=5), twin, german, given)
+    abilities = (rhine, AbilityXp(id="ab_awareness", xp=5), german, given)
     seed(path, replace(now, abilities=abilities, creation_ledger=ledger))
     writer: SingleWriter = request.getfixturevalue("writer")
 
@@ -367,9 +366,7 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
     for target, detail, to, words in (
         (lore, "Rhine", "", "Which one has to be said"),
         (lore, "Rhine", "alps", "They have Area Lore: alps already."),
-        (lore, "rhine", "RHINE", "They have Area Lore: RHINE already."),
         (lore, "Provence", "Elbe", "They have no such Ability."),
-        (lore, "RHINE", "Elbe", "They have no such Ability."),
         (lore, "Rhine", " Elbe", "can't start or end with a space."),
         ("ab_awareness", "", "Elbe", "is a single Ability, with no kinds."),
         ("ab_awareness", "", "", "can't be given another name."),
@@ -380,14 +377,13 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
         asked = partial(rename, target, detail, to)
         assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
 
-    assert isinstance(rename(lore, "Rhine", "Elbe"), Applied)
-    # Nothing else is that language, so it may differ only in case.
+    # Whatever case it is asked for in, and it may change only its case.
+    assert isinstance(rename(lore, "RHINE", "Elbe"), Applied)
     assert isinstance(rename(tongue, "German", "GERMAN"), Applied)
     now, _ = held(path)
     assert now.abilities == (
         replace(rhine, detail="Elbe"),
         abilities[1],
-        twin,
         replace(german, detail="GERMAN"),
         given,
     )
@@ -397,7 +393,8 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
         ledger[2],
         line(LATER, tongue, 5, "GERMAN"),
         replace(noted, detail="Elbe"),
-        *ledger[5:],
+        line(LATER, lore, 5, "Elbe"),
+        ledger[6],
     )
     with SagaReader.open(path) as saga:
         assert not any("Area Lore" in entry.words for entry in saga.diary())
