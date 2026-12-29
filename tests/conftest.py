@@ -218,8 +218,13 @@ def writer(path: Path) -> Iterator[SingleWriter]:
 class Falls:
     """Dice that fall as told, by the printed face: 0 is the ten."""
 
+    entered = False
+
     def __init__(self, *faces: int) -> None:
         self.left = list(faces)
+
+    def asking(self, need: object) -> None:
+        pass
 
     def face(self, sides: int) -> int:
         assert sides == 10

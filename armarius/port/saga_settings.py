@@ -14,11 +14,13 @@ from typing import Final, Literal
 
 from ..catalog import Catalog
 from ..commands import (
+    WHO_ROLLS_HOST_ONLY,
     ApplySagaSettings,
     Command,
     Desk,
     EditSaga,
     SetMedallionStyle,
+    SetWhoRolls,
     SwitchRule,
     current_saga_details,
     current_settings_state,
@@ -27,12 +29,15 @@ from ..commands import (
 from ..records import (
     MEDALLION_SETS,
     MEDALLION_STYLES,
+    WHO_ROLLS_LABELS,
+    WHO_ROLLS_VALUES,
     MedallionSet,
     SagaInfo,
     medallion_named,
+    who_rolls_named,
 )
-from ..rules import OPTIONS, RULE_GROUPS, RuleKey, is_on
-from ..seats import Viewer
+from ..rules import OPTIONS, ROLL_CITATION, RULE_GROUPS, RuleKey, is_on
+from ..seats import DESKTOP, Viewer
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
@@ -40,6 +45,7 @@ from .sheet import Entry, Fact, Summary
 
 SETTINGS_SECTION: Final = "saga_settings"
 MEDALLIONS_KEY: Final = "medallions"
+WHO_ROLLS_KEY: Final = "who_rolls"
 SAVED_SETTINGS_KEY: Final = "saved_settings"
 SAVED_TITLE: Final = "Saved Saga Settings"
 NOTHING_SAVED: Final = (
@@ -64,7 +70,8 @@ class SettingView:
     entry: Entry
     on: bool = False
     choice: str = ""
-    act: Act
+    act: Act | None = None
+    refused: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -191,7 +198,7 @@ def saga_settings_view(
         for key in MEDALLION_SETS
     )
     saved = _saved_view(preset) if local else None
-    groups = _rule_groups(info)
+    groups = _rule_groups(info, local=local)
     on_count = sum(1 for key in OPTIONS if is_on(info, key))
     return SagaSettingsView(
         details_heading="Saga Details",
@@ -234,13 +241,52 @@ def _medallion_setting(info: SagaInfo) -> SettingView:
     )
 
 
-def _rule_groups(info: SagaInfo) -> tuple[RuleGroupView, ...]:
+def _who_rolls_setting(info: SagaInfo, *, local: bool) -> SettingView:
+    detail_text = (
+        "The app rolls: every die is the app's.\n\n"
+        "Entered dice allowed: each roll asks Roll for me or I'll roll it, "
+        "and I'll roll it asks for each d10 in turn, saying whose roll it is "
+        "and why.\n\n"
+        "Every die entered: the app never rolls; every roll asks for the faces."
+    )
+    entry = Entry(
+        key=WHO_ROLLS_KEY,
+        cells=("Who Rolls the Dice",),
+        citation=ROLL_CITATION,
+        details=Summary(
+            title="Who Rolls the Dice",
+            subtitle="Dice",
+            description=detail_text,
+        ),
+    )
+    return SettingView(
+        key=WHO_ROLLS_KEY,
+        title="Who Rolls the Dice",
+        summary=(
+            "Whether the app rolls, or the dice are rolled at the table and entered."
+        ),
+        entry=entry,
+        choice=WHO_ROLLS_LABELS[info.who_rolls],
+        act=Act(label="Who Rolls the Dice", form=WhoRollsForm()) if local else None,
+        refused="" if local else WHO_ROLLS_HOST_ONLY,
+    )
+
+
+def _rule_groups(info: SagaInfo, *, local: bool) -> tuple[RuleGroupView, ...]:
     groups: list[RuleGroupView] = []
     for heading in RULE_GROUPS:
-        items = tuple(
-            _rule_setting(info, key)
-            for key, option in OPTIONS.items()
-            if option.group == heading
+        leading = (
+            (_who_rolls_setting(info, local=local),)
+            if heading == "Dice and Combat"
+            else ()
+        )
+        items = (
+            *leading,
+            *(
+                _rule_setting(info, key)
+                for key, option in OPTIONS.items()
+                if option.group == heading
+            ),
         )
         if items:
             groups.append(RuleGroupView(heading=heading, items=items))
@@ -315,6 +361,11 @@ def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
     )
     general_lines = (
         f"Medallion Style: {MEDALLION_STYLES[preset.medallions].name}",
+        *(
+            (f"Who Rolls the Dice: {WHO_ROLLS_LABELS[preset.who_rolls]}",)
+            if preset.who_rolls is not None
+            else ()
+        ),
         *(
             f"{option.name}: {'on' if by_key.get(key, option.on_by_default) else 'off'}"
             for key, option in OPTIONS.items()
@@ -434,6 +485,47 @@ class MedallionStyleForm:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class WhoRollsForm:
+    """Ask who rolls the saga's dice (host desktop alone)."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        del catalog
+        if viewer != DESKTOP:
+            return None
+        info = saga.info()
+        instead_of = info.who_rolls
+        choices = tuple(
+            Choice(value=key, label=WHO_ROLLS_LABELS[key]) for key in WHO_ROLLS_VALUES
+        )
+        question = Question(
+            key="who_rolls",
+            label="Who rolls",
+            kind="pick",
+            now=info.who_rolls,
+            choices=choices,
+        )
+
+        def build(answers: Mapping[str, Answer]) -> Command:
+            chosen = who_rolls_named(str(answers["who_rolls"]))
+            if chosen is None:
+                raise ValueError("Choose who rolls the dice.")
+            return SetWhoRolls(
+                actor=Desk(),
+                instead_of=instead_of,
+                who_rolls=chosen,
+            )
+
+        return FormRequest(
+            title="Who Rolls the Dice",
+            confirm="Save",
+            asks=lambda _: Asked(questions=(question,)),
+            build=build,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ToggleRuleForm:
     """Switch one optional rule on or off immediately without asking."""
 
@@ -482,6 +574,7 @@ def load_settings_form(
         actor=Desk(),
         instead_of=current_settings_state(info),
         medallions=preset.medallions,
+        who_rolls=preset.who_rolls,
         rule_choices=preset.rule_choices,
     )
     plan = LoadSettingsPlan(command=command, expected=preset)

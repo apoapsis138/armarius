@@ -40,9 +40,11 @@ from armarius.port import (
     switch_rule,
 )
 from armarius.port.saga_settings import (
+    WHO_ROLLS_KEY,
     EditSagaForm,
     MedallionStyleForm,
     ToggleRuleForm,
+    WhoRollsForm,
 )
 from armarius.records import Character, RuleChoice, SagaInfo
 from armarius.rules import OPTIONS, is_on
@@ -97,6 +99,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Seat("ana"),
                 instead_of=state,
                 medallions="enamel",
+                who_rolls="app",
                 rule_choices=(RuleChoice(key="stress_dice", on=False),),
             ),
         ):
@@ -141,12 +144,14 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Desk(),
                 instead_of=state,
                 medallions=cast("Any", "marble"),
+                who_rolls="app",
                 rule_choices=(),
             ),
             ApplySagaSettings(
                 actor=Desk(),
                 instead_of=state,
                 medallions="wax_seal",
+                who_rolls="app",
                 rule_choices=(
                     RuleChoice(key="stress_dice", on=False),
                     RuleChoice(key="unknown_rule", on=True),
@@ -156,6 +161,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Desk(),
                 instead_of=state,
                 medallions="wax_seal",
+                who_rolls="app",
                 rule_choices=(
                     RuleChoice(key="stress_dice", on=False),
                     RuleChoice(key="stress_dice", on=True),
@@ -274,6 +280,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Desk(),
                 instead_of=before_style_state,
                 medallions="book_of_hours",
+                who_rolls="app",
                 rule_choices=(RuleChoice(key="stress_dice", on=False),),
             ),
             reason="stale",
@@ -463,7 +470,10 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         by_key = {
             item.key: item for group in settings.rule_groups for item in group.items
         }
-        assert set(by_key) == set(OPTIONS)
+        assert set(by_key) == set(OPTIONS) | {WHO_ROLLS_KEY}
+        assert by_key[WHO_ROLLS_KEY].choice == "The app rolls"
+        assert WhoRollsForm().request(reader, ANA, CATALOG) is None
+        assert WhoRollsForm().request(reader, SG2, CATALOG) is None
         assert by_key["strict_creation"].entry.citation is None
         assert by_key["stress_dice"].entry.citation == OPTIONS["stress_dice"].citation
 

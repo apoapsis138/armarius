@@ -89,10 +89,10 @@ What the storyguide sets for the whole saga. Click any setting card to read abou
 - **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
 - **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
 - **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
-  - **Save Current Settings** remembers this saga's medallion style and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
-  - **Load Saved Settings** asks first, then puts the saved medallion style and optional rules onto this saga in one step. Rules that this version lacks are skipped.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting and optional rules onto this saga in one step. Rules that this version lacks are skipped.
   - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
-- **Optional Rules** lists the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
+- **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 
 ### Compendium
 <!-- help: saga-compendium -->
@@ -151,7 +151,7 @@ Click a card to read in the Inspector what the tradition gives and requires, who
 
 **Add** writes a new magical tradition into a Saga source (creating **House Rules (HR)** if the saga has no sources yet). Leave all three House Ex Miscellanea pickers blank for a tradition outside that House, or fill all three together, and use **Add a section…** for Year founded, Culture or Favored Tribunals.
 
-**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three or Required entries while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
+**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three, Required entries or Required Abilities while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
 
 **Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted.
 
@@ -248,7 +248,7 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -261,7 +261,7 @@ One that grows by experience also shows the experience it has and what its next 
 
 **Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 
-**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->
@@ -675,7 +675,7 @@ The quick name is this character's alone. Someone else of the same tradition nee
 
 1. **Start from the quick version or Saga Content.** Click **Write it in full** on the quick version to carry over the Name and any House picks and join that character on save, or open [Traditions](help:tab-content-traditions) in [Saga Content](help:saga-content) and click **Add**.
 2. **Fill in the tradition.** Choose a Saga source (if the saga has none yet, saving makes **House Rules (HR)** in play), then enter **Name**, optional **Page**, **Description** (with **Summary** past 750 characters), **Founder** and **History**.
-3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
+3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Required Abilities** (which House Ex Miscellanea members buy to score 1 or more with their own experience), or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
 4. **Click Save.** From **Write it in full**, saving adds the tradition and joins that character to it in one step; **Cancel** returns to the quick version without creating a source. From **Traditions**, use **Edit** and **Delete** to update or remove Saga-source traditions later.
 
 **See also:** [Magical traditions](help:tradition-chapter), [Traditions](help:tab-content-traditions), [House and status Virtue](help:creation-worksheet-house)

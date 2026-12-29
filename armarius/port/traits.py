@@ -13,7 +13,6 @@ from ..records import MOST_TRAIT, NonBlankText, PersonalityTrait, Reputation
 from ..rules import (
     PERSONALITY_CITATION,
     HeldReputation,
-    Roll,
     RuleContext,
     held_traits,
     mode_thrown,
@@ -37,9 +36,15 @@ from .creation import (
     subject,
 )
 from .description import keyed_reputations, told_apart, type_name
+from .entered_dice import (
+    DICE_ENTER,
+    DiceChoice,
+    EnteredDiceForm,
+    RollOutcome,
+    ask_dice_choice,
+)
 from .entry_choices import Asking
 from .forms import Act, ActForm, ActIntent, Answer, Asked, FormRequest, Told
-from .rolls import dice_line
 from .sheet import Entry, SectionView
 
 #: What stands for no bad Reputation, as no content is only a space.
@@ -161,7 +166,7 @@ class TraitRollForm:
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
+    ) -> FormRequest[Command | ActForm] | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
         table = catalog.table_for("personality_ease_factor")
         if found is None or table is None:
@@ -171,7 +176,9 @@ class TraitRollForm:
             return None
         named = {name: f"{name} {signed(each.score)}" for name, each in held.items()}
 
-        def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
+        def answered(
+            given: Mapping[str, Answer],
+        ) -> tuple[Asking, str, int, DiceChoice]:
             asking = Asking(found.context, given)
             start = self.trait if self.trait in named else next(iter(named))
             trait = asking.pick("trait", "Personality Trait", named, start)
@@ -188,35 +195,43 @@ class TraitRollForm:
                     f"{_or(str(each.low) for each in table.rows)} "
                     f"({catalog.cite(table.citation)})."
                 )
-            return asking, trait, step
+            dice = ask_dice_choice(asking, viewer)
+            return asking, trait, step, dice
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, _, _ = answered(given)
+            asking, _, _, _ = answered(given)
             return Asked(questions=tuple(asking.questions), problem=asking.problem)
 
-        def build(answers: Mapping[str, Answer]) -> RollPersonality:
-            _, trait, step = answered(answers)
-            return RollPersonality(
+        def outcome_for(trait_name: str) -> RollOutcome:
+            trait = held[trait_name]
+            return RollOutcome(
+                title=f"{trait.name}: {called(found.seen)}",
+                added=f"{trait.name} {signed(trait.score)}",
+                held="It holds.",
+                failed="It fails.",
+                botched="A botch.",
+            )
+
+        def build(answers: Mapping[str, Answer]) -> Command | ActForm:
+            _, trait, step, dice = answered(answers)
+            command = RollPersonality(
                 actor=found.actor,
                 read=found.read,
                 character_id=self.character_id,
                 trait=trait,
                 ease_factor=step,
             )
+            if dice == DICE_ENTER:
+                outcome = outcome_for(trait)
+                return EnteredDiceForm(
+                    title=outcome.title, command=command, outcome=outcome
+                )
+            return command
 
         def done(answers: Mapping[str, Answer], applied: Applied) -> Told:
-            trait = held[str(answers["trait"])]
-            return _fell(
-                found,
-                trait.name,
-                trait.score,
-                applied,
-                held="It holds.",
-                failed="It fails.",
-                botched="A botch.",
-            )
+            return outcome_for(str(answers["trait"])).tell(applied)
 
-        return FormRequest(
+        return FormRequest[Command | ActForm](
             title=f"Roll: {called(found.seen)}",
             asks=asks,
             build=build,
@@ -228,26 +243,6 @@ class TraitRollForm:
 def _or(words: Iterable[str]) -> str:
     *others, last = words
     return f"{', '.join(others)} or {last}" if others else last
-
-
-def _fell(
-    found: Subject,
-    name: str,
-    score: int,
-    applied: Applied,
-    *,
-    held: str,
-    failed: str,
-    botched: str,
-) -> Told:
-    """How the roll fell, and which of these it means."""
-    roll: Roll = applied.rolls[0]
-    met = roll.outcome is not None and roll.outcome.met
-    means = botched if roll.botched else held if met else failed
-    return Told(
-        title=f"{name}: {called(found.seen)}",
-        words=f"{dice_line(roll, f'{name} {signed(score)}')}.\n\n{means}",
-    )
 
 
 # --- Reputations ---
@@ -420,7 +415,7 @@ class ReputationRollForm:
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
+    ) -> FormRequest[Command | ActForm] | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
         if found is None:
             return None
@@ -435,16 +430,16 @@ class ReputationRollForm:
 
         def answered(
             given: Mapping[str, Answer],
-        ) -> tuple[Asking, HeldReputation | None, int, str]:
+        ) -> tuple[Asking, HeldReputation | None, int, str, DiceChoice]:
             asking = Asking(found.context, given)
             held = keyed.get(asking.pick("reputation", "Reputation", named, start))
             if held is None:
-                return asking, None, 0, ""
+                return asking, None, 0, "", ask_dice_choice(asking, viewer)
             try:
                 table = rollable_type(held)
             except ValueError as error:
                 asking.wrong(str(error))
-                return asking, held, 0, ""
+                return asking, held, 0, "", ask_dice_choice(asking, viewer)
             steps = {str(row.low): row.text("distance") for row in table.rows}
             usual = str(USUAL_STEP)
             # Asked of each type apart, as each has its own distances.
@@ -454,26 +449,36 @@ class ReputationRollForm:
                 {low: f"{low}: {distance}" for low, distance in steps.items()},
                 usual if usual in steps else next(iter(steps)),
             )
+            dice = ask_dice_choice(asking, viewer)
             if not step:
-                return asking, held, 0, ""
+                return asking, held, 0, "", dice
             where = steps[step][:1].lower() + steps[step][1:]
             says = (
                 f"{die} {_added(held.line.amount)} against {step} ({where}): equal or "
                 f"beat it and they've heard of {held.content}; the more it beats it "
                 f"by, the more they know ({catalog.cite(table.citation)})."
             )
-            return asking, held, int(step), says
+            return asking, held, int(step), says, dice
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, _, _, says = answered(given)
+            asking, _, _, says, _ = answered(given)
             return Asked(
                 questions=tuple(asking.questions), says=says, problem=asking.problem
             )
 
-        def build(answers: Mapping[str, Answer]) -> Command:
-            _, held, step, _ = answered(answers)
+        def outcome_for(held: HeldReputation) -> RollOutcome:
+            return RollOutcome(
+                title=f"{held.content}: {called(found.seen)}",
+                added=f"{held.content} {signed(held.line.amount)}",
+                held=f"They've heard of {held.content}.",
+                failed=f"They haven't heard of {held.content}.",
+                botched="A botch: they've heard nothing, or something wrong.",
+            )
+
+        def build(answers: Mapping[str, Answer]) -> Command | ActForm:
+            _, held, step, _, dice = answered(answers)
             assert held is not None  # `asks` found nothing wrong with them
-            return RollReputation(
+            command = RollReputation(
                 actor=found.actor,
                 read=found.read,
                 character_id=self.character_id,
@@ -482,20 +487,17 @@ class ReputationRollForm:
                 given_by=held.given_by,
                 step=step,
             )
+            if dice == DICE_ENTER:
+                outcome = outcome_for(held)
+                return EnteredDiceForm(
+                    title=outcome.title, command=command, outcome=outcome
+                )
+            return command
 
         def done(answers: Mapping[str, Answer], applied: Applied) -> Told:
-            held = keyed[str(answers["reputation"])]
-            return _fell(
-                found,
-                held.content,
-                held.line.amount,
-                applied,
-                held=f"They've heard of {held.content}.",
-                failed=f"They haven't heard of {held.content}.",
-                botched="A botch: they've heard nothing, or something wrong.",
-            )
+            return outcome_for(keyed[str(answers["reputation"])]).tell(applied)
 
-        return FormRequest(
+        return FormRequest[Command | ActForm](
             title=f"Reputation Roll: {called(found.seen)}",
             asks=asks,
             build=build,

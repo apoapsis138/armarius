@@ -15,13 +15,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from itertools import chain
-from typing import Any, Final
+from typing import Any
 
 from ..commands import Command, NeedsConfirmation, Refused
-from .forms import Answer, Asked, FormRequest
-
-#: What is said of a change to something changed since it was asked about.
-OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
+from .forms import OUT_OF_DATE, Answer, Asked, FormRequest
 
 
 def _still_answered(

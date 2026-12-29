@@ -77,8 +77,13 @@ type Drive = Callable[[QDialog], None]
 class Faces:
     """Dice that fall on what they are told to; a 10 is the 0."""
 
+    entered = False
+
     def __init__(self) -> None:
         self.next: list[int] = []
+
+    def asking(self, need: object) -> None:
+        pass
 
     def face(self, sides: int) -> int:
         return self.next.pop(0)
