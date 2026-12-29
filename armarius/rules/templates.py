@@ -70,7 +70,7 @@ def made_from_template(
     if any(not said or said != said.strip() for said in answers.values()):
         raise ValueError("An answer can't be empty or have spaces around it.")
     named = [
-        (each.id, with_answers(each.detail, answers).casefold())
+        AbilityKey(each.id, with_answers(each.detail, answers))
         for each in template.abilities
     ]
     if len(set(named)) != len(named):
@@ -102,7 +102,11 @@ def _filled(ref: EntryRef, answers: Mapping[str, str]) -> EntryRef:
     return replace(
         ref,
         choices=tuple(
-            replace(chosen, value=with_answers(chosen.value, answers))
+            replace(
+                chosen,
+                value=with_answers(chosen.value, answers),
+                detail=with_answers(chosen.detail, answers),
+            )
             for chosen in ref.choices
         ),
     )
@@ -216,9 +220,14 @@ def _wanted(
 
 
 def _may_pay(context: RuleContext, stage: CreationStage, want: _Wanted) -> bool:
+    """ValueError where the answer is one the stage refuses, such as Latin for
+    a native language (DE p. 164)."""
     if isinstance(want.target, str):
         return "arts" in stage.buys
-    return ability_access(context, want.target, stage, want.detail).allowed
+    allowed = ability_access(context, want.target, stage, want.detail).allowed
+    if allowed and stage.refuses(want.detail):
+        raise ValueError(f"{stage.label()} can't be spent on {want.detail}.")
+    return allowed
 
 
 def _pay(

@@ -12,7 +12,15 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from ..records import ARTS, CHARACTERISTICS, Art, CharacterType, check_catalog_id
+from ..records import (
+    ARTS,
+    CHARACTERISTICS,
+    AbilityKey,
+    Art,
+    CharacterType,
+    check_catalog_id,
+    check_trait_score,
+)
 from .shapes import (
     Authored,
     CatalogEntry,
@@ -93,6 +101,8 @@ class TemplateTrait(Authored):
         with naming("name"):
             check_non_blank(self.name, "name")
         check_texts(self, "name")
+        with naming("score"):
+            check_trait_score(self.score)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -130,6 +140,9 @@ class CharacterTemplate(CatalogEntry):
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
         check_counts(self, "age", "apprenticed_at", least=1)
+        if self.apprenticed_at is not None and self.apprenticed_at > self.age:
+            with naming("apprenticed_at"):
+                raise ValueError("no later than their age")
         for name in ("gear", "advice"):
             with naming(name):
                 check_non_blank(getattr(self, name), name)
@@ -138,9 +151,10 @@ class CharacterTemplate(CatalogEntry):
             if len(self.characteristics) != len(CHARACTERISTICS):
                 raise ValueError("one score for each Characteristic")
         for name, named in (
-            ("abilities", [(a.id, a.detail) for a in self.abilities]),
+            ("abilities", [AbilityKey(a.id, a.detail) for a in self.abilities]),
             ("arts", [a.art for a in self.arts]),
             ("spells", self.spells),
+            ("traits", [a.name for a in self.traits]),
             ("asks", [a.key for a in self.asks]),
         ):
             with naming(name):
@@ -150,12 +164,15 @@ class CharacterTemplate(CatalogEntry):
             used = {key for words in self._words() for key in _ANSWER.findall(words)}
             if used != {ask.key for ask in self.asks}:
                 raise ValueError("asks for just what its words leave blank")
+            if any(set("{}") & set(_ANSWER.sub("", words)) for words in self._words()):
+                raise ValueError("a blank is one lower-case word in braces")
 
     def _words(self) -> Iterator[str]:
         """All its words that an answer may stand in."""
         yield from (ability.detail for ability in self.abilities)
         for ref in self.virtues_and_flaws:
-            yield from (chosen.value for chosen in ref.choices)
+            for chosen in ref.choices:
+                yield from (chosen.value, chosen.detail)
 
     @property
     def best_arts(self) -> tuple[TemplateArt, ...]:

@@ -76,10 +76,18 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 - **Name**, which every new character needs. Two characters may share one.
 - **Type**: magus, companion, Mythic Companion or grog. A magus begins play with **The Gift** and **Hermetic Magus**, both free (DE p. 63). You can [change the type](help:creation-worksheet-type) until the character moves to In Play.
+- **Template**: **None** to build the character step by step, or one of the ready-to-play characters the book has for that type (DE pp. 31-42). No Mythic Companion is among them.
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
 - **Age**, such as 25. The year of birth it gives is shown with it, and is what is saved, so they grow older as the saga's years pass. Leave it empty if you haven't decided.
 
-**Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
+**Create** makes the character and opens their sheet. Without a template, they start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
+
+**With a template**, the window says who the character is, their Virtues and Flaws, a magus's best Arts, and how the book suggests changing them. It takes their age from the book instead of asking for it, and asks what the book leaves open:
+
+- **Area** and **Language**, where they come from and what they grew up speaking, such as Rhine and German. The language can't be Latin, which no one speaks from birth (DE p. 164). A few templates leave something more open, such as a second area or a Weakness.
+- **Start in play?** Ticked, they are In Play at once, as the book has them. If the saga enforces the rules of creation and they break one, the window says so, and you can clear the box instead. Cleared, they open In Creation, with the book's experience already spent, so you change only what you want to.
+
+The character has every score, Virtue, Flaw and spell the book gives them. The gear the book lists is a line in their [notes](help:section-char-notes). Nothing ties them to the template afterwards, so change them as you would anyone.
 
 ### Saga Settings
 <!-- help: saga-settings -->

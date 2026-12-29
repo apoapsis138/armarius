@@ -17,6 +17,7 @@ from gui_kit import (
     click_rail,
     listed_in,
     pick,
+    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -31,6 +32,7 @@ from PySide6.QtGui import QColor, QImage, QImageWriter, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QLabel,
@@ -76,7 +78,10 @@ LEANDRO = Character(
     covenant_id="cov-1",
     year_of_birth=1170,
 )
-BEGINS = "A magus begins play with The Gift and Hermetic Magus."
+NO_TEMPLATE = (
+    "None: the character starts In Creation, built step by step. A template is a "
+    "ready-to-play character from the book."
+)
 RED, BLUE = QColor("#ff0000"), QColor("#0000ff")
 
 
@@ -477,7 +482,7 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
     click_rail(codex(window.page()), "The Covenants")
 
     def drive(box: FormWindow) -> None:
-        assert list(rows(box)) == ["Name", "Type", "Covenant", "Age"]
+        assert list(rows(box)) == [*("Name", "Type", "Template", "Covenant", "Age")]
         covenants = rows(box)["Covenant"]
         assert isinstance(covenants, QComboBox)
         offered = [covenants.itemText(at) for at in range(covenants.count())]
@@ -541,9 +546,7 @@ def test_a_new_magus_is_given_the_gift_and_hermetic_magus(
     window.open_saga(path)
 
     def drive(box: FormWindow) -> None:
-        assert box.says.text() == BEGINS
         pick(box, "Type", "companion")
-        assert not box.says.text()
         pick(box, "Type", "magus")
         typed(box, "Name", "Darius")
         press(box, "Create")
@@ -553,6 +556,54 @@ def test_a_new_magus_is_given_the_gift_and_hermetic_magus(
     assert made.type == "magus"
     given = {each.id for each in made.virtues_and_flaws if each.grant}
     assert given == {"vf_the_gift", "vf_hermetic_magus"}
+
+
+@pytest.mark.parametrize("starts", [True, False])
+@pytest.mark.shows("tab/saga/The Troupe | New Character: Template choice")
+@pytest.mark.shows("tab/saga/The Troupe | New Character: what a template asks")
+@pytest.mark.shows("tab/saga/The Troupe | New Character: Start in play?")
+def test_a_template_makes_a_character_ready_to_play(
+    window: MainWindow, sagas: Path, starts: bool
+) -> None:
+    """The Flambeau of DE p. 39."""
+    path = saga(sagas, LED, ())
+    window.open_saga(path)
+
+    def drive(box: FormWindow) -> None:
+        typed(box, "Name", "Leandro")
+        assert picks_in_a_list(window, box, "Template", "Flambeau") == "Choose Template"
+        assert list(rows(box)) == [
+            *("Name", "Type", "Template", "Area", "Language", "Covenant"),
+            "Start in play?",
+        ]
+        said = box.says.text().split("<br>")
+        assert said[:3] == [
+            "Flambeau (age 25, House Flambeau)",
+            "Virtues and Flaws: The Gift, Hermetic Magus, Greater Immunity (Fire), "
+            "Major Magical Focus (Flames), Affinity with Creo, Affinity with Ignem, "
+            "Life Boost, Puissant Ignem, Enemies, Major Wrathful, Necessary Condition",
+            "Best Arts: Creo 12, Ignem 12, Rego 5, Perdo 4",
+        ]
+        press(box, "Create")
+        assert box.isVisible() and box.says.text() == "Say which area."
+        typed(box, "Area", "Rhine")
+        typed(box, "Language", "Latin")
+        press(box, "Create")
+        # What the rules refuse is said here, with every answer kept.
+        assert box.isVisible()
+        assert "Native Language can't be spent on Latin." in words(box)
+        typed(box, "Language", "German")
+        plays = rows(box)["Start in play?"]
+        assert isinstance(plays, QCheckBox) and plays.isChecked()
+        if not starts:
+            plays.click()
+        press(box, "Create")
+
+    answered(window, drive)
+    [made] = characters(path)
+    assert window.crumb_names()[-1] == "Leandro"
+    assert made.play_state == ("In Play" if starts else "In Creation")
+    assert {"Rhine", "German"} <= {row.detail for row in made.abilities}
 
 
 @pytest.mark.shows(
@@ -568,7 +619,7 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
     assert empty in words(chapter(window))
 
     def drive(box: FormWindow) -> None:
-        assert box.says.text() == BEGINS
+        assert box.says.text() == NO_TEMPLATE
         press(box, "Create")
         assert box.isVisible() and box.says.text() == "Name: give them one."
         typed(box, "Name", "Gunnar")

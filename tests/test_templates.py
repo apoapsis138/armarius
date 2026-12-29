@@ -228,6 +228,11 @@ def test_one_not_started_in_play_waits_in_creation_with_its_experience_spent(
             {"answers": {**RHINE, "area": " Rhine"}},
             "An answer can't be empty or have spaces around it.",
         ),
+        # No one speaks Latin from birth (DE p. 164).
+        (
+            {"answers": {**RHINE, "language": "latin"}},
+            "Native Language can't be spent on latin.",
+        ),
     ],
 )
 def test_what_a_template_is_refused_for_leaves_the_saga_as_it_was(
@@ -282,6 +287,18 @@ HELD = {"score": 1, "specialty": "any"}
         ({"asks": [ASKS_AREA]}, "asks"),
         ({"abilities": [{"id": "ab_a", "detail": "{area}"} | HELD]}, "asks"),
         ({"asks": [{**ASKS_AREA, "key": "Area"}]}, "asks.0.key"),
+        ({"abilities": [{"id": "ab_a", "detail": "{Area}"} | HELD]}, "asks"),
+        (
+            {
+                "abilities": [
+                    {"id": "ab_a", "detail": of} | HELD for of in ("A b", "a  B")
+                ]
+            },
+            "abilities",
+        ),
+        ({"traits": [{"name": "Brave", "score": 7}]}, "traits.0.score"),
+        ({"traits": [{"name": "Brave", "score": 1}] * 2}, "traits"),
+        ({"age": 9, "apprenticed_at": 10}, "apprenticed_at"),
         ({"abilities": [{"id": "ab_nothing"} | HELD]}, ""),
         ({"spells": ["ab_awareness"]}, ""),
     ],
