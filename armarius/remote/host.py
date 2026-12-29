@@ -71,6 +71,7 @@ from .protocol import (
     CommandMessage,
     CommandNeedsConfirmationMsg,
     CommandRefusedMsg,
+    CreateAndTakeMsg,
     CreateFromTemplateMsg,
     CreateRecordMsg,
     CreationChecklistMsg,
@@ -881,7 +882,7 @@ class RemoteHost:
                     await self._answer_question(session, msg)
                     return
                 if isinstance(
-                    msg, CreateRecordMsg | CreateFromTemplateMsg
+                    msg, CreateRecordMsg | CreateFromTemplateMsg | CreateAndTakeMsg
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",
