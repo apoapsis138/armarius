@@ -394,7 +394,7 @@ MYTHIC: list[tuple[str, dict[str, str | bool], set[str]]] = [
             "Area_Lore": "Rhine",
         },
         {"Spirit Votary", "Second Sight", "Spiritual Pact", "Shapeshifter"}
-        | {"Major Pagan (Magic Lore)", "Covenfolk"},
+        | {"Pagan (Magic Lore) (Major)", "Covenfolk"},
     ),
 ]
 
