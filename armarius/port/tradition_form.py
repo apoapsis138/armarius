@@ -66,12 +66,13 @@ from ..store import SagaReads
 from .creation import called, subject, text
 from .entry_choices import (
     Asking,
+    by_name,
     joined,
     listed_ability,
     listed_entry,
+    standing_alone,
     tick_ability,
     tick_from,
-    unfilled,
 )
 from .forms import (
     ActForm,
@@ -243,7 +244,7 @@ def _slot_listing(
             and entry.fits_slot(spec)
             and not entry.grants.choices
         ),
-        key=lambda entry: (unfilled(entry).casefold(), entry.id),
+        key=by_name,
     )
     by_id = {entry.id: entry for entry in fitting}
     extra: tuple[Entry, ...] = ()
@@ -337,7 +338,7 @@ def _ask_house_gifts(
                 TraditionGiftDraft(slot=slot, entry=ref, or_similar=or_similar)
             )
         else:
-            box.wrong(f"Fill in the choice for {unfilled(vf)}.")
+            box.wrong(f"Fill in the choice for {standing_alone(catalog, vf)}.")
     if 0 < len(chosen) < len(HOUSE_SLOT_KEYS):
         box.wrong(
             "Fill all three House entries for a House Ex Miscellanea tradition, "
@@ -422,7 +423,7 @@ def _tick_vf(
         return tick_from(sub, key, value, others)
 
     return FormRequest(
-        title=unfilled(vf),
+        title=standing_alone(catalog, vf),
         asks=asks,
         build=build,
         tick=sub_tick,
@@ -470,7 +471,7 @@ def _ask_ref_list(
             for entry in catalog.entries.values()
             if isinstance(entry, VirtueOrFlaw) and not entry.grants.choices
         ),
-        key=lambda entry: (unfilled(entry).casefold(), entry.id),
+        key=by_name,
     )
     by_id = {vf.id: vf for vf in vfs}
     start_ticks = tuple(
@@ -793,7 +794,7 @@ def _carried_house_picks(
                 gift.entry,
                 None,
                 f"house_{gift.slot}:{vf.id}",
-                named=unfilled(vf),
+                named=standing_alone(catalog, vf),
             )
             gives = sub.outright(
                 vf, gift.entry, realm, None, f"house_{gift.slot}:{vf.id}"

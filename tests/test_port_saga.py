@@ -258,7 +258,7 @@ def test_a_template_with_no_house_or_arts_is_summed_up_without_them(
     assert asked.problem == "Say which weakness."
     assert asked.says.splitlines()[:2] == [
         "Standard Soldier (age 25)",
-        "Virtues and Flaws: Covenfolk, Warrior, Minor Weakness",
+        "Virtues and Flaws: Covenfolk, Warrior, Weakness (Minor)",
     ]
 
 

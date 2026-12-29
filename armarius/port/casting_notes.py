@@ -70,7 +70,8 @@ def _notes(context: RuleContext) -> Iterator[str]:
         yield f"{change.label}: {said}{when} ({cite(change.citation)})."
     for entry, realm, page in attunements(context):
         yield (
-            f"{entry.name}: {_article(realm)} {realm.capitalize()} aura "
+            f"{context.catalog.with_tier(entry, entry.name)}: "
+            f"{_article(realm)} {realm.capitalize()} aura "
             "helps as much as a Magic one, and neither adds botch dice "
             f"({cite(page)})."
         )
