@@ -760,12 +760,11 @@ def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
 def _with(character: Character, ability: AbilityXp) -> Character:
     """The character with `ability` in place of what they had in it, or last;
     one with no experience left is gone, unless it has a specialty to keep."""
-    key = (ability.id, ability.detail)
     kept = (ability,) if ability.xp or ability.specialty else ()
     abilities: list[AbilityXp] = []
     found = False
     for held in character.abilities:
-        if (held.id, held.detail) == key:
+        if held.key == ability.key:
             abilities.extend(kept)
             found = True
         else:

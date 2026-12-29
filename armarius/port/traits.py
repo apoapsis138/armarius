@@ -318,12 +318,18 @@ def _reputation(
     if asking.problem or asking.unmade:
         return asking, None
     made = (
-        replace(before, content=content, type=type, bad=bad)
+        before
         if before is not None and as_it_was
         else reputation_at(score, content=content, type=type, bad=bad)
     )
     return asking, replace(
-        made, reach=reach, replaces=replaces, replaces_type=replaces_type
+        made,
+        content=content,
+        type=type,
+        bad=bad,
+        reach=reach,
+        replaces=replaces,
+        replaces_type=replaces_type,
     )
 
 

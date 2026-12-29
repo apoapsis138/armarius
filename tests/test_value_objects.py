@@ -26,6 +26,7 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.port import Typed, character_worksheet
+from armarius.port.houses import told
 from armarius.port.traits import ReputationForm, TraitForm
 from armarius.records import (
     AbilityKey,
@@ -272,7 +273,7 @@ _LOCAL = "table_reputation_local"
 def test_a_character_holds_nothing_twice_in_another_case(
     tmp_path: Path, field: str, one: Any, same: dict[str, str]
 ) -> None:
-    """Neither a new character nor one read from a saga or an import may."""
+    """Neither a new character nor one read from an import may."""
     character = replace(Character(id="ch-3", name="Marcus"), **{field: (one,)})
     with pytest.raises(ValueError, match="must not contain duplicate"):
         replace(character, **{field: (one, replace(one, **same))})
@@ -380,6 +381,54 @@ def test_traits_and_reputations_match_in_any_case(tmp_path: Path) -> None:
     assert with_reputation(ctx, coward, None).reputations == (
         replace(hero, replaces="", replaces_type=""),
     )
+
+
+def test_a_reputation_is_edited_and_told_apart_by_its_name_in_any_case(
+    tmp_path: Path,
+) -> None:
+    """One may take the name it was to replace once nobody is known for that,
+    and two bad ones of a name are shown with their types."""
+    hero = Reputation(
+        content="Hero",
+        type=_LOCAL,
+        bad=False,
+        xp=5,
+        replaces="Coward",
+        replaces_type=_LOCAL,
+    )
+    coward = Reputation(content="Coward", type=_LOCAL, bad=True, xp=5)
+    other = replace(coward, content="COWARD", type="table_reputation_hermetic")
+    alone = Character(id="ch-3", name="Marcus", known=True, reputations=(hero,))
+    beside = replace(alone, id="ch-4", reputations=(coward, other, hero))
+    with SagaReader.open(new_saga(tmp_path, alone, beside)) as saga:
+        form = ReputationForm(character_id="ch-3", reputation=hero)
+        request = form.request(saga, DESKTOP, CATALOG)
+        assert request is not None
+        assert request.asks({"content": "COWARD"}).problem == ""
+
+        form = ReputationForm(character_id="ch-4", reputation=hero)
+        request = form.request(saga, DESKTOP, CATALOG)
+        assert request is not None
+        (now,) = (q for q in request.asks({}).questions if q.key == "replaces")
+        assert [choice.label for choice in now.choices][1:] == [
+            "Coward (Local)",
+            "COWARD (Hermetic)",
+        ]
+
+
+def test_an_ability_given_again_in_another_case_is_neither_lost_nor_gained() -> None:
+    def taught(detail: str) -> Character:
+        latin = AbilityXp(
+            id="ab_dead_language",
+            detail=detail,
+            xp=5,
+            granted_xp=5,
+            grants=(Grant(reason="Taught by a House", book=DE_BOOK, page=49),),
+        )
+        return Character(id="ch-3", name="Marcus", abilities=(latin,))
+
+    ctx = RuleContext(saga=SAGA, character=taught("Latin"), place=None, catalog=CATALOG)
+    assert list(told(ctx, taught("LATIN"))) == []
 
 
 def test_takes_drops_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None:
