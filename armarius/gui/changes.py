@@ -120,22 +120,6 @@ class Changes:
         if done and done.created_id and opened and self.window.saga is opened:
             open_new(self.window, opened, done.created_id)
 
-    def bring_in(self) -> None:
-        """Ask which folder a Content pack is in, and copy it into the saga."""
-        title = "Choose the Content Pack's Folder"
-        chosen = QFileDialog.getExistingDirectory(self.window, title)
-        if not chosen or self.window.saga is None:
-            return
-        saga, played_by = self.window.saga.reader, self.window.loaded_catalog
-        viewer = self.window.viewer
-        found = self.window.reading(
-            lambda: port.bring_in(Path(chosen), saga, viewer, played_by)
-        )
-        if isinstance(found, Act):
-            self.ask_act(found)
-        else:
-            self._tell(found)
-
     def change_portrait(self, edits: port.PortraitEdits) -> None:
         """Ask for a picture and have it kept as a portrait. For one who has a
         portrait already, ask first, as they may want none."""

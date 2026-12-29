@@ -4,13 +4,15 @@ and what is written (ADR 0049, docs/threat-model-content-packs.md)."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import assert_refused_unchanged, new_saga, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
-from sources_kit import FEN_LORE, MARSH_BORN
+from sources_kit import FEN_LORE, MARSH_BORN, pack
 
 from armarius.catalog import (
     CatalogError,
@@ -18,10 +20,12 @@ from armarius.catalog import (
     PackLimits,
     entries_in_saga,
     pack_file_text,
+    read_pack,
     read_pack_file,
     source_entries,
 )
 from armarius.catalog.pack_file import shared_pack
+from armarius.commands import AddSource, Applied, Desk
 from armarius.records import SagaSource, SourceEntry
 
 
@@ -108,13 +112,11 @@ def test_a_file_is_refused_for_its_size_before_it_is_read_as_a_pack(tmp_path: Pa
 
 
 def test_a_newer_file_asks_for_an_update_whatever_else_it_holds(tmp_path: Path):
-    newer: dict[str, Any] = {
-        "format": "armarius-pack",
-        "format_version": 2,
-        "rules": {},
-    }
-    with pytest.raises(NewerPack, match="update Armarius"):
-        read_pack_file(written(tmp_path, newer))
+    start = '{"format": "armarius-pack", "format_version": '
+    deep = "[" * 250 + "]" * 250
+    for rest in ('2, "rules": {}}', f'2, "rules": {deep}}}', "9" * 5_000 + "}"):
+        with pytest.raises(NewerPack, match="update Armarius"):
+            read_pack_file(written(tmp_path, start + rest))
 
 
 def test_a_source_reads_back_as_it_was_and_tells_nothing_the_saga_kept(tmp_path: Path):
@@ -156,20 +158,21 @@ def test_ids_fit_the_saga_that_takes_a_file_by_the_lasting_ids_of_its_sources(
     """A prefix says nothing of whose a source is: two sagas may use one."""
     uses = {
         **MARSH_BORN,
-        "text": "practice: a word, not an id",
+        "text": "practice:latin",
         "grants": {"entries": [{"id": "practice:fen_lore"}, {"id": "other:reed"}]},
     }
     file = envelope(needs=[OTHER], entries=[uses, FEN_LORE])
     shared = read_pack_file(written(tmp_path, file))
 
     def source(source_id: str, prefix: str) -> SagaSource:
+        reed = json.dumps({**FEN_LORE, "id": f"{prefix}:reed"})
         return SagaSource(
             id=source_id,
             prefix=prefix,
             title=prefix,
             abbreviation=prefix,
             in_play=True,
-            entries=(),
+            entries=(SourceEntry(id=f"{prefix}:reed", entry=reed),),
         )
 
     stranger = source("source-stranger", "other")
@@ -184,6 +187,31 @@ def test_ids_fit_the_saga_that_takes_a_file_by_the_lasting_ids_of_its_sources(
         {"id": "other_2:reed"},
     ]
     assert kept["text"] == uses["text"] and marsh.entry == marsh.delivered
+
+    long = envelope(entries=[{**FEN_LORE, "id": "practice:" + "x" * 191}])
+    with pytest.raises(CatalogError, match="entry id"):
+        entries_in_saga(shared_pack(json.dumps(long), "a"), "practice_2", ())
+
+
+def test_the_writer_refuses_a_file_whose_sources_changed_as_it_was_asked_about(
+    tmp_path: Path,
+):
+    path = new_saga(tmp_path)
+    [marsh] = source_entries(read_pack(pack(tmp_path, MARSH_BORN)))
+    add = AddSource(
+        actor=Desk(),
+        prefix="practice",
+        abbreviation="PP",
+        title="Practice Pack",
+        entries=(marsh,),
+        lasting_id="source-fen",
+    )
+    gone = replace(add, uses=(("source-other", "other"),))
+    again = replace(add, prefix="marsh", abbreviation="MP", title="Marsh Pack")
+    with writer_on(path) as writer:
+        assert_refused_unchanged(writer, path, gone, match="has changed since")
+        assert isinstance(writer.submit(add).result(5), Applied)
+        assert_refused_unchanged(writer, path, again, match="already has a copy")
 
 
 _JSON = st.recursive(
@@ -208,11 +236,11 @@ def test_a_file_changed_anyhow_is_read_or_refused_and_nothing_else(
     text = json.dumps(sound)
     for each in (text, text[:cut] + junk + text[cut:], text[:cut]):
         try:
-            pack = shared_pack(each, "Fen.json").pack
-            entries = source_entries(pack)
+            read = shared_pack(each, "Fen.json").pack
+            entries = source_entries(read)
         except CatalogError as error:
             assert str(error).startswith("Fen.json")
             continue
         for kept in entries:
             kept.entry.encode("utf-8")
-            assert kept.id.startswith(f"{pack.info.name}:")
+            assert kept.id.startswith(f"{read.info.name}:")

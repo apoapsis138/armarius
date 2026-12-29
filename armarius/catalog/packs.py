@@ -63,6 +63,14 @@ def os_error(where: str, error: OSError) -> CatalogError:
     return CatalogError(f"{where}: could not be read ({reason}).")
 
 
+def check_size(raw: bytes, label: str, limits: PackLimits) -> None:
+    """CatalogError if one file of a pack is larger than `limits` allows."""
+    if len(raw) > limits.max_file_bytes:
+        raise CatalogError(f"{label}: exceeds the file size limit.")
+    if raw.count(b",") > limits.max_commas:
+        raise CatalogError(f"{label}: holds too many values.")
+
+
 @dataclass(slots=True)
 class PackReader:
     """Bounded UTF-8 reader shared across one pack's manifest and entry files."""
@@ -82,8 +90,7 @@ class PackReader:
         )
         raw = self._read_bounded_bytes(path, label, cap, words)
         self.bytes_read += len(raw)
-        if raw.count(b",") > self.limits.max_commas:
-            raise CatalogError(f"{label}: holds too many values.")
+        check_size(raw, label, self.limits)
         try:
             return raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -174,6 +181,13 @@ def _probe_manifest_version(text: str) -> int | None:
     return version
 
 
+def newer_pack(label: str) -> NewerPack:
+    return NewerPack(
+        f"{label}: this pack uses a newer format version than this "
+        "Armarius supports; update Armarius to load it."
+    )
+
+
 def check_format_version(text: str, label: str) -> None:
     """Check `format_version` before v1 fields so a newer manifest with added,
     renamed, nested or arbitrarily large version values raises `NewerPack`
@@ -182,10 +196,7 @@ def check_format_version(text: str, label: str) -> None:
     if version is None:
         return
     if version > PACK_FORMAT_VERSION:
-        raise NewerPack(
-            f"{label}: this pack uses a newer format version than this "
-            "Armarius supports; update Armarius to load it."
-        )
+        raise newer_pack(label)
     if version < 1:
         raise CatalogError(
             f"{label}: format_version must be a whole number starting at 1."

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from conftest import new_saga
 from gui_kit import (
+    NO_PACKS,
     answers,
     app_fixture,
     button_of,
@@ -180,7 +181,7 @@ def test_gui_traditions_page_add_edit_delete_and_player_hiding(
     with SagaReader.open(path) as saga:
         player_view = saga_content_view(saga, ANA, window.loaded_catalog())
     player_page = SagaContentPage(
-        player_view, window.palette_, lambda _act: None, lambda: None
+        player_view, window.palette_, lambda _act: None, NO_PACKS
     )
     assert player_page.codex.open_chapter("Traditions")
     assert not buttons_of(player_page, "traditions")

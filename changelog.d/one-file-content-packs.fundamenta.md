@@ -1,0 +1,1 @@
+**A Saga source can be shared as one file.** On Saga Content, Export Pack lists the House rules of the source you choose, then writes them as one Content pack file. Import Pack brings a file in, and Import Folder a folder. Importing a newer copy updates the source and keeps your edits.

@@ -126,25 +126,27 @@ The saga's own sources, each a card. Its switch says whether it is in play, and 
 ### Saga Sources
 <!-- help: section-saga-sources -->
 
-A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. Make one here, or bring one in from a Content pack, a folder someone has written.
+A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. Make one here, or bring one in from a Content pack: one file another storyguide exported, or a folder someone has written.
 
-**New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's folder, then lists what it adds. **You type:**
+**New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's file, and **Import Folder** for a pack's folder; each then says what it adds. A file fills in its own abbreviation and title, which you can change. **You type:**
 
 - **Abbreviation**, which its entries cite in pickers, Book filters, Breakdowns and Creation Checks. It is short, like a book's, and not one a sourcebook or another source already uses.
 - **Title**, shown in the Inspector, or nothing to have it go by its abbreviation. Not one a sourcebook or another source already uses.
 
 **Edit** changes the abbreviation and title of the source you have clicked. House rules that cite its old title cite the new one. Characters keep what they have from it.
 
-**The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
+**The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's file or folder later changes nothing here. A pack that uses another Saga source needs that one imported first, and says which.
 
-**Import the same pack again** to bring in a newer copy. The app merges each rule against the copy the pack last delivered:
+**Import the same pack again** to bring in a newer copy. A file is known by an id it always keeps, whatever it or its source is called, and a folder by its pack's name. The app merges each rule against the copy the pack last delivered:
 
 - **Updated:** untouched rules take the pack's changes, keeping the source's title if you renamed it.
 - **Kept as edited:** rules you edited stay as you wrote them when the pack didn't change them.
-- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again.
+- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again. In a file that comes back to the saga that wrote it, each of its own rules that differs is a conflict, asked each time while they differ.
 - **New** and **Stayed deleted:** new rules are added unless you deleted or moved them out.
 - **Gone from pack:** rules removed from the pack stay in the saga as your own.
-- **Refused updates:** local rules with the same id as a new pack rule, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
+- **Refused updates:** local rules with the same id as a new rule in a pack's folder, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
+
+**Export Pack** writes the source you have clicked as one Content pack file for another storyguide. It lists every House rule that goes in before anything is written. The file holds each rule as it now is, all its text included, with the source's title and abbreviation and the titles of other sources it uses. It holds nothing else of the saga. A source with no House rules, or one that doesn't pass this version's checks, isn't exported.
 
 **The switch** puts a source in play or disables it. Click it or its state word, or use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 

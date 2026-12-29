@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from armarius.gui import pictures
 from armarius.gui.form_window import FormWindow
+from armarius.gui.pack_files import PackActs
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.rows import XP_BAR
 from armarius.gui.window import MainWindow
@@ -49,6 +50,8 @@ RECORDS = (
     Character(id="char-1", name="Aodhan", concept="Theorist"),
     Character(id="char-2", name="Brigit"),
 )
+#: For a Saga Content page whose pack buttons go nowhere.
+NO_PACKS = PackActs(lambda: None, lambda: None, lambda _source: None)
 #: How long a test waits for the single writer (s).
 WAIT = 5
 #: Creo 5, Ignem 10 and Stamina 1: a Casting Score of 16 (DE p. 213).

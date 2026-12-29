@@ -8,6 +8,7 @@ every check of a folder's entries runs on a file's.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,6 +34,8 @@ from .packs import (
     PackReader,
     ReadPack,
     check_format_version,
+    check_size,
+    newer_pack,
 )
 from .reading import CatalogError, problem_in
 
@@ -53,8 +56,17 @@ _Named = Annotated[str, AfterValidator(_named)]
 
 
 def shortened(title: str) -> str:
-    """A title from a file, no longer than a notice has room for."""
-    return title if len(title) <= _TITLE_SHOWN else f"{title[:_TITLE_SHOWN]}…"
+    """A title from a file on one line, no longer than a notice has room for."""
+    line = " ".join(title.split())
+    return line if len(line) <= _TITLE_SHOWN else f"{line[:_TITLE_SHOWN]}…"
+
+
+#: What every Content pack file starts with, in this and any later format.
+_OPENING = re.compile(
+    r'\s*\{\s*"format"\s*:\s*"armarius-pack"\s*,'
+    r'\s*"format_version"\s*:\s*(?P<version>[1-9][0-9]*)\s*[,}]',
+    re.ASCII,
+)
 
 
 class _Format(BaseModel):
@@ -110,11 +122,11 @@ class SharedPack:
 
 def pack_file_text(source: SagaSource, needs: Sequence[NeededSource] = ()) -> str:
     """`source` as the text of a Content pack file: its entries as the saga has
-    them, and nothing of what the saga keeps about them. CatalogError if one
-    can't be written."""
+    them, and nothing of what the saga keeps about them. CatalogError if a saga
+    couldn't take it back in."""
     try:
         entries: list[Any] = [json.loads(kept.entry) for kept in source.entries]
-        return json.dumps(
+        text = json.dumps(
             {
                 "format": PACK_FILE_FORMAT,
                 "format_version": PACK_FORMAT_VERSION,
@@ -131,6 +143,9 @@ def pack_file_text(source: SagaSource, needs: Sequence[NeededSource] = ()) -> st
         )
     except ValueError, RecursionError:
         raise CatalogError(f"{source.title} can't be written as a file.") from None
+    check_size(text.encode(), source.title, DEFAULT_PACK_LIMITS)
+    shared_pack(text, source.title)
+    return text
 
 
 def read_pack_file(
@@ -141,9 +156,21 @@ def read_pack_file(
     return shared_pack(PackReader(limits).read_text(path, path.name), path.name)
 
 
+def _refuse_newer(text: str, label: str) -> None:
+    """NewerPack if the file opens by saying it is of a later format, whatever
+    the rest of it is. Every file says which it is of before anything else."""
+    head = _OPENING.match(text)
+    if head is None:
+        return
+    said = head["version"]
+    if len(said) > len(str(PACK_FORMAT_VERSION)) or int(said) > PACK_FORMAT_VERSION:
+        raise newer_pack(label)
+
+
 def shared_pack(text: str, label: str) -> SharedPack:
     """The Content pack file whose text is `text`. CatalogError, opening with
     `label`, if it is anything else."""
+    _refuse_newer(text, label)
     try:
         said = _Format.model_validate_json(text).format
     except ValidationError:

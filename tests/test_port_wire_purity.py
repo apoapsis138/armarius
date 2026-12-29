@@ -378,6 +378,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "viewer": DESKTOP,
             "character_id": CREATING.id,
             "stage_id": LATER,
+            "source_id": first.id,
             "catalog": catalog,
             "typed": None,
             "age": None,

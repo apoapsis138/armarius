@@ -157,11 +157,12 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
         if window.slot == SAGA_CONTENT:
             # start-up: load SagaContentPage only when opening Saga Content.
             from .content_page import SagaContentPage
+            from .pack_files import pack_acts
 
             content = saga_content_view(reader, window.viewer, catalog)
             _head(window, content, "Saga Content")
-            acts = changes.ask_act, changes.bring_in
-            return SagaContentPage(content, p, *acts, before)
+            packs = pack_acts(window)
+            return SagaContentPage(content, p, changes.ask_act, packs, before)
         window.slot = None
         if made is None and sheet is None:
             # start-up: load SagaPage only when opening a saga.

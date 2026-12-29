@@ -63,44 +63,39 @@ def entries_in_saga(
     start with `prefix`. Those of each source it needs are named as they are
     here, found among `sources` by its lasting id. CatalogError, naming the
     source, if the saga lacks one."""
-    here = {source.id: source.prefix for source in sources}
-    named = {shared.pack.info.name: prefix}
+    here = {source.id: source for source in sources}
+    coming = source_entries(shared.pack)
+    ids = {kept.id: f"{prefix}:{kept.id.partition(':')[2]}" for kept in coming}
     for need in shared.needs:
         if need.id not in here:
             raise CatalogError(
                 f"It uses entries from {shortened(need.title)}, which this saga "
                 "doesn't have. Import that source first."
             )
-        named[need.name] = here[need.id]
+        for kept in here[need.id].entries:
+            ids[f"{need.name}:{kept.id.partition(':')[2]}"] = kept.id
+    for new_id in ids.values():
+        try:
+            check_catalog_id(new_id, "entry id")
+        except ValueError as error:
+            raise CatalogError(str(error)) from None
     return tuple(
-        SourceEntry(id=raw["id"], entry=text, delivered=text)
-        for kept in source_entries(shared.pack)
-        for raw in (_ids_under(named, json.loads(kept.entry)),)
+        SourceEntry(id=ids[kept.id], entry=text, delivered=text)
+        for kept in coming
+        for raw in (_with_ids(ids, json.loads(kept.entry)),)
         for text in (json.dumps(raw, ensure_ascii=False, allow_nan=False),)
     )
 
 
-def _ids_under(named: Mapping[str, str], value: Any) -> Any:
-    """`value` with every catalog id in it that starts with a key of `named`
-    starting with what `named` gives instead."""
+def _with_ids(ids: Mapping[str, str], value: Any) -> Any:
+    """`value` with every string in it that is a key of `ids` made what `ids`
+    gives instead."""
     if isinstance(value, dict):
         fields = cast("dict[str, object]", value)
-        return {key: _ids_under(named, each) for key, each in fields.items()}
+        return {key: _with_ids(ids, each) for key, each in fields.items()}
     if isinstance(value, list):
-        return [_ids_under(named, each) for each in cast("list[object]", value)]
-    if isinstance(value, str) and ":" in value:
-        name, _, rest = value.partition(":")
-        if name in named and _is_catalog_id(value):
-            return f"{named[name]}:{rest}"
-    return value
-
-
-def _is_catalog_id(text: str) -> bool:
-    try:
-        check_catalog_id(text)
-    except ValueError:
-        return False
-    return True
+        return [_with_ids(ids, each) for each in cast("list[object]", value)]
+    return ids.get(value, value) if isinstance(value, str) else value
 
 
 def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:
