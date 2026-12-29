@@ -793,6 +793,8 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
         client_peer_key("127.0.0.1", "2001:db8:abcd:1234::5678")
         == "2001:db8:abcd:1234::/64"
     )
+    # The header is the other computer's own words, and the key is logged.
+    assert client_peer_key("198.51.100.4", "1.2.3.4, x\x1b[2Jy") == "198.51.100.4"
 
     remote = RemoteHost(
         writer=writer,
