@@ -73,7 +73,6 @@ from .entry_choices import (
     standing_alone,
     tick_ability,
     tick_from,
-    unfilled,
 )
 from .forms import (
     ActForm,
@@ -245,7 +244,7 @@ def _slot_listing(
             and entry.fits_slot(spec)
             and not entry.grants.choices
         ),
-        key=lambda entry: (unfilled(entry).casefold(), by_name(entry)),
+        key=by_name,
     )
     by_id = {entry.id: entry for entry in fitting}
     extra: tuple[Entry, ...] = ()
@@ -472,7 +471,7 @@ def _ask_ref_list(
             for entry in catalog.entries.values()
             if isinstance(entry, VirtueOrFlaw) and not entry.grants.choices
         ),
-        key=lambda entry: (unfilled(entry).casefold(), by_name(entry)),
+        key=by_name,
     )
     by_id = {vf.id: vf for vf in vfs}
     start_ticks = tuple(

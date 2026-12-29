@@ -23,6 +23,7 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
+    VirtueSize,
 )
 from ..catalog import (
     Choice as GiftChoice,
@@ -34,6 +35,7 @@ from ..records import (
     Chosen,
     SupernaturalRealm,
     TakenEntry,
+    ordered,
     realm_named,
 )
 from ..rules import (
@@ -86,12 +88,12 @@ def standing_alone(catalog: Catalog, entry: VirtueOrFlaw) -> str:
 
 
 #: A name's tiers in the order a list has them, the lesser first.
-_LESSER_FIRST: Final = ("free", "minor", "major")
+_LESSER_FIRST: Final = ordered(VirtueSize, ("free", "minor", "major"))
 
 
-def by_name(entry: VirtueOrFlaw) -> tuple[str, int]:
+def by_name(entry: VirtueOrFlaw) -> tuple[str, int, str]:
     """Its place in a list by name, where the tiers of one name come together."""
-    return unfilled(entry), _LESSER_FIRST.index(entry.size)
+    return unfilled(entry).casefold(), _LESSER_FIRST.index(entry.size), entry.id
 
 
 def sort_of(entry: VirtueOrFlaw) -> str:
@@ -127,6 +129,7 @@ def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     return Entry(
         key=entry.id,
         cells=(name, sort_of(entry)),
+        alone=standing_alone(catalog, entry),
         facets=(
             Fact(label="Tier", value=size),
             *(
@@ -691,11 +694,12 @@ class Asking:
         if own is None:
             return listed
         known = self._catalog.get(own.id)
-        name = self._catalog.label(own)
-        first = Entry(key=own.id, cells=(name,))
+        alone = self._catalog.label(own)
+        name = self._catalog.label(own, tiered=False)
+        first = Entry(key=own.id, cells=(name,), alone=alone)
         if isinstance(known, VirtueOrFlaw):
             entry = listed_entry(known, self._catalog)
-            first = replace(entry, cells=(name, *entry.cells[1:]))
+            first = replace(entry, cells=(name, *entry.cells[1:]), alone=alone)
         others = (each for each in listed.entries if each.key != own.id)
         return replace(listed, entries=(first, *others))
 

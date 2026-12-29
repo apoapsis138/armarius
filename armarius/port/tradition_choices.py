@@ -30,7 +30,7 @@ from ..rules import (
     similar_entries,
 )
 from .description import tradition_marked, tradition_summary
-from .entry_choices import Asking, GivenFor, listed_entry, tick_from
+from .entry_choices import Asking, GivenFor, by_name, listed_entry, tick_from
 from .forms import Answer, Asked, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, SectionView, Summary
 
@@ -249,6 +249,22 @@ def _ask_required(
     return (*made, *asking.gifts(choices, before, tradition.id))
 
 
+def _tiers_together(
+    entries: Mapping[str, tuple[VirtueOrFlaw, EntryRef]],
+) -> list[str]:
+    """The keys in the order offered, but for the tiers of one name, which sit
+    together."""
+    places: dict[str, int] = {}
+    for entry, _ in entries.values():
+        places.setdefault(by_name(entry)[0], len(places))
+
+    def place(at: str) -> tuple[int, tuple[str, int, str]]:
+        order = by_name(entries[at][0])
+        return places[order[0]], order
+
+    return sorted(entries, key=place)
+
+
 def ask_paid(
     asking: Asking,
     context: RuleContext,
@@ -271,8 +287,10 @@ def ask_paid(
     def listed(at: str) -> Entry:
         entry, ref = entries[at]
         shown = listed_entry(entry, catalog)
-        name = catalog.label(ref) if at != ref.id else shown.cells[0]
-        return replace(shown, key=at, cells=(name, *shown.cells[1:]))
+        name, alone = shown.cells[0], shown.alone
+        if at != ref.id:
+            name, alone = catalog.label(ref, tiered=False), catalog.label(ref)
+        return replace(shown, key=at, cells=(name, *shown.cells[1:]), alone=alone)
 
     def taking(at: str, given: Mapping[str, Answer]) -> tuple[Asking, Pick | None]:
         entry, ref = entries[at]
@@ -291,7 +309,7 @@ def ask_paid(
             return taking(at, given)[0].asked()
 
         return FormRequest(
-            title=listed(at).cells[0],
+            title=listed(at).alone,
             asks=asks,
             build=lambda answers: Ticked(value=at, answers=tuple(answers.items())),
             tick=lambda given, key, value, others: tick_from(
@@ -318,7 +336,7 @@ def ask_paid(
                 key="Offered",
                 title="Offered",
                 columns=("Name", "Sort"),
-                entries=tuple(map(listed, entries)),
+                entries=tuple(map(listed, _tiers_together(entries))),
             ),
             opens=label,
             example="(choose any...)",

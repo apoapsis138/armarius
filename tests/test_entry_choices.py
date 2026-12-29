@@ -448,6 +448,14 @@ def test_a_name_two_tiers_share_says_its_tier_where_it_stands_alone():
         ("Wrathful", "Minor Flaw, Personality"),
         ("Wrathful", "Major Flaw, Personality"),
     ]
+    assert [each.alone for each in listed] == ["Wrathful (Minor)", "Wrathful (Major)"]
+    prefixed = {
+        each.name.removesuffix(" ({focus})")
+        for each in SHIPPED.entries.values()
+        if isinstance(each, VirtueOrFlaw) and each.name.startswith(("Major ", "Minor "))
+    }
+    printed = {"Major Magical Focus", "Minor Magical Focus", "Minor Enchantments"}
+    assert prefixed == printed
 
 
 @pytest.mark.parametrize(

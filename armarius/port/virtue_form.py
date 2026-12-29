@@ -570,7 +570,7 @@ def _ask_granted_entries(
             and not entry.blanks
             and entry.id != editing_id
         ),
-        key=lambda e: (e.name.casefold(), by_name(e)),
+        key=lambda e: by_name(e),
     )
     by_id = {vf.id: vf for vf in vfs}
     prior = old.granted_entries if old else ()

@@ -186,8 +186,8 @@ class Catalog:
             for entry in source.values():
                 if isinstance(entry, VirtueOrFlaw):
                     sizes[entry.kind, entry.name].add(entry.size)
-        two = frozenset(key for key, said in sizes.items() if len(said) > 1)
-        object.__setattr__(self, "_two_tiered", two)
+        two_tiered = frozenset(key for key, tiers in sizes.items() if len(tiers) > 1)
+        object.__setattr__(self, "_two_tiered", two_tiered)
         stages = tuple(e for e in frozen.values() if isinstance(e, CreationStage))
         object.__setattr__(self, "creation_stages", stages)
         object.__setattr__(
