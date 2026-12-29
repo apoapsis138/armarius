@@ -60,7 +60,10 @@ def print_to_pdf(window: MainWindow, sheet: SheetView) -> None:
     form = PrintForm(character_id=sheet.id, kept=settings.load_settings().get(KEPT))
     title = f"Print {sheet.name} to PDF"
     box = _ask(window, opened, form.request)
-    if (chosen := _where(window, box, title, sheet.name)) is None:
+    chosen = _where(
+        window, opened, box, title, lambda _saga, _viewer, _catalog: sheet.name
+    )
+    if chosen is None:
         return
     options, path = chosen
 
@@ -82,12 +85,10 @@ def print_troupe(window: MainWindow) -> None:
     def named(saga: SagaReads, *_: object) -> str:
         return f"{saga.info().name}: The Troupe"
 
-    if (name := _reading(window, opened, named)) is None:
-        return
     title, nobody = "Print the Troupe", "The troupe has no player characters to print."
     form = PrintTroupeForm(kept=settings.load_settings().get(KEPT))
     box = _ask(window, opened, form.request, (title, nobody))
-    if (chosen := _where(window, box, f"{title} to PDF", name)) is None:
+    if (chosen := _where(window, opened, box, f"{title} to PDF", named)) is None:
         return
     options, path = chosen
 
@@ -108,13 +109,17 @@ def print_troupe(window: MainWindow) -> None:
 
 def _where(
     window: MainWindow,
+    opened: OpenSaga,
     box: FormWindow[PrintOptions, PrintOptions] | None,
     title: str,
-    name: str,
+    named: _Read[str],
 ) -> tuple[PrintOptions, Path] | None:
     """How `box` was told to print, kept for the next time, and the file then
-    chosen, offered as `name`; None if either was closed without an answer."""
+    chosen, offered as what `named` reads; None if either was closed without an
+    answer, or the saga was."""
     if box is None or box.outcome is None:
+        return None
+    if (name := _reading(window, opened, named)) is None:
         return None
     # The sheet prints all the same if the answers can't be kept.
     with suppress(OSError):
@@ -169,8 +174,9 @@ def _ask[Built](
     request: _Read[FormRequest[Built]],
     nothing: tuple[str, str] | None = None,
 ) -> FormWindow[Built, Built] | None:
-    """The box of a form of the saga `opened`, once it is closed; None if there
-    is no form to ask, which the notice `nothing`, a title and words, says."""
+    """Show the box of a form of the saga `opened` and give it back when the
+    user is done with it. With no form to ask, show the notice `nothing`, a
+    title and words, if there is one, and give None."""
 
     def make() -> FormRequest[Built] | None:
         return _reading(window, opened, request)

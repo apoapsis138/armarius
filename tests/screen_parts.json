@@ -111,7 +111,7 @@
 {"screen": "page/character", "part": "take_up_story (More action)", "kind": "action", "id": "take_up_story", "moment": 7},
 {"screen": "page/character", "part": "resolve_story (More action)", "kind": "action", "id": "resolve_story", "moment": 7},
 {"screen": "page/character", "part": "add_purity (More action)", "kind": "action", "id": "add_purity", "left": "supplement only, waits for City & Guild"},
-{"screen": "page/character", "part": "move_to_source (More action)", "kind": "action", "id": "move_to_source", "on_screen": true, "test": "tests/test_gui_move_and_pack_update.py::test_a_storyguide_moves_house_rules_between_sources"},
+{"screen": "page/character", "part": "move_to_source (More action)", "kind": "action", "id": "move_to_source", "left": "only a House rule moves, from Saga Content, which has Move to Source; no character shows it (Apoapsis, 2026-12-28)"},
 {"screen": "page/character", "part": "plan_journey (More action)", "kind": "action", "id": "plan_journey", "moment": 3},
 {"screen": "page/character", "part": "labor_story (More action)", "kind": "action", "id": "labor_story", "left": "supplement only, waits for City & Guild"},
 {"screen": "page/character", "part": "grog_story_xp (More action)", "kind": "action", "id": "grog_story_xp", "moment": 3},

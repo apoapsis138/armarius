@@ -285,6 +285,8 @@ def test_storyguide_adds_edits_and_deletes_saga_spells(
     press_on(_page(window), "Add")
     chapter = _page(window).codex.pages.currentWidget()
     assert chapter is not None and "Wandering Mist" in _spell_names(chapter)
+    header = words(_page(window))
+    assert header[header.index("The Saga's Spells") + 1] == "2"
 
     click_row(chapter, "Wandering Mist")
     assert button_of(_page(window), "Edit", "spells").isEnabled()

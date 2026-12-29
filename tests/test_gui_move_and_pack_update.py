@@ -132,7 +132,6 @@ def _drive_move_dialog(box: QDialog) -> None:
 
 
 @pytest.mark.shows("tab/content/House Rules | House Rules > Move to Source")
-@pytest.mark.shows("page/character | move_to_source (More action)")
 def test_a_storyguide_moves_house_rules_between_sources(
     window: MainWindow, sagas: Path
 ):

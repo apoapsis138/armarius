@@ -625,7 +625,7 @@ Each box saves that row on its own as soon as you leave it — with `Enter`, `Ta
 - **Delete** (or the `Delete` key when focus is not in a box) removes the chosen Ability from this step, once you agree. Only this step's experience goes, and the app says what other steps put in it, which stays.
 - **Row menu.** Right-clicking a row (including its experience box), or pressing `Menu` or `Shift+F10`, chooses the row and opens a menu with its actions and **Add an Ability…**. Right-clicking inside a Specialty box keeps Cut, Copy and Paste.
 
-**Affinities.** With Affinity with (Ability), experience spent on that Ability gains half again, rounded up, and its limit is 2 higher (DE p. 69). Later Life says the limit for the character's age (DE p. 48), and how much more an Affinity gives. Choose the Ability to see both in the Inspector, such as "7 (Affinity: 2 higher)". The box keeps the experience you spent.
+**Affinities.** With Affinity with (Ability), experience spent on that Ability gains half again, rounded up, and its limit is 2 higher (DE p. 69), or less if another Virtue or Flaw sets or halves the limit. Later Life says the limit for the character's age (DE p. 48), and how much more an Affinity gives. Choose the Ability to see both in the Inspector, such as "7 (Affinity: 2 higher)". The box keeps the experience you spent.
 
 An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
 

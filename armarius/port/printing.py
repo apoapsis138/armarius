@@ -1,10 +1,6 @@
 """A character's printed sheet, for paper or a Markdown file: what is asked
 before one is written, and the sheet itself, read in one snapshot as the
-copy's reader may have it and laid out by `print_layout`.
-
-Pattern: Composite, for the troupe's: a tuple of the same sheets, each read as
-it is on its own.
-"""
+copy's reader may have it and laid out by `print_layout`."""
 
 from __future__ import annotations
 

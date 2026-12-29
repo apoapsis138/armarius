@@ -91,6 +91,8 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
     pdf, pages = print_documents("The Troupe", both, bookmarks=True)
     assert pages == 4  # a magus's play sheet is two pages, and each starts one
     assert outline_titles(pdf) == ["Flamma", "Wulf"]
+    alone, _ = print_documents("The Troupe", [magus], bookmarks=True)
+    assert outline_titles(alone) == ["Flamma"]
 
 
 def _writer() -> QPdfWriter:
@@ -231,12 +233,43 @@ def test_the_troupe_prints_everyone_with_a_player_to_one_pdf(
     assert outline_titles(wanted.read_bytes()) == ["Flamma", "Wat"]
     assert f"2 characters saved to {wanted}." in said
 
-    # Asked for just as the last of them stops having a player, it says so.
-    monkeypatch.setattr("armarius.port.printing.has_player", lambda _: False)
-    said.clear()
-    assert answers(window, lambda box: said.extend(words(box))) == []
+    # If the last of them stops having a player, while it is asked or before,
+    # it says so and leaves the file there was.
+    nobody, before = (
+        "The troupe has no player characters to print.",
+        wanted.read_bytes(),
+    )
+
+    def nobody_has_a_player(*_: object) -> tuple[str, str]:
+        monkeypatch.setattr("armarius.port.printing.has_player", lambda _: False)
+        return str(wanted), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", nobody_has_a_player)
+    for shown in (["Print to PDF", "Print the Troupe"], ["Print the Troupe"]):
+        said.clear()
+        drives = [printing, lambda box: said.extend(words(box))][-len(shown) :]
+        titles = answers(window, *drives)
+        press_on(window, "Print the Troupe")
+        assert titles == shown and nobody in said
+    assert wanted.read_bytes() == before
+
+
+def test_no_file_is_asked_for_once_the_saga_printed_is_closed(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    other = saga(sagas, replace(INFO, name="Other"))
+    window.open_saga(saga(sagas, records=(replace(FLAMMA, player_name="Ana"),)))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: pytest.fail("asked"))
+
+    def turned_away(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Next")
+        assert box.outcome is not None
+        window.open_saga(other)
+
+    titles = answers(window, turned_away)
     press_on(window, "Print the Troupe")
-    assert "The troupe has no player characters to print." in said
+    assert titles == ["Print to PDF"]
 
 
 @pytest.mark.shows("page/character | export_markdown (More action)")
