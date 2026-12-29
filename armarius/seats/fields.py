@@ -144,6 +144,7 @@ FIELDS: Table = {
         "storyguide",
         "description",
         "medallions",
+        "who_rolls",
         "rule_choices",
         "unoffered_traditions",
     ),

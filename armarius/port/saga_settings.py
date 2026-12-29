@@ -482,6 +482,7 @@ def load_settings_form(
         actor=Desk(),
         instead_of=current_settings_state(info),
         medallions=preset.medallions,
+        who_rolls=preset.who_rolls,
         rule_choices=preset.rule_choices,
     )
     plan = LoadSettingsPlan(command=command, expected=preset)

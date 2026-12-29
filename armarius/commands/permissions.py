@@ -54,7 +54,13 @@ from .sources import (
     SwitchSource,
     SwitchTradition,
 )
-from .switches import ApplySagaSettings, EditSaga, SetMedallionStyle, SwitchRule
+from .switches import (
+    ApplySagaSettings,
+    EditSaga,
+    SetMedallionStyle,
+    SetWhoRolls,
+    SwitchRule,
+)
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
@@ -63,6 +69,10 @@ Rule = Callable[[Viewer, Any, SagaReads], bool]
 
 def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
     return viewer.role == "storyguide"
+
+
+def _host_only(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
+    return viewer == DESKTOP
 
 
 def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
@@ -113,7 +123,10 @@ def _may_set_portrait(viewer: Viewer, asked: SetPortrait, saga: SagaReads) -> bo
 
 def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, and only their storyguide where the
-    amount is the storyguide's to pick (DE p. 92, Luck)."""
+    amount is the storyguide's to pick (DE p. 92, Luck). Entered dice faces are
+    accepted from the host desktop alone until hosting supports them."""
+    if (asked.entered_faces or asked.entered_mode is not None) and viewer != DESKTOP:
+        return False
     if asked.picked_amounts:
         return _runs_the_character(viewer, asked, saga)
     return _may_act_for(viewer, asked, saga)
@@ -155,7 +168,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     EditSaga: _a_storyguide,
     SetMedallionStyle: _a_storyguide,
-    ApplySagaSettings: _a_storyguide,
+    SetWhoRolls: _host_only,
+    ApplySagaSettings: _host_only,
     AddSource: _a_storyguide,
     AddEmptySource: _a_storyguide,
     EditSource: _a_storyguide,
@@ -195,6 +209,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
 #: message carries one.
 HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
     SetPortrait: "It reads the picture from the host's own disk.",
+    SetWhoRolls: "Only the host changes who rolls the dice.",
+    ApplySagaSettings: "Saved saga settings live on the host's own computer.",
 }
 
 _PACK = "It carries a whole Content pack's entries, which need limits of their own."
@@ -207,7 +223,6 @@ _HOUSE_RULE = "It carries an entry's own text, which needs limits of its own."
 PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     EditSaga: _SETTINGS,
     SetMedallionStyle: _SETTINGS,
-    ApplySagaSettings: _SETTINGS,
     AddSource: _PACK,
     ReplaceSource: _PACK,
     AddEmptySource: _SOURCE,

@@ -8,7 +8,7 @@ says only what its total is made of.
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import ClassVar, get_args
@@ -19,19 +19,24 @@ from ..rules import (
     NO_AURA,
     Breakdown,
     DieMode,
+    DieSource,
+    EnteredDice,
     Line,
+    NeedDie,
     OtherPerson,
     Place,
+    Roll,
     RuleContext,
     check_claimed,
     check_picked,
     check_throw,
     declared_circumstances,
+    mode_thrown,
     other_person,
     roll,
     with_every_roll,
 )
-from ..seats import Viewer, as_seen, seen
+from ..seats import DESKTOP, Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, RollEvent
 
@@ -83,6 +88,13 @@ class RollCommand(Command):
     #: What the storyguide picks for each held entry whose claimed amount the
     #: book prints as a range, by entry id. No seat's message carries it.
     picked_amounts: Mapping[str, int] = field(default_factory=dict[str, int])
+    #: Ten-sided faces (0 to 9) entered by hand at the host desktop; empty for
+    #: app-rolled dice. No seat's message carries these yet.
+    entered_faces: tuple[int, ...] = ()
+    #: The thrown die mode (`simple` or `stress`) the entered faces were
+    #: collected for, so a concurrent `stress_dice` switch refuses as stale
+    #: rather than reinterpreting a 0 as 10 or vice versa.
+    entered_mode: DieMode | None = None
     #: What the asker's app calls this request, to find the roll by if the
     #: answer is lost.
     request_id: str = ""
@@ -90,6 +102,7 @@ class RollCommand(Command):
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.picked_amounts))
         object.__setattr__(self, "picked_amounts", frozen)
+        object.__setattr__(self, "entered_faces", tuple(self.entered_faces))
 
     @abstractmethod
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
@@ -206,11 +219,9 @@ class RollCommand(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
 
-    def apply(self, change: Change) -> str:
-        ready = self.work_out(change.saga, change.catalog, change.viewer)
-        character = ready.context.character
-        made = roll(
-            change.dice,
+    def _throw(self, ready: WorkedOut, dice: DieSource) -> Roll:
+        return roll(
+            dice,
             ready.breakdown,
             saga=ready.context.saga,
             mode=self.mode,
@@ -220,6 +231,40 @@ class RollCommand(Command):
             whole_season=self.whole_season,
             claimed_circumstances=ready.context.claimed_circumstances,
         )
+
+    def dry_run(self, ready: WorkedOut, faces: Sequence[int]) -> Roll:
+        """Replay this roll outside the writer against `EnteredDice(faces)`.
+        Raises `NeedDie` once it needs the next face and writes nothing."""
+        return self._throw(ready, EnteredDice(faces))
+
+    def apply(self, change: Change) -> str:
+        ready = self.work_out(change.saga, change.catalog, change.viewer)
+        character = ready.context.character
+        if self.entered_faces:
+            if ready.context.saga.who_rolls == "app":
+                raise Refusal("This saga doesn't allow entered dice.")
+            thrown = mode_thrown(ready.context.saga, self.mode)
+            if self.entered_mode is not None and self.entered_mode != thrown:
+                raise Refusal(
+                    "Stress dice changed since this roll was opened.", reason="stale"
+                )
+            try:
+                entered = EnteredDice(self.entered_faces)
+                made = self._throw(ready, entered)
+            except ValueError as error:
+                raise Refusal(str(error)) from error
+            except NeedDie as error:
+                raise Refusal(
+                    "This roll needed more dice than were entered."
+                ) from error
+            if entered.unused:
+                raise Refusal("More dice were entered than this roll needed.")
+        else:
+            if self.entered_mode is not None:
+                raise Refusal("Entered mode requires entered dice.")
+            if change.viewer == DESKTOP and ready.context.saga.who_rolls == "every":
+                raise Refusal("Every die must be entered in this saga.")
+            made = self._throw(ready, change.dice)
         change.rolls.append(
             RollEvent(
                 change.viewer,

@@ -40,6 +40,23 @@ MedallionSet = Literal[
 MEDALLION_SETS: tuple[MedallionSet, ...] = get_args(MedallionSet)
 STAINED_GLASS: Final[MedallionSet] = "stained_glass"
 
+WhoRolls = Literal["app", "allowed", "every"]
+WHO_ROLLS_VALUES: tuple[WhoRolls, ...] = get_args(WhoRolls)
+WHO_ROLLS_APP: Final[WhoRolls] = "app"
+WHO_ROLLS_LABELS: Final[Mapping[WhoRolls, str]] = {
+    "app": "The app rolls",
+    "allowed": "Entered dice allowed",
+    "every": "Every die entered",
+}
+
+
+def who_rolls_named(said: str) -> WhoRolls | None:
+    """The who-rolls choice those words name, if they name one."""
+    for choice in WHO_ROLLS_VALUES:
+        if said == choice:
+            return choice
+    return None
+
 
 def medallion_named(said: str) -> MedallionSet | None:
     """The medallion set those words name, if they name one."""
@@ -455,6 +472,8 @@ class SagaInfo(Kept):
     description: str = ""
     #: Which set of roundels draws every season and figure medallion.
     medallions: MedallionSet = STAINED_GLASS
+    #: Who rolls the saga's dice: the app, roll by roll, or every die entered.
+    who_rolls: WhoRolls = WHO_ROLLS_APP
     #: Only the rules someone chose about; the others are as the list has them.
     rule_choices: tuple[RuleChoice, ...] = ()
     #: Catalog ids of magical traditions the storyguide switched off for pickers.

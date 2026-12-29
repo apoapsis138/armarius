@@ -9,9 +9,13 @@ from typing import Final
 from ..records import (
     MEDALLION_SETS,
     MEDALLION_STYLES,
+    WHO_ROLLS_APP,
+    WHO_ROLLS_LABELS,
+    WHO_ROLLS_VALUES,
     MedallionSet,
     RuleChoice,
     SagaInfo,
+    WhoRolls,
 )
 from ..rules import OPTIONS, RuleKey, apply_settings_choices, is_on, switched
 from .command import Change, Command, RecordsRead, Refusal
@@ -62,17 +66,20 @@ def current_saga_details(info: SagaInfo) -> SagaDetails:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaSettingsState:
-    """Snapshot of `info`'s medallion style and optional rule states for
-    `ApplySagaSettings.instead_of`."""
+    """Snapshot of `info`'s medallion style, who rolls and optional rule states
+    for `ApplySagaSettings.instead_of`."""
 
     medallions: MedallionSet
+    who_rolls: WhoRolls = WHO_ROLLS_APP
     rule_choices: tuple[RuleChoice, ...]
 
 
 def current_settings_state(info: SagaInfo) -> SagaSettingsState:
-    """The medallion style and known rule states of `info`, for concurrency checks."""
+    """The medallion style, who rolls and known rule states of `info`, for
+    concurrency checks."""
     return SagaSettingsState(
         medallions=info.medallions,
+        who_rolls=info.who_rolls,
         rule_choices=tuple(RuleChoice(key=key, on=is_on(info, key)) for key in OPTIONS),
     )
 
@@ -154,14 +161,38 @@ class SetMedallionStyle(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SetWhoRolls(Command):
+    """Choose who rolls the saga's dice (host-only), refusing as stale if the
+    setting changed while the form was open."""
+
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    instead_of: WhoRolls
+    who_rolls: WhoRolls
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if info.who_rolls != self.instead_of:
+            raise Refusal(
+                "Who rolls the dice changed since it was opened.", reason="stale"
+            )
+        if self.who_rolls not in WHO_ROLLS_VALUES:
+            raise Refusal("That is not a setting for who rolls the dice.")
+        after = replace(info, who_rolls=self.who_rolls)
+        if after != info:
+            change.write.set_info(after)
+        return f"Who rolls the dice was changed to {WHO_ROLLS_LABELS[self.who_rolls]}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ApplySagaSettings(Command):
-    """Apply saved medallion style and optional rule choices onto the saga in
-    one transaction, refusing as stale if saga settings changed while
-    confirming."""
+    """Apply saved medallion style, who rolls and optional rule choices onto
+    the saga in one transaction, refusing as stale if saga settings changed
+    while confirming."""
 
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: SagaSettingsState
     medallions: MedallionSet
+    who_rolls: WhoRolls = WHO_ROLLS_APP
     rule_choices: tuple[RuleChoice, ...]
 
     def apply(self, change: Change) -> str:
@@ -172,6 +203,8 @@ class ApplySagaSettings(Command):
             )
         if self.medallions not in MEDALLION_SETS:
             raise Refusal("That is not a medallion style.")
+        if self.who_rolls not in WHO_ROLLS_VALUES:
+            raise Refusal("That is not a setting for who rolls the dice.")
         seen_keys: set[str] = set()
         for choice in self.rule_choices:
             if choice.key not in OPTIONS:
@@ -179,7 +212,9 @@ class ApplySagaSettings(Command):
             if choice.key in seen_keys:
                 raise Refusal("Each rule may only be given once.")
             seen_keys.add(choice.key)
-        after = apply_settings_choices(info, self.medallions, self.rule_choices)
+        after = apply_settings_choices(
+            info, self.medallions, self.rule_choices, who_rolls=self.who_rolls
+        )
         if after != info:
             change.write.set_info(after)
         return "Saved saga settings were loaded."
