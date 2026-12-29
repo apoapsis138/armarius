@@ -528,7 +528,7 @@ Click the **eye**, or press **Space** on it, to turn Player view on. It's marked
 
 It's off each time a saga opens, and closing the saga resets it.
 
-- **Left out:** characters and covenants the players don't know of, Secrets that haven't been revealed, each character's Notes, and Saga Settings. Nothing on a page says that something was left out. If the page on show is of someone the players don't know of, the saga's own page takes its place.
+- **Left out:** characters and covenants the players don't know of, Secrets that haven't been revealed, each character's Notes, Saga Management and Saga Settings. The [Host for Players](help:host-for-players-window) window closes, and a hosted saga stays hosted. Nothing on a page says that something was left out. If the page on show is of someone the players don't know of, the saga's own page takes its place.
 - **Shown:** everyone else, and each revealed Secret under [Known](help:section-known-secrets).
 - **Changes** wait until you turn it off. No page offers to add, edit or delete anything.
 - **Printing and exporting** a sheet while it's on writes only what the players may read.
