@@ -241,7 +241,18 @@ async def test_personality_and_reputation_rolls_over_wire(
     fields = adapter(Character).dump_python(ana, mode="json", exclude={"id"})
     (known,) = fields["reputations"]
     unsaid = {name: value for name, value in known.items() if name != "bad"}
+    latin = {"id": "ab_dead_language", "detail": "Latin", "xp": 5}
     for changed, told in (
+        # Nor does one thing held twice in another case.
+        ({"abilities": [latin, {**latin, "detail": "LATIN"}]}, "malformed"),
+        (
+            {"personality_traits": [{"name": n, "score": 1} for n in ("Coy", "COY")]},
+            "malformed",
+        ),
+        (
+            {"reputations": [known, {**known, "content": known["content"].swapcase()}]},
+            "malformed",
+        ),
         ({"personality_traits": [{"name": "Brave", "score": 7}]}, "malformed"),
         ({"personality_traits": [{"name": "Brave", "score": -7}]}, "malformed"),
         ({"reputations": [unsaid]}, "malformed"),

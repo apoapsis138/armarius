@@ -90,7 +90,7 @@ def _spent(budget: str, target: str, amount: int, detail: str = "") -> CreationS
 
 #: Twenty in 1220, so Later Life gives 15 years of 15 points, 225, and buys an
 #: Ability no higher than 5 (DE p. 49). 5 points are a score of 1, 15 a 2, 30 a
-#: 3 and 75 a 5. Two of the Area Lores differ only in case.
+#: 3 and 75 a 5. Nothing here paid for one of the Area Lores.
 NOVA = Character(
     id="ch-nova",
     name="Nova",
@@ -103,7 +103,7 @@ NOVA = Character(
         AbilityXp(id="ab_living_language", detail="German", xp=75, specialty="slang"),
         AbilityXp(id="ab_awareness", xp=15),
         AbilityXp(id="ab_area_lore", detail="Rhine", xp=5, specialty="towns"),
-        AbilityXp(id="ab_area_lore", detail="rhine", xp=5),
+        AbilityXp(id="ab_area_lore", detail="Tuscany", xp=5),
         AbilityXp(id="ab_lost", xp=5),
     ),
     creation_ledger=(
@@ -274,21 +274,21 @@ def _shows(path: Path, viewer: Viewer) -> None:
     assert table is not None
     assert [column.short for column in table.columns] == ["Early Childhood", "Later"]
     rows = {row.key: row for row in table.rows}
-    language = rows["ab_living_language German"]
+    language = rows["ab_living_language german"]
     assert (language.earlier, language.xp, language.score) == ((75,), 0, 5)
-    lore, twin = rows["ab_area_lore Rhine"], rows["ab_area_lore rhine"]
-    assert (lore.xp, twin.xp, lore.total, twin.total) == (5, 0, 5, 5)
+    lore, other = rows["ab_area_lore rhine"], rows["ab_area_lore tuscany"]
+    assert (lore.xp, other.xp, lore.total, other.total) == (5, 0, 5, 5)
     # What the catalog has nothing for is listed, and can't be bought.
     assert not rows["ab_lost"].is_open and not rows["ab_lost"].is_known
     assert (
         _row_save(path, viewer, LATER, "ab_awareness", xp=Edit(over=5, now=5))
         == XpTableSave()
     )
-    # All of one taken back is none of it, not the other one's.
+    # All of it taken back is none of it.
     emptied = _table_rows(
-        path, viewer, LATER, Typed().with_xp("ab_area_lore Rhine", 5, 0)
+        path, viewer, LATER, Typed().with_xp("ab_area_lore rhine", 5, 0)
     )
-    (lore,) = (row for row in emptied.rows if row.key == "ab_area_lore Rhine")
+    (lore,) = (row for row in emptied.rows if row.key == "ab_area_lore rhine")
     assert (lore.was, lore.score, lore.total) == (1, 0, 0)
 
 
@@ -299,7 +299,7 @@ def _offers(path: Path, viewer: Viewer) -> None:
     assert [column.short for column in table.columns] == ["Native", "Child."]
     # The Native Language is seen to by its own points.
     rows = {row.key: row for row in table.rows}
-    assert not rows["ab_living_language German"].is_open
+    assert not rows["ab_living_language german"].is_open
     assert rows["ab_awareness"].is_open
     adding = _table_add(path, viewer, CHILDHOOD)
     (which,) = adding.asked().questions
@@ -322,7 +322,7 @@ def _saves(path: Path, viewer: Viewer) -> None:
     added: tuple[Picked, ...] = (("ab_swim", ""), ("ab_area_lore", "Alps"))
     typed = Typed(added=added)
     for key, over, xp in (
-        ("ab_area_lore rhine", 0, 25),
+        ("ab_area_lore tuscany", 0, 25),
         ("ab_awareness", 5, 0),
         ("ab_swim", 0, 5),
         ("ab_area_lore alps", 0, 5),
@@ -331,7 +331,7 @@ def _saves(path: Path, viewer: Viewer) -> None:
     typed = typed.with_specialty("ab_swim", "", " diving ")
     then = _table_rows(path, viewer, LATER, typed)
     shown = {row.key: row for row in then.rows}
-    changed = shown["ab_area_lore rhine"]
+    changed = shown["ab_area_lore tuscany"]
     assert (changed.was, changed.score, changed.total) == (1, 3, 30)
     assert then.budget.meters[0].words == "40 of 225 xp, 185 left"
     facts = {fact.label: fact.value for fact in shown["ab_awareness"].details.facts}
@@ -355,7 +355,7 @@ def _saves(path: Path, viewer: Viewer) -> None:
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         for key, xp_edit, spec_edit, row_added in (
-            ("ab_area_lore rhine", Edit(over=0, now=25), None, ()),
+            ("ab_area_lore tuscany", Edit(over=0, now=25), None, ()),
             ("ab_awareness", Edit(over=5, now=0), None, ()),
             (
                 "ab_swim",
@@ -385,7 +385,7 @@ def _saves(path: Path, viewer: Viewer) -> None:
         assert prepared.command is not None
         assert_refused_unchanged(writer, path, prepared.command, reason="stale")
         held = {(a.id, a.detail): a for a in _nova(path).abilities}
-        assert held["ab_area_lore", "rhine"].xp == 30
+        assert held["ab_area_lore", "Tuscany"].xp == 30
         assert held["ab_area_lore", "Rhine"] == NOVA.abilities[2]
         assert held["ab_awareness", ""].xp == 10
         assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
@@ -405,13 +405,13 @@ def _saves(path: Path, viewer: Viewer) -> None:
         # Evaluating a stale Typed drops the stale edit and shows what is saved.
         late = Typed().with_xp("ab_awareness", 5, 3)
         assert _shown_xp(path, viewer, LATER, late)["ab_awareness"] == 0
-        # An added row's key matches the Ability's saved casing once saved.
+        # An added row keeps its key once the Ability is saved.
         kept = Typed(added=(("ab_area_lore", "Alps"),))
         kept = kept.with_xp("ab_area_lore alps", 0, 10)
         kept = kept.with_specialty("ab_area_lore alps", "", "passes")
         alps = {
             row.key: row for row in _table_rows(path, viewer, CHILDHOOD, kept).rows
-        }["ab_area_lore Alps"]
+        }["ab_area_lore alps"]
         assert (alps.xp, alps.total, alps.specialty) == (10, 15, "passes")
 
 
@@ -626,18 +626,18 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
             row.key: {act.label: act.form for act in row.acts} for row in table.rows
         }
 
-    # The language is from another step, nothing paid for the other Rhine, and
+    # The language is from another step, nothing paid for Tuscany, and
     # Awareness has no blank to fill. The catalog no longer has the last.
     later = offered(LATER)
     assert {key: tuple(acts) for key, acts in later.items()} == {
-        "ab_area_lore Rhine": ("Edit…", "Delete"),
-        "ab_area_lore rhine": ("Edit…",),
+        "ab_area_lore rhine": ("Edit…", "Delete"),
+        "ab_area_lore tuscany": ("Edit…",),
         "ab_awareness": ("Delete",),
-        "ab_living_language German": ("Edit…",),
+        "ab_living_language german": ("Edit…",),
         "ab_lost": (),
     }
 
-    edit = _asked(path, viewer, later["ab_area_lore Rhine"]["Edit…"])
+    edit = _asked(path, viewer, later["ab_area_lore rhine"]["Edit…"])
     assert edit is not None and edit.title == "Edit Area Lore (Rhine)"
     (region,) = edit.asked().questions
     assert (region.label, region.now) == ("Region", "Rhine")
@@ -667,14 +667,14 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         nova = _nova(path)
         held = {(a.id, a.detail): (a.xp, a.specialty) for a in nova.abilities}
         assert held["ab_area_lore", "Alps"] == (5, "towns")
-        assert held["ab_area_lore", "rhine"] == (5, "")
+        assert held["ab_area_lore", "Tuscany"] == (5, "")
         assert held["ab_awareness", ""] == (10, "")
         assert nova.creation_ledger == (
             *NOVA.creation_ledger[:2],
             _spent(LATER, "ab_area_lore", 5, "Alps"),
         )
-        # The one still called rhine isn't the one the old row was about.
-        for form in later["ab_area_lore Rhine"].values():
+        # The old row's Ability goes by another name now.
+        for form in later["ab_area_lore rhine"].values():
             assert _asked(path, viewer, form) is None
 
         # The last step to pay for it takes the Ability with it.
@@ -706,7 +706,7 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_saves_by_row
     )
     initial = {row.key: row for row in later.table.rows}
     assert initial["ab_awareness"].saved_xp == 5
-    assert initial["ab_area_lore Rhine"].saved_specialty == "towns"
+    assert initial["ab_area_lore rhine"].saved_specialty == "towns"
 
     # Negative xp, booleans, bad catalog ids and untrimmed details are refused.
     for bad in (
@@ -848,7 +848,7 @@ def _check_fresh_version_conflicts_and_held_rows(path: Path) -> None:
                 "ch-nova",
                 LATER,
                 CATALOG,
-                key="ab_area_lore Danube",
+                key="ab_area_lore danube",
                 xp=Edit(over=0, now=5),
             )
             with_xp = xp_row_command(

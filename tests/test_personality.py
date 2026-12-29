@@ -635,11 +635,6 @@ BERSERK = TakenEntry(id="vf_berserk")
             {"Angry": 3},
             [("Personality Trait: Angry", 3, 28)],
         ),
-        # Two kept under one name are one Trait.
-        ((BERSERK,), {"Angry": 1, "angry": 3}, [("Personality Trait: angry", 3, 28)]),
-        # Of two as far from 0, the higher, whichever was kept first.
-        ((BERSERK,), {"Angry": 4, "angry": -4}, [("Personality Trait: Angry", 4, 28)]),
-        ((BERSERK,), {"angry": -4, "Angry": 4}, [("Personality Trait: Angry", 4, 28)]),
         # What isn't chosen yet names no Trait.
         (
             (TakenEntry(id="vf_fickle_nature"),),
@@ -821,14 +816,6 @@ def test_a_personality_roll_is_told_what_the_table_says_of_the_trait(tmp_path: P
             {"Brave": 3, "Angry": 5},
         ),
         ({"Brave": 3}, "", {"name": "Angry", "score": 3}, {"Brave": 3, "Angry": 3}),
-        # Two kept under one name are one Trait here too.
-        ({"Kind": 1, "Brave": 3, "kind": 2}, "kind", None, {"Brave": 3}),
-        (
-            {"Kind": 1, "Brave": 3, "kind": 2},
-            "kind",
-            {"score": 4},
-            {"Brave": 3, "kind": 4},
-        ),
         ({"Brave": 3, "Kind": 1}, "Kind", {"name": "BRAVE"}, "called BRAVE already"),
         ({"Brave": 3}, "", {"name": " brave", "score": 1}, "called brave already"),
     ],

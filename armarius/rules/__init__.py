@@ -4,7 +4,6 @@ from .abilities import (
     ABILITY_STEP,
     ability_held,
     ability_key,
-    ability_row,
 )
 from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
@@ -124,6 +123,7 @@ from .houses import (
     take_and_settle_house,
 )
 from .ledger import (
+    SpendRow,
     as_art,
     as_they_were,
     bought_label,
@@ -311,13 +311,13 @@ __all__ = [
     "RuleKey",
     "SeededDice",
     "SharedApprenticeship",
+    "SpendRow",
     "SystemDice",
     "TimeOfLife",
     "abilities_from",
     "ability_access",
     "ability_held",
     "ability_key",
-    "ability_row",
     "ability_score",
     "ability_score_total",
     "ability_total",

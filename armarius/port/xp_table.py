@@ -15,7 +15,15 @@ from fractions import Fraction
 
 from ..catalog import Ability, Catalog, Citation, CreationStage
 from ..commands import Command, Refused, XpSpend
-from ..records import ARTS, AbilityXp, Art, Character, check_catalog_id, check_int
+from ..records import (
+    ARTS,
+    AbilityKey,
+    AbilityXp,
+    Art,
+    Character,
+    check_catalog_id,
+    check_int,
+)
 from ..rules import (
     Breakdown,
     RuleContext,
@@ -23,7 +31,6 @@ from ..rules import (
     ability_access,
     ability_held,
     ability_key,
-    ability_row,
     ability_score,
     affinity_raises,
     affinity_with,
@@ -302,7 +309,8 @@ class XpRow:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Typed:
     """What was typed in the table and not saved, by its rows' keys: an Art's
-    name, or the id of an Ability and what fills its blank. The table
+    name, or the id of an Ability and what fills its blank as it compares, so
+    one added keeps its key once it is saved. The table
     drops an edit of what has since been saved otherwise, so that nobody saves
     over what they never saw."""
 
@@ -344,11 +352,7 @@ class Typed:
     def without_added(self, key: str) -> Typed:
         return replace(
             self,
-            added=tuple(
-                each
-                for each in self.added
-                if _key(each) != key and _key(ability_key(*each).canonical) != key
-            ),
+            added=tuple(each for each in self.added if _key(ability_key(*each)) != key),
         )
 
 
@@ -470,38 +474,25 @@ class _XpTable:
             as_they_were(context, stage, self.age),
         )
 
-    def _paid_abilities(self) -> dict[tuple[str, str], int]:
+    def _paid_abilities(self) -> dict[AbilityKey, int]:
         return self.found.pays(self.step.stage, age=self.age, by_year=self.by_year)
 
     def current(self, typed: Typed) -> Typed:
         """`typed` without the edits of what has since been saved otherwise,
-        or of a row that is gone, for good. An Ability added goes by the name
-        it was saved with, once it is."""
+        or of a row that is gone, for good."""
         held, paid = self._held(typed.added), self._paid_abilities()
         in_arts = self._paid_in_arts()
-        # Until it is held, its key is how it compares. Any other name was one
-        # they held, and mustn't become another that differs only in case.
-        added = {
-            _key(ability_key(*each).canonical): _key(self._named(*each))
-            for each in typed.added
-        }
-
-        def named(key: str) -> str:
-            return key if key in held else added.get(key, key)
-
-        xp = {named(key): edit for key, edit in typed.xp.items()}
-        said = {named(key): edit for key, edit in typed.specialties.items()}
         return replace(
             typed,
             xp={
                 key: edit
-                for key, edit in xp.items()
-                if (key in held and edit.over == paid.get(self._row(held[key]), 0))
+                for key, edit in typed.xp.items()
+                if (key in held and edit.over == paid.get(held[key].key, 0))
                 or ((art := as_art(key)) and edit.over == in_arts.get(art))
             },
             specialties={
                 key: edit
-                for key, edit in said.items()
+                for key, edit in typed.specialties.items()
                 if key in held and edit.over == held[key].specialty
             },
         )
@@ -543,7 +534,7 @@ class _XpTable:
         self,
         base: Character,
         held: Mapping[str, AbilityXp],
-        paid: Mapping[tuple[str, str], int],
+        paid: Mapping[AbilityKey, int],
         in_arts: Mapping[Art, int],
         typed: Typed,
     ) -> Character:
@@ -554,7 +545,7 @@ class _XpTable:
         )
         then = base
         for key, ability in held.items():
-            was = paid.get(self._row(ability), 0)
+            was = paid.get(ability.key, 0)
             if (xp := typed.xp_of(key, was)) != was:
                 bare = replace(ability, specialty="")
                 then = set_xp(then, stage.id, bare, xp, age, all_years=all_years)
@@ -566,20 +557,19 @@ class _XpTable:
     def _ability_rows(
         self,
         held: Mapping[str, AbilityXp],
-        paid: Mapping[tuple[str, str], int],
+        paid: Mapping[AbilityKey, int],
         typed: Typed,
         before_ctx: RuleContext,
         after_at: RuleContext,
-        before_cols: list[list[dict[tuple[str, str], int]]],
+        before_cols: list[list[dict[AbilityKey, int]]],
     ) -> list[XpRow]:
         context, stage = self.found.context, self.step.stage
         then = after_at.character
         rows: list[XpRow] = []
         for key, ability in held.items():
-            row = self._row(ability)
-            same = (a for a in then.abilities if _name(a) == _name(ability))
+            same = (a for a in then.abilities if a.key == ability.key)
             none = replace(ability, xp=0, granted_xp=0, grants=())
-            now, was_xp = next(same, none), paid.get(row, 0)
+            now, was_xp = next(same, none), paid.get(ability.key, 0)
             known = isinstance(context.catalog.known(ability.id), Ability)
             if stage.follows:
                 before_ab = ability_held(
@@ -589,7 +579,8 @@ class _XpTable:
                 was_score = ability_score(before_ctx, before_ab)
             else:
                 earlier = tuple(
-                    sum(each.get(row, 0) for each in stages) for stages in before_cols
+                    sum(each.get(ability.key, 0) for each in stages)
+                    for stages in before_cols
                 )
                 was_score = ability_score(context, ability)
             rows.append(
@@ -689,7 +680,8 @@ class _XpTable:
         if not self.allows_new:
             return None
         _, at_char = self._snapshots()
-        shown = frozenset(map(self._row, self._held(typed.added, at_char).values()))
+        held = self._held(typed.added, at_char).values()
+        shown = frozenset(ability.key for ability in held)
         return which_ability(self.found, self.step.stage, shown)
 
     def row_command(
@@ -721,16 +713,10 @@ class _XpTable:
             )
         _, at_char = self._snapshots()
         held, paid = self._held(added, at_char), self._paid_abilities()
-        added_map = {
-            _key(ability_key(*each).canonical): _key(self._named(*each))
-            for each in added
-        }
-        resolved = key if key in held else added_map.get(key, key)
-        if resolved not in held:
+        if (ability := held.get(key)) is None:
             return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
-        ability = held[resolved]
         whole = ability_held(self.found.character, ability.id, ability.detail)
-        saved_xp = paid.get(self._row(ability), 0)
+        saved_xp = paid.get(ability.key, 0)
         if (xp is not None and saved_xp != xp.over) or (
             specialty is not None and whole.specialty != specialty.over
         ):
@@ -767,41 +753,34 @@ class _XpTable:
         character = at_char or self.found.character
         if self.step.stage.follows:
             lines = [s for s in spends_of(character) if s.buys == "abilities"]
-            touched = {ability_row(character, s.target, s.detail) for s in lines}
+            touched = {line.ability_key for line in lines}
             found = [ability_held(character, s.target, s.detail) for s in lines]
             found += [
                 a
                 for a in character.abilities
-                if (a.xp > 0 or a.granted_xp > 0) and (a.id, a.detail) not in touched
+                if (a.xp > 0 or a.granted_xp > 0) and a.key not in touched
             ]
             found += [ability_held(character, *each) for each in added]
-            return {_key(self._row(a)): a for a in reversed(found)}
+            return {_key(a.key): a for a in reversed(found)}
         upto = {stage.id for _, stages in self.earlier for stage in stages}
         upto.add(self.step.stage.id)
         lines = [s for s in spends_of(character) if s.buys == "abilities"]
-        touched = {ability_row(character, s.target, s.detail) for s in lines}
+        touched = {line.ability_key for line in lines}
         found = [
             ability_held(character, s.target, s.detail)
             for s in lines
             if s.budget in upto
         ]
-        found += [a for a in character.abilities if (a.id, a.detail) not in touched]
+        found += [a for a in character.abilities if a.key not in touched]
         found += [ability_held(character, *each) for each in added]
-        # Two that aren't held yet and differ only in case are the same one.
-        return {_key(self._row(a)): a for a in reversed(found)}
-
-    def _row(self, ability: AbilityXp) -> tuple[str, str]:
-        return self._named(ability.id, ability.detail)
-
-    def _named(self, id: str, detail: str) -> tuple[str, str]:
-        return ability_row(self.found.character, id, detail)
+        return {_key(a.key): a for a in reversed(found)}
 
     def _buys(self, ability: AbilityXp) -> bool:
         context, beside = self.found.context, self.step.beside
         entry = context.catalog.get(ability.id)
         if not isinstance(entry, Ability):
             return False
-        if beside and self._row(ability) in self.found.pays(beside):
+        if beside and ability.key in self.found.pays(beside):
             return False
         access = ability_access(context, entry, self.step.stage, ability.detail)
         return access.allowed
@@ -928,12 +907,8 @@ def _column(stage: CreationStage) -> XpColumn:
     return XpColumn(title=stage.label(), short=stage.short or stage.label())
 
 
-def _name(ability: AbilityXp) -> tuple[str, str]:
-    return ability.id, ability.detail
-
-
-def _key(row: tuple[str, str]) -> str:
-    return " ".join(row).rstrip()
+def _key(ability: AbilityKey) -> str:
+    return " ".join(ability.canonical).rstrip()
 
 
 def _details(context: SeenContext, held: AbilityXp) -> Summary:
