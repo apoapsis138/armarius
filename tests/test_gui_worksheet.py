@@ -941,14 +941,14 @@ def test_a_record_in_creation_is_drawn_on_drafting_vellum(
     assert settings.p == vellum and QTest.qWaitForWindowActive(settings)
     assert settings.focusWidget() is pill(settings)
 
-    # One that isn't in use is shown without taking the keyboard (which the
-    # offscreen platform gives it all the same).
+    # One that isn't in use updates in place without stealing activation.
     window.activateWindow()
     assert QTest.qWaitForWindowActive(window)
+    before = settings_on_show()
     window.back()
     settings = settings_on_show()
-    assert settings.p == usual
-    assert settings.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    assert settings is before and settings.p == usual
+    assert QApplication.activeWindow() is window
     settings.close()
     window.open_worksheet("ch-nova")
     assert drawn_on() == vellum

@@ -28,7 +28,6 @@ from ..remote.client import (
 from ..remote.identity import NoKeychainError
 from ..remote.invites import MIN_PASSCODE_LENGTH
 from ..settings import JoinedSaga, normalize_host_url
-from .cards import as_written as plain_text
 from .style.frame import CLOSE
 from .style.pieces import serif, text
 from .style.tokens import MEDIUM, NARROW, VALUE
@@ -114,9 +113,7 @@ class StepWindow(Window):
     ) -> None:
         super().__init__(title, p, parent, as_written=as_written)
         self.add_heading(title)
-        self.error = plain_text(
-            text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
-        )
+        self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
         self.error.hide()
         self.cancel = QPushButton("Cancel")
         self.cancel.clicked.connect(self.reject)
@@ -160,10 +157,8 @@ class PasscodeWindow(StepWindow):
         self.seat_ended = False
         self._ask_new_address = ask_new_address
 
-        prompt = plain_text(
-            text(
-                "Your passcode for this saga.", p["foreground"], serif(VALUE), wrap=True
-            )
+        prompt = text(
+            "Your passcode for this saga.", p["foreground"], serif(VALUE), wrap=True
         )
         self.passcode = QLineEdit()
         self.passcode.setEchoMode(QLineEdit.EchoMode.Password)
@@ -176,9 +171,7 @@ class PasscodeWindow(StepWindow):
         self.forgot.clicked.connect(self._ask_reset)
         self.column.addWidget(self.forgot, 0, Qt.AlignmentFlag.AlignLeft)
 
-        self.asked = plain_text(
-            text(note or "", p["label"], serif(VALUE, italic=True), wrap=True)
-        )
+        self.asked = text(note or "", p["label"], serif(VALUE, italic=True), wrap=True)
         if not note:
             self.asked.hide()
         self.column.addWidget(self.asked)
@@ -293,14 +286,12 @@ class ChangePasscodeWindow(StepWindow):
         self.current = self._password_field(p, "Your passcode now")
         self.new = self._password_field(p, "The new passcode")
         self.column.addWidget(
-            plain_text(
-                text(
-                    f"At least {MIN_PASSCODE_LENGTH} characters: a few words you'll "
-                    'remember, such as "grey owl over the mill".',
-                    p["label"],
-                    serif(VALUE, italic=True),
-                    wrap=True,
-                )
+            text(
+                f"At least {MIN_PASSCODE_LENGTH} characters: a few words you'll "
+                'remember, such as "grey owl over the mill".',
+                p["label"],
+                serif(VALUE, italic=True),
+                wrap=True,
             )
         )
         self.again = self._password_field(p, "The new one again")
@@ -309,7 +300,7 @@ class ChangePasscodeWindow(StepWindow):
         self.setMinimumWidth(MEDIUM)
 
     def _password_field(self, p: Palette, label_words: str) -> QLineEdit:
-        label = plain_text(text(label_words, p["foreground"], serif(VALUE)))
+        label = text(label_words, p["foreground"], serif(VALUE))
         field = QLineEdit()
         field.setEchoMode(QLineEdit.EchoMode.Password)
         label.setBuddy(field)
@@ -359,15 +350,13 @@ class SeatEndedWindow(StepWindow):
     ) -> None:
         super().__init__("Seat Ended", "Forget It", p, parent)
         self.column.addWidget(
-            plain_text(
-                text(
-                    f"Your seat for {saga_name} has ended: the storyguide revoked it, "
-                    "or the host's key changed. Ask your storyguide for a new invite."
-                    "\n\nForget this saga here?",
-                    p["foreground"],
-                    serif(VALUE),
-                    wrap=True,
-                )
+            text(
+                f"Your seat for {saga_name} has ended: the storyguide revoked it, "
+                "or the host's key changed. Ask your storyguide for a new invite."
+                "\n\nForget this saga here?",
+                p["foreground"],
+                serif(VALUE),
+                wrap=True,
             ),
             1,
         )
@@ -390,15 +379,13 @@ class ChangedAddressWindow(StepWindow):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("Can't Reach the Host", "Try Again", p, parent)
-        prompt = plain_text(
-            text(
-                f"The host of {saga_name} can't be reached at this address. "
-                "Check the storyguide is hosting. If their address has changed, "
-                "paste the new one; your seat stays.",
-                p["foreground"],
-                serif(VALUE),
-                wrap=True,
-            )
+        prompt = text(
+            f"The host of {saga_name} can't be reached at this address. "
+            "Check the storyguide is hosting. If their address has changed, "
+            "paste the new one; your seat stays.",
+            p["foreground"],
+            serif(VALUE),
+            wrap=True,
         )
         self.address_edit = QLineEdit(current_address)
         prompt.setBuddy(self.address_edit)
@@ -448,14 +435,12 @@ class ConfirmLeaveWindow(StepWindow):
     ) -> None:
         super().__init__("Leave Saga", "Leave Saga", p, parent)
         self.column.addWidget(
-            plain_text(
-                text(
-                    f"Leave {saga_name}?\n\nThis computer's seat is forgotten: to join "
-                    "again you'll need a new invite from your storyguide.",
-                    p["foreground"],
-                    serif(VALUE),
-                    wrap=True,
-                )
+            text(
+                f"Leave {saga_name}?\n\nThis computer's seat is forgotten: to join "
+                "again you'll need a new invite from your storyguide.",
+                p["foreground"],
+                serif(VALUE),
+                wrap=True,
             ),
             1,
         )

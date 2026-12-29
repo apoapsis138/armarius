@@ -45,7 +45,8 @@ from ..port import (
 from ..rules import Check, Mark, as_art
 from .acts import list_buttons, table_section, wire_row_actions
 from .arts_grid import arts_key
-from .cards import PageHeader, as_written, edit_button
+from .cards import PageHeader, edit_button
+from .image_cache import cached_image
 from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
 from .places import Place, at
@@ -399,8 +400,8 @@ def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
     }
 
 
-def step_mark(mark: Mark, p: Palette) -> QIcon:
-    """A step's mark on the rail, in its colour."""
+@cached_image
+def _step_mark_pixmap(mark: Mark, colour: str) -> QPixmap:
     side, ratio = 20, 2.0
     pixmap = QPixmap(round(side * ratio), round(side * ratio))
     pixmap.setDevicePixelRatio(ratio)
@@ -408,10 +409,15 @@ def step_mark(mark: Mark, p: Palette) -> QIcon:
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setFont(serif(VALUE, symbols=True))
-    painter.setPen(QColor(p[MARK_COLOURS[mark]]))
+    painter.setPen(QColor(colour))
     painter.drawText(QRectF(0, 0, side, side), Qt.AlignmentFlag.AlignCenter, mark)
     painter.end()
-    return QIcon(pixmap)
+    return pixmap
+
+
+def step_mark(mark: Mark, p: Palette) -> QIcon:
+    """A step's mark on the rail, in its colour."""
+    return QIcon(_step_mark_pixmap(mark, p[MARK_COLOURS[mark]]))
 
 
 def book_text(words: str, p: Palette) -> TextBlock:
@@ -450,7 +456,7 @@ def checks_view(checks: Sequence[Check], p: Palette, book_codes: BookCodes) -> Q
             serif(HINT, italic=True),
         )
         grid.addWidget(said, row, 0)
-        grid.addWidget(as_written(page), row, 1, corner)
+        grid.addWidget(page, row, 1, corner)
     return box
 
 

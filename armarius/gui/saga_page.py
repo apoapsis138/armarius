@@ -19,7 +19,6 @@ from ..port import Act, PersonView, SagaView
 from .cards import (
     NewCard,
     PageHeader,
-    as_written,
     card_facts,
     record_card,
     symbol_label,
@@ -74,7 +73,7 @@ class SagaPage(QWidget):
         column.addWidget(self.header)
         if view.description:
             about = text(view.description, p["foreground"], serif(VALUE), wrap=True)
-            column.addWidget(FewLines(as_written(about), ABOUT_LINES))
+            column.addWidget(FewLines(about, ABOUT_LINES))
         column.addWidget(self.codex, 1)
 
     def _chapter(self, chapter: Chapter) -> QWidget:

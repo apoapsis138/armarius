@@ -5,6 +5,7 @@ titles, a name with a gilt initial, cards and pills.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, QRectF
 from PySide6.QtGui import QPainter, QPaintEvent
@@ -17,24 +18,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...style import palettes as pal
 from ...style.palettes import Palette
 from .ornaments import Tailpiece, corner_flourishes
-from .paper import lift, translucent
-from .pills import (
-    FILTER,
-    SETTING,
-    STATUS,
-    TIER_BADGE,
-    TINT,
-    SettingValue,
-    StatusPill,
-    badge,
-    light_chip,
-    pill,
-    status_tint,
-    tier_badge,
-)
+from .paper import lift
+from .sheet import card_edge_token, repolish, styled
 from .titles import (
     COMPACT_PICTURE,
     INITIAL_SCALE,
@@ -58,6 +45,49 @@ from .typography import (
     text,
     title,
 )
+
+if TYPE_CHECKING:
+    from .pills import (
+        FILTER,
+        SETTING,
+        STATUS,
+        TIER_BADGE,
+        TINT,
+        SettingValue,
+        StatusPill,
+        badge,
+        light_chip,
+        pill,
+        status_tint,
+        tier_badge,
+    )
+
+_PILL_NAMES = frozenset(
+    {
+        "FILTER",
+        "SETTING",
+        "STATUS",
+        "TIER_BADGE",
+        "TINT",
+        "SettingValue",
+        "StatusPill",
+        "badge",
+        "light_chip",
+        "pill",
+        "status_tint",
+        "tier_badge",
+    }
+)
+
+
+def __getattr__(name: str) -> object:
+    if name in _PILL_NAMES:
+        # start-up: load pill widgets only when a screen draws pills or chips.
+        from . import pills
+
+        return getattr(pills, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "CARDS_ACROSS",
@@ -91,6 +121,7 @@ __all__ = [
     "pill",
     "scrolling_page",
     "serif",
+    "set_ink",
     "status_tint",
     "text",
     "tier_badge",
@@ -108,41 +139,37 @@ class Card(QFrame):
     def __init__(self, p: Palette, *, pad: int = M, edge: str | None = None) -> None:
         super().__init__()
         self.p, self.edge, self.faded = p, edge, False
-        self.setObjectName("card")
-        self._dress(
-            translucent(p["surface"], pal.CARD_OPACITY),
-            f"solid {translucent(p['rule'], 150)}",
-            f"solid {edge}",
-        )
+        styled(self, p, "card")
+        self.setProperty("faded", False)
+        self.setProperty("clickable", False)
+        self.setProperty("edged", edge is not None)
+        if edge is not None:
+            self.setProperty("edge", card_edge_token(edge, p))
         lift(self, p)
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(pad, pad, pad, pad)
         self.column.setSpacing(S)
 
-    def _dress(self, fill: str, line: str, edge: str) -> None:
-        """Fill and outline the card; `edge` is its left border, if it has one."""
-        left = f"border-left:4px {edge};" if self.edge else ""
-        self.setStyleSheet(
-            f"QFrame#card {{ background:{fill}; border:1px {line};"
-            f" border-radius:6px; {left} }}"
-            " QFrame#card QWidget { background:transparent; }"
-        )
-
     def set_edge(self, edge: str) -> None:
         """Colour its left border anew (it was given one when made)."""
         assert self.edge is not None
-        self.setStyleSheet(self.styleSheet().replace(self.edge, edge))
         self.edge = edge
+        self.setProperty("edge", card_edge_token(edge, self.p))
+        repolish(self)
 
     def fade(self) -> None:
         """Show the card, once it has its words, as switched off: flat on the
         page in a broken outline, its words all in one quiet ink that can
         still be read."""
         self.faded = True
-        broken = f"dashed {self.p['rule-strong']}"
-        self._dress("transparent", broken, broken)
+        self.setProperty("faded", True)
+        self.setProperty("edge", None)
+        repolish(self)
         if shadow := self.graphicsEffect():
             shadow.setEnabled(False)
+        # start-up: load StatusPill only when fading a card.
+        from .pills import StatusPill
+
         for label in self.findChildren(QLabel):
             if not isinstance(label, StatusPill):
                 set_ink(label, self.p["dim"])

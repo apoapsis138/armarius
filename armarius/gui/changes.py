@@ -196,6 +196,7 @@ class Changes:
             self.window,
             self.window.ask,
             run_aside=self.ask_act,
+            initial=asked,
         )
         self.window.ask(box)
         if isinstance(box.outcome, Applied):
@@ -304,6 +305,7 @@ class Changes:
             motion.press_seal(
                 self.window.body,
                 lambda g, c, r: medallions.member_seal(g, c, r, None, initial),
+                cache_key=("member_seal", initial),
             )
 
     def evaluate_tables(

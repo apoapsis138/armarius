@@ -4,8 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
 
-from PySide6.QtCore import QModelIndex, QSize, Qt
-from PySide6.QtGui import QBrush, QColor, QIcon, QStandardItem, QStandardItemModel
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QSize, Qt
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QIcon,
+    QStandardItem,
+    QStandardItemModel,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHeaderView,
@@ -21,6 +28,7 @@ from ...style.palettes import words_on
 from .. import pictures
 from ..plain_text import set_plain_tooltip
 from ..style.pieces import data_font, mix, serif
+from ..style.sheet import repolish
 from ..style.tokens import DATA, LABEL, VALUE
 from ..themes import Palette
 from .rows import ROW_HEIGHT, RuledRows, Spread
@@ -69,6 +77,19 @@ def mark_key(view: QAbstractItemView, key: str) -> None:
     view.clearSelection()
 
 
+def _style_header(
+    header: QHeaderView,
+    model: QAbstractItemModel,
+    count: int,
+    orientation: Qt.Orientation,
+    font: QFont,
+) -> None:
+    repolish(header)
+    header.setFont(font)
+    for section in range(count):
+        model.setHeaderData(section, orientation, font, Qt.ItemDataRole.FontRole)
+
+
 def table_style(view: QAbstractItemView, p: Palette) -> None:
     """Rule `view` as a ledger: no box, fill or stripes; the column titles
     in small capitals over a gilt double rule; and its delegates wrapped
@@ -76,22 +97,41 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
     Called after the view's own delegates are set."""
     view.setAlternatingRowColors(False)
     view.setMouseTracking(True)
-    # Its own sheet, not the app's: Qt keeps the column titles' font and the
-    # rows' height only when the rules are on the table itself.
-    view.setStyleSheet(
-        "QAbstractItemView { background:transparent; border:none; outline:0;"
-        f" selection-background-color:transparent; selection-color:{p['foreground']}; }}"
-        " QHeaderView { background:transparent; border:none; }"
-        f" QHeaderView::section {{ background:transparent; color:{p['label']};"
-        " border:none; padding:4px 6px; }"
-        f" QHeaderView::section:horizontal {{ border-bottom:3px double {p['accent']}; }}"
-        " QHeaderView::section:vertical { font-weight:600; }"
-        " QTableCornerButton::section { background:transparent; border:none; }"
+    vertical_font = (
+        view.verticalHeader().font()
+        if isinstance(view, QTableView)
+        and view.verticalHeader().testAttribute(Qt.WidgetAttribute.WA_SetFont)
+        else None
     )
+    view.setProperty("ledger", True)
+    view.setProperty("draft", p.ruled)
+    repolish(view)
+    model = view.model()
+    header_font = serif(LABEL, caps=True)
     if isinstance(view, QTableView):
-        view.horizontalHeader().setFont(serif(LABEL, caps=True))
+        _style_header(
+            view.horizontalHeader(),
+            model,
+            model.columnCount(),
+            Qt.Orientation.Horizontal,
+            header_font,
+        )
+        if vertical_font is not None:
+            _style_header(
+                view.verticalHeader(),
+                model,
+                model.rowCount(),
+                Qt.Orientation.Vertical,
+                vertical_font,
+            )
     elif isinstance(view, QTreeView):
-        view.header().setFont(serif(LABEL, caps=True))
+        _style_header(
+            view.header(),
+            model,
+            model.columnCount(),
+            Qt.Orientation.Horizontal,
+            header_font,
+        )
     # A table chosen by the row keeps a margin for the chosen row's leaf.
     margin = view.selectionBehavior() == QAbstractItemView.SelectionBehavior.SelectRows
     inner = view.itemDelegate()

@@ -108,11 +108,7 @@ class ClickableCard(Card):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setProperty(focus_ring.OUTSIDE, True)
-        left = f"border-left:4px solid {edge};" if edge else ""
-        self.setStyleSheet(
-            self.styleSheet()
-            + f" QFrame#card:hover {{ border:1px solid {p['mark']}; {left} }}"
-        )
+        self.setProperty("clickable", True)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         card_clicked(event, self.clicked)
@@ -199,12 +195,6 @@ def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
     return label
 
 
-def as_written(label: QLabel) -> QLabel:
-    """`label` showing its words as plain text, never read as HTML."""
-    label.setTextFormat(Qt.TextFormat.PlainText)
-    return label
-
-
 def card_title(
     card: Card,
     title: str,
@@ -219,11 +209,9 @@ def card_title(
         top.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
     names = QVBoxLayout()
     names.setSpacing(0)
-    name = text(title, p["foreground"], serif(HEADING, bold=True), wrap=True)
-    names.addWidget(as_written(name))
+    names.addWidget(text(title, p["foreground"], serif(HEADING, bold=True), wrap=True))
     if subtitle:
-        line = text(subtitle, p["label"], serif(HINT, italic=True), wrap=True)
-        names.addWidget(as_written(line))
+        names.addWidget(text(subtitle, p["label"], serif(HINT, italic=True), wrap=True))
     top.addLayout(names, 1)
     if action is not None:
         top.addWidget(

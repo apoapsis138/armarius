@@ -8,11 +8,13 @@ own); and its look (look.py), which paints its pages in either
 brightness and carries its House's mark. The registry is a plain tuple
 read in order: the Settings window lists it, and a page asks which theme a
 palette belongs to (`of_palette`), so a new House theme appears everywhere
-once it is added here.
+once it is added here. House family look modules load lazily on first use
+so starting up in one theme imports no other House family.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,7 +40,6 @@ from ...style.palettes import (
     theme_named,
     theme_of,
 )
-from . import diedne, mystery_cults, societates, true_lineages
 from .look import Look
 
 #: The groups the themes are listed under, in order: Scriptorum's own,
@@ -52,6 +53,95 @@ RENOUNCED = "Renounced"
 GROUPS = (SCRIPTORUM_GROUP, TRUE_LINEAGES, MYSTERY_CULTS, SOCIETATES, RENOUNCED)
 
 
+def house_mark(house: str) -> Path:
+    """The SVG of `house`'s symbol."""
+    return HOUSE_SYMBOLS[f"house_{house}"]
+
+
+def house_sign(house: str) -> Path:
+    """The borderless SVG of `house`'s sign."""
+    return HOUSE_SIGNS[f"house_{house}"]
+
+
+#: Built-in House palettes whose texture fades below 1.0 to keep TEXT READABLE.
+_FADED_STRENGTHS: dict[str, dict[str, float]] = {
+    BJORNAER.name: {"Bjornaer Drafting": 0.7**2},
+    EX_MISCELLANEA.name: {
+        "Ex Miscellanea": 0.7,
+        "Ex Miscellanea Drafting": 0.7,
+    },
+    FLAMBEAU.name: {
+        "Flambeau Light": 0.7**3,
+        "Flambeau Light Drafting": 0.7**5,
+    },
+    TYTALUS.name: {
+        "Tytalus Light": 0.7,
+        "Tytalus Light Drafting": 0.7**2,
+    },
+}
+
+
+#: Scriptorum's look, shared by its two themes and a printed page: no
+#: House, so the Order of Hermes's sigil is its Inspector's watermark.
+SCRIPTORUM_LOOK = Look(watermark=SIGIL)
+SCRIPTORUM_LOOK.register_builtin(SCRIPTORUM.name)
+
+
+def _family_module(family: str) -> object:
+    if family == TRUE_LINEAGES:
+        # start-up: load True Lineages liveries only when one is used.
+        from . import true_lineages
+
+        return true_lineages
+    if family == MYSTERY_CULTS:
+        # start-up: load Mystery Cults liveries only when one is used.
+        from . import mystery_cults
+
+        return mystery_cults
+    # start-up: load Societates liveries only when one is used.
+    from . import societates
+
+    return societates
+
+
+def _house_loader(family: str, house: str, cls_name: str) -> Callable[[], Look]:
+    def load() -> Look:
+        cls: type[Look] = getattr(_family_module(family), cls_name)
+        return cls(house_mark(house), sign_mark=house_sign(house))
+
+    return load
+
+
+def _diedne() -> Look:
+    # start-up: load Diedne livery only when used.
+    from . import diedne
+
+    return diedne.Diedne(DRAWN / "diedne.svg")
+
+
+def _house_entry(
+    name: str, group: str, slug: str, cls_name: str, blurb: str
+) -> tuple[Theme, Callable[[], Look]]:
+    return (
+        Theme(name, group, blurb, house_mark(slug)),
+        _house_loader(group, slug, cls_name),
+    )
+
+
+#: Instantiated Look objects, cached by theme name once loaded.
+_LOOKS: dict[str, Look] = {SCRIPTORUM.name: SCRIPTORUM_LOOK}
+
+
+def _load_look(name: str) -> Look:
+    found = _LOOKS.get(name)
+    if found is not None:
+        return found
+    built = _LOOK_LOADERS[name]()
+    built.register_builtin(name, _FADED_STRENGTHS.get(name))
+    _LOOKS[name] = built
+    return built
+
+
 @dataclass(frozen=True)
 class Theme:
     """One theme the desktop can be drawn in, light or dark."""
@@ -60,12 +150,17 @@ class Theme:
     name: str
     #: The group it is listed under (GROUPS).
     group: str
-    #: How it paints a page (look.py): Scriptorum's own look, or a
-    #: House family's form with the House's texture and mark. The same in
-    #: either brightness.
-    look: Look
     #: A few words on its look, for the Settings window.
     blurb: str = ""
+    #: Its House's mark (an SVG in currentColor), or None.
+    mark: Path | None = None
+
+    @property
+    def look(self) -> Look:
+        """How it paints a page (look.py): Scriptorum's own look, or a
+        House family's form with the House's texture and mark. Loaded on
+        first use and identical in either brightness."""
+        return _load_look(self.name)
 
     @property
     def own_dark(self) -> bool:
@@ -90,144 +185,118 @@ class Theme:
             for drafting in (False, True)
         )
 
-    @property
-    def mark(self) -> Path | None:
-        """Its House's mark (an SVG in currentColor), or None."""
-        return self.look.mark
 
-
-def house_mark(house: str) -> Path:
-    """The SVG of `house`'s symbol."""
-    return HOUSE_SYMBOLS[f"house_{house}"]
-
-
-def house_sign(house: str) -> Path:
-    """The borderless SVG of `house`'s sign."""
-    return HOUSE_SIGNS[f"house_{house}"]
-
-
-#: Scriptorum's look, shared by its two themes and a printed page: no
-#: House, so the Order of Hermes's sigil is its Inspector's watermark.
-SCRIPTORUM_LOOK = Look(watermark=SIGIL)
-
-THEMES: tuple[Theme, ...] = (
-    Theme(
-        SCRIPTORUM.name,
-        SCRIPTORUM_GROUP,
-        SCRIPTORUM_LOOK,
-        "Aged parchment and iron gall ink, or vellum by candlelight",
+#: Single declaration of every built-in theme and its lazy Look loader.
+_ENTRIES: tuple[tuple[Theme, Callable[[], Look]], ...] = (
+    (
+        Theme(
+            SCRIPTORUM.name,
+            SCRIPTORUM_GROUP,
+            "Aged parchment and iron gall ink, or vellum by candlelight",
+        ),
+        lambda: SCRIPTORUM_LOOK,
     ),
-    Theme(
+    _house_entry(
         BONISAGUS.name,
         TRUE_LINEAGES,
-        true_lineages.Bonisagus(
-            house_mark("bonisagus"), sign_mark=house_sign("bonisagus")
-        ),
+        "bonisagus",
+        "Bonisagus",
         "Clean vellum or Durenmar's library by night, the crossed keys",
     ),
-    Theme(
+    _house_entry(
         GUERNICUS.name,
         TRUE_LINEAGES,
-        true_lineages.Guernicus(
-            house_mark("guernicus"), sign_mark=house_sign("guernicus")
-        ),
+        "guernicus",
+        "Guernicus",
         "Veined marble or a court by lamplight, indigo and bronze scales",
     ),
-    Theme(
+    _house_entry(
         MERCERE.name,
         TRUE_LINEAGES,
-        true_lineages.Mercere(house_mark("mercere"), sign_mark=house_sign("mercere")),
+        "mercere",
+        "Mercere",
         "Folded letters by day or a waystation by night, cap and coin",
     ),
-    Theme(
+    _house_entry(
         TREMERE.name,
         TRUE_LINEAGES,
-        true_lineages.Tremere(house_mark("tremere"), sign_mark=house_sign("tremere")),
+        "tremere",
+        "Tremere",
         "Iron and Roman flagstones, by night or by day",
     ),
-    Theme(
+    _house_entry(
         BJORNAER.name,
         MYSTERY_CULTS,
-        mystery_cults.Bjornaer(
-            house_mark("bjornaer"), sign_mark=house_sign("bjornaer")
-        ),
+        "bjornaer",
+        "Bjornaer",
         "A stitched hide or a bear's pelt by night, pine and the cone",
     ),
-    Theme(
+    _house_entry(
         CRIAMON.name,
         MYSTERY_CULTS,
-        mystery_cults.Criamon(house_mark("criamon"), sign_mark=house_sign("criamon")),
+        "criamon",
+        "Criamon",
         "A cave's dark or its sunlit mouth, and the Eye of Time",
     ),
-    Theme(
+    _house_entry(
         MERINITA.name,
         MYSTERY_CULTS,
-        mystery_cults.Merinita(
-            house_mark("merinita"), sign_mark=house_sign("merinita")
-        ),
+        "merinita",
+        "Merinita",
         "Oak leaves at twilight or midday, green and heather",
     ),
-    Theme(
+    _house_entry(
         VERDITIUS.name,
         MYSTERY_CULTS,
-        mystery_cults.Verditius(
-            house_mark("verditius"), sign_mark=house_sign("verditius")
-        ),
+        "verditius",
+        "Verditius",
         "A forge by night or day, the five rings, gems and tools",
     ),
-    Theme(
+    _house_entry(
         EX_MISCELLANEA.name,
         SOCIETATES,
-        societates.ExMiscellanea(
-            house_mark("ex_miscellanea"), sign_mark=house_sign("ex_miscellanea")
-        ),
+        "ex_miscellanea",
+        "ExMiscellanea",
         "Patchwork pages in the lake's mist or its dusk, the crooked staff",
     ),
-    Theme(
+    _house_entry(
         FLAMBEAU.name,
         SOCIETATES,
-        societates.Flambeau(house_mark("flambeau"), sign_mark=house_sign("flambeau")),
+        "flambeau",
+        "Flambeau",
         "Embers by night, scorched parchment by day, the hourglass",
     ),
-    Theme(
+    _house_entry(
         JERBITON.name,
         SOCIETATES,
-        societates.Jerbiton(house_mark("jerbiton"), sign_mark=house_sign("jerbiton")),
+        "jerbiton",
+        "Jerbiton",
         "Cream vellum or porphyry by candle, a tapestry, purple and teal",
     ),
-    Theme(
+    _house_entry(
         TYTALUS.name,
         SOCIETATES,
-        societates.Tytalus(house_mark("tytalus"), sign_mark=house_sign("tytalus")),
+        "tytalus",
+        "Tytalus",
         "Storm or its clearing, the spira, violet set against green",
     ),
-    Theme(
-        DIEDNE.name,
-        RENOUNCED,
-        diedne.Diedne(DRAWN / "diedne.svg"),
-        "A palimpsest by a covered lamp or daylight, ash and oak-gall",
+    (
+        Theme(
+            DIEDNE.name,
+            RENOUNCED,
+            "A palimpsest by a covered lamp or daylight, ash and oak-gall",
+            DRAWN / "diedne.svg",
+        ),
+        _diedne,
     ),
 )
 
-#: Built-in House palettes whose texture fades below 1.0 to keep TEXT READABLE.
-_FADED_STRENGTHS: dict[str, dict[str, float]] = {
-    BJORNAER.name: {"Bjornaer Drafting": 0.7**2},
-    EX_MISCELLANEA.name: {
-        "Ex Miscellanea": 0.7,
-        "Ex Miscellanea Drafting": 0.7,
-    },
-    FLAMBEAU.name: {
-        "Flambeau Light": 0.7**3,
-        "Flambeau Light Drafting": 0.7**5,
-    },
-    TYTALUS.name: {
-        "Tytalus Light": 0.7,
-        "Tytalus Light Drafting": 0.7**2,
-    },
-}
+THEMES: tuple[Theme, ...] = tuple(theme for theme, _ in _ENTRIES)
 
-for _theme in THEMES:
-    _theme.look.register_builtin(_theme.name, _FADED_STRENGTHS.get(_theme.name))
+#: Lazy builders for each built-in theme's Look, keyed by theme name.
+_LOOK_LOADERS: dict[str, Callable[[], Look]] = {
+    theme.name: loader for theme, loader in _ENTRIES
+}
 
 #: Each theme by its name.
 _BY_NAME: dict[str, Theme] = {theme.name: theme for theme in THEMES}

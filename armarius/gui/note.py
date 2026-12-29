@@ -7,7 +7,8 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QLabel, QWidget
 
-from .style.pieces import own_sheet, serif
+from .style.pieces import serif
+from .style.sheet import repolish, styled
 from .style.tokens import VALUE
 from .themes import Palette
 
@@ -29,12 +30,8 @@ class NoteStrip(QLabel):
         self._timer.timeout.connect(self.hide)
 
     def say(self, words: str, p: Palette) -> None:
-        self.setStyleSheet(
-            own_sheet(
-                f"background:{p['panel']}; color:{p['foreground']};"
-                f" border:1px solid {p['rule']}; padding:6px 16px;"
-            )
-        )
+        styled(self, p, "noteStrip")
+        repolish(self)
         self.setText(words)
         self.adjustSize()
         holder = self.parentWidget()

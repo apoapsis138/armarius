@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from .. import settings
 from . import motion
+from .image_cache import cached_image
 from .plain_text import set_plain_tooltip
 from .style import gilding
 from .style.fonts import number_font
@@ -52,9 +53,8 @@ def remembered(key: str) -> bool:
     return settings.load_settings().get(key) is True
 
 
-def _grip_icon(colour: str) -> QIcon:
-    """Two vertical rules in `colour`, drawn sharp at 2x scale for the
-    Inspector's left-edge fold grip."""
+@cached_image
+def _grip_pixmap(colour: str) -> QPixmap:
     ratio = 2.0
     width, height = GRIP_WIDTH, GRIP_HEIGHT - 8
     picture = QPixmap(round(width * ratio), round(height * ratio))
@@ -72,7 +72,13 @@ def _grip_icon(colour: str) -> QIcon:
         )
     painter.end()
     picture.setDevicePixelRatio(ratio)
-    return QIcon(picture)
+    return picture
+
+
+def _grip_icon(colour: str) -> QIcon:
+    """Two vertical rules in `colour`, drawn sharp at 2x scale for the
+    Inspector's left-edge fold grip."""
+    return QIcon(_grip_pixmap(colour))
 
 
 class FoldStrip(QAbstractButton):

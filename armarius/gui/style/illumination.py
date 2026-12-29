@@ -31,28 +31,30 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from ...style import fonts
-from ...style.palettes import PIGMENTS, Palette, pigments
-from .illumination_ornament import (
-    GOLD,
-    GOLD_DARK,
-    GOLD_LIGHT,
-    INK,
-    KNOT_GROUND,
-    LAPIS,
-    LAPIS_DEEP,
-    VERDIGRIS,
-    VERDIGRIS_LIGHT,
-    VERMILION,
-    VERMILION_DEEP,
-    WHITE,
-    corner_knot,
-    curl,
-    flower,
-    gold,
-    leaf,
-    plait,
-    trefoil,
-)
+from ...style.palettes import BURNISH, PIGMENTS, Palette, pigments
+from .look import gilt_hairline
+
+LAPIS = QColor(PIGMENTS["lapis"])
+LAPIS_DEEP = QColor(PIGMENTS["lapis-deep"])
+VERMILION = QColor(PIGMENTS["vermilion"])
+VERMILION_DEEP = QColor(PIGMENTS["vermilion-deep"])
+VERDIGRIS = QColor(PIGMENTS["verdigris"])
+VERDIGRIS_LIGHT = QColor(PIGMENTS["verdigris-light"])
+INK = QColor(PIGMENTS["ink"])
+WHITE = QColor(PIGMENTS["lead-white"])
+KNOT_GROUND = QColor(PIGMENTS["knot-ground"])
+GOLD = QColor(PIGMENTS["gold"])
+GOLD_LIGHT = QColor(PIGMENTS["gold-light"])
+GOLD_DARK = QColor(PIGMENTS["gold-dark"])
+
+
+def gold(rect: QRectF) -> QBrush:
+    """Burnished gold across `rect`, corner to corner."""
+    gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
+    for stop, colour in BURNISH:
+        gradient.setColorAt(stop, QColor(colour))
+    return QBrush(gradient)
+
 
 __all__ = [
     "GOLD",
@@ -152,6 +154,9 @@ def _paint_ground(
         shade.setColorAt(1, deep)
         painter.fillRect(QRectF(x, y, half_w, half_h), shade)
 
+    # start-up: load knotwork/pen-work ornaments only when painting a full initial.
+    from .illumination_ornament import curl, flower, leaf, trefoil
+
     painter.save()
     painter.setClipRect(inner)
     for _ in range(30):
@@ -190,6 +195,9 @@ def _paint_ground(
 def _paint_knotwork(painter: QPainter, band_out: QRectF, band: float) -> None:
     """The knotwork band inside `band_out`, `band` wide: a plait along
     each side, a knot in each corner."""
+    # start-up: load knotwork/pen-work ornaments only when painting a full initial.
+    from .illumination_ornament import corner_knot, plait
+
     track = band_out.adjusted(band / 2, band / 2, -band / 2, -band / 2)
     width = band * 0.17
     corners = [
@@ -272,28 +280,6 @@ def _paint_letter(
         painter.setBrush(glint)
         painter.drawEllipse(at, 9 * scale, 9 * scale)
     painter.restore()
-
-
-# -- a name's gilt initial --
-
-
-#: The width of gilt_hairline's gold line, and how far across a letter
-#: (as a fraction of its width, from its left) the gold fades out.
-_HAIRLINE, _HAIRLINE_REACH = 1.7, 0.55
-
-
-def gilt_hairline(painter: QPainter, shape: QPainterPath, p: Palette) -> None:
-    """Gild the outline of `shape`, one filled letter, with a gold hairline
-    along its left edges that fades out across it, as light catches
-    raised gold. It shines up to white gold; on a dark page, where the
-    letter is gold already, it starts at white to show."""
-    box = shape.boundingRect()
-    edge = QLinearGradient(box.left(), 0, box.left() + box.width() * _HAIRLINE_REACH, 0)
-    edge.setColorAt(0.0, WHITE if p.dark else GOLD_LIGHT)
-    edge.setColorAt(0.4, GOLD_LIGHT)
-    edge.setColorAt(0.7, GOLD)
-    edge.setColorAt(1.0, QColor(GOLD.red(), GOLD.green(), GOLD.blue(), 0))
-    painter.strokePath(shape, QPen(QBrush(edge), _HAIRLINE))
 
 
 # -- a name's small illuminated initial --

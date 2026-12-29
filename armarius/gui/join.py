@@ -52,7 +52,6 @@ from ..settings import (
     normalize_host_url,
     remember_joined_saga,
 )
-from .cards import as_written
 from .join_dialogs import (
     StepWindow,
     format_three_words,
@@ -130,14 +129,14 @@ class JoinWindow(StepWindow):
         return page
 
     def _say(self, words: str) -> QLabel:
-        return as_written(text(words, self.p["foreground"], serif(VALUE), wrap=True))
+        return text(words, self.p["foreground"], serif(VALUE), wrap=True)
 
     def _build_paste_page(self, read_clipboard: Callable[[], str] | None) -> None:
         self.invite = QPlainTextEdit()
         self.invite.setPlaceholderText(f"{INVITE_PREFIX}…")
         self.invite.setFixedHeight(96)
-        self.clipboard_note = as_written(
-            text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
+        self.clipboard_note = text(
+            "", self.p["label"], serif(VALUE, italic=True), wrap=True
         )
         self.clipboard_note.hide()
 
@@ -165,7 +164,7 @@ class JoinWindow(StepWindow):
         )
 
     def _build_combined_page(self) -> None:
-        self.words = as_written(text("", self.p["heading"], serif(HEADING, bold=True)))
+        self.words = text("", self.p["heading"], serif(HEADING, bold=True))
         self.words.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.device_label = self._say(
             "This computer's name, so your storyguide knows which one is asking."
@@ -195,15 +194,11 @@ class JoinWindow(StepWindow):
         )
 
     def _build_waiting_page(self) -> None:
-        self.device_words = as_written(
-            text("", self.p["heading"], serif(HEADING, bold=True))
-        )
+        self.device_words = text("", self.p["heading"], serif(HEADING, bold=True))
         self.device_words.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        self.waiting = as_written(
-            text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
-        )
+        self.waiting = text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
         self._page(
             self._say(
                 "Read these three words to your storyguide. When they match "

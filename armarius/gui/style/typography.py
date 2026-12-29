@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QLabel
 
 from ...style import fonts
@@ -99,8 +99,17 @@ def text(
 
 
 def set_ink(label: QLabel, colour: str) -> None:
-    """Colour the words of a plain label."""
-    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
+    """Colour the words of a plain label via QPalette."""
+    palette = label.palette()
+    ink = QColor(colour)
+    for group in (
+        QPalette.ColorGroup.Active,
+        QPalette.ColorGroup.Inactive,
+        QPalette.ColorGroup.Disabled,
+    ):
+        palette.setColor(group, QPalette.ColorRole.WindowText, ink)
+    label.setPalette(palette)
+    label.setAutoFillBackground(False)
 
 
 def mix(a: str, b: str, t: float) -> QColor:

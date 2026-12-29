@@ -27,8 +27,6 @@ GOLD, GOLD_LIGHT, GOLD_DARK = (
     QColor(PIGMENTS["gold-dark"]),
 )
 COPPER = QColor(DRAWN["copper"])
-#: The set drawn for want of another.
-STAINED_GLASS = "stained_glass"
 #: The seasons' Latin names, for the wax seals' legends.
 LATIN: dict[Season, str] = {
     "Spring": "VER",

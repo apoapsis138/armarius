@@ -41,8 +41,9 @@ from .frame import (
 from .look import DIALOG
 from .ornaments import FleuronRule
 from .paper import Paper
-from .pieces import text
+from .pieces import set_ink, text
 from .pieces import title as title_font
+from .sheet import repolish
 from .tokens import PAGE_TITLE, XL, XS, L, M, S
 
 
@@ -81,6 +82,9 @@ class Window(QDialog):
         self.setWindowTitle(title if as_written else plain(title))
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         self.p = p
+        self.setProperty("draft", p.ruled)
+        self._heading: QLabel | None = None
+        self._heading_rule: FleuronRule | None = None
         page = self.page = _Page(p)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -100,15 +104,34 @@ class Window(QDialog):
         its brackets, is never read as HTML, and wraps, so a long one never
         widens its window."""
         words = title if self.as_written else plain(title)
-        heading = text(
+        heading = self._heading = text(
             words,
             self.p["heading"],
             title_font(PAGE_TITLE, self.p),
             wrap=self.as_written,
         )
+        self._heading_rule = FleuronRule(self.p)
         self.column.addWidget(heading)
-        self.column.addWidget(FleuronRule(self.p))
+        self.column.addWidget(self._heading_rule)
         return heading
+
+    def set_frame_palette(self, p: Palette) -> None:
+        """Update the window's paper, title bar and heading in place."""
+        self.p = p
+        self.setProperty("draft", p.ruled)
+        self.page.p = p
+        self.page.update()
+        self.drag.set_palette(p)
+        self.window_buttons.set_palette(p)
+        if self._heading is not None:
+            set_ink(self._heading, p["heading"])
+            self._heading.setFont(title_font(PAGE_TITLE, p))
+        if self._heading_rule is not None:
+            self._heading_rule.p = p
+            self._heading_rule.update()
+        repolish(self)
+        for button in self.findChildren(QPushButton):
+            repolish(button)
 
     def head_room(self) -> int:
         """The height the bar and what is in the column so far take: what

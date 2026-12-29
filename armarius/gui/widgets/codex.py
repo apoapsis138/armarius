@@ -129,9 +129,9 @@ class Codex(QSplitter):
         self.setCollapsible(2, False)
         self.setStretchFactor(1, 1)
         self.fit_rail()
-        chapter, inspector = self.SIZES
-        folded = self.inspector_pane.collapsed
-        self.setSizes([self.rail_width(), *self._room(chapter, inspector, folded)])
+        self.setSizes(
+            [self.RAIL_LEAST, *self._room(*self.SIZES, self.inspector_pane.collapsed)]
+        )
 
     def _room(self, chapter: int, inspector: int, folded: bool) -> tuple[int, int]:
         """The chapter's and the inspector's widths out of the room the two
@@ -170,17 +170,17 @@ class Codex(QSplitter):
         QListWidgetItem(drawn, name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
-        self.fit_rail()
-        self._fit_rows()
+        if not self._held:
+            self.fit_rail()
+            self._fit_rows()
 
     def _label_width(self, row: int) -> int:
         """The width the rail's row `row` needs to show its whole label:
         its icon, label and padding, the chosen row's mark and the rule's
         clearance (FOOT_GAP), which is where the scroll bar goes when the
         rail scrolls, so a label that fits fits beside it too."""
-        return self.rail.sizeHintForIndex(self.rail.model().index(row, 0)).width() + (
-            FOOT_GAP
-        )
+        index = self.rail.model().index(row, 0)
+        return self.rail.sizeHintForIndex(index).width() + FOOT_GAP
 
     def rail_width(self) -> int:
         """The rail's width: its longest label's (or its foot's, the season
@@ -362,8 +362,9 @@ class Codex(QSplitter):
         chapter or showing the page settles it too."""
         if not self._held:
             return
-        row = self.rail.currentRow()
-        if row >= 0:
+        self.fit_rail()
+        self._fit_rows()
+        if (row := self.rail.currentRow()) >= 0:
             self.chapter(row)
         self._held = False
 
@@ -423,16 +424,14 @@ class Codex(QSplitter):
         """Choose `record_id`'s row of the `listed` list on the chapter on
         show (offer_rows), and scroll it into view; False when the
         chapter hasn't it."""
-        row = self.rail.currentRow()
-        if row < 0:
+        if (row := self.rail.currentRow()) < 0:
             return False
         chapter = self.chapter(row)
         for widget in (chapter, *chapter.findChildren(QWidget)):
             offered = row_chooser(widget)
             if offered is None or offered[0] != listed:
                 continue
-            shown = offered[1](record_id)
-            if shown is None:
+            if (shown := offered[1](record_id)) is None:
                 continue
             scroll = shown.parentWidget()
             while scroll is not None and not isinstance(scroll, QScrollArea):

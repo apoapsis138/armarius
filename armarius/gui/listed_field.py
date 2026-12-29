@@ -9,9 +9,17 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from PySide6.QtCore import QEvent, QObject, QSignalBlocker, Qt
-from PySide6.QtGui import QFontMetrics, QKeyEvent
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QSignalBlocker,
+    Qt,
+)
+from PySide6.QtGui import QFontMetrics, QHelpEvent, QKeyEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QHBoxLayout,
     QListWidget,
@@ -19,6 +27,9 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSplitter,
     QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -29,14 +40,15 @@ from ..port.filters import nothing_matches
 from .cards import edit_button
 from .filter_bar import FilterBar
 from .markup_html import to_html
-from .plain_text import rich_label, set_plain_tooltip
+from .plain_text import plain_tooltip, rich_label
 from .style.pieces import serif, text
 from .style.tokens import VALUE, XS, M
 from .themes import Palette
 from .widgets.reading import LONG_ENTRY_HINT, READ_IN_FULL, Reading
 
-#: The keys the search box hands to the list.
+#: The keys the search box hands to the list, and those that submit its form.
 _LIST_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+_SUBMIT_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
 _KEY = Qt.ItemDataRole.UserRole
 _TICKED, _UNTICKED = Qt.CheckState.Checked, Qt.CheckState.Unchecked
 
@@ -81,16 +93,46 @@ def _facts_of(entry: Entry) -> str:
     return "\n\n".join(parts)
 
 
+class _ElidedTipDelegate(QStyledItemDelegate):
+    """Shows the full plain-text label in a tooltip on hover only when the
+    hovered row is wider than the viewport."""
+
+    def helpEvent(
+        self,
+        event: QHelpEvent,
+        view: QAbstractItemView,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> bool:
+        if event.type() == QEvent.Type.ToolTip and index.isValid():
+            words = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+            style = view.style()
+            margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+            box = style.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth) + margin
+            spacing = view.spacing() if isinstance(view, QListWidget) else 0
+            room = view.viewport().width() - (2 * (spacing + margin) + 2 * XS + M + box)
+            if words and QFontMetrics(view.font()).horizontalAdvance(words) > room:
+                QToolTip.showText(event.globalPos(), plain_tooltip(words), view)
+            else:
+                QToolTip.hideText()
+            return True
+        return super().helpEvent(event, view, option, index)
+
+
 class ListedField(QWidget):
     def __init__(
         self, question: Question, listing: SectionView, asks: Asks, p: Palette
     ) -> None:
         super().__init__()
         self.question, self.listing, self.asks, self.p = question, listing, asks, p
+        self._by_key: dict[str, Entry] = {e.key: e for e in listing.entries}
         self._picks, self._on_show, self._alive = question.kind == "pick", False, True
         self._draft_pick: Answer = question.now
         self._draft_ticks: tuple[Ticked, ...] = (
             question.now if isinstance(question.now, tuple) else ()
+        )
+        self._ticked_values: frozenset[str] = frozenset(
+            t.value for t in self._draft_ticks
         )
         self._pending_ticks: dict[str, set[int]] = {}
         self._tick_gen = 0
@@ -127,7 +169,7 @@ class ListedField(QWidget):
         listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         listed.setTextElideMode(Qt.TextElideMode.ElideRight)
         listed.setWordWrap(False)
-        listed.viewport().installEventFilter(self)
+        listed.setItemDelegate(_ElidedTipDelegate(listed))
         listed.currentRowChanged.connect(self._highlight)
         if self._picks:
             listed.itemDoubleClicked.connect(self._agree)
@@ -162,15 +204,20 @@ class ListedField(QWidget):
         column.addLayout(buttons)
         return pane
 
+    def _set_draft_ticks(self, ticks: tuple[Ticked, ...]) -> None:
+        self._draft_ticks = ticks
+        self._ticked_values = frozenset(t.value for t in ticks)
+
     def show_question(self, question: Question) -> None:
         """Show the question as it now stands, its list drawn again only if
         that has changed."""
         self.question, self._on_show = question, True
         self._draft_pick = question.now
-        self._draft_ticks = question.now if isinstance(question.now, tuple) else ()
+        self._set_draft_ticks(question.now if isinstance(question.now, tuple) else ())
         if question.listing is not None and question.listing != self.listing:
             words, show_all = self.bar.search.text(), self.bar.asked.show_all
             self.listing = question.listing
+            self._by_key = {e.key: e for e in self.listing.entries}
             old, self.bar = self.bar, self._bar(self.listing)
             self.column.replaceWidget(old, self.bar)
             old.hide()
@@ -209,7 +256,6 @@ class ListedField(QWidget):
                 if not self._picks:
                     item.setCheckState(self._state(entry.key))
                 self.list.addItem(item)
-        self._tip_long_rows()
         self.bar.show_count(len(entries))
         self.empty.setText("" if entries else nothing_matches(asked))
         self.empty.setVisible(not entries)
@@ -230,14 +276,14 @@ class ListedField(QWidget):
         return bool(self._pending_ticks)
 
     def _state(self, key: str) -> Qt.CheckState:
-        held = any(t.value == key for t in self._ticks) or key in self._pending_ticks
+        held = key in self._ticked_values or key in self._pending_ticks
         return _TICKED if held else _UNTICKED
 
     def _highlighted(self) -> Entry | None:
         item = self.list.currentItem()
         # Nothing is current in a list just emptied, whatever its stubs say.
         key = item.data(_KEY) if self.list.currentRow() >= 0 else ""
-        return next((e for e in self.listing.entries if e.key == key), None)
+        return self._by_key.get(str(key)) if key else None
 
     def _highlight(self, _row: int = 0) -> None:
         entry = self._highlighted()
@@ -267,7 +313,7 @@ class ListedField(QWidget):
         self.again.setVisible(
             entry is not None
             and entry.key in self.question.again
-            and any(t.value == entry.key for t in self._ticks)
+            and entry.key in self._ticked_values
         )
 
     def _agree(self, _item: QListWidgetItem) -> None:
@@ -277,7 +323,7 @@ class ListedField(QWidget):
         key = str(item.data(_KEY))
         if item.checkState() == _UNTICKED:
             self._pending_ticks.pop(key, None)
-            self._draft_ticks = tuple(t for t in self._draft_ticks if t.value != key)
+            self._set_draft_ticks(tuple(t for t in self._draft_ticks if t.value != key))
             self.asks.said(self._draft_ticks)
             self._show_again()
         elif self._state(key) == _UNTICKED:
@@ -305,41 +351,32 @@ class ListedField(QWidget):
             if not gens:
                 self._pending_ticks.pop(key, None)
             if ticked is not None:
-                self._draft_ticks = (*self._draft_ticks, ticked)
+                self._set_draft_ticks((*self._draft_ticks, ticked))
                 self.asks.said(self._draft_ticks)
             self._sync_checks()
 
         self.asks.tick(key, self._ticks, still, done)
 
+    def settle(self) -> bool:
+        """Apply any pending debounced search before the form agrees."""
+        self.bar.flush_search()
+        return True
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Up, Down, PgUp and PgDn typed in the search box move the list, so the
-        keyboard chooses without leaving the box."""
+        keyboard chooses without leaving the box; Enter flushes a pending
+        search before submitting."""
         if (
             isinstance(event, QKeyEvent)
             and watched is self.bar.search
             and event.type() == QEvent.Type.KeyPress
-            and event.key() in _LIST_KEYS
             and event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
             == Qt.KeyboardModifier.NoModifier
         ):
-            QApplication.sendEvent(self.list, event)
-            return True
-        if event.type() == QEvent.Type.Resize and watched is self.list.viewport():
-            self._tip_long_rows()
+            if event.key() in _LIST_KEYS:
+                self.bar.flush_search()
+                QApplication.sendEvent(self.list, event)
+                return True
+            if event.key() in _SUBMIT_KEYS:
+                self.bar.flush_search()
         return super().eventFilter(watched, event)
-
-    def _tip_long_rows(self) -> None:
-        # Each side loses the row's padding (XS on the left, the gutter M on
-        # the right) and the style's margin, a chosen row its left border
-        # (within another XS), and the tick box its own width and margin.
-        style = self.list.style()
-        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
-        box = style.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth) + margin
-        lost = 2 * (self.list.spacing() + margin) + 2 * XS + M + box
-        room = self.list.viewport().width() - lost
-        metrics = QFontMetrics(self.list.font())
-        with QSignalBlocker(self.list):
-            for item in self._items():
-                words = item.text()
-                too_long = metrics.horizontalAdvance(words) > room
-                set_plain_tooltip(item, words if too_long else "")
