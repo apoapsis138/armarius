@@ -10,15 +10,17 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
-from typing import Final
+from typing import Final, Literal
 
 from ..catalog import Catalog
 from ..commands import (
     ApplySagaSettings,
     Command,
+    Desk,
     EditSaga,
     SetMedallionStyle,
     SwitchRule,
+    current_saga_details,
     current_settings_state,
     saga_details_problem,
 )
@@ -30,13 +32,12 @@ from ..records import (
     medallion_named,
 )
 from ..rules import OPTIONS, RULE_GROUPS, RuleKey, is_on
-from ..seats import DESKTOP, Viewer
+from ..seats import Viewer
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
 from .sheet import Entry, Fact, Summary
 
-#: Keys used to address settings entries on the chapter.
 SETTINGS_SECTION: Final = "saga_settings"
 MEDALLIONS_KEY: Final = "medallions"
 SAVED_SETTINGS_KEY: Final = "saved_settings"
@@ -48,6 +49,8 @@ SAVE_TIP: Final = "Saves current settings as a preset that can be used in new sa
 SAVED_INTRO: Final = (
     "What a new saga starts with, and what Load Saved Settings puts on this saga."
 )
+
+LocalActionKey = Literal["save", "load", "clear"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -61,8 +64,17 @@ class SettingView:
     entry: Entry
     on: bool = False
     choice: str = ""
-    #: What changing this setting runs.
     act: Act
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MedallionSampleView:
+    """One medallion set to show as a sample with its name, look and active flag."""
+
+    key: MedallionSet
+    name: str
+    looks: str
+    active: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,29 +86,44 @@ class RuleGroupView:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LocalActionView:
+    """One host-desktop local action on Saved Saga Settings."""
+
+    key: LocalActionKey
+    label: str
+    enabled: bool
+    tooltip: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SavedSettingsView:
-    """The Saved Saga Settings summary and details, for the host desktop only."""
+    """The Saved Saga Settings summary, details and desktop-local actions."""
 
     has_saved: bool
     #: "Saved 28 December 2026" when saved; empty otherwise.
     saved_label: str
     counts: tuple[str, ...]
-    #: Lines shown under General settings.
+    details_heading: str
     general_lines: tuple[str, ...]
     entry: Entry
-    #: Loads the saved preset onto the open saga; None when nothing is saved.
-    load_act: Act | None
+    actions: tuple[LocalActionView, ...]
+    #: Exact preset snapshotted when the view was built; None when unsaved.
+    preset: SavedSagaSettings | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaSettingsView:
     """Everything the Saga Settings chapter shows, storyguide-only."""
 
+    details_heading: str
+    seasons_heading: str
+    content_heading: str
+    rules_heading: str
     details: tuple[Fact, ...]
     edit_saga: Act
     medallion: SettingView
-    medallions: MedallionSet
-    #: Local computer preset, only populated for the host desktop (`DESKTOP`).
+    medallion_samples: tuple[MedallionSampleView, ...]
+    #: Host-computer preset, populated only for `DESKTOP` (None for remote seats).
     saved: SavedSettingsView | None
     rules_lead: str
     rule_groups: tuple[RuleGroupView, ...]
@@ -109,6 +136,15 @@ class SaveSettingsPlan:
 
     info: SagaInfo
     expected: SavedSagaSettings | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LoadSettingsPlan:
+    """What confirming Load Saved Settings applies: the Command built from the
+    preset and the exact local preset expected on disk."""
+
+    command: ApplySagaSettings
+    expected: SavedSagaSettings
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -139,14 +175,27 @@ def saga_settings_view(
         Fact(label="Description", value=info.description),
     )
     medallion = _medallion_setting(info)
+    samples = tuple(
+        MedallionSampleView(
+            key=key,
+            name=MEDALLION_STYLES[key].name,
+            looks=MEDALLION_STYLES[key].looks,
+            active=key == info.medallions,
+        )
+        for key in MEDALLION_SETS
+    )
     saved = _saved_view(preset) if local else None
     groups = _rule_groups(info)
     on_count = sum(1 for key in OPTIONS if is_on(info, key))
     return SagaSettingsView(
+        details_heading="Saga Details",
+        seasons_heading="Seasons",
+        content_heading="Content in Play",
+        rules_heading="Optional Rules",
         details=details,
         edit_saga=Act(label="Edit Saga", form=EditSagaForm()),
         medallion=medallion,
-        medallions=info.medallions,
+        medallion_samples=samples,
         saved=saved,
         rules_lead=f"{on_count} on.",
         rule_groups=groups,
@@ -219,18 +268,39 @@ def _rule_setting(info: SagaInfo, key: RuleKey) -> SettingView:
 
 
 def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
+    has_saved = preset is not None
+    actions = (
+        LocalActionView(
+            key="save",
+            label="Save Current Settings",
+            enabled=True,
+            tooltip=SAVE_TIP,
+        ),
+        LocalActionView(
+            key="load",
+            label="Load Saved Settings",
+            enabled=has_saved,
+        ),
+        LocalActionView(
+            key="clear",
+            label="Clear Saved Settings",
+            enabled=has_saved,
+        ),
+    )
     if preset is None:
         return SavedSettingsView(
             has_saved=False,
             saved_label="",
             counts=(),
+            details_heading="General settings",
             general_lines=(),
             entry=Entry(
                 key=SAVED_SETTINGS_KEY,
                 cells=(SAVED_TITLE,),
                 details=Summary(title=SAVED_TITLE, description=NOTHING_SAVED),
             ),
-            load_act=None,
+            actions=actions,
+            preset=None,
         )
     saved_label = f"Saved {day_text(preset.saved_on)}"
     by_key = {choice.key: choice.on for choice in preset.rule_choices}
@@ -257,11 +327,11 @@ def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
         has_saved=True,
         saved_label=saved_label,
         counts=(f"Optional rules: {rules_on} on",),
+        details_heading="General settings",
         general_lines=general_lines,
         entry=entry,
-        load_act=Act(
-            label="Load Saved Settings", form=LoadSavedSettingsForm(preset=preset)
-        ),
+        actions=actions,
+        preset=preset,
     )
 
 
@@ -277,7 +347,7 @@ class EditSagaForm:
             return None
         info = saga.info()
         actor = actor_for(viewer)
-        instead_of = (info.name, info.storyguide, info.description)
+        instead_of = current_saga_details(info)
         questions = (
             Question(key="name", label="Name", kind="text", now=info.name),
             Question(
@@ -378,38 +448,6 @@ class ToggleRuleForm:
         )
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class LoadSavedSettingsForm:
-    """Ask to replace this saga's settings with the saved preset on this
-    computer, then apply them in one transaction. Desktop-only."""
-
-    preset: SavedSagaSettings
-
-    def request(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
-        del catalog
-        if viewer != DESKTOP:
-            return None
-        info = saga.info()
-        command = ApplySagaSettings(
-            actor=actor_for(viewer),
-            instead_of=current_settings_state(info),
-            medallions=self.preset.medallions,
-            rule_choices=self.preset.rule_choices,
-        )
-        says = (
-            "Replace this saga's settings with those saved on "
-            f"{day_text(self.preset.saved_on)}?"
-        )
-        return FormRequest(
-            title="Load Saved Settings",
-            confirm="Load",
-            asks=lambda _: Asked(questions=(), says=says),
-            build=lambda _: command,
-        )
-
-
 def save_settings_form(
     info: SagaInfo, preset: SavedSagaSettings | None
 ) -> FormRequest[SaveSettingsPlan]:
@@ -424,6 +462,29 @@ def save_settings_form(
     return FormRequest[SaveSettingsPlan](
         title="Save Current Settings",
         confirm="Replace" if preset is not None else "Save",
+        asks=lambda _: Asked(questions=(), says=says),
+        build=lambda _: plan,
+    )
+
+
+def load_settings_form(
+    info: SagaInfo, preset: SavedSagaSettings
+) -> FormRequest[LoadSettingsPlan]:
+    """Confirmation form for replacing `info`'s settings with `preset` on the
+    host desktop, tied to both the snapshotted saga state and `preset`."""
+    command = ApplySagaSettings(
+        actor=Desk(),
+        instead_of=current_settings_state(info),
+        medallions=preset.medallions,
+        rule_choices=preset.rule_choices,
+    )
+    plan = LoadSettingsPlan(command=command, expected=preset)
+    says = (
+        f"Replace this saga's settings with those saved on {day_text(preset.saved_on)}?"
+    )
+    return FormRequest[LoadSettingsPlan](
+        title="Load Saved Settings",
+        confirm="Load",
         asks=lambda _: Asked(questions=(), says=says),
         build=lambda _: plan,
     )

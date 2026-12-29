@@ -61,12 +61,14 @@ def new_saga_form(preset: SavedSagaSettings | None = None) -> FormRequest[SagaIn
 
 
 def _problem(given: Mapping[str, Answer]) -> str:
-    """What is wrong with the answers `given`. One not given yet is not wrong
-    yet."""
-    if not re.fullmatch(r"[0-9]{1,4}", str(given.get("year", "1220")).strip()):
-        return "Start Year: a year such as 1220."
-    return saga_details_problem(
+    """What is wrong with the answers `given`, in form order. One not given
+    yet is not wrong yet."""
+    if problem := saga_details_problem(
         str(given.get("name", "unanswered")),
         str(given.get("storyguide", "")),
-        str(given.get("description", "")),
-    )
+        "",
+    ):
+        return problem
+    if not re.fullmatch(r"[0-9]{1,4}", str(given.get("year", "1220")).strip()):
+        return "Start Year: a year such as 1220."
+    return saga_details_problem("ok", "", str(given.get("description", "")))

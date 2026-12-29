@@ -41,9 +41,11 @@ from PySide6.QtWidgets import (
 from armarius import paths
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Desk, FinishCreation, RecordsRead, Refused
+from armarius.gui import saga_settings as gui_saga_settings
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.medallions import Medallion
+from armarius.gui.notice import Notice
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.season_panel import SeasonPanel
 from armarius.gui.style.pills import SettingValue
@@ -52,9 +54,13 @@ from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_view
 from armarius.records import MEDALLION_SETS, MEDALLION_STYLES, Character
-from armarius.rules import is_on
+from armarius.rules import OPTIONS, is_on
 from armarius.seats import Viewer
-from armarius.settings import save_saga_settings, saved_saga_settings
+from armarius.settings import (
+    clear_saga_settings,
+    save_saga_settings,
+    saved_saga_settings,
+)
 from armarius.store import SagaReader
 
 LED = replace(INFO, storyguide="Alex", description="A young covenant.")
@@ -104,8 +110,7 @@ def _inspector_text(window: MainWindow) -> str:
 
 
 def _click_switch(switch: StateSwitch) -> None:
-    key = Qt.Key.Key_Left if switch.state == "On" else Qt.Key.Key_Right
-    QTest.keyClick(switch, key)
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton)
     QApplication.processEvents()
 
 
@@ -115,6 +120,16 @@ def _asked(go: str, *said: str) -> Callable[[QDialog], None]:
         whole = "\n".join(_plain(box))
         assert all(each in whole for each in said), whole
         press(box, go)
+
+    return drive
+
+
+def _noticed(*said: str) -> Callable[[QDialog], None]:
+    def drive(box: QDialog) -> None:
+        assert isinstance(box, Notice)
+        whole = "\n".join(_plain(box))
+        assert all(each in whole for each in said), whole
+        box.accept()
 
     return drive
 
@@ -171,9 +186,7 @@ def test_edit_saga_updates_details_header_and_handles_validation_and_cancel(
 
 
 @pytest.mark.shows("tab/saga/Saga Settings | Medallion Style")
-@pytest.mark.shows(
-    "tab/saga/Saga Settings | Inspector: season settings, Story Flaw years and medallion style"
-)
+@pytest.mark.shows("tab/saga/Saga Settings | Inspector: medallion style")
 def test_medallion_style_inspects_all_sets_and_updates_headpiece_and_season_panel(
     window: MainWindow, sagas: Path
 ) -> None:
@@ -200,7 +213,6 @@ def test_medallion_style_inspects_all_sets_and_updates_headpiece_and_season_pane
 
         return drive
 
-    # Change style from the card's dropdown pill.
     answers(window, pick_style("wax_seal"))
     [dropdown] = medallion_card.findChildren(SettingValue)
     QTest.mouseClick(dropdown, Qt.MouseButton.LeftButton)
@@ -213,7 +225,6 @@ def test_medallion_style_inspects_all_sets_and_updates_headpiece_and_season_pane
     with SagaReader.open(path) as reader:
         assert reader.info().medallions == "wax_seal"
 
-    # Change style again from the Inspector's own dropdown pill.
     answers(window, pick_style("enamel"))
     [inspector_drop] = _codex(window.page()).inspector.findChildren(SettingValue)
     QTest.mouseClick(inspector_drop, Qt.MouseButton.LeftButton)
@@ -240,64 +251,61 @@ def test_optional_rules_toggle_immediately_on_cards_and_in_inspector_with_source
     )
     path = saga(sagas, LED, (*RECORDS, broken))
     shown = _open_settings(window, path)
-    listed = set(words(shown))
     assert {
         "Optional Rules",
         "3 on.",
         "Dice and Combat",
         "Magi and Characters",
         "Realms and Auras",
-    } <= listed
+    } <= set(words(shown))
 
-    # Clicking a cited rule shows its description, switch and book page in the Inspector.
-    QTest.mouseClick(_card(shown, "Stress dice"), Qt.MouseButton.LeftButton)
-    stress_text = _inspector_text(window)
-    assert "Stress dice" in stress_text
-    assert "Optional rule" in stress_text
-    assert "p. 524" in stress_text
-    [insp_switch] = _codex(window.page()).inspector.findChildren(StateSwitch)
-    assert insp_switch.state == "On"
-
-    # Clicking Enforce creation rules strictly shows its text with no book citation.
-    strict_card = _card(shown, "Enforce creation rules strictly")
-    QTest.mouseClick(strict_card, Qt.MouseButton.LeftButton)
-    strict_text = _inspector_text(window)
-    assert "Enforce creation rules strictly" in strict_text
-    assert "Source:" not in strict_text
-
-    # Flipping the card's switch applies immediately without any confirmation dialog.
+    # Every rule switch applies immediately by mouse click without opening a dialog.
     window.ask = lambda box: pytest.fail(f"unexpected dialog: {box.windowTitle()}")
-    [card_switch] = strict_card.findChildren(StateSwitch)
-    _click_switch(card_switch)
 
-    assert "4 on." in words(_chapter(window))
-    [insp_strict] = _codex(window.page()).inspector.findChildren(StateSwitch)
-    assert insp_strict.state == "On"
+    # Click every rule card, verify Inspector text and citation, flip on card then back in Inspector.
+    for key, option in OPTIONS.items():
+        card = _card(_chapter(window), option.name)
+        QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+        insp = _inspector_text(window)
+        assert option.name in insp and "Optional rule" in insp
+        if option.citation is not None:
+            assert f"p. {option.citation.page}" in insp
+        else:
+            assert "Source:" not in insp
+
+        before_on = option.on_by_default
+        _click_switch(card.findChildren(StateSwitch)[0])
+        with SagaReader.open(path) as reader:
+            assert is_on(reader.info(), key) is (not before_on)
+        [insp_switch] = _codex(window.page()).inspector.findChildren(StateSwitch)
+        assert insp_switch.state == ("Off" if before_on else "On")
+
+        if key == "strict_creation":
+            assert window.saga is not None
+            broken_read = RecordsRead({broken.id: 1})
+            assert isinstance(
+                window.saga.writer.submit(
+                    FinishCreation(
+                        actor=Desk(), read=broken_read, character_id=broken.id
+                    )
+                ).result(10),
+                Refused,
+            )
+
+        _click_switch(insp_switch)
+        with SagaReader.open(path) as reader:
+            assert is_on(reader.info(), key) is before_on
+
+    # With strict_creation back off, FinishCreation succeeds.
     assert window.saga is not None
-    broken_read = RecordsRead({broken.id: 1})
     assert isinstance(
         window.saga.writer.submit(
-            FinishCreation(actor=Desk(), read=broken_read, character_id=broken.id)
-        ).result(10),
-        Refused,
-    )
-
-    # Flipping from the Inspector's own switch turns it back off, letting FinishCreation pass.
-    _click_switch(insp_strict)
-    assert "3 on." in words(_chapter(window))
-    assert isinstance(
-        window.saga.writer.submit(
-            FinishCreation(actor=Desk(), read=broken_read, character_id=broken.id)
+            FinishCreation(
+                actor=Desk(), read=RecordsRead({broken.id: 1}), character_id=broken.id
+            )
         ).result(10),
         Applied,
     )
-
-    # Flipping Lump-sum years after apprenticeship persists on the saga.
-    lump_card = _card(_chapter(window), "Lump-sum years after apprenticeship")
-    [lump_switch] = lump_card.findChildren(StateSwitch)
-    _click_switch(lump_switch)
-    with SagaReader.open(path) as reader:
-        assert is_on(reader.info(), "lump_sum_years")
 
 
 def _assert_preset_applied(path: Path) -> None:
@@ -319,19 +327,19 @@ def test_saved_saga_settings_save_inspect_load_new_saga_and_clear(
     second = saga(sagas, replace(LED, name="Target Saga"), RECORDS)
     shown = _open_settings(window, first)
 
-    # Nothing saved yet: Load and Clear are disabled.
     saved_card = _card(shown, "Saved Saga Settings")
     assert not button_of(saved_card, "Load Saved Settings").isEnabled()
     assert not button_of(saved_card, "Clear Saved Settings").isEnabled()
     assert "Nothing saved yet." in " ".join(words(saved_card))
 
-    # Turn Stress dice off and Enforce creation rules strictly on, then save.
     window.ask = lambda box: pytest.fail(f"unexpected dialog: {box.windowTitle()}")
     for title in ("Stress dice", "Enforce creation rules strictly"):
         _click_switch(_card(_chapter(window), title).findChildren(StateSwitch)[0])
     press_on(_chapter(window), "Save Current Settings")
     QApplication.processEvents()
 
+    before_cancel = saved_saga_settings()
+    assert before_cancel is not None
     saved_card = _card(_chapter(window), "Saved Saga Settings")
     assert button_of(saved_card, "Load Saved Settings").isEnabled()
     assert button_of(saved_card, "Clear Saved Settings").isEnabled()
@@ -339,7 +347,6 @@ def test_saved_saga_settings_save_inspect_load_new_saga_and_clear(
         words(saved_card)
     )
 
-    # Clicking Saved Saga Settings shows all saved choices in the Inspector.
     QTest.mouseClick(saved_card, Qt.MouseButton.LeftButton)
     insp = _inspector_text(window)
     for expected in (
@@ -351,12 +358,11 @@ def test_saved_saga_settings_save_inspect_load_new_saga_and_clear(
     ):
         assert expected in insp
 
-    # Saving again asks to replace; cancelling keeps the existing preset.
+    # Cancelling replace keeps the exact preset that was on disk.
     answers(window, _asked("Cancel", "Replace the settings saved on"))
     press_on(_chapter(window), "Save Current Settings")
-    assert saved_saga_settings() is not None
+    assert saved_saga_settings() == before_cancel
 
-    # Loading into a second saga asks first, then applies style and rules atomically.
     _open_settings(window, second)
     answers(window, _asked("Load", "Replace this saga's settings with those saved on"))
     press_on(_chapter(window), "Load Saved Settings")
@@ -364,7 +370,6 @@ def test_saved_saga_settings_save_inspect_load_new_saga_and_clear(
     assert window.headpiece.medallions == "book_of_hours"
     _assert_preset_applied(second)
 
-    # A New Saga started from the Sagas shelf picks up the saved settings.
     window.back()
 
     def make_fresh(box: QDialog) -> None:
@@ -378,7 +383,6 @@ def test_saved_saga_settings_save_inspect_load_new_saga_and_clear(
     assert window.saga is not None
     _assert_preset_applied(window.saga.reader.path)
 
-    # Clear Saved Settings asks first, forgets the preset, and resets the card.
     click_rail(_codex(window.page()), "Saga Settings")
     QApplication.processEvents()
     answers(window, _asked("Forget", "Forget the settings saved on"))
@@ -393,12 +397,15 @@ def test_saved_saga_settings_save_inspect_load_new_saga_and_clear(
 def test_player_hides_saga_settings_and_remote_storyguide_hides_local_saved_settings(
     window: MainWindow, sagas: Path
 ) -> None:
-    save_saga_settings(replace(LED, medallions="wax_seal"), date(2026, 12, 28))
+    assert save_saga_settings(
+        replace(LED, medallions="wax_seal"), date(2026, 12, 28), expected=None
+    )
+    preset = saved_saga_settings()
     path = saga(sagas, LED, RECORDS)
     catalog = load_definitive_edition()
     with SagaReader.open(path) as reader:
         player_page = SagaPage(
-            saga_view(reader, Viewer("ana", "player"), catalog),
+            saga_view(reader, Viewer("ana", "player"), catalog, saved_settings=preset),
             window.palette_,
             lambda _id: None,
             lambda _act: None,
@@ -406,7 +413,9 @@ def test_player_hides_saga_settings_and_remote_storyguide_hides_local_saved_sett
             lambda: None,
         )
         remote_sg_page = SagaPage(
-            saga_view(reader, Viewer("sg2", "storyguide"), catalog),
+            saga_view(
+                reader, Viewer("sg2", "storyguide"), catalog, saved_settings=preset
+            ),
             window.palette_,
             lambda _id: None,
             lambda _act: None,
@@ -424,31 +433,86 @@ def test_player_hides_saga_settings_and_remote_storyguide_hides_local_saved_sett
     assert "Saved Saga Settings" not in words(shown)
 
 
-def test_stale_local_saved_settings_dialog_refuses_to_overwrite_newer_preset(
-    window: MainWindow, sagas: Path
+def test_stale_and_unwritable_local_saved_settings_paths_refuse_safely(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    save_saga_settings(replace(LED, medallions="wax_seal"), date(2026, 12, 1))
+    assert save_saga_settings(
+        replace(LED, medallions="wax_seal"), date(2026, 12, 1), expected=None
+    )
+    initial = saved_saga_settings()
+    assert initial is not None
     path = saga(sagas, LED, RECORDS)
     _open_settings(window, path)
 
+    # Clear confirmation sees a newer preset saved while the dialog was open.
     def clear_after_newer_save(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         assert "1 December 2026" in "\n".join(_plain(box))
-        # Another window saves a newer preset before this dialog is confirmed.
-        save_saga_settings(replace(LED, medallions="enamel"), date(2026, 12, 28))
+        assert save_saga_settings(
+            replace(LED, medallions="enamel"), date(2026, 12, 28), expected=initial
+        )
         press(box, "Forget")
-        assert box.isVisible()
-        assert box.error.text()
+        assert box.isVisible() and box.error.text()
         assert "28 December 2026" in "\n".join(_plain(box))
         press(box, "Cancel")
 
     answers(window, clear_after_newer_save)
     press_on(_chapter(window), "Clear Saved Settings")
-    kept = saved_saga_settings()
-    assert kept is not None and kept.medallions == "enamel"
-    assert kept.saved_on == "2026-12-28"
-    # Verify the remaining button is still enabled.
-    btn = button_of(
+    newer = saved_saga_settings()
+    assert newer is not None and newer.medallions == "enamel"
+
+    # Load and Clear when the card is stale (another window cleared the preset) redraw and tell.
+    window.redraw_in_place()
+    assert clear_saga_settings(expected=newer)
+    answers(window, _noticed("changed since it was opened"))
+    press_on(_chapter(window), "Load Saved Settings")
+    QApplication.processEvents()
+    stale_clear_btn = button_of(
         _card(_chapter(window), "Saved Saga Settings"), "Clear Saved Settings"
     )
-    assert isinstance(btn, QPushButton) and btn.isEnabled()
+    assert isinstance(stale_clear_btn, QPushButton) and not stale_clear_btn.isEnabled()
+
+    # Stale first Save (another window saved after make() saw None) opens Replace prompt.
+    raced = {"done": False}
+    real_save = gui_saga_settings.save_saga_settings
+
+    def race_first_save(
+        info: object,
+        today: date,
+        *,
+        expected: object = None,
+    ) -> bool:
+        if not raced["done"]:
+            raced["done"] = True
+            real_save(
+                replace(LED, medallions="book_of_hours"),
+                date(2026, 12, 15),
+                expected=None,
+            )
+            return False
+        assert isinstance(info, type(LED))
+        return real_save(info, today, expected=None if expected is None else kept)
+
+    monkeypatch.setattr(gui_saga_settings, "save_saga_settings", race_first_save)
+    answers(window, _asked("Cancel", "15 December 2026"))
+    press_on(_chapter(window), "Save Current Settings")
+    kept = saved_saga_settings()
+    assert kept is not None and kept.medallions == "book_of_hours"
+
+    # Unwritable settings file surfaces the refusal inside the dialog and via notice.
+    def fail_write(*_args: object, **_kwargs: object) -> bool:
+        raise PermissionError("settings file locked")
+
+    def confirm_and_see_error(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Replace")
+        assert box.isVisible() and "locked" in box.error.text().lower()
+        press(box, "Cancel")
+
+    monkeypatch.setattr(gui_saga_settings, "save_saga_settings", fail_write)
+    answers(window, confirm_and_see_error)
+    press_on(_chapter(window), "Save Current Settings")
+    assert clear_saga_settings(expected=kept)
+    window.redraw_in_place()
+    answers(window, _noticed("locked"))
+    press_on(_chapter(window), "Save Current Settings")

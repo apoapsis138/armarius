@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Literal, get_args
 
 from ..catalog import DE_BOOK, Citation
-from ..records import RuleChoice, SagaInfo
+from ..records import MedallionSet, RuleChoice, SagaInfo
 
 RuleKey = Literal[
     "stress_dice",
@@ -125,3 +125,19 @@ def switched(saga: SagaInfo, key: RuleKey, *, on: bool) -> SagaInfo:
         return saga
     others = (choice for choice in saga.rule_choices if choice.key != key)
     return replace(saga, rule_choices=(*others, RuleChoice(key=key, on=on)))
+
+
+def apply_settings_choices(
+    saga: SagaInfo,
+    medallions: MedallionSet,
+    rule_choices: tuple[RuleChoice, ...],
+) -> SagaInfo:
+    """`saga` with `medallions` and every known rule choice in `rule_choices`
+    applied; unknown rule keys are ignored."""
+    updated = replace(saga, medallions=medallions)
+    for choice in rule_choices:
+        for key in OPTIONS:
+            if key == choice.key:
+                updated = switched(updated, key, on=choice.on)
+                break
+    return updated

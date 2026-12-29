@@ -48,7 +48,6 @@ from collections.abc import Callable, Sequence
 from sqlite3 import Connection
 from typing import Any, cast
 
-from ..records import STAINED_GLASS
 from .errors import InvalidRecord
 
 Migration = Callable[[Connection], None]
@@ -355,7 +354,7 @@ def _migrate_v11(connection: Connection) -> None:
             continue
         parsed = cast("dict[str, Any]", fields)
         if "medallions" not in parsed:
-            parsed["medallions"] = STAINED_GLASS
+            parsed["medallions"] = "stained_glass"
             connection.execute(
                 "UPDATE saga SET body = ?",
                 (json.dumps(parsed, ensure_ascii=False, sort_keys=True),),

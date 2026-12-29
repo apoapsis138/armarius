@@ -15,19 +15,24 @@ from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 from armarius import paths
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
+    SAGA_DESCRIPTION_LIMIT,
+    SAGA_NAME_LIMIT,
     Applied,
     ApplySagaSettings,
     Create,
     Desk,
     EditSaga,
+    SagaDetails,
     Seat,
     SetMedallionStyle,
     SwitchRule,
+    current_saga_details,
     current_settings_state,
 )
 from armarius.port import (
     FormBaseline,
     clear_settings_form,
+    load_settings_form,
     new_saga_form,
     reconcile,
     saga_view,
@@ -36,7 +41,6 @@ from armarius.port import (
 )
 from armarius.port.saga_settings import (
     EditSagaForm,
-    LoadSavedSettingsForm,
     MedallionStyleForm,
     ToggleRuleForm,
 )
@@ -72,7 +76,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
     with writer_on(path) as writer, SagaReader.open(path) as reader:
         writer.admit("ana", "player")
         writer.admit("sg2", "storyguide")
-        details = ("Durenmar", "Alex", "Old.")
+        details = current_saga_details(reader.info())
         state = current_settings_state(reader.info())
 
         # A player seat is refused for every saga settings Command.
@@ -98,10 +102,8 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
         ):
             assert_refused_unchanged(writer, path, command, reason="not permitted")
 
-        # Invalid inputs are refused unchanged.
-        assert_refused_unchanged(
-            writer,
-            path,
+        # Invalid and over-length inputs are refused unchanged.
+        for bad in (
             EditSaga(
                 actor=Desk(),
                 instead_of=details,
@@ -109,18 +111,58 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 storyguide="Alex",
                 description="",
             ),
-            reason="invalid",
-        )
-        assert_refused_unchanged(
-            writer,
-            path,
+            EditSaga(
+                actor=Desk(),
+                instead_of=details,
+                name="A" * (SAGA_NAME_LIMIT + 1),
+                storyguide="Alex",
+                description="",
+            ),
+            EditSaga(
+                actor=Desk(),
+                instead_of=details,
+                name="Durenmar",
+                storyguide="S" * (SAGA_NAME_LIMIT + 1),
+                description="",
+            ),
+            EditSaga(
+                actor=Desk(),
+                instead_of=details,
+                name="Durenmar",
+                storyguide="Alex",
+                description="D" * (SAGA_DESCRIPTION_LIMIT + 1),
+            ),
             SetMedallionStyle(
                 actor=Desk(),
                 instead_of="stained_glass",
                 medallions=cast("Any", "marble"),
             ),
-            reason="invalid",
-        )
+            ApplySagaSettings(
+                actor=Desk(),
+                instead_of=state,
+                medallions=cast("Any", "marble"),
+                rule_choices=(),
+            ),
+            ApplySagaSettings(
+                actor=Desk(),
+                instead_of=state,
+                medallions="wax_seal",
+                rule_choices=(
+                    RuleChoice(key="stress_dice", on=False),
+                    RuleChoice(key="unknown_rule", on=True),
+                ),
+            ),
+            ApplySagaSettings(
+                actor=Desk(),
+                instead_of=state,
+                medallions="wax_seal",
+                rule_choices=(
+                    RuleChoice(key="stress_dice", on=False),
+                    RuleChoice(key="stress_dice", on=True),
+                ),
+            ),
+        ):
+            assert_refused_unchanged(writer, path, bad, reason="invalid")
 
         # No-op edit writes no Diary entry.
         noop = writer.submit(
@@ -170,7 +212,9 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
         concurrent = writer.submit(
             EditSaga(
                 actor=Seat("sg2"),
-                instead_of=details,
+                instead_of=SagaDetails(
+                    name="Durenmar", storyguide="Alex", description="Old."
+                ),
                 name="Durenmar",
                 storyguide="Alex",
                 description="Revised by second storyguide.",
@@ -198,7 +242,8 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
         assert reader.info().name == "Matrix"
         assert reader.info().description == "Revised by second storyguide."
 
-        # SetMedallionStyle persists, writes Diary, and reaches both seats' views.
+        # SetMedallionStyle persists, writes Diary, reaches both seats, and refuses stale.
+        before_style_state = current_settings_state(reader.info())
         styled = writer.submit(
             SetMedallionStyle(
                 actor=Desk(),
@@ -212,11 +257,39 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
         assert seat_view(reader, SG2).info["medallions"] == "wax_seal"
         assert "A wax seal" in reader.diary()[-1].words
 
+        assert_refused_unchanged(
+            writer,
+            path,
+            SetMedallionStyle(
+                actor=Seat("sg2"),
+                instead_of="stained_glass",
+                medallions="enamel",
+            ),
+            reason="stale",
+        )
+        assert_refused_unchanged(
+            writer,
+            path,
+            ApplySagaSettings(
+                actor=Desk(),
+                instead_of=before_style_state,
+                medallions="book_of_hours",
+                rule_choices=(RuleChoice(key="stress_dice", on=False),),
+            ),
+            reason="stale",
+        )
+
+
+def _assert_v5_preserved(v5_entry: dict[str, object]) -> None:
+    saved = load_settings()
+    assert saved["theme"] == "Tremere"
+    assert saved["saved_saga_settings"] == v5_entry
+
 
 def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
     tmp_path: Path, isolated_data: Path
 ) -> None:
-    v5_entry = {
+    v5_entry: dict[str, object] = {
         "saved_on": "2026-10-01",
         "books_in_play": ["covenants"],
         "general": {"who_rolls": "app", "medallions": "enamel"},
@@ -237,32 +310,28 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
     )
     save_plan = save_settings_form(source_info, None).command({})
     assert save_saga_settings(
-        save_plan.info,
-        date(2026, 12, 28),
-        expected=save_plan.expected,
-        check_expected=True,
+        save_plan.info, date(2026, 12, 28), expected=save_plan.expected
     )
-    # 5.x saved settings and app theme survive untouched.
-    assert load_settings()["theme"] == "Tremere"
-    assert load_settings()["saved_saga_settings"] == v5_entry
+    _assert_v5_preserved(v5_entry)
 
     loaded = saved_saga_settings()
-    assert loaded is not None
-    assert loaded.saved_on == "2026-12-28"
+    assert loaded is not None and loaded.saved_on == "2026-12-28"
     assert loaded.medallions == "book_of_hours"
 
     # A stale save or clear plan (matching an older preset) refuses without writing.
-    assert not save_saga_settings(
-        INFO, date(2026, 12, 29), expected=None, check_expected=True
-    )
+    assert not save_saga_settings(INFO, date(2026, 12, 29), expected=None)
     stale_clear = clear_settings_form(replace(loaded, saved_on="2026-12-01")).command(
         {}
     )
-    assert not clear_saga_settings(expected=stale_clear.expected, check_expected=True)
+    assert not clear_saga_settings(expected=stale_clear.expected)
     assert saved_saga_settings() == loaded
 
-    # New saga starts from saved settings.
-    fresh_info = new_saga_form(loaded).command(
+    # New saga checks fields in form order (name before year) and applies preset.
+    new_form = new_saga_form(loaded)
+    assert new_form.asked({"name": "", "year": "x"}).problem == (
+        "Name: give the saga one."
+    )
+    fresh_info = new_form.command(
         {
             "name": "Fresh Saga",
             "storyguide": "Alex",
@@ -271,16 +340,19 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
             "description": "",
         }
     )
-    assert fresh_info.medallions == "book_of_hours"
-    assert not is_on(fresh_info, "stress_dice")
-    assert is_on(fresh_info, "strict_creation")
+    assert (
+        fresh_info.medallions == "book_of_hours"
+        and not is_on(fresh_info, "stress_dice")
+        and is_on(fresh_info, "strict_creation")
+    )
 
     # Saved settings naming a rule this version lacks, or wrong types, degrade safely.
-    raw = json.loads(paths.settings_file().read_text(encoding="utf-8"))
+    settings_path = paths.settings_file()
+    raw = json.loads(settings_path.read_text(encoding="utf-8"))
     raw[SAVED_SAGA_SETTINGS_KEY]["rule_options"]["future_rule"] = True
     raw[SAVED_SAGA_SETTINGS_KEY]["rule_options"]["magical_focus"] = "not_a_bool"
     raw[SAVED_SAGA_SETTINGS_KEY]["medallions"] = "stained_glass"
-    paths.settings_file().write_text(json.dumps(raw), encoding="utf-8")
+    settings_path.write_text(json.dumps(raw), encoding="utf-8")
     cleaned = saved_saga_settings()
     assert cleaned is not None
     cleaned_keys = {choice.key: choice.on for choice in cleaned.rule_choices}
@@ -290,58 +362,62 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
     # Loading saved settings into another saga applies atomically in one Diary entry.
     other = new_saga(tmp_path, info=INFO)
     with writer_on(other) as writer, SagaReader.open(other) as reader:
-        request = LoadSavedSettingsForm(preset=cleaned).request(
-            reader, DESKTOP, CATALOG
+        plan = load_settings_form(reader.info(), cleaned).command({})
+        assert isinstance(writer.submit(plan.command).result(10), Applied)
+        assert (
+            reader.info().medallions == "stained_glass"
+            and not is_on(reader.info(), "stress_dice")
+            and is_on(reader.info(), "strict_creation")
+            and len(reader.diary()) == 1
         )
-        assert request is not None
-        result = writer.submit(request.command({})).result(10)
-        assert isinstance(result, Applied)
-        assert reader.info().medallions == "stained_glass"
-        assert not is_on(reader.info(), "stress_dice")
-        assert is_on(reader.info(), "strict_creation")
-        assert len(reader.diary()) == 1
+
+    # Refused Clear or Save against a damaged file leaves app_settings.json untouched.
+    original_bytes = settings_path.read_bytes()
+    settings_path.write_text("{damaged", encoding="utf-8")
+    assert not clear_saga_settings(expected=cleaned)
+    assert not save_saga_settings(INFO, date(2026, 12, 29), expected=cleaned)
+    assert settings_path.read_text(encoding="utf-8") == "{damaged"
+    assert not settings_path.with_suffix(".damaged.json").exists()
+    settings_path.write_bytes(original_bytes)
 
     # Clearing removes only the v6 preset, keeping theme and 5.x saved settings.
     clear_plan = clear_settings_form(cleaned).command({})
-    assert clear_saga_settings(expected=clear_plan.expected, check_expected=True)
+    assert clear_saga_settings(expected=clear_plan.expected)
     assert saved_saga_settings() is None
-    assert load_settings()["theme"] == "Tremere"
-    assert load_settings()["saved_saga_settings"] == v5_entry
+    _assert_v5_preserved(v5_entry)
 
 
 def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
     tmp_path: Path, isolated_data: Path
 ) -> None:
-    save_saga_settings(replace(INFO, medallions="wax_seal"), date(2026, 12, 28))
+    assert save_saga_settings(
+        replace(INFO, medallions="wax_seal"), date(2026, 12, 28), expected=None
+    )
     preset = saved_saga_settings()
     assert preset is not None
     path = new_saga(
         tmp_path, info=replace(INFO, storyguide="Alex", description="A young covenant.")
     )
     with SagaReader.open(path) as reader:
-        desk_view = saga_view(reader, DESKTOP, CATALOG)
-        remote_sg_view = saga_view(reader, SG2, CATALOG)
-        player_view = saga_view(reader, ANA, CATALOG)
+        desk_view = saga_view(reader, DESKTOP, CATALOG, saved_settings=preset)
+        remote_sg_view = saga_view(reader, SG2, CATALOG, saved_settings=preset)
+        player_view = saga_view(reader, ANA, CATALOG, saved_settings=preset)
 
         assert player_view.settings is None
         assert remote_sg_view.settings is not None
         assert remote_sg_view.settings.saved is None
-        assert (
-            LoadSavedSettingsForm(preset=preset).request(reader, SG2, CATALOG) is None
-        )
         assert EditSagaForm().request(reader, ANA, CATALOG) is None
         assert MedallionStyleForm().request(reader, ANA, CATALOG) is None
         assert (
             ToggleRuleForm(key="stress_dice", on=False).request(reader, ANA, CATALOG)
             is None
         )
-        assert (
-            LoadSavedSettingsForm(preset=preset).request(reader, ANA, CATALOG) is None
-        )
 
         settings = desk_view.settings
         assert settings is not None and settings.saved is not None
         assert settings.saved.has_saved
+        assert [a.key for a in settings.saved.actions] == ["save", "load", "clear"]
+        assert all(a.enabled for a in settings.saved.actions)
         assert [f.label for f in settings.details] == [
             "Name",
             "Storyguide",

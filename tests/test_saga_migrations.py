@@ -470,11 +470,13 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     tmp_path: Path,
 ):
     path = tmp_path / "Durenmar.armarius"
+    original_body = '{"name": "Durenmar"}'
 
     def seed(connection: sqlite3.Connection) -> None:
         connection.execute(
             "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
-            "VALUES (1, 1220, 'Spring', 4, '{\"name\": \"Durenmar\"}', 'saga-v10')"
+            "VALUES (1, 1220, 'Spring', 4, ?, 'saga-v10')",
+            (original_body,),
         )
         connection.execute(
             "INSERT INTO record (id, kind, version, changed_at) "
@@ -482,6 +484,23 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
         )
         connection.execute(
             "INSERT INTO covenant (id, body) VALUES ('cov-1', '{\"name\": \"Durenmar\"}')"
+        )
+
+    # A failure after the body backfill rolls back whole to v10 and the original body.
+    failing = tmp_path / "Rollback.armarius"
+    writer.create(failing, seed, MIGRATIONS[:10]).close()
+    original_v11 = MIGRATIONS[10]
+
+    def failing_v11(connection: sqlite3.Connection) -> None:
+        original_v11(connection)
+        raise RuntimeError("disk full during v11 migration")
+
+    with pytest.raises(RuntimeError, match="disk full"):
+        writer.open_existing(failing, (*MIGRATIONS[:10], failing_v11)).close()
+    assert _user_version(failing) == 10
+    with sqlite3.connect(failing) as conn:
+        assert conn.execute("SELECT body FROM saga WHERE id = 1").fetchone() == (
+            original_body,
         )
 
     writer.create(path, seed, MIGRATIONS[:10]).close()
@@ -494,6 +513,9 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
         )
+        with sqlite3.connect(path) as conn:
+            raw_body = conn.execute("SELECT body FROM saga WHERE id = 1").fetchone()[0]
+        assert json.loads(raw_body)["medallions"] == "stained_glass"
         with saga.write() as tx:
             tx.set_info(replace(saga.info(), medallions="wax_seal"))
     with SagaStore.open(path) as saga:

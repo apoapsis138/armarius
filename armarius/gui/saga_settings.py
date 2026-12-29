@@ -2,14 +2,15 @@
 Content in Play with local Saved Saga Settings, and the five Definitive Edition
 optional rules.
 
-Every displayed string, choice and action comes from `port/saga_settings.py`.
-Clicking a card opens its full details in the Inspector through `Picks`, with
-its own switch or style dropdown and sample medallions or saved lines.
+Every setting, heading, sample list, option label and action availability comes
+from `port/saga_settings.py`; this module binds them to Qt widgets, local
+settings confirmation boxes and `Picks` for the Inspector.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Final
@@ -17,13 +18,12 @@ from typing import TYPE_CHECKING, Final
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from .. import paths
-from ..commands import Refused
+from .. import artwork, paths
+from ..commands import Applied, NeedsConfirmation, Refused
 from ..port import (
     MEDALLIONS_KEY,
     NOTHING_SAVED,
     OUT_OF_DATE,
-    SAVE_TIP,
     SAVED_SETTINGS_KEY,
     SAVED_TITLE,
     SETTINGS_SECTION,
@@ -31,23 +31,34 @@ from ..port import (
     ClearSettingsPlan,
     Entry,
     FormRequest,
+    LoadSettingsPlan,
+    LocalActionKey,
+    LocalActionView,
     SagaSettingsView,
     SavedSettingsView,
     SaveSettingsPlan,
     SettingView,
     clear_settings_form,
+    load_settings_form,
     save_settings_form,
 )
-from ..records import MEDALLION_SETS, MEDALLION_STYLES, Season
-from ..settings import clear_saga_settings, save_saga_settings, saved_saga_settings
+from ..records import Season
+from ..settings import (
+    SavedSagaSettings,
+    clear_saga_settings,
+    save_saga_settings,
+    saved_saga_settings,
+)
 from .cards import ClickableCard, edit_button
 from .form_window import FormWindow
 from .medallions import Medallion
+from .notice import reason
 from .picks import Pick, Picks, Shown, mark_among
 from .places import at
 from .plain_text import set_plain_tooltip
 from .sections import fact_grid
 from .style.pieces import (
+    CARDS_ACROSS,
     SETTING,
     card_grid,
     chapter_title,
@@ -64,14 +75,16 @@ from .widgets.switches import StateSwitch
 if TYPE_CHECKING:
     from .window import MainWindow
 
-#: Cards across a section of settings.
-ACROSS: Final = 3
-#: What an optional rule switch stands at, and its track colour there.
+#: Two stops on `StateSwitch` show state by both knob position and track tone.
 RULE_TONES: Final = {"Off": "dim", "On": "text-success"}
-#: How large the Inspector draws each sample medallion.
 SAMPLE_RADIUS: Final = 20
-#: Line shown on the Saved Saga Settings card pointing to the Inspector.
+#: UI hint kept in gui/ because `port/` names no desktop panes.
 SEE_INSPECTOR: Final = "See Inspector for details"
+_LOCAL_ICONS: Final[dict[LocalActionKey, artwork.Concept]] = {
+    "save": "in_play",
+    "load": "import",
+    "clear": "delete",
+}
 
 
 class SettingsChapter:
@@ -85,14 +98,16 @@ class SettingsChapter:
         p: Palette,
         ask: Callable[[Act], object],
         content_card: Callable[[], QWidget],
-        save_settings: Callable[[], None],
-        clear_settings: Callable[[], None],
+        *,
+        save_settings: Callable[[], None] | None = None,
+        load_settings: Callable[[SavedSagaSettings], None] | None = None,
+        clear_settings: Callable[[SavedSagaSettings], None] | None = None,
     ) -> None:
         self.settings, self.year, self.p = settings, year, p
         self.season: Season = season
-        self.ask = ask
-        self.content_card = content_card
+        self.ask, self.content_card = ask, content_card
         self.save_settings = save_settings
+        self.load_settings = load_settings
         self.clear_settings = clear_settings
         self.picks: Picks | None = None
         self._rules = {
@@ -100,11 +115,9 @@ class SettingsChapter:
         }
 
     def bind(self, picks: Picks) -> None:
-        """Attach the page's `Picks` mediator so cards and Inspector stay in step."""
         self.picks = picks
 
     def entries(self) -> dict[Pick, Entry]:
-        """Every inspectable setting entry on this chapter."""
         found: dict[Pick, Entry] = {
             Pick(SETTINGS_SECTION, self.settings.medallion.key): (
                 self.settings.medallion.entry
@@ -119,7 +132,6 @@ class SettingsChapter:
         return found
 
     def shown(self) -> dict[str, Shown]:
-        """How the Inspector draws actions and extra details for each setting."""
         return {
             SETTINGS_SECTION: Shown(
                 action=self._inspect_action,
@@ -168,26 +180,24 @@ class SettingsChapter:
             column.addWidget(
                 text(group.heading, p["heading"], serif(HEADING, caps=True, bold=True))
             )
-            group_cards: list[QWidget] = []
-            for item in group.items:
-                drawn = self._setting_card(item)
+            group_cards = [self._setting_card(item) for item in group.items]
+            for item, drawn in zip(group.items, group_cards, strict=True):
                 cards[item.key] = drawn
-                group_cards.append(drawn)
-            column.addWidget(card_grid(group_cards, ACROSS))
+            column.addWidget(card_grid(group_cards, CARDS_ACROSS))
 
         if self.picks is not None:
             self.picks.listed(SETTINGS_SECTION, mark_among(cards))
 
         return scrolling_page(
             p,
-            chapter_title("Saga Details", p),
+            chapter_title(settings.details_heading, p),
             details,
             edit_row,
-            chapter_title("Seasons", p),
-            card_grid([medallion_card], ACROSS),
-            chapter_title("Content in Play", p),
+            chapter_title(settings.seasons_heading, p),
+            card_grid([medallion_card], CARDS_ACROSS),
+            chapter_title(settings.content_heading, p),
             card_grid(content_cards, 2),
-            chapter_title("Optional Rules", p),
+            chapter_title(settings.rules_heading, p),
             rules,
         )
 
@@ -223,9 +233,8 @@ class SettingsChapter:
             self.p,
             lambda _stop: self._change(item),
         )
-        set_plain_tooltip(
-            switch, "Click to turn it off." if item.on else "Click to turn it on."
-        )
+        tip = "Click to turn it off." if item.on else "Click to turn it on."
+        set_plain_tooltip(switch, tip)
         switch.setAccessibleName(f"{item.title}: {state}")
         return at(switch, place, item.key, "switch")
 
@@ -243,7 +252,7 @@ class SettingsChapter:
             drawn.column.addWidget(self._dropdown(item), 0, Qt.AlignmentFlag.AlignLeft)
             drawn.setAccessibleName(f"{item.title}: {item.choice}")
         else:
-            top.addWidget(self._switch(item), 0, Qt.AlignmentFlag.AlignTop)
+            top.addWidget(self._switch(item))
             drawn.setAccessibleName(f"{item.title}: {'On' if item.on else 'Off'}")
         drawn.column.addWidget(
             text(item.summary, p["foreground"], serif(HINT), wrap=True)
@@ -283,34 +292,28 @@ class SettingsChapter:
         drawn.clicked = partial(self._choose, SAVED_SETTINGS_KEY)
         return at(drawn, SETTINGS_SECTION, SAVED_SETTINGS_KEY)
 
+    def _local_handler(
+        self, action: LocalActionView, preset: SavedSagaSettings | None
+    ) -> Callable[[], None]:
+        if action.key == "save" and self.save_settings is not None:
+            return self.save_settings
+        if action.key == "load" and preset is not None and self.load_settings:
+            return partial(self.load_settings, preset)
+        if action.key == "clear" and preset is not None and self.clear_settings:
+            return partial(self.clear_settings, preset)
+        return lambda: None
+
     def _saved_buttons(self, saved: SavedSettingsView) -> QWidget:
-        p = self.p
         block = FlowBlock()
-        save_btn = at(
-            edit_button("Save Current Settings", p, self.save_settings, "in_play"),
-            SETTINGS_SECTION,
-            "Save Current Settings",
-        )
-        set_plain_tooltip(save_btn, SAVE_TIP)
-        load_act = saved.load_act
-        load_btn = at(
-            edit_button(
-                "Load Saved Settings",
-                p,
-                partial(self.ask, load_act) if load_act is not None else lambda: None,
-                "import",
-            ),
-            SETTINGS_SECTION,
-            "Load Saved Settings",
-        )
-        load_btn.setEnabled(load_act is not None)
-        clear_btn = at(
-            edit_button("Clear Saved Settings", p, self.clear_settings, "delete"),
-            SETTINGS_SECTION,
-            "Clear Saved Settings",
-        )
-        clear_btn.setEnabled(saved.has_saved)
-        for button in (save_btn, load_btn, clear_btn):
+        for action in saved.actions:
+            handler = self._local_handler(action, saved.preset)
+            button = edit_button(
+                action.label, self.p, handler, _LOCAL_ICONS[action.key]
+            )
+            at(button, SETTINGS_SECTION, action.label)
+            if action.tooltip:
+                set_plain_tooltip(button, action.tooltip)
+            button.setEnabled(action.enabled)
             block.flow.addWidget(button)
         return block
 
@@ -338,50 +341,47 @@ class SettingsChapter:
         column.setContentsMargins(0, S, 0, 0)
         column.setSpacing(0)
         column.addWidget(
-            text("General settings", p["heading"], serif(LABEL, bold=True))
+            text(saved.details_heading, p["heading"], serif(LABEL, bold=True))
         )
         for line in saved.general_lines:
             column.addWidget(text(f"• {line}", p["foreground"], serif(HINT), wrap=True))
         return listed
 
     def _medallion_sets(self) -> QWidget:
-        p, in_use = self.p, self.settings.medallions
+        p = self.p
         sets = QWidget()
         column = QVBoxLayout(sets)
         column.setContentsMargins(0, S, 0, 0)
         column.setSpacing(S)
-        for key in MEDALLION_SETS:
-            style = MEDALLION_STYLES[key]
-            active = key == in_use
+        for sample in self.settings.medallion_samples:
             row = QHBoxLayout()
             row.setSpacing(S)
             row.addWidget(
                 Medallion(
-                    self.season,
-                    self.year,
-                    p,
-                    radius=SAMPLE_RADIUS,
-                    drawn_as=key,
+                    self.season, self.year, p, radius=SAMPLE_RADIUS, drawn_as=sample.key
                 )
             )
             words = QVBoxLayout()
             words.setSpacing(0)
             words.addStretch(1)
+            label = f"{sample.name} (in use)" if sample.active else sample.name
+            ink = p["heading" if sample.active else "foreground"]
+            words.addWidget(text(label, ink, serif(LABEL, bold=True), wrap=True))
             words.addWidget(
-                text(
-                    f"{style.name} (in use)" if active else style.name,
-                    p["heading" if active else "foreground"],
-                    serif(LABEL, bold=True),
-                    wrap=True,
-                )
-            )
-            words.addWidget(
-                text(style.looks, p["label"], serif(HINT, italic=True), wrap=True)
+                text(sample.looks, p["label"], serif(HINT, italic=True), wrap=True)
             )
             words.addStretch(1)
             row.addLayout(words, 1)
             column.addLayout(row)
         return sets
+
+
+def _try_settings_write(write: Callable[[], bool]) -> bool | Refused:
+    try:
+        saved = write()
+    except OSError as error:
+        return Refused("invalid", reason(error, paths.settings_file()))
+    return True if saved else Refused("stale", OUT_OF_DATE)
 
 
 def save_current_settings(window: MainWindow) -> None:
@@ -393,79 +393,91 @@ def save_current_settings(window: MainWindow) -> None:
 
     def make() -> FormRequest[SaveSettingsPlan] | None:
         info = window.reading(saga.info)
-        if info is None:
-            return None
-        return save_settings_form(info, saved_saga_settings())
+        return None if info is None else save_settings_form(info, saved_saga_settings())
 
     def apply(plan: SaveSettingsPlan) -> bool | Refused:
-        try:
-            saved = save_saga_settings(
-                plan.info,
-                date.today(),
-                expected=plan.expected,
-                check_expected=True,
-            )
-        except OSError as error:
-            from .notice import reason
+        return _try_settings_write(
+            lambda: save_saga_settings(plan.info, date.today(), expected=plan.expected)
+        )
 
-            return Refused("invalid", reason(error, paths.settings_file()))
-        return True if saved else Refused("stale", OUT_OF_DATE)
-
-    _run_local_settings(window, make, apply)
+    _run_local_settings(window, "Save Current Settings", make, apply)
 
 
-def clear_saved_settings(window: MainWindow) -> None:
+def load_saved_settings(window: MainWindow, expected: SavedSagaSettings) -> None:
+    """Confirm and apply the local saved preset onto the open saga, refusing if
+    either the local preset or the saga's settings changed."""
+    if window.saga is None:
+        return
+    saga, writer = window.saga.reader, window.saga.writer
+    if saved_saga_settings() != expected:
+        window.redraw_in_place()
+        window.tell("Load Saved Settings", OUT_OF_DATE)
+        return
+
+    def make() -> FormRequest[LoadSettingsPlan] | None:
+        info, preset = window.reading(saga.info), saved_saga_settings()
+        return (
+            None if info is None or preset is None else load_settings_form(info, preset)
+        )
+
+    def apply(plan: LoadSettingsPlan) -> Applied | NeedsConfirmation | Refused:
+        if saved_saga_settings() != plan.expected:
+            return Refused("stale", OUT_OF_DATE)
+        result = writer.submit(plan.command).result()
+        if isinstance(result, Refused) and result.reason == "stale":
+            return replace(result, words=OUT_OF_DATE)
+        return result
+
+    _run_local_settings(window, "Load Saved Settings", make, apply)
+
+
+def clear_saved_settings(window: MainWindow, expected: SavedSagaSettings) -> None:
     """Forget the saved default preset on this computer, after asking."""
+    if saved_saga_settings() != expected:
+        window.redraw_in_place()
+        window.tell("Clear Saved Settings", OUT_OF_DATE)
+        return
 
     def make() -> FormRequest[ClearSettingsPlan] | None:
         preset = saved_saga_settings()
         return clear_settings_form(preset) if preset is not None else None
 
     def apply(plan: ClearSettingsPlan) -> bool | Refused:
-        try:
-            cleared = clear_saga_settings(expected=plan.expected, check_expected=True)
-        except OSError as error:
-            from .notice import reason
+        return _try_settings_write(lambda: clear_saga_settings(expected=plan.expected))
 
-            return Refused("invalid", reason(error, paths.settings_file()))
-        return True if cleared else Refused("stale", OUT_OF_DATE)
-
-    _run_local_settings(window, make, apply)
+    _run_local_settings(window, "Clear Saved Settings", make, apply)
 
 
-def _run_local_settings[Plan](
+def _run_local_settings[Plan, Done](
     window: MainWindow,
+    title: str,
     make: Callable[[], FormRequest[Plan] | None],
-    apply: Callable[[Plan], bool | Refused],
+    apply: Callable[[Plan], Done | NeedsConfirmation | Refused],
 ) -> None:
-    request = make()
-    if request is None:
+    if (request := make()) is None:
+        window.redraw_in_place()
+        window.tell(title, OUT_OF_DATE)
         return
     asked = request.asked()
     if not (asked.questions or asked.says or asked.problem or asked.passages):
         outcome = apply(request.command({}))
         if isinstance(outcome, Refused):
             if outcome.reason == "stale" and (fresh := make()) is not None:
-                box = FormWindow[Plan, bool](
+                box = FormWindow[Plan, Done](
                     fresh, make, apply, window.palette_, window, window.ask
                 )
                 window.ask(box)
-                if box.outcome:
+                if box.outcome is not None:
                     window.redraw_in_place()
                 return
             window.tell(request.title, outcome.words)
             return
-        window.redraw_in_place()
+        if not isinstance(outcome, NeedsConfirmation):
+            window.redraw_in_place()
         return
-    box = FormWindow[Plan, bool](
-        request,
-        make,
-        apply,
-        window.palette_,
-        window,
-        window.ask,
-        initial=asked,
+    box = FormWindow[Plan, Done](
+        request, make, apply, window.palette_, window, window.ask, initial=asked
     )
     window.ask(box)
-    if box.outcome:
+    if box.outcome is not None:
         window.redraw_in_place()

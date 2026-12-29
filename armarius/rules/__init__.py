@@ -143,7 +143,15 @@ from .mythic_kinds import (
     open_kinds,
 )
 from .openings import covered
-from .options import OPTIONS, RULE_GROUPS, RuleGroup, RuleKey, is_on, switched
+from .options import (
+    OPTIONS,
+    RULE_GROUPS,
+    RuleGroup,
+    RuleKey,
+    apply_settings_choices,
+    is_on,
+    switched,
+)
 from .own_copies import fits_slot
 from .personality import (
     PERSONALITY_CITATION,
@@ -280,6 +288,7 @@ __all__ = [
     "advice_on",
     "against",
     "age",
+    "apply_settings_choices",
     "art_score",
     "art_total",
     "as_art",

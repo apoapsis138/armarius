@@ -13,7 +13,7 @@ from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
 from ..seats import DESKTOP, SeenCharacter, Viewer, readable
-from ..settings import saved_saga_settings
+from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
@@ -71,8 +71,15 @@ def byline(info: SagaInfo) -> str:
     return f"Storyguide {info.storyguide}  ·  {season}" if info.storyguide else season
 
 
-def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
-    """The saga's own page as `viewer` may have it."""
+def saga_view(
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+    *,
+    saved_settings: SavedSagaSettings | None = None,
+) -> SagaView:
+    """The saga's own page as `viewer` may have it. `saved_settings` is the
+    host desktop's local preset and is ignored unless `viewer == DESKTOP`."""
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)
@@ -84,7 +91,7 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     subtitle = byline(info)
     runs = viewer.role == "storyguide"
     local = viewer == DESKTOP
-    preset = saved_saga_settings() if local else None
+    preset = saved_settings if local else None
     return SagaView(
         saga_name=info.name,
         season=info.season,

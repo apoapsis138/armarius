@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import artwork
 from ..port import Act, PersonView, SagaView
+from ..settings import SavedSagaSettings
 from .cards import (
     NewCard,
     PageHeader,
@@ -53,13 +54,13 @@ class SagaPage(QWidget):
         before: QWidget | None = None,
         *,
         ask_setting: Callable[[Act], object] | None = None,
-        save_settings: Callable[[], None] = lambda: None,
-        clear_settings: Callable[[], None] = lambda: None,
+        save_settings: Callable[[], None] | None = None,
+        load_settings: Callable[[SavedSagaSettings], None] | None = None,
+        clear_settings: Callable[[SavedSagaSettings], None] | None = None,
     ) -> None:
         super().__init__()
         self.view, self.p = view, p
         self.open_character, self.ask = open_character, ask
-        self.ask_setting = ask_setting or ask
         self.open_content = open_content
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
@@ -78,10 +79,11 @@ class SagaPage(QWidget):
                 view.season,
                 view.year,
                 p,
-                self.ask_setting,
+                ask_setting or ask,
                 self.content_card,
-                save_settings,
-                clear_settings,
+                save_settings=save_settings,
+                load_settings=load_settings,
+                clear_settings=clear_settings,
             )
             if view.settings is not None
             else None
@@ -112,6 +114,7 @@ class SagaPage(QWidget):
     def _chapter(self, chapter: Chapter) -> QWidget:
         if chapter.build is not None:
             return chapter.build(self)
+        assert chapter.parts is not None
         return scrolling_page(self.p, *chapter.parts(self))
 
     def content_card(self) -> QWidget:
@@ -174,7 +177,7 @@ class SagaPage(QWidget):
 @dataclass(frozen=True, slots=True)
 class Chapter:
     icon: artwork.Concept
-    parts: Callable[[SagaPage], list[QWidget]]
+    parts: Callable[[SagaPage], list[QWidget]] | None = None
     #: Whether whoever has that view has the chapter.
     shown: Callable[[SagaView], bool] = lambda _view: True
     #: Builds the chapter widget itself when it wraps its own scroll page.
@@ -215,7 +218,7 @@ CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
     "Saga Settings": Chapter(
-        "edit", _content, lambda view: view.settings is not None, build=_settings
+        "edit", shown=lambda view: view.settings is not None, build=_settings
     ),
     "Compendium": Chapter("abilities", _content, lambda view: view.settings is None),
 }

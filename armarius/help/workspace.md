@@ -94,8 +94,6 @@ What the storyguide sets for the whole saga. Click any setting card to read abou
   - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
 - **Optional Rules** lists the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 
-Other saga settings, such as season defaults, come with later versions.
-
 ### Compendium
 <!-- help: saga-compendium -->
 
