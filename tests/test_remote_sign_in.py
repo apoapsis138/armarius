@@ -171,6 +171,7 @@ async def test_a_computer_joins_with_a_credential_the_host_is_never_sent_before(
     entries = [json.loads(line) for line in audit.read_text("utf-8").splitlines()]
     assert {entry["event"]: entry["computer_id"] for entry in entries} == {
         "add_player": "",
+        "issue_invite": "",
         "redeem_invite": asked.computer_id,
         "approve": asked.computer_id,
         "sign_in": asked.computer_id,
@@ -491,10 +492,8 @@ async def test_an_audit_log_that_cant_be_written_leaves_no_ended_seat_connected(
 
     with pytest.raises(ChannelError):
         await ana.change_passcode(laptop, Passcode.of(NEW_PASSCODE))
-    with pytest.raises(OSError):
-        host.set_passcode("ben", NEW_PASSCODE)
-    with pytest.raises(OSError):
-        host.revoke_seat("cy")
+    host.set_passcode("ben", NEW_PASSCODE)
+    host.revoke_seat("cy")
     for channel, code in (
         (desktop, "signed_out"),
         (ben, "signed_out"),

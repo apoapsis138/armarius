@@ -35,7 +35,7 @@ WAITING = {
     "7": 41,
     "8": 21,
     "9": 4,
-    "hosting": 5,
+    "hosting": 1,
 }
 
 #: How many parts of each kind are listed, so none can drop out. A part split
@@ -60,10 +60,10 @@ WAITING_PARTS = {
     "4": 48,
     "5": 146,
     "6": 152,
-    "7": 176,
+    "7": 178,
     "8": 193,
     "9": 29,
-    "hosting": 30,
+    "hosting": 14,
 }
 
 REPO = Path(__file__).resolve().parent.parent

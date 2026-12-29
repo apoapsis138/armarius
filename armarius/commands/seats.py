@@ -155,9 +155,19 @@ class SeatWriter:
             self._seats.pop(player_id, None)
             self._drop_rolls(player_id)
 
-    def set_passcode(self, player_id: str, salt: str, digest: str) -> None:
-        """Persist a Player's new passcode hash and clear any reset request."""
-        self._with_repo(lambda repo: repo.set_passcode(player_id, salt, digest))
+    def set_passcode(
+        self,
+        player_id: str,
+        salt: str,
+        digest: str,
+        *,
+        answers: SavedPasscodeRequest | None = None,
+    ) -> None:
+        """Persist a Player's new passcode hash and clear any reset request,
+        refusing if it `answers` one no longer there."""
+        self._with_repo(
+            lambda repo: repo.set_passcode(player_id, salt, digest, answers=answers)
+        )
 
     def change_passcode(
         self,
@@ -222,11 +232,9 @@ class SeatWriter:
         """Persist a forgotten-passcode request."""
         self._with_repo(lambda repo: repo.save_passcode_request(request))
 
-    def clear_passcode_request(self, player_id: str, *, host_pin: str) -> None:
-        """Clear a pending forgotten-passcode request for `host_pin`."""
-        self._with_repo(
-            lambda repo: repo.clear_passcode_request(player_id, host_pin=host_pin)
-        )
+    def clear_passcode_request(self, request: SavedPasscodeRequest) -> None:
+        """Clear that forgotten-passcode request, refusing if it is gone."""
+        self._with_repo(lambda repo: repo.clear_passcode_request(request))
 
     def revoke_device(
         self, computer_id: str, *, player_id: str, host_pin: str

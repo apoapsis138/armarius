@@ -42,7 +42,8 @@ def test_each_saga_has_its_own_key() -> None:
 def test_rotating_changes_the_pin_and_keeps_the_new_one() -> None:
     store = ident.MemoryStore()
     old = ident.load_or_create(store, "saga-1")
-    new = ident.rotate(store, "saga-1")
+    new = ident.fresh()
+    ident.keep(store, "saga-1", new)
     assert new.pin != old.pin
     assert ident.load_or_create(store, "saga-1").pin == new.pin
 

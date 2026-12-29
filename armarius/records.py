@@ -218,6 +218,8 @@ PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
 MAX_ID_LENGTH = 200
 #: Maximum length of a Content pack's name, its entries' prefix, leaving room for `:name`.
 MAX_PACK_NAME_LENGTH = 64
+#: The longest name of a Player or their computer.
+MAX_SEAT_NAME_LENGTH = 120
 
 
 #: What a blank is called, in an entry's name and in what is saved of it.

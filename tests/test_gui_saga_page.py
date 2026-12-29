@@ -174,6 +174,7 @@ def test_the_troupe_lists_every_character_and_a_card_opens_their_sheet(
         "The Troupe",
         "The Covenants",
         "Saga Settings",
+        "Saga Management",
     ]
     shown = words(window.page())
     assert {"Storyguide Alex  ·  Spring 1220", "A young covenant."} <= set(shown)

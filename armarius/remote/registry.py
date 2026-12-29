@@ -701,7 +701,7 @@ class SeatRegistry:
     def _player(self, seat_id: str) -> _Player:
         player = self._players.get(seat_id)
         if player is None:
-            raise InviteError(f"Unknown seat {seat_id!r}.")
+            raise InviteError("That player is no longer in the saga.")
         return player
 
     def _request(self, asked: _Computer) -> JoinRequest:

@@ -38,11 +38,15 @@ image, and no second copy of the saga file to sync or merge.
 Invites from Armarius 5.x are **not** honoured. After upgrading to Armarius 6,
 send each player a fresh Invite:
 
-1. Open the in-process listener on `127.0.0.1` and point your tunnel at its
-   bound port.
-2. Add the player and set their first passcode — one Armarius suggests or one
-   of your own of at least 14 characters — and tell it to them by voice.
-3. Issue an Invite for the player (`armarius6:...`). Each Invite lets in one
+1. On the saga's page, open **Saga Management**, click **Host for Players**,
+   then **Host**. Give the **Tunnel address**, the **Tunnel** and the **Port**
+   (8790 unless you change it), and point your tunnel at that port on this
+   computer.
+2. Under **Players**, click **Add** and name the player. Keep the passcode
+   Armarius suggests or type one of your own of at least 14 characters, and
+   tell it to them by voice.
+3. Click **Add and Invite**, or **Issue Invite** for a player already there,
+   and copy the line (`armarius6:...`). Each Invite lets in one
    computer, expires after 24 hours, and is bound to this saga and to your
    current host key. Your saga file keeps only a hash of the Invite's code.
 4. Send the Invite to the player and compare the **six-word host fingerprint**
@@ -51,7 +55,8 @@ send each player a fresh Invite:
 5. The player's computer now waits for you, for up to an hour. Their app has
    made a Device credential of its own (kept in their OS keychain), and your
    saga file keeps only its hash. Have the player read out the three
-   host-picked verification words it shows, and let it in if yours are the same.
+   host-picked verification words it shows. If they match those under
+   **Requests**, click **Approve**.
 
 A player with a second computer needs an Invite for it too, and signs in with
 the same passcode.
@@ -67,7 +72,7 @@ the same passcode.
   queued under the old role. Demoting a storyguide while records are assigned
   to them, or removing a player while records name them, is refused; removed
   player ids are never reused.
-- **Revoking:** revoking one computer immediately closes that computer's
+- **Revoking:** **Revoke**, under **Seats**, immediately closes that computer's
   connection, clears any passcode request it sent, drops held rolls and
   refuses Commands queued before the revoke across that player's computers
   while keeping the player's other computers connected for fresh changes.
@@ -77,10 +82,10 @@ the same passcode.
   try again, up to about a minute. The player's other computers aren't held up.
   Lockout counts and seat generations stay in memory and are not saved in the
   saga file.
-- **Rotating the host key:** rotating your host key in the keychain ends every
+- **Rotating the host key:** **Rotate Host Key**, under **Seats**, ends every
   existing Invite and Device credential; issue fresh Invites afterwards.
 - **Forgotten passcode:** there is no automatic reset. Verify the player by
-  voice and set another passcode from the host. Only a computer you have
+  voice, then use **Set New Passcode** under **Requests**. Only a computer you have
   already let in can send you the request.
 - **Changing a passcode:** a player who knows theirs can change it themselves,
   without you. A new passcode, theirs or yours, holds for all of that player's
