@@ -19,6 +19,7 @@ from ..catalog import (
     Ability,
     AbilityType,
     CatalogError,
+    Citation,
     House,
     MagicalTradition,
     Spell,
@@ -46,6 +47,7 @@ from ..rules import (
 from ..seats import can_read
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import as_player_sees, read_character
+from .field_sides import CITATION, EVERY_ENTRY, FieldSides
 from .sources import (
     SourceCommand,
     called,
@@ -75,6 +77,26 @@ DEFAULT_TITLE: Final = "House Rules"
 _NO_HELD: Final[Mapping[str, frozenset[str]]] = MappingProxyType({})
 
 Written = dict[str, object]
+
+ABILITY_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
+    {
+        Ability: EVERY_ENTRY.and_also(
+            asked="type needs_experience specialties is_language realm text summary",
+            left="takes_specialization house never_rolled protects_from_the_gift "
+            "may_penetrate opened_by_penetrating not_applied",
+        ),
+        Citation: CITATION,
+    }
+)
+SPELL_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
+    {
+        Spell: EVERY_ENTRY.and_also(
+            asked="technique form requisites level range duration target ritual "
+            "text summary"
+        ),
+        Citation: CITATION,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

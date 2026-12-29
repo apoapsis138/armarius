@@ -21,14 +21,20 @@ from ..catalog import (
     BarredFrom,
     BarsPositiveReputation,
     Blank,
+    Citation,
+    CreationRules,
     CreationXp,
+    EntryRef,
     Fact,
+    GivenAbility,
     GivenReputation,
+    Grants,
     IsOfType,
     Modifier,
     Not,
     NoUntrainedUse,
     Opens,
+    Option,
     Requirement,
     TotalKind,
     TrainedIn,
@@ -42,6 +48,7 @@ from ..records import (
     CharacterType,
     SupernaturalRealm,
 )
+from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides
 from .sources import plain_name, untaken
 
 Written = dict[str, object]
@@ -149,6 +156,47 @@ class VirtueFlawDraft:
     allowed_types: tuple[CharacterType, ...] = ()
 
     ids = "vf"
+
+
+VIRTUE_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
+    {
+        VirtueOrFlaw: EVERY_ENTRY.and_also(
+            asked="kind size category realm blanks modifiers grants facts requires "
+            "creation_xp most_copies most_alike text summary",
+            left="and_categories or_categories beside_name choices_differ "
+            "choice_groups not_applied status_class realm_blank usual_realm "
+            "tainted same_as handler replaces_stages must_spend trait_limit "
+            "creation advise_if_known",
+        ),
+        Citation: CITATION,
+        Blank: NO_FIELDS.and_also(
+            asked="name kind options types no_languages several",
+            left="tells_apart if_chosen count or_none leaves_out starts",
+        ),
+        Option: NO_FIELDS.and_also(asked="name", left="id"),
+        Modifier: NO_FIELDS.and_also(
+            asked="total target detail chosen amount",
+            left="when if_chosen affects amount_to floor least_score most_score",
+        ),
+        Grants: NO_FIELDS.and_also(
+            asked="entries abilities reputations",
+            left="picks slots flaws traits",
+        ),
+        EntryRef: NO_FIELDS.and_also(asked="id", left="detail choices"),
+        GivenAbility: NO_FIELDS.and_also(asked="id detail chosen", left="choices"),
+        GivenReputation: NO_FIELDS.and_also(
+            asked="type bad score content",
+            left="type_chosen score_chosen if_chosen when",
+        ),
+        CreationXp: NO_FIELDS.and_also(
+            asked="xp ability_types",
+            left="yearly_xp years years_chosen abilities ability_groups also",
+        ),
+        CreationRules: NO_FIELDS.and_also(
+            left="xp_increases shared_xp ability_caps halves_xp"
+        ),
+    }
+)
 
 
 def is_editable_blank(blank: Blank) -> bool:

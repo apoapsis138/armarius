@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -14,6 +14,7 @@ from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
     NIGHT_LORE,
+    PACK_TRADITION,
     answer,
     bring_in,
     damage,
@@ -26,12 +27,17 @@ from armarius import port
 from armarius.catalog import (
     LONG_TEXT,
     Ability,
+    MagicalTradition,
     Spell,
     VirtueOrFlaw,
     read_pack,
     source_entries,
 )
 from armarius.commands import (
+    ABILITY_FIELDS,
+    SPELL_FIELDS,
+    TRADITION_FIELDS,
+    VIRTUE_FIELDS,
     AbilityDraft,
     Applied,
     BlankDraft,
@@ -93,6 +99,109 @@ SIGHT = AbilityDraft(
     realm="faerie",
     virtue="major",
 )
+
+FULL_VIRTUE: dict[str, Any] = {
+    **MARSH_BORN,
+    "id": "practice:warden",
+    "name": "Warden of the {pass}",
+    "size": "major",
+    "category": "supernatural",
+    "realm": "magic",
+    "most_copies": None,
+    "most_alike": 1,
+    "choices_differ": True,
+    "choice_groups": [["pass"], ["foe"]],
+    "handler": "lowest_art_again",
+    "blanks": [
+        {"name": "pass", "kind": "words", "starts": "High Pass"},
+        {"name": "foe", "kind": "words"},
+        {"name": "skills", "kind": "ability", "several": True, "count": 2},
+    ],
+    "modifiers": [
+        {"total": "soak", "amount": 1},
+        {
+            "kind": "ratio",
+            "total": "soak",
+            "change": "increase",
+            "numerator": 1,
+            "denominator": 2,
+        },
+        {
+            "total": "attack",
+            "amount": 2,
+            "when": {"kind": "circumstance", "circumstance": "in_the_fen"},
+        },
+    ],
+    "grants": {
+        "abilities": [{"id": "ab_awareness"}],
+        "traits": [{"name": "Protective", "score": 2}],
+    },
+    "facts": [
+        {"name": "opens", "target": "abtype_martial"},
+        {"name": "trained_in", "target": "hermetic_magic"},
+        {"name": "barred_from", "target": "hermetic_magic"},
+        {"name": "removes_confidence"},
+    ],
+    "requires": [
+        {"condition": {"kind": "character_type", "type": "magus"}},
+        {
+            "condition": {"kind": "age", "least": 25},
+            "words": "Must be at least 25.",
+        },
+    ],
+    "creation": {"halves_xp": True},
+    "creation_xp": {
+        "xp": 30,
+        "ability_types": ["general"],
+        "abilities": [{"id": "ab_awareness"}],
+    },
+    "trait_limit": {"most": 4},
+    "must_spend": {"xp": 15, "abilities": [{"id": "ab_awareness"}]},
+    "advise_if_known": [
+        {"ability": "ab_awareness", "words": "Check with your troupe."}
+    ],
+    "not_applied": [{"effect": "The elders watch your oath.", "at_table": "story"}],
+}
+FULL_ABILITY: dict[str, Any] = {
+    **FEN_LORE,
+    "type": "supernatural",
+    "realm": "faerie",
+    "is_language": False,
+    "takes_specialization": False,
+    "never_rolled": True,
+    "protects_from_the_gift": True,
+    "may_penetrate": True,
+    "opened_by_penetrating": True,
+    "not_applied": [{"effect": "The fen answers.", "at_table": "story"}],
+}
+FULL_SPELL: dict[str, Any] = {
+    "id": "practice:mist",
+    "kind": "spell",
+    "name": "Mist",
+    "technique": "creo",
+    "form": "auram",
+    "requisites": ["mentem"],
+    "level": 25,
+    "range": "Touch",
+    "duration": "Sun",
+    "target": "Group",
+    "ritual": True,
+    "text": MIST.text.strip(),
+    "summary": "Mist rises.",
+    "book": "Practice Pack",
+    "page": 4,
+    "verified": False,
+}
+FULL_TRADITION: dict[str, Any] = {
+    **PACK_TRADITION,
+    "text": "w" * (LONG_TEXT + 1),
+    "summary": "They keep the fen.",
+    "founder": "Ana",
+    "history": "Old.",
+    "year_founded": "1040",
+    "culture": "Fenfolk",
+    "favored_tribunals": "Stonehenge",
+}
 
 
 def own(path: Path, at: int = 0) -> SagaSource:
@@ -603,70 +712,8 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
 def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sections(
     tmp_path: Path, path: Path
 ):
-    pack_virtue: dict[str, Any] = {
-        **MARSH_BORN,
-        "id": "practice:warden",
-        "name": "Warden of the {pass}",
-        "size": "major",
-        "category": "supernatural",
-        "realm": "magic",
-        "most_copies": None,
-        "most_alike": 1,
-        "choices_differ": True,
-        "choice_groups": [["pass"], ["foe"]],
-        "handler": "lowest_art_again",
-        "blanks": [
-            {"name": "pass", "kind": "words", "starts": "High Pass"},
-            {"name": "foe", "kind": "words"},
-            {"name": "skills", "kind": "ability", "several": True, "count": 2},
-        ],
-        "modifiers": [
-            {"total": "soak", "amount": 1},
-            {
-                "kind": "ratio",
-                "total": "soak",
-                "change": "increase",
-                "numerator": 1,
-                "denominator": 2,
-            },
-            {
-                "total": "attack",
-                "amount": 2,
-                "when": {"kind": "circumstance", "circumstance": "in_the_fen"},
-            },
-        ],
-        "grants": {
-            "abilities": [{"id": "ab_awareness"}],
-            "traits": [{"name": "Protective", "score": 2}],
-        },
-        "facts": [
-            {"name": "opens", "target": "abtype_martial"},
-            {"name": "trained_in", "target": "hermetic_magic"},
-            {"name": "barred_from", "target": "hermetic_magic"},
-            {"name": "removes_confidence"},
-        ],
-        "requires": [
-            {"condition": {"kind": "character_type", "type": "magus"}},
-            {
-                "condition": {"kind": "age", "least": 25},
-                "words": "Must be at least 25.",
-            },
-        ],
-        "creation": {"halves_xp": True},
-        "creation_xp": {
-            "xp": 30,
-            "ability_types": ["general"],
-            "abilities": [{"id": "ab_awareness"}],
-        },
-        "trait_limit": {"most": 4},
-        "must_spend": {"xp": 15, "abilities": [{"id": "ab_awareness"}]},
-        "advise_if_known": [
-            {"ability": "ab_awareness", "words": "Check with your troupe."}
-        ],
-        "not_applied": [{"effect": "The elders watch your oath.", "at_table": "story"}],
-    }
     with writer_on(path) as writer:
-        bring_in(writer, pack(tmp_path, pack_virtue))
+        bring_in(writer, pack(tmp_path, FULL_VIRTUE))
         source = own(path)
         entry = played(writer, path).get("practice:warden")
         assert isinstance(entry, VirtueOrFlaw)
@@ -710,7 +757,7 @@ def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sectio
         assert any(f.get("name") == "trained_in" for f in raw["facts"])
         assert any(f.get("name") == "barred_from" for f in raw["facts"])
         assert len(raw["modifiers"]) == 2
-        assert raw["creation_xp"] == pack_virtue["creation_xp"]
+        assert raw["creation_xp"] == FULL_VIRTUE["creation_xp"]
         assert "count" not in raw["blanks"][2]
         assert (
             len(raw["requires"]) == 1
@@ -858,3 +905,42 @@ def test_a_house_rule_deleted_and_written_again_is_deleted_no_longer(
         assert_refused_unchanged(writer, path, gone, match="Look it over again.")
     assert own(path).deleted_ids == ()
     assert kept(own(path), theirs["id"]).delivered is None
+
+
+TABLES = {
+    "virtue_or_flaw": VIRTUE_FIELDS,
+    "ability": ABILITY_FIELDS,
+    "spell": SPELL_FIELDS,
+    "magical_tradition": TRADITION_FIELDS,
+}
+
+
+@pytest.mark.parametrize("kind", TABLES)
+def test_every_entry_field_is_asked_by_its_form_or_left_alone(kind: str):
+    for model, sides in TABLES[kind].items():
+        assert is_dataclass(model)
+        every = {each.name for each in fields(model)}
+        for name in sorted(every | sides.asked | sides.left):
+            where = f"{kind}: {model.__name__}.{name}"
+            assert name in every, f"{where} is in the table and not on the model"
+            assert (name in sides.asked) != (name in sides.left), (
+                f"{where} must be on one side of its table: asked (the form's "
+                "draft carries it) or left alone (the form keeps what is stored)"
+            )
+
+
+@pytest.mark.parametrize(
+    "stored", [FULL_VIRTUE, FULL_ABILITY, FULL_SPELL, FULL_TRADITION]
+)
+def test_a_save_of_one_asked_field_keeps_every_other_stored_key(
+    tmp_path: Path, path: Path, stored: dict[str, Any]
+):
+    with writer_on(path) as writer:
+        bring_in(writer, pack(tmp_path, stored))
+        source = own(path)
+        entry = played(writer, path).get(stored["id"])
+        assert isinstance(entry, VirtueOrFlaw | Ability | Spell | MagicalTradition)
+        draft = replace(draft_of(entry), page=9)
+        before = written(source, entry.id)
+        assert isinstance(answer(writer, edit(source, entry.id, draft)), Applied)
+        assert written(own(path), entry.id) == {**before, "page": 9}
