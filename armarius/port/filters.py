@@ -31,9 +31,10 @@ class Narrowing:
         return bool(self.chosen)
 
     def lets_through(self, entry: Entry) -> bool:
-        """Whether `entry` has every word typed, in any order, and all that is
-        chosen. What says nothing of a facet passes only while it may be any."""
-        said = " ".join(entry.cells).lower()
+        """Whether `entry` has every word typed (in its columns or search
+        text), in any order, and all that is chosen. What says nothing of a
+        facet passes only while it may be any."""
+        said = " ".join((*entry.cells, entry.search_text)).lower()
         facets = {(fact.label, fact.value) for fact in entry.facets}
         return (
             (self.show_all or not entry.is_beyond)

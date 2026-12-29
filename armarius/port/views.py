@@ -633,6 +633,7 @@ SECTIONS: dict[str, Section] = {
     "spells": Section(
         title="Known Spells",
         columns=("Spell", "Arts", "Level", "Casting Score"),
+        numeric_columns=("Level", "Casting Score"),
         reads=("spells", *_CAST),
         entries=spells,
         given=for_magi,
@@ -728,6 +729,7 @@ def character_sheet(
             key=key,
             title=section.title,
             columns=section.columns,
+            numeric_columns=section.numeric_columns,
             entries=section.entries(viewed),
             groups=section.groups(viewed),
             empty=section.empty,

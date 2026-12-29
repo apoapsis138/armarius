@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QProxyStyle,
     QPushButton,
     QScrollArea,
+    QSpinBox,
     QStyle,
     QStyleOption,
     QTableView,
@@ -564,7 +565,7 @@ def _press_button(widget: QWidget, words_: str) -> None:
     QTest.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
-#: A spell for each of five Forms, with two Techniques among them.
+#: A spell for each of five Forms, with two Techniques and a Ritual among them.
 MADE = tuple(
     Spell(
         id=f"spell_made_{form}",
@@ -576,6 +577,7 @@ MADE = tuple(
         range="Voice",
         duration="Momentary",
         target="Individual",
+        ritual=form == "herbam",
     )
     for technique, form, level in (
         ("rego", "corpus", 5),
@@ -685,12 +687,15 @@ def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     settings.update_settings(page_filters=kept)
     codex = _open_spells(window, sagas)
     page = codex.pages.currentWidget()
+    assert not page.findChildren(QSpinBox)
     _press_button(page, "Rego")
     assert _spells(codex) == [NAMES["Herbam"], NAMES["Corpus"]]
     form = _form(codex)
     form.setCurrentText("Corpus")
     assert _spells(codex) == [NAMES["Corpus"]]
-    form.setCurrentText("Herbam")
+    form.setCurrentIndex(0)
+    _press_button(page, "Ritual")
+    assert _spells(codex) == [NAMES["Herbam"]]
 
     window.back()
     window.open_character(FLAMMA.id)

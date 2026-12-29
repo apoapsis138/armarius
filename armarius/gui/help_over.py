@@ -63,6 +63,7 @@ def _ensure_tables() -> tuple[
                     "Books": "tab-content-books",
                     "Traditions": "tab-content-traditions",
                     "House Rules": "tab-content-house-rules",
+                    "Spells": "tab-content-spells",
                 },
                 CharacterSheet: {
                     "Description": "tab-description",
