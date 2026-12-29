@@ -3,25 +3,29 @@ filters at its right, then a control for each of the port's facets on a row
 under it, which goes on to a second line where they don't fit. A list that
 leaves entries out at first has **Show all** at the end of that row.
 
-A facet of 2 to 4 values is drawn as chips, filled when chosen; one of more, or
-the Book, as a drop-down; a level as From and To. The filters, but not the
-words typed, are kept in the app's settings for the next sheet.
+A facet of up to 4 values is drawn as chips, filled when chosen; one of more, or
+the Book, as a drop-down. The filters, but not the words typed, are kept in the
+app's settings for the next sheet.
 """
 
 from __future__ import annotations
 
+import os
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import cast
 
-from PySide6.QtCore import QSignalBlocker, Qt
+import shiboken6
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer
+from PySide6.QtGui import QHideEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLineEdit,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -29,22 +33,20 @@ from PySide6.QtWidgets import (
 from .. import settings
 from ..port import SectionView
 from ..port.filters import (
-    ANY_LEVEL,
-    LEVEL,
-    LOWEST_LEVEL,
     Narrowing,
     as_saved,
     count,
     from_saved,
     offered,
 )
+from . import motion
 from .places import at
 from .plain_text import set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import FlowLayout, choice_chips, relight_chips
-from .widgets.combos import filter_choice, level_box
+from .widgets.combos import filter_choice
 
 #: How narrow the search box may be squeezed (pixels).
 SHRINK_TO = 48
@@ -52,12 +54,25 @@ SHRINK_TO = 48
 PAGE_FILTERS = "page_filters"
 #: The most values a facet has chips for, and the one that never has them.
 MOST_CHIPS, NEVER_CHIPS = 4, "Book"
+#: Coalesce rapid search keystrokes and filter setting writes (ms).
+SEARCH_DEBOUNCE_MS, SAVE_DEBOUNCE_MS = 120, 250
+#: Live filter bars that may hold a debounced settings write.
+_ACTIVE_BARS: weakref.WeakSet[FilterBar] = weakref.WeakSet()
+
+
+def flush_pending_filters() -> None:
+    """Persist any debounced filter writes held by live FilterBars."""
+    for bar in list(_ACTIVE_BARS):
+        if shiboken6.isValid(bar):
+            bar.flush_kept()
 
 
 class FilterBar(QWidget):
     """Search and filters over the entries of `section`, kept as `kept_as`.
     `asked` is what they let through, starting from the filters last kept and
     `words`; `changed` is called whenever it changes."""
+
+    _quit_wired: bool = False
 
     def __init__(
         self,
@@ -67,33 +82,44 @@ class FilterBar(QWidget):
         changed: Callable[[], None],
         *,
         words: str = "",
+        search_delay_ms: int = SEARCH_DEBOUNCE_MS,
+        save_delay_ms: int = SAVE_DEBOUNCE_MS,
     ) -> None:
         super().__init__()
         self.p, self.kept_as, self._changed = p, kept_as, changed
+        self._search_delay_ms, self._save_delay_ms = search_delay_ms, save_delay_ms
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.timeout.connect(self._fire_search)
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.timeout.connect(self.flush_kept)
+        self._pending_keep: dict[str, object] | None = None
+        flush_pending_filters()
+        _ACTIVE_BARS.add(self)
+        if not FilterBar._quit_wired and (app := QApplication.instance()) is not None:
+            app.aboutToQuit.connect(flush_pending_filters)
+            FilterBar._quit_wired = True
         self.entries = section.entries
         #: How many are left out until all are asked for.
         self.beyond = sum(entry.is_beyond for entry in section.entries)
-        self.facets = offered(section.entries)
-        levelled = any(f.label == LEVEL for e in section.entries for f in e.facets)
+        self.facets = offered(section)
         kept = _kept(_kept(settings.load_settings(), PAGE_FILTERS), kept_as)
-        asked = replace(from_saved(kept, self.facets), words=words)
-        self.asked = asked if levelled else replace(asked, levels=ANY_LEVEL)
-        shown = {*self.facets, *([LEVEL] if levelled else [])}
+        self.asked = replace(from_saved(kept, self.facets), words=words)
         #: What was kept for filters these entries give no control for.
-        self._hidden = {name: v for name, v in kept.items() if name not in shown}
+        self._hidden = {name: v for name, v in kept.items() if name not in self.facets}
 
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(XS)
-        column.addLayout(self._search_row(section, words, filters=bool(shown)))
+        column.addLayout(self._search_row(section, words, filters=bool(self.facets)))
         self._chips: dict[str, QWidget] = {}
         self._boxes: dict[str, QComboBox] = {}
-        self._levels: tuple[QSpinBox, ...] = ()
         self.show_all = at(QCheckBox("Show all"), section.key, "show all")
         self.show_all.setFont(serif(LABEL))
         self.show_all.toggled.connect(self._show_all)
         under = QHBoxLayout()
-        under.addLayout(self._filter_row(section.key, levelled=levelled), 1)
+        under.addLayout(self._filter_row(section.key), 1)
         under.addWidget(self.show_all, 0, Qt.AlignmentFlag.AlignVCenter)
         self.show_all.setHidden(not self.beyond)
         column.addLayout(under)
@@ -120,29 +146,15 @@ class FilterBar(QWidget):
             clear.hide()
         return top
 
-    def _filter_row(self, key: str, *, levelled: bool) -> FlowLayout:
+    def _filter_row(self, key: str) -> FlowLayout:
         row = FlowLayout(spacing=XS)
         for name, values in self.facets.items():
-            if name == LEVEL:
-                continue
             if name != NEVER_CHIPS and len(values) <= MOST_CHIPS:
                 control = self._chips[name] = self._chip_row(key, name, values)
             else:
                 control = self._boxes[name] = self._drop_down(name, values)
                 at(control, key, name)
             row.addWidget(control)
-        if levelled:
-            self._levels = level_box("Level from"), level_box("to")
-            # From and To stay on one line together.
-            ends = QWidget()
-            pair = QHBoxLayout(ends)
-            pair.setContentsMargins(0, 0, 0, 0)
-            pair.setSpacing(XS)
-            for spin, name in zip(self._levels, ("Lowest", "Highest"), strict=True):
-                at(spin, key, name).setAccessibleName(f"{name} level")
-                spin.valueChanged.connect(self._level_set)
-                pair.addWidget(spin)
-            row.addWidget(ends)
         return row
 
     def _chip_row(self, key: str, name: str, values: tuple[str, ...]) -> QWidget:
@@ -169,19 +181,42 @@ class FilterBar(QWidget):
             chosen[name] = value
         self._ask(replace(self.asked, chosen=chosen))
 
-    def _level_set(self, _value: int) -> None:
-        low, high = (
-            None if spin.value() < LOWEST_LEVEL else spin.value()
-            for spin in self._levels
-        )
-        self._ask(replace(self.asked, levels=(low, high)))
-
     def _show_all(self, on: bool) -> None:
         self._ask(replace(self.asked, show_all=on))
 
     def _typed(self, words: str) -> None:
         self.asked = replace(self.asked, words=words)
+        delay = (
+            0
+            if not words or os.environ.get(motion.ENV_VAR) == "off"
+            else self._search_delay_ms
+        )
+        if delay > 0:
+            self._search_timer.start(delay)
+        else:
+            self._search_timer.stop()
+            self._changed()
+
+    def _fire_search(self) -> None:
         self._changed()
+
+    def flush_search(self) -> None:
+        """Apply any debounced search text immediately."""
+        if self._search_timer.isActive():
+            self._search_timer.stop()
+            self._changed()
+
+    def flush_kept(self) -> None:
+        """Persist any debounced filter settings to disk immediately."""
+        if shiboken6.isValid(self._save_timer):
+            self._save_timer.stop()
+        if self._pending_keep is not None:
+            filters, self._pending_keep = self._pending_keep, None
+            _keep(self.kept_as, filters)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.flush_kept()
+        super().hideEvent(event)
 
     def clear_filters(self) -> None:
         """Let any through, and keep no filter for the next sheet either."""
@@ -190,9 +225,14 @@ class FilterBar(QWidget):
 
     def _ask(self, asked: Narrowing) -> None:
         """Narrow by these filters, and keep them."""
+        self._search_timer.stop()
         self.asked = asked
         self._draw()
-        _keep(self.kept_as, as_saved(asked, self._hidden))
+        self._pending_keep = as_saved(asked, self._hidden)
+        if self._save_delay_ms > 0:
+            self._save_timer.start(self._save_delay_ms)
+        else:
+            self.flush_kept()
         self._changed()
 
     def _draw(self) -> None:
@@ -210,14 +250,11 @@ class FilterBar(QWidget):
                 )
             # The value in full, where the box cuts it short.
             set_plain_tooltip(combo, combo.currentText())
-        for spin, level in zip(self._levels, self.asked.levels, strict=False):
-            with QSignalBlocker(spin):
-                spin.setValue(spin.minimum() if level is None else level)
 
     def show_count(self, shown: int) -> None:
-        """Say how many are listed, or what is wrong with what is asked for."""
+        """Say how many are listed."""
         among = len(self.entries) - (0 if self.asked.show_all else self.beyond)
-        self.count.setText(self.asked.problem() or count(shown, among))
+        self.count.setText(count(shown, among))
 
 
 def _kept(settings_: Mapping[str, object], name: str) -> dict[str, object]:

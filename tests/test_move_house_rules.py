@@ -89,8 +89,8 @@ def test_move_house_rules_reprefixes_tracks_deleted_ids_and_undoes_atomically(
     tmp_path: Path, path: Path
 ):
     """Moving pack-delivered and local House rules re-prefixes IDs, updates
-    book when matching old title, clears delivered, adds only pack-delivered
-    old IDs to original deleted_ids, and reverses cleanly on Season Undo."""
+    book when matching old title, clears delivered, adds the old IDs to
+    original deleted_ids, and reverses cleanly on Season Undo."""
     with writer_on(path) as writer:
         pp_id = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
         assert isinstance(
@@ -144,7 +144,7 @@ def test_move_house_rules_reprefixes_tracks_deleted_ids_and_undoes_atomically(
 
         after = _sources(path)
         assert [e.id for e in after["Practice Pack"].entries] == ["practice:marsh_born"]
-        assert after["Practice Pack"].deleted_ids == ("practice:fen_lore",)
+        assert after["Practice Pack"].deleted_ids == (fen.id, night.id)
         hr = after["Our House Rules"]
         assert [e.id for e in hr.entries] == [
             "our_house_rules:fen_lore",

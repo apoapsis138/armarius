@@ -49,6 +49,8 @@ The page Armarius starts on, which names your save folder and shows every saga i
 
 **Start** saves the saga and opens it on its page, with no covenants or characters yet. A saga already in the folder is never overwritten: if the name is taken, the form says so and keeps your answers. **Cancel**, or `Esc`, makes nothing.
 
+**Delete** on a saga's card moves the saga's file and its pictures to the Recycle Bin, after asking. Restore them all from there to get the saga back. A saga that is open in another window or program isn't deleted until it is closed there, and one the Recycle Bin won't take stays where it is. If Armarius stops partway through deleting one, the saga may still be in your list the next time: delete it again if you still want it gone.
+
 **Open a Saga File** opens a saga saved outside your save folder. **Join a Saga** joins one hosted on another computer (see [Join a Saga](help:join-game)).
 
 # The saga
@@ -57,10 +59,10 @@ The page Armarius starts on, which names your save folder and shows every saga i
 The saga's page, opened from its card on the Sagas page. It names its storyguide, if one is named, the season it has reached and what it is about, which scrolls if it is long. It opens on The Troupe, or on the chapter you last left if you come back from a character.
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
-- **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
-- **Saga Settings**, for the storyguide, holds the way to [Saga Content](help:saga-content). A player finds it on the **Compendium** in its place.
+- **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant.
+- **Saga Settings**, for the storyguide, holds the saga's details, its medallion style, [Saga Content](help:saga-content), saved default settings for new sagas and the Definitive Edition's optional rules (see [Saga Settings](help:saga-settings)). A player finds [Saga Content](help:saga-content) on the **Compendium** in its place.
 
-While nothing is chosen, the Inspector counts the saga's covenants and characters. The rest of the saga's chapters, such as The Region and Stories, come with later versions.
+While nothing is chosen, the Inspector counts the saga's covenants and characters.
 
 ### The Troupe
 <!-- help: saga-troupe -->
@@ -69,6 +71,8 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 **New Character** makes one more, here and in Unassigned Characters.
 
+**Print the Troupe** makes one PDF of the sheet of every character who has a player: one named on their sheet, one at a Remote seat, or the whole troupe. The sheets go by name, each on a fresh page with a bookmark. It asks the same options as [Print to PDF](help:print-record), and the copy you choose is for every sheet. The button is there once a character has a player.
+
 ### New Character
 <!-- help: character-group-new -->
 
@@ -76,15 +80,63 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 - **Name**, which every new character needs. Two characters may share one.
 - **Type**: magus, companion, Mythic Companion or grog. A magus begins play with **The Gift** and **Hermetic Magus**, both free (DE p. 63). You can [change the type](help:creation-worksheet-type) until the character moves to In Play.
+- **Template**: **None** to build the character step by step, or one of the characters the book has for that type. A magus, companion or grog may be ready to play (DE pp. 31-42). A name ending in **(DE quick)** is a [quick set of Virtues and Flaws](help:quick-virtues-flaws), and a Mythic Companion's are [their kinds](help:mythic-companion-templates).
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
 - **Age**, such as 25. The year of birth it gives is shown with it, and is what is saved, so they grow older as the saga's years pass. Leave it empty if you haven't decided.
 
-**Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
+**Create** makes the character and opens their sheet. Without a template, they start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
+
+**With a template**, the window says who the character is, their Virtues and Flaws, a magus's best Arts, and how the book suggests changing them. It takes their age from the book instead of asking for it, and asks what the book leaves open:
+
+- **Area** and **Language**, where they come from and what they grew up speaking, such as Rhine and German. The language can't be Latin, which no one speaks from birth (DE p. 164). A few templates leave something more open, such as a second area or a Weakness.
+- **Start in play?** Ticked, they are In Play at once, as the book has them. If the saga enforces the rules of creation and they break one, the window says so, and you can clear the box instead. Cleared, they stay In Creation and their [Creation Worksheet](help:creation-worksheet) opens, with the book's experience already spent, so you change only what you want to.
+
+The character has every score, Virtue, Flaw and spell the book gives them. The gear the book lists is a line in their [notes](help:section-char-notes). Nothing ties them to the template afterwards, so change them as you would anyone.
+
+### Quick Virtues and Flaws
+<!-- help: quick-virtues-flaws -->
+
+The book's quick way to choose a character's first Virtues and Flaws (DE p. 47). Pick one whose name ends in **(DE quick)** as the **Template** on [New Character](help:character-group-new), then **Create**. A second window asks its choices, and **Use** makes the character In Creation with all of them and opens their [Creation Worksheet](help:creation-worksheet).
+
+- **Martial companion**: Warrior, with Puissant and Affinity in one Martial Ability.
+- **Learned companion**: Educated, with Puissant in two Academic Abilities, or Puissant and Affinity in one.
+- **Social companion**: a Virtue from the book's list, with Puissant in two Social Abilities.
+- **Magical companion**: a Minor Supernatural Virtue that gives an Ability, with Puissant and Affinity in that Ability.
+- **Grog**: a Minor Personality Flaw, and the Virtue that suits what they do.
+- **Magus**: a Minor Magical Focus, Puissant and Affinity in a Technique, Puissant in a Form, and a Form they are deficient in. Say the focus in your own words. The Form you are best in can't be the deficient one.
+
+**You choose** what each leaves open, such as which Ability or which Major Flaw.
+
+- **Social Status** starts on Covenfolk for a companion or a grog. Choose another if it suits them better.
+- **More Virtues** and **More Flaws** each open a list to tick, up to the number shown. Leave them at "None chosen" to add none.
+
+The book doesn't say which Abilities are Social ones. Armarius offers Bargain, Carouse, Charm, Etiquette, Folk Ken, Guile, Intrigue and Leadership.
+
+What the character has is theirs from then on. Change or drop any of it on the [Virtues and Flaws](help:creation-worksheet-virtues) step. A choice that breaks a limit is saved and marked there. A saga that enforces the rules of creation then keeps the character out of play until it is put right.
+
+### Mythic Companion Templates
+<!-- help: mythic-companion-templates -->
+
+The book's four kinds of Mythic Companion: Devil Child, Faerie Doctor, Nephilim and Spirit Votary (DE pp. 56-58). Choose **Mythic Companion** as the **Type** on [New Character](help:character-group-new), pick one as the **Template**, then **Create**. A second window asks its choices, and **Use** makes the character In Creation and opens their [Creation Worksheet](help:creation-worksheet).
+
+- The Virtues and Flaws the kind must have come with it. Where the book lets you choose, the window asks. A Flaw the book names may be exchanged for a suitable one.
+- **More Virtues** and **More Flaws** each open a list to tick, up to the number shown.
+- **The book's minimum Abilities**, ticked, pays for the least scores the kind must have. The experience comes from Later Life, so what childhood gives is still yours to spend. A first point that a Virtue gives free isn't paid for again. Clear the box to buy them yourself.
+
+Two of those scores are in Abilities that nothing the kind must have opens to them (DE p. 158): a Spirit Votary's Penetration, an Arcane Ability, and a Nephilim's Dead Language: Hebrew, an Academic one. Armarius leaves each unpaid unless a Virtue you chose opens it, and Creation Checks names it.
 
 ### Saga Settings
 <!-- help: saga-settings -->
 
-What the storyguide sets for the whole saga. **Content in Play** holds Saga Content's card, which says how many of the saga's own sources are in play. Click it to open [Saga Content](help:saga-content). The saga's other settings come with later versions.
+What the storyguide sets for the whole saga. Click any setting card to read about it in full in the Inspector.
+
+- **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
+- **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
+- **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting and optional rules onto this saga in one step. Rules that this version lacks are skipped.
+  - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
+- **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 
 ### Compendium
 <!-- help: saga-compendium -->
@@ -96,7 +148,9 @@ What a player may look up about the saga. **Content in Play** holds Saga Content
 
 What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
 
-It has three chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, and [House Rules](help:tab-content-house-rules) has every House rule in them.
+Its heading counts the House rules and the spells in the saga's own sources.
+
+It has four chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, [House Rules](help:tab-content-house-rules) has every House rule in them, and [Spells](help:tab-content-spells) lists every spell in play.
 
 ## Books
 <!-- help: tab-content-books -->
@@ -106,25 +160,27 @@ The saga's own sources, each a card. Its switch says whether it is in play, and 
 ### Saga Sources
 <!-- help: section-saga-sources -->
 
-A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. Make one here, or bring one in from a Content pack, a folder someone has written.
+A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. Make one here, or bring one in from a Content pack: one file another storyguide exported, or a folder someone has written.
 
-**New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's folder, then lists what it adds. **You type:**
+**New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's file, and **Import Folder** for a pack's folder; each then says what it adds. A file fills in its own abbreviation and title, which you can change. **You type:**
 
 - **Abbreviation**, which its entries cite in pickers, Book filters, Breakdowns and Creation Checks. It is short, like a book's, and not one a sourcebook or another source already uses.
 - **Title**, shown in the Inspector, or nothing to have it go by its abbreviation. Not one a sourcebook or another source already uses.
 
 **Edit** changes the abbreviation and title of the source you have clicked. House rules that cite its old title cite the new one. Characters keep what they have from it.
 
-**The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
+**The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's file or folder later changes nothing here. A pack that uses another Saga source needs that one imported first, and says which.
 
-**Import the same pack again** to bring in a newer copy. The app merges each rule against the copy the pack last delivered:
+**Import the same pack again** to bring in a newer copy. A file is known by an id it always keeps, whatever it or its source is called, and a folder by its pack's name. The app merges each rule against the copy the pack last delivered:
 
 - **Updated:** untouched rules take the pack's changes, keeping the source's title if you renamed it.
 - **Kept as edited:** rules you edited stay as you wrote them when the pack didn't change them.
-- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again.
+- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again. In a file that comes back to the saga that wrote it, each of its own rules that differs is a conflict, asked each time while they differ.
 - **New** and **Stayed deleted:** new rules are added unless you deleted or moved them out.
 - **Gone from pack:** rules removed from the pack stay in the saga as your own.
-- **Refused updates:** local rules with the same id as a new pack rule, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
+- **Refused updates:** local rules with the same id as a new rule in a pack's folder, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
+
+**Export Pack** writes the source you have clicked as one Content pack file for another storyguide. Before anything is written, it lists every House rule that goes in and names any other source the file names. The file holds each rule as it now is, all its text included, with the source's title and abbreviation and the titles of other sources it uses. It holds nothing else of the saga. A source with no House rules, or one that doesn't pass this version's checks, isn't exported.
 
 **The switch** puts a source in play or disables it. Click it or its state word, or use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
@@ -143,7 +199,7 @@ Click a card to read in the Inspector what the tradition gives and requires, who
 
 **Add** writes a new magical tradition into a Saga source (creating **House Rules (HR)** if the saga has no sources yet). Leave all three House Ex Miscellanea pickers blank for a tradition outside that House, or fill all three together, and use **Add a section…** for Year founded, Culture or Favored Tribunals.
 
-**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three or Required entries while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
+**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three, Required entries or Required Abilities while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
 
 **Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted.
 
@@ -192,7 +248,34 @@ When characters hold a House rule, the box warns who has it. Wording, name, summ
 
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
 
-**Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; any that came from a Content pack stays deleted from its old pack when that pack updates. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
+**Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; a Content pack that updates the old source doesn't bring it back there. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
+
+## Spells
+<!-- help: tab-content-spells -->
+
+Every spell available in this saga: the shipped catalog's spells and the saga's own spells from sources in play. Spells from disabled sources don't appear here until their source is switched back in play on [Books](help:tab-content-books); spells from sources that don't pass this version's checks return once the problem shown on [Books](help:tab-content-books) is fixed or a mended pack is imported.
+
+Click any spell to read its Arts, level, Range, Duration, Target, requisites, source and description in the Inspector. A description past 750 characters shows its summary first, with **More** for the full text.
+
+**Add** writes a new spell into a Saga source, creating **House Rules (HR)** if the saga has no sources yet. **Edit** and **Delete** act on the saga's own spells through the same forms as [House Rules](help:tab-content-house-rules). Catalog spells are read-only, and a spell a character knows can't be deleted.
+
+### The spells
+<!-- help: section-spells -->
+
+Lists each spell with its Arts, level and Range/Duration/Target. Click a column heading to sort by that column.
+
+### Filtering
+<!-- help: spells-filter -->
+
+The filter controls narrow the spell list as you change them:
+
+- **Search** matches words in the listed spell columns and descriptions; every word must match.
+- **Technique** and **Form** narrow to spells of that primary Technique or Form.
+- **Type** narrows to **Ritual** or **Formulaic** spells.
+- **Book** narrows to one book or Saga source.
+- **Clear filters** resets every filter back to any while keeping what you typed in Search. The count shows how many spells match out of those in play.
+
+Filter choices, but not search text, are remembered on this computer between opens.
 
 # The Character sheet: Description
 <!-- help: tab-description -->
@@ -240,7 +323,7 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -253,7 +336,7 @@ One that grows by experience also shows the experience it has and what its next 
 
 **Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 
-**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->
@@ -351,6 +434,8 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 **Elemental Magic.** At character creation, "assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms" (DE p. 77): Aquam, Auram, Ignem and Terram. Armarius adds this for you, rounding up each Form's half as the book's example does, and the Inspector says how much came from each. The book doesn't say how it combines with Affinity with (Art). Armarius increases only the points you assigned, not the shared ones.
 
+**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
+
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 
 ### Casting Scores
@@ -358,10 +443,29 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 Each Technique paired with each Form as a Casting Score (Technique + Form + Stamina – Encumbrance + Aura Modifier, plus any Formulaic casting modifiers; DE p. 213). Choose a cell to read its breakdown in the Inspector.
 
+The notes on **Casting Scores** list what else changes the casting:
+
+- **½** after a score means the Casting Total is halved, after the die is added. Deficient Technique and Deficient Form do this for the Arts they name (DE p. 125), and the note names the Art.
+- **Magical Focus** names what the focus covers. Where a spell is within it, the lowest applicable Art counts again (DE pp. 94, 98). The scores leave it out, as it depends on the spell. [Known Spells](help:section-known-spells) counts it for each spell marked as within it.
+- **Other Virtues and Flaws** that change Casting Totals are listed with what each adds, and "when it applies" where it depends on the casting.
+- **Hybrid magic.** Faerie Magic gives a magus the full benefit of a Faerie aura as well as a Magic one, and neither adds botch dice (DE p. 236).
+
 ### Known Spells
 <!-- help: section-known-spells -->
 
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
+The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual or Formulaic, and Book.
+
+**Add** opens the spells they don't know yet, under their Forms. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
+
+**Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura, as that isn't known until they learn the spell in a laboratory.
+
+**Magical Focus.** "When you cast a spell or generate a Lab Total within your focus, add the lowest applicable Art score twice" (DE p. 94). Which spells are within it is a judgement, so Armarius asks. It asks while the character has a Magical Focus and the saga uses the **Magical Focus** [rule](help:saga-settings).
+
+- **As you add a spell.** **Within Magical Focus** names each spell you tick. Tick it there too if it is within the focus. Its row then ends in **Focus**, and **Your limit** counts the lowest applicable Art again. A spell over the limit that would fit within the focus is listed without **Show all**, marked **✘** until you tick it.
+- **Later.** Choose a known spell and **Edit** to change **Within my Focus**. The window says the Casting Score both ways. Their player can do this at any time, even for a spell something else gave them.
+- **†** after a Casting Score or a limit means the focus is counted in it. A printed sheet marks a Casting Total the same way. A character who loses the focus keeps the marks, and they count for nothing.
+
+Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -417,7 +521,16 @@ The Secrets that have been revealed, each written out in full, with the season a
 # The Character sheet: Manage
 <!-- help: tab-manage -->
 
-Writes a character's sheet to a file, and sets how the page shows their Characteristics: in **One row** or **Two rows**.
+Writes a character's sheet to a file, and sets how the page shows their Characteristics: in **One row** or **Two rows**. A storyguide may also delete the character here.
+
+### Deleting a character
+<!-- help: delete-character -->
+
+The button named **Delete** and the character's name takes them out of the saga, after saying what goes with them. Only the storyguide who runs the character has it.
+
+A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
+
+The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.
 
 ### Print to PDF
 <!-- help: print-record -->
@@ -519,6 +632,8 @@ The book doesn't say which rules are those "for any other House". Armarius reads
 
 **Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. Where the choice is itself a Virtue or Flaw, such as the Story Flaw a Sufi has, its button opens a list of those that fit. **Cancel** there keeps what was chosen before. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
 
+Each row gives the name, the size and the category. Where a name comes in two sizes, both are listed together. Where only the name is shown, its size follows it, as in Wrathful (Major). The sheet writes it that way too for one that came free, as its mark says only Free.
+
 **Edit…** changes the choice of the row you have chosen, and **Delete** takes that one off once you agree. Right-clicking a row (or pressing `Menu` or `Shift+F10`) opens a menu with that row's actions and **Add Virtues…** or **Add Flaws…**, and the `Delete` key asks to delete the chosen row. What a House or another Virtue or Flaw gave for free has neither **Edit…** nor **Delete**, as it goes when its giver does.
 
 **Associated with** says which realm a Supernatural Virtue or Flaw is of: Magic, Faerie, Divine or Infernal. The book says to choose the Magic realm "if the character concept does not suggest another option", and that the Divine or the Infernal may be right "with the troupe's approval" (DE p. 64). So it starts on Magic, and **☞** says when that approval is needed. It isn't asked where the book names the realm. The Inspector shows the realm of one they have.
@@ -547,6 +662,15 @@ Where the book leaves a rule open, Armarius reads it like this:
 
 **Native Language**, on Early Childhood, asks which language it is and its Specialty. All of the step's experience for it goes into that language.
 
+### Sample childhoods
+<!-- help: sample-childhoods -->
+
+**Use a sample childhood**, on Early Childhood, lists the book's five: Athletic, Exploring, Mischievous, Social and Traveling (DE p. 48). Each spends all 45 xp, and the list shows on what. Choose one and the experience is saved.
+
+Exploring asks which area they know. Traveling asks for two areas and a language that isn't their Native Language.
+
+It **replaces** all the childhood experience spent so far. The Native Language, Virtues, Flaws and what later steps paid for stay as they were. Change the xp in the table afterwards as you like.
+
 ### Abilities on a step
 <!-- help: creation-worksheet-abilities -->
 
@@ -563,6 +687,8 @@ Each box saves that row on its own as soon as you leave it — with `Enter`, `Ta
 - **Delete** (or the `Delete` key when focus is not in a box) removes the chosen Ability from this step, once you agree. Only this step's experience goes, and the app says what other steps put in it, which stays.
 - **Row menu.** Right-clicking a row (including its experience box), or pressing `Menu` or `Shift+F10`, chooses the row and opens a menu with its actions and **Add an Ability…**. Right-clicking inside a Specialty box keeps Cut, Copy and Paste.
 
+**Affinities.** With Affinity with (Ability), experience spent on that Ability gains half again, rounded up, and its limit is 2 higher (DE p. 69), or less if another Virtue or Flaw sets or halves the limit. Later Life says the limit for the character's age (DE p. 48), and how much more an Affinity gives. Choose the Ability to see both in the Inspector, such as "7 (Affinity: 2 higher)". The box keeps the experience you spent.
+
 An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
 
 ### Apprenticeship
@@ -574,11 +700,11 @@ An Ability should have a specialty, so the last experience step lists those with
 
 **Abilities.** Apprenticeship can buy "Arcane, Academic, and Martial Abilities" (DE p. 49), as well as General ones. A magus must have at least Parma Magica 1, Magic Theory 1 and Latin 1, or "would not be admitted to the Order" (DE p. 49). **Creation Checks** marks any that are missing.
 
-**Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. **Limit** is that number for each spell, and choosing a spell shows what it is made of. One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
+**Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. A Magical Focus counts for a spell you mark as within it, as it would in a Lab Total. **Limit** is that number for each spell, with **†** where the focus is counted, and choosing a spell shows what it is made of. **Edit…** changes whether the chosen spell is [within the focus](help:section-known-spells). One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
 
-- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique and Form, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
+- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic, and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘**. One that your Magical Focus could bring within the limit is listed without it. Choose a spell to read its level and your limit. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
-- **Edit…** is greyed out, as these spells have nothing to change.
+- **Edit…** is greyed out for a magus with no Magical Focus, as nothing else about these spells can change.
 
 ### After Apprenticeship
 <!-- help: creation-worksheet-after-apprenticeship -->
@@ -652,7 +778,7 @@ The quick name is this character's alone. Someone else of the same tradition nee
 
 1. **Start from the quick version or Saga Content.** Click **Write it in full** on the quick version to carry over the Name and any House picks and join that character on save, or open [Traditions](help:tab-content-traditions) in [Saga Content](help:saga-content) and click **Add**.
 2. **Fill in the tradition.** Choose a Saga source (if the saga has none yet, saving makes **House Rules (HR)** in play), then enter **Name**, optional **Page**, **Description** (with **Summary** past 750 characters), **Founder** and **History**.
-3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
+3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Required Abilities** (which House Ex Miscellanea members buy to score 1 or more with their own experience), or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
 4. **Click Save.** From **Write it in full**, saving adds the tradition and joins that character to it in one step; **Cancel** returns to the quick version without creating a source. From **Traditions**, use **Edit** and **Delete** to update or remove Saga-source traditions later.
 
 **See also:** [Magical traditions](help:tradition-chapter), [Traditions](help:tab-content-traditions), [House and status Virtue](help:creation-worksheet-house)

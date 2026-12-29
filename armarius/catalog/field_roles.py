@@ -11,6 +11,7 @@ from ..records import CHARACTERISTICS, Kept
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
 from .conditions import (
     AnyOf,
+    AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
     Closes,
@@ -85,8 +86,24 @@ from .grants import (
     RequiredFlaw,
     TraitLimit,
 )
+from .quick_starts import (
+    ChildhoodAbility,
+    QuickBlank,
+    QuickSlot,
+    QuickStart,
+    QuickVersion,
+    SampleChildhood,
+)
 from .shapes import Authored, CatalogEntry, Citation, EntryRef, NotApplied
 from .tables import CitedTable, TableRow
+from .templates import (
+    CharacterTemplate,
+    TemplateAbility,
+    TemplateArt,
+    TemplateBlank,
+    TemplatePick,
+    TemplateTrait,
+)
 from .virtues import (
     Blank,
     CitedWords,
@@ -130,7 +147,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SagaInfo: _f(
                 "unoffered_traditions",
                 "rule_choices",
-                "name year season storyguide description",
+                "name year season storyguide description medallions who_rolls",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
@@ -144,7 +161,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="gained by_house by_kind by_tradition by_copy choice reason book page",
             ),
             records.Chosen: _f("value", plain="blank detail"),
-            records.TakenEntry: _f("id", "choices grant", "detail copy_id realm"),
+            records.TakenEntry: _f(
+                "id", "choices grant", "detail copy_id realm within_focus"
+            ),
             records.ArtXp: _f(plain="art xp"),
             records.AbilityXp: _f("id", "grants", "detail xp specialty granted_xp"),
             records.CreationSpend: _f(
@@ -183,7 +202,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "target", "when if_chosen", "total detail affects amount chosen among"
             ),
             Ratio: _f(
-                nested="when if_chosen", plain="total change numerator denominator"
+                nested="when if_chosen",
+                plain="total change numerator denominator chosen",
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
             GivenReputation: _f(
@@ -235,6 +255,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
+            AttunedTo: _f(nested=_FACT, plain="realm"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),
@@ -341,6 +362,29 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),
+            TemplateBlank: _f(plain="key label example"),
+            TemplateAbility: _f("id", plain="score specialty detail xp"),
+            TemplateArt: _f(plain="art score xp spent"),
+            TemplateTrait: _f(plain="name score"),
+            TemplatePick: _f(nested="entry", plain="choice"),
+            CharacterTemplate: _f(
+                "house spells within_focus",
+                "citation house_picks virtues_and_flaws abilities arts traits asks",
+                f"{_HEAD} type age apprenticed_at characteristics gear advice",
+            ),
+            QuickSlot: _f("options beside", plain="name kind size categories"),
+            QuickBlank: _f(
+                "takes ability_groups", plain="name kind types differs_from note"
+            ),
+            QuickVersion: _f("entries", "blanks", "name"),
+            QuickStart: _f(
+                "mythic_kind social_status",
+                "citation versions slots",
+                f"{_HEAD} type concept advice flaw_notes version_label "
+                "more_virtues more_flaws",
+            ),
+            ChildhoodAbility: _f("id", plain="score detail"),
+            SampleChildhood: _f("stage", "citation abilities asks", _HEAD),
             PackInfo: _f(plain="name format_version"),
         }
     )

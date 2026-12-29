@@ -161,10 +161,16 @@ def take_entry(
 
 
 def take_starting_spell(
-    character: Character, stage: CreationStage, spell: Spell, age: int | None = None
+    character: Character,
+    stage: CreationStage,
+    spell: Spell,
+    age: int | None = None,
+    *,
+    within_focus: bool,
 ) -> Character:
     """The character knowing `spell`, with the line that says the stage paid
-    its level for it, in the year they reached `age` if it says. ValueError if they know it, or a step has paid for it."""
+    its level for it, in the year they reached `age` if it says, and whether it
+    is `within_focus`. ValueError if they know it, or a step has paid for it."""
     if any(known.id == spell.id for known in character.spells) or any(
         (spend.buys, spend.target) == ("spells", spell.id)
         for spend in spends_of(character)
@@ -175,7 +181,7 @@ def take_starting_spell(
     )
     return replace(
         character,
-        spells=(*character.spells, TakenEntry(id=spell.id)),
+        spells=(*character.spells, TakenEntry(id=spell.id, within_focus=within_focus)),
         creation_ledger=(*character.creation_ledger, paid),
     )
 

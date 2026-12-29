@@ -3,16 +3,33 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import MAY_CAST, Falls, new_saga, writer_on
+from conftest import MAY_CAST, Falls, assert_refused_unchanged, new_saga, writer_on
 from creation_kit import MAKING, SPELLS, held, send, xp_of
+from rules_kit import (
+    CAST,
+    FLAMMA,
+    dice_fixture,  # noqa: F401
+    put_record,
+    switch_rule,
+    tens_fixture,  # noqa: F401
+)
 
 from armarius.catalog import Spell, load_definitive_edition
-from armarius.commands import Applied, CastSpell, Desk, SingleWriter, TakeStartingSpell
+from armarius.commands import (
+    Applied,
+    CastSpell,
+    Desk,
+    RecordsRead,
+    SingleWriter,
+    TakeStartingSpell,
+)
 from armarius.records import Art, ArtXp, Form, TakenEntry
 from armarius.rules import NO_AURA
+from armarius.store import SagaReader
 
 SCORES: dict[Art, int] = {
     "creo": 2,
@@ -107,3 +124,32 @@ def test_a_magus_takes_starter_spells_and_casts_them_with_their_requisites(
         made = {spell: _arts_cast_with(writer, path, spell) for spell in arts_of}
     assert made == arts_of
     assert held(path)[0].spells == tuple(TakenEntry(id=spell) for spell in arts_of)
+
+
+def test_a_cast_starts_from_what_is_kept_with_the_spell(
+    path: Path, tens: SingleWriter
+) -> None:
+    """Pilum of Fire is 28 with the die, and 5 more for Creo again within
+    their Focus (DE p. 94). The caster may say otherwise."""
+    ticked = replace(FLAMMA.spells[0], within_focus=True)
+    put_record(tens, replace(FLAMMA, spells=(ticked, *FLAMMA.spells[1:])), 1, "Ticked.")
+    heard: list[int] = []
+    tens.on_roll(lambda event: heard.append(event.roll.total))
+    asked = replace(CAST, read=RecordsRead({"ch-flamma": 2}))
+    for within_focus in (None, False, True):
+        cast = replace(asked, within_focus=within_focus)
+        assert isinstance(tens.submit(cast).result(10), Applied)
+    # Kept with the spell, it counts for nothing once the rule is off.
+    assert isinstance(switch_rule(tens, "magical_focus", on=False), Applied)
+    kept = tens.submit(replace(asked, within_focus=None)).result(10)
+    assert isinstance(kept, Applied)
+    said = replace(asked, within_focus=True, mode="stress")
+    with SagaReader.open(path) as saga:
+        # One read before the tick changed, then one that says what it can't.
+        for each, reason in (
+            (replace(said, read=CAST.read), "stale"),
+            (said, "invalid"),
+        ):
+            for asking in (each, partial(tens.base_botch_dice, each, saga)):
+                assert_refused_unchanged(tens, path, asking, reason=reason)
+    assert heard == [33, 28, 33, 28]

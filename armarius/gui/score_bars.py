@@ -10,7 +10,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QGridLayout, QWidget
 
-from .cards import as_written
+from .cards import card_clicked, card_key
 from .plain_text import set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, VALUE, M, S
@@ -89,7 +89,7 @@ def trait_list(
         number = text(f"{score:+d}", p["heading"], serif(HEADING, bold=True))
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         parts: list[QWidget] = [
-            as_written(text(name, p["foreground"], serif(VALUE))),
+            text(name, p["foreground"], serif(VALUE)),
             number,
             ScoreBar(score, p, from_middle=True),
         ]
@@ -133,13 +133,11 @@ class Band(QWidget):
             self.update()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.clicked(self.place)
+        card_clicked(event, lambda: self.clicked(self.place))
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
-            self.clicked(self.place)
-        else:
+        if not card_key(self, event, lambda: self.clicked(self.place)):
             super().keyPressEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -150,6 +148,7 @@ class Band(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(self.p["selection"]))
         painter.drawRoundedRect(QRectF(self.rect()).adjusted(-4, -2, 4, 2), 4, 4)
+        painter.end()
 
 
 class Pips(QWidget):

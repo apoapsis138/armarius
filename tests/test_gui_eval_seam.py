@@ -701,12 +701,44 @@ def test_coalescer_debounces_coalesces_and_drops_stale_and_cancelled_replies(
     _wait_until(lambda: len(timeouts) == 1)
     assert not debounced.is_pending
 
-    debounced.request("99")
+    _check_chained_timeouts(debounced, dispatched, delivered, timeouts)
+
+
+def _check_chained_timeouts(
+    debounced: Coalescer[str, str],
+    dispatched: list[tuple[str, Callable[[str], None]]],
+    delivered: list[str],
+    timeouts: list[str],
+) -> None:
+    """Late replies from earlier chained timeouts are ignored while a newer
+    request is in flight."""
+    debounced.request("hung-a")
+    debounced.flush()
+    debounced.request("hung-b")
     debounced.flush()
     assert len(dispatched) == 5
+    _wait_until(lambda: len(dispatched) == 6)
+    assert dispatched[5][0] == "hung-b"
+    _wait_until(lambda: len(timeouts) == 2)
+    debounced.request("after-double-hung")
+    debounced.flush()
+    assert len(dispatched) == 7
+    dispatched[4][1]("late-hung-a")
+    dispatched[5][1]("late-hung-b")
+    assert delivered == ["result-155"] and debounced.is_pending
+    dispatched[6][1]("result-after-double")
+    assert (
+        delivered == ["result-155", "result-after-double"] and not debounced.is_pending
+    )
+
+    debounced.request("99")
+    debounced.flush()
+    assert len(dispatched) == 8
     debounced.cancel()
-    dispatched[4][1]("result-99")
-    assert delivered == ["result-155"] and not debounced.is_pending
+    dispatched[7][1]("result-99")
+    assert (
+        delivered == ["result-155", "result-after-double"] and not debounced.is_pending
+    )
 
 
 def test_form_window_uses_debounced_async_evaluator_seam_and_drops_stale_replies(

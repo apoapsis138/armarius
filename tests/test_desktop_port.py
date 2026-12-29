@@ -319,7 +319,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert pilum.facets == (
         Fact(label="Technique", value="Creo"),
         Fact(label="Form", value="Ignem"),
-        Fact(label="Level", value="20"),
+        Fact(label="Type", value="Formulaic"),
         Fact(label="Book", value="DE"),
     )
     assert pilum.citation == _cited(344)
@@ -419,7 +419,7 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 ),
                 Remark(
                     mark="✘",
-                    words=f"{apart}Bard and Hermetic Magus, Bard and Minor Outsider.",
+                    words=f"{apart}Bard and Hermetic Magus, Bard and Outsider (Minor).",
                 ),
             ),
             # Each is told of its own pairs alone.
@@ -428,15 +428,15 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 Remark(
                     mark="✘",
                     words=f"{apart}Bard and Hermetic Magus, "
-                    "Hermetic Magus and Minor Outsider.",
+                    "Hermetic Magus and Outsider (Minor).",
                 ),
             ),
             "#outsider": (
                 Remark(mark="☞", words="A companion should take the Major Outsider."),
                 Remark(
                     mark="✘",
-                    words=f"{apart}Bard and Minor Outsider, "
-                    "Hermetic Magus and Minor Outsider.",
+                    words=f"{apart}Bard and Outsider (Minor), "
+                    "Hermetic Magus and Outsider (Minor).",
                 ),
             ),
             "#berserk": (),
@@ -864,3 +864,21 @@ def test_the_port_names_nothing_of_how_it_is_drawn() -> None:
                 found.append(f"{path.name}:{getattr(node, 'lineno', 0)}: {said!r}")
 
     assert not found, "\n".join(found)
+
+
+def test_a_free_one_of_two_sizes_says_which_on_its_card(tmp_path: Path) -> None:
+    # Its badge says only "Free".
+    given = TakenEntry(
+        id="vf_major_wrathful",
+        copy_id="w",
+        grant=Grant(
+            by="house_flambeau", by_house=True, reason="House Flambeau", book=DE_BOOK
+        ),
+    )
+    flamma = replace(FLAMMA, virtues_and_flaws=(given,))
+    path = new_saga(tmp_path, KNOWN, flamma, HIDDEN, LAIR, PLAYED)
+    with SagaReader.open(path) as reader:
+        sheet = character_sheet(reader, DESKTOP, "ch-flamma", load_definitive_edition())
+    assert sheet is not None
+    [wrathful] = _section(sheet, "virtues_and_flaws").entries
+    assert wrathful.cells[:2] == ("Wrathful (Major)", "Free")

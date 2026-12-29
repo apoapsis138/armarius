@@ -12,22 +12,19 @@ import contextlib
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QDialog, QScrollArea
 
-from ..saga_list import listed_sagas
 from ..settings import (
     JoinedSaga,
     forget_joined_saga,
     listed_joined_sagas,
     remember_joined_saga,
 )
-from .new_saga import start_saga
-from .saga_pages import HostedShelfActions, joined_page, saga_list_page
+from . import saga_pages
 
 if TYPE_CHECKING:
     from ..remote.client import (
@@ -165,19 +162,20 @@ class _SessionRelay:
 
 def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
     """Draw the Sagas shelf with local and Hosted elsewhere cards."""
-    actions = HostedShelfActions(
+    actions = saga_pages.HostedShelfActions(
         join_saga=lambda: join_saga(window),
         rejoin=lambda saga: rejoin_saga(window, saga),
         change_passcode=lambda saga: change_passcode(window, saga),
         leave_saga=lambda saga: leave_saga(window, saga),
     )
-    return saga_list_page(
-        listed_sagas(folder),
+    return saga_pages.saga_list_page(
+        saga_pages.sagas_on_shelf(window, folder),
         folder,
         window.palette_,
         window.open_saga,
-        partial(start_saga, window),
+        window.new_saga,
         window.choose_file,
+        lambda saga: saga_pages.confirm_delete(window, saga),
         listed_joined_sagas(),
         actions,
     )
@@ -213,7 +211,10 @@ def build_page(window: MainWindow) -> tuple[str, QScrollArea]:
     assert session is not None
     view = session.view
     window.headpiece.date = view.info.season, view.info.year
-    page = joined_page(view.info, view.covenants, view.characters, window.palette_)
+    window.headpiece.medallions = view.info.medallions
+    page = saga_pages.joined_page(
+        view.info, view.covenants, view.characters, window.palette_
+    )
     return view.info.name, page
 
 

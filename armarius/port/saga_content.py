@@ -19,11 +19,14 @@ from ..catalog import (
     Conflict,
     ConflictChoice,
     Holding,
+    ReadPack,
     Replacement,
+    SharedPack,
     abbreviation_problem,
     bulleted,
     collision_message,
     copies_held,
+    entries_in_saga,
     has_what,
     holder,
     holders,
@@ -39,6 +42,7 @@ from ..catalog import (
     unfit_holdings,
     unfit_message,
     users_of,
+    with_book,
 )
 from ..commands import (
     AddEmptySource,
@@ -49,14 +53,17 @@ from ..commands import (
     ReplaceSource,
     SourceSnapshot,
     SwitchSource,
+    UsedSource,
+    untaken,
 )
-from ..records import Character, SagaSource, SourceEntry
+from ..records import MAX_PACK_NAME_LENGTH, Character, SagaSource, SourceEntry
 from ..rules import count
 from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 from .house_rules import HouseRuleView, house_rules, listed_rules
+from .saga_spells import saga_spells
 from .saga_traditions import TraditionView, how_many_play, saga_traditions
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
 from .sources import UNFIT, agreeing, everyone, own_source
@@ -104,6 +111,7 @@ class SourceView:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaContentView(PageView):
     subtitle: str
+    header_facts: tuple[Fact, ...]
     summary: Summary
     sources: tuple[SourceView, ...]
     #: The same, as a section lists them.
@@ -117,6 +125,8 @@ class SagaContentView(PageView):
     #: section lists them.
     traditions: tuple[TraditionView, ...]
     listed_traditions: SectionView
+    #: Every spell in play in the saga (shipped books and in-play Saga sources).
+    listed_spells: SectionView
 
 
 def saga_content_view(
@@ -132,13 +142,20 @@ def saga_content_view(
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
     rules = house_rules(own, held, catalog, runs)
     traditions, listed = saga_traditions(info, own, people, catalog, runs)
+    listed_spells = saga_spells(own, catalog, runs)
+    own_spells = sum(1 for rule in rules if rule.kind == "spell")
     subtitle = f"What {info.name}'s pickers offer"
     return SagaContentView(
         saga_name=info.name,
         season=info.season,
         year=info.year,
         book_codes=catalog.codes,
+        medallions=info.medallions,
         subtitle=subtitle,
+        header_facts=(
+            Fact(label="House Rules", value=str(len(rules))),
+            Fact(label="The Saga's Spells", value=str(own_spells)),
+        ),
         summary=Summary(
             title="Saga Content",
             subtitle=subtitle,
@@ -169,6 +186,7 @@ def saga_content_view(
         ),
         traditions=traditions,
         listed_traditions=listed,
+        listed_spells=listed_spells,
     )
 
 
@@ -263,17 +281,21 @@ def _naming(
     build: Callable[[str, str], Command],
     *,
     editing: SagaSource | None = None,
+    named: tuple[str, str] = ("", ""),
     says: str = "",
 ) -> FormRequest:
     """A form that asks for the abbreviation and title a source beside
-    `sources` goes by, those `editing` has to start from. `build` makes the
-    change from them."""
+    `sources` goes by, starting from those `editing` has, or else from `named`.
+    `build` makes the change from them."""
+    if editing is not None:
+        named = editing.abbreviation, editing.title
+    abbreviated, titled_now = named
     questions = (
         Question(
             key="abbreviation",
             label="Abbreviation",
             kind="text",
-            now=editing.abbreviation if editing else "",
+            now=abbreviated,
             example="e.g. HR",
             note="What its entries cite, as books are cited (DE, HoH:TL...).",
         ),
@@ -281,18 +303,18 @@ def _naming(
             key="title",
             label="Title",
             kind="text",
-            now=editing.title if editing else "",
+            now=titled_now,
             example="e.g. Our house rules",
         ),
     )
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         # One not given yet is not wrong yet.
-        said = given.get("abbreviation")
+        said = given.get("abbreviation", abbreviated or None)
         abbr = "" if said is None else str(said)
         wrong = "" if said is None else abbreviation_problem(abbr, sources, editing)
         if not wrong and (said is not None or "title" in given):
-            titled_as = str(given.get("title", editing.title if editing else ""))
+            titled_as = str(given.get("title", titled_now))
             wrong = title_problem(titled_as, abbr, sources, editing)
         return Asked(
             questions=questions, says=says, problem=f"✘ {wrong}" if wrong else ""
@@ -431,9 +453,28 @@ class PackForm:
     """A Content pack that has been read, to be copied into the saga: as a new
     source, or in place of the one it brought before."""
 
-    #: The pack's own name.
+    #: What its entries' ids start with in this saga.
     name: str
     entries: tuple[SourceEntry, ...]
+    #: Of one read from a file: the lasting id of the source it is a copy of,
+    #: and the abbreviation and title it goes by there.
+    lasting_id: str = ""
+    abbreviation: str = ""
+    title: str = ""
+    #: Each other source it uses.
+    uses: tuple[UsedSource, ...] = ()
+
+    def replacing(self, source: SagaSource, held: list[Holding]) -> Replacement:
+        """What this copy makes of `source`, which an earlier one brought."""
+        copies, same = copies_held(held), bool(self.lasting_id)
+        return replacement(source, self.entries, copies, same_source=same)
+
+    def brought(self, source: SagaSource) -> bool:
+        """Whether `source` is what an earlier copy of this pack brought. A
+        folder has only a name to go by."""
+        if self.lasting_id:
+            return source.id == self.lasting_id
+        return source.prefix == self.name
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -443,22 +484,34 @@ class PackForm:
         with saga.snapshot():
             sources = saga.saga_sources()
             for source in sources:
-                if source.prefix == self.name:
+                if self.brought(source):
+                    if source.prefix != self.name:
+                        return None  # its ids were written for another prefix
                     return self._instead_of(source, saga, viewer, catalog)
         return self._as_new(sources, viewer)
 
     def _as_new(self, sources: tuple[SagaSource, ...], viewer: Viewer) -> FormRequest:
-        return _naming(
-            "Import Pack",
-            "Import",
-            sources,
-            lambda abbreviation, title: AddSource(
+        def add(abbreviation: str, title: str) -> AddSource:
+            called = title.strip() or abbreviation.strip()
+            return AddSource(
                 actor=actor_for(viewer),
                 prefix=self.name,
                 abbreviation=abbreviation,
                 title=title,
-                entries=self.entries,
-            ),
+                entries=tuple(
+                    with_book(entry, self.title, called) if self.title else entry
+                    for entry in self.entries
+                ),
+                lasting_id=self.lasting_id,
+                uses=self.uses,
+            )
+
+        return _naming(
+            "Import Pack",
+            "Import",
+            sources,
+            add,
+            named=(self.abbreviation, self.title),
             says=(
                 "The saga keeps its own copy, in play.\n\n"
                 f"Adds {count(len(self.entries), 'House rule')}\n"
@@ -478,13 +531,15 @@ class PackForm:
             instead_of=SourceSnapshot.of(source),
             entries=self.entries,
             choices=choices,
+            same_source=bool(self.lasting_id),
+            uses=self.uses,
         )
 
     def _instead_of(
         self, source: SagaSource, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest:
         held = holders(everyone(saga), source, catalog)
-        now = replacement(source, self.entries, copies_held(held))
+        now = self.replacing(source, held)
         passages = _change_passages(now, held, viewer)
         if not now.conflicts:
             intro = (
@@ -589,25 +644,68 @@ def _change_passages(
 
 
 def bring_in(
-    folder: Path, saga: SagaReads, viewer: Viewer, played_by: Callable[[], Catalog]
+    path: Path,
+    saga: SagaReads,
+    viewer: Viewer,
+    played_by: Callable[[], Catalog],
+    read: Callable[[Path], ReadPack | SharedPack] = read_pack,
 ) -> Act | Told:
-    """Adding the Content pack in `folder`, read once, or why it can't be
-    brought into the saga. `played_by` gives the saga's catalog, and is asked
-    only in the snapshot the pack is checked in: a folder may be slow to read,
-    and no snapshot is held open for it."""
-    where = folder.name or str(folder)
+    """Adding the Content pack at `path`, which is `read` once as a folder or, by
+    `read_pack_file`, as a file, or why it can't be brought into the saga. `played_by` gives the saga's
+    catalog, and is asked only in the snapshot the pack is checked in: a folder
+    may be slow to read, and no snapshot is held open for it."""
+    where = path.name or str(path)
     if viewer.role != "storyguide":
         return _not_added(where, "Only a storyguide may bring one in.")
     try:
-        pack = read_pack(folder)
-        entries = source_entries(pack)
+        pack = read(path)
+        with saga.snapshot():
+            sources, catalog = saga.saga_sources(), played_by()
+            form = (
+                _as_here(pack, sources, catalog)
+                if isinstance(pack, SharedPack)
+                else PackForm(name=pack.info.name, entries=source_entries(pack))
+            )
+            why = _nothing_to_add(form, saga, viewer, catalog)
     except CatalogError as error:
         return _not_added(where, str(error))
-    with saga.snapshot():
-        why = _nothing_to_add(pack.info.name, entries, saga, viewer, played_by())
     if why:
         return _not_added(where, why)
-    return Act(label="Import Pack", form=PackForm(name=pack.info.name, entries=entries))
+    return Act(label="Import Pack", form=form)
+
+
+def _as_here(
+    shared: SharedPack, sources: tuple[SagaSource, ...], catalog: Catalog
+) -> PackForm:
+    """The file as this saga takes it: its ids under the prefix of the source it
+    is a copy of, or under one no other source has. CatalogError if it uses a
+    source it doesn't name or the saga doesn't have."""
+    copy = next((each for each in sources if each.id == shared.id), None)
+    taken = {source.prefix for source in sources} | catalog.packs.keys()
+    name = shared.pack.info.name
+    prefix = copy.prefix if copy else untaken(name, taken, MAX_PACK_NAME_LENGTH)
+    needed = {need.id for need in shared.needs}
+    return PackForm(
+        name=prefix,
+        entries=entries_in_saga(shared, prefix, sources, catalog),
+        lasting_id=shared.id,
+        abbreviation=shared.abbreviation,
+        title=shared.title,
+        uses=tuple(UsedSource.of(each) for each in sources if each.id in needed),
+    )
+
+
+def _coming(prefix: str, entries: tuple[SourceEntry, ...]) -> SagaSource:
+    """A pack as the source it would be. No source a saga has is without an id,
+    so it is never taken for one of them."""
+    return SagaSource(
+        id="",
+        prefix=prefix,
+        title=prefix,
+        abbreviation=prefix,
+        in_play=True,
+        entries=entries,
+    )
 
 
 def _not_added(name: str, why: str) -> Told:
@@ -616,8 +714,7 @@ def _not_added(name: str, why: str) -> Told:
 
 
 def _nothing_to_add(
-    name: str,
-    entries: tuple[SourceEntry, ...],
+    form: PackForm,
     saga: SagaReads,
     viewer: Viewer,
     catalog: Catalog,
@@ -626,24 +723,18 @@ def _nothing_to_add(
     entries beside what it has, they don't fit what a character has, or they
     would change nothing."""
     already = ""
-    coming = SagaSource(
-        id="coming",
-        prefix=name,
-        title=name,
-        abbreviation=name,
-        in_play=True,
-        entries=entries,
-    )
+    entries = form.entries
+    coming = _coming(form.name, entries)
     others: list[SagaSource] = []
     matched_source = False
     has_conflicts = False
     for source in saga.saga_sources():
-        if source.prefix != name:
+        if not form.brought(source):
             others.append(source)
             continue
         matched_source = True
         held = holders(everyone(saga), source, catalog)
-        now = replacement(source, entries, copies_held(held))
+        now = form.replacing(source, held)
         if why := collision_message(source, now.collisions):
             return why
         if why := unfit_message(_told(unfit_holdings(now, held), viewer)):

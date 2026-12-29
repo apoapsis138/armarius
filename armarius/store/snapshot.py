@@ -25,7 +25,7 @@ from .repository import Overflow, SagaReads
 from .schema import give_copy_ids
 
 FORMAT = "armarius-season-undo"
-FORMAT_VERSION = 1
+UNDO_FORMAT_VERSION = 1
 
 
 class _Strict(BaseModel):
@@ -138,7 +138,7 @@ def stage_snapshot(
     """Write a complete snapshot to a sibling `.part` file, flushed to disk."""
     document = SeasonSnapshot(
         format=FORMAT,
-        format_version=FORMAT_VERSION,
+        format_version=UNDO_FORMAT_VERSION,
         saga_id=saga_id,
         captured_at_change_counter=captured_at_change_counter,
         advance_change_counter=advance_change_counter,
@@ -200,7 +200,7 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         raise InvalidRecord(
             f"The season snapshot is damaged ({boundary.problem(error, 'the file')})."
         ) from None
-    if document.format_version != FORMAT_VERSION:
+    if document.format_version != UNDO_FORMAT_VERSION:
         raise InvalidRecord(
             f"The season snapshot uses unsupported format version {document.format_version}."
         )

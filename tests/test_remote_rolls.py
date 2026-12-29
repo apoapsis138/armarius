@@ -522,7 +522,6 @@ async def test_claimed_circumstances_over_wire(
         "aura": 0,
         "mode": "simple",
         "spell_id": "spell_pilum_of_fire",
-        "within_focus": False,
     }
     with writer_on(saga_path, catalog=catalog) as writer:
         host = RemoteHost(

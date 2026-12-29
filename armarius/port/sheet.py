@@ -21,7 +21,15 @@ from ..catalog import (
     Spell,
     VirtueOrFlaw,
 )
-from ..records import Art, Character, PlayState, SagaInfo, Season
+from ..records import (
+    STAINED_GLASS,
+    Art,
+    Character,
+    MedallionSet,
+    PlayState,
+    SagaInfo,
+    Season,
+)
 from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext, hermetic_arts_open
 from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act
@@ -41,6 +49,8 @@ class PageView:
     year: int
     #: Book and Saga source short codes active for this page.
     book_codes: BookCodes
+    #: Which medallion set draws the page's season medallions.
+    medallions: MedallionSet = STAINED_GLASS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -53,6 +63,8 @@ class Fact:
     citation: Citation | None = None
     #: Details opened when this fact is chosen; None for a plain fact.
     details: Summary | None = None
+    #: Whether it goes on the line of the fact before it.
+    runs_on: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -120,8 +132,13 @@ class Entry:
     #: What it says under each of its section's columns, in their order,
     #: its name first. Columns it says nothing under are left off the end.
     cells: tuple[str, ...]
+    #: Its name where nothing beside it says which one it is, if the first cell
+    #: isn't enough for that.
+    alone: str = ""
     #: What is said of it in place of the cells it lacks.
     note: str = ""
+    #: Extra words search matches alongside `cells`, such as a spell's text.
+    search_text: str = ""
     #: The `key` of the group it is listed in; empty for none.
     group: str = ""
     #: The Art it is, or the Form of what it is.
@@ -161,6 +178,15 @@ class Group:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Filter:
+    """A facet a list is always narrowed by, however little that leaves out."""
+
+    facet: str
+    #: Values offered whether or not an entry has them.
+    values: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SectionView:
     #: Which section it is, as `SECTIONS` names it.
     key: str
@@ -168,6 +194,8 @@ class SectionView:
     #: What each cell of an entry is, in order.
     columns: tuple[str, ...]
     entries: tuple[Entry, ...]
+    #: Columns in `columns` whose cells sort numerically.
+    numeric_columns: tuple[str, ...] = ()
     #: In the order they are shown; an entry in none comes after them all.
     groups: tuple[Group, ...] = ()
     #: What it says when it lists nothing.
@@ -179,6 +207,11 @@ class SectionView:
     #: As `acts`, but shown after what may be done with one entry. An entry
     #: with an act of the same label has that one done while it is chosen.
     then: tuple[Act, ...] = ()
+    #: What to know of what it lists, each on a line of its own after it.
+    notes: tuple[str, ...] = ()
+    #: The filters it has while it lists anything. Its entries' other facets
+    #: are offered only where they differ.
+    filters: tuple[Filter, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]
@@ -186,6 +219,8 @@ class SectionView:
         for each in (keys, groups):
             if "" in each or len(set(each)) < len(each):
                 raise ValueError(f"{self.title} lists two that can't be told apart.")
+        if not set(self.numeric_columns) <= set(self.columns):
+            raise ValueError(f"{self.title} names a numeric column it lacks.")
         for entry in self.entries:
             if entry.group and entry.group not in groups:
                 raise ValueError(f"{self.title} has no group {entry.group!r}.")
@@ -212,6 +247,8 @@ class SheetView(PageView):
     play_state: PlayState
     #: What moves them to the other state, for whoever may.
     move: Act | None = None
+    #: What deletes them, for whoever may.
+    delete: Act | None = None
     #: Whether the viewer may open their Creation Worksheet.
     has_worksheet: bool = False
     #: Their kept portrait, by name; empty for none.
@@ -276,6 +313,8 @@ class Section:
     #: who may not read every one is shown no such section.
     reads: tuple[str, ...]
     entries: SectionSlot
+    #: Columns in `columns` whose cells sort numerically.
+    numeric_columns: tuple[str, ...] = ()
     #: The groups its entries are in.
     groups: Callable[[SeenContext], tuple[Group, ...]] = lambda _: ()
     #: What it says when it lists nothing.

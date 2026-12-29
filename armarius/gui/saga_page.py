@@ -12,21 +12,24 @@ from dataclasses import dataclass
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork
 from ..port import Act, PersonView, SagaView
+from ..settings import SavedSagaSettings
+from .acts import act_button
 from .cards import (
     NewCard,
     PageHeader,
-    as_written,
     card_facts,
     record_card,
     symbol_label,
 )
+from .picks import Picks
 from .pictures import PortraitSource, person_picture
 from .places import at
 from .plain_text import plain_label
+from .saga_settings import SettingsChapter
 from .season_panel import SeasonPanel
 from .style.few_lines import FewLines
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
@@ -49,11 +52,18 @@ class SagaPage(QWidget):
         ask: Callable[[Act], None],
         portrait: PortraitSource,
         open_content: Callable[[], None],
+        before: QWidget | None = None,
+        *,
+        ask_setting: Callable[[Act], object] | None = None,
+        save_settings: Callable[[], None] | None = None,
+        load_settings: Callable[[SavedSagaSettings], None] | None = None,
+        clear_settings: Callable[[SavedSagaSettings], None] | None = None,
+        print_troupe: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
         self.view, self.p = view, p
         self.open_character, self.ask = open_character, ask
-        self.open_content = open_content
+        self.open_content, self.print_troupe = open_content, print_troupe
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
@@ -62,7 +72,33 @@ class SagaPage(QWidget):
             for person in view.people
         }
         self.codex = Codex(p, view.summary, book_codes=view.book_codes)
-        self.codex.set_foot(SeasonPanel(view.season, view.year, p))
+        self.codex.set_foot(
+            SeasonPanel(view.season, view.year, p, drawn_as=view.medallions)
+        )
+        self.settings_chapter = (
+            SettingsChapter(
+                view.settings,
+                view.season,
+                view.year,
+                p,
+                ask_setting or ask,
+                self.content_card,
+                save_settings=save_settings,
+                load_settings=load_settings,
+                clear_settings=clear_settings,
+            )
+            if view.settings is not None
+            else None
+        )
+        self.picks = Picks(
+            self.codex,
+            self.settings_chapter.entries() if self.settings_chapter else {},
+            self.settings_chapter.shown() if self.settings_chapter else {},
+        )
+        if self.settings_chapter is not None:
+            self.settings_chapter.bind(self.picks)
+        if isinstance(before, SagaPage) and before.picks.chosen is not None:
+            self.picks.choose(*before.picks.chosen, quietly=True)
         for title, chapter in CHAPTERS.items():
             if chapter.shown(view):
                 self.codex.add(title, chapter.icon, partial(self._chapter, chapter))
@@ -74,11 +110,23 @@ class SagaPage(QWidget):
         column.addWidget(self.header)
         if view.description:
             about = text(view.description, p["foreground"], serif(VALUE), wrap=True)
-            column.addWidget(FewLines(as_written(about), ABOUT_LINES))
+            column.addWidget(FewLines(about, ABOUT_LINES))
         column.addWidget(self.codex, 1)
 
     def _chapter(self, chapter: Chapter) -> QWidget:
+        if chapter.build is not None:
+            return chapter.build(self)
+        assert chapter.parts is not None
         return scrolling_page(self.p, *chapter.parts(self))
+
+    def content_card(self) -> QWidget:
+        """The card that opens Saga Content."""
+        p, title = self.p, "Content in Play"
+        symbol = symbol_label(artwork.icon("abilities"), p)
+        name, about = "Saga Content", "The saga's own sources"
+        card = record_card(name, about, p, symbol, self.open_content)
+        card_facts(card, [("Saga Sources", self.view.saga_sources)], p)
+        return at(card, title, name)
 
     def set_compact(self, compact: bool) -> None:
         """Take less height, for a short window."""
@@ -131,14 +179,26 @@ class SagaPage(QWidget):
 @dataclass(frozen=True, slots=True)
 class Chapter:
     icon: artwork.Concept
-    parts: Callable[[SagaPage], list[QWidget]]
+    parts: Callable[[SagaPage], list[QWidget]] | None = None
     #: Whether whoever has that view has the chapter.
     shown: Callable[[SagaView], bool] = lambda _view: True
+    #: Builds the chapter widget itself when it wraps its own scroll page.
+    build: Callable[[SagaPage], QWidget] | None = None
 
 
 def _troupe(page: SagaPage) -> list[QWidget]:
     empty = f"No characters yet. {page.view.new_character.label} makes the first one."
-    return page.people("Characters", page.view.people, empty)
+    title = "Characters"
+    heading, *cards = page.people(title, page.view.people, empty)
+    if page.print_troupe is None or not page.view.prints_troupe:
+        return [heading, *cards]
+    line = QWidget()
+    row = QHBoxLayout(line)
+    row.setContentsMargins(0, 0, 0, 0)
+    words, does = "Print the Troupe", page.print_troupe
+    row.addWidget(act_button(words, page.p, does, title, icon="export"))
+    row.addStretch(1)
+    return [heading, line, *cards]
 
 
 def _covenants(page: SagaPage) -> list[QWidget]:
@@ -148,7 +208,7 @@ def _covenants(page: SagaPage) -> list[QWidget]:
         record_card(each.name, "", p, symbol_label(artwork.icon("covenant"), p))
         for each in page.view.covenants
     ]
-    empty = "No covenants yet. Making one comes with a later version."
+    empty = "No covenants yet."
     return [
         *page.listed("Covenants", covenants, empty, across=2),
         *page.people("Unassigned Characters", page.view.unassigned, "None."),
@@ -158,16 +218,19 @@ def _covenants(page: SagaPage) -> list[QWidget]:
 def _content(page: SagaPage) -> list[QWidget]:
     """The way to what the saga's pickers offer."""
     p, title = page.p, "Content in Play"
-    symbol = symbol_label(artwork.icon("abilities"), p)
-    name, about = "Saga Content", "The saga's own sources"
-    card = record_card(name, about, p, symbol, page.open_content)
-    card_facts(card, [("Saga Sources", page.view.saga_sources)], p)
-    return [chapter_title(title, p), card_grid([at(card, title, name)], 2)]
+    return [chapter_title(title, p), card_grid([page.content_card()], 2)]
+
+
+def _settings(page: SagaPage) -> QWidget:
+    assert page.settings_chapter is not None
+    return page.settings_chapter.page()
 
 
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
-    "Saga Settings": Chapter("edit", _content, lambda view: view.runs),
-    "Compendium": Chapter("abilities", _content, lambda view: not view.runs),
+    "Saga Settings": Chapter(
+        "edit", shown=lambda view: view.settings is not None, build=_settings
+    ),
+    "Compendium": Chapter("abilities", _content, lambda view: view.settings is None),
 }

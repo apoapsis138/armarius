@@ -293,6 +293,28 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     assert asked == ["Edit Characteristics", "Native Language"]
 
 
+@pytest.mark.shows("tab/worksheet/Later Life | Inspector: Affinity line and raised cap")
+def test_the_inspector_says_what_an_affinity_gives_the_ability_chosen(
+    window: MainWindow, sagas: Path
+):
+    chosen = Chosen(blank="ability", value="ab_awareness")
+    affinity = TakenEntry(id="vf_affinity_with_ability", choices=(chosen,))
+    nova = replace(NOVA, virtues_and_flaws=(affinity,))
+    window.open_saga(saga(sagas, records=(nova,)))
+    window.open_worksheet(nova.id)
+    codex = _worksheet(window).codex
+    click_rail(codex, "Later Life")
+    said = "Ability cap at this age: 5 (2 more with an Affinity)"
+    assert said in "\n".join(words(_step(window)))
+    click_row(_step(window), "Awareness")
+    told = "\n".join(words(codex.inspector))
+    assert "experience spent on it gains half again, rounded up" in told
+    assert "7 (Affinity: 2 higher)" in told
+    click_row(_step(window), "Living Language: German")
+    told = "\n".join(words(codex.inspector))
+    assert "Affinity" not in told and "Creation cap" in told
+
+
 @pytest.mark.shows("page/worksheet | Inspector: details of the row clicked")
 @pytest.mark.shows("tab/worksheet/Later Life")
 @pytest.mark.shows(
@@ -941,14 +963,14 @@ def test_a_record_in_creation_is_drawn_on_drafting_vellum(
     assert settings.p == vellum and QTest.qWaitForWindowActive(settings)
     assert settings.focusWidget() is pill(settings)
 
-    # One that isn't in use is shown without taking the keyboard (which the
-    # offscreen platform gives it all the same).
+    # One that isn't in use updates in place without stealing activation.
     window.activateWindow()
     assert QTest.qWaitForWindowActive(window)
+    before = settings_on_show()
     window.back()
     settings = settings_on_show()
-    assert settings.p == usual
-    assert settings.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    assert settings is before and settings.p == usual
+    assert QApplication.activeWindow() is window
     settings.close()
     window.open_worksheet("ch-nova")
     assert drawn_on() == vellum

@@ -15,13 +15,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from itertools import chain
-from typing import Any, Final
+from typing import Any
 
 from ..commands import Command, NeedsConfirmation, Refused
-from .forms import Answer, Asked, FormRequest
-
-#: What is said of a change to something changed since it was asked about.
-OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
+from .forms import OUT_OF_DATE, Answer, Asked, FormRequest
 
 
 def _still_answered(
@@ -130,7 +127,7 @@ class FormBaseline[Built = Command]:
         """What the current form asks given the answers so far. Once `over`,
         only fields in `_visible` stay in `questions` (so the person can copy
         their edit while untouched or reverted saved fields are dropped) and
-        `says`, `problem`, `advice` and `passages` are blanked."""
+        all the words with them are blanked."""
         asked = self.request.asked(self.given)
         if not self.over:
             return asked
@@ -140,6 +137,7 @@ class FormBaseline[Built = Command]:
         return replace(
             asked,
             questions=tuple(q for q in asked.questions if q.key in allowed),
+            about="",
             says="",
             problem="",
             advice="",

@@ -3,17 +3,26 @@ read, so they aren't Commands and don't wait for the writer."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..rules import Line, base_botch_dice, mode_thrown
-from ..seats import Viewer
+from ..records import SagaInfo
+from ..rules import (
+    Breakdown,
+    DieMode,
+    DieNeed,
+    Line,
+    Roll,
+    base_botch_dice,
+    mode_thrown,
+)
+from ..seats import DESKTOP, Viewer
 from ..store import SagaReads, StoreError
 from .checks import refusal, store_error_refusal
 from .command import Command, Refusal, Refused, SagaCommand
-from .permissions import Rule
-from .rolling import RollCommand
+from .permissions import PERMISSIONS, Rule
+from .rolling import RollCommand, require_entered_allowed
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +35,32 @@ class BotchDice:
     #: stress die while the saga has them switched off, or a roll said to be
     #: unable to botch.
     can_botch: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EnteredRollProbe:
+    """Frozen snapshot of a roll worked out for `viewer` using shown lines
+    alone, so a front-end can replay `EnteredDice` on each keystroke without
+    reading the saga again or holding a writer lock."""
+
+    command: RollCommand
+    shown: Breakdown
+    saga_info: SagaInfo
+    target: Line | None
+    claimed_circumstances: frozenset[str]
+    thrown_mode: DieMode
+
+    def step(self, faces: Sequence[int]) -> DieNeed | Roll | Refused:
+        try:
+            return self.command.throw_entered(
+                self.shown,
+                saga=self.saga_info,
+                target=self.target,
+                claimed_circumstances=self.claimed_circumstances,
+                faces=faces,
+            )
+        except Refusal as error:
+            return Refused(error.reason, str(error))
 
 
 def ask[A](
@@ -44,7 +79,7 @@ def ask[A](
                 return refused
             return answer(viewer)
     except Refusal as error:
-        return Refused("invalid", str(error))
+        return Refused(error.reason, str(error))
     except StoreError as error:
         return store_error_refusal(error)
 
@@ -59,4 +94,39 @@ def botch_dice_for(
     return BotchDice(
         lines=base_botch_dice(ready.shown, adjustment=asked.botch_adjustment),
         can_botch=mode == "stress" and not asked.cant_botch,
+    )
+
+
+def _probe_for(
+    asked: RollCommand, saga: SagaReads, catalog: Catalog, viewer: Viewer
+) -> EnteredRollProbe:
+    ready = asked.work_out(saga, catalog, viewer)
+    require_entered_allowed(ready.context.saga)
+    return EnteredRollProbe(
+        command=asked,
+        shown=ready.shown,
+        saga_info=ready.context.saga,
+        target=ready.target,
+        claimed_circumstances=ready.context.claimed_circumstances,
+        thrown_mode=mode_thrown(ready.context.saga, asked.mode),
+    )
+
+
+def entered_roll_probe(
+    asked: RollCommand,
+    viewer: Viewer,
+    saga: SagaReads,
+    catalog: Catalog,
+    permissions: Mapping[type[SagaCommand], Rule] = PERMISSIONS,
+) -> EnteredRollProbe | Refused:
+    """Check `asked` inside one snapshot and return a frozen `EnteredRollProbe`
+    holding only shown lines, or `Refused`."""
+    if viewer != DESKTOP:
+        return Refused("not permitted", "Only the host desktop may enter dice.")
+    return ask(
+        asked,
+        viewer,
+        saga,
+        permissions,
+        lambda v: _probe_for(asked, saga, catalog, v),
     )

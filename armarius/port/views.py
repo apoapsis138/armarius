@@ -61,6 +61,7 @@ from ..rules import (
     confidence_score,
     counted_art_xp,
     counted_xp,
+    halved_arts,
     in_points,
     is_given_free,
     next_ability_score_xp,
@@ -77,6 +78,7 @@ from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .biography import with_biography_act, with_notes_act
+from .casting_notes import marked, with_casting_notes
 from .creation import (
     MoveToCreationForm,
     MoveToPlayForm,
@@ -86,6 +88,7 @@ from .creation import (
     checks_of,
     signed,
 )
+from .deleting import delete_act
 from .description import (
     DESCRIPTION,
     OUT_OF_PLAY,
@@ -103,6 +106,7 @@ from .learned import (
     row_key,
     score_cell,
     with_ability_acts,
+    with_art_acts,
     with_spell_acts,
 )
 from .portrait import portrait_edits
@@ -121,6 +125,8 @@ from .sheet import (
     for_magi,
     with_text,
 )
+from .spell_choices import spell_facets
+from .spell_focus import counted, spell_focus
 from .traditions import (
     abilities_of_tradition,
     as_chapter,
@@ -319,9 +325,12 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     rules = context.rules
 
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
-        label, out = context.catalog.label(held), context.catalog.set_aside(entry.id)
+        free = is_given_free(rules, held)
+        # A "Free" badge leaves the name to say which of two sizes it is.
+        label = context.catalog.label(held, tiered=free)
+        out = context.catalog.set_aside(entry.id)
         category = ", ".join(map(plain_label, entry.categories(held)))
-        size = "Free" if is_given_free(rules, held) else entry.size.capitalize()
+        size = "Free" if free else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),
             Fact(label="Tier", value=size),
@@ -335,6 +344,7 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
         return Entry(
             key=entry.id,
             cells=(label, size, OUT_OF_PLAY if out else category),
+            alone=context.catalog.label(held),
             group=entry.kind,
             citation=entry.citation,
             details=with_text(
@@ -408,7 +418,8 @@ def _shared(rules: RuleContext, art: Art) -> Iterator[Fact]:
     """The experience other Arts share with it, by what has them share it."""
     for entry, by_art in shared_art_xp(rules, art):
         each = ", ".join(f"{other.capitalize()} {xp}" for other, xp in by_art.items())
-        yield Fact(label=entry.name, value=f"+{sum(by_art.values())} xp ({each})")
+        label = rules.catalog.with_tier(entry, entry.name)
+        yield Fact(label=label, value=f"+{sum(by_art.values())} xp ({each})")
 
 
 def arts(context: SeenContext) -> tuple[Entry, ...]:
@@ -453,16 +464,17 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
 def casting_scores(context: SeenContext) -> tuple[Entry, ...]:
     """Every Technique with every Form."""
     rules = context.rules
-    entries: list[Entry] = []
+    halved, entries = halved_arts(rules), list[Entry]()
     for technique in TECHNIQUES:
         for form in FORMS:
             made = bare_casting_score(rules, technique, form)
             names = technique.capitalize(), form.capitalize()
+            ratios = *halved.get(technique, ()), *halved.get(form, ())
             entries.append(
                 Entry(
                     key=f"{technique} {form}",
                     art=form,
-                    cells=(*names, str(made.total)),
+                    cells=(*names, marked(made.total, ratios)),
                     breakdown=made,
                     details=Summary(
                         title=" ".join(names),
@@ -477,24 +489,19 @@ def casting_scores(context: SeenContext) -> tuple[Entry, ...]:
 
 def spells(context: SeenContext) -> tuple[Entry, ...]:
     rules = context.rules
+    has_focus = spell_focus(rules) is not None
 
     def shown(spell: Spell, held: TakenEntry) -> Entry:
         label = spell.label(held.detail)
         arts = short_arts(spell.technique, spell.form, spell.requisites)
-        made = casting_score(rules, spell, within_focus=False)
+        within = held.within_focus and has_focus
+        made = casting_score(rules, spell, within_focus=within)
+        total = counted(made.total, within=within)
         return Entry(
             key=spell.id,
-            cells=(label, arts, str(spell.level), str(made.total)),
+            cells=(label, arts, str(spell.level), total),
             art=spell.form,
-            facets=(
-                Fact(label="Technique", value=spell.technique.capitalize()),
-                Fact(label="Form", value=spell.form.capitalize()),
-                Fact(label="Level", value=str(spell.level)),
-                Fact(
-                    label="Book",
-                    value=context.catalog.book_code(spell.citation),
-                ),
-            ),
+            facets=spell_facets(spell, context.catalog),
             citation=spell.citation,
             breakdown=made,
             details=Summary(
@@ -503,7 +510,8 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
                 facts=(
                     Fact(label="Arts", value=arts),
                     Fact(label="Level", value=str(spell.level)),
-                    Fact(label="Casting Score", value=str(made.total)),
+                    Fact(label="Casting Score", value=total),
+                    *((Fact(label="Within my Focus", value="Yes"),) if within else ()),
                 ),
             ),
         )
@@ -636,6 +644,7 @@ SECTIONS: dict[str, Section] = {
     "spells": Section(
         title="Known Spells",
         columns=("Spell", "Arts", "Level", "Casting Score"),
+        numeric_columns=("Level", "Casting Score"),
         reads=("spells", *_CAST),
         entries=spells,
         given=for_magi,
@@ -676,10 +685,13 @@ def _move(seen_character: SeenCharacter) -> Act | None:
     return None
 
 
-#: What puts in a section what its viewer may do there, by the section's key.
-_ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
+#: What adds to a section what its viewer may do there, or what to know of it as
+#: a whole, by the section's key.
+_ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "abilities": with_ability_acts,
     "virtues_and_flaws": with_virtue_acts,
+    "arts": with_art_acts,
+    "casting_scores": with_casting_notes,
     "spells": with_spell_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
@@ -721,27 +733,30 @@ def character_sheet(
         actor=actor_for(viewer),
     )
 
-    acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
+    added = {**_ADDED, "hermetic_background": partial(with_sigil, holder=holder)}
 
     def listed(key: str, section: Section) -> SectionView:
         view = SectionView(
             key=key,
             title=section.title,
             columns=section.columns,
+            numeric_columns=section.numeric_columns,
             entries=section.entries(viewed),
             groups=section.groups(viewed),
             empty=section.empty,
         )
-        return acts[key](subject, view) if key in acts else view
+        return added[key](subject, view) if key in added else view
 
     return SheetView(
         saga_name=viewed.saga.name,
         season=viewed.saga.season,
         year=viewed.saga.year,
         book_codes=catalog.codes,
+        medallions=viewed.saga.medallions,
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),
+        delete=delete_act(viewed.seen),
         has_worksheet=has_worksheet(viewed.seen),
         name=character.name,
         subtitle=_who_where_and_when(viewed, covenant),

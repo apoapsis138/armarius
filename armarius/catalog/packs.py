@@ -30,12 +30,16 @@ class PackLimits:
     max_total_bytes: int = 50 * 1024 * 1024
     max_files: int = 500
     max_depth: int = 10
+    #: Commas in one file: a refused value costs over a kilobyte to report, and
+    #: every value but the first of its list or object needs a comma.
+    max_commas: int = 200_000
 
     def __post_init__(self) -> None:
         check_int(self.max_file_bytes, "max_file_bytes", minimum=1)
         check_int(self.max_total_bytes, "max_total_bytes", minimum=1)
         check_int(self.max_files, "max_files", minimum=1)
         check_int(self.max_depth, "max_depth", minimum=0)
+        check_int(self.max_commas, "max_commas", minimum=0)
 
 
 DEFAULT_PACK_LIMITS: Final[PackLimits] = PackLimits()
@@ -59,8 +63,16 @@ def os_error(where: str, error: OSError) -> CatalogError:
     return CatalogError(f"{where}: could not be read ({reason}).")
 
 
+def check_size(raw: bytes, label: str, limits: PackLimits) -> None:
+    """CatalogError if one file of a pack is larger than `limits` allows."""
+    if len(raw) > limits.max_file_bytes:
+        raise CatalogError(f"{label}: exceeds the file size limit.")
+    if raw.count(b",") > limits.max_commas:
+        raise CatalogError(f"{label}: holds too many values.")
+
+
 @dataclass(slots=True)
-class _PackReader:
+class PackReader:
     """Bounded UTF-8 reader shared across one pack's manifest and entry files."""
 
     limits: PackLimits
@@ -78,6 +90,7 @@ class _PackReader:
         )
         raw = self._read_bounded_bytes(path, label, cap, words)
         self.bytes_read += len(raw)
+        check_size(raw, label, self.limits)
         try:
             return raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -168,7 +181,14 @@ def _probe_manifest_version(text: str) -> int | None:
     return version
 
 
-def _check_manifest_version(text: str, label: str) -> None:
+def newer_pack(label: str) -> NewerPack:
+    return NewerPack(
+        f"{label}: this pack uses a newer format version than this "
+        "Armarius supports; update Armarius to load it."
+    )
+
+
+def check_format_version(text: str, label: str) -> None:
     """Check `format_version` before v1 fields so a newer manifest with added,
     renamed, nested or arbitrarily large version values raises `NewerPack`
     (ADR 0043)."""
@@ -176,10 +196,7 @@ def _check_manifest_version(text: str, label: str) -> None:
     if version is None:
         return
     if version > PACK_FORMAT_VERSION:
-        raise NewerPack(
-            f"{label}: this pack uses a newer format version than this "
-            "Armarius supports; update Armarius to load it."
-        )
+        raise newer_pack(label)
     if version < 1:
         raise CatalogError(
             f"{label}: format_version must be a whole number starting at 1."
@@ -187,10 +204,10 @@ def _check_manifest_version(text: str, label: str) -> None:
 
 
 def _parse_pack_manifest(
-    manifest_path: Path, label: str, reader: _PackReader
+    manifest_path: Path, label: str, reader: PackReader
 ) -> PackInfo:
     text = reader.read_text(manifest_path, label)
-    _check_manifest_version(text, label)
+    check_format_version(text, label)
     try:
         return _PACK_INFO.validate_json(text)
     except ValidationError as error:
@@ -380,7 +397,7 @@ def read_pack(directory: Path, *, limits: PackLimits = DEFAULT_PACK_LIMITS) -> R
     if not directory.is_dir():
         raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
     root = directory.resolve()
-    reader = _PackReader(limits)
+    reader = PackReader(limits)
     manifest_path, manifest_label = _find_root_manifest(directory, root, limits)
     info = _parse_pack_manifest(manifest_path, manifest_label, reader)
     files: list[PackFile] = []

@@ -49,8 +49,8 @@ from .style.pieces import (
     COMPACT_PICTURE,
     PAGE_MARGIN,
     NameTitle,
-    own_sheet,
     serif,
+    set_ink,
     text,
 )
 from .style.tokens import HEADING, LABEL, XS, L, M, S
@@ -79,19 +79,23 @@ BUTTONS_HEIGHT = 104
 
 
 class Caption(PlainLabel):
-    """A card's caption: the whole word while every caption of its
-    `fellows` (the other cards') fits, the books' abbreviation once any
-    card is too narrow for its word, so the cards never mix the two."""
+    """A card's caption: the whole word while every caption of its cards fits,
+    the books' abbreviation once any card is too narrow for its word, so the
+    cards never mix the two."""
 
     def __init__(
-        self, words: str, short: str, colour: str, fellows: list[Caption]
+        self,
+        words: str,
+        short: str,
+        colour: str,
+        group: list[Caption] | None = None,
     ) -> None:
         super().__init__()
-        self.words, self.short = words, short
-        self.fellows = fellows
-        fellows.append(self)
+        self.words, self.short, self.group = words, short, group
+        if group is not None:
+            group.append(self)
         self.setFont(serif(LABEL, caps=True))
-        self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent;"))
+        set_ink(self, colour)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setText(words)
 
@@ -107,11 +111,17 @@ class Caption(PlainLabel):
     def minimumSizeHint(self) -> QSize:
         return QSize(self._width(self.short), super().minimumSizeHint().height())
 
+    def set_short(self, short: bool) -> None:
+        shown = self.short if short else self.words
+        if self.text() != shown:
+            self.setText(shown)
+
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        short = any(c.needs() > c.width() for c in self.fellows)
-        for caption in self.fellows:
-            caption.setText(caption.short if short else caption.words)
+        if self.group is not None:
+            short = any(c.needs() > c.width() for c in self.group)
+            for caption in self.group:
+                caption.set_short(short)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -122,6 +132,18 @@ class Edits:
     scores: ScoreEdits
     ask: Callable[[Act], object]
     say: Callable[[str], None]
+
+
+class _CardsGrid(QGridLayout):
+    """Grid layout that fits card captions once child card geometries settle."""
+
+    def __init__(self, parent: QWidget, on_laid: Callable[[], None]) -> None:
+        super().__init__(parent)
+        self._on_laid = on_laid
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        self._on_laid()
 
 
 class CharacteristicCards(QWidget):
@@ -139,19 +161,21 @@ class CharacteristicCards(QWidget):
         self.edits, self.choose = edits, choose
         #: The cards drawn in place of these, once there are any.
         self.heir: CharacteristicCards | None = None
-        self.grid = QGridLayout(self)
+        self.grid = _CardsGrid(self, self._fit_captions)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.setSpacing(S)
         self.cards: dict[str, ScoreCard] = {}
-        fellows: list[Caption] = []
+        self._captions: list[Caption] = []
         keys: dict[str, Characteristic] = {each: each for each in CHARACTERISTICS}
         for entry in section.entries:
             key, (name, score) = keys[entry.key], entry.cells
+            caption = Caption(name, SHORT_NAMES[key], p["label"])
+            self._captions.append(caption)
             card = ScoreCard(
                 p,
                 int(score),
                 score_label(int(score), score, p),
-                Caption(name, SHORT_NAMES[key], p["label"], fellows),
+                caption,
                 partial(self._edited, key) if edits else None,
                 partial(self._typed, key),
                 most=edits.scores.most if edits else 0,
@@ -161,6 +185,17 @@ class CharacteristicCards(QWidget):
             card.setAccessibleName(f"{name} {score}")
             card.setFixedHeight(CARD_HEIGHT)
             self.cards[key] = card
+
+    def _fit_captions(self) -> None:
+        short = False
+        for card, caption in zip(self.cards.values(), self._captions, strict=True):
+            margins = card.column.contentsMargins()
+            room = card.contentsRect().width() - margins.left() - margins.right()
+            if caption.needs() > room:
+                short = True
+                break
+        for caption in self._captions:
+            caption.set_short(short)
 
     def _clicked(self, key: Characteristic) -> None:
         if self.edits is not None:

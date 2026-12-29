@@ -14,14 +14,28 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 SYMBOLS = ASSETS / "symbols"
 #: Icons the app draws itself, after a Phosphor one.
 DRAWN = ASSETS / "drawn"
+
+
+def _house_svgs(folder: Path) -> dict[str, Path]:
+    return {
+        f"house_{'guernicus' if path.stem == 'quaesitor' else path.stem}": path
+        for path in folder.glob("*.svg")
+    }
+
+
 #: Each House's symbol, by the House's catalog id. Guernicus's is the
 #: Quaesitor's.
-HOUSE_SYMBOLS = {
-    f"house_{'guernicus' if path.stem == 'quaesitor' else path.stem}": path
-    for path in (SYMBOLS / "houses").glob("*.svg")
-}
+HOUSE_SYMBOLS = _house_svgs(SYMBOLS / "houses")
+#: Each House's borderless sign (without its stone tile or frame), by the
+#: House's catalog id, for watermarks and chapter tailpieces.
+HOUSE_SIGNS = _house_svgs(SYMBOLS / "signs")
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
+#: Pre-rendered illuminated "A" app icon sizes.
+APP_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+APP_ICONS: dict[int, Path] = {
+    size: ASSETS / "app" / f"icon-{size}.png" for size in APP_ICON_SIZES
+}
 
 #: What the app has an icon for.
 Concept = Literal[

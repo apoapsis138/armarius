@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -522,14 +522,22 @@ def collect_modifiers(
 
 
 def collect_ratios(
-    context: RuleContext, total_kind: TotalKind
+    context: RuleContext, total_kind: TotalKind, arts: Collection[str] = ()
 ) -> tuple[RatioLine, ...]:
-    """Each ratio that what they hold changes that whole total by."""
+    """Each ratio that what they hold changes that whole total by, if `arts` are
+    those it adds."""
+
+    def adds(entry: VirtueOrFlaw, taken: TakenEntry, ratio: Ratio) -> bool:
+        named = context.catalog.all_aimed_at(entry, taken, ratio.chosen)
+        return not ratio.chosen or any(each.value in arts for each in named)
+
     found = [
         (entry, taken, ratio)
         for entry, taken in held_entries(context)[0]
         for ratio in entry.modifiers_of(taken, Ratio)
-        if ratio.total == total_kind and matches(ratio.when, context)
+        if ratio.total == total_kind
+        and matches(ratio.when, context)
+        and adds(entry, taken, ratio)
     ]
     return tuple(
         RatioLine(

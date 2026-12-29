@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -44,13 +44,16 @@ def edit_button(
     on_click: Callable[[], object],
     concept: artwork.Concept,
     main: bool = False,
+    danger: bool = False,
 ) -> QPushButton:
     """A section's button (Edit, Add, Delete...), with its verb's icon; the
-    `main` one is in the heading ink, as a dialog's default button is."""
-    ink = p["heading" if main else "label"]
+    `main` one is in the heading ink, as a dialog's default button is, and a
+    `danger` one, which deletes what the page is of, in the error ink."""
+    ink = p["text-error" if danger else "heading" if main else "label"]
     button = QPushButton(pictures.icon(concept, ink, 14), f" {words}")
     button.setObjectName("edit")
     button.setProperty("main", main)
+    button.setProperty("danger", danger)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())
     return button
@@ -103,15 +106,12 @@ class ClickableCard(Card):
     ) -> None:
         super().__init__(p, pad=pad, edge=edge)
         self.flourished = flourished
+        self.chosen = False
         self.clicked: Callable[[], None] = lambda: None
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setProperty(focus_ring.OUTSIDE, True)
-        left = f"border-left:4px solid {edge};" if edge else ""
-        self.setStyleSheet(
-            self.styleSheet()
-            + f" QFrame#card:hover {{ border:1px solid {p['mark']}; {left} }}"
-        )
+        self.setProperty("clickable", True)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         card_clicked(event, self.clicked)
@@ -129,17 +129,18 @@ class ClickableCard(Card):
         self.chosen = chosen
         self.update()
 
-    def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
+    def _paint_flourishes(self, painter: QPainter) -> None:
         if self.flourished:
-            painter = QPainter(self)
             corner_flourishes(
                 painter, QRectF(self.rect()).adjusted(1, 1, -1, -1), self.p, 16
             )
-            painter.end()
-        if getattr(self, "chosen", False):
-            painter = QPainter(self)
+        else:
+            super()._paint_flourishes(painter)
+
+    def _paint_overlay(self, painter: QPainter) -> None:
+        if self.chosen:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(QColor(self.p["heading"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
 
@@ -197,12 +198,6 @@ def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
     return label
 
 
-def as_written(label: QLabel) -> QLabel:
-    """`label` showing its words as plain text, never read as HTML."""
-    label.setTextFormat(Qt.TextFormat.PlainText)
-    return label
-
-
 def card_title(
     card: Card,
     title: str,
@@ -217,11 +212,9 @@ def card_title(
         top.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
     names = QVBoxLayout()
     names.setSpacing(0)
-    name = text(title, p["foreground"], serif(HEADING, bold=True), wrap=True)
-    names.addWidget(as_written(name))
+    names.addWidget(text(title, p["foreground"], serif(HEADING, bold=True), wrap=True))
     if subtitle:
-        line = text(subtitle, p["label"], serif(HINT, italic=True), wrap=True)
-        names.addWidget(as_written(line))
+        names.addWidget(text(subtitle, p["label"], serif(HINT, italic=True), wrap=True))
     top.addLayout(names, 1)
     if action is not None:
         top.addWidget(

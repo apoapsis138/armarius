@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
 from ...style import fonts
 from ...style.palettes import Palette
 from ..plain_text import set_plain_tooltip
-from . import snapping
 from .tokens import HEADING, S
 
 MINIMISE, MAXIMISE, CLOSE = "minimise", "maximise", "close"
@@ -53,12 +52,18 @@ def native_frame_event(
 ) -> int | None:
     """`window`'s answer to a native message for its drawn title bar
     (snapping.py), or None to leave it to Qt."""
+    # start-up: load Windows snap helper only when handling a native frame message.
+    from . import snapping
+
     raw = event_type.data() if isinstance(event_type, QByteArray) else event_type
     return snapping.native_event(window, bytes(raw), int(message))
 
 
 def window_state_changed(window: QWidget, buttons: WindowButtons) -> None:
     """Maximise turns to restore (and back) as the window does."""
+    # start-up: load Windows snap helper only when window state changes.
+    from . import snapping
+
     snapping.make_snappable(window)
     buttons.update()
     button = buttons.buttons.get(MAXIMISE)

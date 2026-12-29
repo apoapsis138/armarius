@@ -6,7 +6,7 @@ import math
 import random
 from functools import cache
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -95,54 +95,53 @@ def draw_flame(
 CHAR_DEPTH = 9
 
 
-def charred(size: QSize, p: Palette, ratio: float) -> QPixmap:
-    """A light Flambeau page's charred edges, `size` large, on clear, drawn
-    at the screen's `ratio` of pixels to each point: a burnt rim browning
-    inward, and burns of every size, unevenly spaced and long along each
-    edge. Each edge's burns are laid from its top or left end with its own
-    fixed chance, so a larger page keeps the ones it had."""
-    width, height = size.width(), size.height()
-    image = QImage(size * ratio, QImage.Format.Format_ARGB32_Premultiplied)
-    image.setDevicePixelRatio(ratio)
+def charred_strip(edge: int, length: int, p: Palette, ratio: float) -> QPixmap:
+    """One 9 px charred strip along `edge` (0 top, 1 left, 2 bottom, 3 right)
+    of a light Flambeau page, `length` points long at `ratio` device pixels.
+    Each edge uses its own fixed seed so growing a page keeps earlier burns."""
+    horizontal = edge in (0, 2)
+    w, h = (length, CHAR_DEPTH) if horizontal else (CHAR_DEPTH, length)
+    px_w, px_h = max(1, math.ceil(w * ratio)), max(1, math.ceil(h * ratio))
+    image = QImage(px_w, px_h, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
+    painter.scale(px_w / w, px_h / h)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
     char, brown = p["shadow"], p["heading"]
-    for seed, (start, along, inward, length) in enumerate(
-        (
-            (QPointF(0, 0), QPointF(1, 0), QPointF(0, 1), width),
-            (QPointF(0, 0), QPointF(0, 1), QPointF(1, 0), height),
-            (QPointF(0, height), QPointF(1, 0), QPointF(0, -1), width),
-            (QPointF(width, 0), QPointF(0, 1), QPointF(-1, 0), height),
-        )
-    ):
-        rim = QLinearGradient(start, start + inward * CHAR_DEPTH * 0.6)
-        rim.setColorAt(0, shade(char, 150))
-        rim.setColorAt(0.4, shade(brown, 70))
-        rim.setColorAt(1, shade(brown, 0))
-        painter.fillRect(
-            QRectF(start, start + along * length + inward * CHAR_DEPTH).normalized(),
-            QBrush(rim),
-        )
-        chance = random.Random(seed)
-        run = chance.uniform(0, 30)
-        while run < length:
-            reach = chance.uniform(CHAR_DEPTH * 0.4, CHAR_DEPTH)
-            at = start + along * run
-            burn = QRadialGradient(at, reach)
-            burn.setColorAt(0, shade(char, chance.randint(90, 160)))
-            burn.setColorAt(0.45, shade(brown, chance.randint(40, 70)))
-            burn.setColorAt(1, shade(brown, 0))
-            painter.save()
-            painter.translate(at)
-            painter.rotate(math.degrees(math.atan2(along.y(), along.x())))
-            painter.scale(chance.uniform(2.0, 4.0), 1.0)
-            painter.translate(-at)
-            painter.setBrush(QBrush(burn))
-            painter.drawEllipse(at, reach, reach)
-            painter.restore()
-            run += chance.uniform(12, 60)
+    starts = (
+        (QPointF(0, 0), QPointF(1, 0), QPointF(0, 1)),
+        (QPointF(0, 0), QPointF(0, 1), QPointF(1, 0)),
+        (QPointF(0, CHAR_DEPTH), QPointF(1, 0), QPointF(0, -1)),
+        (QPointF(CHAR_DEPTH, 0), QPointF(0, 1), QPointF(-1, 0)),
+    )
+    start, along, inward = starts[edge]
+    rim = QLinearGradient(start, start + inward * CHAR_DEPTH * 0.6)
+    rim.setColorAt(0, shade(char, 150))
+    rim.setColorAt(0.4, shade(brown, 70))
+    rim.setColorAt(1, shade(brown, 0))
+    painter.fillRect(
+        QRectF(start, start + along * length + inward * CHAR_DEPTH).normalized(),
+        QBrush(rim),
+    )
+    chance = random.Random(edge)
+    run = chance.uniform(0, 30)
+    while run < length:
+        reach = chance.uniform(CHAR_DEPTH * 0.4, CHAR_DEPTH)
+        at = start + along * run
+        burn = QRadialGradient(at, reach)
+        burn.setColorAt(0, shade(char, chance.randint(90, 160)))
+        burn.setColorAt(0.45, shade(brown, chance.randint(40, 70)))
+        burn.setColorAt(1, shade(brown, 0))
+        painter.save()
+        painter.translate(at)
+        painter.rotate(math.degrees(math.atan2(along.y(), along.x())))
+        painter.scale(chance.uniform(2.0, 4.0), 1.0)
+        painter.translate(-at)
+        painter.setBrush(QBrush(burn))
+        painter.drawEllipse(at, reach, reach)
+        painter.restore()
+        run += chance.uniform(12, 60)
     painter.end()
     return QPixmap.fromImage(image)
 

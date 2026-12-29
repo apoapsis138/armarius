@@ -136,6 +136,9 @@ Changes made:
 - The symbols were trimmed, centred on a square and traced
   from the original black-and-white bitmaps to vector outlines (SVG), drawn
   in a single colour that the app tints to its theme.
+- The borderless House signs in `armarius/assets/symbols/signs/` are the same
+  House symbols with their outer tiles and frames stripped for watermarks and
+  chapter tailpieces.
 - House Guernicus has no released symbol and shows the Quaesitor symbol.
 - The sigil was scaled down, and its light parts are cut out of a block as
   the Code of Hermes Ability's mark.
@@ -203,6 +206,11 @@ are the app's own work under its licence:
   `sacred_fire.svg` and `sacred_tree.svg`)
 - **The ten-sided die** of a Session's Chronicle, `assets/drawn/d10.svg`
   (`tools/draw_d10.py`), as Phosphor has only six-sided dice
+- **The illuminated "A" app icon**, pre-rendered by the app's own code
+  (`tools/render_app_icon.py`, `armarius/gui/style/illumination.py`):
+  `assets/app/icon-16.png`, `assets/app/icon-24.png`, `assets/app/icon-32.png`,
+  `assets/app/icon-48.png`, `assets/app/icon-64.png`,
+  `assets/app/icon-128.png` and `assets/app/icon-256.png`
 
 House Diedne's sign, `assets/drawn/diedne.svg`, is invented,
 not adapted. The books give the Renounced House no symbol, so the app's

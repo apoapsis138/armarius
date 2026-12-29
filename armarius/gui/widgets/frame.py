@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QApplication, QScrollArea, QWidget
 
 from ..style.pieces import PinnedPage
-from .codex import Codex
+
+if TYPE_CHECKING:
+    from .codex import Codex
 
 #: Below this window height the rail's rows are drawn short so every chapter
 #: fits above the season card (such as on a 1366x768 laptop).

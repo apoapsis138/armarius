@@ -14,6 +14,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 from __future__ import annotations
 
 from dataclasses import replace
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -84,6 +85,8 @@ from armarius.rules import (
     RuleContext,
     ability_score,
     ability_score_total,
+    affinity_raises,
+    affinity_with,
     check_requirements,
     counted_art_xp,
     counted_xp,
@@ -263,6 +266,16 @@ def test_an_affinity_raises_the_limit_for_the_one_ability() -> None:
     for ability, most in ((LATIN, 7), (("ab_dead_language", "Hebrew"), 5)):
         cap = creation_ability_cap(_of(who), *ability)
         assert cap and cap.total == most
+    assert affinity_raises(_of(who)) == 2
+    # Half of 7 is 1 more than half of 5, and a printed limit isn't raised.
+    for others, ability, higher in (
+        ((), LATIN, 2),
+        ((FOREIGN,), ("ab_area_lore", "Provence"), 1),
+        ((SAVANT,), (SWIM, ""), 0),
+    ):
+        both = replace(who, virtues_and_flaws=(_affinity(*ability), *others))
+        held = affinity_with(_of(both), *ability)
+        assert held and (held.part, held.higher) == (Fraction(1, 2), higher)
 
 
 FOREIGN, MENTORED = (

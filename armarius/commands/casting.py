@@ -28,8 +28,9 @@ class CastSpell(RollCommand):
     action: ClassVar[str] = "the spell was cast"
 
     spell_id: str
-    #: Whether the caster says the spell is within their Magical Focus.
-    within_focus: bool
+    #: Whether the caster says the spell is within their Magical Focus. None
+    #: leaves it to what is kept with the spell.
+    within_focus: bool | None = None
 
     def terms(self, context: RuleContext) -> tuple[Breakdown, None]:
         if self.within_focus and not is_on(context.saga, "magical_focus"):
@@ -48,5 +49,7 @@ class CastSpell(RollCommand):
                 f"{spell.label(known.detail)} is a Ritual, not a Formulaic spell "
                 f"({CASTING_CITATION.printed})."
             )
-        score = casting_score(context, spell, within_focus=self.within_focus)
+        asked = self.within_focus
+        ticked = known.within_focus if asked is None else asked
+        score = casting_score(context, spell, within_focus=ticked)
         return casting_total(context, score), None

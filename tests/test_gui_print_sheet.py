@@ -12,9 +12,11 @@ from pathlib import Path
 import pytest
 from gui_kit import (
     FLAMMA,
+    INFO,
     RECORDS,
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     click_rail,
     pick,
     press,
@@ -38,7 +40,7 @@ from armarius.gui.print_sheet import Sheet, print_documents
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.pdf_outline import outline_titles
-from armarius.records import Secret
+from armarius.records import TROUPE, Character, Secret
 
 
 def _printed(folder: Path, options: pl.PrintOptions = STORYGUIDE) -> pl.Document:
@@ -85,9 +87,12 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
 ):
     play = replace(STORYGUIDE, sheet=pl.PLAY_SHEET)
     magus = _printed(tmp_path, play)
-    pdf, pages = print_documents("The Troupe", [magus, replace(magus, title="Wulf")])
+    both = [magus, replace(magus, title="Wulf")]
+    pdf, pages = print_documents("The Troupe", both, bookmarks=True)
     assert pages == 4  # a magus's play sheet is two pages, and each starts one
     assert outline_titles(pdf) == ["Flamma", "Wulf"]
+    alone, _ = print_documents("The Troupe", [magus], bookmarks=True)
+    assert outline_titles(alone) == ["Flamma"]
 
 
 def _writer() -> QPdfWriter:
@@ -195,6 +200,76 @@ def test_manage_prints_the_sheet_to_the_pdf_chosen(
     assert first["Sheet"] == pl.FULL_RECORD and first["Paper size"] == pl.LETTER
     assert second == {**first, "Paper size": pl.A4}
     assert len(offered) == 1  # closed without an answer, it asks for no file
+
+
+@pytest.mark.shows("tab/saga/The Troupe | Print the Troupe")
+def test_the_troupe_prints_everyone_with_a_player_to_one_pdf(
+    window: MainWindow, sagas: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    window.open_saga(saga(sagas, records=RECORDS))
+    assert "Print the Troupe" not in buttons_of(window)
+    magus = replace(FLAMMA, player_name="Ana", secrets=(SECRET,))
+    grog = Character(id="ch-wat", name="Wat", type="grog", owner=TROUPE)
+    played = replace(INFO, name="Played")
+    window.open_saga(saga(sagas, played, (*RECORDS, grog, magus)))
+    wanted, offered, said = tmp_path / "out.pdf", list[tuple[str, str]](), list[str]()
+
+    def save(_: object, title: str, start: str, kinds: str) -> tuple[str, str]:
+        offered.append((title, Path(start).name))
+        return str(wanted), kinds
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", save)
+    copies: list[str] = []
+
+    def printing(box: QDialog) -> None:
+        copies.append(_chosen(box)["Copy"])
+        press(box, "Next")
+
+    titles = answers(window, printing, lambda box: said.extend(words(box)))
+    press_on(window, "Print the Troupe")
+    assert titles == ["Print to PDF", "Print the Troupe"]
+    assert offered == [("Print the Troupe to PDF", "Played The Troupe.pdf")]
+    assert copies == [pl.PLAYER_COPY]
+    assert outline_titles(wanted.read_bytes()) == ["Flamma", "Wat"]
+    assert f"2 characters saved to {wanted}." in said
+
+    # If the last of them stops having a player, while it is asked or before,
+    # it says so and leaves the file there was.
+    nobody, before = (
+        "The troupe has no player characters to print.",
+        wanted.read_bytes(),
+    )
+
+    def nobody_has_a_player(*_: object) -> tuple[str, str]:
+        monkeypatch.setattr("armarius.port.printing.has_player", lambda _: False)
+        return str(wanted), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", nobody_has_a_player)
+    for shown in (["Print to PDF", "Print the Troupe"], ["Print the Troupe"]):
+        said.clear()
+        drives = [printing, lambda box: said.extend(words(box))][-len(shown) :]
+        titles = answers(window, *drives)
+        press_on(window, "Print the Troupe")
+        assert titles == shown and nobody in said
+    assert wanted.read_bytes() == before
+
+
+def test_no_file_is_asked_for_once_the_saga_printed_is_closed(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    other = saga(sagas, replace(INFO, name="Other"))
+    window.open_saga(saga(sagas, records=(replace(FLAMMA, player_name="Ana"),)))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: pytest.fail("asked"))
+
+    def turned_away(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Next")
+        assert box.outcome is not None
+        window.open_saga(other)
+
+    titles = answers(window, turned_away)
+    press_on(window, "Print the Troupe")
+    assert titles == ["Print to PDF"]
 
 
 @pytest.mark.shows("page/character | export_markdown (More action)")

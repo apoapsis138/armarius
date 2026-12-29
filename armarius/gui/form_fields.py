@@ -7,7 +7,8 @@ draws it, and a kind the box doesn't draw this way isn't in it.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import itertools
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
@@ -38,6 +39,8 @@ _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
 _LONG_TEXT = 120
 _SHORT_TEXT_WIDTH = 96
+#: How high what a long list's answers would do is, in pixels.
+_SUMMARY = 111
 
 
 class Rows(QScrollArea):
@@ -380,6 +383,48 @@ def clear_stale_rows(
             widget.deleteLater()
 
 
+def place_row(grid: QGridLayout, row: FormRow, at: int, *, listing: bool) -> None:
+    """Place `row`'s widgets at slot `at` in `grid`."""
+    for widget in row.widgets():
+        grid.removeWidget(widget)
+    beside = 0 if listing else 1  # a long list has no label
+    if beside:
+        grid.addWidget(row.label, 2 * at, 0)
+    grid.addWidget(row.cell, 2 * at, beside, 1, 2 - beside)
+    grid.addWidget(row.note, 2 * at + 1, 1)
+    # A layout shows a new widget only at the next event.
+    row.label.setVisible(bool(beside))
+    row.cell.show()
+
+
+def wire_tab_order(
+    rows: dict[str, FormRow],
+    keys: list[str],
+    tail: Sequence[QWidget],
+) -> None:
+    """Order Tab through the visible row fields and then the footer buttons."""
+    order = [rows[key].field.widget for key in keys]
+    for first, then in itertools.pairwise([*order, *tail]):
+        QWidget.setTabOrder(first, then)
+
+
+class Foot(QScrollArea):
+    """What a long list's answers would do, at one height, scrolling past it."""
+
+    def __init__(self, says: QLabel) -> None:
+        super().__init__()
+        inside = QWidget()
+        self._column = QVBoxLayout(inside)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.addWidget(says, 1)
+        self.setWidgetResizable(True)
+        self.setWidget(inside)
+        self.setFixedHeight(_SUMMARY)
+
+    def put_over(self, widget: QWidget) -> None:
+        self._column.insertWidget(0, widget)
+
+
 def make_words(
     column: QVBoxLayout,
     grid: QGridLayout,
@@ -388,7 +433,6 @@ def make_words(
     *,
     listing: bool,
     confirming: bool,
-    summary_height: int,
 ) -> tuple[QLabel, QLabel, QWidget, Rows | None]:
     """Build and attach the form's rows container, summary label, and error
     label to `column`."""
@@ -403,11 +447,7 @@ def make_words(
         column.addLayout(grid, 1)
         column.addSpacing(M)
         says.setAlignment(Qt.AlignmentFlag.AlignTop)
-        foot_area = QScrollArea()
-        foot_area.setWidgetResizable(True)
-        foot_area.setWidget(says)
-        foot_area.setFixedHeight(summary_height)
-        foot: QWidget = foot_area
+        foot: QWidget = Foot(says)
         column.addWidget(foot)
     else:
         foot = says

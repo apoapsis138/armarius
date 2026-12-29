@@ -104,9 +104,14 @@ def test_an_advance_is_refused_once_anything_in_the_saga_changed(
 class Counted:
     """Seeded dice that count every die thrown."""
 
+    entered = False
+
     def __init__(self, seed: int) -> None:
         self._dice = SeededDice(seed)
         self.thrown = 0
+
+    def asking(self, need: object) -> None:
+        pass
 
     def face(self, sides: int) -> int:
         self.thrown += 1

@@ -9,6 +9,8 @@ leaves and gilt flourishes (flourish.py), or a House family's own form.
 
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
@@ -23,6 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QPushButton, QWidget
 
+from ...records import STAINED_GLASS, MedallionSet, Season
 from ...style.palettes import Palette
 from ..plain_text import set_plain_tooltip
 from . import liveries
@@ -39,6 +42,7 @@ __all__ = [
     "FleuronRule",
     "Headpiece",
     "InspectorFrame",
+    "SeasonHeadpiece",
     "ShortRule",
     "Tailpiece",
     "corner_flourishes",
@@ -68,6 +72,7 @@ class _Ornament(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.draw(painter, self.width(), self.HEIGHT / 2)
+        painter.end()
 
     def draw(self, painter: QPainter, width: float, cy: float) -> None:
         raise NotImplementedError
@@ -108,6 +113,43 @@ class Headpiece(_Ornament):
         liveries.look(self.p).band(painter, width, cy, inner, self.p)
 
 
+class SeasonHeadpiece(Headpiece):
+    """The window's headpiece band, with the saga's present season at its
+    centre in place of the hedera (the plain band while no saga is open).
+    The band is tall enough that no set's medallion is clipped: without
+    the glow, every set stays within 1.06 r of its centre up and down, and
+    the illuminated set's ivy within 1.47 r to the sides, inside the dots."""
+
+    HEIGHT = 46
+    RADIUS = 17.0
+    #: How far out from the centre the dots sit beside the medallion.
+    INNER = math.ceil(RADIUS * 1.47) + 8
+
+    def __init__(self, p: Palette) -> None:
+        super().__init__(p)
+        #: The open saga's season and year; None while no saga is open.
+        self.date: tuple[Season, int] | None = None
+        #: The medallion set the open saga draws its medallions in.
+        self.medallions: MedallionSet = STAINED_GLASS
+
+    def draw(self, painter: QPainter, width: float, cy: float) -> None:
+        if self.date is None:
+            super().draw(painter, width, cy)
+            return
+        # start-up: load medallion painters only once a saga's date is drawn.
+        from .. import medallions
+
+        medallions.paint(
+            painter,
+            self.medallions,
+            QPointF(width / 2, cy),
+            self.RADIUS,
+            *self.date,
+            self.p,
+        )
+        self.band(painter, width, cy, self.INNER)
+
+
 class Tailpiece(_Ornament):
     """A cul-de-lampe closing a chapter: in Scriptorum, three leaves
     narrowing to a point, between two short rules."""
@@ -132,7 +174,7 @@ class FleuronButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFlat(True)
         self.setFixedSize(30, 22)
-        self.setStyleSheet("QPushButton { background: transparent; border: none; }")
+        self.setObjectName("fleuron")
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         painter = QPainter(self)

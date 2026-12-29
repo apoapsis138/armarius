@@ -13,6 +13,7 @@ from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
 from ..records import (
     AbilityKey,
+    SupernaturalRealm,
     check_catalog_id,
     check_int,
     check_plain_id,
@@ -66,6 +67,7 @@ FactName = Literal[
     "ignores_specialties",
     "felt_as",
     "ignores_the_gift",
+    "attuned_to",
     "created_as_another_house",
 ]
 #: What says when a fact is so, and what says only how far it goes.
@@ -204,6 +206,14 @@ class IgnoresTheGift(AnyFact):
     """The Gift in others doesn't affect them."""
 
     name: ClassVar[Literal["ignores_the_gift"]] = "ignores_the_gift"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttunedTo(AnyFact):
+    """An aura of that realm helps their magic as a Magic aura does."""
+
+    name: ClassVar[Literal["attuned_to"]] = "attuned_to"
+    realm: SupernaturalRealm
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -353,6 +363,7 @@ Fact = (
     | IgnoresSpecialties
     | FeltAs
     | IgnoresTheGift
+    | AttunedTo
     | CreatedAsAnotherHouse
 )
 

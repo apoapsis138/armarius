@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Citation
-from ..records import TECHNIQUES, Art
+from ..records import ARTS, TECHNIQUES, Art
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .counted_xp import art_score
@@ -27,6 +27,11 @@ def art_total(context: RuleContext, art: Art, citation: Citation) -> Breakdown:
     )
     modifiers, unknown = collect_modifiers(context, "art", art)
     return Breakdown(total_kind="art", lines=(score, *modifiers), unknown=unknown)
+
+
+def arts_added(total: Breakdown) -> frozenset[str]:
+    """The Arts whose scores `total` adds, as `art_total` lists them."""
+    return frozenset(line.source_id for line in total.lines).intersection(ARTS)
 
 
 def applicable_art(

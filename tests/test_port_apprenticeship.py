@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import new_saga, taken_as, writer_on
 
 from armarius.catalog import CreationStage, load_definitive_edition
 from armarius.commands import (
@@ -350,23 +350,30 @@ def test_spells_are_added_together_within_the_levels_left(tmp_path: Path) -> Non
     offered = {entry.key: entry for entry in question.listing.entries}
     assert not {BALL, PALM} & set(offered)
     pilum, lightning = offered[PILUM], offered[LIGHTNING]
-    assert pilum.cells == ("Pilum of Fire", "CrIg 20")
-    assert lightning.cells == ("✘ The Incantation of Lightning", "limit 17, CrAu 35")
+    assert pilum.cells == ("Pilum of Fire", "CrIg 20", "DE")
+    assert lightning.cells == (
+        "✘ The Incantation of Lightning",
+        "CrAu 35",
+        "DE",
+    )
     assert lightning.details is not None
     assert [fact.label for fact in lightning.details.facts] == [
-        "Arts",
-        "Level",
         "Range",
         "Duration",
         "Target",
+        "Level",
         "Your limit",
-        "Source",
     ]
     # One over its limit waits for Show all.
     assert Narrowing().lets_through(pilum)
     assert not Narrowing().lets_through(lightning)
     assert Narrowing(show_all=True).lets_through(lightning)
-    assert {fact.label for fact in pilum.facets} == {"Technique", "Form", "Book"}
+    assert [fact.label for fact in pilum.facets] == [
+        "Technique",
+        "Form",
+        "Type",
+        "Book",
+    ]
 
     assert asked.says == "Tick the spells to add.\n80 levels left"
     assert (asked.confirm, bool(asked.problem)) == ("Add 0", False)
@@ -391,3 +398,41 @@ def test_spells_are_added_together_within_the_levels_left(tmp_path: Path) -> Non
     assert arc == "Arc of Fiery Ribbons\n0 levels left"
     # What someone else took meanwhile is let go of.
     assert again.asked({"entries": ticks}).confirm == "Add 0"
+
+
+def test_the_worksheet_marks_and_changes_a_spell_within_the_focus(
+    tmp_path: Path,
+) -> None:
+    focus = taken_as("vf_major_magical_focus", "fire", copy_id="focus")
+    who = replace(MARCUS, virtues_and_flaws=(*MARCUS.virtues_and_flaws, focus))
+    path = new_saga(tmp_path, who)
+    listed = _spells(path)
+    ball = listed.entries[0]
+    assert ball.cells[2:] == ("35", "26", "✘ level 35, limit 26")
+    assert [act.label for act in ball.acts] == ["Edit…", "Delete"]
+    assert listed.notes == ()
+    request = _asked(path, ball.acts[0].form, ANA)
+    assert request is not None
+    made = request.command({"within_focus": True})
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        assert isinstance(writer.submit(made).result(10), Applied)
+    listed = _spells(path)
+    ball, palm = listed.entries
+    # Creo and Ignem are 9 each, so 26 is 35 within it: just enough.
+    assert (ball.cells[2:], palm.cells[2:]) == (("35", "35 †"), ("5", "26"))
+    assert ball.details is not None
+    assert ball.details.facts[-1].value == "35 within my Focus"
+    assert listed.notes == (
+        "† Within Magical Focus: fire. Its lowest applicable Art, a requisite "
+        "included, counts again (DE p. 94).",
+    )
+
+    adding = _asked(path, AddSpellsForm(character_id=who.id, stage=SPELLS))
+    assert adding is not None
+    pilum = Ticked(value=PILUM).saying("within_focus", yes=True)
+    asked = adding.asked({"entries": (pilum,)})
+    assert asked.says == "60 levels left"
+    command = adding.command({"entries": (pilum,)})
+    assert isinstance(command, TakeStartingSpells)
+    assert (command.spells, command.within_focus) == ((PILUM,), frozenset({PILUM}))

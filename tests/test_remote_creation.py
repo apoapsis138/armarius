@@ -358,7 +358,9 @@ async def test_a_starting_spell_is_taken_over_wire(
     edit_ana(writer, saga_path, type="magus")
     unknown = await ask({**take, "spell": "spell_elsewhere"})
     assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
-    taken = await ask(take)
+    taken = await ask({**take, "within_focus": True})
+    with SagaReader.open(saga_path) as saga:
+        assert saga.get(Character, "ch-ana").record.spells[0].within_focus
     checks = {check["step"]: check for check in taken["checks"]}
     assert checks["Starting Spells"]["budget"]["total"] == 100
     pilum = checks["Pilum of Fire"]

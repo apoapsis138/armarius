@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import saga_snapshot
+from conftest import saga_snapshot, taken_as
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -17,6 +17,7 @@ from gui_kit import (
     listed_in,
     press,
     press_on,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -26,12 +27,16 @@ from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QMenu,
+    QPushButton,
+    QSpinBox,
     QTableView,
     QWidget,
 )
+from sources_kit import pack, with_sources
 from test_port_apprenticeship import (
     BALL,
     LIGHTNING,
@@ -286,17 +291,47 @@ def test_a_spell_is_deleted_from_its_heading_its_menu_or_the_keyboard(
     assert _bars(window)[1] == "85 levels left"
 
 
+_RITUAL_SPELL = {
+    "id": "practice:aegis_old_well",
+    "kind": "spell",
+    "name": "Aegis of the Old Well",
+    "technique": "rego",
+    "form": "vim",
+    "level": 5,
+    "range": "Touch",
+    "duration": "Year",
+    "target": "Boundary",
+    "ritual": True,
+    "text": "Wards the covenant well.",
+    "book": "Practice Pack",
+    "verified": False,
+}
+
+
+def _open_with_ritual(window: MainWindow, sagas: Path) -> Path:
+    path = saga(sagas, records=(MARCUS,))
+    with_sources(path, sagas, ("PP", "Practice Pack", pack(sagas, _RITUAL_SPELL)))
+    window.open_saga(path)
+    window.open_worksheet(MARCUS.id)
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    click_rail(page.codex, "Apprenticeship")
+    QApplication.processEvents()
+    return path
+
+
 @pytest.mark.shows("tab/worksheet/Apprenticeship | Add a spell…")
 def test_several_spells_are_ticked_and_added_together(
     window: MainWindow, sagas: Path
 ) -> None:
-    path = _open(window, sagas)
+    path = _open_with_ritual(window, sagas)
 
     def drive(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         field = box.findChild(ListedField)
         assert field is not None
         bar = field.bar
+        assert not bar.findChildren(QSpinBox)
         assert not any(name.startswith("✘") for name in listed_in(box))
         assert not box.confirm.isEnabled()
         shown, among = bar.count.text().split(" of ")
@@ -304,6 +339,12 @@ def test_several_spells_are_ticked_and_added_together(
         bar.search.setText("pilum")
         assert set(listed_in(box)) == {"Pilum of Fire"}
         bar.search.clear()
+        chips = {b.text(): b for b in bar.findChildren(QPushButton)}
+        chips["Ritual"].click()
+        assert set(listed_in(box)) == {"Aegis of the Old Well"}
+        chips["Formulaic"].click()
+        assert "Aegis of the Old Well" not in listed_in(box)
+        bar.clear_filters()
         boxes = {each.accessibleName(): each for each in bar.findChildren(QComboBox)}
         for name, value in (("Technique", "Creo"), ("Form", "Ignem")):
             boxes[name].setCurrentText(value)
@@ -322,7 +363,7 @@ def test_several_spells_are_ticked_and_added_together(
         assert bar.count.text() == f"{whole} of {whole}"
         name = "✘ The Incantation of Lightning"
         lightning = listed_in(box)[name]
-        assert lightning.text() == f"{name}  [limit 17, CrAu 35]"
+        assert lightning.text() == f"{name}  CrAu 35  DE"
         lightning.setCheckState(Qt.CheckState.Checked)
         # Hidden again, it is still ticked.
         bar.show_all.click()
@@ -343,3 +384,31 @@ def test_several_spells_are_ticked_and_added_together(
         "The Incantation of Lightning",
     }
     assert _bars(window)[1] == "25 levels left"
+
+
+def test_a_worksheet_spell_is_marked_within_the_focus(
+    window: MainWindow, sagas: Path
+) -> None:
+    focus = taken_as("vf_major_magical_focus", "fire", copy_id="focus")
+    held = (*MARCUS.virtues_and_flaws, focus)
+    path = _open(window, sagas, replace(MARCUS, virtues_and_flaws=held))
+    name = "Ball of Abysmal Flame"
+    assert _wrong(window) == {name: "✘ level 35, limit 26"}
+    click_row(_step(window), name)
+
+    def tick(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        field = rows(box)["Within my Focus"]
+        assert isinstance(field, QCheckBox) and not field.isChecked()
+        field.click()
+        press(box, "Save")
+
+    asked = answers(window, tick)
+    press_on(_step(window), "Edit…", SPELL_ROWS)
+    assert asked == [f"Edit {name}"]
+    model = _view(window, "Spells").model()
+    assert model.index(0, 3).data() == "35 †" and model.columnCount() == 4
+    assert any(
+        said.startswith("† Within Magical Focus") for said in words(_step(window))
+    )
+    assert _saved(path).spells[1] == TakenEntry(id=BALL, within_focus=True)

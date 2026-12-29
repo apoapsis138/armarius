@@ -38,6 +38,19 @@ class SourceCommand(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class UsedSource:
+    """Another source that a pack's entries name entries of, as whoever asked saw
+    it: their ids hold its prefix."""
+
+    id: str
+    prefix: str
+
+    @classmethod
+    def of(cls, source: SagaSource) -> UsedSource:
+        return cls(id=source.id, prefix=source.prefix)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class AddSource(SourceCommand):
     """Copy a Content pack's entries into the saga as a source, in play."""
 
@@ -47,9 +60,17 @@ class AddSource(SourceCommand):
     #: Empty for one known by its abbreviation alone.
     title: str
     entries: tuple[SourceEntry, ...]
+    #: The lasting id of the source it is a copy of; empty for a pack's folder,
+    #: which has none, for the writer to give it one.
+    lasting_id: str = ""
+    #: Each other source its entries name entries of.
+    uses: tuple[UsedSource, ...] = ()
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
+        if self.lasting_id and any(s.id == self.lasting_id for s in sources):
+            raise Refusal("The saga already has a copy of that source.")
+        _refuse_if_moved(self.uses, sources)
         if any(source.prefix == self.prefix for source in sources):
             raise Refusal(f"The saga already has the pack {self.prefix}.")
         if said := catalog_queries.abbreviation_problem(self.abbreviation, sources):
@@ -59,7 +80,7 @@ class AddSource(SourceCommand):
         ):
             raise Refusal(said)
         added = SagaSource(
-            id="",
+            id=self.lasting_id,
             prefix=self.prefix,
             title=self.title.strip() or self.abbreviation.strip(),
             abbreviation=self.abbreviation.strip(),
@@ -236,17 +257,26 @@ class ReplaceSource(SourceCommand):
     entries: tuple[SourceEntry, ...]
     #: Per-conflict choices, each `(entry_id, "saga" | "pack")`.
     choices: tuple[tuple[str, ConflictChoice], ...] = ()
+    #: Whether the copy has this source's lasting id, not only its pack's name.
+    same_source: bool = False
+    #: As `AddSource.uses`.
+    uses: tuple[UsedSource, ...] = ()
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
         source = called(sources, self.source_id)
         if SourceSnapshot.of(source) != self.instead_of:
             raise Refusal(f"{source.title} has changed since. Look it over again.")
+        _refuse_if_moved(self.uses, sources)
         _check_incoming_entries(source, self.entries)
         choice_map = _validated_choices(self.choices)
         held = held_from(source, change)
         now = catalog_queries.replacement(
-            source, self.entries, catalog_queries.copies_held(held), choice_map
+            source,
+            self.entries,
+            catalog_queries.copies_held(held),
+            choice_map,
+            same_source=self.same_source,
         )
         if why := catalog_queries.collision_message(source, now.collisions):
             raise Refusal(why)
@@ -267,6 +297,15 @@ class ReplaceSource(SourceCommand):
         if updated != source:
             change.write.keep_source(updated)
         return f"{source.title} was replaced by a newer copy of its pack."
+
+
+def _refuse_if_moved(
+    uses: tuple[UsedSource, ...], sources: Collection[SagaSource]
+) -> None:
+    """Refusal if a source in `uses` has gone or goes by another prefix: the
+    entries would name someone else's."""
+    if not {*uses} <= {UsedSource.of(source) for source in sources}:
+        raise Refusal("A source it uses has changed since. Import the file again.")
 
 
 def _check_incoming_entries(

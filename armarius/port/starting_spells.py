@@ -7,7 +7,7 @@ Pattern: Presentation Model. The rules give the limit and the page draws it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from ..catalog import Catalog, CreationStage, Spell
@@ -19,7 +19,6 @@ from ..rules import (
     as_they_were,
     count,
     is_open_to,
-    short_arts,
     spends_of,
     starting_spell_limit,
     takes_no_year,
@@ -29,8 +28,10 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .creation import Meter, Subject, called, stage_meter, subject
 from .description import OUT_OF_PLAY, why_out_of_play
-from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
+from .forms import Act, Answer, Asked, FormRequest
 from .sheet import Entry, Fact, SectionView, Summary, with_text
+from .spell_choices import LimitOf, SpellChoices, arts_of, over_limit, spells_offered
+from .spell_focus import MARK, counted, edit_spell_act, spell_focus
 from .stage_years import year_meter
 from .views import UNKNOWN
 
@@ -49,6 +50,8 @@ def spells_section(
         key=lambda entry: entry.cells[0],
     )
     wrong = any(len(entry.cells) > len(_COLUMNS) for entry in entries)
+    focus = spell_focus(found.context)
+    marked = any(MARK in entry.cells[_COLUMNS.index("Limit")] for entry in entries)
     adding = Act(
         label="Add Spells…",
         form=AddSpellsForm(
@@ -72,6 +75,7 @@ def spells_section(
         if _can_add(found.context, stage, age if by_year else None)
         else (),
         empty=empty,
+        notes=(focus.beneath,) if focus and marked else (),
     )
 
 
@@ -89,6 +93,7 @@ def _listed(
         if line.buys == "spells"
     }
     limit_of = _limits(found, stage, age=age if by_year else None)
+    has_focus = spell_focus(found.context) is not None
     here = [
         id
         for id, line in paid.items()
@@ -104,17 +109,22 @@ def _listed(
         delete = Act(
             label="Delete", form=form, in_full=f"Delete {name}", intent="take_off"
         )
-        acts = (delete,) if id in here else ()
+        acts = (
+            *(edit_spell_act(found, taken, "Edit…") if taken in held else ()),
+            *((delete,) if id in here else ()),
+        )
         if isinstance(spell, Spell):
-            limit = limit_of(spell)
-            over = _over(spell, limit)
-            cells = (name, _arts(spell), str(spell.level), str(limit.total))
+            within = taken.within_focus and has_focus
+            limit = limit_of(spell, within)
+            over = over_limit(spell, limit)
+            total = counted(limit.total, within=within)
+            cells = (name, arts_of(spell), str(spell.level), total)
             yield Entry(
                 key=id,
                 cells=(*cells, *((over,) if over else ())),
                 citation=spell.citation,
                 breakdown=limit,
-                details=_details(name, spell, limit),
+                details=_details(name, spell, limit, within=within),
                 acts=acts,
             )
             continue
@@ -129,38 +139,28 @@ def _listed(
         )
 
 
-def _limits(
-    found: Subject, stage: CreationStage, *, age: int | None = None
-) -> Callable[[Spell], Breakdown]:
+def _limits(found: Subject, stage: CreationStage, *, age: int | None = None) -> LimitOf:
     """The highest level a spell from the stage may be, as its check has it: by
     the scores they had at `age`, or before any later years."""
     context = found.context
     then = replace(context, character=as_they_were(context, stage, age))
-    return lambda spell: starting_spell_limit(then, stage, spell)
+    return lambda spell, within: starting_spell_limit(
+        then, stage, spell, within_focus=within
+    )
 
 
-def _over(spell: Spell, limit: Breakdown) -> str:
-    """What is wrong with a spell over its limit; empty for one within it."""
-    if spell.level <= limit.total:
-        return ""
-    return f"✘ level {spell.level}, limit {limit.total}"
-
-
-def _arts(spell: Spell) -> str:
-    return short_arts(spell.technique, spell.form, spell.requisites)
-
-
-def _details(name: str, spell: Spell, limit: Breakdown) -> Summary:
+def _details(name: str, spell: Spell, limit: Breakdown, *, within: bool) -> Summary:
+    most = over_limit(spell, limit) or str(limit.total)
     facts = {
-        "Arts": _arts(spell),
+        "Arts": arts_of(spell),
         "Level": str(spell.level),
         "Range": spell.range,
         "Duration": spell.duration,
         "Target": spell.target,
-        "Your limit": _over(spell, limit) or str(limit.total),
+        "Your limit": f"{most} within my Focus" if within else most,
     }
     said = tuple(Fact(label=label, value=value) for label, value in facts.items())
-    return with_text(Summary(title=name, subtitle=_arts(spell), facts=said), spell)
+    return with_text(Summary(title=name, subtitle=arts_of(spell), facts=said), spell)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -225,41 +225,27 @@ class AddSpellsForm:
             or not _can_add(found.context, stage, self.age)
         ):
             return None
-        offered = _offered(found)
+        character = found.character
+        paid = {s.target for s in spends_of(character) if s.buys == "spells"}
+        known = {each.id for each in character.spells}
         by_year = bool(stage.follows and not takes_no_year(found.context, stage))
-        limit_of = _limits(found, stage, age=self.age if by_year else None)
+        choices = SpellChoices(
+            catalog=catalog,
+            offered=spells_offered(catalog, known | paid),
+            limit_of=_limits(found, stage, age=self.age if by_year else None),
+            focus=spell_focus(found.context),
+        )
         meter = (
             year_meter(found.context, stage, self.age)
             if by_year
             else stage_meter(found.context, stage)
         )
-        listed = SectionView(
-            key="Spells",
-            title="Spells",
-            columns=("Name", "Arts and level"),
-            entries=tuple(
-                _choice(each, limit_of(each), catalog) for each in offered.values()
-            ),
-        )
-
-        def ticked(given: Mapping[str, Answer]) -> tuple[Ticked, ...]:
-            answer = given.get("entries", ())
-            ticks = answer if isinstance(answer, tuple) else ()
-            return tuple(each for each in ticks if each.value in offered)
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            now = ticked(given)
-            spells = [offered[each.value] for each in now]
-            then = replace(meter, spent=meter.spent + sum(s.level for s in spells))
-            names = ", ".join(spell.label() for spell in spells)
-            question = Question(
-                key="entries", label="Spells", kind="several", now=now, listing=listed
-            )
-            return Asked(
-                questions=(question,),
-                says=f"{names or 'Tick the spells to add.'}\n{_left(then)}",
-                confirm=f"Add {len(now)}",
-            )
+            asked = choices.asked(given)
+            levels = sum(choices.offered[t.value].level for t in choices.ticked(given))
+            then = replace(meter, spent=meter.spent + levels)
+            return replace(asked, says=f"{asked.says}\n{_left(then)}".lstrip())
 
         return FormRequest(
             title="Add Spells",
@@ -269,10 +255,11 @@ class AddSpellsForm:
                 read=found.read,
                 character_id=self.character_id,
                 budget=self.stage,
-                spells=tuple(each.value for each in ticked(answers)),
+                spells=tuple(each.value for each in choices.ticked(answers)),
+                within_focus=choices.within(answers),
                 age=self.age if by_year else None,
             ),
-            tick=lambda _given, _key, value, _others: _ticking(offered[value]),
+            tick=choices.tick,
         )
 
 
@@ -290,47 +277,5 @@ def _can_add(
     return age in years
 
 
-def _offered(found: Subject) -> dict[str, Spell]:
-    """Each spell they neither know nor have had a step pay for, by name."""
-    character = found.character
-    had = {each.id for each in character.spells} | {
-        line.target for line in spends_of(character) if line.buys == "spells"
-    }
-    spells = (
-        entry
-        for entry in found.context.catalog.entries.values()
-        if isinstance(entry, Spell) and entry.id not in had
-    )
-    return {spell.id: spell for spell in sorted(spells, key=lambda each: each.name)}
-
-
-def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
-    name, arts = spell.label(), f"{_arts(spell)} {spell.level}"
-    over = _over(spell, limit)
-    details = _details(name, spell, limit)
-    source = Fact(label="Source", value=catalog.cite(spell.citation))
-    return Entry(
-        key=spell.id,
-        cells=(f"✘ {name}", f"limit {limit.total}, {arts}") if over else (name, arts),
-        facets=(
-            Fact(label="Technique", value=spell.technique.capitalize()),
-            Fact(label="Form", value=spell.form.capitalize()),
-            Fact(label="Book", value=catalog.book_code(spell.citation)),
-        ),
-        is_beyond=bool(over),
-        citation=spell.citation,
-        details=replace(details, facts=(*details.facts, source)),
-    )
-
-
 def _left(meter: Meter) -> str:
     return f"{'✘ ' if meter.over else ''}{meter.left_words}"
-
-
-def _ticking(spell: Spell) -> FormRequest[Ticked]:
-    """Ticking a spell asks nothing."""
-    return FormRequest(
-        title=spell.label(),
-        asks=lambda _: Asked(questions=()),
-        build=lambda _: Ticked(value=spell.id),
-    )

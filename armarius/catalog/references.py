@@ -4,7 +4,6 @@ right kind."""
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass
 from typing import Final
 
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
@@ -26,57 +25,16 @@ from .conditions import (
 )
 from .creation import CreationStage
 from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
-from .entries import Culture, House, MagicalTradition, MythicCompanionKind
+from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
+from .entry_reference import EntryReference
 from .grants import Grants
+from .quick_start_references import childhood_references, quick_start_references
 from .reading import CatalogError
 from .shapes import CatalogEntry, EntryRef
 from .tables import CitedTable
+from .templates import CharacterTemplate
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
-from .vocabulary import STAGE_TOTALS, VirtueCategory, VirtueKind
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class EntryReference:
-    """One cross-reference declared on a catalog entry, checked after all
-    files in a `load_catalog` call have been loaded."""
-
-    #: Where on the entry the reference sits, such as `"modifiers.0.target"`.
-    where: str
-    target_id: str
-    #: Catalog entry type the referenced entry must have, or any of several.
-    expected_kind: type[CatalogEntry] | tuple[type[CatalogEntry], ...]
-    #: Optional detail that requires the referenced entry to have a `{blank}`.
-    detail: str = ""
-    #: The field under `where` that gave the detail; empty to name only `where`.
-    detail_field: str = ""
-    #: Whether an id no file has an entry for yet is allowed.
-    may_await: bool = False
-    #: Which of the two a Virtue or Flaw must be, if only one will do.
-    virtue_kind: VirtueKind | None = None
-    #: The type a Virtue or Flaw must be of, or be able to be of.
-    category: VirtueCategory | None = None
-    #: Whether nothing else can fill the referenced entry's blank.
-    needs_detail: bool = False
-    #: The answer one of its blanks must be able to have.
-    answer: Answer | None = None
-    #: Whether a creation stage must give its points a year at a time from an
-    #: age, so that another can break into its years.
-    counts_from_an_age: bool = False
-    #: Whether a creation stage must take a fixed number of years, so that
-    #: another can share or run during its years.
-    takes_years: bool = False
-    #: Whether a creation stage must give no `yearly_xp` (a shared opener
-    #: prorates a fixed budget and does not count yearly points).
-    no_yearly_xp: bool = False
-
-    @property
-    def expected(self) -> str:
-        kinds = self.expected_kind
-        kinds = kinds if isinstance(kinds, tuple) else (kinds,)
-        return " or ".join(
-            "entry" if kind is CatalogEntry else kind.__name__ for kind in kinds
-        )
-
+from .vocabulary import STAGE_TOTALS
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
 
@@ -189,6 +147,11 @@ def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
     if isinstance(entry, MagicalTradition):
         for index, gift in enumerate(entry.house_gifts):
             yield f"house_gifts.{index}.entry", gift.entry
+    if isinstance(entry, CharacterTemplate):
+        for index, pick in enumerate(entry.house_picks):
+            yield f"house_picks.{index}.entry", pick.entry
+        for index, ref in enumerate(entry.virtues_and_flaws):
+            yield f"virtues_and_flaws.{index}", ref
     for where, grants in given_by(entry).items():
         for name, refs in (
             ("entries", grants.entries),
@@ -530,6 +493,27 @@ def _tradition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _template_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, CharacterTemplate):
+        return
+    if entry.house:
+        yield EntryReference(where="house", target_id=entry.house, expected_kind=House)
+    for where, ref in virtues_given(entry):
+        yield EntryReference(where=where, target_id=ref.id, expected_kind=VirtueOrFlaw)
+    for index, ability in enumerate(entry.abilities):
+        yield EntryReference(
+            where=f"abilities.{index}",
+            target_id=ability.id,
+            expected_kind=Ability,
+            detail=ability.detail,
+            needs_detail=True,
+        )
+    for index, spell in enumerate(entry.spells):
+        yield EntryReference(
+            where=f"spells.{index}", target_id=spell, expected_kind=Spell
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -546,6 +530,9 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _group_references,
     _culture_references,
     _tradition_references,
+    _template_references,
+    quick_start_references,
+    childhood_references,
 )
 
 

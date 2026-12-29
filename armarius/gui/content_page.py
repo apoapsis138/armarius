@@ -1,7 +1,7 @@
 """The Saga Content page: the saga's own sources as cards, each with the switch
 that puts it in play, and the buttons that make one, bring one in, edit one and
-take one out; the magical traditions (`tradition_cards.py`); and the House rules
-in all of them, as cards too."""
+take one out; the magical traditions (`tradition_cards.py`); the House rules in
+all of them, as cards too; and every spell in play, as a filterable table."""
 
 from __future__ import annotations
 
@@ -14,12 +14,21 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
-from .acts import act_button, act_switch, list_buttons
-from .cards import ClickableCard, PageHeader, as_written
+from .acts import (
+    act_button,
+    act_switch,
+    list_buttons,
+    table_section,
+    waiting_button,
+)
+from .cards import ClickableCard, PageHeader
+from .open_saga import SAGA_CONTENT
+from .pack_files import EXPORT, PackActs
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
-from .sections import dim_line, section
+from .sections import dim_line, fact_grid, section
+from .spell_table import SpellsListing, SpellTable
 from .style.pieces import badge, card_grid, scrolling_page, serif, text, tier_badge
 from .style.tokens import HEADING, HINT, LABEL, XS, L, M, S
 from .themes import Palette
@@ -27,8 +36,8 @@ from .tradition_cards import TraditionCards
 from .widgets import Codex
 from .widgets.switches import StateSwitch
 
-#: The page's key (`MainWindow.open_page`).
-SAGA_CONTENT: Final = "saga-content"
+__all__ = ["RULE_TONES", "SAGA_CONTENT", "TONES", "SagaContentPage"]
+
 #: What the switch stands at, and its colour there.
 TONES: Final = {"Disabled": "dim", "In play": "text-success"}
 #: The colour of a House rule's card and of its badge, by its kind.
@@ -49,36 +58,51 @@ class SagaContentPage(QWidget):
         view: SagaContentView,
         p: Palette,
         ask: Callable[[Act], object],
-        bring_in: Callable[[], None],
+        packs: PackActs,
         before: QWidget | None = None,
     ) -> None:
         """`ask` makes a change something on the page was handed, and
-        `bring_in` has a Content pack copied into the saga."""
+        `packs` brings Content packs in and shares a source as one."""
         super().__init__()
         self.view, self.p = view, p
-        self.ask, self.bring_in = ask, bring_in
+        self.ask, self.packs = ask, packs
         self.codex = Codex(p, view.summary, book_codes=view.book_codes)
-        self.codex.set_foot(SeasonPanel(view.season, view.year, p))
+        self.codex.set_foot(
+            SeasonPanel(view.season, view.year, p, drawn_as=view.medallions)
+        )
         entries = {
             Pick(listed.key, entry.key): entry
-            for listed in (view.listed, view.listed_traditions, view.listed_rules)
+            for listed in (
+                view.listed,
+                view.listed_traditions,
+                view.listed_rules,
+                view.listed_spells,
+            )
             for entry in listed.entries
         }
         traditions = TraditionCards(view, p, ask)
         shown = {view.listed_traditions.key: traditions.shown}
         self.picks = Picks(self.codex, entries, shown)
-        if isinstance(before, SagaContentPage) and before.picks.chosen is not None:
-            self.picks.choose(*before.picks.chosen, quietly=True)
+        self.spells_listing = SpellsListing(column=0, order=Qt.SortOrder.AscendingOrder)
+        if isinstance(before, SagaContentPage):
+            self.spells_listing = before.spells_listing
+            if before.picks.chosen is not None:
+                self.picks.choose(*before.picks.chosen, quietly=True)
         self.codex.add("Books", "abilities", self._books)
         self.codex.add("Traditions", "spells", lambda: traditions.chapter(self.picks))
         self.codex.add("House Rules", "virtues_and_flaws", self._house_rules)
+        self.codex.add("Spells", "spells", self._spells)
 
         header = PageHeader(view.summary.title, view.subtitle, p, "abilities")
         header.set_compact(True)
+        top = QHBoxLayout()
+        top.setSpacing(M)
+        top.addWidget(header, 1)
+        top.addWidget(fact_grid(view.header_facts, p, 2, wrap=False))
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
-        column.addWidget(header)
+        column.addLayout(top)
         column.addWidget(self.codex, 1)
 
     def set_compact(self, compact: bool) -> None:
@@ -93,8 +117,22 @@ class SagaContentPage(QWidget):
             listed, p, self.picks, self.ask, labels=listed.entry_acts
         )
         if self.view.may_add:
-            bring_in = act_button("Import Pack", p, self.bring_in, listed.key)
-            buttons.insert(len(listed.acts), bring_in)
+            imports = {
+                "Import Pack": self.packs.import_file,
+                "Import Folder": self.packs.import_folder,
+            }
+            after = len(listed.acts)
+            buttons[after:after] = [
+                act_button(label, p, run, listed.key) for label, run in imports.items()
+            ]
+        if self.view.may_add and cards:
+            named = {source.entry.key: source.title for source in self.view.sources}
+            own = {key: key for key in cards}
+            export = waiting_button(
+                EXPORT, own, named, p, self.picks, self.packs.export, listed.key
+            )
+            before = len(listed.entry_acts) - listed.entry_acts.index("Remove")
+            buttons.insert(-before, export)
         shown = card_grid([*cards.values()], 3) if cards else dim_line(listed.empty, p)
         return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))
 
@@ -106,7 +144,7 @@ class SagaContentPage(QWidget):
         card.setAccessibleName(f"{source.title}: {state}")
         top = QHBoxLayout()
         top.setSpacing(XS)
-        top.addWidget(as_written(badge(source.abbreviation, tone, p)))
+        top.addWidget(badge(source.abbreviation, tone, p))
         top.addStretch(1)
         word = text(state, p[TONES[state]], serif(HINT, italic=True))
         switch = self._switch(source, state)
@@ -118,7 +156,7 @@ class SagaContentPage(QWidget):
             source.title, p["foreground"], serif(HEADING, bold=True), wrap=True
         )
         own = text(source.subtitle, p["label"], serif(HINT, italic=True))
-        for line in (as_written(title), own):
+        for line in (title, own):
             card.column.addWidget(line)
         for words, ink in (
             (source.holds, "label"),
@@ -152,7 +190,7 @@ class SagaContentPage(QWidget):
         above = Qt.AlignmentFlag.AlignTop
         top = QHBoxLayout()
         title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
-        top.addWidget(as_written(title), 1)
+        top.addWidget(title, 1)
         if not rule.in_play:
             said.append(OUT_OF_PLAY)
             ink = p["text-error" if rule.problem else "dim"]
@@ -160,13 +198,13 @@ class SagaContentPage(QWidget):
         if rule.badge:
             top.addWidget(tier_badge(rule.badge, p[of_badge], p), 0, above)
         card.column.addLayout(top)
-        card.column.addWidget(as_written(text(rule.line, p["label"], wrap=True)))
+        card.column.addWidget(text(rule.line, p["label"], wrap=True))
         if rule.problem:
             said.append(rule.problem.removeprefix("✘ "))
             line = text(rule.problem, p["text-error"], serif(HINT, symbols=True))
             card.column.addWidget(line)
         filed = text(rule.filed, p["dim"], serif(LABEL, caps=True))
-        card.column.addWidget(as_written(filed))
+        card.column.addWidget(filed)
         card.column.addStretch(1)
         card.setAccessibleName(". ".join(said))
         if not rule.in_play and not rule.problem:
@@ -174,6 +212,18 @@ class SagaContentPage(QWidget):
         key = self.view.listed_rules.key
         card.clicked = partial(self.picks.choose, key, rule.entry.key)
         return at(card, key, rule.entry.key)
+
+    def _spells(self) -> QWidget:
+        p, listed = self.p, self.view.listed_spells
+        table = SpellTable(
+            listed,
+            p,
+            self.picks,
+            self.spells_listing,
+            kept_as="saga_content_spells",
+            fit_to_shown=True,
+        )
+        return scrolling_page(p, table_section(listed, p, self.picks, self.ask, table))
 
     def _switch(self, source: SourceView, state: str) -> StateSwitch:
         switch = act_switch(source.switch, state, TONES, self.p, self.ask)

@@ -12,6 +12,7 @@ from typing import Any, Literal, get_args
 
 from ast_kit import parsed
 
+from armarius import catalog as shapes
 from armarius.catalog import (
     DE_BOOK,
     FACTS,
@@ -19,6 +20,7 @@ from armarius.catalog import (
     Ability,
     AbilityTypeEntry,
     ArtEntry,
+    Authored,
     Catalog,
     HasFact,
     House,
@@ -33,7 +35,7 @@ from armarius.records import ARTS
 
 _ART_NAMES = "|".join(ARTS)
 CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition)_[a-z0-9_-]*"
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template|quick|childhood)_[a-z0-9_-]*"
     rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
 )
@@ -91,6 +93,20 @@ AWAITING_ABILITY_RULES: frozenset[str] = frozenset(
 )
 
 FLAW: dict[str, Any] = {"key": "flaw", "name": "Flaw", "size": "major"}
+
+#: The least a character template is written with.
+TEMPLATE: dict[str, Any] = {
+    "kind": "character_template",
+    "name": "Sample",
+    "type": "grog",
+    "age": 20,
+    "characteristics": [0] * 8,
+    "virtues_and_flaws": [],
+    "abilities": [],
+    "traits": [],
+    "gear": "A stick.",
+    "advice": "Change anything.",
+}
 
 
 def valid_entry(**overrides: Any) -> dict[str, Any]:
@@ -889,3 +905,63 @@ HALVED = {
     "denominator": 2,
 }
 ALONE = {"kind": "unstacked", "total": "soak", "amount": 1}
+
+
+def quick_start_cases(
+    head: dict[str, Any],
+    stage_id: str,
+    vf_id: str,
+    ability_id: str,
+    group_id: str,
+    kind_id: str,
+) -> dict[tuple[type[Authored], str, str], dict[str, Any]]:
+    """An entry naming another in each field of a quick start or a sample
+    childhood that can."""
+    quick = {
+        "id": "use:quick_a",
+        "kind": "quick_start",
+        "name": "A",
+        "concept": "One.",
+        "type": "companion",
+        "more_virtues": 2,
+        "more_flaws": 3,
+    }
+    childhood = {
+        **head,
+        "id": "use:childhood_a",
+        "kind": "sample_childhood",
+        "name": "A",
+        "stage": "stage_childhood",
+        "abilities": [{"id": "ab_brawl", "score": 1}],
+    }
+    slot = {"name": "S", "kind": "virtue", "size": "minor"}
+    blank = {"name": "B", "kind": "ability", "takes": ["vf_puissant_ability"]}
+    in_quick: dict[tuple[type[Authored], str], dict[str, Any]] = {
+        (shapes.QuickSlot, "options"): {"slots": [{**slot, "options": [vf_id]}]},
+        (shapes.QuickSlot, "beside"): {
+            "slots": [{**slot, "options": ["vf_tough"], "beside": [vf_id]}]
+        },
+        (shapes.QuickBlank, "takes"): {
+            "versions": [{"blanks": [{**blank, "takes": [vf_id]}]}]
+        },
+        (shapes.QuickBlank, "ability_groups"): {
+            "versions": [{"blanks": [{**blank, "ability_groups": [group_id]}]}]
+        },
+        (shapes.QuickVersion, "entries"): {"versions": [{"entries": [vf_id]}]},
+        (shapes.QuickStart, "mythic_kind"): {"mythic_kind": kind_id},
+        (shapes.QuickStart, "social_status"): {"social_status": vf_id},
+    }
+    return {
+        **{
+            (*key, "quick_start"): {**head, **quick, **changed}
+            for key, changed in in_quick.items()
+        },
+        (shapes.ChildhoodAbility, "id", "childhood"): {
+            **childhood,
+            "abilities": [{"id": ability_id, "score": 1}],
+        },
+        (shapes.SampleChildhood, "stage", "childhood"): {
+            **childhood,
+            "stage": stage_id,
+        },
+    }

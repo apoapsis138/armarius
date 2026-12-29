@@ -12,12 +12,15 @@ from dataclasses import dataclass
 from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
-from ..seats import SeenCharacter, Viewer, readable
+from ..seats import DESKTOP, SeenCharacter, Viewer, readable
+from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
 from .new_character import NewCharacterForm
+from .printing import has_player
 from .saga_content import in_play
+from .saga_settings import SagaSettingsView, saga_settings_view
 from .sheet import Fact, PageView, SeenContext, Summary
 from .views import what_they_are
 
@@ -55,10 +58,14 @@ class SagaView(PageView):
     covenants: tuple[NamedView, ...]
     #: Making another character.
     new_character: Act
+    #: Whether any of them has a player, so there is a troupe to print.
+    prints_troupe: bool
     #: How many of the saga's own sources are in play.
     saga_sources: str
     #: Whether the viewer runs it.
     runs: bool
+    #: The Saga Settings chapter, for a storyguide; None for a player.
+    settings: SagaSettingsView | None = None
 
 
 def byline(info: SagaInfo) -> str:
@@ -67,8 +74,15 @@ def byline(info: SagaInfo) -> str:
     return f"Storyguide {info.storyguide}  ·  {season}" if info.storyguide else season
 
 
-def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
-    """The saga's own page as `viewer` may have it."""
+def saga_view(
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+    *,
+    saved_settings: SavedSagaSettings | None = None,
+) -> SagaView:
+    """The saga's own page as `viewer` may have it. `saved_settings` is the
+    host desktop's local preset and is ignored unless `viewer == DESKTOP`."""
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)
@@ -78,11 +92,15 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     people = tuple(_person(each, info, catalog) for each in read)
     named = covenants_by_name(covenants, viewer, known)
     subtitle = byline(info)
+    runs = viewer.role == "storyguide"
+    local = viewer == DESKTOP
+    preset = saved_settings if local else None
     return SagaView(
         saga_name=info.name,
         season=info.season,
         year=info.year,
         book_codes=catalog.codes,
+        medallions=info.medallions,
         subtitle=subtitle,
         description=info.description,
         summary=Summary(
@@ -103,8 +121,10 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
             NamedView(id=each.id, name=each.name or UNNAMED) for each in named
         ),
         new_character=Act(label="New Character", form=NewCharacterForm()),
+        prints_troupe=any(has_player(each) for each in read),
         saga_sources=in_play(own, catalog),
-        runs=viewer.role == "storyguide",
+        runs=runs,
+        settings=saga_settings_view(info, preset, local=local) if runs else None,
     )
 
 

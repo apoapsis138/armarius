@@ -31,6 +31,7 @@ from ..catalog import (
     holder,
     holders,
     is_house_rule,
+    problem_of,
     titled,
     told_of,
 )
@@ -66,7 +67,7 @@ from ..rules import SIZE_POINTS, count, short_arts
 from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .description import tradition_summary
-from .entry_choices import joined, types_of
+from .entry_choices import by_name, joined, types_of
 from .forms import (
     Act,
     ActForm,
@@ -314,6 +315,21 @@ def _ability(entry: Ability) -> _Brief:
     )
 
 
+def spell_parameter_facts(spell: Spell) -> tuple[Fact, ...]:
+    """Range, Duration, Target, optional Requisites and Ritual facts for a spell."""
+    facts = [
+        Fact(label="Range", value=spell.range),
+        Fact(label="Duration", value=spell.duration),
+        Fact(label="Target", value=spell.target),
+    ]
+    if spell.requisites:
+        reqs = ", ".join(art.capitalize() for art in spell.requisites)
+        facts.append(Fact(label="Requisites", value=reqs))
+    if spell.ritual:
+        facts.append(Fact(label="Ritual", value="Yes"))
+    return tuple(facts)
+
+
 def _spell(entry: Spell) -> _Brief:
     arts = short_arts(entry.technique, entry.form, entry.requisites)
     cast_as = "Ritual" if entry.ritual else "Spell"
@@ -322,12 +338,7 @@ def _spell(entry: Spell) -> _Brief:
         line=f"{arts} {cast_as}  ·  {entry.range}, {entry.duration}, {entry.target}",
         subtitle=f"{arts}  ·  {level}",
         badge=level,
-        facts=(
-            Fact(label="Range", value=entry.range),
-            Fact(label="Duration", value=entry.duration),
-            Fact(label="Target", value=entry.target),
-            *((Fact(label="Ritual", value="Yes"),) if entry.ritual else ()),
-        ),
+        facts=spell_parameter_facts(entry),
     )
 
 
@@ -716,23 +727,35 @@ def box_request[Built](
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddHouseRuleForm:
-    """What a new House rule says, and which source it goes in."""
+    """What a new House rule says, and which source it goes in. When `kind` is
+    fixed to `"spell"`, the Kind picker is skipped."""
+
+    kind: Literal["spell"] | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         if viewer.role != "storyguide":
             return None
-        sources = {source.id: source.title for source in saga.saga_sources()}
+        own = saga.saga_sources()
+        sources = {source.id: source.title for source in own}
+        default_source = next(
+            (source.id for source in own if source.prefix in catalog.packs),
+            next(iter(sources), ""),
+        )
 
         def asks(box: Box) -> SaveHouseRule | None:
-            picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _ASKED})
-            if not picked:
-                return None
-            source_id = next(iter(sources), "")
+            if self.kind is None:
+                picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _ASKED})
+                if not picked:
+                    return None
+                chosen = cast("RuleKind", picked)
+            else:
+                chosen = self.kind
+            source_id = default_source
             if sources:
                 source_id = box.pick("source", "Source", sources, source_id)
-            draft = _ASKED[cast("RuleKind", picked)](box, None, catalog, True, "", None)
+            draft = _ASKED[chosen](box, None, catalog, True, "", None)
             return SaveHouseRule(
                 actor=actor_for(viewer), source_id=source_id, draft=draft
             )
@@ -743,7 +766,8 @@ class AddHouseRuleForm:
             value: str,
             _others: tuple[Ticked, ...],
         ) -> FormRequest[Ticked]:
-            if given.get("kind") in get_args(VirtueKind):
+            chosen = self.kind or given.get("kind")
+            if chosen in get_args(VirtueKind):
                 return virtue_tick(given, key, value, catalog)
             return _ticking(value)
 
@@ -751,8 +775,40 @@ class AddHouseRuleForm:
             "This saga has no Saga sources yet, so saving makes one for it: House "
             "Rules (HR), in play."
         )
-        said = Asked(questions=(), says="" if sources else says)
-        return box_request("Add a House Rule", asks, lambda _: said, tick=tick)
+        by_id = {source.id: source for source in own}
+
+        def said(box: Box) -> Asked:
+            if not sources:
+                return Asked(questions=(), says=says)
+            chosen_id = str(box.given.get("source", default_source))
+            target = by_id.get(chosen_id)
+            if target is not None and target.prefix not in catalog.packs:
+                where = "Spells" if self.kind == "spell" else "pickers"
+                if problem_of(target, catalog):
+                    tail = (
+                        "until that is fixed and it is put in play on Books."
+                        if not target.in_play
+                        else "until that is fixed on Books."
+                    )
+                    advice = (
+                        f"☞ {why_not_played(target, catalog)} "
+                        f"This won't appear in {where} {tail}"
+                    )
+                elif target.in_play:
+                    advice = (
+                        f"☞ {why_not_played(target, catalog)} "
+                        f"This won't appear in {where} until that is fixed on Books."
+                    )
+                else:
+                    advice = (
+                        f"☞ {target.title} is disabled, so this won't appear in "
+                        f"{where} until it is put in play on Books."
+                    )
+                return Asked(questions=(), advice=advice)
+            return Asked(questions=())
+
+        heading = "Add a Spell" if self.kind == "spell" else "Add a House Rule"
+        return box_request(heading, asks, said, tick=tick)
 
 
 def _propagation(*, is_virtue: bool) -> str:
@@ -876,13 +932,14 @@ class EditHouseRuleForm:
                 draft=draft,
             )
 
-        heading = f"Edit {name}"
+        called = _called(catalog, kept, name)
+        heading = f"Edit {called}"
         if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
             as_it_is = AbilityDraft(name=name, type="general", needs_experience=False)
             return agreeing(heading, "", saving(as_it_is), "Save")
         was = draft_of(entry)
         is_virtue = isinstance(entry, VirtueOrFlaw)
-        advice = _held_advice(name, names, is_virtue=is_virtue)
+        advice = _held_advice(called, names, is_virtue=is_virtue)
 
         def asks(box: Box) -> Command | ActForm:
             vf_entry = entry if isinstance(entry, VirtueOrFlaw) else None
@@ -891,7 +948,7 @@ class EditHouseRuleForm:
                 return ConfirmHouseRuleEdit(
                     source_id=source.id,
                     entry_id=kept.id,
-                    name=name,
+                    name=called,
                     is_virtue=is_virtue,
                     names=names,
                     command=saving(draft),
@@ -977,7 +1034,7 @@ class DeleteHouseRuleForm:
             in_use = holders(everyone(saga), alone, catalog) or entries_using(
                 kept.id, sources, catalog
             )
-        _, name = titled(kept)
+        name = _called(catalog, kept, titled(kept)[1])
         is_tradition = entry_fields(kept.entry).get("kind") == "magical_tradition"
         title, says = f"Delete {name}", ""
         if not in_use:
@@ -994,6 +1051,14 @@ class DeleteHouseRuleForm:
             instead_of=SeenEntry.of(kept),
         )
         return agreeing(title, says, command, "Delete")
+
+
+def _called(catalog: Catalog, kept: SourceEntry, name: str) -> str:
+    """`name`, with the tier of a Virtue or Flaw that needs it said."""
+    entry, _ = _read(kept)
+    if not isinstance(entry, VirtueOrFlaw):
+        return name
+    return catalog.with_tier(entry, name)
 
 
 def kept_entry(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
@@ -1128,7 +1193,9 @@ def _movable_rows(
 ) -> list[tuple[SagaSource, SourceEntry, str, str, Summary | None]]:
     """Movable House rules and saga traditions across `sources`, in chapter
     sort order, paired with their disclosure-safe Inspector summary."""
-    rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
+    rows: list[
+        tuple[int, str, int, SagaSource, SourceEntry, str, str, Summary | None]
+    ] = []
     for source in sources:
         for kept in source.entries:
             if not is_house_rule(kept):
@@ -1149,9 +1216,13 @@ def _movable_rows(
                         if isinstance(parsed, MagicalTradition)
                         else Summary(title=name, subtitle=title)
                     )
-            rows.append((order, name.casefold(), source, kept, title, name, details))
-    rows.sort(key=lambda each: each[:2])
+            entry, _ = _read(kept)
+            tier = by_name(entry)[1] if isinstance(entry, VirtueOrFlaw) else 0
+            called = _called(catalog, kept, name)
+            place = order, name.casefold(), tier
+            rows.append((*place, source, kept, title, called, details))
+    rows.sort(key=lambda each: each[:3])
     return [
         (src, kept, title, name, details)
-        for _, _, src, kept, title, name, details in rows
+        for *_, src, kept, title, name, details in rows
     ]

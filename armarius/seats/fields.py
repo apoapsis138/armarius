@@ -109,9 +109,12 @@ def _in_play(character: Character) -> bool:
 
 def _counted_spells(character: Character, held: tuple[TakenEntry, ...]) -> object:
     """In Creation all of them, since a Command takes each; In Play only what
-    was given. Their order says nothing."""
+    was given. Their order says nothing, and whether one is within their Magical
+    Focus is theirs to say."""
     creating = character.play_state == "In Creation"
-    return Counter(entry for entry in held if creating or entry.grant)
+    return Counter(
+        replace(entry, within_focus=False) for entry in held if creating or entry.grant
+    )
 
 
 def _counted_arts(character: Character, held: tuple[ArtXp, ...]) -> object:
@@ -143,6 +146,8 @@ FIELDS: Table = {
         "season",
         "storyguide",
         "description",
+        "medallions",
+        "who_rolls",
         "rule_choices",
         "unoffered_traditions",
     ),
@@ -200,7 +205,9 @@ FIELDS: Table = {
         "page",
     ),
     Chosen: _open("blank", "value", "detail"),
-    TakenEntry: _open("id", "detail", "choices", "grant", "copy_id", "realm"),
+    TakenEntry: _open(
+        "id", "detail", "choices", "grant", "copy_id", "realm", "within_focus"
+    ),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
     CreationSpend: _open("budget", "buys", "target", "detail", "amount", "age", "note"),

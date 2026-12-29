@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
 from ...catalog import Citation
 from ...markup import escape
 from ...port import Summary
-from ..cards import as_written
 from ..markup_html import tabled_html
 from ..plain_text import rich_label
 from ..style.pieces import heading as heading_font
@@ -77,15 +76,11 @@ def _reading_window(
     dialog.resize(620, 520)
     outer = QVBoxLayout(dialog)
     outer.setContentsMargins(LEAF_MARGIN, XL, LEAF_MARGIN, XL)
-    title = as_written(
-        text(summary.title, p["heading"], heading_font(HEADING, p), wrap=True)
-    )
+    title = text(summary.title, p["heading"], heading_font(HEADING, p), wrap=True)
     outer.addWidget(title)
     if summary.subtitle:
         outer.addWidget(
-            as_written(
-                text(summary.subtitle, p["label"], serif(HINT, italic=True), wrap=True)
-            )
+            text(summary.subtitle, p["label"], serif(HINT, italic=True), wrap=True)
         )
     outer.addWidget(rule(p))
     source = ""

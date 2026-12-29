@@ -444,7 +444,7 @@
     {
       "id": "vf_major_potent_magic",
       "kind": "virtue",
-      "name": "Major Potent Magic ({field})",
+      "name": "Potent Magic ({field})",
       "size": "major",
       "category": "hermetic",
       "blanks": [
@@ -480,7 +480,7 @@
     {
       "id": "vf_minor_potent_magic",
       "kind": "virtue",
-      "name": "Minor Potent Magic ({field})",
+      "name": "Potent Magic ({field})",
       "size": "minor",
       "category": "hermetic",
       "blanks": [
@@ -1008,7 +1008,7 @@
     {
       "id": "vf_major_amorphous",
       "kind": "virtue",
-      "name": "Major Amorphous",
+      "name": "Amorphous",
       "size": "major",
       "category": "supernatural",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1040,7 +1040,7 @@
     {
       "id": "vf_minor_amorphous",
       "kind": "virtue",
-      "name": "Minor Amorphous",
+      "name": "Amorphous",
       "size": "minor",
       "category": "supernatural",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1549,7 +1549,7 @@
     {
       "id": "vf_major_magian_lineage",
       "kind": "virtue",
-      "name": "Major Magian Lineage",
+      "name": "Magian Lineage",
       "size": "major",
       "category": "general",
       "blanks": [
@@ -1623,7 +1623,7 @@
     {
       "id": "vf_minor_magian_lineage",
       "kind": "virtue",
-      "name": "Minor Magian Lineage",
+      "name": "Magian Lineage",
       "size": "minor",
       "category": "general",
       "book": "Ars Magica Fifth Edition: Definitive Edition",

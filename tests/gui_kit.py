@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from armarius.gui import pictures
 from armarius.gui.form_window import FormWindow
+from armarius.gui.pack_files import PackActs
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.rows import XP_BAR
 from armarius.gui.window import MainWindow
@@ -49,6 +50,8 @@ RECORDS = (
     Character(id="char-1", name="Aodhan", concept="Theorist"),
     Character(id="char-2", name="Brigit"),
 )
+#: For a Saga Content page whose pack buttons go nowhere.
+NO_PACKS = PackActs(lambda: None, lambda: None, lambda _source: None)
 #: How long a test waits for the single writer (s).
 WAIT = 5
 #: Creo 5, Ignem 10 and Stamina 1: a Casting Score of 16 (DE p. 213).
@@ -232,8 +235,9 @@ def listed_in(box: QDialog) -> dict[str, QListWidgetItem]:
     """What a picker lists now, by its name alone."""
     listed = box.findChild(QListWidget, "chooseList")
     assert listed is not None
-    items = [listed.item(row) for row in range(listed.count())]
-    return {item.text().split("  [")[0]: item for item in items}
+    rows = [listed.item(row) for row in range(listed.count())]
+    items = [row for row in rows if row.data(Qt.ItemDataRole.UserRole)]
+    return {item.text().split("  ")[0]: item for item in items}
 
 
 def picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) -> str:

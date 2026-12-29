@@ -25,6 +25,7 @@ from PySide6.QtCore import (
     QObject,
     QPersistentModelIndex,
     QRectF,
+    QSignalBlocker,
     QSize,
     Qt,
 )
@@ -41,7 +42,6 @@ from PySide6.QtGui import (
     QStandardItemModel,
 )
 from PySide6.QtWidgets import (
-    QApplication,
     QButtonGroup,
     QHBoxLayout,
     QPushButton,
@@ -51,13 +51,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import pictures
+from . import image_cache, pictures
 from .choices import OwnRows, paint_choice
 from .plain_text import set_plain_tooltip
 from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
-from .style.pieces import light_chip, serif, text
+from .style.pieces import light_chip, serif, set_ink, text
 from .style.tokens import HEADING, HINT, MEDIUM, VALUE, XS, S
 from .style.window_frame import Window
 from .themes import Palette
@@ -75,32 +75,36 @@ def sample(theme: Theme, dark: bool = False, ratio: float = 2.0) -> QPixmap:
     """A small picture of `theme`'s page, light or `dark`: its paper, a
     heading in its heading colour over a rule, two lines of ink, and its
     House's mark."""
-    p = theme.palette_for(dark)
-    width, height = SAMPLE.width(), SAMPLE.height()
-    picture = QPixmap(round(width * ratio), round(height * ratio))
-    picture.setDevicePixelRatio(ratio)
-    picture.fill(QColor(p["background"]))
-    painter = QPainter(picture)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(QPen(QColor(p["accent"]), 1))
-    painter.drawRect(QRectF(0.5, 0.5, width - 1, height - 1))
-    heading = QFont(pictures.SERIF)
-    heading.setPixelSize(13)
-    heading.setBold(True)
-    painter.setFont(heading)
-    painter.setPen(QColor(p["heading"]))
-    painter.drawText(QRectF(6, 3, width - 12, 16), "Aa")
-    painter.setPen(QPen(QColor(p["rule"]), 1))
-    painter.drawLine(6, 20, width - 6, 20)
-    painter.setPen(QPen(QColor(p["foreground"]), 1.6))
-    painter.drawLine(6, 27, width - 24, 27)
-    painter.drawLine(6, 34, width - 32, 34)
-    if theme.mark is not None:
-        side = 18
-        mark = pictures.pixmap(theme.mark, p["heading"], side, ratio)
-        painter.drawPixmap(round(width - side - 4), 3, mark)
-    painter.end()
-    return picture
+
+    def draw() -> QPixmap:
+        p = theme.palette_for(dark)
+        width, height = SAMPLE.width(), SAMPLE.height()
+        picture = QPixmap(round(width * ratio), round(height * ratio))
+        picture.setDevicePixelRatio(ratio)
+        picture.fill(QColor(p["background"]))
+        painter = QPainter(picture)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor(p["accent"]), 1))
+        painter.drawRect(QRectF(0.5, 0.5, width - 1, height - 1))
+        heading = QFont(pictures.SERIF)
+        heading.setPixelSize(13)
+        heading.setBold(True)
+        painter.setFont(heading)
+        painter.setPen(QColor(p["heading"]))
+        painter.drawText(QRectF(6, 3, width - 12, 16), "Aa")
+        painter.setPen(QPen(QColor(p["rule"]), 1))
+        painter.drawLine(6, 20, width - 6, 20)
+        painter.setPen(QPen(QColor(p["foreground"]), 1.6))
+        painter.drawLine(6, 27, width - 24, 27)
+        painter.drawLine(6, 34, width - 32, 34)
+        if theme.mark is not None:
+            side = 18
+            mark = pictures.pixmap(theme.mark, p["heading"], side, ratio)
+            painter.drawPixmap(round(width - side - 4), 3, mark)
+        painter.end()
+        return picture
+
+    return image_cache.IMAGES.kept((sample, theme.name, dark, ratio), draw)
 
 
 def _theme_model(current: Theme, dark: bool) -> tuple[QStandardItemModel, int]:
@@ -120,7 +124,7 @@ def _theme_model(current: Theme, dark: bool) -> tuple[QStandardItemModel, int]:
             row = QStandardItem(theme.name)
             row.setData(theme.name, NAME_ROLE)
             row.setData(theme.blurb, Qt.ItemDataRole.ToolTipRole)
-            row.setData(QPixmap(sample(theme, dark)), Qt.ItemDataRole.DecorationRole)
+            row.setData(sample(theme, dark), Qt.ItemDataRole.DecorationRole)
             row.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             model.appendRow(row)
             if theme.name == current.name:
@@ -283,6 +287,11 @@ class BrightnessSwitch(QWidget):
         self._show()
         self.flip(dark)
 
+    def set_palette(self, p: Palette, dark: bool) -> None:
+        """Update the switch's palette and brightness selection in place."""
+        self.p, self._dark = p, dark
+        self._show()
+
     def _show(self) -> None:
         for button, on in (
             (self.light_button, not self._dark),
@@ -347,17 +356,17 @@ class SettingsWindow(Window):
         #: Whether the window and its samples were drawn dark (the switch
         #: says what is chosen now; the main window draws it again).
         self.dark = dark
-        self.column.addWidget(text("Theme", p["heading"], heading_font(HEADING, p)))
-        self.column.addWidget(
-            text(
-                "The look the app is drawn in, light or dark. Choose one to "
-                "see it at once; with the box chosen, the arrow keys step "
-                "from theme to theme.",
-                p["label"],
-                serif(VALUE, italic=True),
-                wrap=True,
-            )
+        self._theme_heading = text("Theme", p["heading"], heading_font(HEADING, p))
+        self.column.addWidget(self._theme_heading)
+        self._theme_blurb = text(
+            "The look the app is drawn in, light or dark. Choose one to "
+            "see it at once; with the box chosen, the arrow keys step "
+            "from theme to theme.",
+            p["label"],
+            serif(VALUE, italic=True),
+            wrap=True,
         )
+        self.column.addWidget(self._theme_blurb)
         self.themes = ThemeSelector(ThemeRow(p))
         self.themes.setAccessibleName("Theme")
         model, at = _theme_model(current, dark)
@@ -397,6 +406,30 @@ class SettingsWindow(Window):
             self.themes.setCurrentIndex(at)
             self.themes.activated.emit(at)
 
+    def set_palette(self, p: Palette, theme: Theme, dark: bool) -> None:
+        """Update the Settings window in place for a new theme, brightness or
+        drafting palette without destroying or recreating the window."""
+        self.set_frame_palette(p)
+        set_ink(self._theme_heading, p["heading"])
+        self._theme_heading.setFont(heading_font(HEADING, p))
+        set_ink(self._theme_blurb, p["label"])
+        self.themes.row.p = p
+        if self.dark != dark:
+            self.dark = dark
+            model, at = _theme_model(theme, dark)
+            with QSignalBlocker(self.themes):
+                self.themes.setModel(model)
+                self.themes.setCurrentIndex(at)
+        elif self.chosen() != theme.name:
+            at = self.themes.findData(theme.name, NAME_ROLE)
+            if at >= 0:
+                with QSignalBlocker(self.themes):
+                    self.themes.setCurrentIndex(at)
+        self.brightness.set_palette(p, dark)
+        self.themes.update()
+        self.resize(self.width(), self.sizeHint().height())
+        self.update()
+
     def _picked(self, at: int) -> None:
         name = self.themes.itemData(at, NAME_ROLE)
         if isinstance(name, str):
@@ -408,16 +441,6 @@ class SettingsWindow(Window):
             self.choose(name, dark)
 
 
-def settings_button(run: Callable[[], None]) -> QPushButton:
-    """The title bar's gear, which opens Settings with `run`."""
-    button = QPushButton()
-    button.setFlat(True)
-    set_plain_tooltip(button, "Settings")
-    button.setAccessibleName("Settings")
-    button.clicked.connect(run)
-    return button
-
-
 def open_settings_window(
     current: SettingsWindow | None,
     p: Palette,
@@ -426,57 +449,18 @@ def open_settings_window(
     choose: Callable[[str, bool], None],
     parent: QWidget,
     *,
-    where: QWidget | None = None,
     activate: bool = True,
 ) -> SettingsWindow:
     """Bring `current` forward if still open, or open a new SettingsWindow,
     which takes the keyboard only if `activate`."""
-    if (
-        where is None
-        and current is not None
-        and shiboken6.isValid(current)
-        and current.isVisible()
-    ):
+    if current is not None and shiboken6.isValid(current) and current.isVisible():
         current.raise_()
         current.activateWindow()
         return current
     shown = SettingsWindow(p, theme, choose, parent, dark=dark)
-    if where is not None:
-        shown.setGeometry(where.geometry())
     shown.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, not activate)
     shown.show()
     if activate:
         shown.raise_()
         shown.activateWindow()
-    return shown
-
-
-def redraw_settings_window(
-    current: SettingsWindow | None,
-    p: Palette,
-    theme: Theme,
-    dark: bool,
-    choose: Callable[[str, bool], None],
-    parent: QWidget,
-) -> SettingsWindow | None:
-    """Redraw an open SettingsWindow in its new theme and brightness, keeping
-    its place and its focus, on the brightness switch after a light/dark flip.
-    One that isn't the window in use doesn't become it."""
-    if current is None or not shiboken6.isValid(current) or not current.isVisible():
-        return current
-    held, switch = current.focusWidget(), current.brightness
-    on_switch = current.dark != dark or held in (
-        switch.light_button,
-        switch.dark_button,
-    )
-    on_close = held is current.close_button
-    in_use = QApplication.activeWindow() is current
-    current.close()
-    shown = open_settings_window(
-        None, p, theme, dark, choose, parent, where=current, activate=in_use
-    )
-    if on_switch:
-        shown.brightness.focus_chosen()
-    elif on_close:
-        shown.close_button.setFocus()
     return shown

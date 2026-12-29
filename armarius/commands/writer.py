@@ -409,7 +409,7 @@ class SingleWriter:
                     _record_commit(tx, command, viewer, words)
                 except Refusal as error:
                     raise _Refuse(
-                        Refused("invalid", str(error), tuple(checks), catalog.codes)
+                        Refused(error.reason, str(error), tuple(checks), catalog.codes)
                     ) from error
                 except StoreError as error:
                     raise _Refuse(store_error_refusal(error)) from error

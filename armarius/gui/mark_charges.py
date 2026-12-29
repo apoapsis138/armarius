@@ -3,7 +3,9 @@ an ability without its own).
 
 Each charge is drawn in the 100 x 100 box of mark_shapes; marks.py scales
 every one to the same size, so a charge only needs the right proportions.
-Each Ability name belongs to one family; duplicates fail at import.
+Each Ability name belongs to one family; duplicates fail when the charge
+registry first loads. The twelve per-family charge modules load lazily on
+first mark lookup so starting the desktop does not import them.
 """
 
 from __future__ import annotations
@@ -15,23 +17,6 @@ from PySide6.QtGui import QPainterPath
 
 from .. import artwork
 from .charges import Charge
-from .charges.ancient_hunters import ANCIENT_HUNTERS_MARKS
-from .charges.core import CORE_MARKS
-from .charges.faerie import FAERIE_MARKS
-from .charges.general import GENERAL_MARKS, music
-from .charges.hedge_traditions import HEDGE_TRADITION_MARKS, pictish
-from .charges.holy import HOLY_MARKS
-from .charges.infernal import INFERNAL_MARKS
-from .charges.learned_and_runes import LEARNED_AND_RUNE_MARKS, RUNES, jotnar, rune
-from .charges.regional import REGIONAL_MARKS
-from .charges.rival_classical import RIVAL_CLASSICAL_MARKS
-from .charges.rival_northern_soqotran import RIVAL_NORTHERN_SOQOTRAN_MARKS
-from .charges.supernatural import (
-    SUPERNATURAL_MARKS,
-    curse_throwing,
-    hex_,
-    second_sight,
-)
 from .mark_shapes import (
     bar,
     book_closed,
@@ -53,15 +38,14 @@ __all__ = [
     "CATEGORIES",
     "DETAILS",
     "IMAGES",
-    "MARKS",
-    "PLAIN",
-    "RUNES",
-    "SHARED_SCALE",
     "Charge",
     "academic",
+    "all_marks",
     "arcane",
     "general",
     "hedge_art",
+    "is_plain",
+    "is_shared_scale",
     "martial",
     "rune",
     "supernatural",
@@ -141,51 +125,121 @@ def _merge_marks(*groups: Mapping[str, Charge]) -> dict[str, Charge]:
     return merged
 
 
-#: Each ability's charge, by its name (a templated ability by the part
-#: before its ":" or "(", so every Craft shares the hammer).
-MARKS: dict[str, Charge] = _merge_marks(
-    GENERAL_MARKS,
-    CORE_MARKS,
-    SUPERNATURAL_MARKS,
-    HEDGE_TRADITION_MARKS,
-    LEARNED_AND_RUNE_MARKS,
-    FAERIE_MARKS,
-    HOLY_MARKS,
-    INFERNAL_MARKS,
-    REGIONAL_MARKS,
-    RIVAL_CLASSICAL_MARKS,
-    RIVAL_NORTHERN_SOQOTRAN_MARKS,
-    ANCIENT_HUNTERS_MARKS,
-    {
-        "Animal Resistance": hedge_art,
-        "Aquam Resistance": hedge_art,
-        "Auram Resistance": hedge_art,
-        "Corpus Resistance": hedge_art,
-        "Herbam Resistance": hedge_art,
-        "Ignem Resistance": hedge_art,
-        "Imaginem Resistance": hedge_art,
-        "Mentem Resistance": hedge_art,
-        "Terram Resistance": hedge_art,
-        "Vim Resistance": hedge_art,
-        "Yfel-galdor": music,
-        "Mal-galdor": music,
-        "Hug-galdor": music,
-        "Sig-galdor": music,
-        "Lim-galdor": music,
-        "Biarg-galdor": music,
-        "Orlog-galdor": music,
-        "Svart-galdor": music,
-        "Ol-galdor": music,
-        "Brun-galdor": music,
-        "Galdor Wisdom": pictish,
-        "Hamfarir": second_sight,
-        "Potency": hex_,
-        "Curse": curse_throwing,
-        "Jotunn Affinity with Earth": jotnar,
-        "(Magic) Summoning": hedge_art,
-    },
-    {name: (lambda name=name: rune(name)) for name in RUNES},
-)
+#: Charges built from lines, or too slender, for the engraved second line
+#: a large mark draws just inside a broad charge's edge (runes added on load).
+_PLAIN_BASE = {
+    "Animal Handling", "Animal Ken", "Arcane", "Bargain", "Brawl", "Chirurgy", "Code of Hermes",
+    "Dowsing", "Elementalist Air", "Elementalist Earth", "Elementalist Fire",
+    "Elementalist Water", "Elementalist Refining", "Enigmatic Wisdom", "Entrancement", "Faerie Magic", "Finesse",
+    "Font of Knowledge", "Great Weapon", "Gruagach Vision", "Heartbeast", "Hex", "Hunt", "Induction", "Intrigue",
+    "Judaic Lore", "Kabbalah", "Legerdemain", "Magic Lore", "Magic Sensitivity", "Merkavah",
+    "Music", "Mythic Herbalism", "Persona", "Pictish", "Premonitions", "Sense Holiness and Unholiness",
+    "Shapeshifter", "Summon Animals", "Swim", "Thrown Weapon", "Whistle Up The Wind",
+    "Chthonic Magic", "Consumption", "Debauchery",
+    "Siege Weapon",
+}  # fmt: skip
+
+_loaded_marks: dict[str, Charge] | None = None
+_loaded_runes: set[str] | None = None
+
+
+def _ensure_loaded() -> tuple[dict[str, Charge], set[str]]:
+    global _loaded_marks, _loaded_runes
+    if _loaded_marks is not None and _loaded_runes is not None:
+        return _loaded_marks, _loaded_runes
+    # start-up: load the 12 per-family ability charge modules only on first mark use.
+    from .charges.ancient_hunters import ANCIENT_HUNTERS_MARKS
+    from .charges.core import CORE_MARKS
+    from .charges.faerie import FAERIE_MARKS
+    from .charges.general import GENERAL_MARKS, music
+    from .charges.hedge_traditions import HEDGE_TRADITION_MARKS, pictish
+    from .charges.holy import HOLY_MARKS
+    from .charges.infernal import INFERNAL_MARKS
+    from .charges.learned_and_runes import LEARNED_AND_RUNE_MARKS, RUNES, jotnar, rune
+    from .charges.regional import REGIONAL_MARKS
+    from .charges.rival_classical import RIVAL_CLASSICAL_MARKS
+    from .charges.rival_northern_soqotran import RIVAL_NORTHERN_SOQOTRAN_MARKS
+    from .charges.supernatural import (
+        SUPERNATURAL_MARKS,
+        curse_throwing,
+        hex_,
+        second_sight,
+    )
+
+    _loaded_marks = _merge_marks(
+        GENERAL_MARKS,
+        CORE_MARKS,
+        SUPERNATURAL_MARKS,
+        HEDGE_TRADITION_MARKS,
+        LEARNED_AND_RUNE_MARKS,
+        FAERIE_MARKS,
+        HOLY_MARKS,
+        INFERNAL_MARKS,
+        REGIONAL_MARKS,
+        RIVAL_CLASSICAL_MARKS,
+        RIVAL_NORTHERN_SOQOTRAN_MARKS,
+        ANCIENT_HUNTERS_MARKS,
+        {
+            "Animal Resistance": hedge_art,
+            "Aquam Resistance": hedge_art,
+            "Auram Resistance": hedge_art,
+            "Corpus Resistance": hedge_art,
+            "Herbam Resistance": hedge_art,
+            "Ignem Resistance": hedge_art,
+            "Imaginem Resistance": hedge_art,
+            "Mentem Resistance": hedge_art,
+            "Terram Resistance": hedge_art,
+            "Vim Resistance": hedge_art,
+            "Yfel-galdor": music,
+            "Mal-galdor": music,
+            "Hug-galdor": music,
+            "Sig-galdor": music,
+            "Lim-galdor": music,
+            "Biarg-galdor": music,
+            "Orlog-galdor": music,
+            "Svart-galdor": music,
+            "Ol-galdor": music,
+            "Brun-galdor": music,
+            "Galdor Wisdom": pictish,
+            "Hamfarir": second_sight,
+            "Potency": hex_,
+            "Curse": curse_throwing,
+            "Jotunn Affinity with Earth": jotnar,
+            "(Magic) Summoning": hedge_art,
+        },
+        {name: (lambda name=name: rune(name)) for name in RUNES},
+    )
+    _loaded_runes = set(RUNES)
+    return _loaded_marks, _loaded_runes
+
+
+def all_marks() -> Mapping[str, Charge]:
+    """Each ability's charge, by its name, loaded on first call."""
+    marks, _ = _ensure_loaded()
+    return marks
+
+
+def is_plain(name: str) -> bool:
+    """Whether `name`'s charge skips the engraved second line."""
+    if name in _PLAIN_BASE:
+        return True
+    _, runes = _ensure_loaded()
+    return name in runes
+
+
+def is_shared_scale(name: str) -> bool:
+    """Whether `name`'s charge is drawn at the shared rune scale."""
+    _, runes = _ensure_loaded()
+    return name in runes
+
+
+def rune(name: str) -> QPainterPath:
+    """The rune charge called `name`."""
+    # start-up: load rune strokes only when drawing a rune mark.
+    from .charges.learned_and_runes import rune as _rune
+
+    return _rune(name)
+
 
 #: The mark of each category, for an ability without its own.
 CATEGORIES: dict[str, Charge] = {
@@ -200,25 +254,6 @@ CATEGORIES: dict[str, Charge] = {
 #: Marks taken from a released emblem rather than drawn: the Order of
 #: Hermes's sigil, the same artwork as the app icon.
 IMAGES = {"Code of Hermes": artwork.SIGIL}
-
-#: Charges built from lines, or too slender, for the engraved second line
-#: a large mark draws just inside a broad charge's edge.
-PLAIN = {
-    "Animal Handling", "Animal Ken", "Arcane", "Bargain", "Brawl", "Chirurgy", "Code of Hermes",
-    "Dowsing", "Elementalist Air", "Elementalist Earth", "Elementalist Fire",
-    "Elementalist Water", "Elementalist Refining", "Enigmatic Wisdom", "Entrancement", "Faerie Magic", "Finesse",
-    "Font of Knowledge", "Great Weapon", "Gruagach Vision", "Heartbeast", "Hex", "Hunt", "Induction", "Intrigue",
-    "Judaic Lore", "Kabbalah", "Legerdemain", "Magic Lore", "Magic Sensitivity", "Merkavah",
-    "Music", "Mythic Herbalism", "Persona", "Pictish", "Premonitions", "Sense Holiness and Unholiness",
-    "Shapeshifter", "Summon Animals", "Swim", "Thrown Weapon", "Whistle Up The Wind",
-    "Chthonic Magic", "Consumption", "Debauchery",
-    "Siege Weapon",
-} | set(RUNES)  # fmt: skip
-
-#: Charges drawn at one shared scale instead of each filling the block,
-#: so a set of them keeps its proportions: the runes are all one height
-#: and stroke, and the short ones (Kauno, Ingwaz) stay short.
-SHARED_SCALE = set(RUNES)
 
 
 def _brawl_detail() -> QPainterPath:

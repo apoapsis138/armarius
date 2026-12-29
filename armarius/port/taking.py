@@ -15,19 +15,26 @@ from ..catalog import (
     VirtueOrFlaw,
 )
 from ..commands import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, Take
-from ..records import PlayState, TakenEntry
+from ..records import Character, PlayState, TakenEntry
 from ..rules import (
     RuleContext,
     drop_entry,
     held_copy,
     limit_reached,
     other_house,
+    take_and_settle_house,
 )
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import SIDES, Subject, how_they_stand, subject
 from .description import ORIGIN, house_fact
-from .entry_choices import Asking, given_by_copy, listing, tick_from, unfilled
+from .entry_choices import (
+    Asking,
+    given_by_copy,
+    listing,
+    standing_alone,
+    tick_from,
+)
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 from .houses import origin_asked, told
 
@@ -60,6 +67,12 @@ def changing(
         drops=drops,
         takes=takes,
     )
+
+
+def with_take(context: RuleContext, take: Take) -> Character:
+    """The context's character with one more, as `take` says. ValueError if it
+    can't be taken."""
+    return take_and_settle_house(context, take.entry, take.picks, realm=take.realm)
 
 
 def asked_of(
@@ -128,10 +141,10 @@ class AddVirtuesForm:
         }
         listed = listing(offered.values(), side, catalog)
 
-        def taken(given: Mapping[str, Answer]) -> _Taken:
+        def taken(given: Mapping[str, Answer]) -> Taken:
             answer = given.get("entries", ())
             ticked = answer if isinstance(answer, tuple) else ()
-            return _taken(found, offered, ticked)
+            return ticks_taken(found.context, offered, ticked)
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             now = taken(given)
@@ -145,7 +158,7 @@ class AddVirtuesForm:
                 again=frozenset(
                     each.value
                     for each in now.ticks
-                    if _has_room(now.then, offered[each.value])
+                    if has_room(now.then, offered[each.value])
                 ),
             )
             return Asked(
@@ -162,8 +175,8 @@ class AddVirtuesForm:
             title=f"Add {side}",
             asks=asks,
             build=lambda answers: changing(found, *taken(answers).takes),
-            tick=lambda _given, _key, value, others: _ticking(
-                found, offered[value], _taken(found, offered, others).then
+            tick=lambda _given, _key, value, others: ticking(
+                offered[value], ticks_taken(found.context, offered, others).then
             ),
         )
 
@@ -171,16 +184,16 @@ class AddVirtuesForm:
 def with_room(context: RuleContext) -> Iterator[VirtueOrFlaw]:
     """Each Virtue and Flaw they may take one more of."""
     for entry in context.catalog.entries.values():
-        if isinstance(entry, VirtueOrFlaw) and _has_room(context, entry):
+        if isinstance(entry, VirtueOrFlaw) and has_room(context, entry):
             yield entry
 
 
-def _has_room(context: RuleContext, entry: VirtueOrFlaw) -> bool:
+def has_room(context: RuleContext, entry: VirtueOrFlaw) -> bool:
     return not limit_reached(context, EntryRef(id=entry.id))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class _Taken:
+class Taken:
     """What may be taken together of what was ticked."""
 
     ticks: tuple[Ticked, ...]
@@ -189,15 +202,17 @@ class _Taken:
     then: RuleContext
 
 
-def _taken(
-    found: Subject, offered: Mapping[str, VirtueOrFlaw], ticked: tuple[Ticked, ...]
-) -> _Taken:
+def ticks_taken(
+    context: RuleContext,
+    offered: Mapping[str, VirtueOrFlaw],
+    ticked: tuple[Ticked, ...],
+) -> Taken:
     """What may be taken of what is `ticked`, each beside those before it. One
     no longer among those `offered`, or that can't be taken as it was
     answered, is let go of."""
     ticks: list[Ticked] = []
     takes: list[Take] = []
-    then = found.context
+    then = context
     for each in ticked:
         if (entry := offered.get(each.value)) is None:
             continue
@@ -205,13 +220,13 @@ def _taken(
         if take is None:
             continue
         try:
-            character = changing(found, take).changed(then)
+            character = with_take(then, take)
         except ValueError:
             continue
         then = replace(then, character=character)
         ticks.append(each)
         takes.append(take)
-    return _Taken(ticks=tuple(ticks), takes=tuple(takes), then=then)
+    return Taken(ticks=tuple(ticks), takes=tuple(takes), then=then)
 
 
 def _moved(context: RuleContext, then: RuleContext) -> Iterator[str]:
@@ -231,9 +246,7 @@ def _origin(context: RuleContext) -> str:
     return other.origin if other else ""
 
 
-def _ticking(
-    found: Subject, entry: VirtueOrFlaw, context: RuleContext
-) -> FormRequest[Ticked]:
+def ticking(entry: VirtueOrFlaw, context: RuleContext) -> FormRequest[Ticked]:
     """What taking `entry` asks, beside what is about to be taken in
     `context`."""
 
@@ -242,7 +255,7 @@ def _ticking(
         if take is None:
             return asking.asked()
         try:
-            after = changing(found, take).changed(context)
+            after = with_take(context, take)
         except ValueError as error:
             return asking.asked(str(error))
         if entry.facts_of(CreatedAsAnotherHouse):
@@ -250,7 +263,7 @@ def _ticking(
         return asking.asked()
 
     return FormRequest(
-        title=unfilled(entry),
+        title=standing_alone(context.catalog, entry),
         asks=asks,
         build=lambda answers: Ticked(value=entry.id, answers=tuple(answers.items())),
         tick=lambda given, key, value, others: tick_from(
@@ -390,7 +403,7 @@ class DeleteVirtueForm:
 
 def sized(catalog: Catalog, held: Held) -> str:
     """As "Tough (Minor Virtue)"."""
-    entry, label = catalog.known(held.id), catalog.label(held)
+    entry, label = catalog.known(held.id), catalog.label(held, tiered=False)
     if not isinstance(entry, VirtueOrFlaw):
         return label
     return f"{label} ({entry.size.capitalize()} {entry.kind.capitalize()})"

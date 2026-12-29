@@ -56,7 +56,7 @@ class Coalescer[Arg, Out]:
         self._pending: tuple[int, Arg] | None = None
         self._queued: tuple[int, Arg] | None = None
         self._in_flight: int | None = None
-        self._expired: int | None = None
+        self._expired: int = 0
         self._timer: QTimer | None = None
         self._deadline: QTimer | None = None
         owner.destroyed.connect(self.cancel)
@@ -129,7 +129,7 @@ class Coalescer[Arg, Out]:
         def deliver(out: Out) -> None:
             nonlocal delivered
             delivered = True
-            if seq == self._expired:
+            if seq <= self._expired:
                 return
             finish_flight()
             if not self.cancelled and seq == self._seq:

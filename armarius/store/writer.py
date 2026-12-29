@@ -14,11 +14,12 @@ import sqlite3
 import sys
 import threading
 from collections.abc import Callable, Sequence
+from contextlib import closing
 from pathlib import Path
 from typing import IO
 
-from .errors import StoreError, UnreadableSaga
-from .reader import saga_version
+from .errors import NewerSaga, NotASaga, ReadOnlySaga, StoreError, UnreadableSaga
+from .reader import readable, saga_version, sqlite_code
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
 Seed = Callable[[sqlite3.Connection], None]
@@ -92,6 +93,61 @@ def release(held: Path) -> None:
     with _writing_lock, _writing.pop(held) as file:
         # Windows may take its time to free the lock of a file just closed.
         _unlock(file)
+
+
+def settle(path: Path) -> bool:
+    """Have the file at `path`, which the caller holds by `claim`, be the whole
+    saga, with none of it in SQLite's files beside it. One that is damaged, or
+    that a newer Armarius saved, is left as it is, with those. False if
+    something else has the saga open to read; StoreError if what is beside it
+    can't be put in the file."""
+    try:
+        _take_back(path)
+        saga_version(path, len(MIGRATIONS))
+        with (
+            readable(path, done="deleted"),
+            closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga,
+        ):
+            # SQLite leaves WAL only for whoever has the file to themself. One
+            # already out of it needs the lock asked for.
+            saga.execute("PRAGMA journal_mode = DELETE").fetchone()
+            saga.execute("BEGIN EXCLUSIVE")
+    except NotASaga, NewerSaga:
+        pass  # Left as it is, with SQLite's files.
+    except StoreError as error:
+        match sqlite_code(error) & 0xFF:
+            case sqlite3.SQLITE_BUSY | sqlite3.SQLITE_LOCKED:
+                return False
+            case sqlite3.SQLITE_CORRUPT | sqlite3.SQLITE_NOTADB:
+                pass  # Damaged, so left as it is too.
+            case _:
+                raise
+    return nobody_has(path)
+
+
+def _take_back(path: Path) -> None:
+    """Undo what an app killed while it saved left half done, which SQLite does
+    for the first to read the saga, if it may write."""
+    try:
+        saga_version(path, len(MIGRATIONS))
+    except ReadOnlySaga as error:
+        if sqlite_code(error) != sqlite3.SQLITE_READONLY_ROLLBACK:
+            raise
+        with (
+            readable(path, done="deleted"),
+            closing(sqlite3.connect(path, timeout=0.2, autocommit=True)) as saga,
+        ):
+            saga.execute("PRAGMA user_version").fetchone()
+
+
+def nobody_has(path: Path) -> bool:
+    """Whether nothing has the saga at `path` open, where the system can tell."""
+    try:
+        # Windows renames no file that anything has open, even to its own name.
+        path.rename(path)
+    except OSError:
+        return False
+    return True
 
 
 def _connect(path: Path, *, check_same_thread: bool = True) -> sqlite3.Connection:

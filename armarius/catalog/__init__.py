@@ -28,6 +28,7 @@ from .conditions import (
     AnyFact,
     AnyOf,
     Asked,
+    AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
     Closes,
@@ -127,6 +128,12 @@ from .holdings import (
     unfit_message,
 )
 from .loader import DATA_DE, load_catalog, load_definitive_edition, load_pack
+from .pack_file import (
+    NeededSource,
+    SharedPack,
+    pack_file_text,
+    read_pack_file,
+)
 from .pack_merge import (
     CONFLICT_CHOICES,
     HOUSE_RULE_KINDS,
@@ -152,6 +159,14 @@ from .packs import (
     ReadPack,
     read_pack,
 )
+from .quick_starts import (
+    ChildhoodAbility,
+    QuickBlank,
+    QuickSlot,
+    QuickStart,
+    QuickVersion,
+    SampleChildhood,
+)
 from .reading import CatalogError
 from .references import REFERENCE_CHECKS, EntryReference, ReferenceExtractor
 from .shapes import (
@@ -174,6 +189,7 @@ from .shapes import (
 from .sources import (
     abbreviation_problem,
     catalog_problem,
+    entries_in_saga,
     entries_using,
     entry_of,
     entry_references,
@@ -183,11 +199,21 @@ from .sources import (
     problem_of,
     saga_catalog,
     source_entries,
+    text_to_share,
     title_problem,
     used_by,
     users_of,
 )
 from .tables import CitedTable, TableRow
+from .templates import (
+    CharacterTemplate,
+    TemplateAbility,
+    TemplateArt,
+    TemplateBlank,
+    TemplatePick,
+    TemplateTrait,
+    with_answers,
+)
 from .virtues import (
     CitedWords,
     GainAdvice,
@@ -199,6 +225,7 @@ from .vocabulary import (
     HOUSE_SLOT_KEYS,
     MOST_BOTCH_MODIFIER,
     MOST_EASE_FACTOR,
+    RATIO_ONLY,
     REALM_BLANK,
     STAGE_TOTALS,
     TABLE_MEASURES,
@@ -248,6 +275,7 @@ __all__ = [
     "NAME_BLANK",
     "PACK_FORMAT_VERSION",
     "PACK_MANIFEST",
+    "RATIO_ONLY",
     "REALM_BLANK",
     "REFERENCE_CHECKS",
     "SHIPPED_CODES",
@@ -270,6 +298,7 @@ __all__ = [
     "ArtEntry",
     "ArtKind",
     "Asked",
+    "AttunedTo",
     "Authored",
     "Barrable",
     "BarredFrom",
@@ -282,7 +311,9 @@ __all__ = [
     "CatalogEntry",
     "CatalogError",
     "CatalogId",
+    "CharacterTemplate",
     "CharacteristicEntry",
+    "ChildhoodAbility",
     "Choice",
     "Citation",
     "CitedTable",
@@ -342,6 +373,7 @@ __all__ = [
     "ModifierAim",
     "MustSpend",
     "MythicCompanionKind",
+    "NeededSource",
     "NewerPack",
     "NoUntrainedUse",
     "Not",
@@ -356,6 +388,10 @@ __all__ = [
     "Part",
     "PendingWarping",
     "PickOne",
+    "QuickBlank",
+    "QuickSlot",
+    "QuickStart",
+    "QuickVersion",
     "Ratio",
     "RatioChange",
     "ReadPack",
@@ -364,7 +400,9 @@ __all__ = [
     "Replacement",
     "RequiredFlaw",
     "Requirement",
+    "SampleChildhood",
     "ScoreOf",
+    "SharedPack",
     "SharedXp",
     "Spell",
     "StageAdvice",
@@ -375,6 +413,11 @@ __all__ = [
     "TableMultiplicity",
     "TableRow",
     "TargetSpec",
+    "TemplateAbility",
+    "TemplateArt",
+    "TemplateBlank",
+    "TemplatePick",
+    "TemplateTrait",
     "TotalKind",
     "Tradition",
     "TraditionGift",
@@ -402,6 +445,7 @@ __all__ = [
     "check_target",
     "collision_message",
     "copies_held",
+    "entries_in_saga",
     "entries_named",
     "entries_using",
     "entry_fields",
@@ -422,14 +466,17 @@ __all__ = [
     "load_catalog",
     "load_definitive_edition",
     "load_pack",
+    "pack_file_text",
     "parse_catalog_id",
     "problem_beside",
     "problem_if_played",
     "problem_of",
     "read_pack",
+    "read_pack_file",
     "replacement",
     "saga_catalog",
     "source_entries",
+    "text_to_share",
     "title_problem",
     "titled",
     "told_of",
@@ -437,5 +484,6 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
+    "with_answers",
     "with_book",
 ]

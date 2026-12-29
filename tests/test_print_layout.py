@@ -9,11 +9,18 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from conftest import new_saga
+from conftest import new_saga, taken_as
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
-from armarius.port.printing import MarkdownForm, PrintForm, file_stem, printed_sheet
+from armarius.port.printing import (
+    MarkdownForm,
+    PrintForm,
+    PrintTroupeForm,
+    file_stem,
+    printed_sheet,
+    printed_troupe,
+)
 from armarius.records import (
     TROUPE,
     AbilityXp,
@@ -244,6 +251,44 @@ def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
     )
 
 
+def test_the_troupe_prints_whoever_has_a_player_as_the_copys_reader_may_have_them(
+    tmp_path: Path,
+):
+    played = (
+        replace(MAGUS, player_name="Ana"),
+        Character(id="ch-alys", name="Alys", owner="ana"),
+        Character(id="ch-wat", name="Wat", type="grog", owner=TROUPE),
+    )
+    others = HIDDEN, HOLDER, Character(id="ch-bo", name="Bo")
+    seat, form = Viewer("ana", "player"), PrintTroupeForm()
+    with SagaReader.open(new_saga(tmp_path, *others, *played)) as saga:
+
+        def titles(viewer: Viewer) -> list[str]:
+            made = printed_troupe(saga, viewer, CATALOG, STORYGUIDE)
+            return [doc.title for doc in made]
+
+        whole = printed_troupe(saga, DESKTOP, CATALOG, STORYGUIDE)
+        copies = printed_troupe(saga, DESKTOP, CATALOG, pl.PrintOptions())
+        # In the order The Troupe lists them, each as their own sheet prints.
+        assert [doc.title for doc in whole] == ["Alys", "Flamma", "Wat"]
+        assert whole[1] == printed_sheet(saga, DESKTOP, MAGUS.id, CATALOG, STORYGUIDE)
+        assert "They burned it." in repr(whole)
+        for hidden in ("The Letter", "They burned it.", "Owes the redcap", "Val-Negra"):
+            assert hidden not in repr(copies)
+        assert len(copies) == 3
+        # A player has only those they know of, and isn't asked which copy.
+        assert titles(seat) == ["Alys", "Wat"]
+        for viewer, asked in ((DESKTOP, True), (seat, False)):
+            request = form.request(saga, viewer, CATALOG)
+            assert request is not None and request.title == "Print to PDF"
+            questions = [q.key for q in request.asked().questions]
+            assert ("copy" in questions) == asked and "paper" in questions
+    (tmp_path / "none").mkdir()
+    with SagaReader.open(new_saga(tmp_path / "none", *others)) as saga:
+        assert form.request(saga, DESKTOP, CATALOG) is None
+        assert printed_troupe(saga, DESKTOP, CATALOG, STORYGUIDE) == ()
+
+
 @pytest.mark.parametrize(
     ("size", "light", "incapacitating", "dead"),
     [(-5, "1", "4", "5+"), (0, "1–5", "16–20", "21+"), (3, "1–8", "25–32", "33+")],
@@ -289,6 +334,41 @@ def test_a_play_sheet_is_what_is_rolled(tmp_path: Path):
         "Voice / Momentary / Individual",
         "10",
     ]
+
+
+def test_a_total_that_counts_the_focus_is_marked_and_explained_on_paper(
+    tmp_path: Path,
+):
+    ticked = tuple(
+        replace(each, within_focus=each.id in ("spell_pilum_of_fire", "spell_lost"))
+        for each in MAGUS.spells
+    )
+    focus = taken_as("vf_major_magical_focus", "fire", copy_id="focus")
+    held = replace(MAGUS, spells=ticked)
+    focused = replace(held, virtues_and_flaws=(*held.virtues_and_flaws, focus))
+    beneath = pl.Paragraph(
+        "† Within Magical Focus: fire. Its lowest applicable Art, a requisite "
+        "included, counts again (DE p. 94).",
+        note=True,
+    )
+    play = replace(STORYGUIDE, sheet=pl.PLAY_SHEET)
+
+    def casts(who: Character) -> tuple[list[pl.Block], list[str], list[pl.Block]]:
+        doc, full = printed(tmp_path, play, who), printed(tmp_path, who=who)
+        assert doc is not None and full is not None
+        grimoire = full.blocks[full.blocks.index(pl.GrimoireTitle(who.name)) :]
+        rows = _of(doc, pl.Table)[-1].rows
+        return doc.blocks, [row[-1].text for row in rows], grimoire
+
+    # Creo 5, the lower of Pilum of Fire's Arts, counts again.
+    blocks, totals, grimoire = casts(focused)
+    assert blocks[-1] == grimoire[1] == beneath
+    assert totals[3:] == ["15 †", ""] and not any("†" in it for it in totals[:3])
+    said = [each.casting for each in grimoire if isinstance(each, pl.Spell)]
+    assert said[3:] == ["Casting Total 15 † + die", ""]
+    # Ticked with no Focus, nothing is marked.
+    blocks, totals, grimoire = casts(held)
+    assert totals[3] == "10" and beneath not in (*blocks, *grimoire)
 
 
 def test_empty_sections_are_left_off(tmp_path: Path):

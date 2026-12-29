@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from conftest import writer_on
 from gui_kit import (
+    NO_PACKS,
     answers,
     app_fixture,
     buttons_of,
@@ -167,7 +168,7 @@ def test_a_storyguide_moves_house_rules_between_sources(
 
     with SagaReader.open(path) as saga:
         view = saga_content_view(saga, Viewer("ana", "player"), window.loaded_catalog())
-    shown = SagaContentPage(view, window.palette_, lambda _: None, lambda: None)
+    shown = SagaContentPage(view, window.palette_, lambda _: None, NO_PACKS)
     assert shown.codex.open_chapter("House Rules")
     assert not buttons_of(shown, "house_rules")
 

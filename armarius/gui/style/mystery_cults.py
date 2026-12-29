@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 import random
+from collections import OrderedDict
 from pathlib import Path
 
 from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
@@ -186,9 +187,14 @@ class Bjornaer(MysteryCult):
     along the frame, and feathers hung from the family's rings and lying
     along its rules, for the heartbeasts."""
 
-    def __init__(self, mark: Path | None = None) -> None:
-        super().__init__(mark)
-        self._fur: dict[tuple[int, int], list[QLineF]] = {}
+    #: Maximum cached frame sizes for Bjornaer's border fur (LRU).
+    _MAX_FUR = 16
+
+    def __init__(
+        self, mark: Path | None = None, *, sign_mark: Path | None = None
+    ) -> None:
+        super().__init__(mark, sign_mark=sign_mark)
+        self._fur: OrderedDict[tuple[int, int], list[QLineF]] = OrderedDict()
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(37)
@@ -239,12 +245,18 @@ class Bjornaer(MysteryCult):
     def frame(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         super().frame(painter, rect, p)
         key = (round(rect.width()), round(rect.height()))
-        if key not in self._fur:
-            self._fur[key] = fur(rect.width(), rect.height())
+        lines = self._fur.get(key)
+        if lines is not None:
+            self._fur.move_to_end(key)
+        else:
+            lines = fur(rect.width(), rect.height())
+            self._fur[key] = lines
+            if len(self._fur) > self._MAX_FUR:
+                self._fur.popitem(last=False)
         painter.save()
         painter.translate(rect.topLeft())
         painter.setPen(QPen(alpha(p["accent"], 150), 0.6))
-        painter.drawLines(self._fur[key])
+        painter.drawLines(lines)
         painter.restore()
 
     def corners(self, painter: QPainter, rect: QRectF, p: Palette, arm: float) -> None:
@@ -283,8 +295,6 @@ class Merinita(MysteryCult):
     moss-dark one at twilight or birch at midday, barely there; leaves
     sprung from the family's rings and lying along its rules, and an oak's
     vine through the headpiece."""
-
-    sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(43)
@@ -392,8 +402,6 @@ class Verditius(MysteryCult):
     planished all over with faint dents and catching the forge's light in a
     few soft glints of polish; a stone set in each of the family's rings,
     and hammer and tongs crossed in the headpiece."""
-
-    sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(47)

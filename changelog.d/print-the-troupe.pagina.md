@@ -1,0 +1,1 @@
+**Print the whole troupe to one PDF.** **Print the Troupe**, on The Troupe, prints the sheet of every character who has a player, with a bookmark for each. A Player copy leaves out what the players may not read.

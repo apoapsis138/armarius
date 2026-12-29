@@ -33,8 +33,10 @@ from .entries import (
     MythicCompanionKind,
     Spell,
 )
+from .quick_starts import QuickStart, SampleChildhood
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
 from .tables import CitedTable
+from .templates import CharacterTemplate
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 
 
@@ -170,7 +172,10 @@ _AnyEntry = Annotated[
         MythicCompanionKind, _kept(MythicCompanionKind), Tag("mythic_companion_kind")
     ]
     | Annotated[Spell, _kept(Spell), Tag("spell")]
-    | Annotated[CitedTable, _kept(CitedTable), Tag("table")],
+    | Annotated[CitedTable, _kept(CitedTable), Tag("table")]
+    | Annotated[CharacterTemplate, _kept(CharacterTemplate), Tag("character_template")]
+    | Annotated[QuickStart, _kept(QuickStart), Tag("quick_start")]
+    | Annotated[SampleChildhood, _kept(SampleChildhood), Tag("sample_childhood")],
     Discriminator(written_kind),
 ]
 

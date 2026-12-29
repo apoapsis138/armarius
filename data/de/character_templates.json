@@ -1,0 +1,1220 @@
+{
+  "entries": [
+    {
+      "id": "template_berserker",
+      "kind": "character_template",
+      "name": "Berserker",
+      "type": "grog",
+      "age": 15,
+      "characteristics": [-2, -1, -1, -1, 3, 2, 2, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_covenfolk" },
+        { "id": "vf_berserk" },
+        { "id": "vf_large" },
+        { "id": "vf_short_attention_span" },
+        { "id": "vf_minor_wrathful" }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 1, "specialty": "streams" },
+        { "id": "ab_athletics", "score": 2, "specialty": "running" },
+        { "id": "ab_awareness", "score": 3, "specialty": "attackers" },
+        { "id": "ab_brawl", "score": 3, "specialty": "kicking" },
+        { "id": "ab_guile", "score": 1, "specialty": "apologizing" },
+        { "id": "ab_great_weapon", "score": 5, "specialty": "pole axe" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "insults" },
+        { "id": "ab_single_weapon", "score": 1, "specialty": "heater shield" },
+        { "id": "ab_survival", "score": 3, "specialty": "hills" }
+      ],
+      "traits": [
+        { "name": "Angry", "score": 3 },
+        { "name": "Brave", "score": 3 },
+        { "name": "Loyal", "score": 1 }
+      ],
+      "gear": "Kick; pole axe, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "advice": "Large can be swapped for an Affinity or Puissant Ability with Great Weapon, or they can take another Flaw and have one of those as well. The Abilities at 1 or 2 can be swapped around.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 31,
+      "verified": true
+    },
+    {
+      "id": "template_grizzled_veteran",
+      "kind": "character_template",
+      "name": "Grizzled Veteran",
+      "type": "grog",
+      "age": 45,
+      "characteristics": [0, 0, -1, -1, 0, 1, 2, 2],
+      "virtues_and_flaws": [
+        { "id": "vf_covenfolk" },
+        { "id": "vf_warrior" },
+        { "id": "vf_minor_weakness", "choices": [{ "blank": "soft spot", "value": "Talking back to magi" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 4, "specialty": "monsters" },
+        { "id": "ab_area_lore", "detail": "{second}", "score": 2, "specialty": "monsters" },
+        { "id": "ab_awareness", "score": 5, "specialty": "in combat" },
+        { "id": "ab_bows", "score": 5, "specialty": "longbow" },
+        { "id": "ab_brawl", "score": 3, "specialty": "kicking" },
+        { "id": "ab_carouse", "score": 3, "specialty": "with fighting friends" },
+        { "id": "ab_folk_ken", "score": 1, "specialty": "magi" },
+        { "id": "ab_great_weapon", "score": 5, "specialty": "pole axe" },
+        { "id": "ab_guile", "score": 2, "specialty": "getting extra rations" },
+        { "id": "ab_leadership", "score": 3, "specialty": "in combat" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "military talk" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 3, "specialty": "grogs" },
+        { "id": "ab_single_weapon", "score": 8, "specialty": "heater shield" },
+        { "id": "ab_stealth", "score": 3, "specialty": "when armored" },
+        { "id": "ab_survival", "score": 1, "specialty": "when in a group" },
+        { "id": "ab_thrown_weapon", "score": 4, "specialty": "knife" }
+      ],
+      "traits": [
+        { "name": "Loyal", "score": 3 },
+        { "name": "Cheeky", "score": 2 },
+        { "name": "Brave", "score": 1 }
+      ],
+      "gear": "Kick; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "advice": "A good informal leader of the grogs, kept from a formal position by a tendency to talk back to the magi. The years have already reduced Presence and Communication to –1 each, and left a Decrepitude of 1. They can take another two Flaws and matching Virtues, and their Ability scores can be moved around.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "second", "label": "Second Area", "example": "e.g. Bavaria" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 31,
+      "verified": true
+    },
+    {
+      "id": "template_hunter",
+      "kind": "character_template",
+      "name": "Hunter",
+      "type": "grog",
+      "age": 20,
+      "characteristics": [0, 3, -2, -2, 0, 1, 2, 2],
+      "virtues_and_flaws": [{ "id": "vf_covenfolk" }, { "id": "vf_warrior" }, { "id": "vf_pessimistic" }],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 4, "specialty": "game trails" },
+        { "id": "ab_athletics", "score": 1, "specialty": "climbing" },
+        { "id": "ab_awareness", "score": 5, "specialty": "woodlands" },
+        { "id": "ab_bows", "score": 4, "specialty": "shooting from cover" },
+        { "id": "ab_hunt", "score": 5, "specialty": "deer" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "talking about forests" },
+        { "id": "ab_stealth", "score": 2, "specialty": "hunting" },
+        { "id": "ab_survival", "score": 4, "specialty": "woodlands" }
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Loyal", "score": 1 },
+        { "name": "Pessimistic", "score": 3 }
+      ],
+      "gear": "Partial heavy leather, short bow, arrows, survival kit.",
+      "advice": "Extremely useful in the wilderness as a guide and in missile combat, and can bring food in for the covenant, but doesn't work well in social situations. Ability scores can be swapped freely, but for Bows, which can't go below 4, and the native language.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 32,
+      "verified": true
+    },
+    {
+      "id": "template_specialist",
+      "kind": "character_template",
+      "name": "Specialist",
+      "type": "grog",
+      "age": 19,
+      "characteristics": [-1, 0, -1, -4, 2, 2, 3, 2],
+      "virtues_and_flaws": [
+        { "id": "vf_covenfolk" },
+        { "id": "vf_affinity_with_ability", "choices": [{ "blank": "ability", "value": "ab_single_weapon" }] },
+        { "id": "vf_puissant_ability", "choices": [{ "blank": "ability", "value": "ab_single_weapon" }] },
+        { "id": "vf_warrior" },
+        { "id": "vf_afflicted_tongue" },
+        { "id": "vf_minor_obsessed", "choices": [{ "blank": "obsession", "value": "Improving their Single Weapon Ability" }] },
+        { "id": "vf_poor_characteristic", "choices": [{ "blank": "characteristic", "value": "communication" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 3, "specialty": "warriors" },
+        { "id": "ab_athletics", "score": 3, "specialty": "running" },
+        { "id": "ab_awareness", "score": 4, "specialty": "in combat" },
+        { "id": "ab_bargain", "score": 2, "specialty": "weapons" },
+        { "id": "ab_bows", "score": 1, "xp": 2, "specialty": "short bow" },
+        { "id": "ab_brawl", "score": 5, "specialty": "dodging" },
+        { "id": "ab_carouse", "score": 1, "specialty": "drinking" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "talking about fighting" },
+        { "id": "ab_single_weapon", "score": 7, "specialty": "heater shield" }
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Loyal", "score": 2 },
+        { "name": "Quiet", "score": 1 }
+      ],
+      "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "advice": "Can easily focus on a different Ability, though you may want to swap the Characteristics around too, and to change Warrior for another Virtue that grants experience, such as Educated or Well-Traveled. Their Afflicted Tongue is a stammer. The Flaws can be changed without changing the concept.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 32,
+      "verified": true
+    },
+    {
+      "id": "template_standard_soldier",
+      "kind": "character_template",
+      "name": "Standard Soldier",
+      "type": "grog",
+      "age": 25,
+      "characteristics": [-1, 0, 0, 0, 1, 1, 2, 2],
+      "virtues_and_flaws": [
+        { "id": "vf_covenfolk" },
+        { "id": "vf_warrior" },
+        { "id": "vf_minor_weakness", "choices": [{ "blank": "soft spot", "value": "{weakness}" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 3, "specialty": "taverns" },
+        { "id": "ab_athletics", "score": 3, "specialty": "running" },
+        { "id": "ab_awareness", "score": 3, "specialty": "in combat" },
+        { "id": "ab_bows", "score": 4, "specialty": "short bow" },
+        { "id": "ab_brawl", "score": 4, "specialty": "punching" },
+        { "id": "ab_carouse", "score": 3, "specialty": "drinking" },
+        { "id": "ab_charm", "score": 2, "specialty": "opposite sex" },
+        { "id": "ab_etiquette", "score": 2, "specialty": "magi" },
+        { "id": "ab_great_weapon", "score": 4, "specialty": "pole axe" },
+        { "id": "ab_guile", "score": 2, "specialty": "avoiding duties" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "rude words" },
+        { "id": "ab_single_weapon", "score": 5, "specialty": "heater shield" },
+        { "id": "ab_survival", "score": 1, "specialty": "for a short period" }
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Loyal", "score": 2 },
+        { "name": "Garrulous", "score": 1 }
+      ],
+      "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "advice": "Their Weakness can be chosen freely. A good base for a slightly non-standard grog, by adding Virtues and Flaws and rearranging the Abilities.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" },
+        { "key": "weakness", "label": "Weakness", "example": "e.g. Gambling" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 32,
+      "verified": true
+    },
+    {
+      "id": "template_tough_guy",
+      "kind": "character_template",
+      "name": "Tough Guy",
+      "type": "grog",
+      "age": 19,
+      "characteristics": [-1, 0, 1, -1, 1, 3, 0, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_covenfolk" },
+        { "id": "vf_large" },
+        { "id": "vf_tough" },
+        { "id": "vf_warrior" },
+        { "id": "vf_no_sense_of_direction" },
+        { "id": "vf_minor_overconfident" },
+        { "id": "vf_minor_weakness", "choices": [{ "blank": "soft spot", "value": "Drinking" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 2, "specialty": "brewers" },
+        { "id": "ab_athletics", "score": 1, "specialty": "running" },
+        { "id": "ab_awareness", "score": 3, "specialty": "in combat" },
+        { "id": "ab_bows", "score": 1, "specialty": "shortbow" },
+        { "id": "ab_brawl", "score": 3, "specialty": "grappling" },
+        { "id": "ab_carouse", "score": 4, "specialty": "drinking" },
+        { "id": "ab_charm", "score": 3, "specialty": "when drunk" },
+        { "id": "ab_folk_ken", "score": 1, "specialty": "magi" },
+        { "id": "ab_great_weapon", "score": 3, "specialty": "pole axe" },
+        { "id": "ab_guile", "score": 1, "specialty": "lying to magi" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "talking about fighting" },
+        { "id": "ab_music", "score": 1, "specialty": "drinking songs" },
+        { "id": "ab_single_weapon", "score": 5, "specialty": "heater shield" },
+        { "id": "ab_survival", "score": 1, "specialty": "on rivers" },
+        { "id": "ab_thrown_weapon", "score": 2, "specialty": "axe" }
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Loyal", "score": 2 },
+        { "name": "Overconfident", "score": 3 }
+      ],
+      "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "advice": "Works well as a defender for a magus, able to take a lot of punishment before dropping, and overconfident enough to believe they can't really be hurt. The Virtues depend on the concept, but the Flaws can be changed freely, and the combat scores swapped between their combat Abilities.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 33,
+      "verified": true
+    },
+    {
+      "id": "template_female_scholar",
+      "kind": "character_template",
+      "name": "Female Scholar",
+      "type": "companion",
+      "age": 20,
+      "characteristics": [5, 1, 1, 2, -1, -1, 0, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_clerk" },
+        { "id": "vf_apt_student" },
+        { "id": "vf_book_learner" },
+        { "id": "vf_good_teacher" },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "intelligence" }] },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "intelligence" }] },
+        { "id": "vf_improved_characteristics" },
+        {
+          "id": "vf_black_sheep",
+          "choices": [
+            { "blank": "reputation", "value": "Selfish shrew" },
+            { "blank": "known among", "value": "local" }
+          ]
+        },
+        { "id": "vf_major_driven", "choices": [{ "blank": "goal", "value": "To be a greater scholar than any man" }] },
+        { "id": "vf_social_handicap", "choices": [{ "blank": "handicap", "value": "Outspoken advocate of the abilities of women" }] }
+      ],
+      "abilities": [
+        { "id": "ab_living_language", "detail": "Arabic", "score": 1, "specialty": "medical terms" },
+        { "id": "ab_area_lore", "detail": "{area}", "score": 2, "specialty": "nunneries" },
+        { "id": "ab_artes_liberales", "score": 3, "specialty": "rhetoric" },
+        { "id": "ab_charm", "score": 2, "specialty": "scholars" },
+        { "id": "ab_organization_lore", "detail": "Church", "score": 2, "specialty": "scholars" },
+        { "id": "ab_civil_and_canon_law", "score": 1, "specialty": "rights of women" },
+        { "id": "ab_folk_ken", "score": 2, "specialty": "scholars" },
+        { "id": "ab_guile", "score": 2, "specialty": "lying to authority figures" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 5, "specialty": "academic debate" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "debate" },
+        { "id": "ab_medicine", "score": 1, "specialty": "women's illnesses" },
+        { "id": "ab_philosophiae", "score": 3, "specialty": "moral philosophy" },
+        { "id": "ab_teaching", "score": 3, "specialty": "Artes Liberales" },
+        { "id": "ab_theology_christian", "score": 2, "specialty": "status of women" }
+      ],
+      "traits": [
+        { "name": "Scholarly", "score": 3 },
+        { "name": "Independent", "score": 1 },
+        { "name": "Trusting", "score": -2 }
+      ],
+      "gear": "Dodging; clothes, a slate or wax tablet for writing on.",
+      "advice": "Estranged from their family by refusing to marry, and probably at the covenant because only there can they study freely. One or two Virtues can be changed for others, and the studies moved to another subject, as long as Artes Liberales stays at 1 or more, so that they can read.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 33,
+      "verified": true
+    },
+    {
+      "id": "template_knight",
+      "kind": "character_template",
+      "name": "Knight",
+      "type": "companion",
+      "age": 25,
+      "characteristics": [0, 0, 1, 1, 1, 1, 2, 2],
+      "virtues_and_flaws": [
+        { "id": "vf_knight" },
+        { "id": "vf_wealthy" },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_puissant_ability", "choices": [{ "blank": "ability", "value": "ab_single_weapon" }] },
+        { "id": "vf_relic" },
+        { "id": "vf_oath_of_fealty" },
+        { "id": "vf_major_proud" },
+        { "id": "vf_minor_overconfident" }
+      ],
+      "abilities": [
+        { "id": "ab_animal_handling", "score": 2, "specialty": "falconry" },
+        { "id": "ab_area_lore", "detail": "{area}", "score": 3, "specialty": "nobles" },
+        { "id": "ab_athletics", "score": 2, "specialty": "running" },
+        { "id": "ab_awareness", "score": 3, "specialty": "battle" },
+        { "id": "ab_brawl", "score": 2, "specialty": "punching" },
+        { "id": "ab_chirurgy", "score": 1, "specialty": "sword wounds" },
+        { "id": "ab_etiquette", "score": 3, "specialty": "noble" },
+        { "id": "ab_great_weapon", "score": 5, "specialty": "great sword" },
+        { "id": "ab_hunt", "score": 2, "specialty": "deer" },
+        { "id": "ab_intrigue", "score": 1, "specialty": "noble courts" },
+        { "id": "ab_leadership", "score": 4, "specialty": "soldiers" },
+        { "id": "ab_music", "score": 1, "specialty": "singing" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "giving orders" },
+        { "id": "ab_ride", "score": 5, "specialty": "in combat" },
+        { "id": "ab_single_weapon", "score": 5, "specialty": "heater shield" },
+        { "id": "ab_survival", "score": 1, "specialty": "forests" }
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Overconfident", "score": 3 },
+        { "name": "Proud", "score": 6 }
+      ],
+      "gear": "Fist; full chain mail, long sword, heater shield, great sword.",
+      "advice": "Wealthy gives a lot of experience, so it can't be changed without starting again. Oath of Fealty can be swapped for True Love, or the troupe may allow both, as they can take three more points of Flaws. They think themselves above just about anyone, and lack the Abilities to deal well with equals.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 34,
+      "verified": true
+    },
+    {
+      "id": "template_priest",
+      "kind": "character_template",
+      "name": "Priest",
+      "type": "companion",
+      "age": 33,
+      "characteristics": [1, 2, 1, 2, 0, 0, -1, 0],
+      "virtues_and_flaws": [
+        { "id": "vf_priest" },
+        { "id": "vf_inspirational" },
+        { "id": "vf_lesser_immunity", "choices": [{ "blank": "hazard", "value": "Lightning" }] },
+        { "id": "vf_relic" },
+        { "id": "vf_sense_holiness_and_unholiness" },
+        { "id": "vf_social_contacts", "choices": [{ "blank": "social circle", "value": "Minor clergy" }] },
+        { "id": "vf_student_of_realm", "choices": [{ "blank": "realm", "value": "divine" }] },
+        { "id": "vf_well_traveled" },
+        { "id": "vf_major_compassionate" },
+        { "id": "vf_plagued_by_supernatural_entity", "choices": [{ "blank": "entity", "value": "An angel" }] },
+        { "id": "vf_clumsy" },
+        { "id": "vf_minor_vow", "choices": [{ "blank": "vow", "value": "Celibacy" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 5, "specialty": "churches" },
+        { "id": "ab_artes_liberales", "score": 2, "specialty": "rhetoric" },
+        { "id": "ab_brawl", "score": 1, "specialty": "dodging" },
+        { "id": "ab_charm", "score": 5, "specialty": "parishioners" },
+        { "id": "ab_organization_lore", "detail": "Church", "score": 3, "specialty": "local diocese" },
+        { "id": "ab_civil_and_canon_law", "score": 1, "specialty": "regulations for the clergy" },
+        { "id": "ab_dominion_lore", "score": 3, "specialty": "angels" },
+        { "id": "ab_etiquette", "score": 3, "specialty": "Church" },
+        { "id": "ab_folk_ken", "score": 6, "specialty": "people they know very well" },
+        { "id": "ab_intrigue", "score": 1, "specialty": "parishes" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "the Bible" },
+        { "id": "ab_leadership", "score": 3, "specialty": "preaching" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "preaching" },
+        { "id": "ab_sense_holiness_and_unholiness", "score": 4, "specialty": "angels" },
+        { "id": "ab_theology_christian", "score": 2, "specialty": "angelology" }
+      ],
+      "traits": [
+        { "name": "Compassionate", "score": 3 },
+        { "name": "Pious", "score": 3 },
+        { "name": "Loyal", "score": 2 }
+      ],
+      "gear": "Dodging; priest's clothes, a missal.",
+      "advice": "They can take another two Minor Flaws and matching Virtues. They may not know of their immunity, or being struck by lightning unharmed may be a central event of their past. What it protects from can easily be changed, and even made a Greater Immunity for two more Minor Flaws.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 34,
+      "verified": true
+    },
+    {
+      "id": "template_rogue",
+      "kind": "character_template",
+      "name": "Rogue",
+      "type": "companion",
+      "age": 20,
+      "characteristics": [0, 1, 0, 1, -1, 0, 4, 4],
+      "virtues_and_flaws": [
+        { "id": "vf_wanderer" },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "dexterity" }] },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "quickness" }] },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_light_touch" },
+        { "id": "vf_perfect_balance" },
+        { "id": "vf_puissant_ability", "choices": [{ "blank": "ability", "value": "ab_legerdemain" }] },
+        { "id": "vf_puissant_ability", "choices": [{ "blank": "ability", "value": "ab_stealth" }] },
+        { "id": "vf_major_avaricious" },
+        { "id": "vf_dark_secret" },
+        { "id": "vf_minor_compulsion", "choices": [{ "blank": "urge", "value": "Committing minor criminal acts, such as thievery" }] },
+        { "id": "vf_night_terrors" }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 1, "specialty": "rich people's homes" },
+        { "id": "ab_athletics", "score": 3, "specialty": "climbing" },
+        { "id": "ab_awareness", "score": 3, "specialty": "noticing whether they are observed" },
+        { "id": "ab_brawl", "score": 3, "specialty": "getting away" },
+        { "id": "ab_charm", "score": 2, "specialty": "people who think they're exciting" },
+        { "id": "ab_folk_ken", "score": 1, "specialty": "people in authority" },
+        { "id": "ab_guile", "score": 1, "specialty": "when caught red-handed" },
+        { "id": "ab_legerdemain", "score": 5, "specialty": "picking pockets" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "being polite" },
+        { "id": "ab_stealth", "score": 5, "specialty": "being quiet" }
+      ],
+      "traits": [
+        { "name": "Avaricious", "score": 6 },
+        { "name": "Daring", "score": 2 },
+        { "name": "Sociable", "score": 2 }
+      ],
+      "gear": "Fist; clothes, a secret stash of money that they never spend.",
+      "advice": "The Dark Secret can be almost anything, but is most likely a particularly vile crime in their past. The Compulsion can also be to take risks to prove they can. Fast and stealthy, but moving the scores around makes a charmer with some stealth: change the Great Characteristics and Puissant Abilities to match.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 35,
+      "verified": true
+    },
+    {
+      "id": "template_witch",
+      "kind": "character_template",
+      "name": "Witch",
+      "type": "companion",
+      "age": 30,
+      "characteristics": [2, 2, 1, 1, -1, 0, 2, 0],
+      "virtues_and_flaws": [
+        { "id": "vf_wise_one", "choices": [{ "blank": "abilities", "value": "arcane" }] },
+        { "id": "vf_educated" },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_premonitions" },
+        { "id": "vf_second_sight" },
+        { "id": "vf_student_of_realm", "choices": [{ "blank": "realm", "value": "magic" }] },
+        { "id": "vf_wilderness_sense" },
+        { "id": "vf_major_compassionate" },
+        { "id": "vf_enemies" },
+        { "id": "vf_nocturnal" }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 3, "specialty": "medicinal herbs" },
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "astronomy" },
+        { "id": "ab_athletics", "score": 1, "specialty": "climbing" },
+        { "id": "ab_awareness", "score": 1, "specialty": "animals" },
+        { "id": "ab_charm", "score": 3, "specialty": "peasants" },
+        { "id": "ab_chirurgy", "score": 4, "specialty": "farm accidents" },
+        { "id": "ab_dominion_lore", "score": 1, "specialty": "relics" },
+        { "id": "ab_faerie_lore", "score": 2, "specialty": "curses" },
+        { "id": "ab_folk_ken", "score": 3, "specialty": "peasants" },
+        { "id": "ab_guile", "score": 3, "specialty": "clergy" },
+        { "id": "ab_infernal_lore", "score": 1, "specialty": "diabolists" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "medical terms" },
+        { "id": "ab_magic_lore", "score": 3, "specialty": "regiones" },
+        { "id": "ab_medicine", "score": 5, "specialty": "accidental poisonings" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "choosing words carefully" },
+        { "id": "ab_premonitions", "score": 3, "specialty": "threats to others" },
+        { "id": "ab_second_sight", "score": 3, "specialty": "ghosts" },
+        { "id": "ab_survival", "score": 3, "specialty": "near farmland" },
+        { "id": "ab_wilderness_sense", "score": 3, "specialty": "weather" }
+      ],
+      "traits": [
+        { "name": "Compassionate", "score": 3 },
+        { "name": "Sociable", "score": -1 },
+        { "name": "Trusting", "score": -2 }
+      ],
+      "gear": "Dodging; old but sturdy clothes.",
+      "advice": "An excellent healer, without The Gift. Intolerant clergy make good Enemies, as do magical or faerie beings they have annoyed, though Plagued by Supernatural Entity may then suit better. They can take another Major Flaw, or three more Minor ones, and matching Virtues.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 35,
+      "verified": true
+    },
+    {
+      "id": "template_bjornaer",
+      "kind": "character_template",
+      "name": "Bjornaer",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_bjornaer",
+      "characteristics": [3, 0, 0, -1, 0, 1, 0, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_ways_of_the_land", "choices": [{ "blank": "land", "value": "Forest" }] },
+        { "id": "vf_inoffensive_to_beings", "choices": [{ "blank": "beings", "value": "animals" }] },
+        { "id": "vf_quiet_magic" },
+        { "id": "vf_quiet_magic" },
+        { "id": "vf_subtle_magic" },
+        { "id": "vf_blatant_gift" },
+        { "id": "vf_tormenting_master" },
+        { "id": "vf_deficient_form", "choices": [{ "blank": "form", "value": "ignem" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 1, "specialty": "forests" },
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "grammar" },
+        { "id": "ab_athletics", "score": 2, "specialty": "endurance" },
+        { "id": "ab_awareness", "score": 2, "specialty": "people" },
+        { "id": "ab_brawl", "score": 2, "specialty": "dodge" },
+        { "id": "ab_finesse", "score": 1, "specialty": "targeting" },
+        { "id": "ab_folk_ken", "score": 1, "specialty": "hunters" },
+        { "id": "ab_guile", "score": 1, "specialty": "pretending to know less than you do" },
+        { "id": "ab_heartbeast", "score": 2, "specialty": "changing into a wolf" },
+        { "id": "ab_hunt", "score": 2, "specialty": "small animals" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic terms" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "talking about the wilderness" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Animal" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Animal" },
+        { "id": "ab_penetration", "score": 1, "specialty": "Muto" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 1, "specialty": "Bjornaer" },
+        { "id": "ab_area_lore", "detail": "{second}", "score": 1, "specialty": "forests" },
+        { "id": "ab_survival", "score": 3, "specialty": "forests" }
+      ],
+      "arts": [
+        { "art": "intellego", "score": 1 },
+        { "art": "muto", "score": 10 },
+        { "art": "perdo", "score": 3 },
+        { "art": "rego", "score": 1 },
+        { "art": "animal", "score": 8 },
+        { "art": "corpus", "score": 8 }
+      ],
+      "spells": [
+        "spell_transformation_of_the_ravenous_beast_to_the_torpid_toad",
+        "spell_agony_of_the_beast",
+        "spell_circle_of_beast_warding",
+        "spell_vipers_gaze",
+        "spell_eyes_of_the_cat",
+        "spell_gift_of_the_bears_fortitude",
+        "spell_the_wound_that_weeps",
+        "spell_lifting_the_dangling_puppet"
+      ],
+      "traits": [
+        { "name": "Brave", "score": 2 },
+        { "name": "Status-seeking", "score": 2 },
+        { "name": "Obedient", "score": 1 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "Much more comfortable with animals than with people. A wolf is assumed for the heartbeast; for another, change Ways of the Forest to suit where it lives. Both Major Flaws and Deficient Ignem can be changed freely. Quiet Magic and Subtle Magic let them cast in heartbeast form without a penalty.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "second", "label": "Second Area", "example": "e.g. Bavaria" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 37,
+      "verified": true
+    },
+    {
+      "id": "template_bonisagus",
+      "kind": "character_template",
+      "name": "Bonisagus",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_bonisagus",
+      "house_picks": [
+        {
+          "choice": "virtue",
+          "entry": { "id": "vf_puissant_ability", "choices": [{ "blank": "ability", "value": "ab_magic_theory" }] }
+        }
+      ],
+      "characteristics": [5, 0, 0, 1, 0, 0, 0, 0],
+      "virtues_and_flaws": [
+        { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "auram" }] },
+        { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "creo" }] },
+        { "id": "vf_book_learner" },
+        { "id": "vf_free_study" },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "intelligence" }] },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "intelligence" }] },
+        { "id": "vf_inventive_genius" },
+        { "id": "vf_secondary_insight" },
+        { "id": "vf_favors" },
+        { "id": "vf_painful_magic" },
+        { "id": "vf_minor_driven", "choices": [{ "blank": "goal", "value": "To make some great discovery in magic" }] },
+        { "id": "vf_weak_enchanter" }
+      ],
+      "abilities": [
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "logic" },
+        { "id": "ab_awareness", "score": 2, "specialty": "when working" },
+        { "id": "ab_charm", "score": 2, "specialty": "equals" },
+        { "id": "ab_concentration", "score": 3, "specialty": "spell casting" },
+        { "id": "ab_folk_ken", "score": 2, "specialty": "magi" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic technical terms" },
+        { "id": "ab_magic_lore", "score": 1, "specialty": "non-Hermetic magic" },
+        { "id": "ab_magic_theory", "score": 4, "specialty": "Creo" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "educated talk" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 2, "specialty": "great discoveries" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" },
+        { "id": "ab_penetration", "score": 1, "specialty": "Auram" },
+        { "id": "ab_teaching", "score": 3, "specialty": "Hermetic Arts" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 12 },
+        { "art": "rego", "score": 3 },
+        { "art": "auram", "score": 12 },
+        { "art": "corpus", "score": 4 }
+      ],
+      "spells": [
+        "spell_charge_of_the_angry_winds",
+        "spell_clouds_of_rain_and_thunder",
+        "spell_clouds_of_summer_snow",
+        "spell_the_incantation_of_lightning",
+        "spell_purification_of_the_festering_wounds"
+      ],
+      "traits": [
+        { "name": "Brave", "score": -1 },
+        { "name": "Driven", "score": 3 },
+        { "name": "Studious", "score": 2 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "Happier in the laboratory than in the outside world, but pushed out of it by the favors they owe and their drive to discover. The Flaws other than Driven can be changed easily, and they can take two more Minor Flaws and Virtues. The Arts they have an Affinity with can be changed along with their spells.",
+      "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 37,
+      "verified": true
+    },
+    {
+      "id": "template_ex_miscellanea",
+      "kind": "character_template",
+      "name": "Ex Miscellanea",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_ex_miscellanea",
+      "house_picks": [
+        {
+          "choice": "minor_virtue",
+          "entry": { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "terram" }] }
+        },
+        {
+          "choice": "major_virtue",
+          "entry": { "id": "vf_giant_blood" }
+        },
+        {
+          "choice": "major_flaw",
+          "entry": {
+            "id": "vf_necessary_condition",
+            "choices": [{ "blank": "condition", "value": "Must be touching stone" }]
+          }
+        }
+      ],
+      "characteristics": [3, -1, -1, 0, 4, 4, -2, -2],
+      "virtues_and_flaws": [
+        { "id": "vf_major_magical_focus", "choices": [{ "blank": "focus", "value": "Stone" }] },
+        { "id": "vf_enduring_magic" },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_puissant_art", "choices": [{ "blank": "art", "value": "terram" }] },
+        { "id": "vf_tough" },
+        { "id": "vf_major_generous" },
+        { "id": "vf_plagued_by_supernatural_entity", "choices": [{ "blank": "entity", "value": "{entity}" }] },
+        { "id": "vf_deficient_form", "choices": [{ "blank": "form", "value": "auram" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 3, "specialty": "mountain trails" },
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "astronomy" },
+        { "id": "ab_brawl", "score": 3, "specialty": "grappling" },
+        { "id": "ab_concentration", "score": 3, "specialty": "spellcasting" },
+        { "id": "ab_finesse", "score": 2, "specialty": "Terram" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic usage" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Terram" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "being polite" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Ignem" },
+        { "id": "ab_penetration", "score": 2, "specialty": "Terram" },
+        { "id": "ab_survival", "score": 3, "specialty": "mountains" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 8 },
+        { "art": "muto", "score": 4 },
+        { "art": "perdo", "score": 3 },
+        { "art": "rego", "score": 5 },
+        { "art": "corpus", "score": 1 },
+        { "art": "terram", "score": 12 }
+      ],
+      "spells": [
+        "spell_wall_of_protecting_stone",
+        "spell_the_crystal_dart",
+        "spell_rock_of_viscid_clay",
+        "spell_earth_that_breaks_no_more",
+        "spell_obliteration_of_the_metallic_barrier",
+        "spell_the_earths_carbuncle",
+        "spell_hands_of_the_grasping_earth"
+      ],
+      "traits": [
+        { "name": "Generous", "score": 6 },
+        { "name": "Patient", "score": 3 },
+        { "name": "Trusting", "score": 2 },
+        { "name": "Vengeful", "score": 2 }
+      ],
+      "gear": "Dodging, grappling; wizardly robes.",
+      "advice": "This tradition gives Giant Blood, Affinity with Terram and the Necessary Condition of touching stone, which can be a piece worn on a belt, at least the size of their hand. They can take another Major Flaw, or three more Minor ones, and matching Virtues.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" },
+        { "key": "entity", "label": "Entity", "example": "e.g. A ghost" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 38,
+      "verified": true
+    },
+    {
+      "id": "template_flambeau",
+      "kind": "character_template",
+      "name": "Flambeau",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_flambeau",
+      "house_picks": [
+        {
+          "choice": "virtue",
+          "entry": { "id": "vf_puissant_art", "choices": [{ "blank": "art", "value": "ignem" }] }
+        }
+      ],
+      "characteristics": [2, 1, 0, -1, 0, 2, 0, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_greater_immunity", "choices": [{ "blank": "hazard", "value": "Fire" }] },
+        { "id": "vf_major_magical_focus", "choices": [{ "blank": "focus", "value": "Flames" }] },
+        { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "creo" }] },
+        { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "ignem" }] },
+        { "id": "vf_life_boost" },
+        { "id": "vf_enemies" },
+        { "id": "vf_necessary_condition", "choices": [{ "blank": "condition", "value": "Must clap their hands" }] },
+        { "id": "vf_major_wrathful" }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 2, "specialty": "hiding places" },
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "logic" },
+        { "id": "ab_athletics", "score": 2, "specialty": "running" },
+        { "id": "ab_awareness", "score": 3, "specialty": "in combat" },
+        { "id": "ab_brawl", "score": 2, "specialty": "dodging" },
+        { "id": "ab_folk_ken", "score": 1, "specialty": "people in authority over them" },
+        { "id": "ab_guile", "score": 3, "specialty": "claiming not to have done something" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 1, "specialty": "House Flambeau" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "insults" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "insults" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Ignem" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" },
+        { "id": "ab_penetration", "score": 2, "specialty": "Ignem" },
+        { "id": "ab_stealth", "score": 1, "specialty": "entering buildings or rooms" },
+        { "id": "ab_survival", "score": 1, "specialty": "woods" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 12 },
+        { "art": "perdo", "score": 4 },
+        { "art": "rego", "score": 5 },
+        { "art": "ignem", "score": 12 },
+        { "art": "terram", "score": 1 }
+      ],
+      "spells": [
+        "spell_palm_of_flame",
+        "spell_pilum_of_fire",
+        "spell_arc_of_fiery_ribbons",
+        "spell_ball_of_abysmal_flame",
+        "spell_circle_of_encompassing_flames"
+      ],
+      "traits": [
+        { "name": "Brave", "score": 3 },
+        { "name": "Wrathful", "score": 6 },
+        { "name": "Thoughtful", "score": -2 }
+      ],
+      "gear": "Dodge; wizardly robes, smelling slightly of smoke.",
+      "advice": "A one-trick pony: superb at throwing fire, with Penetration even for strong spells, and weak at anything else. Wrathful, Enemies and the Greater Immunity can be swapped out; they can take another Minor Flaw and Minor Virtue.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 39,
+      "verified": true
+    },
+    {
+      "id": "template_guernicus",
+      "kind": "character_template",
+      "name": "Guernicus",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_guernicus",
+      "characteristics": [3, 4, 1, 0, 0, 0, -2, 0],
+      "virtues_and_flaws": [
+        { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "intellego" }] },
+        { "id": "vf_clear_thinker" },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "perception" }] },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_puissant_art", "choices": [{ "blank": "art", "value": "intellego" }] },
+        { "id": "vf_side_effect", "choices": [{ "blank": "effect", "value": "Lying is hard" }] },
+        { "id": "vf_curse_of_venus" },
+        { "id": "vf_restriction", "choices": [{ "blank": "restriction", "value": "No magic for Sun duration after lying" }] }
+      ],
+      "abilities": [
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "logic" },
+        { "id": "ab_awareness", "score": 3, "specialty": "clues" },
+        { "id": "ab_brawl", "score": 1, "specialty": "dodging" },
+        { "id": "ab_charm", "score": 2, "specialty": "people you suspect" },
+        { "id": "ab_code_of_hermes", "score": 3, "specialty": "the local Tribunal" },
+        { "id": "ab_concentration", "score": 1, "specialty": "observing people or places" },
+        { "id": "ab_folk_ken", "score": 4, "specialty": "liars" },
+        { "id": "ab_guile", "score": 2, "specialty": "concealing investigations" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic terms" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Intellego" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "questions" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 1, "specialty": "legal cases" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" }
+      ],
+      "arts": [
+        { "art": "intellego", "score": 12, "xp": 5 },
+        { "art": "perdo", "score": 2 },
+        { "art": "corpus", "score": 5 },
+        { "art": "imaginem", "score": 6 },
+        { "art": "mentem", "score": 6 }
+      ],
+      "spells": [
+        "spell_physicians_eye",
+        "spell_eyes_of_the_eagle",
+        "spell_summoning_the_distant_image",
+        "spell_invisibility_of_the_standing_wizard",
+        "spell_frosty_breath_of_the_spoken_lie",
+        "spell_peering_into_the_mortal_mind"
+      ],
+      "traits": [
+        { "name": "Honest", "score": 3 },
+        { "name": "Fair", "score": 2 },
+        { "name": "Nervous around the opposite sex", "score": 2 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "If they say something they believe untrue as if it were true, they can't use magic until the sun next rises or sets. Anyone who wants to lie in their presence within two minutes or so of a spell must first make a Personality Trait check against its magnitude, or keep silent. They can take four more points of Flaws and matching Virtues.",
+      "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 40,
+      "verified": true
+    },
+    {
+      "id": "template_jerbiton",
+      "kind": "character_template",
+      "name": "Jerbiton",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_jerbiton",
+      "house_picks": [
+        {
+          "choice": "virtue",
+          "entry": { "id": "vf_puissant_ability", "choices": [{ "blank": "ability", "value": "ab_music" }] }
+        }
+      ],
+      "characteristics": [3, 1, 1, 1, 0, 0, 1, 0],
+      "virtues_and_flaws": [
+        { "id": "vf_gentle_gift" },
+        { "id": "vf_free_expression" },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_privileged_upbringing" },
+        { "id": "vf_venus_blessing" },
+        { "id": "vf_deficient_technique", "choices": [{ "blank": "technique", "value": "perdo" }] },
+        { "id": "vf_necessary_condition", "choices": [{ "blank": "condition", "value": "Must be singing" }] },
+        { "id": "vf_susceptibility_to_infernal_power" }
+      ],
+      "abilities": [
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "music" },
+        { "id": "ab_carouse", "score": 2, "specialty": "maintaining dignity" },
+        { "id": "ab_charm", "score": 3, "specialty": "the opposite sex" },
+        { "id": "ab_code_of_hermes", "score": 1, "specialty": "dealing with mundanes" },
+        { "id": "ab_etiquette", "score": 2, "specialty": "nobility" },
+        { "id": "ab_folk_ken", "score": 2, "specialty": "nobles" },
+        { "id": "ab_guile", "score": 2, "specialty": "fast excuses" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 5, "specialty": "musical terms" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Imaginem" },
+        { "id": "ab_music", "score": 4, "specialty": "singing" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "noble style" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 2, "specialty": "Jerbiton" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 6 },
+        { "art": "intellego", "score": 1 },
+        { "art": "muto", "score": 6 },
+        { "art": "perdo", "score": 1 },
+        { "art": "rego", "score": 6 },
+        { "art": "corpus", "score": 5 },
+        { "art": "imaginem", "score": 10 }
+      ],
+      "spells": [
+        "spell_phantasm_of_the_talking_head",
+        "spell_phantasm_of_the_human_form",
+        "spell_discern_own_illusions",
+        "spell_taste_of_the_spices_and_herbs",
+        "spell_aura_of_ennobled_presence",
+        "spell_notes_of_a_delightful_sound",
+        "spell_disguise_of_the_transformed_image",
+        "spell_illusion_of_cool_flames",
+        "spell_illusion_of_the_shifted_image",
+        "spell_wizards_sidestep"
+      ],
+      "traits": [
+        { "name": "Friendly", "score": 3 },
+        { "name": "Brave", "score": 2 },
+        { "name": "Studious", "score": 1 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "A social creature who sees themself as an artist in music and magic. The Gentle Gift lets them deal with mundanes without a penalty. They can take up to three more points of Flaws and matching Virtues.",
+      "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 40,
+      "verified": true
+    },
+    {
+      "id": "template_mercere",
+      "kind": "character_template",
+      "name": "Mercere",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_mercere",
+      "house_picks": [
+        {
+          "choice": "virtue",
+          "entry": { "id": "vf_puissant_art", "choices": [{ "blank": "art", "value": "creo" }] }
+        }
+      ],
+      "characteristics": [2, 0, 0, -1, 0, 2, 1, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_major_magical_focus", "choices": [{ "blank": "focus", "value": "Weather" }] },
+        { "id": "vf_affinity_with_art", "choices": [{ "blank": "art", "value": "auram" }] },
+        { "id": "vf_cyclic_magic_positive", "choices": [{ "blank": "cycle", "value": "Day" }] },
+        { "id": "vf_puissant_art", "choices": [{ "blank": "art", "value": "auram" }] },
+        { "id": "vf_special_circumstances", "choices": [{ "blank": "circumstances", "value": "During a storm" }] },
+        { "id": "vf_major_ambitious" },
+        { "id": "vf_difficult_longevity_ritual" },
+        { "id": "vf_cyclic_magic_negative", "choices": [{ "blank": "cycle", "value": "Night" }] }
+      ],
+      "abilities": [
+        { "id": "ab_area_lore", "detail": "{area}", "score": 3, "specialty": "routes between settlements" },
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "astronomy" },
+        { "id": "ab_athletics", "score": 1, "specialty": "hiking" },
+        { "id": "ab_awareness", "score": 1, "specialty": "weather signs" },
+        { "id": "ab_hunt", "score": 2, "specialty": "small game" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic terms" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Auram" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "talking to travelers" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Ignem" },
+        { "id": "ab_penetration", "score": 2, "specialty": "Auram" },
+        { "id": "ab_stealth", "score": 3, "specialty": "in woodland" },
+        { "id": "ab_survival", "score": 4, "specialty": "in bad weather" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 6 },
+        { "art": "intellego", "score": 4 },
+        { "art": "muto", "score": 4 },
+        { "art": "perdo", "score": 3 },
+        { "art": "rego", "score": 5 },
+        { "art": "auram", "score": 12 },
+        { "art": "corpus", "score": 2 },
+        { "art": "mentem", "score": 2 }
+      ],
+      "spells": [
+        "spell_jupiters_resounding_blow",
+        "spell_clouds_of_rain_and_thunder",
+        "spell_clouds_of_summer_snow",
+        "spell_pull_of_the_skybound_winds",
+        "spell_wings_of_the_soaring_wind"
+      ],
+      "within_focus": [
+        "spell_clouds_of_rain_and_thunder",
+        "spell_clouds_of_summer_snow",
+        "spell_wings_of_the_soaring_wind"
+      ],
+      "traits": [
+        { "name": "Ambitious", "score": 6 },
+        { "name": "Wanderer", "score": 3 },
+        { "name": "Brave", "score": 2 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "Quite capable of traveling alone, and probably prefers to. Moving scores from Hunt and Stealth into social Abilities such as Charm makes them more likely to travel with a group. They can take another three points of Flaws and as many of Virtues.",
+      "asks": [
+        { "key": "area", "label": "Area", "example": "e.g. Rhine" },
+        { "key": "language", "label": "Language", "example": "e.g. German" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 41,
+      "verified": true
+    },
+    {
+      "id": "template_merinita",
+      "kind": "character_template",
+      "name": "Merinita",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_merinita",
+      "characteristics": [3, 1, 1, 2, -1, -1, -1, -1],
+      "virtues_and_flaws": [
+        { "id": "vf_strong_faerie_blood", "choices": [{ "blank": "heritage", "value": "undine_blood" }] },
+        { "id": "vf_deft_form", "choices": [{ "blank": "form", "value": "imaginem" }] },
+        { "id": "vf_free_study" },
+        { "id": "vf_puissant_art", "choices": [{ "blank": "art", "value": "imaginem" }] },
+        { "id": "vf_student_of_realm", "choices": [{ "blank": "realm", "value": "faerie" }] },
+        { "id": "vf_chaotic_magic" },
+        { "id": "vf_plagued_by_supernatural_entity", "choices": [{ "blank": "entity", "value": "A faerie" }] },
+        { "id": "vf_faerie_upbringing" }
+      ],
+      "abilities": [
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "rhetoric" },
+        { "id": "ab_charm", "score": 2, "specialty": "gaining trust" },
+        { "id": "ab_faerie_lore", "score": 3, "specialty": "water fay" },
+        { "id": "ab_faerie_magic", "score": 1, "specialty": "illusions" },
+        { "id": "ab_folk_ken", "score": 2, "specialty": "what people will believe" },
+        { "id": "ab_guile", "score": 5, "specialty": "sustained lies" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic terms" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Imaginem" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "faeries" },
+        { "id": "ab_penetration", "score": 2, "specialty": "Mentem" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 5 },
+        { "art": "intellego", "score": 1 },
+        { "art": "muto", "score": 5 },
+        { "art": "perdo", "score": 2 },
+        { "art": "rego", "score": 5 },
+        { "art": "corpus", "score": 1 },
+        { "art": "imaginem", "score": 10 },
+        { "art": "mentem", "score": 5 }
+      ],
+      "spells": [
+        "spell_phantasmal_animal",
+        "spell_phantasm_of_the_human_form",
+        "spell_image_phantom",
+        "spell_veil_of_invisibility",
+        "spell_wizards_sidestep",
+        "spell_panic_of_the_trembling_heart",
+        "spell_the_call_to_slumber"
+      ],
+      "traits": [
+        { "name": "Mercurial", "score": 3 },
+        { "name": "Honest", "score": -2 },
+        { "name": "Reliable", "score": -3 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "The type of Strong Faerie Blood can be changed easily, and may make them look younger than 25, but need not. They can take another three points of Flaws and as many of Virtues.",
+      "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 41,
+      "verified": true
+    },
+    {
+      "id": "template_tremere",
+      "kind": "character_template",
+      "name": "Tremere",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_tremere",
+      "characteristics": [3, -2, 0, 0, 0, 2, 0, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_elemental_magic" },
+        { "id": "vf_book_learner" },
+        { "id": "vf_cautious_sorcerer" },
+        { "id": "vf_latent_magic_ability" },
+        { "id": "vf_skilled_parens" },
+        { "id": "vf_major_ambitious" },
+        { "id": "vf_weak_magic_resistance", "choices": [{ "blank": "circumstances", "value": "{circumstances}" }] },
+        { "id": "vf_susceptibility_to_divine_power" }
+      ],
+      "abilities": [
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "arithmetic" },
+        { "id": "ab_charm", "score": 2, "specialty": "magi" },
+        { "id": "ab_code_of_hermes", "score": 1, "specialty": "certamen law" },
+        { "id": "ab_etiquette", "score": 2, "specialty": "Hermetic" },
+        { "id": "ab_finesse", "score": 2, "specialty": "Terram" },
+        { "id": "ab_folk_ken", "score": 3, "specialty": "magi" },
+        { "id": "ab_guile", "score": 2, "specialty": "lying to underlings" },
+        { "id": "ab_intrigue", "score": 2, "specialty": "Hermetic politics" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic terms" },
+        { "id": "ab_leadership", "score": 3, "specialty": "running institutions" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Creo" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "giving orders" },
+        { "id": "ab_organization_lore", "detail": "Order of Hermes", "score": 2, "specialty": "Tremere" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" },
+        { "id": "ab_penetration", "score": 3, "specialty": "Ignem" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 5 },
+        { "art": "intellego", "score": 5 },
+        { "art": "muto", "score": 5 },
+        { "art": "perdo", "score": 5 },
+        { "art": "rego", "score": 5 },
+        { "art": "aquam", "score": 8, "xp": 3, "spent": 6 },
+        { "art": "auram", "score": 9, "xp": 1, "spent": 21 },
+        { "art": "ignem", "score": 9, "xp": 1, "spent": 21 },
+        { "art": "mentem", "score": 1 },
+        { "art": "terram", "score": 9, "xp": 1, "spent": 21 }
+      ],
+      "spells": [
+        "spell_circling_winds_of_protection",
+        "spell_rain_of_stones",
+        "spell_pilum_of_fire",
+        "spell_soothe_the_raging_flames",
+        "spell_seal_the_earth",
+        "spell_the_miners_keen_eye",
+        "spell_earth_that_breaks_no_more",
+        "spell_pit_of_the_gaping_earth"
+      ],
+      "traits": [
+        { "name": "Ambitious", "score": 6 },
+        { "name": "Authoritarian", "score": 3 },
+        { "name": "Respectful", "score": 3 },
+        { "name": "Brave", "score": 2 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "A social and political creature, though moving a score into a Martial Ability would make them more of a fighter. Elemental Magic makes the Art scores hard to move around. They can take three more points of Flaws and as many of Virtues.",
+      "asks": [
+        { "key": "language", "label": "Language", "example": "e.g. German" },
+        { "key": "circumstances", "label": "Circumstances", "example": "e.g. In a church" }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 42,
+      "verified": true
+    },
+    {
+      "id": "template_tytalus",
+      "kind": "character_template",
+      "name": "Tytalus",
+      "type": "magus",
+      "age": 25,
+      "apprenticed_at": 10,
+      "house": "house_tytalus",
+      "characteristics": [4, -1, 0, 0, 0, 2, 1, 1],
+      "virtues_and_flaws": [
+        { "id": "vf_life_linked_spontaneous_magic" },
+        { "id": "vf_great_characteristic", "choices": [{ "blank": "characteristic", "value": "intelligence" }] },
+        { "id": "vf_improved_characteristics" },
+        { "id": "vf_life_boost" },
+        { "id": "vf_piercing_gaze" },
+        { "id": "vf_painful_magic" },
+        { "id": "vf_tormenting_master" },
+        { "id": "vf_weak_parens" }
+      ],
+      "abilities": [
+        { "id": "ab_artes_liberales", "score": 1, "specialty": "logic" },
+        { "id": "ab_awareness", "score": 2, "specialty": "ambushes" },
+        { "id": "ab_bargain", "score": 2, "specialty": "luxuries" },
+        { "id": "ab_brawl", "score": 3, "specialty": "grappling" },
+        { "id": "ab_concentration", "score": 2, "specialty": "spellcasting" },
+        { "id": "ab_guile", "score": 2, "specialty": "spur of the moment" },
+        { "id": "ab_intrigue", "score": 2, "specialty": "conspiracies" },
+        { "id": "ab_dead_language", "detail": "Latin", "score": 4, "specialty": "Hermetic terms" },
+        { "id": "ab_leadership", "score": 2, "specialty": "long-time followers" },
+        { "id": "ab_magic_theory", "score": 3, "specialty": "Mentem" },
+        { "id": "ab_living_language", "detail": "{language}", "score": 5, "specialty": "arguing" },
+        { "id": "ab_parma_magica", "score": 1, "specialty": "Mentem" }
+      ],
+      "arts": [
+        { "art": "creo", "score": 5 },
+        { "art": "intellego", "score": 5 },
+        { "art": "rego", "score": 5 },
+        { "art": "mentem", "score": 9 }
+      ],
+      "spells": [
+        "spell_pains_of_the_perpetual_worry",
+        "spell_posing_the_silent_question",
+        "spell_trust_of_childlike_faith",
+        "spell_aura_of_rightful_authority",
+        "spell_scent_of_peaceful_slumber"
+      ],
+      "traits": [
+        { "name": "Argumentative", "score": 3 },
+        { "name": "Brave", "score": 2 },
+        { "name": "Trusting", "score": -2 }
+      ],
+      "gear": "Dodging; wizardly robes.",
+      "advice": "They can take up to three more points of Flaws and as many of Virtues.",
+      "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 42,
+      "verified": true
+    }
+  ]
+}

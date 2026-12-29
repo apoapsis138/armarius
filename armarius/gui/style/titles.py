@@ -15,8 +15,9 @@ from ...style.palettes import Palette
 from ..plain_text import PlainLabel, RichLabel, plain_label, set_plain_tooltip
 from . import gilding, liveries
 from .ornaments import FleuronRule
+from .sheet import repolish
 from .tokens import HEADING, PAGE_TITLE, VALUE, XS, Role, S
-from .typography import heading, heading_ink, own_sheet, serif, text
+from .typography import heading, heading_ink, serif, set_ink, text
 
 
 def chapter_title(
@@ -97,11 +98,8 @@ class GiltName(RichLabel):
     def set_role(self, role: Role) -> None:
         """Set the name at `role`'s size (the style sheet's PAGE_TITLE
         until told), its initial grown in the same proportion."""
-        self.setStyleSheet(
-            ""
-            if role == PAGE_TITLE
-            else f"QLabel#sheetName {{ font-size:{role.size}pt; }}"
-        )
+        self.setProperty("compact", role != PAGE_TITLE)
+        repolish(self)
         self._set_initial(role.size * INITIAL_SCALE)
         self.updateGeometry()
         self.update()
@@ -190,7 +188,7 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
         return PaintedInitial(letter, p, size)
     label = plain_label(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))
-    label.setStyleSheet(own_sheet(f"color:{p['heading']}; background:transparent"))
+    set_ink(label, p["heading"])
     return label
 
 
@@ -216,7 +214,7 @@ class EndLine(PlainLabel):
     def __init__(self, words: str, colour: str, font: QFont) -> None:
         super().__init__(words)
         self.words, self.cut = words, False
-        self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
+        set_ink(self, colour)
         self.setFont(font)
 
     def set_cut(self, cut: bool) -> None:

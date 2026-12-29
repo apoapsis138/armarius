@@ -250,7 +250,8 @@ joins the shape as rules need it. The `every_roll` and `stress_roll` totals reac
 made. A bonus that doesn't add to every other is `Unstacked`: only the best
 `among` a named group counts, or, with none named, it counts only if it is more
 than all the other bonuses together, and then they don't. A `Ratio` multiplies
-or increases a whole total. An amount the book prints as
+or increases a whole total, or, with `chosen`, only a total that adds the Art its
+entry's blank names. An amount the book prints as
 a range names its far end in `amount_to`, botch dice taken away may leave a
 `floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
 `TARGETS`
@@ -285,6 +286,14 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 
 ## 6. Rules and catalogs
 
+- **A ready-made character is a Prototype** (`armarius/catalog/templates.py`,
+  `armarius/rules/templates.py`): plain catalog data as its page prints it,
+  copied once by the same functions that build a character by hand, so gifts are
+  marked and experience is in the ledger. `CreateFromTemplate` carries only the
+  entry's id and the answers to its blanks, and the character keeps no link to
+  it. Content packs can't bring one. A quick start is a Prototype too, but only
+  the form reads it: `CreateAndTake` carries the Virtues and Flaws chosen, so
+  the host judges them as it does any others.
 - **The recipe** (ADR 0053): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each change a rule works out.
@@ -340,7 +349,10 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   choices, states, rules) stay plain ids without `:`. One bad entry, an
   unprefixed or wrong-prefix id, a duplicate pack name, a symlink/escaping
   path or a size/count/depth breach refuses the whole pack
-  (`docs/threat-model-content-packs.md`). A pack's entries are copied into the
+  (`docs/threat-model-content-packs.md`). A Content pack file
+  (`read_pack_file`, written by `pack_file_text`) is one Saga source as one
+  JSON file with the source's lasting id; it becomes the same `ReadPack` as a
+  folder, for the same checks. A pack's entries are copied into the
   saga as one Saga source, and may reference shipped entries or another
   source's. `saga_catalog` adds the sources in play to the shipped catalog,
   checking them again; the single writer puts a whole new catalog in place just

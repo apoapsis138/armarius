@@ -35,6 +35,8 @@ from .widgets.switches import StateSwitch
 _ICONS: Mapping[str, Concept] = {
     "Add": "add",
     "Delete": "delete",
+    "Export Pack": "export",
+    "Import Folder": "import",
     "Import Pack": "import",
     "Move to Source": "open",
     "New Source": "add",
@@ -109,14 +111,14 @@ def list_buttons(
         act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
         for act in listed.acts
     ]
-    named = {entry.key: entry.cells[0] for entry in listed.entries}
+    named = {e.key: e.alone or e.cells[0] for e in listed.entries}
     then = {act.label for act in listed.then}
     own = (act.label for entry in listed.entries for act in entry.acts)
     for label in dict.fromkeys((*labels, *own)):
         if label not in then:
             acts = _own(listed, label)
             buttons.append(
-                _waiting(label, acts, named, p, picks, ask, listed.key, within)
+                waiting_button(label, acts, named, p, picks, ask, listed.key, within)
             )
     buttons += [_starting(act, listed, p, picks, ask) for act in listed.then]
     return buttons
@@ -153,16 +155,18 @@ def _starting(
     return act_button(first.label, p, press, listed.key, first.in_full)
 
 
-def _waiting(
+def waiting_button[Does](
     label: str,
-    acts: Mapping[str, Act],
+    acts: Mapping[str, Does],
     named: Mapping[str, str],
     p: Palette,
     picks: Picks,
-    ask: Callable[[Act], object],
+    ask: Callable[[Does], object],
     section: str,
-    within: QWidget | None,
+    within: QWidget | None = None,
 ) -> QPushButton:
+    """A button that waits for an entry of `section` to be chosen, then asks
+    what `acts` has for it. `named` is what each entry is called."""
     chosen = ""
 
     def press() -> None:
