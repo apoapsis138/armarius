@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
@@ -50,8 +51,17 @@ def _set_user_version(path: Path, version: int) -> None:
     raw.close()
 
 
+def _without_diary_lookups(raw: sqlite3.Connection) -> None:
+    """Take away what version 14 adds, as an older saga lacks it."""
+    raw.executescript(
+        "DROP TRIGGER diary_entry_kept; DROP TRIGGER diary_about_changed; "
+        "DROP TABLE diary_about; DROP TABLE diary_record_id; "
+        "DROP INDEX diary_change_counter;"
+    )
+
+
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 13
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 14
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -93,6 +103,7 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
         "retired_player",
     ):
         raw.execute(f"DROP TABLE {table}")
+    _without_diary_lookups(raw)
     raw.commit()
     raw.close()
     _set_user_version(path, 5)
@@ -136,13 +147,14 @@ def test_a_spell_from_before_the_focus_was_kept_opens_as_outside_it(tmp_path: Pa
     raw.execute(
         "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
     )
+    _without_diary_lookups(raw)
     raw.commit()
     raw.close()
     _set_user_version(path, 12)
 
     ticked = replace(old, spells=(replace(pilum, within_focus=True),))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 13
+        assert _user_version(path) == 14
         assert saga.get(Character, "ch-1").record == old
         with saga.write() as tx:
             tx.put(ticked)
@@ -480,7 +492,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 13
+        assert _user_version(path) == len(MIGRATIONS) == 14
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -534,7 +546,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 13
+        assert _user_version(path) == len(MIGRATIONS) == 14
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         assert saga.get(Covenant, "cov-1").record == Covenant(
@@ -582,7 +594,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 13
+        assert _user_version(path) == len(MIGRATIONS) == 14
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"
@@ -593,3 +605,55 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
             tx.set_info(replace(saga.info(), who_rolls="allowed"))
     with SagaStore.open(path) as saga:
         assert saga.info().who_rolls == "allowed"
+
+
+@pytest.mark.parametrize("filled", [False, True])
+def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filled: bool
+):
+    """An id the Diary holds is never given to a new record, and an entry about
+    a removed record isn't taken for one about the next to have its id."""
+    old, fresh = "aa" * 12, "bb" * 12
+    diary = [
+        (json.dumps([f"covenant-{old}", "cov-1"]), json.dumps(["ch-1", "cov-1"])),
+        ("[]", None),
+        ("[]", json.dumps(["ch-1"])),
+    ]
+    if not filled:
+        diary.clear()
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+            "VALUES (1, 1220, 'Spring', 3, '{\"name\": \"Durenmar\"}', 'saga-v13')"
+        )
+        connection.executemany(
+            "INSERT INTO diary (change_counter, year, season, actor, words, records, "
+            "about) VALUES (1, 1220, 'Spring', '', 'Old.', ?, ?)",
+            diary,
+        )
+
+    def failing(connection: sqlite3.Connection) -> None:
+        MIGRATIONS[13](connection)
+        raise RuntimeError("disk full")
+
+    path = tmp_path / "Durenmar.armarius"
+    writer.create(path, seed, MIGRATIONS[:13]).close()
+    with pytest.raises(RuntimeError, match="disk full"):
+        writer.open_existing(path, (*MIGRATIONS[:13], failing))
+    assert _user_version(path) == 13
+
+    tokens = iter((old, fresh))
+    monkeypatch.setattr(secrets, "token_hex", lambda _n=12: next(tokens))
+    with SagaStore.open(path) as saga:
+        assert _user_version(path) == 14
+        assert [e.about for e in saga.diary()] == [
+            None if about is None else frozenset(json.loads(about))
+            for _, about in diary
+        ]
+        with saga.write() as tx:
+            made = tx.create(Covenant(id="", name="Fengheld"))
+            tx.put(Covenant(id="cov-1", name="Durenmar"))
+        assert made == f"covenant-{fresh if filled else old}"
+        kept = [None, None, frozenset({"ch-1"})] if filled else []
+        assert [e.about for e in saga.diary()] == kept

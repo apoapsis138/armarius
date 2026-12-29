@@ -844,3 +844,36 @@ def test_saga_reads_exposes_players_without_credentials_and_seat_auth_reader_rea
 
     with pytest.raises(NotASaga):
         SeatAuthReader.open(tmp_path / "missing.armarius")
+
+
+def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
+    def cost(record_id: str) -> int:
+        """The steps SQLite takes to make one change and ask what it changed."""
+        steps = 0
+
+        def count() -> int:
+            nonlocal steps
+            steps += 1
+            return 0
+
+        connection = saga._connection  # pyright: ignore[reportPrivateUsage]
+        connection.set_progress_handler(count, 1)
+        with saga.write() as tx:
+            made = tx.create(Covenant(id="", name="Fengheld"))
+            tx.put(Covenant(id=record_id, name="Durenmar"))
+            tx.put_all((Covenant(id=f"{record_id}-b", name="Irencillia"),), found_in="")
+            tx.write_diary("", "Kept.", {made, record_id})
+        now = saga.change_counter
+        saga.changes_since(now - 1)
+        assert saga.has_diary_at(now, 1220, "Spring")
+        assert not saga.other_storyguide_changed_since(now - 1, "")
+        connection.set_progress_handler(None, 1)
+        return steps
+
+    cost("cov-0")
+    short = cost("cov-1")
+    with saga.write() as tx:
+        for at in range(500):
+            tx.keep_diary(1220, "Spring", "", f"Entry {at}.", [f"gone-{at}"])
+
+    assert cost("cov-2") < 1.2 * short

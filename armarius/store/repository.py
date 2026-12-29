@@ -503,16 +503,20 @@ class Transaction:
         self._connection.execute("PRAGMA defer_foreign_keys = ON")
         try:
             yield
-            broken = self._connection.execute("PRAGMA foreign_key_check").fetchone()
+            for name in BY_NAME:
+                self._check_links(name, found_in)
         finally:
             self._connection.execute("PRAGMA defer_foreign_keys = OFF")
-        if broken is not None:
-            table, row, *_ = broken
+
+    def _check_links(self, kind_name: str, found_in: str) -> None:
+        for _, row, *_ in self._connection.execute(
+            f"PRAGMA foreign_key_check ({kind_name})"
+        ):
             (record_id,) = self._connection.execute(
-                f"SELECT id FROM {BY_NAME[table].name} WHERE rowid = ?", (row,)
+                f"SELECT id FROM {kind_name} WHERE rowid = ?", (row,)
             ).fetchone()
             raise LinkError(
-                f"{table} {record_id!r} not saved: it links to something that "
+                f"{kind_name} {record_id!r} not saved: it links to something that "
                 f"isn't in the {found_in}."
             )
 
@@ -581,9 +585,7 @@ class Transaction:
                 self._connection.execute(
                     "SELECT 1 FROM record WHERE id = ? "
                     "UNION ALL "
-                    "SELECT 1 FROM diary "
-                    "WHERE EXISTS (SELECT 1 FROM json_each(records) WHERE value = ?) "
-                    "LIMIT 1",
+                    "SELECT 1 FROM diary_record_id WHERE id = ? LIMIT 1",
                     (candidate, candidate),
                 ).fetchone()
                 is not None
@@ -639,7 +641,7 @@ class Transaction:
         self._connection.execute(
             "UPDATE diary SET about = NULL "
             "WHERE NOT EXISTS (SELECT 1 FROM record WHERE id = :id) "
-            "AND EXISTS (SELECT 1 FROM json_each(about) WHERE value = :id)",
+            "AND id IN (SELECT entry_id FROM diary_about WHERE record_id = :id)",
             {"id": record_id},
         )
 
