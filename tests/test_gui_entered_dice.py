@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import re
+import sqlite3
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -68,7 +69,7 @@ from armarius.records import (
     Reputation,
     RuleChoice,
 )
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.settings import saved_saga_settings
 from armarius.store import SagaReader
 
@@ -384,6 +385,30 @@ def _check_player_seat_roll(
     )
 
 
+def _check_broken_saga_closes_cleanly(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(window, "viewer", DESKTOP)
+    broken = saga(sagas, replace(LED, name="Broken", who_rolls="allowed"), (PIA,))
+    window.open_saga(broken)
+    window.open_character(PIA.id)
+
+    def break_saga_and_roll(box: QDialog) -> None:
+        form = _form(box)
+        pick(form, "Dice", "enter")
+        with sqlite3.connect(broken) as conn:
+            conn.execute("DROP TABLE saga")
+        press(form, "Roll")
+
+    _press_section(
+        window,
+        "Roll",
+        TRAITS,
+        break_saga_and_roll,
+        _reads("This Saga Can't Be Opened"),
+    )
+
+
 def _check_refusal_between_roll_and_entered(window: MainWindow, path: Path) -> None:
     """A stale character or switched who_rolls between Roll form and Entered
     dice form shows its refusal in the Roll window instead of vanishing."""
@@ -684,6 +709,7 @@ def test_entered_dice_window_handles_concurrent_saga_change_and_remote_seat(
     )
 
     _check_player_seat_roll(window, monkeypatch)
+    _check_broken_saga_closes_cleanly(window, sagas, monkeypatch)
 
 
 def test_entered_dice_help_topic_opens_and_links_cleanly(

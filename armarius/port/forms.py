@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, runtime_checkable
 
 from ..catalog import Catalog
 from ..commands import (
@@ -293,28 +293,40 @@ class ActForm(Protocol):
 
 @runtime_checkable
 class CheckedForm(Protocol):
-    """An `ActForm` whose preconditions can refuse before the previous window
-    closes."""
+    """An `ActForm` that builds its `FormRequest` or returns `Refused` inside
+    one snapshot before the previous window closes."""
 
-    def check(
+    title: str
+
+    def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> Refused | None: ...
+    ) -> FormRequest[Any] | Refused: ...
 
 
-def check_next(
+@dataclass(frozen=True, slots=True)
+class PreparedForm:
+    """An `ActForm` paired with the `FormRequest` already prepared from one
+    snapshot, so opening it does not re-read the saga."""
+
+    form: ActForm
+    request: FormRequest[Any] | None = None
+
+
+def prepare_next(
     form: ActForm, saga: SagaReads, viewer: Viewer, catalog: Catalog
-) -> ActForm | Refused:
-    """Return `form` if ready to open, or its `Refused` precondition."""
+) -> PreparedForm | Refused:
+    """Prepare `form` in one snapshot, returning `PreparedForm` or `Refused`."""
     if isinstance(form, CheckedForm):
         with saga.snapshot():
-            refused = form.check(saga, viewer, catalog)
-        if refused is not None:
-            if refused.reason == "stale":
+            made = form.prepare(saga, viewer, catalog)
+        if isinstance(made, Refused):
+            if made.reason == "stale":
                 from .form_retry import OUT_OF_DATE
 
-                return replace(refused, words=OUT_OF_DATE)
-            return refused
-    return form
+                return replace(made, words=OUT_OF_DATE)
+            return made
+        return PreparedForm(form=form, request=made)
+    return PreparedForm(form=form)
 
 
 #: What an act does, for a front-end that shows some of them its own way: moves

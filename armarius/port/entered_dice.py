@@ -166,20 +166,13 @@ class EnteredDiceForm:
     command: RollCommand
     outcome: RollOutcome
 
-    def check(
+    def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> Refused | None:
-        with saga.snapshot():
-            probe = entered_roll_probe(self.command, viewer, saga, catalog)
-        return probe if isinstance(probe, Refused) else None
-
-    def request(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
+    ) -> FormRequest[Command] | Refused:
         with saga.snapshot():
             probe = entered_roll_probe(self.command, viewer, saga, catalog)
         if isinstance(probe, Refused):
-            return None
+            return probe
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             questions, _, problem = _evaluate(probe, self.title, given)
@@ -201,3 +194,9 @@ class EnteredDiceForm:
             build=build,
             done=lambda _answers, applied: self.outcome.tell(applied),
         )
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest[Command] | None:
+        made = self.prepare(saga, viewer, catalog)
+        return None if isinstance(made, Refused) else made
