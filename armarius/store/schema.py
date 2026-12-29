@@ -347,6 +347,20 @@ _V10 = (
 )
 
 
+def _migrate_v11(connection: Connection) -> None:
+    for (body,) in connection.execute("SELECT body FROM saga").fetchall():
+        fields = json.loads(body)
+        if not isinstance(fields, dict):
+            continue
+        parsed = cast("dict[str, Any]", fields)
+        if "medallions" not in parsed:
+            parsed["medallions"] = "stained_glass"
+            connection.execute(
+                "UPDATE saga SET body = ?",
+                (json.dumps(parsed, ensure_ascii=False, sort_keys=True),),
+            )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -358,4 +372,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V8),
     _statements(_V9),
     _statements(_V10),
+    _migrate_v11,
 )

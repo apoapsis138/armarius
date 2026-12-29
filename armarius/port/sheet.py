@@ -21,7 +21,15 @@ from ..catalog import (
     Spell,
     VirtueOrFlaw,
 )
-from ..records import Art, Character, PlayState, SagaInfo, Season
+from ..records import (
+    STAINED_GLASS,
+    Art,
+    Character,
+    MedallionSet,
+    PlayState,
+    SagaInfo,
+    Season,
+)
 from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext, hermetic_arts_open
 from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act
@@ -41,6 +49,8 @@ class PageView:
     year: int
     #: Book and Saga source short codes active for this page.
     book_codes: BookCodes
+    #: Which medallion set draws the page's season medallions.
+    medallions: MedallionSet = STAINED_GLASS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

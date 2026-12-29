@@ -58,7 +58,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
-- **Saga Settings**, for the storyguide, holds the way to [Saga Content](help:saga-content). A player finds it on the **Compendium** in its place.
+- **Saga Settings**, for the storyguide, holds the saga's details, its medallion style, [Saga Content](help:saga-content), saved default settings for new sagas and the Definitive Edition's optional rules (see [Saga Settings](help:saga-settings)). A player finds [Saga Content](help:saga-content) on the **Compendium** in its place.
 
 While nothing is chosen, the Inspector counts the saga's covenants and characters. The rest of the saga's chapters, such as The Region and Stories, come with later versions.
 
@@ -84,7 +84,15 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 ### Saga Settings
 <!-- help: saga-settings -->
 
-What the storyguide sets for the whole saga. **Content in Play** holds Saga Content's card, which says how many of the saga's own sources are in play. Click it to open [Saga Content](help:saga-content). The saga's other settings come with later versions.
+What the storyguide sets for the whole saga. Click any setting card to read about it in full in the Inspector.
+
+- **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
+- **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
+- **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
+  - **Save Current Settings** remembers this saga's medallion style and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style and optional rules onto this saga in one step. Rules that this version lacks are skipped.
+  - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
+- **Optional Rules** lists the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 
 ### Compendium
 <!-- help: saga-compendium -->

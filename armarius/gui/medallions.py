@@ -31,7 +31,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
-from ..records import Season
+from ..records import MEDALLION_SETS, STAINED_GLASS, MedallionSet, Season
 from . import image_cache
 from .plain_text import set_plain_tooltip
 from .style.ornaments import SeasonHeadpiece
@@ -54,8 +54,6 @@ __all__ = [
     "paint",
 ]
 
-STAINED_GLASS = "stained_glass"
-
 Painter = Callable[[QPainter, QPointF, float, Season | Literal[""], int, Palette], None]
 
 
@@ -75,7 +73,7 @@ def _load_seal(name: str) -> Painter:
     return painter
 
 
-_PAINTER_LOADERS: dict[str, Callable[[], Painter]] = {
+_PAINTER_LOADERS: dict[MedallionSet, Callable[[], Painter]] = {
     "stained_glass": lambda: _load_craft("stained_glass"),
     "illuminated": lambda: _load_craft("illuminated"),
     "enamel": lambda: _load_craft("enamel"),
@@ -84,11 +82,11 @@ _PAINTER_LOADERS: dict[str, Callable[[], Painter]] = {
     "pen_and_wash": lambda: _load_seal("pen_and_wash"),
 }
 
-_PAINTER_CACHE: dict[str, Painter] = {}
+_PAINTER_CACHE: dict[MedallionSet, Painter] = {}
 
 
 def _painter_for(key: str) -> Painter:
-    target = key if key in _PAINTER_LOADERS else STAINED_GLASS
+    target: MedallionSet = key if key in MEDALLION_SETS else STAINED_GLASS
     found = _PAINTER_CACHE.get(target)
     if found is None:
         found = _PAINTER_CACHE[target] = _PAINTER_LOADERS[target]()
@@ -114,7 +112,7 @@ def empty_seal(g: QPainter, c: QPointF, r: float, p: Palette) -> None:
 
 
 @cache
-def _roundels() -> dict[str, tuple[QColor, QColor, QColor, QColor]]:
+def _roundels() -> dict[MedallionSet, tuple[QColor, QColor, QColor, QColor]]:
     # start-up: load medallion pigments only when drawing numbered medallions.
     from .medallion_emblems import (
         COPPER,
@@ -186,7 +184,8 @@ def numbered(
 
     paint(painter, key, centre, radius, season, year, p, now=now)
     roundels = _roundels()
-    first, second, rim, ink = roundels.get(key, roundels[STAINED_GLASS])
+    style: MedallionSet = key if key in MEDALLION_SETS else STAINED_GLASS
+    first, second, rim, ink = roundels[style]
     ground = first if side == 0 else second
     if key == "pen_and_wash" and side:
         ink = VERMILION
