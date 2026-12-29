@@ -34,6 +34,11 @@ can hold yet are listed at the end with what will hold them.
   `tracked_files`, `tracked_python_files`, `module_name`,
   `resolve_import_from`, and `walk_scopes` / `Scope` from `tests/ast_kit.py`
   instead of hand-rolling `git ls-files` or alias maps (`tests/test_ast_kit.py`).
+- **A function body or module constant is written once.** Keep one definition
+  and import it (`tests/test_duplicate_guard.py`). `tests/duplicates.json`
+  lists the copies still to merge and only shrinks. It can't trace a copied
+  block inside a larger function, bodies that reach different modules, or a
+  value spelled another way.
 - **Tests are isolated**: each gets a temporary saga folder and settings,
   and `tests/conftest.py` closes every window a test leaves open, so
   parallel runs are safe.
