@@ -238,3 +238,23 @@ def test_add_spell_form_skips_kind_and_defaults_to_in_play_source(
     with SagaReader.open(path) as saga:
         view = saga_content_view(saga, DESKTOP, catalog)
     assert any(e.cells[0] == "Wandering Mist" for e in view.listed_spells.entries)
+
+    # Choosing an out-of-play source warns that the spell won't show on Spells yet.
+    vale = pack(tmp_path / "vale_pack", OUT_SPELL, name="vale")
+    with_sources(path, tmp_path, ("HV", "The Vale", vale))
+    with SagaReader.open(path) as saga:
+        by_prefix = {s.prefix: s.id for s in saga.saga_sources()}
+    with writer_on(path) as writer:
+        off = SwitchSource(actor=Desk(), source_id=by_prefix["vale"], in_play=False)
+        assert isinstance(writer.submit(off).result(10), Applied)
+    catalog = _live_catalog(path)
+    with SagaReader.open(path) as saga:
+        req = form.request(saga, DESKTOP, catalog)
+    assert req is not None
+    default_asked = req.asked()
+    source_q = next(q for q in default_asked.questions if q.key == "source")
+    assert source_q.now == by_prefix["house_rules"]
+    assert not default_asked.advice
+    disabled_asked = req.asked({"source": by_prefix["vale"]})
+    assert "The Vale is out of play" in disabled_asked.advice
+    assert "appear in Spells" in disabled_asked.advice

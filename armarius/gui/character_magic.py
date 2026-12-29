@@ -3,7 +3,7 @@ Scores and the spells known."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from functools import partial
 
@@ -114,18 +114,23 @@ class KnownSpells(QWidget):
     """The spells under a filter bar, as a table that sorts by any column."""
 
     def __init__(
-        self, section: SectionView, p: Palette, picks: Picks, listing: SpellsListing
+        self,
+        section: SectionView,
+        p: Palette,
+        picks: Picks,
+        listing: SpellsListing,
+        *,
+        kept_as: str = "character_spells",
+        numeric: Collection[int] = (2, 3),
     ) -> None:
         super().__init__()
         self.section, self.picks, self.listing = section, picks, listing
-        self.rows = _Narrowed(_spell_model(section, p))
+        self.rows = _Narrowed(_spell_model(section, p, numeric))
         self.view = _spell_view(self.rows, section, listing)
         table_style(self.view, p)
         fit_height(self.view, max(len(section.entries), 1))
         self.nothing = text("", p["dim"], serif(HINT, italic=True))
-        self.bar = FilterBar(
-            section, "character_spells", p, self._narrow, words=listing.words
-        )
+        self.bar = FilterBar(section, kept_as, p, self._narrow, words=listing.words)
         # Laid out first: one shown while it is on no page opens as a window.
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -158,6 +163,7 @@ class KnownSpells(QWidget):
         elif ours and left is not None and left.key not in shown:
             self.picks.choose(self.section.key, self.rows.index(0, 0).data(KEY))
         self.bar.show_count(len(shown))
+        fit_height(self.view, max(len(shown), 1))
         self.nothing.setText(nothing_matches(asked))
         self.nothing.setVisible(bool(self.section.entries) and not shown)
 
@@ -183,7 +189,9 @@ def _spell_view(
     return view
 
 
-def _spell_model(section: SectionView, p: Palette) -> QStandardItemModel:
+def _spell_model(
+    section: SectionView, p: Palette, numeric: Collection[int] = (2, 3)
+) -> QStandardItemModel:
     model = QStandardItemModel(0, len(section.columns))
     model.setHorizontalHeaderLabels(list(section.columns))
     for entry in section.entries:
@@ -191,13 +199,24 @@ def _spell_model(section: SectionView, p: Palette) -> QStandardItemModel:
         cells += [""] * (len(section.columns) - len(cells))
         name = table_item(cells[0], font=serif(LABEL))
         name.setData(entry.key, KEY)
+        name.setData(cells[0].lower(), SORT)
         if entry.art is not None:
             name.setIcon(art_icon(entry.art, p, SPELL_SYMBOL))
-        row = [name, table_item(cells[1]), *map(_figure, cells[2:])]
-        for item, words in zip(row[:2], cells[:2], strict=True):
-            item.setData(words.lower(), SORT)
+        row = [
+            name,
+            *(
+                _figure(words) if col in numeric else _word(words)
+                for col, words in enumerate(cells[1:], 1)
+            ),
+        ]
         model.appendRow(row)
     return model
+
+
+def _word(words: str) -> QStandardItem:
+    item = table_item(words)
+    item.setData(words.lower(), SORT)
+    return item
 
 
 def _figure(words: str) -> QStandardItem:

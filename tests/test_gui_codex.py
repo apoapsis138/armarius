@@ -682,7 +682,7 @@ def _form(codex: Codex) -> QComboBox:
 def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     window: MainWindow, sagas: Path
 ):
-    # A stale Level filter kept from before is ignored, and no Level spinbox shows.
+    # A saved Level filter is ignored, and no Level spinbox shows.
     kept = {"character_spells": {"Level": [10, 20]}}
     settings.update_settings(page_filters=kept)
     codex = _open_spells(window, sagas)

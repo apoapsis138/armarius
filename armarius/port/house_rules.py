@@ -764,14 +764,29 @@ class AddHouseRuleForm:
             "This saga has no Saga sources yet, so saving makes one for it: House "
             "Rules (HR), in play."
         )
-        said = Asked(questions=(), says="" if sources else says)
+        by_id = {source.id: source for source in own}
+
+        def said(box: Box) -> Asked:
+            if not sources:
+                return Asked(questions=(), says=says)
+            chosen_id = str(box.given.get("source", default_source))
+            target = by_id.get(chosen_id)
+            if target is not None and target.prefix not in catalog.packs:
+                where = "Spells" if self.kind == "spell" else "pickers"
+                advice = (
+                    f"☞ {target.title} is out of play, so this won't appear in "
+                    f"{where} until it is put in play on Books."
+                )
+                return Asked(questions=(), advice=advice)
+            return Asked(questions=())
+
         if self.kind is None:
             heading = "Add a House Rule"
         elif self.kind == "ability":
             heading = "Add an Ability"
         else:
             heading = f"Add a {self.kind.capitalize()}"
-        return box_request(heading, asks, lambda _: said, tick=tick)
+        return box_request(heading, asks, said, tick=tick)
 
 
 def _propagation(*, is_virtue: bool) -> str:

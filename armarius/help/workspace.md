@@ -96,7 +96,7 @@ What a player may look up about the saga. **Content in Play** holds Saga Content
 
 What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
 
-It has three chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, and [House Rules](help:tab-content-house-rules) has every House rule in them.
+It has four chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, [House Rules](help:tab-content-house-rules) has every House rule in them, and [Spells](help:tab-content-spells) lists every spell in play.
 
 ## Books
 <!-- help: tab-content-books -->
@@ -193,6 +193,33 @@ When characters hold a House rule, the box warns who has it. Wording, name, summ
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
 
 **Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; any that came from a Content pack stays deleted from its old pack when that pack updates. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
+
+## Spells
+<!-- help: tab-content-spells -->
+
+Every spell available in this saga: the shipped catalog's spells and the saga's own spells from sources in play. Spells from disabled or unread sources don't appear here; put their source back in play on [Books](help:tab-content-books) to list them again.
+
+Click any spell to read its Arts, level, Range, Duration, Target, requisites, source and description in the Inspector. A description past 750 characters shows its summary first, with **More** for the full text.
+
+**Add** writes a new spell into a Saga source, creating **House Rules (HR)** if the saga has no sources yet. **Edit** and **Delete** act on the saga's own spells through the same forms as [House Rules](help:tab-content-house-rules). Catalog spells are read-only, and a spell a character knows can't be deleted.
+
+### The spells
+<!-- help: section-spells -->
+
+Lists each spell with its Arts, level and Range/Duration/Target. Click a column heading to sort by that column.
+
+### Filtering
+<!-- help: spells-filter -->
+
+The filter controls narrow the spell list as you change them:
+
+- **Search** matches words in the listed spell columns; every word must match.
+- **Technique** and **Form** narrow to spells of that primary Technique or Form.
+- **Type** narrows to **Ritual** or **Formulaic** spells when the saga has both.
+- **Book** narrows to one book or Saga source when more than one is in play.
+- **Clear filters** resets every filter back to any while keeping what you typed in Search. The count shows how many spells match out of those in play.
+
+Filter choices, but not search text, are remembered on this computer between opens.
 
 # The Character sheet: Description
 <!-- help: tab-description -->
