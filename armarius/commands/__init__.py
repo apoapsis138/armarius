@@ -47,8 +47,10 @@ from .experience import (
     XpSpend,
 )
 from .house_rules import (
+    ABILITY_FIELDS,
     DEFAULT_ABBREVIATION,
     DEFAULT_TITLE,
+    SPELL_FIELDS,
     AbilityDraft,
     DeleteHouseRule,
     Draft,
@@ -113,6 +115,7 @@ from .taking import (
 )
 from .templates import CreateAndTake, CreateFromTemplate
 from .tradition_drafts import (
+    TRADITION_FIELDS,
     TraditionDraft,
     TraditionGiftDraft,
     unexposed_tradition_parts,
@@ -122,6 +125,7 @@ from .virtue_drafts import (
     CHARACTER_TYPES,
     EDITABLE_TOTALS,
     OPENABLE_TYPES,
+    VIRTUE_FIELDS,
     AuthoredBlankKind,
     BlankDraft,
     CreationXpDraft,
@@ -136,6 +140,7 @@ from .virtue_drafts import (
 from .writer import SingleWriter
 
 __all__ = [
+    "ABILITY_FIELDS",
     "AUTHORED_BLANK_KINDS",
     "CHARACTER_TYPES",
     "DEFAULT_ABBREVIATION",
@@ -149,6 +154,9 @@ __all__ = [
     "PERMISSIONS",
     "SAGA_DESCRIPTION_LIMIT",
     "SAGA_NAME_LIMIT",
+    "SPELL_FIELDS",
+    "TRADITION_FIELDS",
+    "VIRTUE_FIELDS",
     "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
