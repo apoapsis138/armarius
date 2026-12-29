@@ -16,10 +16,12 @@ from typing import Final, cast
 from ..catalog import (
     HOUSE_SLOT_KEYS,
     TRADITION_HOUSE_SLOTS,
+    Ability,
     Catalog,
     CatalogEntry,
     CatalogError,
     EntryRef,
+    GivenAbility,
     House,
     HouseSlotKey,
     MagicalTradition,
@@ -43,7 +45,15 @@ from ..commands import (
     draft_rules_changed,
     unexposed_tradition_parts,
 )
-from ..records import Character, Chosen, SagaInfo, SagaSource, SourceEntry
+from ..records import (
+    MAX_CHOICE_LENGTH,
+    AbilityKey,
+    Character,
+    Chosen,
+    SagaInfo,
+    SagaSource,
+    SourceEntry,
+)
 from ..rules import (
     NO_AURA,
     SLOT_LABELS,
@@ -53,8 +63,15 @@ from ..rules import (
 )
 from ..seats import Viewer, can_read
 from ..store import SagaReads
-from .creation import called, subject
-from .entry_choices import Asking, joined, listed_entry, tick_from, unfilled
+from .creation import WHICH, called, subject
+from .entry_choices import (
+    Asking,
+    joined,
+    listed_ability,
+    listed_entry,
+    tick_from,
+    unfilled,
+)
 from .forms import (
     ActForm,
     Answer,
@@ -495,6 +512,147 @@ def _ask_ref_list(
     return _merge_preserving_unlisted(prior, refs, set(by_id))
 
 
+def _ability_detail(tick: Ticked) -> str:
+    raw = dict(tick.answers).get("detail", "")
+    return raw.strip() if isinstance(raw, str) else ""
+
+
+def _tick_from_ability(ref: GivenAbility) -> Ticked:
+    return Ticked(
+        value=ref.id,
+        answers=(("detail", ref.detail),) if ref.detail else (),
+    )
+
+
+def _ability_from_tick(ability: Ability, tick: Ticked) -> GivenAbility | None:
+    detail = _ability_detail(tick)
+    if ability.has_blank:
+        if not detail or len(detail) > MAX_CHOICE_LENGTH:
+            return None
+        return GivenAbility(id=ability.id, detail=detail)
+    return None if detail else GivenAbility(id=ability.id)
+
+
+def _tick_ability(
+    ability: Ability | None, others: tuple[Ticked, ...]
+) -> FormRequest[Ticked]:
+    """What ticking an Ability asks first: nothing for a plain Ability, or a
+    trimmed, unique detail for one with a `{blank}`."""
+    if ability is None:
+        return FormRequest(
+            title="Required Ability",
+            asks=lambda _: Asked(
+                questions=(), problem="That Ability isn't in the catalog."
+            ),
+            build=lambda _: Ticked(value=""),
+        )
+    if not ability.has_blank:
+        return FormRequest(
+            title=ability.unfilled(),
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: Ticked(value=ability.id),
+            confirm="Tick it",
+        )
+    ticked = {
+        AbilityKey(each.value, _ability_detail(each))
+        for each in others
+        if each.value == ability.id
+    }
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        raw = given.get("detail", "")
+        detail = raw.strip() if isinstance(raw, str) else ""
+        problem = ""
+        if not detail:
+            problem = f"Say which {ability.blank}."
+        elif len(detail) > MAX_CHOICE_LENGTH:
+            problem = "What is chosen is too long."
+        elif AbilityKey(ability.id, detail) in ticked:
+            problem = f"{ability.label(detail)} is ticked already."
+        which = Question(
+            key="detail", label="Which one", kind="text", now="", example=WHICH
+        )
+        return Asked(questions=(which,), says=problem, problem=problem)
+
+    def build(answers: Mapping[str, Answer]) -> Ticked:
+        raw = answers.get("detail", "")
+        detail = raw.strip() if isinstance(raw, str) else ""
+        return Ticked(value=ability.id, answers=(("detail", detail),))
+
+    return FormRequest(
+        title=ability.unfilled(),
+        asks=asks,
+        build=build,
+        confirm="Tick it",
+    )
+
+
+def _ask_required_abilities(
+    box: Box,
+    prior: tuple[GivenAbility, ...],
+    catalog: Catalog,
+    asking: Asking,
+) -> tuple[GivenAbility, ...]:
+    """Multi-select Ability picker supporting blanked Abilities via tick and
+    keeping unlisted prior Abilities visible so they survive or can be removed."""
+    abilities = sorted(
+        (entry for entry in catalog.entries.values() if isinstance(entry, Ability)),
+        key=lambda entry: (entry.unfilled().casefold(), entry.id),
+    )
+    by_id = {ab.id: ab for ab in abilities}
+    unlisted: dict[str, tuple[GivenAbility, ...]] = {}
+    for ref in prior:
+        if ref.id not in by_id:
+            unlisted[ref.id] = (*unlisted.get(ref.id, ()), ref)
+    start_ticks = tuple(_tick_from_ability(ref) for ref in prior)
+    raw = box.given.get("required_abilities", start_ticks)
+    ticks = raw if isinstance(raw, tuple) else ()
+    seen_keys: set[AbilityKey] = set()
+    resolved: list[tuple[Ticked, GivenAbility]] = []
+    for tick in ticks:
+        if (ab := by_id.get(tick.value)) is not None:
+            ref = _ability_from_tick(ab, tick)
+        elif tick.value in unlisted:
+            key = AbilityKey(tick.value, _ability_detail(tick))
+            ref = next((r for r in unlisted[tick.value] if r.ability_key == key), None)
+        else:
+            ref = None
+        if ref is None or ref.ability_key in seen_keys:
+            continue
+        seen_keys.add(ref.ability_key)
+        resolved.append((tick, ref))
+    valid_ticks = tuple(tick for tick, _ in resolved)
+    refs = tuple(ref for _, ref in resolved)
+    extra = tuple(
+        Entry(key=ab_id, cells=(", ".join(catalog.label(r) for r in items),))
+        for ab_id, items in unlisted.items()
+    )
+    asking.ticks["required_abilities"] = lambda value, others: _tick_ability(
+        by_id.get(value), others
+    )
+    box.questions.append(
+        Question(
+            key="required_abilities",
+            label="Required Abilities",
+            kind="several",
+            now=valid_ticks,
+            listing=SectionView(
+                key="required_abilities",
+                title="Required Abilities",
+                columns=("Name", "Type"),
+                entries=(*extra, *(listed_ability(ab, catalog) for ab in abilities)),
+            ),
+            again=frozenset(ab.id for ab in abilities if ab.has_blank),
+            may_be_empty=True,
+            opens="Choose Required Abilities",
+            example="None",
+            ticked=", ".join(catalog.label(ref) for ref in refs),
+            note="Abilities every member must also have.",
+        )
+    )
+    return refs
+
+
 def _ask_optional_sections(box: Box, old: TraditionDraft | None) -> dict[str, str]:
     revealed: set[str] = set()
     for key, _, _ in _OPTIONAL_SECTIONS:
@@ -571,6 +729,9 @@ def _tradition_asked(
         asking,
         allow_unfilled=False,
     )
+    required_abilities = _ask_required_abilities(
+        box, was.required_abilities if was else (), catalog, asking
+    )
     suggested = _ask_ref_list(
         box,
         "suggested",
@@ -598,7 +759,7 @@ def _tradition_asked(
         favored_tribunals=extras["favored_tribunals"],
         house_gifts=house_gifts,
         required_entries=required,
-        required_abilities=was.required_abilities if was else (),
+        required_abilities=required_abilities,
         suggested=suggested,
     )
 

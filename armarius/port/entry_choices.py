@@ -133,7 +133,7 @@ def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     )
 
 
-def _listed_ability(ability: Ability, catalog: Catalog) -> Entry:
+def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     """What a long list shows of `ability`."""
     name, sort = ability.unfilled(), f"{ability.type} Ability".title()
     return Entry(
@@ -528,7 +528,7 @@ class Asking:
                     title="Abilities",
                     columns=("Name", "Sort"),
                     entries=tuple(
-                        _listed_ability(each, self._catalog)
+                        listed_ability(each, self._catalog)
                         for each in abilities.values()
                     ),
                 ),

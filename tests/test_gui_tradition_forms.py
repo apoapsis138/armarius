@@ -431,3 +431,125 @@ def test_gui_traditions_and_full_form_light_and_dark_render(
         answers(window, _snap_form(rendered))
         press_on(_page(window), "Add", "traditions")
         assert rendered == [True]
+
+
+def _drive_add_with_required_abilities(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    typed(box, "Name", "Marsh-Keepers")
+    field = rows(box)["Required Abilities"]
+    assert isinstance(field, QPushButton) and field.text() == "None"
+    before = box.ask
+
+    def pick_abilities(chooser: QDialog) -> int:
+        assert isinstance(chooser, FormWindow)
+        assert chooser.windowTitle() == "Choose Required Abilities"
+        chooser.show()
+        details = iter(("the Fens", "Stonehenge"))
+
+        def fill_detail(sub: QDialog) -> int:
+            assert isinstance(sub, FormWindow)
+            typed(sub, "Which one", next(details))
+            press(sub, "Tick it")
+            sub.close()
+            return sub.result()
+
+        chooser.ask = fill_detail
+        listed_in(chooser)["Area Lore: (region)"].setCheckState(Qt.CheckState.Checked)
+        QApplication.processEvents()
+        listed_widget = chooser.findChild(QListWidget, "chooseList")
+        assert listed_widget is not None
+        listed_widget.setCurrentItem(listed_in(chooser)["Area Lore: (region)"])
+        QApplication.processEvents()
+        press_on(chooser, "Tick another copy")
+        QApplication.processEvents()
+        listed_in(chooser)["Animal Handling"].setCheckState(Qt.CheckState.Checked)
+        QApplication.processEvents()
+        press(chooser, "Choose")
+        chooser.close()
+        return chooser.result()
+
+    box.ask = pick_abilities
+    try:
+        field.click()
+        QApplication.processEvents()
+    finally:
+        box.ask = before
+    assert field.text() == "Area Lore: the Fens, Area Lore: Stonehenge, Animal Handling"
+    press(box, "Save")
+
+
+def _drive_edit_pack_required_abilities(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    assert "more than this box shows" not in _plain(box)
+    field = rows(box)["Required Abilities"]
+    assert isinstance(field, QPushButton)
+    assert field.text() == "Area Lore: the Fens, Animal Handling"
+    before = box.ask
+
+    def untick_handling(chooser: QDialog) -> int:
+        assert isinstance(chooser, FormWindow)
+        chooser.show()
+        listed_in(chooser)["Animal Handling"].setCheckState(Qt.CheckState.Unchecked)
+        QApplication.processEvents()
+        press(chooser, "Choose")
+        chooser.close()
+        return chooser.result()
+
+    box.ask = untick_handling
+    try:
+        field.click()
+        QApplication.processEvents()
+    finally:
+        box.ask = before
+    assert field.text() == "Area Lore: the Fens"
+    press(box, "Save")
+
+
+def test_gui_tradition_form_required_abilities_add_edit_and_held_warning(
+    window: MainWindow, sagas: Path
+) -> None:
+    """Clicking Required Abilities on Add/Edit opens Choose Required Abilities,
+    supports blanked Abilities (and Tick another copy) plus plain Abilities,
+    drops the unexposed note on pack traditions with required Abilities, and
+    warns disclosure-safely before applying Required Abilities edits on held
+    traditions."""
+    pack_with_ab = {
+        **PACK_FEN,
+        "required": {
+            "entries": [{"id": "vf_second_sight"}],
+            "abilities": [
+                {"id": "ab_area_lore", "detail": "the Fens"},
+                {"id": "ab_animal_handling"},
+            ],
+        },
+    }
+    alys_in = replace(
+        ALYS, house="house_ex_miscellanea", tradition_id="practice:fen_trad"
+    )
+    hidden_in = replace(
+        HIDDEN, house="house_ex_miscellanea", tradition_id="practice:fen_trad"
+    )
+    path = new_saga(sagas, alys_in, hidden_in, info=INFO)
+    practice(path, sagas, pack_with_ab)
+    _open_traditions(window, path)
+
+    titles = answers(window, _drive_add_with_required_abilities)
+    press_on(_page(window), "Add", "traditions")
+    assert titles == ["Add a Magical Tradition"]
+    details = _choose(window, "Marsh-Keepers")
+    assert all(
+        each in details
+        for each in ("Area Lore: the Fens", "Area Lore: Stonehenge", "Animal Handling")
+    )
+
+    _choose(window, "Fen-Wardens")
+    titles = answers(
+        window,
+        _drive_edit_pack_required_abilities,
+        _asked("Save anyway", "Alys", "A character another storyguide runs"),
+    )
+    press_on(_page(window), "Edit", "traditions")
+    assert titles == ["Edit Fen-Wardens", "Save changes to Fen-Wardens?"]
+    updated_details = _choose(window, "Fen-Wardens")
+    assert "Area Lore: the Fens" in updated_details
+    assert "Animal Handling" not in updated_details

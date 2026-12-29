@@ -19,15 +19,23 @@ from sources_kit import (
     set_tradition,
 )
 
-from armarius.catalog import EntryRef, GivenAbility, MagicalTradition
+from armarius.catalog import (
+    EntryRef,
+    GivenAbility,
+    MagicalTradition,
+    read_pack,
+    source_entries,
+)
 from armarius.commands import (
     Applied,
     ChooseHouse,
     DeleteHouseRule,
     Desk,
     RecordsRead,
+    ReplaceSource,
     SaveHouseRule,
     SeenEntry,
+    SourceSnapshot,
     TraditionDraft,
     TraditionGiftDraft,
     draft_of,
@@ -201,12 +209,12 @@ def test_required_abilities_round_trip_pack_preservation_and_validation(
 
 
 def test_required_abilities_held_member_warning_and_creation_check(
-    path: Path,
+    tmp_path: Path, path: Path
 ) -> None:
     """Changing required Abilities on a held tradition warns with
     disclosure-safe member names; confirmed edits mark In Creation members
     missing the Ability with ✘ and pass once they reach score 1; casing-only
-    detail fixes save without warning."""
+    detail fixes save and pack-update without warning or unfit refusals."""
     put_magi(path)
     with writer_on(path) as writer:
         base = replace(FEN_WARDENS, required_abilities=())
@@ -320,3 +328,40 @@ def test_required_abilities_held_member_warning_and_creation_check(
                 )
             )
         assert passed is not None and passed.mark == "✔"
+
+        # A held pack tradition whose required Ability detail only changes case
+        # updates cleanly via ReplaceSource without an unfit refusal.
+        v1 = {
+            **PACK_TRADITION,
+            "id": "recase:wardens",
+            "required": {
+                "abilities": [{"id": "ab_area_lore", "detail": "the Fens"}],
+            },
+        }
+        r_src = bring_in(writer, pack(tmp_path, v1, name="recase"), "RP", "RP")
+    set_tradition(path, "recase:wardens", "ch-ben")
+    with writer_on(path) as writer:
+        v2 = {
+            **v1,
+            "required": {
+                "abilities": [{"id": "ab_area_lore", "detail": "The Fens"}],
+            },
+        }
+        r_before = next(s for s in _sources(path) if s.id == r_src)
+        replaced = answer(
+            writer,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=r_src,
+                instead_of=SourceSnapshot.of(r_before),
+                entries=source_entries(
+                    read_pack(pack(tmp_path / "v2", v2, name="recase"))
+                ),
+            ),
+        )
+        assert isinstance(replaced, Applied), replaced
+        updated = played(writer, path).get("recase:wardens")
+        assert isinstance(updated, MagicalTradition)
+        assert updated.required.abilities == (
+            GivenAbility(id="ab_area_lore", detail="The Fens"),
+        )
