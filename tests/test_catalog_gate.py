@@ -499,7 +499,7 @@ def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> No
 
 #: Count of completed moments from the front of `CANONICAL_MOMENTS`; raise by 1
 #: as each moment closes.
-COMPLETED_MOMENT_COUNT = 1
+COMPLETED_MOMENT_COUNT = 2
 COMPLETED_MOMENTS: frozenset[MomentName] = frozenset(
     CANONICAL_MOMENTS[:COMPLETED_MOMENT_COUNT]
 )
