@@ -36,7 +36,7 @@ from test_port_apprenticeship import (
     PILUM,
 )
 
-from armarius.catalog import Catalog, Citation, Spell
+from armarius.catalog import Catalog, Citation, OutOfPlay, Spell
 from armarius.commands import (
     MOST_WORDS,
     Applied,
@@ -472,9 +472,15 @@ def test_a_chosen_spell_is_learned_as_within_the_focus(tmp_path: Path) -> None:
 def test_a_known_spells_focus_is_changed_and_its_casting_score_counts_it(
     tmp_path: Path,
 ) -> None:
-    path = new_saga(tmp_path, with_held(FOCUS))
-    # A mark in a spell's own name says nothing of a Focus.
-    named = Catalog({**CATALOG.entries, PALM: replace(_spell(PALM), name="Palm †")})
+    marcus = with_held(FOCUS)
+    out = TakenEntry(id="ours:spell_palm", within_focus=True)
+    path = new_saga(tmp_path, replace(marcus, spells=(*marcus.spells, out)))
+    # A mark in a spell's own name says nothing of a Focus, and one out of play
+    # has no Casting Score to mark.
+    palm = replace(_spell(PALM), name="Palm †")
+    ours = {out.id: replace(palm, id=out.id)}
+    pack = OutOfPlay(source_id="s", prefix="ours", title="Ours", entries=ours)
+    named = Catalog({**CATALOG.entries, PALM: palm}, out_of_play=(pack,))
 
     def shown(viewer: Viewer = DESKTOP) -> tuple[SectionView, Entry]:
         listed = _sections(path, viewer, named)["spells"]
@@ -483,7 +489,7 @@ def test_a_known_spells_focus_is_changed_and_its_casting_score_counts_it(
 
     listed, ball = shown()
     assert (listed.entry_acts, listed.notes) == (("Edit", "Delete"), ())
-    assert "Palm †" in {each.cells[0] for each in listed.entries}
+    assert [each.cells[0] for each in listed.entries].count("Palm †") == 2
     assert ball.cells[-1] == "18"
     assert shown(BEN)[1].acts == ()
     form = ball.acts[0].form

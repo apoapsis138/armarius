@@ -8,7 +8,7 @@ from bisect import bisect_left
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Catalog
+from ..catalog import Ability, Catalog, Spell
 from ..commands import Put
 from ..records import (
     ARTS,
@@ -50,7 +50,7 @@ from .spell_choices import (
     SpellChoices,
     spells_offered,
 )
-from .spell_focus import MARK, edit_spell_act, spell_focus
+from .spell_focus import edit_spell_act, spell_focus
 
 LEARNED = "Abilities"
 #: The most letters of spells' names the Diary is given; more are counted.
@@ -555,7 +555,11 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
 
 def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
     focus, learns, id = spell_focus(found.context), _learns(found), found.character.id
-    marked = any(entry.cells[-1].endswith(MARK) for entry in listed.entries)
+    catalog, known = found.context.catalog, found.character.spells
+    marked = any(
+        spell.within_focus and isinstance(catalog.get(spell.id), Spell)
+        for spell in known
+    )
 
     def acts(spell: TakenEntry) -> Iterator[Act]:
         yield from edit_spell_act(found, spell, "Edit")
@@ -566,7 +570,7 @@ def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
 
     entries = tuple(
         replace(entry, acts=tuple(acts(spell)))
-        for entry, spell in zip(listed.entries, found.character.spells, strict=True)
+        for entry, spell in zip(listed.entries, known, strict=True)
     )
     has = {act.label for entry in entries for act in entry.acts}
     form = LearnSpellsForm(character_id=id)
