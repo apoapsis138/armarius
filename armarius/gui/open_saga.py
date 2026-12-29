@@ -190,4 +190,6 @@ def open_new(window: MainWindow, saga: OpenSaga, character_id: str) -> None:
     """Turn to the sheet of someone just made, or to their worksheet if that
     is where they are to be changed first."""
     changing = window.reading(lambda: made_to_change(saga.reader, character_id))
+    if changing is None:
+        return
     (window.open_worksheet if changing else window.open_character)(character_id)

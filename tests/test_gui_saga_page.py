@@ -3,7 +3,9 @@ hands over, and a card opens what it can."""
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -56,6 +58,7 @@ from armarius.commands import (
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
+from armarius.gui.open_saga import open_new
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.style.few_lines import FewLines
 from armarius.gui.style.pieces import Card, EndLine, serif
@@ -606,6 +609,26 @@ def test_a_template_makes_a_character_ready_to_play(
     assert isinstance(window.page(), CharacterSheet if starts else WorksheetPage)
     assert made.play_state == ("In Play" if starts else "In Creation")
     assert {"Rhine", "German"} <= {row.detail for row in made.abilities}
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_someone_made_and_gone_leaves_the_saga_open_and_a_damaged_one_closes(
+    window: MainWindow, sagas: Path, damaged: bool
+) -> None:
+    """A seat may delete them before their page is turned to."""
+    path = saga(sagas, LED, ())
+    window.open_saga(path)
+    told: list[QDialog] = []
+    window.ask = lambda box: told.append(box) or 0
+    if damaged:
+        with closing(sqlite3.connect(path)) as harm:
+            harm.execute("DROP TABLE record")
+    assert window.saga is not None
+    open_new(window, window.saga, "gone")
+    assert window.character_id is None
+    assert len(told) == damaged
+    assert (window.saga is None) == damaged
+    assert isinstance(window.page(), SagaPage) != damaged
 
 
 @pytest.mark.shows(
