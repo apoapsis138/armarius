@@ -455,7 +455,8 @@ def _one_reputation(rows: Sequence[Reputation]) -> Reputation:
 
 
 def _replacing_none_of_its_name(held: object) -> object:
-    """A character's Reputations as JSON, with none meant to replace itself."""
+    """A character's Reputations as JSON, with none meant to replace itself in
+    another case."""
     if not isinstance(held, list):
         return held
     rows: list[object] = []
@@ -466,7 +467,7 @@ def _replacing_none_of_its_name(held: object) -> object:
             if (
                 isinstance(content, str)
                 and isinstance(replaces, str)
-                and replaces.strip()
+                and replaces == replaces.strip() != content
                 and fold_text(replaces) == fold_text(content)
                 and row.get("replaces_type") == row.get("type")
             ):
@@ -478,18 +479,26 @@ def _replacing_none_of_its_name(held: object) -> object:
 
 
 def _once[K: (AbilityXp, PersonalityTrait, Reputation)](
-    kind: TypeAdapter[list[K]], held: object, merge: Callable[[Sequence[K]], K]
+    kind: TypeAdapter[list[K]],
+    held: object,
+    spelled: Callable[[K], object],
+    merge: Callable[[Sequence[K]], K],
+    *,
+    changed: bool = False,
 ) -> list[dict[str, object]] | None:
     """A list's rows as JSON, with those of one key made one. None if none are
-    the same, or if any isn't valid, for the store's door to refuse."""
+    the same and `held` hasn't `changed`. None too if any isn't valid or two are
+    `spelled` alike, for the store's door to refuse."""
     try:
         rows = kind.validate_json(json.dumps(held))
     except ValidationError:
         return None
+    if len({spelled(row) for row in rows}) < len(rows):
+        return None
     alike: dict[object, list[K]] = {}
     for row in rows:
         alike.setdefault(row.key, []).append(row)
-    if len(alike) == len(rows):
+    if len(alike) == len(rows) and not changed:
         return None
     return [asdict(merge(each)) for each in alike.values()]
 
@@ -497,20 +506,30 @@ def _once[K: (AbilityXp, PersonalityTrait, Reputation)](
 def _merge_alike(character: dict[str, object]) -> bool:
     """Make one of each Ability, Personality Trait and Reputation that a
     character's JSON fields hold more than once, and say whether any changed."""
-    alone = _replacing_none_of_its_name(character.get("reputations"))
-    changed = {
+    known = character.get("reputations")
+    alone = _replacing_none_of_its_name(known)
+    merged = {
         "abilities": _once(
-            TypeAdapter(list[AbilityXp]), character.get("abilities"), _one_ability
+            TypeAdapter(list[AbilityXp]),
+            character.get("abilities"),
+            lambda row: (row.id, row.detail),
+            _one_ability,
         ),
         "personality_traits": _once(
             TypeAdapter(list[PersonalityTrait]),
             character.get("personality_traits"),
+            lambda row: row.name,
             _one_trait,
         ),
-        "reputations": _once(TypeAdapter(list[Reputation]), alone, _one_reputation)
-        or (alone if alone != character.get("reputations") else None),
+        "reputations": _once(
+            TypeAdapter(list[Reputation]),
+            alone,
+            lambda row: (row.content, row.type),
+            _one_reputation,
+            changed=alone != known,
+        ),
     }
-    changed = {name: rows for name, rows in changed.items() if rows is not None}
+    changed = {name: rows for name, rows in merged.items() if rows is not None}
     character.update(changed)
     return bool(changed)
 

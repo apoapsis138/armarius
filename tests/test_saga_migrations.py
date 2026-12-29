@@ -184,8 +184,9 @@ def _with_fields(path: Path, version: int, **fields: object) -> None:
 
 def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Path):
     """The first one's spelling stays, with all the experience of an Ability,
-    whose free score of 1 counts once however many gave it (DE p. 49), and the
-    score furthest from 0 of a Personality Trait or Reputation."""
+    whose free score of 1 counts once however many gave it (DE p. 49), the
+    score furthest from 0 of a Personality Trait, and the most experience in a
+    Reputation."""
     path = _saga(tmp_path)
     alone = Character(id="ch-2", name="Corvus", personality_traits=(BRAVE,))
     with SagaStore.open(path) as saga, saga.write() as tx:
@@ -270,13 +271,15 @@ def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Pa
             replace(hero, content="hero", type="table_reputation_hermetic"),
         ),
     )
-    # Opened again, nothing more is added up.
     with SagaStore.open(path) as saga:
         assert saga.get(Character, "ch-1") == stored
 
 
 _LATIN = {"id": "ab_dead_language", "detail": "Latin", "xp": 5}
+_UPPER = {**_LATIN, "detail": "LATIN"}
+_TRAIT = {"name": "Brave", "score": 2}
 _HERO = {"content": "Hero", "type": "table_reputation_local", "bad": False, "xp": 5}
+_OWN = {"replaces": "HERO", "replaces_type": _HERO["type"]}
 
 
 @pytest.mark.parametrize(
@@ -284,16 +287,23 @@ _HERO = {"content": "Hero", "type": "table_reputation_local", "bad": False, "xp"
     [
         ("abilities", 7),
         ("abilities", [7]),
-        ("abilities", [{**_LATIN, "xp": "5"}] * 2),
-        ("abilities", [_LATIN, {**_LATIN, "granted_xp": 9}]),
-        ("abilities", [_LATIN, {**_LATIN, "extra": 1}]),
-        ("personality_traits", [{"name": "Brave", "score": 9}] * 2),
+        ("abilities", [{**_LATIN, "xp": "5"}, _UPPER]),
+        ("abilities", [_LATIN, {**_UPPER, "granted_xp": 9}]),
+        ("abilities", [_LATIN, {**_UPPER, "extra": 1}]),
+        ("abilities", [_LATIN, _LATIN]),
+        ("abilities", [_LATIN, _UPPER, _LATIN]),
+        ("personality_traits", [_TRAIT, {"name": "BRAVE", "score": 9}]),
+        ("personality_traits", [_TRAIT, _TRAIT]),
         ("reputations", 7),
-        ("reputations", [{**_HERO, "bad": "yes"}, {**_HERO, "xp": 15}]),
+        ("reputations", [{**_HERO, "bad": "yes"}, {**_HERO, "content": "HERO"}]),
         ("reputations", [{**_HERO, "replaces_type": _HERO["type"]}]),
+        ("reputations", [_HERO, _HERO]),
+        ("reputations", [{**_HERO, **_OWN, "replaces": "Hero"}]),
+        ("reputations", [{**_HERO, **_OWN, "replaces": " hero "}]),
+        ("reputations", [{**_HERO, **_OWN}, {**_HERO, "content": "Fool", "xp": "5"}]),
     ],
 )
-def test_what_is_too_damaged_to_make_one_is_refused_as_it_is_read(
+def test_what_an_older_saga_couldnt_hold_is_left_as_it_is_and_refused(
     tmp_path: Path, field: str, damaged: object
 ):
     path = _saga(tmp_path)
@@ -303,6 +313,10 @@ def test_what_is_too_damaged_to_make_one_is_refused_as_it_is_read(
 
     with SagaStore.open(path) as saga, pytest.raises(StoreError):
         saga.get(Character, "ch-1")
+    raw = sqlite3.connect(path)
+    (body,) = raw.execute("SELECT body FROM character WHERE id = 'ch-1'").fetchone()
+    raw.close()
+    assert json.loads(body)[field] == damaged
 
 
 @pytest.mark.parametrize("copy_id", [None, 7, "made_up"])
