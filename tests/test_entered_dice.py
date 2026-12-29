@@ -1,5 +1,6 @@
-"""Entered dice core seams: `EnteredDice` stopping with `NeedDie`, dry-run
-outside the single writer, `SetWhoRolls`, and `entered_faces` on rolls.
+"""Entered dice core seams: `EnteredDice` stopping with `NeedDie`,
+`SingleWriter.entered_roll` read-only question, `SetWhoRolls`, `EnteredFaces`,
+and `ApplySagaSettings` compatibility with presets without `who_rolls`.
 
 Book cited: Ars Magica Fifth Edition: Definitive Edition, p. 7 (Simple Die,
 Stress Die, Botch Dice) and p. 524 (Stress dice switched off).
@@ -7,28 +8,37 @@ Stress Die, Botch Dice) and p. 524 (Stress dice switched off).
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 
-from armarius.catalog import DE_BOOK, Citation, load_definitive_edition
+from armarius import paths
+from armarius.catalog import DE_BOOK, Citation
 from armarius.commands import (
     Applied,
+    ApplySagaSettings,
     Desk,
     Put,
     RecordsRead,
+    Refused,
     RollPersonality,
     Seat,
     SetWhoRolls,
     SwitchRule,
+    WithCharacter,
+    current_settings_state,
 )
 from armarius.records import (
     Character,
+    Covenant,
     PersonalityTrait,
     RuleChoice,
+    TakenEntry,
 )
 from armarius.remote.protocol import WireProtocolError, decode_client_message
 from armarius.rules import (
@@ -36,15 +46,21 @@ from armarius.rules import (
     Breakdown,
     DieNeed,
     EnteredDice,
+    EnteredFaces,
     Line,
     NeedDie,
+    Roll,
     roll,
 )
-from armarius.seats import DESKTOP, Viewer, seat_view
+from armarius.seats import Viewer, seat_view
+from armarius.settings import (
+    SAVED_SAGA_SETTINGS_KEY,
+    save_saga_settings,
+    saved_saga_settings,
+)
 from armarius.store import SagaReader
 
 PAGE = Citation(book=DE_BOOK, page=7, verified=True)
-CATALOG = load_definitive_edition()
 ANA = Viewer("ana", "player")
 SG2 = Viewer("sg2", "storyguide")
 
@@ -55,6 +71,22 @@ PIA = Character(
     owner="ana",
     known=True,
     personality_traits=(PersonalityTrait(name="Brave", score=2),),
+)
+#: Unrevealed covenant run by another storyguide, hidden from DESKTOP (ADR 0015).
+HIDDEN_COV = Covenant(id="cov-hidden", name="Secret", known=False, storyguide_id="sg2")
+#: Mundane character in that covenant, known to all, run by sg2.
+OTHER_SG_MUNDANE = Character(
+    id="ch-ben",
+    name="Ben",
+    type="companion",
+    storyguide_id="sg2",
+    known=True,
+    covenant_id=HIDDEN_COV.id,
+)
+GIFTED_PIA = replace(
+    PIA,
+    covenant_id=HIDDEN_COV.id,
+    virtues_and_flaws=(TakenEntry(id="vf_the_gift", copy_id="g1"),),
 )
 
 
@@ -70,10 +102,10 @@ def _breakdown(amount: int = 2, botch_dice: int = 0) -> Breakdown:
 
 def test_entered_dice_stops_for_each_face_and_replays_from_the_start() -> None:
     """DE p. 7: EnteredDice yields faces 0-9 in order and stops with NeedDie."""
-    # Stress die stops on initial throw, then after 1 for doubling, then completes.
+    # Initial stress DieNeed carries no botch_dice count (avoids leaking count early).
     with pytest.raises(NeedDie) as first:
         roll(EnteredDice(), _breakdown(botch_dice=2), saga=INFO, mode="stress")
-    assert first.value.need == DieNeed(kind="stress", botch_dice=3)
+    assert first.value.need == DieNeed(kind="stress", botch_dice=0)
     assert first.value.need.label == "Stress die"
 
     with pytest.raises(NeedDie) as exploding:
@@ -106,7 +138,6 @@ def test_entered_dice_stops_for_each_face_and_replays_from_the_start() -> None:
     assert botched.die.entered is True
     assert botched_source.unused == 0
 
-    # Single botch die label reads "A 0: the botch die".
     with pytest.raises(NeedDie) as one_botch:
         roll(EnteredDice((0,)), _breakdown(), saga=INFO, mode="stress")
     assert one_botch.value.need.label == "A 0: the botch die"
@@ -124,32 +155,49 @@ def test_entered_dice_stops_for_each_face_and_replays_from_the_start() -> None:
     simple_roll = roll(EnteredDice((0,)), _breakdown(2), saga=no_stress, mode="stress")
     assert simple_roll.die.mode == "simple" and simple_roll.total == 12
 
-    # Unused faces are reported; invalid faces (bool, out of range, too many) are refused.
     extra = EnteredDice((6, 4))
     roll(extra, _breakdown(), saga=INFO, mode="stress")
     assert extra.unused == 1
 
+    # Invalid faces (empty, bool, out of range, too many, bad mode) are refused.
     for bad in ((True,), (-1,), (10,), ("5",), (0,) * (MOST_ENTERED_FACES + 1)):
         with pytest.raises(ValueError):
             EnteredDice(cast("Any", bad))
     with pytest.raises(ValueError):
         EnteredDice((5,)).face(6)
+    with pytest.raises(ValueError):
+        EnteredFaces(faces=(), mode="stress")
+    with pytest.raises(ValueError):
+        EnteredFaces(faces=(5,), mode=cast("Any", "d20"))
 
 
-def test_set_who_rolls_is_host_only_and_refuses_stale_and_invalid(
-    tmp_path: Path,
+def test_set_who_rolls_is_host_only_and_preserves_older_presets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv(paths.ENV_VAR, str(tmp_path / "app-data"))
     path = new_saga(tmp_path, info=INFO)
     with writer_on(path) as writer, SagaReader.open(path) as reader:
         writer.admit("ana", "player")
         writer.admit("sg2", "storyguide")
 
-        # Both player and remote storyguide seats are refused.
+        # Both player and remote storyguide seats are refused SetWhoRolls and ApplySagaSettings.
         for actor in (Seat("ana"), Seat("sg2")):
             assert_refused_unchanged(
                 writer,
                 path,
                 SetWhoRolls(actor=actor, instead_of="app", who_rolls="allowed"),
+                reason="not permitted",
+            )
+            assert_refused_unchanged(
+                writer,
+                path,
+                ApplySagaSettings(
+                    actor=actor,
+                    instead_of=current_settings_state(reader.info()),
+                    medallions="stained_glass",
+                    who_rolls="allowed",
+                    rule_choices=(),
+                ),
                 reason="not permitted",
             )
 
@@ -170,7 +218,6 @@ def test_set_who_rolls_is_host_only_and_refuses_stale_and_invalid(
         ).result(10) == Applied(None)
         assert reader.diary() == []
 
-        # Host sets allowed -> persists, writes Diary, reaches every seat view.
         applied = writer.submit(
             SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
         ).result(10)
@@ -180,7 +227,6 @@ def test_set_who_rolls_is_host_only_and_refuses_stale_and_invalid(
         assert seat_view(reader, SG2).info["who_rolls"] == "allowed"
         assert "Entered dice allowed" in reader.diary()[-1].words
 
-        # Stale instead_of is refused unchanged.
         assert_refused_unchanged(
             writer,
             path,
@@ -188,15 +234,45 @@ def test_set_who_rolls_is_host_only_and_refuses_stale_and_invalid(
             reason="stale",
         )
 
+        # Loading a preset saved before `who_rolls` existed preserves the saga's setting.
+        assert isinstance(
+            writer.submit(
+                SetWhoRolls(actor=Desk(), instead_of="allowed", who_rolls="every")
+            ).result(10),
+            Applied,
+        )
+        assert save_saga_settings(
+            replace(INFO, medallions="enamel"), date(2026, 12, 28), expected=None
+        )
+        settings_path = paths.settings_file()
+        raw = json.loads(settings_path.read_text(encoding="utf-8"))
+        del raw[SAVED_SAGA_SETTINGS_KEY]["who_rolls"]
+        settings_path.write_text(json.dumps(raw), encoding="utf-8")
+        older_preset = saved_saga_settings()
+        assert older_preset is not None and older_preset.who_rolls is None
 
-def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
+        loaded = writer.submit(
+            ApplySagaSettings(
+                actor=Desk(),
+                instead_of=current_settings_state(reader.info()),
+                medallions=older_preset.medallions,
+                who_rolls=older_preset.who_rolls,
+                rule_choices=older_preset.rule_choices,
+            )
+        ).result(10)
+        assert isinstance(loaded, Applied)
+        assert reader.info().medallions == "enamel"
+        assert reader.info().who_rolls == "every"
+
+
+def test_entered_roll_question_and_commands_at_host_and_refused_for_seats(
     tmp_path: Path,
 ) -> None:
-    path = new_saga(tmp_path, PIA, info=INFO)
+    path = new_saga(tmp_path, HIDDEN_COV, GIFTED_PIA, OTHER_SG_MUNDANE, info=INFO)
     with writer_on(path) as writer, SagaReader.open(path) as reader:
         writer.admit("ana", "player")
         writer.admit("sg2", "storyguide")
-        read = RecordsRead({PIA.id: 1})
+        read = RecordsRead({GIFTED_PIA.id: 1})
 
         # Refused while who_rolls is "app".
         assert_refused_unchanged(
@@ -205,15 +281,14 @@ def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
             RollPersonality(
                 actor=Desk(),
                 read=read,
-                character_id=PIA.id,
+                character_id=GIFTED_PIA.id,
                 trait="Brave",
                 ease_factor=6,
-                entered_faces=(5,),
+                entered=EnteredFaces(faces=(5,), mode="stress"),
             ),
             reason="invalid",
         )
 
-        # Allow entered dice.
         assert isinstance(
             writer.submit(
                 SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
@@ -221,67 +296,86 @@ def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
             Applied,
         )
 
-        # Joined seats (player or storyguide) may not send entered faces yet.
+        # Joined seats (player or storyguide) may not send entered faces or probe entered_roll.
         for actor in (Seat("ana"), Seat("sg2")):
-            assert_refused_unchanged(
-                writer,
-                path,
-                RollPersonality(
-                    actor=actor,
-                    read=read,
-                    character_id=PIA.id,
-                    trait="Brave",
-                    ease_factor=6,
-                    entered_faces=(5,),
-                ),
-                reason="not permitted",
+            seat_cmd = RollPersonality(
+                actor=actor,
+                read=read,
+                character_id=GIFTED_PIA.id,
+                trait="Brave",
+                ease_factor=6,
+                entered=EnteredFaces(faces=(5,), mode="stress"),
+            )
+            assert_refused_unchanged(writer, path, seat_cmd, reason="not permitted")
+            q_refused = writer.entered_roll(replace(seat_cmd, entered=None), reader, ())
+            assert (
+                isinstance(q_refused, Refused) and q_refused.reason == "not permitted"
             )
 
-        # Wire decoder rejects entered_faces as an unknown field.
-        with pytest.raises(WireProtocolError) as wire_err:
-            decode_client_message(
-                b'{"type":"roll_personality","request_id":"r1","character_id":"ch-pia",'
-                b'"read":{"ch-pia":1},"trait":"Brave","ease_factor":6,'
-                b'"as_role":"player","entered_faces":[5]}',
-                max_bytes=4096,
-            )
-        assert wire_err.value.code == "malformed"
+        # Wire decoder rejects entered_faces / entered as unknown fields.
+        for field_name in (
+            '"entered_faces":[5]',
+            '"entered":{"faces":[5],"mode":"stress"}',
+        ):
+            with pytest.raises(WireProtocolError) as wire_err:
+                decode_client_message(
+                    (
+                        '{"type":"roll_personality","request_id":"r1","character_id":"ch-pia",'
+                        '"read":{"ch-pia":1},"trait":"Brave","ease_factor":6,'
+                        f'"as_role":"player",{field_name}}}'
+                    ).encode(),
+                    max_bytes=4096,
+                )
+            assert wire_err.value.code == "malformed"
 
-        # Dry-run outside the single writer stops for a face and saves nothing.
+        # Read-only entered_roll question goes through _ask, writes nothing,
+        # catches bad faces as Refused, and returns ONLY shown lines (ADR 0015):
+        # DESKTOP cannot read sg2's hidden covenant, so the dry-run hides why
+        # The Gift doesn't affect Ben.
         before_counter = reader.change_counter
         cmd = RollPersonality(
             actor=Desk(),
             read=read,
-            character_id=PIA.id,
+            character_id=GIFTED_PIA.id,
             trait="Brave",
             ease_factor=6,
+            with_whom=WithCharacter(OTHER_SG_MUNDANE.id),
         )
-        ready = cmd.work_out(reader, CATALOG, DESKTOP)
-        with pytest.raises(NeedDie) as need:
-            cmd.dry_run(ready, (1,))
-        assert need.value.need == DieNeed(kind="again")
+        assert writer.entered_roll(cmd, reader, (1,)) == DieNeed(kind="again")
+        bad_q = writer.entered_roll(cmd, reader, (10,))
+        assert isinstance(bad_q, Refused) and bad_q.reason == "invalid"
+        stale_q = writer.entered_roll(
+            replace(cmd, read=RecordsRead({GIFTED_PIA.id: 99})), reader, ()
+        )
+        assert isinstance(stale_q, Refused) and stale_q.reason == "stale"
+        preview = writer.entered_roll(cmd, reader, (5,))
+        assert isinstance(preview, Roll)
+        gift_labels = [line.label for line in preview.lines if "Gift" in line.label]
+        assert gift_labels == ["Gift, doesn't affect them"]
         assert reader.change_counter == before_counter
 
-        # Incomplete, extra, or invalid faces are refused unchanged.
-        for bad_faces in ((1,), (5, 4), (10,), (True,)):
+        # Incomplete or extra faces are refused unchanged.
+        plain_cmd = replace(cmd, with_whom=None)
+        for bad_faces in ((1,), (5, 4)):
             assert_refused_unchanged(
                 writer,
                 path,
-                replace(cmd, entered_faces=cast("Any", bad_faces)),
+                replace(
+                    plain_cmd, entered=EnteredFaces(faces=bad_faces, mode="stress")
+                ),
                 reason="invalid",
             )
 
         # Exact entered faces succeed and mark the die as entered.
         applied = writer.submit(
-            replace(cmd, entered_faces=(1, 4), entered_mode="stress")
+            replace(plain_cmd, entered=EnteredFaces(faces=(1, 4), mode="stress"))
         ).result(10)
         assert isinstance(applied, Applied)
         made = applied.rolls[0]
         assert made.die.entered is True
         assert made.die.faces == (1, 4) and made.total == 10
 
-        # Concurrent stress_dice switch refuses entered_mode mismatch as stale
-        # instead of reinterpreting 0 as 10.
+        # Concurrent stress_dice switch refuses entered mode mismatch as stale.
         assert isinstance(
             writer.submit(SwitchRule(actor=Desk(), key="stress_dice", on=False)).result(
                 10
@@ -291,7 +385,11 @@ def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
         assert_refused_unchanged(
             writer,
             path,
-            replace(cmd, entered_faces=(0,), entered_mode="stress", cant_botch=True),
+            replace(
+                plain_cmd,
+                entered=EnteredFaces(faces=(0,), mode="stress"),
+                cant_botch=True,
+            ),
             reason="stale",
         )
         assert isinstance(
@@ -301,7 +399,7 @@ def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
             Applied,
         )
 
-        # Under "every", desktop roll without entered_faces is refused, while a
+        # Under "every", desktop roll without entered is refused, while a
         # remote seat still rolls with host dice.
         assert isinstance(
             writer.submit(
@@ -309,21 +407,22 @@ def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
             ).result(10),
             Applied,
         )
-        assert_refused_unchanged(writer, path, cmd, reason="invalid")
-        seat_roll = writer.submit(replace(cmd, actor=Seat("ana"))).result(10)
+        assert_refused_unchanged(writer, path, plain_cmd, reason="invalid")
+        seat_roll = writer.submit(replace(plain_cmd, actor=Seat("ana"))).result(10)
         assert (
             isinstance(seat_roll, Applied) and seat_roll.rolls[0].die.entered is False
         )
 
         # Stale character edit while window was open refuses the entered roll.
-        stored = reader.get(Character, PIA.id)
+        stored = reader.get(Character, GIFTED_PIA.id)
         assert isinstance(
             writer.submit(
                 Put(
                     actor=Desk(),
-                    read=RecordsRead({PIA.id: stored.version}),
+                    read=RecordsRead({GIFTED_PIA.id: stored.version}),
                     record=replace(
                         stored.record,
+                        covenant_id=None,
                         personality_traits=(PersonalityTrait(name="Brave", score=3),),
                     ),
                     words="Braver.",
@@ -334,6 +433,6 @@ def test_entered_faces_on_roll_commands_at_host_and_refused_for_seats(
         assert_refused_unchanged(
             writer,
             path,
-            replace(cmd, entered_faces=(5,)),
+            replace(plain_cmd, entered=EnteredFaces(faces=(5,), mode="stress")),
             reason="stale",
         )

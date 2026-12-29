@@ -22,7 +22,6 @@ from urllib.parse import urlsplit, urlunsplit
 from . import paths
 from .records import (
     STAINED_GLASS,
-    WHO_ROLLS_APP,
     MedallionSet,
     RuleChoice,
     SagaInfo,
@@ -397,7 +396,8 @@ class SavedSagaSettings:
     #: Calendar day in ISO `YYYY-MM-DD` form.
     saved_on: str
     medallions: MedallionSet = STAINED_GLASS
-    who_rolls: WhoRolls = WHO_ROLLS_APP
+    #: None when loaded from an older preset saved before who_rolls existed.
+    who_rolls: WhoRolls | None = None
     rule_choices: tuple[RuleChoice, ...] = ()
 
     def __post_init__(self) -> None:
@@ -423,9 +423,7 @@ def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
     )
     who_rolls_raw = raw.get("who_rolls")
     who_rolls = (
-        who_rolls_named(who_rolls_raw) or WHO_ROLLS_APP
-        if isinstance(who_rolls_raw, str)
-        else WHO_ROLLS_APP
+        who_rolls_named(who_rolls_raw) if isinstance(who_rolls_raw, str) else None
     )
     rules_raw = raw.get("rule_options")
     rule_map = (

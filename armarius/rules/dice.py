@@ -12,15 +12,33 @@ import random
 import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Final, Literal, Protocol
+from typing import Final, Literal, Protocol, get_args
 
-from ..records import check_int
+from ..records import check_int, choices_text
 
 #: Upper bound on entered d10 faces in one roll (covers `MOST_BOTCH_DICE` plus
 #: exploding 1s without letting a caller pass an unbounded sequence).
 MOST_ENTERED_FACES: Final = 230
 
+DieMode = Literal["simple", "stress"]
 DieNeedKind = Literal["simple", "stress", "again", "botch"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EnteredFaces:
+    """Ten-sided faces (0 to 9) entered by hand at the host desktop, paired
+    with the thrown die mode they were collected for."""
+
+    faces: tuple[int, ...]
+    mode: DieMode
+
+    def __post_init__(self) -> None:
+        checked = check_entered_faces(self.faces)
+        if not checked:
+            raise ValueError("Entered dice must include at least one face.")
+        if self.mode not in get_args(DieMode):
+            raise ValueError(f"A die is thrown as {choices_text(DieMode)}.")
+        object.__setattr__(self, "faces", checked)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -28,7 +46,7 @@ class DieNeed:
     """Which ten-sided die throw `EnteredDice` stopped for."""
 
     kind: DieNeedKind
-    #: How many botch dice a first 0 on a stress die calls for (0 if none).
+    #: Total botch dice when `kind == "botch"` (0 on other throw kinds).
     botch_dice: int = 0
     #: 1-based index among `botch_dice` when `kind == "botch"`.
     botch_index: int = 0

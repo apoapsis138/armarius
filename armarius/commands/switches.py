@@ -9,7 +9,6 @@ from typing import Final
 from ..records import (
     MEDALLION_SETS,
     MEDALLION_STYLES,
-    WHO_ROLLS_APP,
     WHO_ROLLS_LABELS,
     WHO_ROLLS_VALUES,
     MedallionSet,
@@ -70,7 +69,7 @@ class SagaSettingsState:
     for `ApplySagaSettings.instead_of`."""
 
     medallions: MedallionSet
-    who_rolls: WhoRolls = WHO_ROLLS_APP
+    who_rolls: WhoRolls
     rule_choices: tuple[RuleChoice, ...]
 
 
@@ -192,7 +191,9 @@ class ApplySagaSettings(Command):
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: SagaSettingsState
     medallions: MedallionSet
-    who_rolls: WhoRolls = WHO_ROLLS_APP
+    #: None leaves the saga's current `who_rolls` untouched (for presets saved
+    #: before `who_rolls` existed).
+    who_rolls: WhoRolls | None
     rule_choices: tuple[RuleChoice, ...]
 
     def apply(self, change: Change) -> str:
@@ -203,7 +204,7 @@ class ApplySagaSettings(Command):
             )
         if self.medallions not in MEDALLION_SETS:
             raise Refusal("That is not a medallion style.")
-        if self.who_rolls not in WHO_ROLLS_VALUES:
+        if self.who_rolls is not None and self.who_rolls not in WHO_ROLLS_VALUES:
             raise Refusal("That is not a setting for who rolls the dice.")
         seen_keys: set[str] = set()
         for choice in self.rule_choices:

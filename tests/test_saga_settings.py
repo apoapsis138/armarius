@@ -97,6 +97,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Seat("ana"),
                 instead_of=state,
                 medallions="enamel",
+                who_rolls="app",
                 rule_choices=(RuleChoice(key="stress_dice", on=False),),
             ),
         ):
@@ -141,12 +142,14 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Desk(),
                 instead_of=state,
                 medallions=cast("Any", "marble"),
+                who_rolls="app",
                 rule_choices=(),
             ),
             ApplySagaSettings(
                 actor=Desk(),
                 instead_of=state,
                 medallions="wax_seal",
+                who_rolls="app",
                 rule_choices=(
                     RuleChoice(key="stress_dice", on=False),
                     RuleChoice(key="unknown_rule", on=True),
@@ -156,6 +159,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Desk(),
                 instead_of=state,
                 medallions="wax_seal",
+                who_rolls="app",
                 rule_choices=(
                     RuleChoice(key="stress_dice", on=False),
                     RuleChoice(key="stress_dice", on=True),
@@ -274,6 +278,7 @@ def test_edit_saga_and_medallion_style_are_storyguide_only_and_catch_stale_edits
                 actor=Desk(),
                 instead_of=before_style_state,
                 medallions="book_of_hours",
+                who_rolls="app",
                 rule_choices=(RuleChoice(key="stress_dice", on=False),),
             ),
             reason="stale",

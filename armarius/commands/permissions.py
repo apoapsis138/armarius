@@ -125,7 +125,7 @@ def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, and only their storyguide where the
     amount is the storyguide's to pick (DE p. 92, Luck). Entered dice faces are
     accepted from the host desktop alone until hosting supports them."""
-    if (asked.entered_faces or asked.entered_mode is not None) and viewer != DESKTOP:
+    if asked.entered is not None and viewer != DESKTOP:
         return False
     if asked.picked_amounts:
         return _runs_the_character(viewer, asked, saga)

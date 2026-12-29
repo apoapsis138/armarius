@@ -9,18 +9,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from fractions import Fraction
-from typing import Literal, NamedTuple, get_args
+from typing import NamedTuple, get_args
 
 from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
 from ..records import SagaInfo, check_int, choices_text
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .dice import DieNeed, DieSource, EnteredDice
+from .dice import DieMode, DieNeed, DieSource, EnteredDice
 from .modifiers import collect_modifiers
 from .options import is_on
 from .the_gift import gift_line
-
-DieMode = Literal["simple", "stress"]
 
 ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
 
@@ -266,18 +264,16 @@ def roll(
     ValueError, before anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
     thrown_mode = mode_thrown(saga, mode)
-    thrown_botch = 0
-    if thrown_mode == "stress" and not cant_botch:
-        lines = base_botch_dice(breakdown, adjustment=botch_adjustment)
-        base = sum(line.amount for line in lines)
-        thrown_botch = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
-    _expect(dice, DieNeed(kind=thrown_mode, botch_dice=thrown_botch))
+    _expect(dice, DieNeed(kind=thrown_mode))
     faces = [_face(dice)]
     while thrown_mode == "stress" and faces[-1] == 1:
         _expect(dice, DieNeed(kind="again"))
         faces.append(_face(dice))
     botch_faces: list[int] = []
     if thrown_mode == "stress" and faces == [0] and not cant_botch:
+        lines = base_botch_dice(breakdown, adjustment=botch_adjustment)
+        base = sum(line.amount for line in lines)
+        thrown_botch = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
         for index in range(1, thrown_botch + 1):
             _expect(
                 dice,

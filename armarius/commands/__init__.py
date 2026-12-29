@@ -63,7 +63,7 @@ from .house_rules import (
 )
 from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
-from .questions import BotchDice
+from .questions import BotchDice, ask, entered_roll_for
 from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
@@ -223,11 +223,13 @@ __all__ = [
     "WholeSaga",
     "WithCharacter",
     "XpSpend",
+    "ask",
     "clean_saga_line",
     "current_saga_details",
     "current_settings_state",
     "draft_of",
     "draft_rules_changed",
+    "entered_roll_for",
     "saga_details_problem",
     "store_error_refusal",
     "unexposed_tradition_parts",

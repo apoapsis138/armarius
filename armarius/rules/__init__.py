@@ -63,10 +63,12 @@ from .creation import (
 from .creation_limits import creation_ability_cap, halvings
 from .dice import (
     MOST_ENTERED_FACES,
+    DieMode,
     DieNeed,
     DieNeedKind,
     DieSource,
     EnteredDice,
+    EnteredFaces,
     NeedDie,
     SeededDice,
     SystemDice,
@@ -188,7 +190,6 @@ from .rolls import (
     MOST_EASE_FACTOR,
     ROLL_CITATION,
     Die,
-    DieMode,
     Outcome,
     Roll,
     against,
@@ -275,6 +276,7 @@ __all__ = [
     "DieNeedKind",
     "DieSource",
     "EnteredDice",
+    "EnteredFaces",
     "HeldReputation",
     "HeldTrait",
     "Hindrance",
