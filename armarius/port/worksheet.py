@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Catalog
+from ..catalog import Catalog, SampleChildhood
 from ..rules import (
     CHARACTERISTIC_COSTS,
     SIZE_POINTS,
@@ -37,6 +37,7 @@ from ..rules import (
 from ..seats import Viewer
 from ..store import SagaReads
 from .biography import AbandonedAgeForm, ApprenticeshipAgeForm, may_write
+from .childhoods import SampleChildhoodForm
 from .creation import (
     EditCharacteristicsForm,
     Meter,
@@ -281,6 +282,18 @@ def _experience(
                     label=beside.label(),
                     form=OneAbilityForm(
                         character_id=found.character.id, stage=beside.id
+                    ),
+                )
+            )
+        if any(
+            isinstance(each, SampleChildhood) and each.stage == step.stage.id
+            for each in context.catalog.entries.values()
+        ):
+            acts.append(
+                Act(
+                    label="Use a sample childhood",
+                    form=SampleChildhoodForm(
+                        character_id=found.character.id, stage=step.stage.id
                     ),
                 )
             )

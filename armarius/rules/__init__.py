@@ -216,7 +216,7 @@ from .rolls import (
     roll,
     with_every_roll,
 )
-from .scores import ART_STEP, round_down, round_up, score_progress
+from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .stage_years import (
     SharedApprenticeship,
     declare_lab_seasons,
@@ -247,7 +247,7 @@ from .taking import (
     with_copy_ids,
     with_realms,
 )
-from .templates import made_from_template
+from .templates import details_asked, made_from_template, with_least_abilities
 from .the_gift import gift_line, other_person
 from .totals import soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
@@ -380,6 +380,7 @@ __all__ = [
     "creation_stages",
     "declare_lab_seasons",
     "declared_circumstances",
+    "details_asked",
     "drop_entry",
     "ease_factor",
     "ending",
@@ -493,11 +494,13 @@ __all__ = [
     "virtue_points",
     "with_copy_ids",
     "with_every_roll",
+    "with_least_abilities",
     "with_realms",
     "with_reputation",
     "with_type_gifts",
     "worst",
     "wound_ranges",
+    "xp_for_score",
     "year_left",
     "yearly_vis",
     "yearly_xp",

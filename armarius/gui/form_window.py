@@ -267,7 +267,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             form_fields.wire_tab_order(self._rows, keys, tail)
             self._shown_keys, self._shown_aside = keys, show_aside
         problem = "" if later else asked.problem
-        words = marked(problem or asked.says)
+        lines = (problem, asked.about, "" if problem else asked.says)
+        words = marked("\n".join(filter(None, lines)))
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
         said = form_fields.form_said_html(words, asked.passages, self.p)

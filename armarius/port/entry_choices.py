@@ -55,6 +55,9 @@ LISTS: Final[Mapping[str, str]] = {
     "Social Status": "Social Statuses",
 }
 
+#: The longest name of a choice that fits an empty blank.
+_NAME_FITS: Final = 40
+
 #: What they hold already in answer to the choice with that key.
 type GivenFor = Callable[[str], Sequence[TakenEntry]]
 
@@ -173,7 +176,7 @@ def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     )
 
 
-def _bare(ability: Ability) -> str:
+def bare(ability: Ability) -> str:
     """Its name without the blank: "Craft"."""
     return NAME_BLANK.sub("", ability.name).rstrip(": ")
 
@@ -540,7 +543,7 @@ class Asking:
             for fact in entry.facts_of(Closes)
             if fact.if_chosen and fact.if_chosen.key == (blank.name, picked)
         ]
-        names = [_bare(each) for f in closing for each in covered(self.context, f)]
+        names = [bare(each) for f in closing for each in covered(self.context, f)]
         if not names:
             return ""
         apart = {fact.apart_from: None for fact in closing if fact.apart_from}
@@ -735,12 +738,17 @@ class Asking:
         return self.picked(question)
 
     def one_of(
-        self, key: str, label: str, entries: Iterable[VirtueOrFlaw], what: str
+        self,
+        key: str,
+        label: str,
+        entries: Iterable[VirtueOrFlaw],
+        what: str,
+        now: str = "",
     ) -> str:
         """Ask for one of `entries`, a long list, each of them a `what`: the id
-        of the one picked, or empty while none is."""
+        of the one picked, starting from `now`, or empty while none is."""
         return self._from_list(
-            key, label, what, listing(entries, LISTS[what], self._catalog)
+            key, label, what, listing(entries, LISTS[what], self._catalog), now
         )
 
     def _from_list(
@@ -760,7 +768,9 @@ class Asking:
             now=now if any(now == each.key for each in listed.entries) else "",
             listing=listed,
             opens=f"Choose the {what}",
-            example=f"(choose the {what}...)",
+            example=f"(choose the {what}...)"
+            if len(what) <= _NAME_FITS
+            else "(choose one...)",
             note=note,
         )
         return self.picked(question)

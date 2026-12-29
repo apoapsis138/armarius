@@ -127,7 +127,7 @@ class FormBaseline[Built = Command]:
         """What the current form asks given the answers so far. Once `over`,
         only fields in `_visible` stay in `questions` (so the person can copy
         their edit while untouched or reverted saved fields are dropped) and
-        `says`, `problem`, `advice` and `passages` are blanked."""
+        all the words with them are blanked."""
         asked = self.request.asked(self.given)
         if not self.over:
             return asked
@@ -137,6 +137,7 @@ class FormBaseline[Built = Command]:
         return replace(
             asked,
             questions=tuple(q for q in asked.questions if q.key in allowed),
+            about="",
             says="",
             problem="",
             advice="",
