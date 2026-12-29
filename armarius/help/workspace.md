@@ -197,7 +197,7 @@ When characters hold a House rule, the box warns who has it. Wording, name, summ
 ## Spells
 <!-- help: tab-content-spells -->
 
-Every spell available in this saga: the shipped catalog's spells and the saga's own spells from sources in play. Spells from disabled or unread sources don't appear here; put their source back in play on [Books](help:tab-content-books) to list them again.
+Every spell available in this saga: the shipped catalog's spells and the saga's own spells from sources in play. Spells from disabled sources don't appear here until their source is switched back in play on [Books](help:tab-content-books); spells from sources that don't pass this version's checks return once the problem shown on [Books](help:tab-content-books) is fixed or a mended pack is imported.
 
 Click any spell to read its Arts, level, Range, Duration, Target, requisites, source and description in the Inspector. A description past 750 characters shows its summary first, with **More** for the full text.
 
@@ -213,7 +213,7 @@ Lists each spell with its Arts, level and Range/Duration/Target. Click a column 
 
 The filter controls narrow the spell list as you change them:
 
-- **Search** matches words in the listed spell columns; every word must match.
+- **Search** matches words in the listed spell columns and descriptions; every word must match.
 - **Technique** and **Form** narrow to spells of that primary Technique or Form.
 - **Type** narrows to **Ritual** or **Formulaic** spells when the saga has both.
 - **Book** narrows to one book or Saga source when more than one is in play.
@@ -603,7 +603,7 @@ An Ability should have a specialty, so the last experience step lists those with
 
 **Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. **Limit** is that number for each spell, and choosing a spell shows what it is made of. One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
 
-- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique and Form, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
+- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic type and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
 - **Edit…** is greyed out, as these spells have nothing to change.
 

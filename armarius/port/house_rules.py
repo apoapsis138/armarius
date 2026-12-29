@@ -31,6 +31,7 @@ from ..catalog import (
     holder,
     holders,
     is_house_rule,
+    problem_of,
     titled,
     told_of,
 )
@@ -314,6 +315,21 @@ def _ability(entry: Ability) -> _Brief:
     )
 
 
+def spell_parameter_facts(spell: Spell) -> tuple[Fact, ...]:
+    """Range, Duration, Target, optional Requisites and Ritual facts for a spell."""
+    facts = [
+        Fact(label="Range", value=spell.range),
+        Fact(label="Duration", value=spell.duration),
+        Fact(label="Target", value=spell.target),
+    ]
+    if spell.requisites:
+        reqs = ", ".join(art.capitalize() for art in spell.requisites)
+        facts.append(Fact(label="Requisites", value=reqs))
+    if spell.ritual:
+        facts.append(Fact(label="Ritual", value="Yes"))
+    return tuple(facts)
+
+
 def _spell(entry: Spell) -> _Brief:
     arts = short_arts(entry.technique, entry.form, entry.requisites)
     cast_as = "Ritual" if entry.ritual else "Spell"
@@ -322,12 +338,7 @@ def _spell(entry: Spell) -> _Brief:
         line=f"{arts} {cast_as}  ·  {entry.range}, {entry.duration}, {entry.target}",
         subtitle=f"{arts}  ·  {level}",
         badge=level,
-        facts=(
-            Fact(label="Range", value=entry.range),
-            Fact(label="Duration", value=entry.duration),
-            Fact(label="Target", value=entry.target),
-            *((Fact(label="Ritual", value="Yes"),) if entry.ritual else ()),
-        ),
+        facts=spell_parameter_facts(entry),
     )
 
 
@@ -717,9 +728,9 @@ def box_request[Built](
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddHouseRuleForm:
     """What a new House rule says, and which source it goes in. When `kind` is
-    fixed (as from the Spells chapter), the Kind picker is skipped."""
+    fixed to `"spell"`, the Kind picker is skipped."""
 
-    kind: RuleKind | None = None
+    kind: Literal["spell"] | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -773,19 +784,20 @@ class AddHouseRuleForm:
             target = by_id.get(chosen_id)
             if target is not None and target.prefix not in catalog.packs:
                 where = "Spells" if self.kind == "spell" else "pickers"
-                advice = (
-                    f"☞ {target.title} is out of play, so this won't appear in "
-                    f"{where} until it is put in play on Books."
-                )
+                if problem_of(target, catalog) or target.in_play:
+                    advice = (
+                        f"☞ {why_not_played(target, catalog)} "
+                        f"This won't appear in {where} until that is fixed on Books."
+                    )
+                else:
+                    advice = (
+                        f"☞ {target.title} is disabled, so this won't appear in "
+                        f"{where} until it is put in play on Books."
+                    )
                 return Asked(questions=(), advice=advice)
             return Asked(questions=())
 
-        if self.kind is None:
-            heading = "Add a House Rule"
-        elif self.kind == "ability":
-            heading = "Add an Ability"
-        else:
-            heading = f"Add a {self.kind.capitalize()}"
+        heading = "Add a Spell" if self.kind == "spell" else "Add a House Rule"
         return box_request(heading, asks, said, tick=tick)
 
 
