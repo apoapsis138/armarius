@@ -865,6 +865,7 @@ def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
             steps += 1
             return 0
 
+        # SQLite counts steps only through the connection that takes them.
         connection = saga._connection  # pyright: ignore[reportPrivateUsage]
         connection.set_progress_handler(count, 1)
         with saga.write() as tx:

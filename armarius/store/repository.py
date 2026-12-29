@@ -485,6 +485,7 @@ class Transaction:
     def _all_or_nothing(self) -> Generator[None]:
         """The statements inside land together or, if one fails, none do
         (the change counter too), while the rest of the write goes on."""
+        self._check_open()
         first_change = self._stamp is None
         self._connection.execute("SAVEPOINT step")
         try:
