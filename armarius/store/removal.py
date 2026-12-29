@@ -141,7 +141,8 @@ def put_back_unfinished(path: Path) -> bool:
     cut short, only the last had the last changes."""
     if not path.is_file():
         return False
-    stages = [each.parent for each in path.parent.glob(f"{_STAGE}*/{_SUMS}")]
+    found = path.parent.glob(f"{_STAGE}*/{_SUMS}")
+    stages = [each.parent for each in found if not _linked(each, each.parent)]
     stages = [each for each in stages if path.name in _sums_in(each)]
     if not stages:
         return False
@@ -154,9 +155,11 @@ def put_back_unfinished(path: Path) -> bool:
             return False
         saga = _sum(path)
         stages = [each for each in stages if _sums_in(each).get(path.name) == saga]
-        last = max(stages, key=lambda each: (each / _SUMS).stat().st_mtime_ns)
-        return _put_back(path, last)
-    except OSError, ValueError:
+        made = [(each / _SUMS).stat().st_mtime_ns for each in stages]
+        last = [each for each, at in zip(stages, made, strict=True) if at == max(made)]
+        # Of two made at the same moment, neither is known to be the last.
+        return len(last) == 1 and _put_back(path, last[0])
+    except OSError:
         return False
     finally:
         release(held)
@@ -209,8 +212,9 @@ def _put_back(path: Path, stage: Path) -> bool:
     leaves, is nothing. A link is never followed."""
     sums = _sums_in(stage)
     logs = [each for each in _logs(path) if each.name in sums]
-    copies = [stage / each.name for each in logs]
-    if any(each.is_symlink() or each.is_junction() for each in (stage, *logs, *copies)):
+    if _linked(*logs, *(stage / each.name for each in logs)):
+        return False
+    if any(each.is_dir() for each in logs):
         return False
     try:
         gone = [each for each in logs if not holds_any(each)]
@@ -218,7 +222,7 @@ def _put_back(path: Path, stage: Path) -> bool:
         if not logs or any(sums.get(each.name) != _sum(each) for each in now):
             return False
         for log in gone:
-            _take_empty(log, stage / "empty")
+            _take_empty(log, stage / "aside")
             publish(stage / log.name, log)
     except OSError:
         return False
@@ -229,12 +233,19 @@ def _put_back(path: Path, stage: Path) -> bool:
 
 def _take_empty(log: Path, aside: Path) -> None:
     """Take away an empty `log`, if there is one; FileExistsError, leaving it
-    there, if it was written to a moment ago."""
-    with contextlib.suppress(FileNotFoundError):
-        log.replace(aside)
-        if holds_any(aside):
-            publish(aside, log)
-            raise FileExistsError(f"{log.name} is in use.")
+    there, if it was written to a moment ago. One that was, and was still
+    `aside` when Armarius was killed, is put there again."""
+    if not holds_any(aside):
+        with contextlib.suppress(FileNotFoundError):
+            log.replace(aside)
+    if holds_any(aside):
+        publish(aside, log)
+        aside.unlink(missing_ok=True)
+        raise FileExistsError(f"{log.name} is in use.")
+
+
+def _linked(*paths: Path) -> bool:
+    return any(each.is_symlink() or each.is_junction() for each in paths)
 
 
 def _sums_in(stage: Path) -> dict[str, object]:

@@ -360,9 +360,9 @@ def test_a_delete_cut_short_is_put_back_when_the_list_next_appears(
     assert there(saves) == set()
 
 
-@pytest.mark.parametrize("spoilt", [False, True])
+@pytest.mark.parametrize("last_is", ["whole", "spoilt", "not known"])
 def test_only_the_last_delete_cut_short_is_put_back(
-    saves: Path, unfinished: dict[Path, bytes], spoilt: bool
+    saves: Path, unfinished: dict[Path, bytes], last_is: str
 ):
     path, log = unfinished
     [last] = saves.glob(".deleting-*")
@@ -376,12 +376,17 @@ def test_only_the_last_delete_cut_short_is_put_back(
         older.write_text(json.dumps(sums), encoding="utf-8")
         when = (last / "sums.json").stat().st_mtime + age
         os.utime(older, (when, when))
-    if spoilt:
+    if last_is == "spoilt":
         (last / log.name).write_bytes(b"")
+    elif last_is == "not known":
+        # A disk that keeps times in whole seconds, or a copied folder.
+        for each in saves.glob(".deleting-*/sums.json"):
+            os.utime(each, (0, 0))
 
-    assert listed(path).put_back != spoilt
+    whole = last_is == "whole"
+    assert listed(path).put_back == whole
     assert (log.read_bytes() if log.exists() else b"") == (
-        b"" if spoilt else unfinished[log]
+        unfinished[log] if whole else b""
     )
     # And no older one later.
     assert not listed(path).put_back
@@ -394,8 +399,15 @@ def test_only_the_last_delete_cut_short_is_put_back(
         "a new -wal",
         "a -wal made as it is checked",
         "a -wal made as it is moved",
+        "a -wal made, then killed",
+        "a folder of that name",
         "no log named",
-        "being read",
+        pytest.param(
+            "being read",
+            marks=pytest.mark.skipif(
+                sys.platform != "win32", reason="Only Windows tells of a reader."
+            ),
+        ),
         "a spoilt copy",
         "deleting",
         "stuck",
@@ -419,6 +431,12 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
                 log.write_bytes(b"What was saved since.")
             case "a spoilt copy":
                 copy.write_bytes(unfinished[log][:-1])
+            case "a -wal made, then killed":
+                # It had been set aside, to be looked at.
+                copy.with_name("aside").write_bytes(b"What was saved since.")
+            case "a folder of that name":
+                log.mkdir()
+                (log / "kept.txt").touch()
             case "no log named":
                 sums = copy.with_name("sums.json")
                 sums.write_text(
@@ -442,17 +460,18 @@ def test_a_delete_cut_short_is_put_back_only_when_that_is_safe(
                 held = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
             case _:
                 path.unlink()
-        before = {each: each.read_bytes() for each in (path, log) if each.exists()}
-        if "made as" in why:
+        before = {each: each.read_bytes() for each in (path, log) if each.is_file()}
+        if "-wal made" in why:
             before[log] = b"What was saved since."
         kept = copy.read_bytes()
 
         assert not any(each.put_back for each in listed_sagas(saves))
 
         for each in (path, log):
-            now = each.read_bytes() if each.exists() else b""
+            now = each.read_bytes() if each.is_file() else b""
             assert now == before.get(each, b"")
         assert copy.read_bytes() == kept
+        assert not log.is_dir() or (log / "kept.txt").exists()
     if isinstance(held, sqlite3.Connection):
         held.close()
     elif held:
