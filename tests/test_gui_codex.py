@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO
+from conftest import INFO, MAY_CAST
 from gui_kit import (
     FLAMMA,
     RECORDS,
@@ -34,7 +34,6 @@ from PySide6.QtWidgets import (
     QProxyStyle,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QStyle,
     QStyleOption,
     QTableView,
@@ -681,8 +680,8 @@ def _form(codex: Codex) -> QComboBox:
 def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     window: MainWindow, sagas: Path
 ):
-    # What was never a level is not one that was kept.
-    kept = {"character_spells": {"Level": [None, True]}}
+    # What is no choice on the bar is not one that was kept.
+    kept = {"character_spells": {"Level": [5, 20]}}
     settings.update_settings(page_filters=kept)
     codex = _open_spells(window, sagas)
     page = codex.pages.currentWidget()
@@ -691,13 +690,7 @@ def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     form = _form(codex)
     form.setCurrentText("Corpus")
     assert _spells(codex) == [NAMES["Corpus"]]
-    form.setCurrentIndex(0)
-    lowest, highest = page.findChildren(QSpinBox)
-    lowest.setValue(10)
-    assert _spells(codex) == [NAMES["Herbam"]]
-    highest.setValue(5)
-    assert "The lowest level is above the highest." in words(page)
-    highest.setValue(20)
+    form.setCurrentText("Herbam")
 
     window.back()
     window.open_character(FLAMMA.id)
@@ -789,7 +782,11 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
 def test_a_sheet_is_drawn_again_when_its_character_changes(
     window: MainWindow, sagas: Path
 ):
-    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    gifted = replace(
+        FLAMMA,
+        virtues_and_flaws=(*FLAMMA.virtues_and_flaws, *MAY_CAST),
+    )
+    window.open_saga(saga(sagas, records=(*RECORDS, gifted)))
     opened = window.saga
     assert opened is not None
     window.open_character("ch-flamma")
@@ -801,7 +798,7 @@ def test_a_sheet_is_drawn_again_when_its_character_changes(
     assert "Pilum of Fire" in words(window.page())
 
     learnt = replace(
-        FLAMMA, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
+        gifted, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
     )
     change = Put(
         actor=Desk(),

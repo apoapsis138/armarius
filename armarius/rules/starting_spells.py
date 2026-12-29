@@ -1,15 +1,16 @@
 """The spells a magus is made with and the highest level each may be (DE
-pp. 44, 50)."""
+pp. 44, 50), and the highest they may learn later (DE p. 251)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
+from functools import partial
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell
 from ..records import AbilityXp, NonBlankText
 from .abilities import ability_held, specialty_in_use
-from .arts import applicable_art
+from .arts import applicable_art, arts_added
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
@@ -24,11 +25,12 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, collect_ratios
 from .options import is_on
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
 SPECIALTY_CITATION = Citation(book=DE_BOOK, page=50, verified=True)
+LAB_TOTAL_CITATION = Citation(book=DE_BOOK, page=250, verified=True)
 LIMIT_BONUS = 3
 
 
@@ -39,14 +41,9 @@ def starting_spell_limit(
     Intelligence + Magic Theory + 3 (DE p. 44), each as it counts in use, and
     1 more for a specialty in inventing spells (DE p. 50). The stage says
     which Ability is Magic Theory and what that specialty is called."""
-    lines: list[Line] = []
-    for art in (spell.technique, spell.form):
-        lines += applicable_art(context, art, spell.requisites, LIMIT_CITATION).lines
-    lines += characteristic_total(context, "intelligence", LIMIT_CITATION).lines
-    ability = context.catalog.get(stage.lab_ability or "")
-    if isinstance(ability, Ability):
-        score, *added = score_in_use(context, ability, LIMIT_CITATION).lines
-        lines += (score, *_specialty(context, stage, ability), *added)
+    lines = _basic_lab_lines(
+        context, stage, spell, LIMIT_CITATION, partial(_specialty, context, stage)
+    )
     lines.append(_line("starting_spells", "Starting spells", LIMIT_BONUS))
     modifiers, unknown = collect_modifiers(context, "starting_spell_limit")
     return Breakdown(
@@ -54,6 +51,40 @@ def starting_spell_limit(
         lines=(*lines, *modifiers),
         unknown=unknown,
     )
+
+
+def learning_limit(context: RuleContext, spell: Spell) -> Breakdown:
+    """The highest level `spell` may be for them to learn it: their Lab Total in
+    its Arts (DE p. 251), which is Technique + Form + Intelligence + Magic
+    Theory + Aura Modifier (DE p. 250), in a place with no aura. A creation
+    stage says which Ability is Magic Theory."""
+    stages = context.catalog.entries.values()
+    stage = next(
+        (s for s in stages if isinstance(s, CreationStage) and s.lab_ability), None
+    )
+    lines = _basic_lab_lines(context, stage, spell, LAB_TOTAL_CITATION)
+    made = Breakdown(total_kind="lab_total", lines=tuple(lines))
+    return replace(made, ratios=collect_ratios(context, "lab_total", arts_added(made)))
+
+
+def _basic_lab_lines(
+    context: RuleContext,
+    stage: CreationStage | None,
+    spell: Spell,
+    page: Citation,
+    beside: Callable[[Ability], Iterable[Line]] = lambda _: (),
+) -> list[Line]:
+    """Technique + Form + Intelligence + Magic Theory, each as it counts in
+    use, and what goes `beside` the last."""
+    lines: list[Line] = []
+    for art in (spell.technique, spell.form):
+        lines += applicable_art(context, art, spell.requisites, page).lines
+    lines += characteristic_total(context, "intelligence", page).lines
+    ability = context.catalog.get(stage.lab_ability or "") if stage else None
+    if isinstance(ability, Ability):
+        score, *added = score_in_use(context, ability, page).lines
+        lines += (score, *beside(ability), *added)
+    return lines
 
 
 def check_starting_spells(

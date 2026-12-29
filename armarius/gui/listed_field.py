@@ -17,7 +17,7 @@ from PySide6.QtCore import (
     QSignalBlocker,
     Qt,
 )
-from PySide6.QtGui import QFontMetrics, QHelpEvent, QKeyEvent
+from PySide6.QtGui import QColor, QFontMetrics, QHelpEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -76,19 +76,25 @@ class Asks:
     agree: Callable[[], None]
 
 
-def _facts_of(entry: Entry) -> str:
-    """What is said beside the list of the highlighted one, as markup."""
+def _facts_of(entry: Entry, *, grouped: bool) -> str:
+    """What is said beside the list of the highlighted one, as markup. In a list
+    under headings that starts with its name and ends its facts with its note."""
     if (details := entry.details) is None:
         return ""
-    facts_block = "\n".join(
-        f"[b]{escape(it.label)}:[/] {escape(it.value)}" for it in details.facts
-    )
+    facts_block = ""
+    for it in details.facts:
+        facts_block += (" " if it.runs_on else "\n") if facts_block else ""
+        facts_block += f"[b]{escape(it.label)}:[/] {escape(it.value)}"
     parts = [facts_block] if facts_block else []
+    if grouped:
+        name = f"[b]{escape(details.title)}[/] {escape(details.subtitle)}"
+        parts = ["\n".join((name, facts_block, escape(details.note)))]
     if details.description:
         parts.append(markdown_text(details.description))
     if details.description and details.abridged:
         parts.append(f"[dim]{LONG_ENTRY_HINT}[/]")
-    if entry.citation and not any(it.label == "Source" for it in details.facts):
+    said = grouped or any(it.label == "Source" for it in details.facts)
+    if entry.citation and not said:
         parts.append(f"[dim]Source: {escape(entry.citation.printed)}[/]")
     return "\n\n".join(parts)
 
@@ -238,20 +244,29 @@ class ListedField(QWidget):
         self._show_again()
 
     def refilter(self) -> None:
-        """List what the search and filters let through, those with the words
-        in their name first."""
+        """List what the search and filters let through, under their groups'
+        headings if they have any, those with the words in their name first."""
         asked, before = self.bar.asked, self._highlighted()
         was = before.key if before else self._draft_pick
         words = asked.words.lower().split()
-        entries = sorted(
-            filter(asked.lets_through, self.listing.entries),
-            key=lambda entry: any(w not in entry.cells[0].lower() for w in words),
-        )
+        titles = {group.key: group.title for group in self.listing.groups}
+        order = {key: at for at, key in enumerate(titles)}
+
+        def place(entry: Entry) -> tuple[int, bool]:
+            unnamed = any(w not in entry.cells[0].lower() for w in words)
+            return order.get(entry.group, len(order)), unnamed
+
+        entries = sorted(filter(asked.lets_through, self.listing.entries), key=place)
+        under = ""
         with QSignalBlocker(self.list):
             self.list.clear()
             for entry in entries:
+                if entry.group != under:
+                    under = entry.group
+                    self.list.addItem(self._heading(titles.get(under, "")))
                 name, *rest = entry.cells
-                item = QListWidgetItem("  ".join((name, *(f"[{it}]" for it in rest))))
+                rest = rest if titles else [f"[{it}]" for it in rest]
+                item = QListWidgetItem("  ".join((name, *rest)))
                 item.setData(_KEY, entry.key)
                 if not self._picks:
                     item.setCheckState(self._state(entry.key))
@@ -259,13 +274,22 @@ class ListedField(QWidget):
         self.bar.show_count(len(entries))
         self.empty.setText("" if entries else nothing_matches(asked))
         self.empty.setVisible(not entries)
-        keys = [entry.key for entry in entries]
-        at = keys.index(was) if was in keys else 0
-        self.list.setCurrentRow(at if entries else -1)
+        rows = {item.data(_KEY): self.list.row(item) for item in self._items()}
+        self.list.setCurrentRow(rows.get(was, next(iter(rows.values()), -1)))
         self._highlight()
 
+    def _heading(self, title: str) -> QListWidgetItem:
+        """A row over a group's entries, which can't be chosen or ticked."""
+        head = QListWidgetItem(title)
+        head.setFlags(Qt.ItemFlag.NoItemFlags)
+        head.setFont(serif(VALUE, bold=True, caps=True))
+        head.setForeground(QColor(self.p["heading"]))
+        return head
+
     def _items(self) -> list[QListWidgetItem]:
-        return [self.list.item(row) for row in range(self.list.count())]
+        """The entries' rows, without the headings."""
+        rows = (self.list.item(row) for row in range(self.list.count()))
+        return [item for item in rows if item.data(_KEY)]
 
     @property
     def _ticks(self) -> tuple[Ticked, ...]:
@@ -286,8 +310,9 @@ class ListedField(QWidget):
         return self._by_key.get(str(key)) if key else None
 
     def _highlight(self, _row: int = 0) -> None:
-        entry = self._highlighted()
-        self.facts.setText(to_html(_facts_of(entry), self.p) if entry else "")
+        entry, grouped = self._highlighted(), bool(self.listing.groups)
+        said = to_html(_facts_of(entry, grouped=grouped), self.p) if entry else ""
+        self.facts.setText(said if entry else "")
         details = entry.details if entry else None
         self.read.setVisible(details is not None and details.abridged)
         self._show_again()

@@ -40,6 +40,7 @@ from seat_permissions_kit import (
     SG,
     SPENT,
     THEIRS,
+    UNSEEN,
     outcome,
     path_fixture,  # noqa: F401
     put,
@@ -234,6 +235,23 @@ from armarius.store import SagaReader
         ),
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
         (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
+        # In Play, Hermetic magic is learned only by one who can work it, whoever
+        # says so. What they have may still go.
+        *(
+            (actor, replace(who, spells=(PILUM, PALM), arts=(CREO,)), 1, "applied")
+            for actor, who in ((ANA, SEEN), (BEN, POOLED), (SG, BENS))
+        ),
+        (ANA, replace(BENS, spells=(PILUM, PALM)), 1, "not permitted"),
+        (BEN, replace(UNSEEN, arts=(CREO,)), 1, "not permitted"),
+        *(
+            (SG, replace(who, **changed), 1, expected)
+            for who, changed, expected in (
+                (UNSEEN, {"spells": (PILUM, PALM)}, "invalid"),
+                (UNSEEN, {"arts": (CREO,)}, "invalid"),
+                (UNSEEN, {"spells": ()}, "applied"),
+                (OPEN, {"arts": (CREO,)}, "invalid"),
+            )
+        ),
         (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
         (ANA, replace(SEEN, abilities=(AbilityXp(id="ab_gone", xp=5),)), 1, "invalid"),
         (ANA, replace(SEEN, spells=(PILUM, OWN_ENTRY)), 1, "invalid"),

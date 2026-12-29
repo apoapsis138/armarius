@@ -230,11 +230,11 @@ def arts_heat_grid(
 ) -> QTableView:
     """A total for every Technique (down) and Form (across) as a heat map, the
     higher the deeper its colour. Each entry's cells are its Technique, its
-    Form and the total; choosing one calls `choose` with its key."""
+    Form and the total, which a mark may follow; choosing one calls `choose` with its key."""
     entries = {(entry.cells[0], entry.cells[1]): entry for entry in section.entries}
     techniques = list(dict.fromkeys(technique for technique, _form in entries))
     forms = list(dict.fromkeys(form for _technique, form in entries))
-    totals = {pair: int(entry.cells[2]) for pair, entry in entries.items()}
+    totals = {pair: int(entry.cells[2].split()[0]) for pair, entry in entries.items()}
     low, high = min(totals.values()), max(totals.values())
     model = QStandardItemModel(len(techniques), len(forms))
     for column, form in enumerate(forms):
@@ -249,7 +249,8 @@ def arts_heat_grid(
         for column, form in enumerate(forms):
             total = totals[technique, form]
             heat = (total - low) / max(high - low, 1)
-            cell = QStandardItem(str(total))
+            shown = entries[technique, form].cells[2]
+            cell = QStandardItem(shown)
             cell.setData(entries[technique, form].key, KEY)
             cell.setEditable(False)
             cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -259,7 +260,7 @@ def arts_heat_grid(
             font = data_font(DATA)
             font.setBold(heat > HOT)
             cell.setFont(font)
-            set_plain_tooltip(cell, f"{technique} {form}: {total}")
+            set_plain_tooltip(cell, f"{technique} {form}: {shown}")
             model.setItem(row, column, cell)
     view = QTableView()
     view.setModel(model)

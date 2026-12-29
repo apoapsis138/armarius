@@ -53,6 +53,8 @@ class Fact:
     citation: Citation | None = None
     #: Details opened when this fact is chosen; None for a plain fact.
     details: Summary | None = None
+    #: Whether it goes on the line of the fact before it.
+    runs_on: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -161,6 +163,15 @@ class Group:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Filter:
+    """A facet a list is always narrowed by, however little that leaves out."""
+
+    facet: str
+    #: Values offered whether or not an entry has them.
+    values: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SectionView:
     #: Which section it is, as `SECTIONS` names it.
     key: str
@@ -179,6 +190,11 @@ class SectionView:
     #: As `acts`, but shown after what may be done with one entry. An entry
     #: with an act of the same label has that one done while it is chosen.
     then: tuple[Act, ...] = ()
+    #: What to know of what it lists, each on a line of its own after it.
+    notes: tuple[str, ...] = ()
+    #: The filters it has while it lists anything. Its entries' other facets
+    #: are offered only where they differ.
+    filters: tuple[Filter, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]

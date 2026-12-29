@@ -32,6 +32,7 @@ from ..rules import (
     check_abandoned_age,
     check_apprenticeship,
     fact_targets,
+    hindrance,
     is_of_the_order,
     remove_grants,
     with_copy_ids,
@@ -118,6 +119,20 @@ def _refuse_wrong_abilities(
             and not ability.has_blank
         ):
             raise Refusal("That is a single Ability, with no kinds.")
+
+
+def _refuse_untaught_magic(new: Character, saved: Character, change: Change) -> None:
+    """Refuse an edit that teaches a spell, or more of an Art, to one kept In
+    Play who can't work Hermetic magic. What is saved may stay."""
+    before = {art.art: art.xp for art in saved.arts}
+    known = {spell.id for spell in saved.spells}
+    learnt = any(spell.id not in known for spell in new.spells) or any(
+        art.xp > before.get(art.art, 0) for art in new.arts
+    )
+    if new.play_state != "In Play" or not learnt:
+        return
+    if stops := hindrance(_for_rules(new, change), "hermetic_magic"):
+        raise Refusal(f"{stops.words} ({change.catalog.cite(stops.citation)}).")
 
 
 def _said(taken: TakenEntry) -> tuple[str, str, tuple[Chosen, ...]]:
@@ -309,8 +324,8 @@ class Put(Command):
     read, so it never overwrites a change blindly. It can move a character
     back In Creation, and only `FinishCreation` moves one on. One In Creation
     whose type it changes loses what steps closed to them paid for. Like
-    `Create`, it adds no catalog id that names nothing loaded, and no Ability
-    twice."""
+    `Create`, it adds no catalog id that names nothing loaded and no Ability
+    twice. In Play it teaches no Hermetic magic to one who can't work it."""
 
     read: RecordsRead
     record: Record
@@ -333,6 +348,7 @@ class Put(Command):
             kept = _settle_realms(kept, saved, change.catalog)
             kept = _settle_type(kept, saved, change)
             _refuse_wrong_abilities(kept, saved, change.catalog)
+            _refuse_untaught_magic(kept, saved, change)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)
             _refuse_bad_apprenticeship_ages(kept, saved, change)

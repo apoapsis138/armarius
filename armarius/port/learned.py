@@ -1,15 +1,25 @@
 """The forms for what a character has learned: an Ability added, changed or
-deleted, and a spell they know deleted."""
+deleted, spells added, one they know deleted, and the experience of their Arts
+changed."""
 
 from __future__ import annotations
 
 from bisect import bisect_left
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog
 from ..commands import Put
-from ..records import AbilityXp, Character, TakenEntry
+from ..records import (
+    ARTS,
+    FORMS,
+    TECHNIQUES,
+    AbilityXp,
+    Art,
+    ArtXp,
+    Character,
+    TakenEntry,
+)
 from ..rules import (
     Breakdown,
     RuleContext,
@@ -17,16 +27,30 @@ from ..rules import (
     ability_row,
     ability_score,
     ability_score_total,
+    art_score,
+    counted_art_xp,
     counted_xp,
+    hindrance,
+    learning_limit,
     next_ability_score_xp,
+    next_art_score_xp,
     spends_of,
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, deleting, saving, subject, text
+from .creation import Subject, called, deleting, number, saving, subject, text
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary, with_text
+from .spell_choices import (
+    NONE_TICKED,
+    SPELL_FILTERS,
+    asked_which,
+    spells_listed,
+    spells_offered,
+    spells_ticked,
+    ticking,
+)
 
 LEARNED = "Abilities"
 
@@ -284,21 +308,24 @@ def _knowing(found: Subject, made: AbilityXp) -> Character:
     return replace(who, abilities=kept if before else (*kept, made))
 
 
+def _xp_for(needed: int, now: int, counts: Callable[[int], int]) -> int:
+    """What must be typed in place of `now` for it to count for `needed`. A
+    point typed counts for one at least, and for more while it is less than was
+    spent on it as they were made."""
+    totals = range(now + 1, now + needed - counts(now) + 1)
+    return totals[bisect_left(totals, needed, key=counts)]
+
+
 def _score_line(found: Subject, made: AbilityXp) -> str:
     """The score its experience buys, and what the next one takes."""
     then = replace(found.context, character=_knowing(found, made))
     ability, score = then.catalog.get(made.id), ability_score(then, made)
     used = ability_in_use(then, ability, made) if isinstance(ability, Ability) else None
-    # A point typed here counts for one at least, and for more while it is less
-    # than was spent on it as they were made.
-    needed = next_ability_score_xp(then, made)
-    most = made.xp + needed - counted_xp(then, made)
-    totals = range(made.xp + 1, most + 1)
-    next_xp = totals[
-        bisect_left(
-            totals, needed, key=lambda xp: counted_xp(then, replace(made, xp=xp))
-        )
-    ]
+    next_xp = _xp_for(
+        next_ability_score_xp(then, made),
+        made.xp,
+        lambda xp: counted_xp(then, replace(made, xp=xp)),
+    )
     return f"Score {score_cell(score, used)} · Score {score + 1} at {next_xp} xp"
 
 
@@ -360,6 +387,140 @@ class DeleteSpellForm:
         return deleting(found, name, then, f"spell {name}")
 
 
+def _studies(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+) -> Subject | None:
+    found = _learner(saga, viewer, character_id, catalog)
+    return found if found and _studies_here(found) else None
+
+
+def _studies_here(found: Subject) -> bool:
+    """Whether the viewer may add to their Hermetic magic by hand. One still In
+    Creation learns it on the worksheet, whoever asks."""
+    return (
+        _learns(found)
+        and found.character.play_state == "In Play"
+        and hindrance(found.context, "hermetic_magic") is None
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LearnSpellsForm:
+    """Which spells someone In Play has learned, several at once."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = _studies(saga, viewer, self.character_id, catalog)
+        if found is None:
+            return None
+        who, context = found.character, found.context
+        offered = spells_offered(catalog, {each.id for each in who.spells})
+        listed = spells_listed(offered, lambda it: learning_limit(context, it), catalog)
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asked = asked_which(offered, listed, given)
+            none = not spells_ticked(offered, given)
+            return replace(asked, problem=NONE_TICKED if none else "")
+
+        def build(answers: Mapping[str, Answer]) -> Put:
+            ids = [each.value for each in spells_ticked(offered, answers)]
+            learned = tuple(TakenEntry(id=id) for id in ids)
+            then = replace(who, spells=(*who.spells, *learned))
+            names = ", ".join(offered[id].label() for id in ids)
+            return saving(found, then, f"learned {names}")
+
+        return FormRequest(
+            title=f"Add Spells: {called(found.seen)}",
+            asks=asks,
+            build=build,
+            tick=lambda _given, _key, value, _others: ticking(offered[value]),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditArtsForm:
+    """How much experience someone In Play has in each Art."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = _studies(saga, viewer, self.character_id, catalog)
+        if found is None:
+            return None
+        who = found.character
+        before = {held.art: held.xp for held in who.arts}
+
+        def typed(given: Mapping[str, Answer]) -> dict[Art, int]:
+            return {art: number(given, art, before.get(art, 0)) for art in ARTS}
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            xp = typed(given)
+            questions = tuple(
+                Question(
+                    key=art,
+                    label=f"{art.capitalize()} ({art[:2].capitalize()}) XP",
+                    kind="number",
+                    now=xp[art],
+                )
+                for art in ARTS
+            )
+            if min(xp.values()) < 0:
+                return Asked(questions=questions, problem="XP can't be negative.")
+            return Asked(questions=questions, says=_arts_lines(found, xp))
+
+        def build(answers: Mapping[str, Answer]) -> Put:
+            xp = typed(answers)
+            changed = [
+                f"{art.capitalize()} at {xp[art]} xp"
+                for art in ARTS
+                if xp[art] != before.get(art, 0)
+            ]
+            did = f"has {', '.join(changed) or 'the same Arts'}"
+            return saving(found, _with_arts(who, xp), did)
+
+        return FormRequest(title="Edit Arts", asks=asks, build=build, confirm="Save")
+
+
+def _with_arts(who: Character, xp: Mapping[Art, int]) -> Character:
+    """Those they have in the order they have them, then the rest, and none
+    without experience."""
+    order: dict[Art, None] = dict.fromkeys((*(it.art for it in who.arts), *ARTS))
+    arts = tuple(ArtXp(art=art, xp=xp[art]) for art in order if xp[art])
+    return replace(who, arts=arts)
+
+
+def _arts_lines(found: Subject, xp: Mapping[Art, int]) -> str:
+    """The score the experience in each Art buys, and what the next takes."""
+
+    def then(art: Art, points: int) -> RuleContext:
+        return replace(
+            found.context, character=_with_arts(found.character, {**xp, art: points})
+        )
+
+    def said(art: Art) -> str:
+        now = then(art, xp[art])
+        next_xp = _xp_for(
+            next_art_score_xp(now, art),
+            xp[art],
+            lambda points: counted_art_xp(then(art, points), art),
+        )
+        return f"{art[:2].capitalize()} {art_score(now, art)} (next at {next_xp})"
+
+    return "\n".join(" ".join(map(said, kind)) for kind in (TECHNIQUES, FORMS))
+
+
+def with_art_acts(found: Subject, listed: SectionView) -> SectionView:
+    if not _studies_here(found):
+        return listed
+    form = EditArtsForm(character_id=found.character.id)
+    return replace(listed, acts=(Act(label="Edit", form=form, in_full="Edit Arts"),))
+
+
 def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
     if found.standing == "anyone":
         return listed
@@ -387,6 +548,7 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
 
 
 def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
+    listed = replace(listed, filters=SPELL_FILTERS)
     if not _learns(found):
         return listed
     id = found.character.id
@@ -401,4 +563,6 @@ def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
         )
         for entry, spell in zip(listed.entries, found.character.spells, strict=True)
     )
-    return replace(listed, entries=entries)
+    form = LearnSpellsForm(character_id=id)
+    add = Act(label="Add", form=form, in_full="Add Spells")
+    return replace(listed, entries=entries, acts=(add,) if _studies_here(found) else ())

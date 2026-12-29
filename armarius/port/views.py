@@ -61,6 +61,7 @@ from ..rules import (
     confidence_score,
     counted_art_xp,
     counted_xp,
+    halved_arts,
     in_points,
     is_given_free,
     next_ability_score_xp,
@@ -77,6 +78,7 @@ from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .biography import with_biography_act, with_notes_act
+from .casting_notes import marked, with_casting_notes
 from .creation import (
     MoveToCreationForm,
     MoveToPlayForm,
@@ -103,6 +105,7 @@ from .learned import (
     row_key,
     score_cell,
     with_ability_acts,
+    with_art_acts,
     with_spell_acts,
 )
 from .portrait import portrait_edits
@@ -121,6 +124,7 @@ from .sheet import (
     for_magi,
     with_text,
 )
+from .spell_choices import spell_facets
 from .traditions import (
     abilities_of_tradition,
     as_chapter,
@@ -453,16 +457,17 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
 def casting_scores(context: SeenContext) -> tuple[Entry, ...]:
     """Every Technique with every Form."""
     rules = context.rules
-    entries: list[Entry] = []
+    halved, entries = halved_arts(rules), list[Entry]()
     for technique in TECHNIQUES:
         for form in FORMS:
             made = bare_casting_score(rules, technique, form)
             names = technique.capitalize(), form.capitalize()
+            ratios = *halved.get(technique, ()), *halved.get(form, ())
             entries.append(
                 Entry(
                     key=f"{technique} {form}",
                     art=form,
-                    cells=(*names, str(made.total)),
+                    cells=(*names, marked(made.total, ratios)),
                     breakdown=made,
                     details=Summary(
                         title=" ".join(names),
@@ -486,15 +491,7 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
             key=spell.id,
             cells=(label, arts, str(spell.level), str(made.total)),
             art=spell.form,
-            facets=(
-                Fact(label="Technique", value=spell.technique.capitalize()),
-                Fact(label="Form", value=spell.form.capitalize()),
-                Fact(label="Level", value=str(spell.level)),
-                Fact(
-                    label="Book",
-                    value=context.catalog.book_code(spell.citation),
-                ),
-            ),
+            facets=spell_facets(spell, context.catalog),
             citation=spell.citation,
             breakdown=made,
             details=Summary(
@@ -680,6 +677,8 @@ def _move(seen_character: SeenCharacter) -> Act | None:
 _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "abilities": with_ability_acts,
     "virtues_and_flaws": with_virtue_acts,
+    "arts": with_art_acts,
+    "casting_scores": with_casting_notes,
     "spells": with_spell_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
