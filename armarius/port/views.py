@@ -106,6 +106,7 @@ from .learned import (
     with_spell_acts,
 )
 from .portrait import portrait_edits
+from .saga_spells import spell_facets
 from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
@@ -486,15 +487,7 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
             key=spell.id,
             cells=(label, arts, str(spell.level), str(made.total)),
             art=spell.form,
-            facets=(
-                Fact(label="Technique", value=spell.technique.capitalize()),
-                Fact(label="Form", value=spell.form.capitalize()),
-                Fact(label="Level", value=str(spell.level)),
-                Fact(
-                    label="Book",
-                    value=context.catalog.book_code(spell.citation),
-                ),
-            ),
+            facets=spell_facets(spell, context.catalog),
             citation=spell.citation,
             breakdown=made,
             details=Summary(

@@ -565,7 +565,7 @@ def _press_button(widget: QWidget, words_: str) -> None:
     QTest.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
-#: A spell for each of five Forms, with two Techniques among them.
+#: A spell for each of five Forms, with two Techniques and a Ritual among them.
 MADE = tuple(
     Spell(
         id=f"spell_made_{form}",
@@ -577,6 +577,7 @@ MADE = tuple(
         range="Voice",
         duration="Momentary",
         target="Individual",
+        ritual=form == "herbam",
     )
     for technique, form, level in (
         ("rego", "corpus", 5),
@@ -681,23 +682,20 @@ def _form(codex: Codex) -> QComboBox:
 def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     window: MainWindow, sagas: Path
 ):
-    # What was never a level is not one that was kept.
-    kept = {"character_spells": {"Level": [None, True]}}
+    # A stale Level filter kept from before is ignored, and no Level spinbox shows.
+    kept = {"character_spells": {"Level": [10, 20]}}
     settings.update_settings(page_filters=kept)
     codex = _open_spells(window, sagas)
     page = codex.pages.currentWidget()
+    assert not page.findChildren(QSpinBox)
     _press_button(page, "Rego")
     assert _spells(codex) == [NAMES["Herbam"], NAMES["Corpus"]]
     form = _form(codex)
     form.setCurrentText("Corpus")
     assert _spells(codex) == [NAMES["Corpus"]]
     form.setCurrentIndex(0)
-    lowest, highest = page.findChildren(QSpinBox)
-    lowest.setValue(10)
+    _press_button(page, "Ritual")
     assert _spells(codex) == [NAMES["Herbam"]]
-    highest.setValue(5)
-    assert "The lowest level is above the highest." in words(page)
-    highest.setValue(20)
 
     window.back()
     window.open_character(FLAMMA.id)

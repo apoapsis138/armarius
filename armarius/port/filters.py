@@ -78,7 +78,14 @@ def offered(entries: Iterable[Entry]) -> dict[str, tuple[str, ...]]:
     for entry in entries:
         for fact in entry.facets:
             found.setdefault(fact.label, set()).add(fact.value)
-    ordered = [*(art.capitalize() for art in ARTS), "Minor", "Major", "Free"]
+    ordered = [
+        *(art.capitalize() for art in ARTS),
+        "Minor",
+        "Major",
+        "Free",
+        "Ritual",
+        "Formulaic",
+    ]
 
     def place(value: str) -> tuple[int, str]:
         return (ordered.index(value) if value in ordered else len(ordered), value)

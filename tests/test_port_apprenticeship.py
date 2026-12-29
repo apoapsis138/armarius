@@ -366,7 +366,12 @@ def test_spells_are_added_together_within_the_levels_left(tmp_path: Path) -> Non
     assert Narrowing().lets_through(pilum)
     assert not Narrowing().lets_through(lightning)
     assert Narrowing(show_all=True).lets_through(lightning)
-    assert {fact.label for fact in pilum.facets} == {"Technique", "Form", "Book"}
+    assert {fact.label for fact in pilum.facets} == {
+        "Technique",
+        "Form",
+        "Type",
+        "Book",
+    }
 
     assert asked.says == "Tick the spells to add.\n80 levels left"
     assert (asked.confirm, bool(asked.problem)) == ("Add 0", False)

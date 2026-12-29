@@ -716,23 +716,35 @@ def box_request[Built](
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddHouseRuleForm:
-    """What a new House rule says, and which source it goes in."""
+    """What a new House rule says, and which source it goes in. When `kind` is
+    fixed (as from the Spells chapter), the Kind picker is skipped."""
+
+    kind: RuleKind | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         if viewer.role != "storyguide":
             return None
-        sources = {source.id: source.title for source in saga.saga_sources()}
+        own = saga.saga_sources()
+        sources = {source.id: source.title for source in own}
+        default_source = next(
+            (source.id for source in own if source.prefix in catalog.packs),
+            next(iter(sources), ""),
+        )
 
         def asks(box: Box) -> SaveHouseRule | None:
-            picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _ASKED})
-            if not picked:
-                return None
-            source_id = next(iter(sources), "")
+            if self.kind is None:
+                picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _ASKED})
+                if not picked:
+                    return None
+                chosen = cast("RuleKind", picked)
+            else:
+                chosen = self.kind
+            source_id = default_source
             if sources:
                 source_id = box.pick("source", "Source", sources, source_id)
-            draft = _ASKED[cast("RuleKind", picked)](box, None, catalog, True, "", None)
+            draft = _ASKED[chosen](box, None, catalog, True, "", None)
             return SaveHouseRule(
                 actor=actor_for(viewer), source_id=source_id, draft=draft
             )
@@ -743,7 +755,8 @@ class AddHouseRuleForm:
             value: str,
             _others: tuple[Ticked, ...],
         ) -> FormRequest[Ticked]:
-            if given.get("kind") in get_args(VirtueKind):
+            chosen = self.kind or given.get("kind")
+            if chosen in get_args(VirtueKind):
                 return virtue_tick(given, key, value, catalog)
             return _ticking(value)
 
@@ -752,7 +765,13 @@ class AddHouseRuleForm:
             "Rules (HR), in play."
         )
         said = Asked(questions=(), says="" if sources else says)
-        return box_request("Add a House Rule", asks, lambda _: said, tick=tick)
+        if self.kind is None:
+            heading = "Add a House Rule"
+        elif self.kind == "ability":
+            heading = "Add an Ability"
+        else:
+            heading = f"Add a {self.kind.capitalize()}"
+        return box_request(heading, asks, lambda _: said, tick=tick)
 
 
 def _propagation(*, is_virtue: bool) -> str:

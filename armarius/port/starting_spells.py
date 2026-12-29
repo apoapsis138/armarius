@@ -30,6 +30,7 @@ from ..store import SagaReads
 from .creation import Meter, Subject, called, stage_meter, subject
 from .description import OUT_OF_PLAY, why_out_of_play
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
+from .saga_spells import spell_facets
 from .sheet import Entry, Fact, SectionView, Summary, with_text
 from .stage_years import year_meter
 from .views import UNKNOWN
@@ -312,11 +313,7 @@ def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
     return Entry(
         key=spell.id,
         cells=(f"✘ {name}", f"limit {limit.total}, {arts}") if over else (name, arts),
-        facets=(
-            Fact(label="Technique", value=spell.technique.capitalize()),
-            Fact(label="Form", value=spell.form.capitalize()),
-            Fact(label="Book", value=catalog.book_code(spell.citation)),
-        ),
+        facets=spell_facets(spell, catalog),
         is_beyond=bool(over),
         citation=spell.citation,
         details=replace(details, facts=(*details.facts, source)),
