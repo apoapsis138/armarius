@@ -14,6 +14,7 @@ from gui_kit import (
     app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     saga,
     sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    wait_until,
     window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     words,
 )
@@ -81,15 +82,6 @@ def _button(root: QDialog | MainWindow, label: str) -> QPushButton:
     ]
     assert found, f"No visible button named {label!r}"
     return found[0]
-
-
-def _wait_until(check: Callable[[], bool], timeout_ms: int = 3000) -> bool:
-    for _ in range(timeout_ms // 20):
-        QApplication.processEvents()
-        if check():
-            return True
-        QTest.qWait(20)
-    return check()
 
 
 @pytest.fixture
@@ -209,7 +201,7 @@ def test_join_a_saga_full_click_flow_and_hosted_card(
         # Storyguide approves -> poll advances automatically to passcode page 3.
         remote.approve_computer(only_request(remote).computer_id)
         dialog.timer.setInterval(20)
-        assert _wait_until(lambda: dialog.steps.currentIndex() == 3)
+        assert wait_until(lambda: dialog.steps.currentIndex() == 3)
 
         dialog.passcode.setText(PASSCODE)
         QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
@@ -231,7 +223,7 @@ def test_join_a_saga_full_click_flow_and_hosted_card(
         )
     ).result(timeout=5)
     assert isinstance(res, Applied)
-    assert _wait_until(lambda: "Fengheld" in words(window.page()))
+    assert wait_until(lambda: "Fengheld" in words(window.page()))
 
     # Back to Sagas page -> Hosted elsewhere card is shown beside local sagas.
     window.back()
@@ -475,7 +467,7 @@ def test_revoked_seat_shows_seat_ended_and_forget_it(
 
     window.ask = forget_drive
     remote.revoke_seat("ana")
-    assert _wait_until(lambda: bool(saw_ended))
+    assert wait_until(lambda: bool(saw_ended))
     assert window.crumb_names() == ["Sagas"]
     assert window.joined is None
     assert listed_joined_sagas() == []
@@ -547,7 +539,7 @@ def test_signed_out_on_passcode_change_and_refusal_messages(
 
     window.ask = reprompt_drive
     remote.set_passcode("ana", new_pass)
-    assert _wait_until(lambda: bool(reprompt_notes))
+    assert wait_until(lambda: bool(reprompt_notes))
     assert "passcode changed on the host" in reprompt_notes[0]
     assert window.crumb_names() == ["Sagas", "Durenmar"]
     assert window.joined is not None and window.joined.client.signed_in
@@ -786,7 +778,7 @@ def _assert_rejected_second_and_cancel_wait(
         QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
         remote.reject_computer(only_request(remote).computer_id)
         dialog.timer.setInterval(20)
-        assert _wait_until(lambda: "turned this computer away" in dialog.waiting.text())
+        assert wait_until(lambda: "turned this computer away" in dialog.waiting.text())
         rejected_text.append(dialog.waiting.text())
         dialog.reject()
         return dialog.result()
@@ -821,9 +813,9 @@ def test_waiting_cancellation_rejection_and_dropped_redeem_recovery(
         dialog.timer.setInterval(20)
         QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
         assert dialog.steps.currentIndex() == 2
-        assert _wait_until(lambda: len(dialog.device_words.text().split("·")) == 3)
+        assert wait_until(lambda: len(dialog.device_words.text().split("·")) == 3)
         remote.approve_computer(only_request(remote).computer_id)
-        assert _wait_until(lambda: dialog.steps.currentIndex() == 3)
+        assert wait_until(lambda: dialog.steps.currentIndex() == 3)
         dialog.passcode.setText(PASSCODE)
         QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
         return dialog.result()
@@ -922,7 +914,7 @@ def _assert_local_saga_keeps_hosted_session(
 
     window.ask = bg_passcode
     remote.set_passcode("ana", "verditius-forges-the-ring")
-    assert _wait_until(lambda: bg_reprompt[0])
+    assert wait_until(lambda: bg_reprompt[0])
     assert window.crumb_names() == ["Sagas", "Local"]
     assert window.joined is not None and window.joined.client.signed_in
     window.back()

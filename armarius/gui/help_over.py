@@ -55,6 +55,7 @@ def _ensure_tables() -> tuple[
         _chapter_topics.update(
             {
                 SagaPage: {
+                    "Saga Management": "saga-management",
                     "The Troupe": "saga-troupe",
                     "Saga Settings": "saga-settings",
                     "Compendium": "saga-compendium",

@@ -20,6 +20,7 @@ from sqlite3 import Connection
 from typing import Literal, Self, cast, get_args
 
 from ..records import (
+    MAX_SEAT_NAME_LENGTH,
     NOT_PLAYER_IDS,
     Record,
     Role,
@@ -38,7 +39,7 @@ JoinRequestState = Literal["waiting", "rejected"]
 
 _HEX32 = re.compile(r"^[0-9a-f]{32}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
-_MAX_NAME_LENGTH = 120
+_NO_PLAYER = "That player is no longer in the saga."
 
 
 def _check_plain(value: str, what: str) -> str:
@@ -58,11 +59,27 @@ def _check_name(value: str, what: str) -> str:
     if (
         not value
         or value != value.strip()
-        or len(value) > _MAX_NAME_LENGTH
+        or len(value) > MAX_SEAT_NAME_LENGTH
         or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
     ):
         raise InvalidRecord(f"{what} must be one short line of plain text.")
     return value
+
+
+def _drop_request(conn: Connection, request: SavedPasscodeRequest) -> None:
+    """Drop that very request, so one made since in its place is left."""
+    dropped = conn.execute(
+        "DELETE FROM passcode_request WHERE player_id = ? AND host_pin = ? "
+        "AND computer_id = ? AND requested_at = ?",
+        (
+            request.player_id,
+            request.host_pin,
+            request.computer_id,
+            request.requested_at,
+        ),
+    ).rowcount
+    if not dropped:
+        raise MissingRecord("That ask for a new passcode is no longer waiting.")
 
 
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
@@ -529,7 +546,7 @@ class SeatRepository(SeatAuthReads):
                 "UPDATE player SET name = ? WHERE id = ?", (name, player_id)
             ).rowcount
             if not changed:
-                raise MissingRecord(f"Unknown seat {player_id!r}.")
+                raise MissingRecord(_NO_PLAYER)
 
     def set_role(self, player_id: str, role: Role) -> None:
         """Update a Player's role, refusing storyguide demotion while any
@@ -540,7 +557,7 @@ class SeatRepository(SeatAuthReads):
                 "SELECT role FROM player WHERE id = ?", (player_id,)
             ).fetchone()
             if row is None:
-                raise MissingRecord(f"Unknown seat {player_id!r}.")
+                raise MissingRecord(_NO_PLAYER)
             if (
                 row[0] == "storyguide"
                 and role == "player"
@@ -560,7 +577,7 @@ class SeatRepository(SeatAuthReads):
                 "SELECT 1 FROM player WHERE id = ?", (player_id,)
             ).fetchone()
             if row is None:
-                raise MissingRecord(f"Unknown seat {player_id!r}.")
+                raise MissingRecord(_NO_PLAYER)
             if self._is_referenced_by_record(conn, player_id):
                 raise LinkError(
                     "Cannot remove that Player while records in the saga name them."
@@ -568,18 +585,27 @@ class SeatRepository(SeatAuthReads):
             conn.execute("INSERT INTO retired_player (id) VALUES (?)", (player_id,))
             conn.execute("DELETE FROM player WHERE id = ?", (player_id,))
 
-    def set_passcode(self, player_id: str, salt: str, digest: str) -> None:
+    def set_passcode(
+        self,
+        player_id: str,
+        salt: str,
+        digest: str,
+        *,
+        answers: SavedPasscodeRequest | None = None,
+    ) -> None:
         """Replace a Player's passcode hash and drop any forgotten-passcode
-        request in one transaction."""
+        request in one transaction, refused if the one it `answers` is gone."""
         _check_hex(salt, _HEX32, "Passcode salt")
         _check_hex(digest, _HEX64, "Passcode digest")
         with self._write() as conn:
+            if answers is not None:
+                _drop_request(conn, answers)
             changed = conn.execute(
                 "UPDATE player SET passcode_salt = ?, passcode_digest = ? WHERE id = ?",
                 (salt, digest, player_id),
             ).rowcount
             if not changed:
-                raise MissingRecord(f"Unknown seat {player_id!r}.")
+                raise MissingRecord(_NO_PLAYER)
             conn.execute(
                 "DELETE FROM passcode_request WHERE player_id = ?", (player_id,)
             )
@@ -630,7 +656,7 @@ class SeatRepository(SeatAuthReads):
                 "SELECT passcode_salt FROM player WHERE id = ?", (invite.player_id,)
             ).fetchone()
             if row is None:
-                raise MissingRecord(f"Unknown seat {invite.player_id!r}.")
+                raise MissingRecord(_NO_PLAYER)
             if row[0] is None:
                 raise InvalidRecord(
                     "Set a passcode for this Player before issuing an Invite."
@@ -796,13 +822,9 @@ class SeatRepository(SeatAuthReads):
                 ),
             )
 
-    def clear_passcode_request(self, player_id: str, *, host_pin: str) -> None:
-        _check_hex(host_pin, _HEX64, "Host pin")
+    def clear_passcode_request(self, request: SavedPasscodeRequest) -> None:
         with self._write() as conn:
-            conn.execute(
-                "DELETE FROM passcode_request WHERE player_id = ? AND host_pin = ?",
-                (player_id, host_pin),
-            )
+            _drop_request(conn, request)
 
     def revoke_device(self, computer_id: str, *, host_pin: str) -> RevokedDevice:
         """Mark one live computer revoked, drop any passcode request sent by

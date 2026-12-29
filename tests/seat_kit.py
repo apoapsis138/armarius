@@ -9,6 +9,7 @@ import asyncio
 import base64
 import json
 import secrets
+import socket
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -73,6 +74,12 @@ class LoopPipe:
 
     def close_peer(self) -> None:
         self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, None)
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
 
 
 def new_identity() -> ident.HostIdentity:
