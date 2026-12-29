@@ -23,6 +23,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SkipValidation,
     TypeAdapter,
     ValidationError,
     model_validator,
@@ -78,6 +79,7 @@ from ..records import (
     NonBlankText,
     Realm,
     Record,
+    Season,
     SupernaturalRealm,
     check_catalog_id,
     check_plain_id,
@@ -1294,14 +1296,15 @@ class WireRecord(TypedDict):
 
 class WireDiaryEntry(TypedDict):
     year: int
-    season: str
+    season: Season
     actor: str
     words: str
 
 
 class WireSeatView(TypedDict):
-    """A `SeatView` as a message carries it. `parse_remote_view` checks what
-    the values may be."""
+    """A `SeatView` as a message carries it. The host builds this shape; a
+    seat's app takes nothing about it on trust until `parse_remote_view` has
+    checked it."""
 
     change_counter: int
     info: dict[str, object]
@@ -1410,18 +1413,18 @@ class WelcomeMsg(_WireModel):
     type: Literal["welcome"] = "welcome"
     seat_id: str
     role: Role
-    view: WireSeatView
+    view: SkipValidation[WireSeatView]
 
 
 class ViewMsg(_WireModel):
     type: Literal["view"] = "view"
     request_id: str
-    view: WireSeatView
+    view: SkipValidation[WireSeatView]
 
 
 class ViewUpdateMsg(_WireModel):
     type: Literal["view_update"] = "view_update"
-    view: WireSeatView
+    view: SkipValidation[WireSeatView]
     role: Role | None = None
 
 
