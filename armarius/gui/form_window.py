@@ -55,8 +55,6 @@ from .style.tokens import (
 from .style.window_frame import Window
 from .themes import Palette
 
-#: How high what a long list's answers would do is, in pixels.
-_SUMMARY = 111
 #: How high a box may be before its questions scroll, in pixels.
 TALLEST = 820
 
@@ -126,7 +124,6 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.p,
             listing=self._listing,
             confirming=confirming,
-            summary_height=_SUMMARY,
         )
         self._add_buttons(confirming=confirming)
         self._draw_asked(asked)
@@ -273,7 +270,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
         said = form_fields.form_said_html(words, asked.passages, self.p)
         self.says.setText(said)
-        self._foot.setVisible(bool(said))
+        self._foot.setVisible(bool(said) or any(q.also for q in shown))
         self.confirm.setText(asked.confirm or self.request.confirm)
         self._waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
         self._sync_confirm()
@@ -320,6 +317,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 agree=self._agree,
             )
             listed = ListedField(question, question.listing, asks, self.p)
+            if isinstance(self._foot, form_fields.Foot):
+                self._foot.put_over(listed.also)
             field = Field(listed, listed.show_question)
         else:
             field = self._opening(question, said)

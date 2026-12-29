@@ -15,6 +15,7 @@ from gui_kit import (
     listed_in,
     press,
     press_on,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
     typed,
@@ -23,9 +24,24 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextDocumentFragment
-from PySide6.QtWidgets import QComboBox, QDialog, QListWidget, QSpinBox, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QListWidget,
+    QPushButton,
+    QSpinBox,
+    QWidget,
+)
 from test_port_apprenticeship import BALL, CATALOG, LIGHTNING, PALM, PILUM
-from test_port_learned import DEFICIENT, PILUM_OF_FIRE, PLAYED, with_held
+from test_port_learned import (
+    BENEATH,
+    DEFICIENT,
+    FOCUS,
+    PILUM_OF_FIRE,
+    PLAYED,
+    with_held,
+)
 
 from armarius.catalog import Catalog
 from armarius.gui.filter_bar import FilterBar
@@ -55,6 +71,17 @@ def _open(window: MainWindow, sagas: Path, who: Character) -> Path:
     window.open_saga(path)
     window.open_character(who.id)
     return path
+
+
+def _tab_stops(after: QWidget, count: int) -> list[QCheckBox | QPushButton]:
+    """The next of a window's fields and buttons that Tab reaches."""
+    found: list[QCheckBox | QPushButton] = []
+    each = after.nextInFocusChain()
+    while len(found) < count and each is not after:
+        if each.isVisible() and isinstance(each, (QCheckBox, QPushButton)):
+            found.append(each)
+        each = each.nextInFocusChain()
+    return found
 
 
 def _saved(path: Path) -> Character:
@@ -140,6 +167,62 @@ def test_known_spells_narrow_by_words_type_and_book(
     (book,) = (b for b in bar.findChildren(QComboBox) if b.accessibleName() == "Book")
     book.setCurrentText("DE")
     assert bar.asked.chosen == {"Book": "DE"} and known() == [*both, *ritual]
+
+
+@pytest.mark.shows("tab/character/Hermetic Magic | Known Spells: Edit")
+def test_a_spell_is_marked_within_the_focus_as_it_is_added_and_later(
+    window: MainWindow, sagas: Path
+) -> None:
+    path = _open(window, sagas, with_held(FOCUS))
+    arc = "Arc of Fiery Ribbons"
+
+    def add(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        field = box.findChild(ListedField)
+        assert field is not None
+        field.bar.search.setText("fi")
+        field.bar.flush_search()
+        assert field.also.isHidden() and not field.also.boxes
+        for name in (FLAME, f"✘ {arc}"):
+            listed_in(box)[name].setCheckState(Qt.CheckState.Checked)
+        field.list.setCurrentItem(listed_in(box)[f"✘ {arc}"])
+        assert field.also.isVisible() and "Within Magical Focus: fire" in words(box)
+        flame, ribbons = field.also.boxes.values()
+        assert (flame.text(), ribbons.text()) == (FLAME, arc)
+        assert [each.text() for each in _tab_stops(field.list, 3)] == [
+            FLAME,
+            arc,
+            "Cancel",
+        ]
+        ribbons.click()
+        # The list, its search and what is highlighted are as they were.
+        assert listed_in(box)[arc].text().endswith("DE  · Focus")
+        assert field.list.currentItem() is listed_in(box)[arc]
+        assert "32 within my Focus" in field.facts.text()
+        assert field.bar.search.text() == "fi"
+        assert list(field.also.boxes.values()) == [flame, ribbons]
+        listed_in(box)[FLAME].setCheckState(Qt.CheckState.Unchecked)
+        assert list(field.also.boxes.values()) == [ribbons] and ribbons.isChecked()
+        press(box, "Add 1")
+
+    def edit(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Casting Score 27 within my Focus, 18 outside it." in box.says.text()
+        tick = rows(box)["Within my Focus"]
+        assert isinstance(tick, QCheckBox) and tick.isChecked()
+        tick.click()
+        press(box, "Save")
+
+    asked = answers(window, add, edit)
+    press_on(_magic(window), "Add", "spells")
+    page = _magic(window)
+    assert "27 †" in words(page) and BENEATH in words(page)
+    click_row(page, arc)
+    press_on(page, "Edit", "spells")
+    assert asked == ["Add Spells: Marcus", f"Edit {arc}"]
+    page = _magic(window)
+    assert "27 †" not in words(page) and BENEATH not in words(page)
+    assert _saved(path).spells[-1] == TakenEntry(id="spell_arc_of_fiery_ribbons")
 
 
 @pytest.mark.shows("tab/character/Hermetic Magic | Magical Arts: Edit")

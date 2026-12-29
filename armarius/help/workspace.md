@@ -444,7 +444,7 @@ Each Technique paired with each Form as a Casting Score (Technique + Form + Stam
 The notes on **Casting Scores** list what else changes the casting:
 
 - **½** after a score means the Casting Total is halved, after the die is added. Deficient Technique and Deficient Form do this for the Arts they name (DE p. 125), and the note names the Art.
-- **Magical Focus** names what the focus covers. Where a spell is within it, the lowest applicable Art counts again (DE pp. 94, 98). The scores leave it out, as it depends on the spell.
+- **Magical Focus** names what the focus covers. Where a spell is within it, the lowest applicable Art counts again (DE pp. 94, 98). The scores leave it out, as it depends on the spell. [Known Spells](help:section-known-spells) counts it for each spell marked as within it.
 - **Other Virtues and Flaws** that change Casting Totals are listed with what each adds, and "when it applies" where it depends on the casting.
 - **Hybrid magic.** Faerie Magic gives a magus the full benefit of a Faerie aura as well as a Magic one, and neither adds botch dice (DE p. 236).
 
@@ -455,7 +455,13 @@ The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual
 
 **Add** opens the spells they don't know yet, under their Forms. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
 
-**Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura and leaves out a Magical Focus, as neither is known until they learn the spell in a laboratory.
+**Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura, as that isn't known until they learn the spell in a laboratory.
+
+**Magical Focus.** "When you cast a spell or generate a Lab Total within your focus, add the lowest applicable Art score twice" (DE p. 94). Which spells are within it is a judgement, so Armarius asks. It asks while the character has a Magical Focus and the saga uses the **Magical Focus** [rule](help:saga-settings).
+
+- **As you add a spell.** **Within Magical Focus** names each spell you tick. Tick it there too if it is within the focus. Its row then ends in **Focus**, and **Your limit** counts the lowest applicable Art again. A spell over the limit that would fit within the focus is listed without **Show all**, marked **✘** until you tick it.
+- **Later.** Choose a known spell and **Edit** to change **Within my Focus**. The window says the Casting Score both ways. Their player can do this at any time, even for a spell something else gave them.
+- **†** after a Casting Score or a limit means the focus is counted in it. A character who loses the focus keeps the marks, and they count for nothing.
 
 Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 
@@ -690,7 +696,7 @@ An Ability should have a specialty, so the last experience step lists those with
 
 **Abilities.** Apprenticeship can buy "Arcane, Academic, and Martial Abilities" (DE p. 49), as well as General ones. A magus must have at least Parma Magica 1, Magic Theory 1 and Latin 1, or "would not be admitted to the Order" (DE p. 49). **Creation Checks** marks any that are missing.
 
-**Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. **Limit** is that number for each spell, and choosing a spell shows what it is made of. One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
+**Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. A Magical Focus counts for a spell you mark as within it, as it would in a Lab Total. **Limit** is that number for each spell, with **†** where the focus is counted, and choosing a spell shows what it is made of. **Edit…** changes whether the chosen spell is [within the focus](help:section-known-spells). One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
 
 - **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique, Form, Ritual or Formulaic, and Book, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘**. Choose a spell to read its level and your limit. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.

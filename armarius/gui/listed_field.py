@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 from ..markup import escape, markdown_text
 from ..port import Answer, Entry, Question, SectionView, Ticked
 from ..port.filters import nothing_matches
+from .also_asked import AlsoAskedField
 from .cards import edit_button
 from .filter_bar import FilterBar
 from .markup_html import to_html
@@ -145,6 +146,8 @@ class ListedField(QWidget):
         self._pending_ticks: dict[str, set[int]] = {}
         self._tick_gen = 0
         self.destroyed.connect(lambda: setattr(self, "_alive", False))
+        #: Drawn by the window under the list, with what the ticks would do.
+        self.also = AlsoAskedField(p, self._also_said)
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
         self.bar = self._bar(listing)
@@ -223,7 +226,10 @@ class ListedField(QWidget):
         self.question, self._on_show = question, True
         self._draft_pick = question.now
         self._set_draft_ticks(question.now if isinstance(question.now, tuple) else ())
+        self.also.show_question(question, self.again)
         if question.listing is not None and question.listing != self.listing:
+            if self._relisted(question.listing):
+                return
             words, show_all = self.bar.search.text(), self.bar.asked.show_all
             self.listing = question.listing
             self._by_key = {e.key: e for e in self.listing.entries}
@@ -239,6 +245,28 @@ class ListedField(QWidget):
             self._say_picked()
             return
         self._sync_checks()
+
+    def _relisted(self, listing: SectionView) -> bool:
+        """Say what a list of the same entries now says of each, in the rows as
+        they are; False if it lists others."""
+
+        def kept(each: SectionView) -> list[tuple[object, ...]]:
+            return [(e.key, e.group, e.facets, e.is_beyond) for e in each.entries]
+
+        if kept(listing) != kept(self.listing):
+            return False
+        self.listing, self._by_key = listing, {e.key: e for e in listing.entries}
+        with QSignalBlocker(self.list):
+            for item in self._items():
+                item.setText(self._row_words(self._by_key[str(item.data(_KEY))]))
+        self._sync_checks()
+        self._highlight()
+        return True
+
+    def _row_words(self, entry: Entry) -> str:
+        name, *rest = entry.cells
+        rest = rest if self.listing.groups else [f"[{it}]" for it in rest]
+        return "  ".join((name, *rest))
 
     def _sync_checks(self) -> None:
         with QSignalBlocker(self.list):
@@ -267,9 +295,7 @@ class ListedField(QWidget):
                 if entry.group != under:
                     under = entry.group
                     self.list.addItem(self._heading(titles.get(under, "")))
-                name, *rest = entry.cells
-                rest = rest if titles else [f"[{it}]" for it in rest]
-                item = QListWidgetItem("  ".join((name, *rest)))
+                item = QListWidgetItem(self._row_words(entry))
                 item.setData(_KEY, entry.key)
                 if not self._picks:
                     item.setCheckState(self._state(entry.key))
@@ -356,6 +382,17 @@ class ListedField(QWidget):
             self._show_again()
         elif self._state(key) == _UNTICKED:
             self._take(key)
+
+    def _also_said(self, value: str, yes: bool) -> None:
+        if (also := self.question.also) is None:
+            return
+        self._set_draft_ticks(
+            tuple(
+                each.saying(also.key, yes=yes) if each.value == value else each
+                for each in self._draft_ticks
+            )
+        )
+        self.asks.said(self._draft_ticks)
 
     def _tick_again(self) -> None:
         if (entry := self._highlighted()) is not None:

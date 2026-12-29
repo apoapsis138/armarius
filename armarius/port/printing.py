@@ -312,7 +312,6 @@ def _known_spell(context: SeenContext, held: TakenEntry) -> KnownSpell:
     if not isinstance(spell, Spell):
         out = catalog.set_aside(held.id)
         return KnownSpell(name=name, note=OUT_OF_PLAY if out else UNKNOWN)
-    # Printed as cast outside a focus, as the sheet shows it.
-    score = casting_score(rules, spell, within_focus=False)
+    score = casting_score(rules, spell, within_focus=held.within_focus)
     total = casting_total(rules, score).total
     return KnownSpell(name=name, spell=spell, casting_total=total)

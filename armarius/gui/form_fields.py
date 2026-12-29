@@ -39,6 +39,8 @@ _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
 _LONG_TEXT = 120
 _SHORT_TEXT_WIDTH = 96
+#: How high what a long list's answers would do is, in pixels.
+_SUMMARY = 111
 
 
 class Rows(QScrollArea):
@@ -406,6 +408,24 @@ def wire_tab_order(
         QWidget.setTabOrder(first, then)
 
 
+class Foot(QScrollArea):
+    """What a long list's answers would do, at one height, scrolling past it."""
+
+    def __init__(self, says: QLabel) -> None:
+        super().__init__()
+        inside = QWidget()
+        self._column = QVBoxLayout(inside)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.addWidget(says, 1)
+        self.setWidgetResizable(True)
+        self.setWidget(inside)
+        self.setFixedHeight(_SUMMARY)
+
+    def put_over(self, widget: QWidget) -> None:
+        """Have `widget` over what the answers would do."""
+        self._column.insertWidget(0, widget)
+
+
 def make_words(
     column: QVBoxLayout,
     grid: QGridLayout,
@@ -414,7 +434,6 @@ def make_words(
     *,
     listing: bool,
     confirming: bool,
-    summary_height: int,
 ) -> tuple[QLabel, QLabel, QWidget, Rows | None]:
     """Build and attach the form's rows container, summary label, and error
     label to `column`."""
@@ -429,11 +448,7 @@ def make_words(
         column.addLayout(grid, 1)
         column.addSpacing(M)
         says.setAlignment(Qt.AlignmentFlag.AlignTop)
-        foot_area = QScrollArea()
-        foot_area.setWidgetResizable(True)
-        foot_area.setWidget(says)
-        foot_area.setFixedHeight(summary_height)
-        foot: QWidget = foot_area
+        foot: QWidget = Foot(says)
         column.addWidget(foot)
     else:
         foot = says

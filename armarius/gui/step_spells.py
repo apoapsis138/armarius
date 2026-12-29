@@ -11,11 +11,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
+from ..markup import escape
 from ..port import Act, SectionView
 from .acts import table_section, under_table, wire_row_actions
 from .picks import Picks
 from .places import at
 from .sections import dim_line
+from .sheet_parts import TextBlock
 from .style.pieces import serif
 from .style.tokens import VALUE, S
 from .themes import Palette
@@ -59,4 +61,5 @@ def spells_part(
     acts = {entry.key: entry.acts for entry in listed.entries}
     wire_row_actions(view, acts, adds, ask, choose)
     under = under_table(view, adds, listed.key)
-    return table_section(replace(listed, acts=()), p, picks, ask, under)
+    notes = [TextBlock(escape(note), p) for note in listed.notes]
+    return table_section(replace(listed, acts=()), p, picks, ask, under, *notes)

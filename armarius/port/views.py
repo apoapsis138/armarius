@@ -126,6 +126,7 @@ from .sheet import (
     with_text,
 )
 from .spell_choices import spell_facets
+from .spell_focus import counted, spell_focus
 from .traditions import (
     abilities_of_tradition,
     as_chapter,
@@ -483,14 +484,17 @@ def casting_scores(context: SeenContext) -> tuple[Entry, ...]:
 
 def spells(context: SeenContext) -> tuple[Entry, ...]:
     rules = context.rules
+    has_focus = spell_focus(rules) is not None
 
     def shown(spell: Spell, held: TakenEntry) -> Entry:
         label = spell.label(held.detail)
         arts = short_arts(spell.technique, spell.form, spell.requisites)
-        made = casting_score(rules, spell, within_focus=False)
+        within = held.within_focus and has_focus
+        made = casting_score(rules, spell, within_focus=within)
+        total = counted(made.total, within=within)
         return Entry(
             key=spell.id,
-            cells=(label, arts, str(spell.level), str(made.total)),
+            cells=(label, arts, str(spell.level), total),
             art=spell.form,
             facets=spell_facets(spell, context.catalog),
             citation=spell.citation,
@@ -501,7 +505,8 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
                 facts=(
                     Fact(label="Arts", value=arts),
                     Fact(label="Level", value=str(spell.level)),
-                    Fact(label="Casting Score", value=str(made.total)),
+                    Fact(label="Casting Score", value=total),
+                    *((Fact(label="Within my Focus", value="Yes"),) if within else ()),
                 ),
             ),
         )

@@ -228,9 +228,16 @@ ABANDONED = Character(
         TakenEntry(id="vf_abandoned_apprentice", copy_id="c-abandoned"),
     ),
 )
-#: In Play, and able to learn more Hermetic magic.
+#: In Play, able to learn more Hermetic magic, and with a Magical Focus.
 STUDIES = replace(
-    FLAMMA, id="ch-studies", virtues_and_flaws=(*FLAMMA.virtues_and_flaws, *MAY_CAST)
+    FLAMMA,
+    id="ch-studies",
+    spells=(PILUM,),
+    virtues_and_flaws=(
+        *FLAMMA.virtues_and_flaws,
+        *MAY_CAST,
+        TakenEntry(id="vf_major_magical_focus", copy_id="c-focus"),
+    ),
 )
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
@@ -310,6 +317,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "detail": ("", RHINE.detail),
             "new": (True, False),
             "DeleteSpellForm.spell": (PILUM, PILUM.id),
+            "EditSpellForm.spell": (PILUM,),
             "version": (1,),
             "SetScoreForm.name": ("stamina",),
             "score": (2,),

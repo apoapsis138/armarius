@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import saga_snapshot
+from conftest import saga_snapshot, taken_as
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -17,6 +17,7 @@ from gui_kit import (
     listed_in,
     press,
     press_on,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -26,6 +27,7 @@ from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QMenu,
@@ -382,3 +384,31 @@ def test_several_spells_are_ticked_and_added_together(
         "The Incantation of Lightning",
     }
     assert _bars(window)[1] == "25 levels left"
+
+
+def test_a_worksheet_spell_is_marked_within_the_focus(
+    window: MainWindow, sagas: Path
+) -> None:
+    focus = taken_as("vf_major_magical_focus", "fire", copy_id="focus")
+    held = (*MARCUS.virtues_and_flaws, focus)
+    path = _open(window, sagas, replace(MARCUS, virtues_and_flaws=held))
+    name = "Ball of Abysmal Flame"
+    assert _wrong(window) == {name: "✘ level 35, limit 26"}
+    click_row(_step(window), name)
+
+    def tick(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        field = rows(box)["Within my Focus"]
+        assert isinstance(field, QCheckBox) and not field.isChecked()
+        field.click()
+        press(box, "Save")
+
+    asked = answers(window, tick)
+    press_on(_step(window), "Edit…", SPELL_ROWS)
+    assert asked == [f"Edit {name}"]
+    model = _view(window, "Spells").model()
+    assert model.index(0, 3).data() == "35 †" and model.columnCount() == 4
+    assert any(
+        said.startswith("† Within Magical Focus") for said in words(_step(window))
+    )
+    assert _saved(path).spells[1] == TakenEntry(id=BALL, within_focus=True)

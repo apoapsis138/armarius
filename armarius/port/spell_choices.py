@@ -7,12 +7,15 @@ Pattern: Presentation Model. The rules give the limit and the page draws it.
 from __future__ import annotations
 
 from collections.abc import Callable, Container, Mapping
+from dataclasses import dataclass, replace
+from functools import cached_property
 
 from ..catalog import Catalog, Spell
 from ..records import FORMS, TECHNIQUES, parse_catalog_id
 from ..rules import Breakdown, magnitude, short_arts
-from .forms import Answer, Asked, FormRequest, Question, Ticked
+from .forms import AlsoAsked, Answer, Asked, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, Filter, Group, SectionView, Summary, with_text
+from .spell_focus import WITHIN, SpellFocus
 
 NONE_TICKED = "Tick the spells to add."
 
@@ -61,85 +64,142 @@ def spells_offered(catalog: Catalog, had: Container[str]) -> dict[str, Spell]:
     return {spell.id: spell for spell in sorted(spells, key=place)}
 
 
-def spells_listed(
-    offered: Mapping[str, Spell],
-    limit_of: Callable[[Spell], Breakdown],
-    catalog: Catalog,
-) -> SectionView:
-    forms = {spell.form for spell in offered.values()}
-    return SectionView(
-        key="Spells",
-        title="Spells",
-        columns=("Name", "Arts and level", "Book"),
-        entries=tuple(
-            _choice(each, limit_of(each), catalog) for each in offered.values()
-        ),
-        groups=tuple(
-            Group(key=form, title=form.capitalize()) for form in FORMS if form in forms
-        ),
-        filters=SPELL_FILTERS,
-    )
+type LimitOf = Callable[[Spell, bool], Breakdown]
 
 
-def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
-    name, arts = spell.label(), f"{arts_of(spell)} {spell.level}"
-    over = over_limit(spell, limit)
-    level = f"{spell.level} (magnitude {magnitude(spell.level)})"
-    under = f"{arts}  Ritual" if spell.ritual else arts
-    facts = (
-        Fact(label="Range", value=spell.range),
-        Fact(label="Duration", value=spell.duration, runs_on=True),
-        Fact(label="Target", value=spell.target, runs_on=True),
-        Fact(label="Level", value=level),
-        Fact(label="Your limit", value=over or str(limit.total)),
-    )
-    kind = (
-        "House rule"
-        if parse_catalog_id(spell.id).prefix
-        else "catalog spell, read-only"
-    )
-    source = f"From {spell.citation.in_full} ({kind})."
-    return Entry(
-        key=spell.id,
-        group=spell.form,
-        cells=(f"✘ {name}" if over else name, arts, catalog.book_code(spell.citation)),
-        facets=spell_facets(spell, catalog),
-        is_beyond=bool(over),
-        citation=spell.citation,
-        details=with_text(
-            Summary(title=name, subtitle=under, facts=facts, note=source), spell
-        ),
-    )
+def _limit_said(spell: Spell, limit_of: LimitOf, *, focus: bool, within: bool) -> str:
+    """The highest level it may be, and with a Magical Focus what it may be
+    within that."""
+    limit = limit_of(spell, within)
+    said = over_limit(spell, limit) or str(limit.total)
+    if not focus:
+        return said
+    if within:
+        return f"{said} within my Focus"
+    return f"{said}; {limit_of(spell, True).total} within my Focus"
 
 
-def spells_ticked(
-    offered: Mapping[str, Spell], given: Mapping[str, Answer]
-) -> tuple[Ticked, ...]:
-    """Those ticked that are still offered, each once."""
-    answer = given.get("entries", ())
-    ticks = answer if isinstance(answer, tuple) else ()
-    once = {each.value: each for each in ticks}
-    return tuple(each for value, each in once.items() if value in offered)
+@dataclass(frozen=True, kw_only=True)
+class SpellChoices:
+    """The spells one character may add several of at once, and which of those
+    ticked are within their Magical Focus."""
 
+    catalog: Catalog
+    offered: Mapping[str, Spell]
+    #: The highest level a spell may be, outside their Focus and within it.
+    limit_of: LimitOf
+    #: None if they have none, and it isn't asked.
+    focus: SpellFocus | None
 
-def asked_which(
-    offered: Mapping[str, Spell], listed: SectionView, given: Mapping[str, Answer]
-) -> Asked:
-    """Which spells to add, and what is ticked by name."""
-    now = spells_ticked(offered, given)
-    names = ", ".join(offered[each.value].label() for each in now)
-    question = Question(
-        key="entries", label="Spells", kind="several", now=now, listing=listed
-    )
-    return Asked(
-        questions=(question,), says=names or NONE_TICKED, confirm=f"Add {len(now)}"
-    )
+    @cached_property
+    def _listed(self) -> SectionView:
+        forms = {spell.form for spell in self.offered.values()}
+        return SectionView(
+            key="Spells",
+            title="Spells",
+            columns=("Name", "Arts and level", "Book"),
+            entries=tuple(map(self._row, self.offered.values())),
+            groups=tuple(
+                Group(key=form, title=form.capitalize())
+                for form in FORMS
+                if form in forms
+            ),
+            filters=SPELL_FILTERS,
+        )
 
+    def _row(self, spell: Spell, *, within: bool = False) -> Entry:
+        """What the list has of a spell. One over its limit waits for all to be
+        asked for, unless their Focus could bring it within."""
+        catalog, name = self.catalog, spell.label()
+        arts = f"{arts_of(spell)} {spell.level}"
+        focus = self.focus is not None
+        over = over_limit(spell, self.limit_of(spell, within))
+        most = self.limit_of(spell, focus)
+        level = f"{spell.level} (magnitude {magnitude(spell.level)})"
+        under = f"{arts}  Ritual" if spell.ritual else arts
+        limit = _limit_said(spell, self.limit_of, focus=focus, within=within)
+        facts = (
+            Fact(label="Range", value=spell.range),
+            Fact(label="Duration", value=spell.duration, runs_on=True),
+            Fact(label="Target", value=spell.target, runs_on=True),
+            Fact(label="Level", value=level),
+            Fact(label="Your limit", value=limit),
+        )
+        kind = (
+            "House rule"
+            if parse_catalog_id(spell.id).prefix
+            else "catalog spell, read-only"
+        )
+        source = f"From {spell.citation.in_full} ({kind})."
+        book = catalog.book_code(spell.citation)
+        return Entry(
+            key=spell.id,
+            group=spell.form,
+            cells=(
+                f"✘ {name}" if over else name,
+                arts,
+                f"{book}  · Focus" if within else book,
+            ),
+            facets=spell_facets(spell, catalog),
+            is_beyond=bool(over_limit(spell, most)),
+            citation=spell.citation,
+            details=with_text(
+                Summary(title=name, subtitle=under, facts=facts, note=source), spell
+            ),
+        )
 
-def ticking(spell: Spell) -> FormRequest[Ticked]:
-    """Ticking a spell asks nothing."""
-    return FormRequest(
-        title=spell.label(),
-        asks=lambda _: Asked(questions=()),
-        build=lambda _: Ticked(value=spell.id),
-    )
+    def ticked(self, given: Mapping[str, Answer]) -> tuple[Ticked, ...]:
+        """Those ticked that are still offered, each once."""
+        answer = given.get("entries", ())
+        ticks = answer if isinstance(answer, tuple) else ()
+        once = {each.value: each for each in ticks if each.value in self.offered}
+        return tuple(once.values())
+
+    def within(self, given: Mapping[str, Answer]) -> frozenset[str]:
+        """Those ticked as within their Focus."""
+        if self.focus is None:
+            return frozenset()
+        return frozenset(it.value for it in self.ticked(given) if it.says(WITHIN))
+
+    def asked(self, given: Mapping[str, Answer]) -> Asked:
+        """Which spells to add, with what is ticked by name: in what it says, or
+        under what is asked of each where they have a Focus."""
+        now, within, listed = self.ticked(given), self.within(given), self._listed
+        if within:
+            entries = (
+                self._row(self.offered[row.key], within=True)
+                if row.key in within
+                else row
+                for row in listed.entries
+            )
+            listed = replace(listed, entries=tuple(entries))
+        names = {each.value: self.offered[each.value].label() for each in now}
+        also = (
+            AlsoAsked(key=WITHIN, heading=self.focus.heading, names=names)
+            if self.focus and names
+            else None
+        )
+        question = Question(
+            key="entries",
+            label="Spells",
+            kind="several",
+            now=now,
+            listing=listed,
+            also=also,
+        )
+        says = "" if also else ", ".join(names.values()) or NONE_TICKED
+        return Asked(questions=(question,), says=says, confirm=f"Add {len(now)}")
+
+    def tick(
+        self,
+        _given: Mapping[str, Answer],
+        _key: str,
+        value: str,
+        _others: tuple[Ticked, ...],
+    ) -> FormRequest[Ticked]:
+        """Ticking a spell asks nothing."""
+        return FormRequest(
+            title=self.offered[value].label(),
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: Ticked(value=value),
+        )
