@@ -32,6 +32,11 @@ class Holder(Protocol):
     @property
     def selected(self) -> QWidget | None: ...
 
+    def look_again(self) -> None:
+        """Find the selected thing again, or let it go, if the app has drawn
+        its screen anew."""
+        ...
+
     def arrange(self, make: Callable[[Target], Arrangement]) -> str | None:
         """Add the change `make` gives for the selected thing, or say why the
         screen can't take it."""
@@ -81,13 +86,17 @@ class Arranger:
     def _mover(self, way: arrange.Way) -> Callable[[], None]:
         return lambda: self._do(lambda target: MoveChange(target, way))
 
+    def _selected(self) -> QWidget | None:
+        self._holder.look_again()
+        return self._holder.selected
+
     def _columns(self, more: int) -> None:
-        widget = self._holder.selected
+        widget = self._selected()
         if widget is not None and (now := arrange.columns_of(widget)) is not None:
             self._do(lambda target: ColumnsChange(target, now, now + more))
 
     def _hide(self) -> None:
-        if (widget := self._holder.selected) is not None:
+        if (widget := self._selected()) is not None:
             hidden = not self._holder.changes.hides(widget)
             self._do(lambda target: HideChange(target, hidden))
 
@@ -104,14 +113,17 @@ class Arranger:
         """Frame the card or section a click would choose, as the pointer comes
         onto `widget` or leaves it."""
         # Leaving a thing for what holds it, the pointer enters nothing.
-        came, left = event.type() == QEvent.Type.Enter, QEvent.Type.Leave
-        if self.choosing == "room" and (came or event.type() == left):
+        came, left = (
+            event.type() == QEvent.Type.Enter,
+            event.type() == QEvent.Type.Leave,
+        )
+        if self.choosing == "room" and (came or left):
             pointed = widget if came else widget.parentWidget()
             self._room = outlined(self._room, arrange.room_of(pointed), dashed=True)
 
     def click(self, clicked: QWidget) -> None:
         """Put the selected thing where `clicked` says."""
-        choosing, widget = self.choosing, self._holder.selected
+        widget, choosing = self._selected(), self.choosing
         self.forget()
         if widget is None:
             return
