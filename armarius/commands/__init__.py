@@ -2,6 +2,14 @@
 Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
+from .calendar_entries import (
+    AddCalendarEntry,
+    DeleteCalendarEntry,
+    EditCalendarEntry,
+    HideCalendarEntry,
+    RevealCalendarEntry,
+    kinds_on,
+)
 from .casting import CastSpell
 from .checks import store_error_refusal
 from .command import (
@@ -189,6 +197,7 @@ __all__ = [
     "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
+    "AddCalendarEntry",
     "AddCondition",
     "AddEmptySource",
     "AddSource",
@@ -217,12 +226,14 @@ __all__ = [
     "CreationXpDraft",
     "DeclareLabSeasons",
     "Delete",
+    "DeleteCalendarEntry",
     "DeleteCondition",
     "DeleteHouseRule",
     "Desk",
     "DeviceRevocation",
     "Draft",
     "DropVirtueOrFlaw",
+    "EditCalendarEntry",
     "EditCondition",
     "EditSaga",
     "EditSource",
@@ -236,6 +247,7 @@ __all__ = [
     "GivenAbilityDraft",
     "GivenReputationDraft",
     "HermeticFact",
+    "HideCalendarEntry",
     "JoinHouse",
     "LatestRoll",
     "ModifierDraft",
@@ -262,6 +274,7 @@ __all__ = [
     "Rest",
     "RestEveryone",
     "Result",
+    "RevealCalendarEntry",
     "RollAbility",
     "RollEvent",
     "RollPersonality",
@@ -315,6 +328,7 @@ __all__ = [
     "draft_of",
     "draft_rules_changed",
     "entered_roll_probe",
+    "kinds_on",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",

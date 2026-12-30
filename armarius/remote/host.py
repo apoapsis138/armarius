@@ -39,6 +39,7 @@ from aiohttp import WSMsgType, web
 
 from ..catalog import SHIPPED_CODES, BookCodes, Catalog
 from ..commands import (
+    AddCalendarEntry,
     Applied,
     BotchDice,
     ChangeEvent,
@@ -67,6 +68,7 @@ from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
+    AddCalendarEntryMsg,
     BaseBotchDiceMsg,
     BotchDiceMsg,
     BotchDiceRefusedMsg,
@@ -146,7 +148,7 @@ log = logging.getLogger(__name__)
 #: The messages long enough to be written on the worker.
 _LARGE = WelcomeMsg | ViewMsg | ViewUpdateMsg | PictureMsg | PageAnswerMsg
 #: The Commands that make a record, which a seat may send only so many of.
-_CREATES = (Create, CreateFromTemplate, CreateAndTake)
+_CREATES = (Create, CreateFromTemplate, CreateAndTake, AddCalendarEntry)
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NO_SENSE = Refused("invalid", "The host could make nothing of that.")
 
@@ -997,7 +999,11 @@ class RemoteHost:
                     await self._answer_question(session, msg)
                     return
                 if isinstance(
-                    msg, CreateRecordMsg | CreateFromTemplateMsg | CreateAndTakeMsg
+                    msg,
+                    CreateRecordMsg
+                    | CreateFromTemplateMsg
+                    | CreateAndTakeMsg
+                    | AddCalendarEntryMsg,
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",

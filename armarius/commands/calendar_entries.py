@@ -1,0 +1,142 @@
+"""Adding, editing, deleting, Revealing and Hiding a Calendar entry, as
+Commands, and what kinds of day the saga's own entries make a date."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from ..calendarium import DayKind, kinds_of_day
+from ..catalog import Catalog
+from ..records import CalendarEntry, DayMark, Repeat, SagaDate
+from ..store import SagaReads
+from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddCalendarEntry(Command):
+    """Mark a day on the saga's calendar, closed to the players until it is
+    Revealed."""
+
+    read: RecordsRead = field(init=False, default=RecordsRead({}))
+    name: str
+    month: int
+    day: int
+    year: int | None = None
+    repeat: Repeat
+    day_kind: DayMark
+    #: Whoever adds it, to keep it from the other storyguides; empty for an
+    #: entry that is every storyguide's.
+    storyguide_id: str = ""
+
+    def apply(self, change: Change) -> str:
+        try:
+            new = CalendarEntry(
+                id="",
+                name=_one_line(self.name),
+                month=self.month,
+                day=self.day,
+                year=self.year,
+                repeat=self.repeat,
+                day_kind=self.day_kind,
+                storyguide_id=self.storyguide_id,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.create(new)
+        return f"The Calendar entry {new.name} was added."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditCalendarEntry(Command):
+    """Give a Calendar entry this name, day and kind. Whether the players know
+    of it, and who runs it, stay as they are."""
+
+    read: RecordsRead
+    entry_id: str
+    name: str
+    month: int
+    day: int
+    year: int | None = None
+    repeat: Repeat
+    day_kind: DayMark
+
+    def apply(self, change: Change) -> str:
+        old = _entry(change, self.read, self.entry_id)
+        try:
+            new = replace(
+                old,
+                name=_one_line(self.name),
+                month=self.month,
+                day=self.day,
+                year=self.year,
+                repeat=self.repeat,
+                day_kind=self.day_kind,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(new)
+        renamed = "" if new.name == old.name else f", and is called {new.name}"
+        return f"The Calendar entry {old.name} was changed{renamed}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeleteCalendarEntry(Command):
+    """Take a Calendar entry off the saga's calendar."""
+
+    read: RecordsRead
+    entry_id: str
+
+    def apply(self, change: Change) -> str:
+        old = _entry(change, self.read, self.entry_id)
+        change.write.delete(CalendarEntry, old.id)
+        return f"The Calendar entry {old.name} was deleted."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RevealCalendarEntry(Command):
+    """Show the players a Calendar entry."""
+
+    read: RecordsRead
+    entry_id: str
+
+    def apply(self, change: Change) -> str:
+        entry = _entry(change, self.read, self.entry_id)
+        if entry.known:
+            raise Refusal("That Calendar entry is already Revealed.")
+        change.write.put(replace(entry, known=True))
+        return f"The Calendar entry {entry.name} was Revealed."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HideCalendarEntry(Command):
+    """Close a Calendar entry to the players again."""
+
+    read: RecordsRead
+    entry_id: str
+
+    def apply(self, change: Change) -> str:
+        entry = _entry(change, self.read, self.entry_id)
+        if not entry.known:
+            raise Refusal("That Calendar entry is already hidden.")
+        change.write.put(replace(entry, known=False))
+        return f"The Calendar entry {entry.name} was hidden."
+
+
+def _one_line(name: str) -> str:
+    return " ".join(name.split())
+
+
+def _entry(change: Change, read: RecordsRead, entry_id: str) -> CalendarEntry:
+    refuse_unread(entry_id, read)
+    if len(read.versions) > 1:
+        # The Diary line is read by whoever runs every record that was read.
+        raise Refusal("A Calendar entry's change reads that entry and nothing else.")
+    return change.saga.get(CalendarEntry, entry_id).record
+
+
+def kinds_on(date: SagaDate, saga: SagaReads, catalog: Catalog) -> frozenset[DayKind]:
+    """Every kind of day `date` is in this saga, for a rule worked out on the
+    host. Closed entries count, so an answer for a seat never says which entry
+    made it so."""
+    entries = [stored.record for stored in saga.find(CalendarEntry)]
+    return kinds_of_day(date, catalog.named_days, entries)

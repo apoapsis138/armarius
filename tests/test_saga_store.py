@@ -17,6 +17,7 @@ import pytest
 from armarius.records import (
     HOST,
     TROUPE,
+    CalendarEntry,
     Character,
     Covenant,
     Record,
@@ -634,6 +635,16 @@ def _sample_record_for_kind(
             name="Tytalus",
             storyguide_id=storyguide_id,
             owner=owner,
+        )
+    if kind.record is CalendarEntry:
+        return CalendarEntry(
+            id=record_id,
+            name="Midsummer",
+            month=6,
+            day=24,
+            repeat="yearly",
+            day_kind="neither",
+            storyguide_id=storyguide_id,
         )
     raise AssertionError(f"Add a sample record for kind {kind.name!r}")
 

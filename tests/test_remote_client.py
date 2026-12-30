@@ -304,6 +304,8 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
     made_up: store_kinds.Kind[Record] = store_kinds.Kind("familiar", Familiar)
     kinds = (*store_kinds.KINDS, made_up)
 
+    not_words = {"month": 6, "day": 24, "repeat": "yearly", "day_kind": "neither"}
+
     def view(*sent: store_kinds.Kind[Record]) -> dict[str, Any]:
         return {
             "change_counter": 1,
@@ -313,7 +315,7 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
                     "kind": kind.name,
                     "version": 1,
                     "fields": {
-                        each.name: f"{kind.name}-{number}"
+                        each.name: not_words.get(each.name, f"{kind.name}-{number}")
                         for each in fields(kind.record)
                         if each.default is MISSING
                     },

@@ -634,10 +634,19 @@ _V20: tuple[str, ...] = ()
 #: from fields it can't read.
 _V21: tuple[str, ...] = ()
 
+_V22 = (
+    """CREATE TABLE calendar_entry (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'calendar_entry' CHECK (kind = 'calendar_entry'),
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+)
+
 #: A character's wounds may have a medic or magical aid. One kept without any
 #: reads as having none, so nothing is rewritten: the version alone keeps an
 #: older Armarius from fields it can't read.
-_V22: tuple[str, ...] = ()
+_V23: tuple[str, ...] = ()
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -663,4 +672,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V20),
     _statements(_V21),
     _statements(_V22),
+    _statements(_V23),
 )
