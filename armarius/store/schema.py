@@ -619,6 +619,12 @@ def _migrate_v18(connection: Connection) -> None:
             )
 
 
+#: A character may be tired. One kept without saying so reads as fresh, so
+#: nothing is rewritten: the version alone keeps an older Armarius from fields
+#: it can't read.
+_V19: tuple[str, ...] = ()
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -638,4 +644,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v16,
     _statements(_V17),
     _migrate_v18,
+    _statements(_V19),
 )

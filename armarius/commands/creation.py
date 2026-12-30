@@ -24,6 +24,7 @@ from ..rules import (
     choose_house_with_tradition,
     choose_kind,
     choose_tradition,
+    counting_from,
     has_tradition_house,
     is_on,
     is_unmet,
@@ -350,5 +351,7 @@ class FinishCreation(CreationCommand):
             subject=lambda: self.subject(change.saga, change.catalog),
         )
         character = self.subject(change.saga, change.catalog).character
-        change.write.put(replace(character, play_state="In Play"))
+        # Their nights in play begin with the next.
+        now = change.saga.info().date
+        change.write.put(counting_from(replace(character, play_state="In Play"), now))
         return f"The creation of {character.name} was finished."

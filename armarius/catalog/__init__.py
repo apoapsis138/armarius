@@ -48,9 +48,10 @@ from .conditions import (
     Opens,
     Part,
     RemovesConfidence,
-    Requirement,
+    SickUnlessOnFoot,
     TrainedIn,
     UsesUntrained,
+    WeakenedByCircumstances,
     ZeroAlwaysBotches,
     entries_named,
     houses_named,
@@ -174,6 +175,7 @@ from .quick_starts import (
 )
 from .reading import CatalogError
 from .references import REFERENCE_CHECKS, EntryReference, ReferenceExtractor
+from .requirements import Requirement
 from .shapes import (
     BOOK_CODES,
     BOOK_TITLES,
@@ -423,6 +425,7 @@ __all__ = [
     "ScoreOf",
     "SharedPack",
     "SharedXp",
+    "SickUnlessOnFoot",
     "Spell",
     "StageAdvice",
     "StageShare",
@@ -452,6 +455,7 @@ __all__ = [
     "VirtueOrFlaw",
     "VirtueSize",
     "WasAnswered",
+    "WeakenedByCircumstances",
     "Weapon",
     "WeaponType",
     "XpIncrease",

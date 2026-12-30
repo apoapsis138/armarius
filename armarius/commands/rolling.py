@@ -33,6 +33,7 @@ from ..rules import (
     check_picked,
     check_throw,
     declared_circumstances,
+    is_unconscious,
     mode_thrown,
     other_person,
     roll,
@@ -76,13 +77,16 @@ def require_entered_allowed(saga: SagaInfo) -> None:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RollCommand(Command):
     """It carries the roller's choices and no figure worked out before, so
-    every rule is judged as the saga has it now, and it writes nothing."""
+    every rule is judged as the saga has it now. It writes nothing unless its
+    kind says it `writes`, and then `settle` saves what the roll cost."""
 
     writes: ClassVar[bool] = False
     #: What the roll does, for the words that refuse it: "the spell was cast".
     action: ClassVar[str]
     #: Whether the roll stands for a whole season's activities.
     whole_season: ClassVar[bool] = False
+    #: Whether the character has to be conscious to make it.
+    is_action: ClassVar[bool] = True
 
     read: RecordsRead
     character_id: str
@@ -190,6 +194,8 @@ class RollCommand(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
+        if self.is_action and is_unconscious(character):
+            raise Refusal(f"{character.name} is Unconscious and can't act.")
         context = RuleContext(
             saga=saga.info(),
             character=character,
@@ -316,6 +322,11 @@ class RollCommand(Command):
                 request_id=self.request_id,
             )
         )
+        return self.settle(change, character, made)
+
+    def settle(self, change: Change, character: Character, made: Roll) -> str:
+        """Save what the roll itself changes, in the transaction it was thrown
+        in; the Diary's words for it."""
         return f"A roll was made for {character.name}."
 
 
