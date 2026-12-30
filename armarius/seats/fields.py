@@ -27,6 +27,7 @@ from ..records import (
     Record,
     Reputation,
     RuleChoice,
+    SagaDate,
     SagaInfo,
     SagaSource,
     Secret,
@@ -153,6 +154,7 @@ def _open(*names: str) -> Shape:
 
 
 FIELDS: Table = {
+    SagaDate: _open("year", "month", "day", "night"),
     SagaInfo: _open(
         "name",
         "year",

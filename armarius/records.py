@@ -422,6 +422,42 @@ class Kept:
     }
 
 
+#: The years a Saga date may have. The calendar has no year 0.
+FIRST_YEAR: Final = 1
+LAST_YEAR: Final = 9999
+
+
+def days_in_month(year: int, month: int) -> int:
+    """How many days a month of the Julian calendar has: every fourth year is
+    a leap year."""
+    if month == 2:
+        return 28 if year % 4 else 29
+    return 30 if month in (4, 6, 9, 11) else 31
+
+
+@dataclass(frozen=True, slots=True, order=True, kw_only=True)
+class SagaDate(Kept):
+    """A day of the Julian calendar, by day or by night. They sort in order of
+    time, a day before its night. `calendarium.py` works out all there is to
+    say of one, its season included.
+
+    Pattern: Value Object."""
+
+    year: int
+    month: int
+    day: int
+    night: bool = False
+
+    def __post_init__(self) -> None:
+        if not FIRST_YEAR <= check_int(self.year, "year") <= LAST_YEAR:
+            raise ValueError(f"A year is from {FIRST_YEAR} to {LAST_YEAR}.")
+        if not 1 <= check_int(self.month, "month") <= 12:
+            raise ValueError("A month is from 1 to 12.")
+        last = days_in_month(self.year, self.month)
+        if not 1 <= check_int(self.day, "day") <= last:
+            raise ValueError(f"That month has days from 1 to {last}.")
+
+
 class Record(Kept):
     """One of the saga's records, which others link to by its `id`. Who may
     read and change each field is declared in `seats/fields.py`; a field left

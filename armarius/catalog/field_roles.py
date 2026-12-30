@@ -143,6 +143,7 @@ def _f(
 FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
     MappingProxyType(
         {
+            records.SagaDate: _f(plain="year month day night"),
             records.RuleChoice: _f(plain="key on"),
             records.SagaInfo: _f(
                 "unoffered_traditions",
