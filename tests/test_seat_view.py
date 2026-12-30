@@ -86,8 +86,6 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-PLACE": (SG,),
     "hidden-place": (SG,),
     "secret-feast": (SG,),
-    # The realm of an aura the players may not know of.
-    "infernal": (SG,),
     "PLACE-LINE": (SG,),
     "OVERFLOW": (),
 }
@@ -242,11 +240,14 @@ def test_each_marked_word_reaches_only_the_seats_that_may_read_it(path: Path):
         whole = repr([*kept, saga.kept_overflow(), saga.diary()])
         views = {viewer: repr(seat_view(saga, viewer)) for viewer in VIEWERS}
 
-    assert [word for word in MARKED if word not in whole] == []
+    # The realm of an aura the players may not know of, which a page may name for
+    # reasons of its own.
+    marked = {**MARKED, "infernal": (SG,)}
+    assert [word for word in marked if word not in whole] == []
     assert {
         word: tuple(viewer for viewer in VIEWERS if word in views[viewer])
-        for word in MARKED
-    } == MARKED
+        for word in marked
+    } == marked
 
 
 def seen_record(view: SeatView, record_id: str) -> Mapping[str, object]:
