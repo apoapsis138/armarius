@@ -65,7 +65,10 @@ class NewCharacterForm:
             choices=(
                 Choice(value=_NO_COVENANT, label="(no covenant)"),
                 *(
-                    Choice(value=f"{_IN}{each.id}", label=each.name or UNNAMED)
+                    Choice(
+                        value=f"{_IN}{each.record.id}",
+                        label=each.record.name or UNNAMED,
+                    )
                     for each in covenants
                 ),
             ),

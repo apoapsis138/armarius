@@ -43,8 +43,6 @@ class RuleOption:
     on_by_default: bool = True
     #: What a storyguide should know before switching it, if anything.
     description: str = ""
-    #: Question label when `Use <name>` reads poorly; empty defaults to `Use <name>`.
-    question: str = ""
 
 
 OPTIONS: Mapping[RuleKey, RuleOption] = {
@@ -96,7 +94,6 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
             "until it is put right.\n\n"
             "Off: the problem is marked, and the character can still move to In Play."
         ),
-        question="Enforce creation rules strictly",
     ),
     "realm_interaction": RuleOption(
         name="Realm Interaction",

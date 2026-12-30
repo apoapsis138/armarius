@@ -30,7 +30,7 @@ from ast_kit import REPO, module_name, parsed, resolve_import_from
 from pydantic import ValidationError
 from test_import_contracts import QUARANTINED
 
-from armarius.port import short_name
+from armarius.port import SHORT_NAMES
 from armarius.records import Role, Season, choices_text, closed_words, ordered
 from armarius.remote.protocol import CommandRefusedMsg
 from armarius.store.pictures import PictureKindName
@@ -769,9 +769,7 @@ def test_helpers_and_boundary_types_enforce_single_source() -> None:
     assert choices_text(Color) == "'red' or 'blue'"
     assert choices_text(Aliased) == "'east' or 'west'"
 
-    assert short_name("quickness") == "Qik"
-    with pytest.raises(KeyError):
-        short_name("not_a_characteristic")
+    assert SHORT_NAMES["quickness"] == "Qik"
     with pytest.raises(ValidationError):
         CommandRefusedMsg(
             request_id="r",

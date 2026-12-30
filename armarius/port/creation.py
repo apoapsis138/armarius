@@ -46,7 +46,7 @@ from ..rules import (
     points_held,
     spends_from,
 )
-from ..seats import SeenCharacter, Viewer, as_seen
+from ..seats import Seen, SeenCharacter, Viewer, as_seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told
 from .sheet import Fact, Passage
@@ -178,14 +178,14 @@ def characters_by_name(
 
 def covenants_by_name(
     covenants: Iterable[Covenant], viewer: Viewer, known: Container[str]
-) -> list[Covenant]:
+) -> list[Seen[Covenant]]:
     """What `viewer` may read of `covenants`, by name; two of one name go by
     id, so they keep one order. A link to a record whose id isn't `known` is
     left out."""
     read = [
         as_seen(each, viewer.standing(each), known.__contains__) for each in covenants
     ]
-    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
+    return sorted(read, key=lambda each: (each.record.name.casefold(), each.record.id))
 
 
 #: The books write Quickness "Qik", and cut the rest short.
@@ -193,13 +193,6 @@ SHORT_NAMES: Final[Mapping[Characteristic, str]] = {
     name: "Qik" if name == "quickness" else name[:3].capitalize()
     for name in CHARACTERISTICS
 }
-
-
-def short_name(key: str) -> str:
-    """Abbreviation for a Characteristic key; raises KeyError for unknown keys."""
-    if key in CHARACTERISTICS:
-        return SHORT_NAMES[key]
-    raise KeyError(key)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -123,7 +123,8 @@ def saga_view(
             if not each.character.covenant_id
         ),
         covenants=tuple(
-            NamedView(id=each.id, name=each.name or UNNAMED) for each in named
+            NamedView(id=each.record.id, name=each.record.name or UNNAMED)
+            for each in named
         ),
         new_character=Act(label="New Character", form=NewCharacterForm())
         if viewer != TABLE

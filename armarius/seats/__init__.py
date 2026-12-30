@@ -5,6 +5,7 @@ from .edits import put_back, seen
 from .fields import FIELDS, Field, Shape, can_read
 from .seat_view import (
     SeatView,
+    Seen,
     SeenCharacter,
     SeenEntry,
     SeenRecord,
@@ -33,6 +34,7 @@ __all__ = [
     "Field",
     "Role",
     "SeatView",
+    "Seen",
     "SeenCharacter",
     "SeenEntry",
     "SeenRecord",
