@@ -64,7 +64,7 @@ for name in sorted(sys.modules):
 
 def _held(order: str) -> list[str]:
     run = subprocess.run(
-        [sys.executable, "-c", _LOAD, order],
+        [sys.executable, "-X", "utf8", "-c", _LOAD, order],
         capture_output=True,
         text=True,
         encoding="utf-8",
