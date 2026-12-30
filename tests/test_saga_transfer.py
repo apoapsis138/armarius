@@ -17,8 +17,10 @@ from hypothesis import strategies as st
 from armarius.records import (
     Character,
     Covenant,
+    SagaDate,
     SagaInfo,
     SagaSource,
+    Secret,
     SourceEntry,
     TakenEntry,
 )
@@ -38,13 +40,15 @@ from armarius.store.transfer import export_saga, import_saga
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 32
+AUTUMN = SagaDate(year=1220, month=9, day=1)
+WINTER = SagaDate(year=1220, month=12, day=1)
 
 
 @pytest.fixture
 def saga(tmp_path: Path):
     store = SagaStore.create(
         tmp_path / "Durenmar.armarius",
-        SagaInfo(name="Durenmar", year=1220, season="Autumn"),
+        SagaInfo(name="Durenmar", date=AUTUMN),
     )
     with store.write() as tx:
         portrait = tx.keep_picture("portraits", PNG)
@@ -66,7 +70,7 @@ def saga(tmp_path: Path):
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
         tx.write_diary("", "Durenmar was founded.", {"cov-1", "ch-1"})
     with store.write() as tx:
-        tx.set_info(SagaInfo(name="Durenmar", year=1220, season="Winter"))
+        tx.set_info(SagaInfo(name="Durenmar", date=WINTER))
         tx.write_diary("seat-1", "The saga moved on to Winter 1220.", as_player=True)
     yield store
     store.close()
@@ -96,13 +100,10 @@ def test_an_exported_saga_imports_whole(saga: SagaStore, tmp_path: Path):
 
 def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
     with import_saga(export_saga(saga), _target(tmp_path)) as copy:
-        kept = [
-            (e.year, e.season, e.actor, e.words, e.about, e.as_player)
-            for e in copy.diary()
-        ]
+        kept = [(e.date, e.actor, e.words, e.about, e.as_player) for e in copy.diary()]
         assert kept == [
-            (1220, "Autumn", "", "Durenmar was founded.", {"cov-1", "ch-1"}, False),
-            (1220, "Winter", "seat-1", "The saga moved on to Winter 1220.", None, True),
+            (AUTUMN, "", "Durenmar was founded.", {"cov-1", "ch-1"}, False),
+            (WINTER, "seat-1", "The saga moved on to Winter 1220.", None, True),
         ]
         later = copy.change_counter + 1
         with copy.write() as tx:
@@ -145,7 +146,9 @@ def _swapped_picture(document: dict[str, Any]) -> None:
 
 
 def _newer(document: dict[str, Any]) -> None:
+    """What a later version holds isn't what this one knows."""
     document["format_version"] = 99
+    document["info"] = document["surprise"] = "elsewhere"
 
 
 def _unknown_kind(document: dict[str, Any]) -> None:
@@ -175,11 +178,40 @@ def _not_ascii(document: dict[str, Any]) -> None:
 
 
 def _far_year(document: dict[str, Any]) -> None:
-    document["info"]["year"] = 2**63
+    document["info"]["date"]["year"] = 2**63
 
 
-def _far_diary_year(document: dict[str, Any]) -> None:
-    document["diary"][0]["year"] = 2**63
+def _no_such_day(document: dict[str, Any]) -> None:
+    document["diary"][0]["date"]["day"] = 31
+
+
+def _older(document: dict[str, Any]) -> None:
+    """As version 1 had it, which dated by year and season alone."""
+
+    def undated(fields: dict[str, Any], date: str, prefix: str = "") -> None:
+        held = fields.pop(date)
+        season = held and {3: "Spring", 6: "Summer", 9: "Autumn", 12: "Winter"}
+        fields[f"{prefix}year"] = held and held["year"]
+        fields[f"{prefix}season"] = season and season[held["month"]]
+
+    document["format_version"] = 1
+    undated(document["info"], "date")
+    for line in document["diary"]:
+        undated(line, "date")
+    for kind in document["records"].values():
+        for secret in (each for record in kind for each in record["secrets"]):
+            undated(secret, "revealed", "revealed_")
+
+
+def _older_with_a_date(document: dict[str, Any]) -> None:
+    dated = dict(document["info"]["date"])
+    _older(document)
+    document["info"]["date"] = dated
+
+
+def _older_with_no_such_season(document: dict[str, Any]) -> None:
+    _older(document)
+    document["diary"][0]["season"] = "Harvest"
 
 
 @pytest.mark.parametrize(
@@ -197,7 +229,9 @@ def _far_diary_year(document: dict[str, Any]) -> None:
         (_wordless_diary, InvalidRecord, r"diary\.0\.words"),
         (_blank_diary, InvalidRecord, r"diary\.0\.words"),
         (_far_year, InvalidRecord, r"saga '\?' in the import is damaged"),
-        (_far_diary_year, InvalidRecord, "isn't one a saga can keep"),
+        (_no_such_day, InvalidRecord, r"diary\.0\.date"),
+        (_older_with_a_date, InvalidRecord, "holds a Saga date already"),
+        (_older_with_no_such_season, InvalidRecord, r"diary\.0\."),
     ],
 )
 def test_an_invalid_import_is_refused_whole(
@@ -233,6 +267,27 @@ def test_an_older_export_imports_with_no_diary_and_an_id_for_each_copy(
     target = _target(tmp_path).with_name("Second.armarius")
     with pytest.raises(InvalidRecord):
         import_saga(_broken(export_saga(saga), no_id_at_all), target)
+
+
+def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
+    saga: SagaStore, tmp_path: Path
+):
+    told = Secret(id="s-1", title="Debt", text="Owes the miller.", revealed=AUTUMN)
+    hidden = Secret(id="s-2", title="Lineage", text="Born of the sea.")
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar", secrets=(told, hidden)))
+        magus = saga.get(Character, "ch-1").record
+        tx.put(replace(magus, secrets=(hidden, told)))
+    text = export_saga(saga)
+
+    with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
+        assert export_saga(copy) == text
+
+    huge = text.replace('"format_version": 2', '"format_version": 1')
+    huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
+    assert huge.count("9" * 5000) == 1
+    with pytest.raises(InvalidRecord):
+        import_saga(huge, _target(tmp_path).with_name("Huge.armarius"))
 
 
 def test_text_that_isnt_an_export_is_refused(tmp_path: Path):
@@ -279,12 +334,12 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 1
+    assert json.loads(export_saga(saga))["format_version"] == 2
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):
     with SagaStore.create(
-        tmp_path / "Empty.armarius", SagaInfo(name="Empty", year=1220, season="Winter")
+        tmp_path / "Empty.armarius", SagaInfo(name="Empty", date=WINTER)
     ) as empty:
         text = export_saga(empty)
 
@@ -295,7 +350,7 @@ def test_an_empty_saga_round_trips(tmp_path: Path):
 
 def test_a_large_saga_round_trips(tmp_path: Path):
     with SagaStore.create(
-        tmp_path / "Big.armarius", SagaInfo(name="Big", year=1220, season="Winter")
+        tmp_path / "Big.armarius", SagaInfo(name="Big", date=WINTER)
     ) as big:
         with big.write() as tx:
             tx.put(Covenant(id="cov", name="Covenant"))
@@ -441,7 +496,7 @@ def test_export_and_import_carry_player_names_and_roles_without_secrets(
 def _sound_export() -> str:
     """One export with something in every part of the document."""
     with tempfile.TemporaryDirectory() as folder:
-        info = SagaInfo(name="Durenmar", year=1220, season="Autumn")
+        info = SagaInfo(name="Durenmar", date=AUTUMN)
         with SagaStore.create(Path(folder) / "Durenmar.armarius", info) as store:
             with store.write() as tx:
                 portrait = tx.keep_picture("portraits", PNG)
@@ -489,6 +544,8 @@ def _places(value: Any) -> list[tuple[Any, Any]]:
 @given(st.data())
 def test_an_export_changed_anyhow_imports_whole_or_leaves_nothing(data: st.DataObject):
     document = json.loads(_sound_export())
+    if data.draw(st.booleans()):
+        _older(document)
     for _ in range(data.draw(st.integers(0, 3))):
         holder, key = data.draw(st.sampled_from(_places(document)))
         holder[key] = data.draw(JSON_VALUES)

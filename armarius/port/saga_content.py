@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final, cast, get_args
 
+from ..calendarium import season_of
 from ..catalog import (
     MOST_LINES,
     Catalog,
@@ -154,10 +155,11 @@ def saga_content_view(
     listed_spells = saga_spells(own, catalog, runs)
     own_spells = sum(1 for rule in rules if rule.kind == "spell")
     subtitle = f"What {info.name}'s pickers offer"
+    now = season_of(info.date)
     return SagaContentView(
         saga_name=info.name,
-        season=info.season,
-        year=info.year,
+        season=now.season,
+        year=now.year,
         book_codes=catalog.codes,
         medallions=info.medallions,
         subtitle=subtitle,

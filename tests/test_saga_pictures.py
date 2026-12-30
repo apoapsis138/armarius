@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from armarius.records import Character, SagaInfo
+from armarius.records import Character, SagaDate, SagaInfo
 from armarius.store import InvalidRecord, LinkError, SagaReader, SagaStore
 from armarius.store.pictures import KINDS
 
@@ -21,7 +21,7 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 32
 def saga(tmp_path: Path):
     store = SagaStore.create(
         tmp_path / "Durenmar.armarius",
-        SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1)),
     )
     yield store
     store.close()

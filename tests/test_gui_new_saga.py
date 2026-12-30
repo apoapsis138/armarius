@@ -24,7 +24,7 @@ from PySide6.QtWidgets import QComboBox, QDialog, QLineEdit, QPushButton, QWidge
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.window import MainWindow
-from armarius.records import Character, Covenant, SagaInfo
+from armarius.records import Character, Covenant, SagaDate, SagaInfo
 from armarius.store import SagaReader
 
 
@@ -87,8 +87,7 @@ def test_new_saga_makes_a_saga_and_opens_it(window: MainWindow, sagas: Path):
     with SagaReader.open(sagas / "Matrix.armarius") as reader:
         assert reader.info() == SagaInfo(
             name="Matrix",
-            year=1207,
-            season="Winter",
+            date=SagaDate(year=1207, month=12, day=1),
             storyguide="Alex",
             description="A young covenant.",
         )

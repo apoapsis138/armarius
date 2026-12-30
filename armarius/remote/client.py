@@ -29,18 +29,17 @@ import aiohttp
 from pydantic import TypeAdapter, ValidationError
 
 from ..records import (
-    SEASONS,
     Character,
     Covenant,
+    SagaDate,
     SagaInfo,
-    Season,
     check_plain_id,
     is_whole_number,
 )
 from ..seats import Role
 from ..settings import normalize_host_url
 from ..store import InvalidRecord
-from ..store.boundary import validate
+from ..store.boundary import parse_date, validate
 from ..store.kinds import BY_NAME, SAGA
 from .identity import KeychainStore, KeyStore, NoKeychainError, normalise_pin
 from .invites import (
@@ -419,8 +418,7 @@ def decode_server_message(
 class RemoteDiaryEntry:
     """One Diary entry received from the host."""
 
-    year: int
-    season: Season
+    date: SagaDate
     actor: str
     words: str
 
@@ -489,23 +487,14 @@ def _parse_diary(raw_diary: object) -> tuple[RemoteDiaryEntry, ...]:
         if not isinstance(entry, dict):
             raise UnreadableReply("Host view diary entry must be an object.")
         item = cast("dict[str, object]", entry)
-        year = _as_strict_int(item.get("year"), "diary year")
-        season, actor, words = item.get("season"), item.get("actor"), item.get("words")
-        if (
-            not isinstance(season, str)
-            or season not in SEASONS
-            or not isinstance(actor, str)
-            or not isinstance(words, str)
-        ):
+        actor, words = item.get("actor"), item.get("words")
+        if not isinstance(actor, str) or not isinstance(words, str):
             raise UnreadableReply("Host view diary entry is malformed.")
-        entries.append(
-            RemoteDiaryEntry(
-                year=year,
-                season=season,
-                actor=actor,
-                words=words,
-            )
-        )
+        try:
+            date = parse_date(item.get("date"))
+        except InvalidRecord as exc:
+            raise UnreadableReply("Host view diary entry has no such date.") from exc
+        entries.append(RemoteDiaryEntry(date=date, actor=actor, words=words))
     return tuple(entries)
 
 

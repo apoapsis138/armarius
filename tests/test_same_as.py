@@ -15,7 +15,7 @@ from armarius.catalog import (
     load_definitive_edition,
     load_pack,
 )
-from armarius.records import Character, Chosen, SagaInfo, TakenEntry
+from armarius.records import Character, Chosen, SagaDate, SagaInfo, TakenEntry
 from armarius.rules import (
     NO_AURA,
     RuleContext,
@@ -23,7 +23,7 @@ from armarius.rules import (
     check_requirements,
 )
 
-SAGA = SagaInfo(name="Durenmar", year=1220, season="Spring")
+SAGA = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 WORDS = {"blanks": [{"name": "thing", "kind": "characteristic"}]}
 CHOSEN = {"total": "characteristic", "chosen": "thing", "amount": 1}
 

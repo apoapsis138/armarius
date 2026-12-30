@@ -8,8 +8,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
-from ..records import SEASONS
-from .command import Change, Command, SagaCommand, WholeSaga
+from ..calendarium import first_morning, next_season, season_of
+from ..records import LAST_YEAR
+from .command import Change, Command, Refusal, SagaCommand, WholeSaga
 
 #: A season's work: it makes its changes, throwing any dice from
 #: `change.dice`, and gives its Diary words, or None if it did nothing. Its
@@ -28,13 +29,13 @@ class AdvanceSeason(Command):
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
     def apply(self, change: Change) -> str:
+        season = next_season(season_of(change.saga.info().date))
+        if season.year > LAST_YEAR:
+            raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
         done = [words for step in self.steps if (words := step(change)) is not None]
-        now = change.saga.info()
-        at = SEASONS.index(now.season) + 1
-        year = now.year + at // len(SEASONS)
-        season = SEASONS[at % len(SEASONS)]
-        change.write.set_info(replace(now, year=year, season=season))
-        return " ".join([*done, f"The saga moved on to {season} {year}."])
+        info = replace(change.saga.info(), date=first_morning(season))
+        change.write.set_info(info)
+        return " ".join([*done, f"The saga moved on to {season}."])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

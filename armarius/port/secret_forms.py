@@ -196,11 +196,7 @@ class RevealSecretForm:
     ) -> FormRequest | None:
         found = run_by(saga, viewer, self.character_id, catalog)
         held = _held(found, self.secret_id) if found else None
-        if (
-            found is None
-            or held is None
-            or self.reveal == (held.revealed_year is not None)
-        ):
+        if found is None or held is None or self.reveal == (held.revealed is not None):
             return None
         name, who = secret_name(held), found.character
         if self.reveal:
@@ -221,11 +217,8 @@ class RevealSecretForm:
             told = f"{name} is the storyguide's again."
 
         def build(_: Mapping[str, Answer]) -> Put:
-            if not self.reveal:
-                made = replace(held, revealed_year=None, revealed_season=None)
-                return _put(found, held.id, (made,), did)
-            now = found.context.saga
-            made = replace(held, revealed_year=now.year, revealed_season=now.season)
+            when = found.context.saga.date if self.reveal else None
+            made = replace(held, revealed=when)
             return _put(found, held.id, (made,), did)
 
         return FormRequest(
@@ -250,7 +243,7 @@ def with_secret_acts(found: Subject, listed: SectionView) -> SectionView:
         edit = SecretForm(character_id=id, secret_id=secret.id)
         delete = DeleteSecretForm(character_id=id, secret_id=secret.id)
         split = SplitSecretForm(character_id=id, secret_id=secret.id)
-        hidden = secret.revealed_year is None
+        hidden = secret.revealed is None
         turn = RevealSecretForm(character_id=id, secret_id=secret.id, reveal=hidden)
         return (
             Act(label="Edit", form=edit),

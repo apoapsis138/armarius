@@ -108,9 +108,7 @@ def ask_age(
 def _born(found: Subject, asking: Asking) -> int | None:
     """Ask their age, which may not start an apprenticeship in the future."""
     who, rules = found.character, found.context
-    asked = ask_age(
-        asking.given, rules.saga.year, born=who.year_of_birth, now=age(rules)
-    )
+    asked = ask_age(asking.given, rules.year, born=who.year_of_birth, now=age(rules))
     asking.questions.append(asked.question)
     asking.wrong(asked.problem)
     if asked.year_of_birth != who.year_of_birth:

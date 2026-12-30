@@ -31,8 +31,9 @@ KINDS: tuple[Kind[Record], ...] = (
     ),
 )
 
-#: The saga's own row, kept apart from the records.
-SAGA = Kind("saga", SagaInfo, ("year", "season"))
+#: The saga's own row, kept apart from the records. Its date is a column for
+#: each part of it.
+SAGA = Kind("saga", SagaInfo, ("date",))
 
 BY_RECORD: dict[type[Record], Kind[Record]] = {kind.record: kind for kind in KINDS}
 BY_NAME: dict[str, Kind[Record]] = {kind.name: kind for kind in KINDS}

@@ -39,6 +39,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..calendarium import season_of
 from ..catalog import (
     BookCodes,
     Catalog,
@@ -485,20 +486,15 @@ class SingleWriter:
             current_counter = store.change_counter
             saga_id = store.saga_id
             has_diary = store.has_diary_at(
-                loaded.advance_change_counter,
-                loaded.advanced_to_year,
-                loaded.advanced_to_season,
+                loaded.advance_change_counter, loaded.advanced_to
             )
         except StoreError as error:
             return store_error_refusal(error)
-        if (now.year, now.season) != (
-            loaded.advanced_to_year,
-            loaded.advanced_to_season,
-        ):
+        if now.date != loaded.advanced_to:
             return Refused(
                 "invalid",
-                f"The saga has moved on from {loaded.advanced_to_season} "
-                f"{loaded.advanced_to_year}; that season can no longer be undone.",
+                f"The saga has moved on from {season_of(loaded.advanced_to)}; "
+                "that season can no longer be undone.",
             )
         if (
             loaded.saga_id != saga_id
@@ -565,9 +561,8 @@ class SingleWriter:
                 assert tx.change_counter is not None
                 tx.write_diary(
                     actor_name(command.actor),
-                    f"Undid the season advance to {loaded.advanced_to_season} "
-                    f"{loaded.advanced_to_year}, returning to {loaded.info.season} "
-                    f"{loaded.info.year}.",
+                    f"Undid the season advance to {season_of(loaded.advanced_to)}, "
+                    f"returning to {season_of(loaded.info.date)}.",
                     affected,
                     as_player=viewer.role == "player",
                 )
@@ -595,8 +590,7 @@ def _stage_snapshot(
             saga_id=store.saga_id,
             captured_at_change_counter=captured_at,
             advance_change_counter=advanced_at,
-            advanced_to_year=after.year,
-            advanced_to_season=after.season,
+            advanced_to=after.date,
         )
     except OSError as error:
         log.exception("Failed to save the season-undo snapshot.")

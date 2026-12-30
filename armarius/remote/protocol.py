@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import asdict, replace
 from typing import Annotated, Any, Literal, TypedDict, cast
 
 from pydantic import (
@@ -79,7 +79,6 @@ from ..records import (
     NonBlankText,
     Realm,
     Record,
-    Season,
     SupernaturalRealm,
     check_catalog_id,
     check_plain_id,
@@ -1295,8 +1294,7 @@ class WireRecord(TypedDict):
 
 
 class WireDiaryEntry(TypedDict):
-    year: int
-    season: Season
+    date: dict[str, object]
     actor: str
     words: str
 
@@ -1333,8 +1331,7 @@ def serialize_seat_view(view: SeatView) -> WireSeatView:
         "pictures": sorted(view.pictures),
         "diary": [
             {
-                "year": entry.year,
-                "season": entry.season,
+                "date": asdict(entry.date),
                 "actor": entry.actor,
                 "words": entry.words,
             }

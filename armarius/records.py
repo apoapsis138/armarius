@@ -385,6 +385,11 @@ def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
     return value
 
 
+def _check_flag(value: object, what: str) -> None:
+    if not isinstance(value, bool):
+        raise ValueError(f"{what} must be true or false.")
+
+
 def _check_trimmed(value: str, what: str) -> None:
     if value != value.strip():
         raise ValueError(f"{what} must not start or end with spaces.")
@@ -420,6 +425,43 @@ class Kept:
         "strict": True,
         "revalidate_instances": "always",
     }
+
+
+#: The years a Saga date may have. The calendar has no year 0.
+FIRST_YEAR: Final = 1
+LAST_YEAR: Final = 9999
+
+
+def days_in_month(year: int, month: int) -> int:
+    """How many days a month of the Julian calendar has: every fourth year is
+    a leap year."""
+    if month == 2:
+        return 28 if year % 4 else 29
+    return 30 if month in (4, 6, 9, 11) else 31
+
+
+@dataclass(frozen=True, slots=True, order=True, kw_only=True)
+class SagaDate(Kept):
+    """A day of the Julian calendar, by day or by night. They sort in order of
+    time, a day before its night. `calendarium.py` works out all there is to
+    say of one, its season included.
+
+    Pattern: Value Object."""
+
+    year: int
+    month: int
+    day: int
+    night: bool = False
+
+    def __post_init__(self) -> None:
+        if not FIRST_YEAR <= check_int(self.year, "year") <= LAST_YEAR:
+            raise ValueError(f"A year is from {FIRST_YEAR} to {LAST_YEAR}.")
+        if not 1 <= check_int(self.month, "month") <= 12:
+            raise ValueError("A month is from 1 to 12.")
+        last = days_in_month(self.year, self.month)
+        if not 1 <= check_int(self.day, "day") <= last:
+            raise ValueError(f"That month has days from 1 to {last}.")
+        _check_flag(self.night, "night")
 
 
 class Record(Kept):
@@ -459,18 +501,15 @@ class RuleChoice(Kept):
         check_plain_id(self.key, "rule key")
 
 
-#: The largest whole number a saga file's number columns hold.
-_MOST_KEPT_INT: Final[int] = 2**63 - 1
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaInfo(Kept):
-    """The saga itself: its name, the season it has reached and the rules it
+    """The saga itself: its name, the date it has reached and the rules it
     plays by."""
 
     name: str
-    year: int
-    season: Season
+    #: Its season, and the year that season belongs to, are the reckoning's to
+    #: say (`calendarium.season_of`): Winter 1220 has days in 1221.
+    date: SagaDate
     #: Who runs it, by name; empty when no one has said. It gives no one a
     #: storyguide's rights, which a Remote seat's role does.
     storyguide: str = ""
@@ -492,8 +531,6 @@ class SagaInfo(Kept):
         for tradition_id in self.unoffered_traditions:
             check_catalog_id(tradition_id, "unoffered tradition id")
         _check_distinct(self.unoffered_traditions, "unoffered_traditions")
-        if not -_MOST_KEPT_INT <= check_int(self.year, "year") <= _MOST_KEPT_INT:
-            raise ValueError("That year is too far off to keep.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -561,8 +598,7 @@ class Secret(Kept):
     title: str
     text: str
     #: When the players learnt it; None while it is hidden.
-    revealed_year: int | None = None
-    revealed_season: Season | None = None
+    revealed: SagaDate | None = None
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "Secret id")

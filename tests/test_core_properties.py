@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from ast_kit import parsed
-from conftest import PURE_MEMORY
+from conftest import INFO, PURE_MEMORY
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -185,7 +185,7 @@ def test_the_chance_of_a_botch_grows_with_the_dice_and_stays_under_one_in_ten(
     assert chance <= botch_chance(botch_dice + 1)
 
 
-_SAGA = SagaInfo(name="Durenmar", year=1220, season="Spring")
+_SAGA = INFO
 _NO_STRESS = replace(_SAGA, rule_choices=(RuleChoice(key="stress_dice", on=False),))
 
 
@@ -242,8 +242,7 @@ def _secrets(name: str, *, revealed: bool) -> st.SearchStrategy[tuple[Secret, ..
                 id=f"{name}{at}",
                 title=title,
                 text=text,
-                revealed_year=1220 if revealed else None,
-                revealed_season="Spring" if revealed else None,
+                revealed=INFO.date if revealed else None,
             )
             for at, (title, text) in enumerate(each)
         )
@@ -317,7 +316,7 @@ def _worlds(draw: st.DrawFn, *, standing: str) -> tuple[_Saga, _Saga]:
                 ]
             )
         )
-        return DiaryEntry(1, 1220, "Spring", actor, draw(_WORDS), about, as_player)
+        return DiaryEntry(1, INFO.date, actor, draw(_WORDS), about, as_player)
 
     records = changed(subject)
     other = changed(subject)

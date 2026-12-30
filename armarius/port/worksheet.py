@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
+from ..calendarium import season_of
 from ..catalog import Catalog, SampleChildhood
 from ..rules import (
     CHARACTERISTIC_COSTS,
@@ -155,10 +156,11 @@ def character_worksheet(
     steps = (*before, _finishing(found, before))
     done = sum(step.mark == "✔" for step in steps)
     name = found.character.name
+    now = season_of(found.viewed.saga.date)
     return WorksheetView(
         saga_name=found.viewed.saga.name,
-        season=found.viewed.saga.season,
-        year=found.viewed.saga.year,
+        season=now.season,
+        year=now.year,
         book_codes=catalog.codes,
         medallions=found.viewed.saga.medallions,
         id=character_id,

@@ -13,6 +13,7 @@ its kind by the foreign key to `record (id, kind)`, so `record` lists no
 kinds and a new kind is one migration that adds its table (SQLite can't
 change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
+`saga` and `diary` hold a Saga date as `year`, `month`, `day` and `night`.
 `diary` keeps each change's entry in plain words, in the order written,
 with the change counter it was written at (an imported saga restarts its
 counter, so the order is the entry's own). `as_player` says whether its actor
@@ -56,8 +57,16 @@ from typing import Any, cast
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..records import AbilityXp, PersonalityTrait, Reputation, fold_text
+from ..records import (
+    FIRST_YEAR,
+    LAST_YEAR,
+    AbilityXp,
+    PersonalityTrait,
+    Reputation,
+    fold_text,
+)
 from .errors import InvalidRecord
+from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
 
 Migration = Callable[[Connection], None]
 
@@ -194,6 +203,17 @@ _V5 = (
 )
 
 
+def _object_in(body: str) -> dict[str, object] | None:
+    """The JSON object in a row's body, or None if it holds something else,
+    which is left for the store's door to refuse. InvalidRecord if Python
+    can't read it: SQLite takes a whole number of any length."""
+    try:
+        fields = json.loads(body)
+    except ValueError as error:
+        raise InvalidRecord(f"The saga is damaged: {error}") from None
+    return cast("dict[str, object]", fields) if isinstance(fields, dict) else None
+
+
 def give_copy_ids(character: dict[str, Any]) -> bool:
     """Give each Virtue or Flaw in a character's JSON fields a copy id if it
     has none, and say whether any needed one. What isn't shaped as they are is
@@ -215,12 +235,11 @@ def give_copy_ids(character: dict[str, Any]) -> bool:
 def _migrate_v6(connection: Connection) -> None:
     rows = connection.execute("SELECT id, body FROM character").fetchall()
     for record_id, body in rows:
-        fields = json.loads(body)
-        if not isinstance(fields, dict):
+        if (fields := _object_in(body)) is None:
             continue
         # No older Armarius wrote one, so this damage is refused before anything
         # is changed.
-        held = cast("dict[str, Any]", fields).get("virtues_and_flaws")
+        held = fields.get("virtues_and_flaws")
         for taken in cast("list[object]", held) if isinstance(held, list) else ():
             if (
                 isinstance(taken, dict)
@@ -229,7 +248,7 @@ def _migrate_v6(connection: Connection) -> None:
                 raise InvalidRecord(
                     "The saga is damaged: an older one holds a copy id already."
                 )
-        if give_copy_ids(cast("dict[str, Any]", fields)):
+        if give_copy_ids(fields):
             connection.execute(
                 "UPDATE character SET body = ? WHERE id = ?",
                 (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
@@ -358,15 +377,12 @@ _V10 = (
 
 def _backfill_saga_field(connection: Connection, field: str, default: object) -> None:
     for (body,) in connection.execute("SELECT body FROM saga").fetchall():
-        fields = json.loads(body)
-        if not isinstance(fields, dict):
-            continue
-        parsed = cast("dict[str, Any]", fields)
-        if field not in parsed:
-            parsed[field] = default
+        fields = _object_in(body)
+        if fields is not None and field not in fields:
+            fields[field] = default
             connection.execute(
                 "UPDATE saga SET body = ?",
-                (json.dumps(parsed, ensure_ascii=False, sort_keys=True),),
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True),),
             )
 
 
@@ -537,12 +553,51 @@ def _merge_alike(character: dict[str, object]) -> bool:
 def _migrate_v15(connection: Connection) -> None:
     rows = connection.execute("SELECT id, body FROM character").fetchall()
     for record_id, body in rows:
-        fields = json.loads(body)
-        if isinstance(fields, dict) and _merge_alike(cast("dict[str, object]", fields)):
+        fields = _object_in(body)
+        if fields is not None and _merge_alike(fields):
             connection.execute(
                 "UPDATE character SET body = ? WHERE id = ?",
                 (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
             )
+
+
+def _date_table(table: str) -> tuple[str, ...]:
+    """Statements that give `table` a Saga date in place of its season. They
+    change it where it stands, since a table made afresh would lose the
+    triggers and links the old one has."""
+    months = " ".join(
+        f"WHEN '{season}' THEN {month}" for season, month in FIRST_MONTHS.items()
+    )
+    return (
+        f"ALTER TABLE {table} ADD COLUMN month INTEGER NOT NULL DEFAULT 1 "
+        "CHECK (month BETWEEN 1 AND 12)",
+        f"ALTER TABLE {table} ADD COLUMN day INTEGER NOT NULL DEFAULT 1 "
+        "CHECK (day BETWEEN 1 AND 31)",
+        f"ALTER TABLE {table} ADD COLUMN night INTEGER NOT NULL DEFAULT 0 "
+        "CHECK (night IN (0, 1))",
+        f"UPDATE {table} SET month = CASE season {months} END, "
+        f"year = min(max(year, {FIRST_YEAR}), {LAST_YEAR})",
+        f"ALTER TABLE {table} DROP COLUMN season",
+    )
+
+
+_V16 = (*_date_table("saga"), *_date_table("diary"))
+
+
+def _migrate_v16(connection: Connection) -> None:
+    for table in ("covenant", "character"):
+        rows = connection.execute(f"SELECT id, body FROM {table}").fetchall()
+        for record_id, body in rows:
+            fields = _object_in(body)
+            if fields is not None and date_secrets(fields, found_in="saga"):
+                connection.execute(
+                    f"UPDATE {table} SET body = ? WHERE id = ?",
+                    (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+                )
+    for (body,) in connection.execute("SELECT body FROM saga").fetchall():
+        if (fields := _object_in(body)) is not None:
+            refuse_dated(fields, "date", found_in="saga")
+    _statements(_V16)(connection)
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -561,4 +616,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V13),
     _statements(_V14),
     _migrate_v15,
+    _migrate_v16,
 )

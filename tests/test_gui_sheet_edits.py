@@ -9,7 +9,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, saga_snapshot
+from conftest import INFO, assert_refused_unchanged, saga_snapshot
 from creation_kit import TAUGHT
 from gui_kit import (
     FLAMMA,
@@ -696,7 +696,7 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     assert _press(window, "Add", "secrets", written) == ["Add a Secret"]
     (lineage,) = _saved(path, PIA).secrets
     assert (lineage.title, lineage.text) == ("Lineage", "Born of the sea.")
-    assert lineage.revealed_year is None and "Not revealed" in _said(window)
+    assert lineage.revealed is None and "Not revealed" in _said(window)
 
     # One of a single paragraph has nothing to split.
     assert list(_secrets(window)) == ["Add", "Edit", "Delete", "Reveal"]
@@ -772,8 +772,7 @@ def _reveal_and_hide(
         shown = answers(window, drive, lambda _: None)
         press_on(_shown(window), label, "secrets")
         assert shown == [title, title]
-        when = (now.year, now.season) if label == "Reveal" else (None, None)
-        left = replace(lineage, revealed_year=when[0], revealed_season=when[1])
+        left = replace(lineage, revealed=now.date if label == "Reveal" else None)
         assert _saved(path, who).secrets == (left,)
 
 
@@ -782,8 +781,7 @@ def _split_and_delete(window: MainWindow, path: Path, lineage: Secret) -> None:
     told = replace(
         lineage,
         text="Born of the sea.\n \nRaised by wolves.",
-        revealed_year=1220,
-        revealed_season="Spring",
+        revealed=INFO.date,
     )
     kept = Secret(id="s-2", title="Debt", text="Owes the miller.")
     _elsewhere(window, path, replace(PIA, secrets=(told, kept)))

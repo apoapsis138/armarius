@@ -17,6 +17,7 @@ from dataclasses import replace
 from functools import partial
 from typing import Final
 
+from ..calendarium import season_of
 from ..catalog import (
     ABILITY_TYPES,
     DE_BOOK,
@@ -563,7 +564,7 @@ def _who_where_and_when(context: SeenContext, covenant: str) -> str:
     """What the character is, their covenant and the season the saga has
     reached."""
     kind, info = what_they_are(context.seen, context.catalog), context.saga
-    return f"{kind}  ·  {covenant or 'no covenant'}  ·  {info.season} {info.year}"
+    return f"{kind}  ·  {covenant or 'no covenant'}  ·  {season_of(info.date)}"
 
 
 def _glance(context: SeenContext, covenant: str) -> tuple[Fact, ...]:
@@ -748,10 +749,11 @@ def character_sheet(
         )
         return added[key](subject, view) if key in added else view
 
+    now = season_of(viewed.saga.date)
     return SheetView(
         saga_name=viewed.saga.name,
-        season=viewed.saga.season,
-        year=viewed.saga.year,
+        season=now.season,
+        year=now.year,
         book_codes=catalog.codes,
         medallions=viewed.saga.medallions,
         id=character.id,

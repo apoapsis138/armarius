@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 
 import pytest
+from conftest import INFO
 from gui_kit import (
     app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     saga,
@@ -558,9 +559,7 @@ def test_host_text_renders_as_plain_text_never_html(
     html_char = "<img src=x>EVIL Magus"
     saga_path = tmp_path / "evil.armarius"
     with (
-        SagaStore.create(
-            saga_path, SagaInfo(name=html_saga, year=1220, season="Spring")
-        ) as store,
+        SagaStore.create(saga_path, SagaInfo(name=html_saga, date=INFO.date)) as store,
         store.write() as tx,
     ):
         tx.put(Covenant(id="cov-evil", name=html_cov, known=True))
@@ -886,7 +885,7 @@ def _assert_local_saga_keeps_hosted_session(
 ) -> None:
     _wire_window(window, vault, lambda _u: remote)
     (local_dir := tmp_path / "local").mkdir()
-    local_path = saga(local_dir, SagaInfo(name="Local", year=1220, season="Spring"))
+    local_path = saga(local_dir, SagaInfo(name="Local", date=INFO.date))
 
     def sign_in_once(dialog: QDialog) -> int:
         assert isinstance(dialog, PasscodeWindow)

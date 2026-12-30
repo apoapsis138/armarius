@@ -49,14 +49,14 @@ from armarius.gui.help import HelpPage
 from armarius.gui.notice import Notice
 from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view
-from armarius.records import Character, SagaInfo, TakenEntry
+from armarius.records import Character, SagaDate, SagaInfo, TakenEntry
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
 __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
 ANA = Viewer("ana", "player")
-INFO = SagaInfo(name="Matrix", year=1220, season="Spring")
+INFO = SagaInfo(name="Matrix", date=SagaDate(year=1220, month=3, day=1))
 LONG_TEXT = "Arcane wards circle the covenant spring for a full year. " * 20
 AEGIS: dict[str, Any] = {
     "id": "practice:aegis_old_well",

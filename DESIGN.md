@@ -65,6 +65,7 @@ strictly from the start.
 | --- | --- |
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
+| `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter) and the reckoning, which alone knows which days make a season |
 | `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
@@ -77,7 +78,7 @@ strictly from the start.
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `port/` | The port a front-end draws (ADR 0051): a sheet's sections, entries and acts for one viewer, and the form requests that become Commands |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
-| `records.py` | The frozen records the store keeps (the saga, its covenants and characters, and their Secrets) and the core Value Objects (`CatalogId`, `NonBlankText`, `AbilityKey`) |
+| `records.py` | The frozen records the store keeps (the saga, its covenants and characters, and their Secrets) and the core Value Objects (`SagaDate`, `CatalogId`, `NonBlankText`, `AbilityKey`) |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
 | `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, choosing a kind of Mythic Companion, taking and dropping a Virtue or Flaw and what each costs, creation experience, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | The save folder: what the Saga list shows of each saga in it, and making a new one there |
@@ -219,7 +220,7 @@ open transaction and a revoked seat's queued Command never applies.
 
 One SQLite file per saga, `<saga>.armarius`, with Pictures as files named
 by their hash in a folder per kind beside it (ADR 0047, ADR 0029). Each
-record kind is a table: typed columns for the id, owner, season, version and
+record kind is a table: typed columns for the id, owner, version and
 every link to another saga record, and a JSON body for the rest (including
 catalog entry references such as `virtues_and_flaws`, which stay in the body
 so entries from unloaded supplements or packs are kept rather than refused by
@@ -232,6 +233,14 @@ Device credential hashes, Invites and requests) is segregated on
 `SeatAuthReads` (`SeatAuthReader` and `SeatRepository` in
 `armarius/store/seats.py`), imported only by `store/`, `commands/` and
 `remote/` (`tests/test_import_contracts.py`, `tests/test_disclosure_guard.py`).
+
+Game time is saved as a Saga date (`SagaDate`, ADR 0054): a Julian year, month
+and day, by day or by night. The saga has one, and so do each Diary entry and
+each revealed Secret. No season is saved. `season_of` in
+`armarius/calendarium.py` works out a date's season and that season's year, and
+no other module decides which days make a season. `store/season_stamps.py` dates
+what an older Armarius saved by year and season, in a saga file, an export or a
+season snapshot.
 
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to

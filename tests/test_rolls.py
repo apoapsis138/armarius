@@ -31,7 +31,7 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.records import AbilityXp, Character, Realm, SagaInfo, TakenEntry
+from armarius.records import AbilityXp, Character, Realm, SagaDate, SagaInfo, TakenEntry
 from armarius.rules import (
     Breakdown,
     DieMode,
@@ -57,7 +57,7 @@ from armarius.rules import (
 PAGE = Citation(book=DE_BOOK, page=7, verified=True)
 CATALOG = load_definitive_edition()
 MUNDANE = Place(realm="mundane", aura=0)
-SAGA = SagaInfo(name="Durenmar", year=1220, season="Spring")
+SAGA = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 
 
 def _context(character: Character, place: Place = MUNDANE) -> RuleContext:

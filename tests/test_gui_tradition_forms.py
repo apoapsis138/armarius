@@ -48,13 +48,13 @@ from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view
-from armarius.records import Character, SagaInfo
+from armarius.records import Character, SagaDate, SagaInfo
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
 __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
-INFO = SagaInfo(name="Matrix", year=1220, season="Spring")
+INFO = SagaInfo(name="Matrix", date=SagaDate(year=1220, month=3, day=1))
 ANA = Viewer("ana", "player")
 ALYS = Character(
     id="alys",

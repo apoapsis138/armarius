@@ -309,13 +309,13 @@ def check_apprenticeship(context: RuleContext) -> Check | None:
     """That their apprenticeship starts after the saga's year; None if it
     doesn't, they have none, or a date isn't known."""
     born, begun = context.character.year_of_birth, context.character.apprenticed_at
-    if born is None or begun is None or born + begun <= context.saga.year:
+    if born is None or begun is None or born + begun <= context.year:
         return None
     stage = _apprenticeship(context)
     return stage and _apprenticed(
         stage,
         "An apprenticeship can't start in the future. They reach "
-        f"{begun} in {born + begun}, and it is {context.saga.year}.",
+        f"{begun} in {born + begun}, and it is {context.year}.",
     )
 
 
@@ -338,13 +338,13 @@ def check_abandoned_age(context: RuleContext) -> Check | None:
             citation=ABANDONED_CITATION,
         )
     born = context.character.year_of_birth
-    if born is not None and born + abandoned > context.saga.year:
+    if born is not None and born + abandoned > context.year:
         return Check(
             step="Age Abandoned At",
             mark="✘",
             words=(
                 "They can't have been abandoned in the future. They reach "
-                f"{abandoned} in {born + abandoned}, and it is {context.saga.year}."
+                f"{abandoned} in {born + abandoned}, and it is {context.year}."
             ),
             citation=ABANDONED_CITATION,
         )

@@ -14,7 +14,7 @@ from conftest import INFO
 
 from armarius.commands import Refused
 from armarius.port import Answer, new_saga_form
-from armarius.records import SagaInfo
+from armarius.records import SagaDate, SagaInfo
 from armarius.saga_list import make_saga
 from armarius.store import SagaReader, SagaStore, UnreadableSaga
 
@@ -33,14 +33,13 @@ def test_a_new_saga_is_as_its_answers_say():
     assert {each.key: each.now for each in asked.questions} == {**ANSWERS, "name": ""}
     assert not asked.problem
 
-    bare = SagaInfo(name="Matrix", year=1220, season="Spring")
+    bare = SagaInfo(name="Matrix", date=SagaDate(year=1220, month=3, day=1))
     assert form.command(ANSWERS) == bare
     # Pasted over two lines, a name is still one.
     told = {"name": " The\n Matrix ", "storyguide": "Alex ", "season": "Winter"}
     assert form.command({**ANSWERS, **told, "description": "x" * 2000}) == SagaInfo(
         name="The Matrix",
-        year=1220,
-        season="Winter",
+        date=SagaDate(year=1220, month=12, day=1),
         storyguide="Alex",
         description="x" * 2000,
     )
@@ -54,6 +53,7 @@ def test_a_new_saga_is_as_its_answers_say():
         ("storyguide", "x" * 101, "Storyguide: 100 characters at most. This has 101."),
         ("year", "", "Start Year: a year such as 1220."),
         ("year", "-20", "Start Year: a year such as 1220."),
+        ("year", "0", "Start Year: a year such as 1220."),
         (
             "description",
             "x" * 2001,
@@ -109,7 +109,7 @@ def test_a_file_already_there_is_left_as_it_is(
         return sorted(tmp_path.iterdir())
 
     assert isinstance(make_saga(tmp_path, INFO), Path)
-    refused(replace(INFO, year=1300), "A saga file named Durenmar is already")
+    refused(replace(INFO, storyguide="Alex"), "A saga file named Durenmar is already")
     # What a saga deleted by hand left would be taken for the new one's.
     (tmp_path / "Matrix.pictures").mkdir()
     left = "Files an older saga named Matrix left are still"

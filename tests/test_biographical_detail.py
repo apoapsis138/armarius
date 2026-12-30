@@ -213,12 +213,12 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
         ),
         reputations=(known_for, replace(known_for, content="Poisoner", bad=True, xp=7)),
         secrets=(
-            Secret(id="s-1", title="", text="Two\nwords.", revealed_year=0),
+            Secret(id="s-1", title="", text="Two\nwords.", revealed=INFO.date),
             Secret(id="s-2", title="", text=" "),
         ),
     )
     grog = Character(id="hugo", name="Hugo", type="grog", known=True)
-    path = new_saga(tmp_path, TOLD, magus, grog, info=replace(INFO, year=1220))
+    path = new_saga(tmp_path, TOLD, magus, grog)
 
     sheet = _sheet(path, "leandro")
     assert sheet.glance == (
@@ -281,7 +281,7 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
     ]
     # An untitled Secret goes by its first words.
     assert [each.cells for each in _listed(sheet, "secrets")] == [
-        ("Two words.", "Revealed 0"),
+        ("Two words.", "Revealed Spring 1220"),
         ("(untitled)", "Not revealed"),
     ]
     # A magus's profession is their House's to say, and anyone else's is in

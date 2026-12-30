@@ -19,6 +19,7 @@ from armarius.records import (
     Grant,
     PersonalityTrait,
     Reputation,
+    SagaDate,
     SagaSource,
     SourceEntry,
     TakenEntry,
@@ -53,6 +54,13 @@ def _user_version(path: Path) -> int:
 
 def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
+    # A saga before version 16 has a season column and no Saga date.
+    for table in ("saga", "diary") if 0 < version < 16 else ():
+        for column in ("month", "day", "night"):
+            raw.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+        raw.execute(
+            f"ALTER TABLE {table} ADD COLUMN season TEXT NOT NULL DEFAULT 'Spring'"
+        )
     raw.execute(f"PRAGMA user_version = {version}")
     raw.close()
 
@@ -67,7 +75,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 15
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 16
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -160,7 +168,7 @@ def test_a_spell_from_before_the_focus_was_kept_opens_as_outside_it(tmp_path: Pa
 
     ticked = replace(old, spells=(replace(pilum, within_focus=True),))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 15
+        assert _user_version(path) == 16
         assert saga.get(Character, "ch-1").record == old
         with saga.write() as tx:
             tx.put(ticked)
@@ -235,7 +243,7 @@ def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Pa
     )
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 15
+        assert _user_version(path) == 16
         stored = saga.get(Character, "ch-1")
         assert saga.get(Character, "ch-2").record == alone
         assert (stored.version, saga.change_counter) == kept_at
@@ -649,7 +657,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 15
+        assert _user_version(path) == len(MIGRATIONS) == 16
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -703,7 +711,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 15
+        assert _user_version(path) == len(MIGRATIONS) == 16
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         assert saga.get(Covenant, "cov-1").record == Covenant(
@@ -751,7 +759,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 15
+        assert _user_version(path) == len(MIGRATIONS) == 16
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"
@@ -762,6 +770,95 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
             tx.set_info(replace(saga.info(), who_rolls="allowed"))
     with SagaStore.open(path) as saga:
         assert saga.info().who_rolls == "allowed"
+
+
+@pytest.mark.parametrize(
+    ("damage", "info", "refused"),
+    [
+        ({}, {}, None),
+        ({"revealed": None}, {}, "holds a Saga date already"),
+        ({}, {"date": None}, "holds a Saga date already"),
+        # More digits than Python reads, which SQLite takes for good JSON.
+        ({"pages": "LONG"}, {}, "The saga is damaged"),
+        ({}, {"pages": "LONG"}, "The saga is damaged"),
+    ],
+)
+def test_a_v15_sagas_seasons_become_the_first_morning_of_each(
+    tmp_path: Path,
+    damage: dict[str, object],
+    info: dict[str, object],
+    refused: str | None,
+):
+    """Years the calendar lacks move to its nearest. A Secret with no year is
+    hidden still, and one with a year alone was revealed that Spring."""
+    seasons = [
+        (1219, "Winter", SagaDate(year=1219, month=12, day=1)),
+        (1220, "Summer", SagaDate(year=1220, month=6, day=1)),
+        (0, "Autumn", SagaDate(year=1, month=9, day=1)),
+        (12_000, "Winter", SagaDate(year=9999, month=12, day=1)),
+    ]
+    secrets_then: list[tuple[int | None, str | None, SagaDate | None]] = [
+        *seasons,
+        (None, None, None),
+        (None, "Winter", None),
+        (1218, None, SagaDate(year=1218, month=3, day=1)),
+    ]
+    held = [
+        {"id": f"s-{at}", "title": "", "text": "Told."}
+        | {"revealed_year": year, "revealed_season": season}
+        for at, (year, season, _) in enumerate(secrets_then)
+    ]
+    held.append({"id": "s-bare", "title": "", "text": "Untold.", **damage})
+    body, saga_body = (
+        json.dumps(fields).replace('"LONG"', "9" * 5000)
+        for fields in (
+            {"name": "Durenmar", "secrets": held},
+            {"name": "Durenmar", **info},
+        )
+    )
+    held_by = (("covenant-1", body), ("character-1", body))
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+            "VALUES (1, 1220, 'Autumn', 3, ?, 'saga-v15')",
+            (saga_body,),
+        )
+        connection.executemany(
+            "INSERT INTO diary (change_counter, year, season, actor, words) "
+            "VALUES (1, ?, ?, '', 'Old.')",
+            [each[:2] for each in seasons],
+        )
+        connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) VALUES "
+            "('covenant-1', 'covenant', 2, 2), ('character-1', 'character', 2, 2)"
+        )
+        connection.execute("INSERT INTO covenant (id, body) VALUES (?, ?)", held_by[0])
+        connection.execute(
+            "INSERT INTO character (id, owner, body) VALUES (?, '', ?)", held_by[1]
+        )
+
+    path = tmp_path / "Durenmar.armarius"
+    writer.create(path, seed, MIGRATIONS[:15]).close()
+    before = path.read_bytes()
+    if refused is not None:
+        with pytest.raises(InvalidRecord, match=refused):
+            SagaStore.open(path)
+        assert path.read_bytes() == before
+        return
+
+    with SagaStore.open(path) as saga:
+        assert saga.info().date == SagaDate(year=1220, month=9, day=1)
+        assert [each.date for each in saga.diary()] == [each[2] for each in seasons]
+        for stored in (
+            saga.get(Covenant, "covenant-1"),
+            saga.get(Character, "character-1"),
+        ):
+            assert (stored.version, saga.change_counter) == (2, 3)
+            assert [each.revealed for each in stored.record.secrets] == [
+                *(each[2] for each in secrets_then),
+                None,
+            ]
 
 
 @pytest.mark.parametrize("filled", [False, True])
@@ -803,7 +900,7 @@ def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
     tokens = iter((old, read, fresh))
     monkeypatch.setattr(secrets, "token_hex", lambda _n=12: next(tokens))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 15
+        assert _user_version(path) == 16
         assert [e.about for e in saga.diary()] == [
             None if about is None else frozenset(json.loads(about))
             for _, about in diary

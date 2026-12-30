@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from conftest import INFO, new_saga, writer_on
 
+from armarius.calendarium import season_of
 from armarius.commands import AdvanceSeason, Applied, Desk, SetPortrait, WholeSaga
 from armarius.commands import RecordsRead as Read
 from armarius.records import Character
@@ -102,7 +103,7 @@ def test_a_deleted_saga_can_be_put_back_whole_and_its_name_used_again(
     assert listed_sagas(saves) == []
     assert make_saga(saves, INFO) == path
     with SagaReader.open(bin_ / path.name) as reader:
-        assert reader.info().season == "Autumn"
+        assert str(season_of(reader.info().date)) == "Autumn 1220"
         assert reader.get(Character, "leandro").record.portrait
 
 

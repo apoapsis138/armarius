@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
+from ..calendarium import SeasonYear, first_morning
 from ..commands import clean_saga_line, saga_details_problem
-from ..records import SEASONS, SagaInfo
+from ..records import FIRST_YEAR, SEASONS, SagaInfo, Season
 from ..settings import SavedSagaSettings, apply_saved_saga_settings
 from .forms import Answer, Asked, Choice, FormRequest, Question
 
@@ -43,10 +44,10 @@ def new_saga_form(preset: SavedSagaSettings | None = None) -> FormRequest[SagaIn
     )
 
     def build(answers: Mapping[str, Answer]) -> SagaInfo:
+        season: Season = next(each for each in SEASONS if each == answers["season"])
         info = SagaInfo(
             name=clean_saga_line(str(answers["name"])),
-            year=int(str(answers["year"]).strip()),
-            season=next(each for each in SEASONS if each == answers["season"]),
+            date=first_morning(SeasonYear(season, int(str(answers["year"]).strip()))),
             storyguide=clean_saga_line(str(answers["storyguide"])),
             description=str(answers["description"]).strip(),
         )
@@ -69,6 +70,7 @@ def _problem(given: Mapping[str, Answer]) -> str:
         "",
     ):
         return problem
-    if not re.fullmatch(r"[0-9]{1,4}", str(given.get("year", "1220")).strip()):
+    year = str(given.get("year", "1220")).strip()
+    if not re.fullmatch(r"[0-9]{1,4}", year) or int(year) < FIRST_YEAR:
         return "Start Year: a year such as 1220."
     return saga_details_problem("ok", "", str(given.get("description", "")))

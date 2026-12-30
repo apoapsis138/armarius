@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast, get_args
 
 import pytest
-from conftest import assert_refused_unchanged, writer_on
+from conftest import INFO, assert_refused_unchanged, writer_on
 from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
@@ -498,7 +498,7 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         "Night Lore was updated in House Rules.",
         "Gift of the Fen was updated in House Rules.",
     } <= set(diary)
-    info = SagaInfo(name="Test", year=1220, season="Spring")
+    info = SagaInfo(name="Test", date=INFO.date)
     # Updated modifier propagates live on Gunnar (In Play, capped to 1 copy × +2).
     ctx_play = RuleContext(
         saga=info, character=gunnar_after, place=NO_AURA, catalog=catalog
@@ -657,7 +657,7 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
     )
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(holder_c)
-    info = SagaInfo(name="Test", year=1220, season="Spring")
+    info = SagaInfo(name="Test", date=INFO.date)
     with writer_on(path) as writer:
         bring_in(writer, pack(tmp_path, pack_virtue))
         entry = played(writer, path).get("practice:tides")
