@@ -1473,25 +1473,23 @@ def _calendar_command(
             storyguide_id=message.storyguide_id,
         )
     read, entry_id = RecordsRead(message.read), message.entry_id
-    match message:
-        case EditCalendarEntryMsg():
-            return EditCalendarEntry(
-                actor=actor,
-                read=read,
-                entry_id=entry_id,
-                name=message.name,
-                month=message.month,
-                day=message.day,
-                year=message.year,
-                repeat=message.repeat,
-                day_kind=message.day_kind,
-            )
-        case DeleteCalendarEntryMsg():
-            return DeleteCalendarEntry(actor=actor, read=read, entry_id=entry_id)
-        case RevealCalendarEntryMsg():
-            return RevealCalendarEntry(actor=actor, read=read, entry_id=entry_id)
-        case HideCalendarEntryMsg():
-            return HideCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+    if isinstance(message, EditCalendarEntryMsg):
+        return EditCalendarEntry(
+            actor=actor,
+            read=read,
+            entry_id=entry_id,
+            name=message.name,
+            month=message.month,
+            day=message.day,
+            year=message.year,
+            repeat=message.repeat,
+            day_kind=message.day_kind,
+        )
+    if isinstance(message, DeleteCalendarEntryMsg):
+        return DeleteCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+    if isinstance(message, RevealCalendarEntryMsg):
+        return RevealCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+    return HideCalendarEntry(actor=actor, read=read, entry_id=entry_id)
 
 
 def _fatigue_command(
