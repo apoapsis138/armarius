@@ -391,7 +391,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         p, ask = self.p, self.ask
         box = FormWindow[Picked, Picked](
             request,
-            lambda: request,
+            lambda: request if evaluator is None or evaluator.is_open() else None,
             lambda x: x,
             p,
             self,

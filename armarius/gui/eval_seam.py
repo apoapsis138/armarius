@@ -153,6 +153,8 @@ class TickForm:
     #: A host that holds it may refuse what it is answered.
     request: FormRequest[Ticked | Refused]
     evaluator: FormEvaluator | None = None
+    #: Told once it is done with, whatever came of it.
+    close: Callable[[], None] = lambda: None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -162,6 +164,8 @@ class FormEvaluator:
     tick: TickFn | None = None
     delay_ms: int = 0
     timeout_ms: int | None = DEFAULT_TIMEOUT_MS
+    #: Whether it may be answered again, for after a refusal.
+    is_open: Callable[[], bool] = lambda: True
 
     def coalescer(
         self, owner: QObject, on_result: Callable[[Asked | None], None]
@@ -221,7 +225,17 @@ def dispatch_tick[Built](
     open_box, refuse, is_closed, sync_confirm = ui
 
     def finish(form: TickForm | None) -> None:
-        if form is None or is_closed() or not still():
+        if form is None:
+            done(None)
+            sync_confirm()
+            return
+        try:
+            answer(form)
+        finally:
+            form.close()
+
+    def answer(form: TickForm) -> None:
+        if is_closed() or not still():
             done(None)
             sync_confirm()
             return

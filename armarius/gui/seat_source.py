@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Final, cast
 
-from PySide6.QtCore import QObject, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, Signal, Slot
 
 from ..commands import Applied, Refused
 from ..port import Asked, FormRequest, Given, Picked, SheetView, Ticked, Told, XpRows
@@ -44,7 +44,7 @@ from ..seats import Viewer
 from .eval_seam import FormEvaluator, TickForm
 from .source import TYPING_RESTS, Making, Opening, Sent
 from .step_edits import SaveOutcome
-from .waiting import Deliver, waited, when_free
+from .waiting import Deliver, later, waited, when_free
 
 if TYPE_CHECKING:
     from .joined_session import JoinedSession
@@ -148,8 +148,8 @@ class SeatSource(QObject):
     # Pages
 
     def page(self, ask: PageAsk, deliver: Deliver[Page | None]) -> None:
-        """The page as the host has it now, or the last it gave while it can't
-        be reached; None if it never gave one."""
+        """The page as the host has it now, or the last it gave while no newer
+        one can be had; None if it never gave one."""
         ready, self._ready = self._ready, None
         if ready is not None and ready[0] == ask:
             deliver(ready[1])
@@ -343,6 +343,7 @@ class SeatSource(QObject):
                 initial=opened.asked,
                 tick=partial(self._tick, name),
                 delay_ms=TYPING_RESTS,
+                is_open=lambda: form.open,
             ),
             close=partial(self._leave, name),
         )
@@ -372,7 +373,8 @@ class SeatSource(QObject):
                 return
             opening = self._choosing(answer, Ticked)
             request = cast("FormRequest[Ticked | Refused]", opening.request)
-            deliver(TickForm(request=request, evaluator=opening.evaluator))
+            ticking = opening.evaluator
+            deliver(TickForm(request=request, evaluator=ticking, close=opening.close))
 
         self._ask(asking, came)
 
@@ -432,7 +434,7 @@ class SeatSource(QObject):
         if who and request_id:
             self._lost_roll = LostRoll(character_id=who, roll_request_id=request_id)
         self._telling = True
-        QTimer.singleShot(0, self, lambda: when_free(self._tell_lost))
+        later(self, self._tell_lost)
 
     def _tell_lost(self) -> None:
         if self._on_show():
@@ -449,15 +451,25 @@ class SeatSource(QObject):
             return
         self._lost_roll = None
 
+        def keep() -> None:
+            self._lost_roll = self._lost_roll or lost
+
         def show(found: Sent) -> None:
             if self._on_show():
                 self._window.changes.show(found)
+                return
+            keep()
+            if isinstance(found, Opening):
+                found.close()
 
         def came(answer: _Answer) -> None:
-            if isinstance(answer, HostUnreachableError):
-                self._lost_roll = lost
-            else:
-                when_free(partial(show, self._opened(answer)))
+            match answer:
+                case OpenedForm() | Made():
+                    when_free(partial(show, self._opened(answer)))
+                case SeatClientError() | TurnedDown():
+                    keep()
+                case _:
+                    pass  # It was no roll, or a newer one has been made.
 
         self._ask(lost, came)
 
@@ -469,7 +481,7 @@ def _outcome[Out](future: Future[Out]) -> Out | SeatClientError:
         return future.result()
     if isinstance(error, SeatClientError):
         return error
-    # Whoever waits has to be told something.
+    # Delivered as an error too, so that a wait always ends.
     log.error("Asking the host failed.", exc_info=error)
     return SeatClientError("Armarius couldn't read the host's answer.")
 

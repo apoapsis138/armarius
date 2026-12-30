@@ -4,6 +4,8 @@ host, and what a lost connection leaves (docs/threat-model-remote-seats.md,
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from concurrent.futures import Future
 from dataclasses import replace
 from html import unescape
 from pathlib import Path
@@ -14,7 +16,9 @@ from gui_kit import (
     answers,
     app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     buttons_of,
+    listed_in,
     open_chapter,
+    pick,
     press,
     press_on,
     sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
@@ -23,7 +27,7 @@ from gui_kit import (
     words,
 )
 from joined_kit import Line, joined
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QLabel, QPlainTextEdit, QSpinBox, QWidget
 from seat_kit import (
@@ -35,17 +39,31 @@ from seat_kit import (
     writer_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
 )
 from sources_kit import answer
+from test_gui_shell import crumb
 from test_port_apprenticeship import MARCUS
 
 from armarius.commands import Applied, SingleWriter
 from armarius.gui import seat_source
+from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.note import NoteStrip
+from armarius.gui.waiting import Deliver, waited
+from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
+from armarius.port import OUT_OF_DATE
 from armarius.records import Character
 from armarius.remote import page_asks
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
+from armarius.remote.page_asks import (
+    Answering,
+    AskForm,
+    Asking,
+    CloseForm,
+    LostRoll,
+    TurnedDown,
+)
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore, Stored
 
 LOST = "Connection lost; trying again…"
@@ -87,6 +105,20 @@ def _write_notes(box: QDialog) -> None:
 
 def _says(within: QWidget, text: str) -> bool:
     return any(text in unescape(each) for each in words(within))
+
+
+def _asked_of(window: MainWindow) -> list[Asking]:
+    """What is asked of the host from here on."""
+    assert window.joined is not None
+    client, asked = window.joined.client, list[Asking]()
+    send = client.ask_page
+
+    def noted(asking: Asking, request_id: str) -> Future[Answering]:
+        asked.append(asking)
+        return send(asking, request_id)
+
+    client.ask_page = noted
+    return asked
 
 
 def _edit_notes(window: MainWindow) -> None:
@@ -257,6 +289,115 @@ def test_confidence_is_spent_on_a_roll_whose_answer_was_lost(
     assert wait_until(lambda: _note(window) == LOST)
     _reconnect(window, line)
     assert len(asked) == 4
+
+
+def test_a_lost_roll_waits_for_its_saga_to_be_shown_and_its_host_to_answer(
+    window: MainWindow, line: Line
+) -> None:
+    def roll(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        line.lose_next_answer()
+        press(box, "Roll")
+
+    def lose(*then: Callable[[QDialog], None]) -> list[str]:
+        asked = answers(window, roll, lambda _: None, *then)
+        press_on(window.page(), "Roll", "personality_traits")
+        assert wait_until(lambda: len(asked) == 2), asked
+        assert asked[1] == "Connection Lost"
+        return asked
+
+    asked = lose(lambda _: None)
+    # Back in touch while the Sagas list is on show, it is told of on return.
+    crumb(window, "Sagas").click()
+    assert window.crumb_names() == ["Sagas"] and window.joined is not None
+    client = window.joined.client
+    line.mend()
+    assert wait_until(lambda: client.signed_in) and len(asked) == 2
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    assert wait_until(lambda: len(asked) == 3), asked
+    assert asked[-1] == "Your Roll Came Back"
+
+    # A host that turns the question down is asked it again, and nothing is said.
+    window.open_character("ch-ana")
+    asked, send = lose(lambda _: None), client.ask_page
+
+    def turned_down(asking: Asking, request_id: str) -> Future[Answering]:
+        if not isinstance(asking, LostRoll):
+            return send(asking, request_id)
+        client.ask_page = send
+        said = Future[Answering]()
+        said.set_result(TurnedDown(reason="not permitted", words="Your role changed."))
+        return said
+
+    client.ask_page = turned_down
+    line.mend()
+    assert wait_until(lambda: client.ask_page is send)
+    assert not wait_until(lambda: len(asked) > 2, 200), asked
+    line.cut()
+    assert wait_until(lambda: _note(window) == LOST)
+    line.mend()
+    assert wait_until(lambda: len(asked) == 3), asked
+    assert asked[-1] == "Your Roll Came Back"
+
+
+def test_what_a_tick_asks_is_closed_at_the_host_when_it_is_left(
+    window: MainWindow, line: Line, writer: SingleWriter
+) -> None:
+    def tick(box: QDialog) -> None:
+        listed_in(box)["Ability Block"].setCheckState(Qt.CheckState.Checked)
+        assert wait_until(lambda: len(asked) == 2)
+
+    def leave(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Cancel")
+
+    def too_late(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Abilities", "martial")
+        assert wait_until(lambda: _says(box, "It covers Bows"))
+        checked = sum(isinstance(each, AskForm) for each in asking)
+        bens = KeepAsIs(record=replace(MARCUS, owner="ben"))
+        assert isinstance(answer(writer, bens), Applied)
+        press(box, "Tick it")
+        assert _says(box, OUT_OF_DATE) and not box.confirm.isEnabled()
+        # Nothing is asked of it again, which would hide why.
+        assert sum(isinstance(each, AskForm) for each in asking) == checked
+
+    asking = _asked_of(window)
+    for second, left in ((leave, 2), (too_late, 1)):
+        window.open_worksheet(MARCUS.id)
+        open_chapter(window, "Virtues and Flaws")
+        asking.clear()
+        asked = answers(window, tick, second)
+        press_on(window.page(), "Add Flaws…")
+        closed = {each.form_id for each in asking if isinstance(each, CloseForm)}
+        assert len(closed) == left, asking
+    assert line.sent
+
+
+def test_no_box_opens_while_an_answer_is_waited_for(window: MainWindow) -> None:
+    asked = answers(window, lambda _: None)
+
+    def start(deliver: Deliver[int]) -> None:
+        window.changes.table_actions("ch-ana").on_refused("It was changed.")
+        QTimer.singleShot(50, window, lambda: deliver(len(asked)))
+
+    assert waited(start) == 0
+    assert wait_until(lambda: bool(asked))
+
+
+def test_a_host_that_gives_a_seat_its_own_id_opens_nothing_of_this_computers(
+    window: MainWindow, line: Line
+) -> None:
+    session = window.joined
+    assert session is not None and line.sent
+    session.seat_id, session.role = DESKTOP.id, DESKTOP.role
+    assert session.source.viewer == DESKTOP
+    window.back()
+    codex = codex_of(window.page())
+    assert codex is not None and "Saga Management" not in codex.chapters()
 
 
 def test_a_page_a_seat_may_no_longer_have_gives_the_one_before_it(

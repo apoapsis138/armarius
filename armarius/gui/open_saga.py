@@ -201,7 +201,8 @@ def _front(
         clear_settings=partial(clear_saved_settings, window),
         print_troupe=partial(print_troupe, window) if window.saga else None,
     )
-    if source.viewer == DESKTOP:
+    # Asked of the window, as a host may give a seat any id, its own included.
+    if window.saga is not None and source.viewer == DESKTOP:
         chapter = partial(_management, window, page, before)
         page.codex.add("Saga Management", "manage", chapter)
     return page

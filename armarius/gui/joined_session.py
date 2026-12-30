@@ -7,9 +7,9 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from PySide6.QtCore import QObject, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, Signal, Slot
 
 from ..remote.client import (
     ClientCallbacks,
@@ -24,7 +24,7 @@ from ..settings import JoinedSaga
 from . import joined
 from .note import NoteStrip
 from .seat_source import SeatSource
-from .waiting import when_free
+from .waiting import later, when_free
 
 if TYPE_CHECKING:
     from .window import MainWindow
@@ -72,9 +72,9 @@ class JoinedSession(QObject):
 
     @Slot(object, str)
     def _on_view(self, view: object, role: str) -> None:
-        self.view = view  # type: ignore[assignment]
-        self.role = role  # type: ignore[assignment]
-        self.source.refresh()
+        if isinstance(view, RemoteView):
+            self.view, self.role = view, cast("Role", role)
+            self.source.refresh()
 
     @Slot()
     def _on_lost(self) -> None:
@@ -113,7 +113,7 @@ class JoinedSession(QObject):
         window.close_saga()
         window.in_joined = False
         if isinstance(failed, HostUnreachableError):
-            QTimer.singleShot(0, window, partial(_tell_ended, window, failed))
+            later(window, partial(_tell_ended, window, failed))
 
     def close(self) -> None:
         self.note.hide()

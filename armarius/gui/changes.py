@@ -12,7 +12,6 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
 
 from .. import port
@@ -40,7 +39,7 @@ from .player_view import switch_view
 from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
-from .waiting import Deliver, waited
+from .waiting import Deliver, later, waited
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
 from .xp_table import clear_xp_memory
@@ -102,7 +101,7 @@ class Changes:
     def _after_menu_hide(self) -> None:
         if self._redraw_after_menu:
             self._redraw_after_menu = False
-            QTimer.singleShot(0, self.window, self.window.redraw_in_place)
+            later(self.window, self.window.redraw_in_place)
 
     # Which page
 
@@ -309,8 +308,7 @@ class Changes:
         )
 
     def _tell_unsaved(self) -> None:
-        QTimer.singleShot(
-            0,
+        later(
             self.window,
             lambda: self.window.tell("These Changes Weren't Saved", OUT_OF_DATE),
         )
@@ -444,7 +442,7 @@ class Changes:
                 if words:
                     win.tell("These Changes Weren't Saved", words)
 
-            QTimer.singleShot(0, win, show)
+            later(win, show)
 
         return TableActions(
             evaluate=evaluate,
