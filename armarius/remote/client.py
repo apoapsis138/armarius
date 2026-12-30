@@ -19,10 +19,10 @@ import logging
 import re
 import secrets
 import threading
-from collections import deque
+from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from concurrent.futures import Future
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Self, cast
 
 import aiohttp
@@ -50,6 +50,15 @@ from .invites import (
     hash_passcode,
     passcode_proof,
 )
+from .limits import Limits
+from .page_asks import (
+    Answering,
+    AskForm,
+    Asking,
+    TurnedDown,
+    read_answer,
+    write_asking,
+)
 from .protocol import (
     PROTOCOL_VERSION,
     ChallengeMsg,
@@ -57,7 +66,9 @@ from .protocol import (
     ErrorCode,
     ErrorServerMsg,
     JoinStatusMsg,
+    PageAnswerMsg,
     PasscodeChangedMsg,
+    PictureMsg,
     ResetRequestedMsg,
     ServerMessage,
     Side,
@@ -75,6 +86,7 @@ from .secure import (
     SecureChannel,
     Wire,
 )
+from .view_codec import CodecError
 
 log = logging.getLogger(__name__)
 
@@ -82,6 +94,12 @@ log = logging.getLogger(__name__)
 MAX_ASSEMBLED_BYTES = 8 * 1024 * 1024
 MAX_CHUNKS = 300
 MAX_OPEN_CHUNKS = 4
+#: The long lists kept from forms, the newest, so none is sent twice.
+MOST_LISTINGS = 8
+#: The longest question about a page or a form, with room for its envelope in
+#: what the host reads.
+MOST_ASKED = Limits().max_message - 512
+_TOO_LONG = "That is too long to send to the host."
 #: Default heartbeat so dropped networks are detected within seconds.
 WEBSOCKET_HEARTBEAT = 10.0
 #: Application-level keep-alive well inside the host's 120s idle timeout.
@@ -108,6 +126,10 @@ class HostUnreachableError(SeatClientError):
     def __init__(self, message: str, *, after_send: bool = False) -> None:
         super().__init__(message)
         self.after_send = after_send
+
+
+class HostSilentError(HostUnreachableError):
+    """It didn't answer in time, over a connection that still stands."""
 
 
 class HostKeyMismatchError(SeatClientError):
@@ -682,6 +704,11 @@ def _validated_url(address: str) -> str:
         raise RefusalError("malformed", str(exc)) from exc
 
 
+def new_request_id() -> str:
+    """What a message is answered by, and a roll it made is read back by."""
+    return f"req-{secrets.token_hex(8)}"
+
+
 @dataclass(slots=True)
 class _SendAttempt:
     """Tracks whether an outgoing frame was handed to the channel."""
@@ -793,6 +820,7 @@ class SeatClient:
         self._pending: dict[str, asyncio.Future[ServerMessage]] = {}
         self._keepalive_ids: set[str] = set()
         self._timed_out: deque[str] = deque(maxlen=64)
+        self._listings: OrderedDict[str, object] = OrderedDict()
         self._reader_task: asyncio.Task[None] | None = None
 
         ready: Future[asyncio.AbstractEventLoop] = Future()
@@ -1620,26 +1648,102 @@ class SeatClient:
             raise UnreadableReply("Host sent an unexpected reply to reset request.")
 
     async def _send_signed_in_request(
-        self, payload: dict[str, Any], expected_gen: int
+        self, payload: dict[str, Any], expected_gen: int, req_id: str = ""
     ) -> ServerMessage:
         with self._state_lock:
             live = self._signed_in and self._generation == expected_gen
         channel = self._channel
         if channel is None or not live:
             raise HostUnreachableError("Not connected to the host.")
-        req_id = f"req-{secrets.token_hex(8)}"
+        req_id = req_id or new_request_id()
         full_payload = {**payload, "request_id": req_id}
         waiter: asyncio.Future[ServerMessage] = self._loop.create_future()
         self._pending[req_id] = waiter
+        attempt = _SendAttempt()
         try:
-            await self._send_on(channel, full_payload, use_lock=True)
+            await self._send_on(channel, full_payload, use_lock=True, attempt=attempt)
             async with asyncio.timeout(self._timeout):
                 return await waiter
         except TimeoutError as exc:
             self._timed_out.append(req_id)
-            raise HostUnreachableError("The host did not answer in time.") from exc
+            raise HostSilentError(
+                "The host did not answer in time.", after_send=True
+            ) from exc
+        except HostUnreachableError as exc:
+            raise HostUnreachableError(str(exc), after_send=attempt.sent) from exc
         finally:
             self._pending.pop(req_id, None)
+
+    # -- Pages and forms the host builds ---------------------------------------
+
+    def ask_page(self, asking: Asking, request_id: str) -> Future[Answering]:
+        """The host's answer about a page or a form, as it comes. If the
+        connection is lost, HostUnreachableError says whether it was sent."""
+        return self._start(self._ask_page_async(asking, request_id))
+
+    def fetch_picture(self, name: str) -> Future[bytes]:
+        """A Picture the seat's pages name. SeatClientError if it can't be had."""
+        return self._start(self._fetch_picture_async(name))
+
+    def _start[T](self, coro: Coroutine[object, object, T]) -> Future[T]:
+        if self._closed or not self._loop.is_running():
+            coro.close()
+            failed: Future[T] = Future()
+            failed.set_exception(HostUnreachableError("The seat client is closed."))
+            return failed
+        return asyncio.run_coroutine_threadsafe(coro, self._loop)
+
+    async def _ask_page_async(self, asking: Asking, request_id: str) -> Answering:
+        held = dict(self._listings)
+        if isinstance(asking, AskForm):
+            asking = replace(asking, held=tuple(held))
+        try:
+            ask = write_asking(asking)
+        except CodecError as exc:
+            return TurnedDown(reason="invalid", words=str(exc), again=True)
+        if len(json.dumps(ask, ensure_ascii=False).encode()) > MOST_ASKED:
+            return TurnedDown(reason="invalid", words=_TOO_LONG, again=True)
+        reply = await self._ask_signed_in({"type": "page", "ask": ask}, request_id)
+        if isinstance(reply, ErrorServerMsg):
+            return TurnedDown(reason="invalid", words=reply.message, again=True)
+        try:
+            if not isinstance(reply, PageAnswerMsg):
+                raise CodecError("Host sent something else for a page.")
+            answer = read_answer(reply.answer, reply.listings, held)
+        except CodecError as exc:
+            error = UnreadableReply(str(exc))
+            await self._stop_with_error(error)
+            raise error from exc
+        self._listings.update(reply.listings)
+        while len(self._listings) > MOST_LISTINGS:
+            self._listings.popitem(last=False)
+        return answer
+
+    async def _fetch_picture_async(self, name: str) -> bytes:
+        ask = {"type": "get_picture", "name": name}
+        reply = await self._ask_signed_in(ask, new_request_id())
+        if isinstance(reply, PictureMsg) and reply.name == name:
+            with contextlib.suppress(binascii.Error):
+                return base64.b64decode(reply.data_b64, validate=True)
+        raise SeatClientError("Picture not available.")
+
+    async def _ask_signed_in(
+        self, payload: Mapping[str, object], request_id: str
+    ) -> ServerMessage:
+        """The reply to what a seat asks in its role now. One that ends its
+        sign-in ends the session."""
+        with self._state_lock:
+            gen, role = self._generation, self._role
+        as_role = {"as_role": role} if payload["type"] == "page" else {}
+        reply = await self._send_signed_in_request(
+            {**payload, **as_role}, gen, request_id
+        )
+        if isinstance(reply, ErrorServerMsg):
+            error = _error_from_server(reply)
+            if isinstance(error, SeatEndedError | SignedOutError):
+                await self._stop_with_error(error)
+                raise error
+        return reply
 
     async def _run_passcode_change(
         self,
@@ -1714,7 +1818,7 @@ class SeatClient:
         assembler = ChunkAssembler()
 
         async def _exchange(payload: dict[str, Any]) -> ServerMessage:
-            req_id = f"req-{secrets.token_hex(8)}"
+            req_id = new_request_id()
             await self._send_on(channel, {**payload, "request_id": req_id})
             reply = await self._recv_on(channel, assembler, timeout=self._timeout)
             while isinstance(reply, ViewUpdateMsg):
@@ -1739,6 +1843,7 @@ class SeatClient:
                 waiter.set_exception(error)
 
     def _clear_session_state(self) -> int:
+        self._listings.clear()
         with self._state_lock:
             self._generation += 1
             self._signed_in = False
@@ -1771,7 +1876,7 @@ class SeatClient:
     async def _send_keepalive(self, channel: SecureChannel) -> None:
         """Send a lightweight `get_view` so the host's idle timeout never
         closes a quiet connection while the player reads a page."""
-        req_id = f"req-{secrets.token_hex(8)}"
+        req_id = new_request_id()
         self._keepalive_ids.add(req_id)
         await self._send_on(
             channel, {"type": "get_view", "request_id": req_id}, use_lock=True
@@ -1851,7 +1956,7 @@ class SeatClient:
             if req_id in self._keepalive_ids:
                 self._keepalive_ids.discard(req_id)
                 if isinstance(msg, ViewMsg):
-                    return await self._apply_view(msg.view, None, gen)
+                    return await self._apply_view(msg.view, None, gen, pushed=False)
                 if isinstance(msg, ErrorServerMsg):
                     if msg.code == "unavailable":
                         log.warning(
@@ -1868,7 +1973,7 @@ class SeatClient:
             if req_id in self._timed_out:
                 return True
         if isinstance(msg, ViewUpdateMsg):
-            return await self._apply_view(msg.view, msg.role, gen)
+            return await self._apply_view(msg.view, msg.role, gen, pushed=True)
         if isinstance(msg, ErrorServerMsg):
             await self._stop_with_error(_error_from_server(msg))
             return False
@@ -1876,8 +1981,10 @@ class SeatClient:
         return False
 
     async def _apply_view(
-        self, raw_view: WireSeatView, new_role: Role | None, gen: int
+        self, raw_view: WireSeatView, new_role: Role | None, gen: int, *, pushed: bool
     ) -> bool:
+        """Keep a view and tell of it. One `pushed` is told of even if it is the
+        same, as the entries the saga is played by may have changed."""
         try:
             view = parse_remote_view(raw_view)
         except UnreadableReply as exc:
@@ -1905,7 +2012,7 @@ class SeatClient:
                 UnreadableReply("Host sent a view update without a role.")
             )
             return False
-        if changed:
+        if changed or pushed:
             self._notify_view(self._callbacks.on_view, view, role)
         return True
 
@@ -1997,6 +2104,7 @@ __all__ = [
     "ClientCallbacks",
     "DeviceVault",
     "HostKeyMismatchError",
+    "HostSilentError",
     "HostUnreachableError",
     "InviteRefusedError",
     "JoinPollResult",

@@ -23,6 +23,7 @@ import ipaddress
 import itertools
 import json
 import logging
+import re
 import socket
 import sys
 import threading
@@ -36,16 +37,21 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
-from ..catalog import SHIPPED_CODES, BookCodes
+from ..catalog import SHIPPED_CODES, BookCodes, Catalog
 from ..commands import (
     Applied,
     BotchDice,
     ChangeEvent,
+    Command,
+    Create,
+    CreateAndTake,
+    CreateFromTemplate,
     NeedsConfirmation,
     Refused,
     Result,
     SingleWriter,
 )
+from ..commands.writer import Request
 from ..rules import Check
 from ..seats import Role, SeatView, Viewer, seat_view
 from ..store import (
@@ -56,6 +62,7 @@ from ..store import (
     SavedPlayer,
     StoreError,
 )
+from . import page_asks
 from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
@@ -85,6 +92,8 @@ from .protocol import (
     HelloMsg,
     JoinStatusMsg,
     LineMsg,
+    PageAnswerMsg,
+    PageMsg,
     PasscodeChangedMsg,
     PasscodeMessage,
     PictureErrorMsg,
@@ -119,6 +128,7 @@ from .registry import (
     SeatRegistry,
     SeatState,
 )
+from .seat_pages import Look, SeatPages, ToSend
 from .secure import (
     MAX_FRAME,
     MAX_MESSAGE,
@@ -128,8 +138,16 @@ from .secure import (
     Wire,
     server_context,
 )
+from .view_codec import Keep
 
 log = logging.getLogger(__name__)
+
+#: The messages long enough to be written on the worker.
+_LARGE = WelcomeMsg | ViewMsg | ViewUpdateMsg | PictureMsg | PageAnswerMsg
+#: The Commands that make a record, which a seat may send only so many of.
+_CREATES = (Create, CreateFromTemplate, CreateAndTake)
+_ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
+_NO_SENSE = Refused("invalid", "The host could make nothing of that.")
 
 
 def client_peer_key(remote: str, forwarded_for: str | None = None) -> str:
@@ -186,6 +204,10 @@ class _Session:
     strikes: int = 0
     in_flight: int = 0
     last_view: SeatView | None = None
+    #: What the saga was played by when that was read.
+    last_catalog: Catalog | None = None
+    #: The pages and forms it has open in its present role.
+    pages: SeatPages | None = None
     #: Held from reading a view until it is sent, so views go out in order.
     view_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     #: Whether a push is waiting to read a view, which will be the latest.
@@ -205,6 +227,16 @@ class ResetAsk:
 class _ReadView:
     view: SeatView
     wire: WireSeatView
+    catalog: Catalog
+
+
+@dataclass(frozen=True, slots=True)
+class _HandedOver:
+    """What the audit log calls a Command, and what it was asked for as."""
+
+    name: str
+    role: Role
+    admission: int
 
 
 class RemoteHost:
@@ -239,6 +271,7 @@ class RemoteHost:
         self._message_limiter = RateLimiter(
             limits.messages_per_window, limits.window, clock
         )
+        self._read_limiter = RateLimiter(limits.reads_per_window, limits.window, clock)
         self._create_limiter = RateLimiter(
             limits.max_creates_per_window, limits.window, clock
         )
@@ -727,14 +760,17 @@ class RemoteHost:
             if cached is not None:
                 return cached
             view = seat_view(self._reader, Viewer(seat_id, role))
+            catalog = self._writer.catalog_for(self._reader)
         if len(self._view_cache) > 64:
             self._view_cache.clear()
-        read = self._view_cache[key] = _ReadView(view, serialize_seat_view(view))
+        read = _ReadView(view, serialize_seat_view(view), catalog)
+        self._view_cache[key] = read
         return read
 
     async def _push_view(self, session: _Session, *, always: bool = False) -> None:
         """Send a connection its seat's view as it is now, with the role if
-        that has changed; if neither has since the last, only `always`."""
+        that has changed; if neither has since the last, nor the entries the
+        saga is played by, only `always`."""
         async with session.view_lock:
             session.view_owed = False
             while not session.closed and session.seat_id and session.role:
@@ -755,6 +791,7 @@ class RemoteHost:
                     not always
                     and same_role
                     and prev is not None
+                    and session.last_catalog is read.catalog
                     and replace(prev, change_counter=read.view.change_counter)
                     == read.view
                 ):
@@ -765,8 +802,11 @@ class RemoteHost:
                     ViewUpdateMsg(role=told, view=read.wire),
                     require_role=state.role,
                 ):
+                    if not same_role:
+                        session.pages = None
                     session.role = state.role
                     session.last_view = read.view
+                    session.last_catalog = read.catalog
                     return
 
     async def _end_dead_sessions(self) -> None:
@@ -792,7 +832,7 @@ class RemoteHost:
         if session.closed:
             return False
         encode = partial(_frames, message, f"c-{next(self._chunk_ids)}")
-        large = isinstance(message, WelcomeMsg | ViewMsg | ViewUpdateMsg | PictureMsg)
+        large = isinstance(message, _LARGE)
         frames = await self._in_worker(encode) if large else encode()
         try:
             async with session.send_lock:
@@ -860,11 +900,25 @@ class RemoteHost:
                     return
                 timeout = min(timeout, left)
             raw = await asyncio.wait_for(session.channel.receive(), timeout=timeout)
-            if not self._message_limiter.allow(session.conn_key):
+            signed_in = session.seat_id is not None
+            door = self._read_limiter if signed_in else self._message_limiter
+            if not door.allow(session.conn_key):
                 await self._send_error(session, "rate_limited", "Too many messages.")
                 return
             try:
                 msg = decode_client_message(raw, max_bytes=self._limits.max_message)
+                if (
+                    signed_in
+                    and not (
+                        isinstance(msg, PageMsg)
+                        and not isinstance(msg.asking, page_asks.CHANGES)
+                    )
+                    and not self._message_limiter.allow(session.conn_key)
+                ):
+                    await self._send_error(
+                        session, "rate_limited", "Too many messages."
+                    )
+                    return
                 await self._dispatch(session, msg)
             except WireProtocolError as exc:
                 await self._send_safe(session, ErrorServerMsg.of(exc))
@@ -926,16 +980,17 @@ class RemoteHost:
                 )
             case _:
                 if msg.as_role != live_role or session.role != live_role:
-                    refused = Refused(
-                        "stale", "That seat's role has changed since it asked."
-                    )
-                    answer = (
-                        _question_message(msg, refused, SHIPPED_CODES)
-                        if isinstance(msg, QuestionMessage)
-                        else _result_message(msg.request_id, refused)
-                    )
+                    if isinstance(msg, PageMsg):
+                        answer = _page_message(msg, _turned_down(_ROLE_CHANGED))
+                    elif isinstance(msg, QuestionMessage):
+                        answer = _question_message(msg, _ROLE_CHANGED, SHIPPED_CODES)
+                    else:
+                        answer = _result_message(msg.request_id, _ROLE_CHANGED)
                     await self._send_safe(session, answer)
                     await self._push_view(session, always=True)
+                    return
+                if isinstance(msg, PageMsg):
+                    await self._serve_page(session, msg, state.admission)
                     return
                 if isinstance(msg, QuestionMessage):
                     await self._answer_question(session, msg)
@@ -1133,6 +1188,7 @@ class RemoteHost:
                 sent = message(state.role, read.wire)
                 if await self._send_safe(session, sent, require_role=state.role):
                     session.last_view = read.view
+                    session.last_catalog = read.catalog
                     if isinstance(sent, WelcomeMsg):
                         session.role = sent.role
                     return
@@ -1267,29 +1323,154 @@ class RemoteHost:
             )
             return
         command = build_command(msg, session.seat_id)
-        try:
-            future = self._writer.submit(
-                command,
-                expected_admission=admission,
-                expected_role=msg.as_role,
-            )
-        except RuntimeError:
-            future: Future[Result] = Future()
-            future.set_result(Refused("revoked", "The host is closing."))
+        asked = _HandedOver(msg.type, msg.as_role, admission)
+        future, entered = await self._hand_over(session, command, asked)
         session.in_flight += 1
-        # On the answer itself, since closing the connection ends the task that
-        # waits for it and the Command may still be applied. Added by the
-        # worker, since an answer already there is entered by whoever adds it.
-        entered: Future[None] = Future()
-        enter = partial(
-            self._audit_answer, session.seat_id, session.computer_id, msg.type, entered
-        )
-        await self._in_worker(partial(future.add_done_callback, enter))
         task = self.loop.create_task(
             self._finish_command(session, msg, command.discloses, future, entered)
         )
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
+
+    async def _hand_over(
+        self, session: _Session, command: Request, asked: _HandedOver
+    ) -> tuple[Future[Result], Future[None]]:
+        """Give the writer a seat's Command: its result, and when that is in
+        the audit log."""
+        assert session.seat_id is not None
+        try:
+            future = self._writer.submit(
+                command,
+                expected_admission=asked.admission,
+                expected_role=asked.role,
+            )
+        except RuntimeError:
+            future: Future[Result] = Future()
+            future.set_result(Refused("revoked", "The host is closing."))
+        # On the answer itself, since closing the connection ends the task that
+        # waits for it and the Command may still be applied. Added by the
+        # worker, since an answer already there is entered by whoever adds it.
+        entered: Future[None] = Future()
+        enter = partial(
+            self._audit_answer,
+            session.seat_id,
+            session.computer_id,
+            asked.name,
+            entered,
+        )
+        await self._in_worker(partial(future.add_done_callback, enter))
+        return future, entered
+
+    async def _result_of(
+        self,
+        session: _Session,
+        name: str,
+        future: Future[Result],
+        entered: Future[None],
+    ) -> Result | None:
+        """A Command's result, once it is in the audit log. None if it can't be
+        entered, which ends the connection unanswered."""
+        try:
+            result = await asyncio.wrap_future(future)
+        except Exception:  # never leave a seat hanging without a reply
+            log.exception("Unexpected error executing seat command %s.", name)
+            result = Refused("invalid", "The command could not be completed.")
+        try:
+            await asyncio.shield(asyncio.wrap_future(entered))
+        except Exception:
+            log.exception("A seat's %s isn't in the audit log.", name)
+            # In a task of its own, since closing cancels one that asks here.
+            self._spawn(self._close_session(session))
+            return None
+        return result
+
+    async def _serve_page(
+        self, session: _Session, msg: PageMsg, admission: int
+    ) -> None:
+        """Answer about a page or a form. What a form's answers come to is sent
+        to the writer first, and nothing else the seat asks is read until then."""
+        assert session.seat_id is not None
+        viewer = Viewer(session.seat_id, msg.as_role)
+        if session.pages is None or session.pages.viewer != viewer:
+            session.pages = SeatPages(viewer)
+        pages, applied = session.pages, False
+        step: Callable[[Look], page_asks.Answering | ToSend] = partial(
+            pages.answer, asking=msg.asking, request_id=msg.request_id
+        )
+        try:
+            while True:
+                found = await self._in_worker(
+                    partial(self._read_page, pages, msg, step)
+                )
+                if not isinstance(found, ToSend):
+                    break
+                result = await self._send_built(session, msg, found.command, admission)
+                if result is None:
+                    return
+                # Reading back a lost roll is applied too, but makes nothing.
+                changes = isinstance(msg.asking, page_asks.CHANGES)
+                applied = changes and isinstance(result, Applied)
+                live = self._live_state(session)
+                if live is None or live.role != msg.as_role:
+                    break
+                step = partial(found.then, result)
+        except StoreError:
+            log.exception("Failed to read a page for %s.", session.seat_id)
+            if not applied:
+                await self._send_error(
+                    session,
+                    "unavailable",
+                    "Saga cannot be read.",
+                    request_id=msg.request_id,
+                )
+                return
+            found = _page_message(msg, page_asks.Made())
+        except ValueError, KeyError:
+            # An answer that fits its field may still name nothing its form has.
+            log.exception("A question of %s's made no sense.", session.seat_id)
+            made = page_asks.Made() if applied else _turned_down(_NO_SENSE)
+            found = _page_message(msg, made)
+        sent = not isinstance(found, ToSend) and await self._send_safe(
+            session, found, require_role=msg.as_role
+        )
+        if not sent and self._live_state(session) is not None:
+            blind = page_asks.Made() if applied else _turned_down(_ROLE_CHANGED)
+            await self._send_safe(session, _page_message(msg, blind))
+
+    def _read_page(
+        self,
+        pages: SeatPages,
+        msg: PageMsg,
+        step: Callable[[Look], page_asks.Answering | ToSend],
+    ) -> PageAnswerMsg | ToSend:
+        """What `step` finds in the saga as it is now. For the worker alone."""
+        assert self._reader is not None
+        with self._reader.snapshot():
+            catalog = self._writer.catalog_for(self._reader)
+            found = step(Look(self._reader, pages.viewer, catalog))
+        return (
+            found
+            if isinstance(found, ToSend)
+            else _page_message(msg, found, pages.keep)
+        )
+
+    async def _send_built(
+        self, session: _Session, msg: PageMsg, command: Command, admission: int
+    ) -> Result | None:
+        """The writer's answer to what a form's answers came to; None once the
+        connection is to end."""
+        assert session.seat_id is not None
+        name = re.sub(r"(?<!^)(?=[A-Z])", "_", type(command).__name__).lower()
+        if isinstance(command, _CREATES) and not self._create_limiter.allow(
+            session.seat_id
+        ):
+            await self._audit_off_loop(
+                name, session.seat_id, "rate_limited", computer_id=session.computer_id
+            )
+            return Refused("invalid", "Too many new records.")
+        asked = _HandedOver(name, msg.as_role, admission)
+        future, entered = await self._hand_over(session, command, asked)
+        return await self._result_of(session, name, future, entered)
 
     def _audit_answer(
         self,
@@ -1332,23 +1513,14 @@ class RemoteHost:
         future: Future[Result],
         entered: Future[None],
     ) -> None:
-        """Answer a Command, once its answer is in the audit log. The connection
-        ends unanswered if it can't be entered."""
+        """Answer a Command, unless its connection is to end."""
         try:
-            result = await asyncio.wrap_future(future)
+            result = await self._result_of(session, msg.type, future, entered)
         except asyncio.CancelledError:
             return
-        except Exception:  # never leave a seat hanging without a reply
-            log.exception("Unexpected error executing seat command %s.", msg.type)
-            result = Refused("invalid", "The command could not be completed.")
         finally:
             session.in_flight -= 1
-        try:
-            await asyncio.shield(asyncio.wrap_future(entered))
-        except Exception:
-            log.exception("A seat's %s isn't in the audit log.", msg.type)
-            # In a task of its own, since closing cancels this one.
-            self._spawn(self._close_session(session))
+        if result is None:
             return
         await self._send_safe(
             session,
@@ -1408,6 +1580,18 @@ def _question_message(
                 request_id=msg.request_id,
                 checks=[CheckMsg.of(check, book_codes) for check in answer],
             )
+
+
+def _page_message(
+    msg: PageMsg, answer: page_asks.Answering, keep: Keep = page_asks.no_form
+) -> PageAnswerMsg:
+    held = msg.asking.held if isinstance(msg.asking, page_asks.AskForm) else ()
+    said, listings = page_asks.write_answer(answer, keep, held)
+    return PageAnswerMsg(request_id=msg.request_id, answer=said, listings=listings)
+
+
+def _turned_down(refused: Refused) -> page_asks.TurnedDown:
+    return page_asks.TurnedDown(reason=refused.reason, words=refused.words)
 
 
 def _check_messages(

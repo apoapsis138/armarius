@@ -24,6 +24,9 @@ class Limits:
     connects_per_window: int = 12
     #: Messages per connection in `window` seconds.
     messages_per_window: int = 60
+    #: As above once it is signed in, with the pages it opens and the questions
+    #: its forms ask counted too: a form asks again as each answer is given.
+    reads_per_window: int = 300
     window: float = 60.0
     #: Seconds a new connection has to finish the secure handshake.
     handshake_timeout: float = 10.0

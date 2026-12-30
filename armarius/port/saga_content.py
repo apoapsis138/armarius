@@ -58,7 +58,7 @@ from ..commands import (
 )
 from ..records import MAX_PACK_NAME_LENGTH, Character, SagaSource, SourceEntry
 from ..rules import count
-from ..seats import Viewer, can_read, readable
+from ..seats import DESKTOP, Viewer, can_read, readable
 from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
@@ -143,7 +143,8 @@ def saga_content_view(
         characters = readable(saga, Character, viewer)
     people = characters_by_name(characters, viewer, {each.id for each in characters})
     seen = [each.character for each in people]
-    runs = viewer.role == "storyguide"
+    # A storyguide's seat reads them all. Only the saga's own computer changes them.
+    runs = viewer == DESKTOP
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
     rules = tuple(

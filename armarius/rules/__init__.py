@@ -200,6 +200,7 @@ from .reputations import (
 )
 from .requirements import advice_on, check_raised_scores, check_requirements
 from .rolls import (
+    CONFIDENCE_BONUS,
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
     MOST_EASE_FACTOR,
@@ -268,6 +269,7 @@ __all__ = [
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
+    "CONFIDENCE_BONUS",
     "FATIGUE_LEVELS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",

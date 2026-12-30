@@ -42,14 +42,20 @@ from armarius.port import (
     FormRequest,
     Question,
     RollOutcome,
+    SagaContentView,
+    SagaView,
     SectionView,
     SeenContext,
+    SheetView,
+    WorksheetView,
     character_sheet,
     character_worksheet,
     saga_content_view,
     saga_view,
     switch_rule,
 )
+from armarius.port.pages import Page
+from armarius.port.recovered_roll import RecoveredRoll
 from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
     AbilityXp,
@@ -65,6 +71,8 @@ from armarius.records import (
     SourceEntry,
     TakenEntry,
 )
+from armarius.remote.view_codec import HeldForm, decode, encode
+from armarius.rules import Breakdown, Die, Roll
 from armarius.seats import DESKTOP
 from armarius.settings import SavedSagaSettings
 from armarius.store import SagaReader, SagaReads
@@ -126,6 +134,29 @@ def _assert_json_roundtrip(value: object, name: str) -> None:
     encoded = _to_wire(value, name)
     raw = json.dumps(encoded, sort_keys=True, allow_nan=False)
     assert json.loads(raw) == encoded, name
+    _assert_codec_roundtrip(value, name)
+
+
+def _assert_codec_roundtrip(value: object, name: str) -> None:
+    """What a seat reads is what the host wrote, with each form a page's acts
+    ask kept by the host and only its handle sent."""
+    kept: list[object] = []
+
+    def keep(form: object) -> str:
+        kept.append(form)
+        return f"f-{len(kept)}"
+
+    def handle(form: object) -> str:
+        assert isinstance(form, HeldForm)
+        return form.handle
+
+    shown, kind = value, Asked
+    if isinstance(value, SagaView | SagaContentView | SheetView | WorksheetView):
+        shown, kind = Page(view=value), Page
+    said = json.loads(json.dumps(encode(shown, kind, keep), allow_nan=False))
+    read = decode(said, kind)
+    assert encode(read, kind, handle) == said, name
+    assert not [form for form in kept if type(form).__name__ in json.dumps(said)]
 
 
 def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
@@ -304,6 +335,11 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         catalog = played(writer, path)
         first = saga.saga_sources()[0]
         rule = first.entries[0].id
+        fell = Roll(
+            breakdown=Breakdown(total_kind="personality", lines=()),
+            die=Die(mode="stress", faces=(6,)),
+            asked_mode="stress",
+        )
         values: dict[str, tuple[Any, ...]] = {
             "character_id": tuple(who.id for who in CAST),
             "copy_id": (BLOCK.copy_id,),
@@ -373,6 +409,9 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                     botched="A botch.",
                 ),
             ),
+            "roll_id": ("r-1",),
+            "roll": (fell,),
+            "made": (RecoveredRoll(character_id=FLAMMA.id, roll_id="r-1", roll=fell),),
         }
         unopened = set[str]()
         for form in _form_classes():

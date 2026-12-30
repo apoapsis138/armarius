@@ -260,5 +260,4 @@ PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     SaveTraditionAndJoin: _HOUSE_RULE,
     DeleteHouseRule: _HOUSE_RULE,
     MoveHouseRules: "It moves a list of entries, which needs a limit of its own.",
-    TakeStartingSpells: "A seat takes starting spells one at a time.",
 }

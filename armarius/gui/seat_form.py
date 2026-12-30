@@ -1,0 +1,63 @@
+"""What is known here of a form a joined saga's host holds open. The host drops
+it with the connection, so one the connection was lost under is over."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Final
+
+from ..port import Told
+from ..remote.client import HostSilentError, HostUnreachableError, SeatClientError
+from ..remote.page_asks import Answering, Asking, Made, TurnedDown
+from .waiting import Deliver
+
+FORM_LOST: Final = (
+    "The connection was lost. This form cannot be saved. "
+    "Close then re-open to resume editing."
+)
+
+#: What came back from the host, or why nothing did.
+type HostAnswer = Answering | SeatClientError
+
+
+@dataclass(slots=True)
+class SeatForm:
+    #: What the host knows it by.
+    name: str
+    #: Asks the host something, by a request id if it is given one.
+    send: Callable[[Asking, Deliver[HostAnswer], str], None]
+    #: It may be answered, again after a refusal too.
+    open: bool = True
+    #: The connection it was opened over is gone.
+    lost: bool = False
+    #: What the host said of it as it was agreed to.
+    told: Told | None = None
+
+    def ask(
+        self, asking: Asking, deliver: Deliver[HostAnswer], request_id: str = ""
+    ) -> None:
+        """Ask about it, unless the host has let it go."""
+
+        def came(answer: HostAnswer) -> None:
+            if not isinstance(answer, HostSilentError):
+                self.lost |= isinstance(answer, HostUnreachableError)
+            if self.lost and isinstance(answer, TurnedDown):
+                # Asked over the next connection, which never held it.
+                answer = HostUnreachableError(FORM_LOST)
+            deliver(answer)
+
+        if self.lost:
+            deliver(HostUnreachableError(FORM_LOST))
+        else:
+            self.send(asking, came, request_id)
+
+    def settle(self, answer: HostAnswer) -> None:
+        """Note what agreeing to it came to: only a refusal leaves it open."""
+        self.open = isinstance(answer, TurnedDown) and answer.again
+        if isinstance(answer, Made | TurnedDown):
+            self.told = answer.told
+
+    def why_over(self) -> str:
+        """Why it can't be saved, if the connection is why."""
+        return FORM_LOST if self.lost else ""

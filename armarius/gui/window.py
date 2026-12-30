@@ -45,6 +45,7 @@ from .trail import build_top_bar, draw_trail
 if TYPE_CHECKING:
     from .changes import Changes
     from .help_over import HelpOver
+    from .joined_session import JoinedSession
     from .open_saga import OpenSaga
     from .settings_window import SettingsWindow
     from .steps import Steps
@@ -64,7 +65,7 @@ class MainWindow(QMainWindow):
         self.viewer: Viewer = DESKTOP
         self.saga: OpenSaga | None = None
         #: The active joined Remote-seat session and whether it is on show.
-        self.joined: joined.JoinedSession | None = None
+        self.joined: JoinedSession | None = None
         self.in_joined = False
         self.remote = joined.RemoteHooks()
         #: The character whose sheet is on show, by id; None on any other page.
@@ -190,7 +191,7 @@ class MainWindow(QMainWindow):
             if not self._may_close("the saga"):
                 return
             self.flush_current_page()
-            self._close_saga()
+            self.close_saga()
             self.in_joined = False
         self._go(self.character_id if level >= 2 else None, None)
 
@@ -247,7 +248,7 @@ class MainWindow(QMainWindow):
         self.flush_current_page()
         if self._steps is not None:
             self._steps.cancel()
-        self._close_saga()
+        self.close_saga()
         joined.close_session(self)
         super().closeEvent(event)
 
@@ -262,7 +263,7 @@ class MainWindow(QMainWindow):
         if not self._may_close("the saga"):
             return
         self.flush_current_page()
-        self._close_saga()
+        self.close_saga()
         self.in_joined = False
         try:
             self.saga = OpenSaga(path, self, catalog=self.catalog)
@@ -271,7 +272,7 @@ class MainWindow(QMainWindow):
         except (StoreError, OSError) as error:
             self._give_up(error, path)
         except BaseException:
-            self._close_saga()
+            self.close_saga()
             raise
 
     def _give_up(self, error: Exception, path: Path) -> None:
@@ -281,7 +282,7 @@ class MainWindow(QMainWindow):
         # start-up: load Notice wording only when an error notice is shown.
         from .notice import reason
 
-        self._close_saga()
+        self.close_saga()
         if self._steps is not None:
             self._steps.cancel()
         self.redraw()
@@ -325,7 +326,8 @@ class MainWindow(QMainWindow):
         """Whether the open saga may close, asked first if it is hosted."""
         return not (self.saga and self.saga.hosting) or self.saga.hosting.may_end(what)
 
-    def _close_saga(self) -> None:
+    def close_saga(self) -> None:
+        """Let go of the saga on show, and close it if it is open here."""
         self.character_id, self.slot, self.making = None, None, False
         self.viewer = DESKTOP
         self._chapters.clear()
@@ -372,6 +374,8 @@ class MainWindow(QMainWindow):
             widgets.scroll_to(self._page, scrolled)
         self.draw_trail()
         self.headpiece.update()
+        if self.joined is not None:
+            self.joined.say_lost()
 
     def _shown(self) -> tuple[str | None, str | None, bool]:
         """Which page is on show."""
@@ -385,16 +389,14 @@ class MainWindow(QMainWindow):
     def _build(self, before: QWidget | None) -> QWidget:
         """The page to show, drawn from what is saved now; `before` is the one it
         is drawn again in place of."""
-        if self.in_joined and self.joined is not None:
-            self.set_drafting(False)
-            name, page = joined.build_page(self)
-            self._trail = ["Sagas", name]
-            return page
-        if self.saga is not None:
-            # start-up: defer local saga routing until a saga opens.
+        if self.in_joined or self.saga is not None:
+            # start-up: defer saga routing until a saga opens.
             from .open_saga import build_saga_page
 
-            return build_saga_page(self, before)
+            if (page := build_saga_page(self, before)) is not None:
+                return page
+            if self.joined is not None:
+                self.joined.not_drawn()
         self.set_drafting(False)
         self._trail = ["Sagas"]
         self.headpiece.date = None

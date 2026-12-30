@@ -327,6 +327,21 @@ class Typed:
             if detail != detail.strip():
                 raise ValueError("Ability detail must be trimmed.")
 
+    @property
+    def is_changed(self) -> bool:
+        return bool(self.xp or self.specialties)
+
+    def was_dropped_from(self, after: Typed) -> bool:
+        """Whether `after`, this as the saga now has it, lacks an xp or a
+        Specialty typed here that hadn't been saved."""
+        return any(
+            key not in after.xp and edit.now != edit.over
+            for key, edit in self.xp.items()
+        ) or any(
+            key not in after.specialties and edit.now.strip() != edit.over
+            for key, edit in self.specialties.items()
+        )
+
     def xp_of(self, key: str, saved: int) -> int:
         return edit.now if (edit := self.xp.get(key)) else saved
 
