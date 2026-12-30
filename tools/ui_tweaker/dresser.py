@@ -14,7 +14,7 @@ from .panel import TweakerPanel
 
 #: What takes the app's own font, for want of a rule in its style sheet.
 _TYPED = f"""
-    QTabWidget, QLineEdit, QComboBox QAbstractItemView {{
+    QTabWidget, QLineEdit {{
         font-family: "{DATA.face}"; font-size: {DATA.size}pt;
     }}
 """

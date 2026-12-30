@@ -6,15 +6,12 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal
 
 from armarius.gui import image_cache
 from armarius.gui.style import tokens
 from armarius.style import fonts
 
-from .code_reader import Code, read_code
-
-type Kind = Literal["type", "space", "width"]
+from .code_reader import Code, Kind, read_code
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,10 +76,6 @@ _FIRST = {token: getattr(tokens, token) for token in _TOKEN.values()}
 #: Added, times a role's turn, to a size that was changed: too little to see,
 #: and enough to tell two roles of one size apart by the font of what they set.
 _TELL = 1e-5
-
-
-def group_of(name: str) -> Group:
-    return _GROUP_OF[name]
 
 
 def role_named(name: str) -> tokens.Role:

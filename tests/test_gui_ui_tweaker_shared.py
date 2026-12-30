@@ -168,22 +168,52 @@ def test_what_the_window_built_once_follows_too(
 
 def test_the_lines_name_who_uses_the_value_last_changed(tweaker: Tweaker) -> None:
     panel = tweaker.panel
-    users = scale.users("Heading")
-    assert len(users) > 3
+    users = len(scale.users("Heading"))
+    # The first told of is Value, whose 12.5 is typed into these two.
+    left = "Numbers written in the code don't follow: Hall, Season dial."
+    panel.tabs.setCurrentIndex(3)
+    assert notes(tweaker)[1] == left
 
     press(tweaker, "Heading")
 
-    assert panel.shared["Heading"][1].text() == f"14.5 pt · used by {len(users)}"
-    named, left = notes(tweaker)
-    assert named == f"Heading: {', '.join(users[:3])} and {len(users) - 3} more."
-    assert left.startswith("Numbers written in the code don't follow")
+    assert panel.shared["Heading"][1].text() == f"14.5 pt · used by {users}"
+    assert notes(tweaker) == [
+        f"Heading: Cards, Character sheet, Characteristic cards and {users - 3} more.",
+        "Numbers written in the code don't follow.",
+    ]
 
-    panel.tabs.setCurrentIndex(3)
     click(panel.groups["Widths"])
-    assert notes(tweaker)[1] == "Picker follows Wide until it is changed itself."
+    assert notes(tweaker) == [
+        "Wide: Fields dialog, Form window, Join.",
+        "Picker follows Wide until it is changed itself.",
+        "Numbers written in the code don't follow.",
+    ]
     assert [
         name for name, (less, _, _) in panel.shared.items() if less.isVisible()
     ] == [*scale.GROUPS["Widths"].members]
+
+
+def test_the_warning_counts_style_sheets_and_named_spacing() -> None:
+    assert "Sheet" in scale.left_behind("M")  # `padding: 4px 12px`
+    assert {"Covenant", "Familiar"} <= {*scale.left_behind("L")}  # `spacing=18`
+    assert "Sheet parts" in scale.left_behind("XL")  # `spacing: int = 24`
+    # A value written into a style sheet by its name does follow.
+    assert "Pills" not in scale.left_behind("S")
+
+
+def test_steps_of_one_size_are_named_only_where_one_was_chosen(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    select(tweaker, label(window, "House"))
+    choose(tweaker.panel.step, "M")
+    assert said(tweaker)[3].endswith("spacing 12 px · M")
+
+    press(tweaker, "S", 4)
+
+    assert said(tweaker)[3].endswith("spacing 12 px")
+    assert tweaker.panel.step.currentText() == "M · 12"
+    click(tweaker.panel.undo)
+    assert said(tweaker)[3].endswith("spacing 12 px · M")
 
 
 @pytest.mark.parametrize(
@@ -264,6 +294,7 @@ def test_the_panel_keeps_its_size_and_takes_a_new_theme(
                 panel.tabs.tabBar(),
                 panel.undo,
                 panel.mode,
+                panel.mode.view(),
                 panel.words,
                 panel.inspect,
             )

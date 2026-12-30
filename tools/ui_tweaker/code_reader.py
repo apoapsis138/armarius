@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import re
 import sys
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping, Sequence
@@ -18,7 +19,7 @@ from functools import cache
 from importlib.util import resolve_name
 from pathlib import Path
 from types import CodeType, FunctionType, ModuleType
-from typing import override
+from typing import Literal, override
 
 import armarius.gui
 from armarius.gui.style import tokens
@@ -30,7 +31,10 @@ _NONE: frozenset[str] = frozenset()
 #: What `tokens.SPACING` lists.
 _STEPS = frozenset({"XS", "S", "M", "L", "XL"})
 
-_TYPED_IN = {
+type Kind = Literal["type", "space", "width"]
+
+#: What takes a number of each kind, in a call and in a style sheet.
+_TYPED_IN: Mapping[Kind, tuple[str, ...]] = {
     "type": ("serif", "heading", "title", "setPointSizeF"),
     "space": (
         "setSpacing",
@@ -41,6 +45,12 @@ _TYPED_IN = {
     ),
     "width": ("resize", "setFixedWidth", "setMinimumWidth"),
 }
+_STYLED: Mapping[Kind, re.Pattern[str]] = {
+    "type": re.compile(r"\bfont-size:([^;}]*)"),
+    "space": re.compile(r"\b(?:padding|margin)(?:-\w+)?:([^;}]*)"),
+    "width": re.compile(r"(?<![\w-])(?:min-|max-)?width:([^;}]*)"),
+}
+_LENGTH = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(px|pt)\b")
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +132,7 @@ class Code:
     #: The files that use each value, by name in order.
     users: Mapping[str, tuple[str, ...]]
     #: The files with each number typed in where a value of that kind goes.
-    typed_in: Mapping[tuple[str, float], tuple[str, ...]]
+    typed_in: Mapping[tuple[Kind, float], tuple[str, ...]]
 
 
 @dataclass(slots=True)
@@ -147,7 +157,7 @@ class _Reader:
         for module in self._files:
             self._read_module(module)
         users: dict[str, list[str]] = {name: [] for name in self._shared}
-        typed_in: dict[tuple[str, float], set[str]] = {}
+        typed_in: dict[tuple[Kind, float], set[str]] = {}
         for file in self._files.values():
             if file.module == _TOKENS:
                 continue
@@ -321,22 +331,59 @@ def _pairs(target: ast.expr, value: ast.expr) -> Iterator[tuple[str, ast.expr]]:
             yield from _pairs(each, parts[at] if level else value)
 
 
-def _numbers(tree: ast.Module) -> Iterator[tuple[str, float]]:
+def _numbers(tree: ast.Module) -> Iterator[tuple[Kind, float]]:
     """Each number typed in where a shared value could go, and the kind."""
     for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            yield from _styled(node.value)
+        elif isinstance(node, ast.JoinedStr):
+            # Whole, as a rule's name and its number may be in two pieces.
+            yield from _styled("".join(map(_piece, node.values)))
+        else:
+            for kind, given in _given(node):
+                if (
+                    isinstance(given, ast.Constant)
+                    and isinstance(given.value, int | float)
+                    and not isinstance(given.value, bool)
+                ):
+                    yield kind, given.value
+
+
+def _given(node: ast.AST) -> Iterator[tuple[Kind, ast.expr | None]]:
+    """What `node` gives where a shared value could go, and the kind."""
+    if isinstance(node, ast.Call):
         called = node.func
         name = called.attr if isinstance(called, ast.Attribute) else None
         name = called.id if isinstance(called, ast.Name) else name
         for kind, calls in _TYPED_IN.items():
             if name in calls:
-                # A width's second number is a height.
+                # The second number `resize` is given is a height.
                 for given in node.args[: 1 if kind == "width" else None]:
-                    if isinstance(given, ast.Constant) and isinstance(
-                        given.value, int | float
-                    ):
-                        yield kind, given.value
+                    yield kind, given
+    elif isinstance(node, ast.keyword) and node.arg == "spacing":
+        yield "space", node.value
+    elif isinstance(node, ast.arguments):
+        placed = [*node.posonlyargs, *node.args]
+        by_place = zip(reversed(placed), reversed(node.defaults), strict=False)
+        by_name = zip(node.kwonlyargs, node.kw_defaults, strict=True)
+        for each, default in (*by_place, *by_name):
+            if each.arg == "spacing":
+                yield "space", default
+
+
+def _piece(part: ast.expr) -> str:
+    """`part` of an f-string: its words, or a letter for a value put in,
+    which no number is read next to."""
+    return str(part.value) if isinstance(part, ast.Constant) else "x"
+
+
+def _styled(words: str) -> Iterator[tuple[Kind, float]]:
+    """The numbers in what `words` has of a style sheet, and the kind."""
+    for kind, rule in _STYLED.items():
+        for found in rule.finditer(words):
+            for number, unit in _LENGTH.findall(found[1]):
+                if (unit == "pt") == (kind == "type"):
+                    yield kind, float(number)
 
 
 def _words(file: _File) -> str:

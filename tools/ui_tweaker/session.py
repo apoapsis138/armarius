@@ -336,7 +336,8 @@ class Tweaker(QObject):
             put = on(widget, TypeChange)
             role = put.role if put else role_of(widget, p) or ""
         if puts.takes_gap(widget):
-            step = step_of(widget)
+            put = on(widget, GapChange)
+            step = put.step if put else step_of(widget)
         if puts.takes_ink(widget):
             put = on(widget, ColourChange)
             colour = put.key if put else colour_key(widget, p) or ""

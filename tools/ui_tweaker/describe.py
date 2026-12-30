@@ -74,8 +74,9 @@ def _kind(widget: QWidget) -> str:
 
 
 def _px(value: int) -> str:
-    step = next((name for name in STEPS if step_named(name) == value), None)
-    return f"{value} px · {step}" if step else f"{value} px"
+    steps = [name for name in STEPS if step_named(name) == value]
+    # Which of two of one size it was set to, the number can't say.
+    return f"{value} px · {steps[0]}" if len(steps) == 1 else f"{value} px"
 
 
 def _margins(widget: QWidget) -> str:
@@ -97,9 +98,9 @@ def spaced_by(widget: QWidget) -> QLayout | None:
 
 
 def step_of(widget: QWidget) -> str:
-    """The step `widget`'s one gap is, or ""."""
+    """The step `widget`'s one gap is, or "" for none or one of several."""
     said = spacing_of(widget)
-    return next((step for step in STEPS if said == _px(step_named(step))), "")
+    return next((s for s in STEPS if said == f"{step_named(s)} px · {s}"), "")
 
 
 def spacing_of(widget: QWidget) -> str:
