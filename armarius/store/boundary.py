@@ -135,7 +135,7 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
         # the last value a body gives one is the value compared below.
         rest = text[1:].lstrip(_JSON_SPACE)
         joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
-        record: K = _parsed(kind, joined, columns, found_in="saga")
+        record = _saved(kind, joined, columns, found_in="saga")
         read = [_as_json(getattr(record, name)) for name in columns]
         # `==` alone would take 1220.0 for 1220.
         if [(type(value), value) for value in read] == [
@@ -157,20 +157,41 @@ def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:
 
 
 def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -> K:
-    """`fields` as a checked record of `kind`. InvalidRecord, naming the
-    record and where it was found, if they don't make one."""
+    """`fields` as a checked record of `kind`, as it was saved. InvalidRecord,
+    naming the record and where it was found, if they don't make one."""
+    return _saved(kind, json.dumps(fields), fields, found_in=found_in)
+
+
+def validate_edit[K: Kept](
+    kind: Kind[K], fields: dict[str, Any], *, found_in: str
+) -> K:
+    """As `validate`, for a record that someone asks to have saved: a new piece
+    of gear has no id yet, which the writer gives it."""
     return _parsed(kind, json.dumps(fields), fields, found_in=found_in)
+
+
+def _saved[K: Kept](
+    kind: Kind[K], text: str, known: Mapping[str, object], *, found_in: str
+) -> K:
+    record = _parsed(kind, text, known, found_in=found_in)
+    if _has_gear_without_id(record):
+        raise InvalidRecord(
+            f"{_damaged(kind, known, found_in)}, a piece of gear has no id"
+        )
+    return record
+
+
+def _damaged(kind: Kind[Any], known: Mapping[str, object], found_in: str) -> str:
+    return f"{kind.name} {known.get('id', '?')!r} in the {found_in} is damaged"
 
 
 def _parsed[K: Kept](
     kind: Kind[K], text: str, known: Mapping[str, object], *, found_in: str
 ) -> K:
     """The record `text` holds, checked, its refusal naming the id in `known`."""
-    damaged = f"{kind.name} {known.get('id', '?')!r} in the {found_in} is damaged"
     try:
-        record: K = adapter(kind.record).validate_json(text)
+        return adapter(kind.record).validate_json(text)
     except ValidationError as error:
-        raise InvalidRecord(f"{damaged}, {problem(error)}") from None
-    if _has_gear_without_id(record):
-        raise InvalidRecord(f"{damaged}, a piece of gear has no id")
-    return record
+        raise InvalidRecord(
+            f"{_damaged(kind, known, found_in)}, {problem(error)}"
+        ) from None

@@ -49,6 +49,7 @@ from armarius.rules import (
     burden_total,
     check_starting_gear,
     encumbrance_total,
+    handed_over,
     held_gear,
     load_total,
     soak_total,
@@ -414,6 +415,14 @@ def test_a_gift_sent_twice_is_made_once(path: Path, writer: SingleWriter):
     received = _edit(path, "bens", ROPE, actor=SG)
     assert outcome(answer(writer, received)) == "applied"
     assert_refused_unchanged(writer, path, before, reason="stale")
+
+
+def test_only_a_saved_piece_they_have_is_handed_over():
+    """With no ids, one piece can't be told from the next."""
+    giver = Character(id="a", name="A", gear=(ROPE, replace(ROPE, name="Torch")))
+    for piece in (ROPE, AXE):
+        with pytest.raises(ValueError, match="Only a saved piece"):
+            handed_over(giver, piece, 1, Character(id="b", name="B"))
 
 
 def test_nobody_is_given_more_lines_of_gear_than_they_may_have(

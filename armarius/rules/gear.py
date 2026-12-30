@@ -73,9 +73,9 @@ def handed_over(
 ) -> tuple[Character, Character]:
     """Both of them once `quantity` of the giver's `piece` is the receiver's. It
     arrives carried and with an id of its own; what is left keeps its id and
-    its place. ValueError unless the giver has the piece."""
-    if piece not in giver.gear:
-        raise ValueError("Only what they have can be given.")
+    its place. ValueError unless the giver has the piece, saved with an id."""
+    if not piece.id or piece not in giver.gear:
+        raise ValueError("Only a saved piece that they have can be given.")
     left = piece.quantity - quantity
     kept = tuple(
         replace(each, quantity=left) if each.id == piece.id else each

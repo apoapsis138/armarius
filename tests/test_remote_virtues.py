@@ -6,7 +6,7 @@ from __future__ import annotations
 import ast
 import inspect
 from collections.abc import Awaitable, Callable
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, get_args
 
@@ -349,13 +349,14 @@ def _names_built() -> set[str]:
     return called
 
 
-async def test_a_player_gives_gear_over_the_wire_once(
+async def test_a_player_adds_and_gives_gear_over_the_wire(
     host: RemoteHost,
     writer: SingleWriter,
     identity: ident.HostIdentity,
     saga_path: Path,
 ) -> None:
-    """A copy of the message sent later is stale, and gives nothing more."""
+    """A new piece is sent with no id, and the host gives it one. A copy of a
+    gift sent later is stale, and gives nothing more."""
     arrows = GearItem(id="arrows", name="Arrows", quantity=20)
     place_ana(writer, saga_path, gear=(arrows,))
     _place_ben(writer)
@@ -383,6 +384,26 @@ async def test_a_player_gives_gear_over_the_wire_once(
     with SagaReader.open(saga_path) as saga:
         [given] = saga.get(Character, "ch-ben").record.gear
     assert given == replace(arrows, id=given.id, quantity=5)
+
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana")
+    fields = asdict(ana.record)
+    fields["gear"] = [*fields["gear"], {"name": "Rope"}]
+    del fields["id"]
+    edit = {
+        "type": "put",
+        "request_id": "p",
+        "kind": "character",
+        "id": "ch-ana",
+        "fields": fields,
+        "read": {"ch-ana": ana.version},
+        "words": "Found a rope.",
+        "as_role": "player",
+    }
+    await send_json(channel, edit)
+    assert (await recv_answer(channel))["status"] == "applied"
+    _, rope = _ana(saga_path).gear
+    assert rope.id and rope == GearItem(id=rope.id, name="Rope")
     pipe.close_peer()
 
 

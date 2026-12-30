@@ -107,7 +107,7 @@ from ..rules import (
 )
 from ..rules.options import RuleKey
 from ..seats import Role, SeatView
-from ..store.boundary import problem, validate
+from ..store.boundary import problem, validate_edit
 from ..store.kinds import BY_NAME
 from .limits import Limits
 from .page_asks import Asking, read_asking
@@ -929,7 +929,7 @@ def decode_client_message(
 
 def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
     try:
-        return validate(
+        return validate_edit(
             BY_NAME[message.kind],
             {**message.fields, "id": record_id},
             found_in="message",
