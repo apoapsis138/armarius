@@ -30,6 +30,7 @@ from armarius.commands import (
     PERMISSIONS,
     Applied,
     SingleWriter,
+    TakeStartingSpells,
 )
 from armarius.commands.taking import MOST_CHANGES
 from armarius.records import (
@@ -403,5 +404,7 @@ def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:
     waiting = {**HOST_ONLY_COMMANDS, **PENDING_REMOTE_WIRE}
     assert len(waiting) == len(HOST_ONLY_COMMANDS) + len(PENDING_REMOTE_WIRE)
     assert all(waiting.values())
+    # Sent only by answering a form, which the host makes the Command from.
+    built |= {TakeStartingSpells}
     assert built | set(waiting) == set(PERMISSIONS)
     assert not built & set(waiting)

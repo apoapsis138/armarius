@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, holding, new_saga, writer_on
+from conftest import INFO, bare, holding, new_saga, writer_on
 from creation_kit import take_one
 from seat_permissions_kit import (
     ANA,
@@ -51,6 +51,7 @@ from seat_permissions_kit import (
 from armarius.catalog import EntryRef
 from armarius.commands import (
     Actor,
+    Advance,
     AdvanceSeason,
     Applied,
     AwardConfidence,
@@ -78,6 +79,7 @@ from armarius.commands import (
     RollReputation,
     Seat,
     SetCreationXp,
+    SetDate,
     SingleWriter,
     SpendConfidence,
     SpendCreationXp,
@@ -85,7 +87,7 @@ from armarius.commands import (
     Take,
     TakeStartingSpell,
     TakeStartingSpells,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
     XpSpend,
 )
@@ -97,6 +99,7 @@ from armarius.records import (
     LabSeasons,
     PlayState,
     Record,
+    SagaDate,
     TakenEntry,
 )
 from armarius.rules import OPTIONS, Place
@@ -395,18 +398,22 @@ def test_a_given_spells_focus_is_its_players_to_say_and_nothing_else_of_it(
         (Seat("stranger"), "revoked"),
     ],
 )
-def test_who_may_advance_the_season_or_switch_a_rule(
+def test_who_may_move_the_date_or_switch_a_rule(
     path: Path, writer: SingleWriter, actor: Actor, expected: str
 ):
+    later, earlier = SagaDate(year=1220, month=6, day=9), INFO.date
     for asked in (
         AdvanceSeason(actor=actor, read=WholeSaga(SEEDED)),
+        Advance(actor=actor, read=WholeSaga(SEEDED + 1), target=later),
+        SetDate(actor=actor, read=WholeSaga(SEEDED + 2), target=earlier),
+        UndoAdvance(actor=actor),
         *(
             SwitchRule(actor=actor, key=key, on=not option.on_by_default)
             for key, option in OPTIONS.items()
         ),
     ):
         assert outcome(writer.submit(asked).result(10)) == expected
-    made = 1 + len(OPTIONS) if expected == "applied" else 0
+    made = 4 + len(OPTIONS) if expected == "applied" else 0
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (SEEDED + made, made)
 
@@ -653,9 +660,9 @@ def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
     (roll_id,) = rolled.roll_ids
     assert outcome(spend(writer, ANA, "anas", roll_id)) == "applied"
 
-    asked = writer.submit(UndoSeason(actor=Desk())).result(10)
+    asked = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(asked, NeedsConfirmation)
-    undo = UndoSeason(actor=Desk(), confirm_at=asked.change_counter)
+    undo = UndoAdvance(actor=Desk(), confirm_at=asked.change_counter)
     assert outcome(writer.submit(undo).result(10)) == "applied"
 
     with SagaReader.open(path) as saga:

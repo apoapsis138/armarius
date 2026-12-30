@@ -26,6 +26,7 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
+from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
 from .deleting import Delete
 from .edits import Create, Put, SetPortrait
 from .experience import (
@@ -46,7 +47,6 @@ from .house_rules import (
 )
 from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
-from .season import AdvanceSeason, UndoSeason
 from .sources import (
     AddEmptySource,
     AddSource,
@@ -193,8 +193,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Put: _may_put,
     Delete: _runs_the_character,
     SetPortrait: _may_set_portrait,
+    Advance: _a_storyguide,
     AdvanceSeason: _a_storyguide,
-    UndoSeason: _a_storyguide,
+    SetDate: _a_storyguide,
+    UndoAdvance: _a_storyguide,
     SwitchRule: _a_storyguide,
     EditSaga: _a_storyguide,
     SetMedallionStyle: _a_storyguide,
@@ -267,5 +269,4 @@ PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     SaveTraditionAndJoin: _HOUSE_RULE,
     DeleteHouseRule: _HOUSE_RULE,
     MoveHouseRules: "It moves a list of entries, which needs a limit of its own.",
-    TakeStartingSpells: "A seat takes starting spells one at a time.",
 }

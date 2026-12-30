@@ -239,7 +239,7 @@ class LabBoxBinder(QObject):
             outcome = self._save_lab(self._stage_id, age, Edit(over=saved, now=value))
         finally:
             self._committing = False
-        if outcome.status == "saved":
+        if outcome.status in ("saved", "lost"):
             self._saved[age] = value
         elif outcome.status == "refused":
             self._revert(age)

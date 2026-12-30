@@ -162,6 +162,13 @@ class SagaReads:
         return self._saga_row("change_counter")[0]
 
     @property
+    def undoable_at(self) -> int | None:
+        """The change counter of the one move of the date that can be undone, 0
+        once it is undone. None until a move is kept, and then the snapshot
+        beside the saga is judged by its date and Diary entry alone."""
+        return self._saga_row("undoable_at")[0]
+
+    @property
     def saga_id(self) -> str:
         """The saga's own persistent identity, binding its season snapshots to it."""
         return self._saga_row("saga_id")[0]
@@ -376,8 +383,10 @@ class Transaction:
         self._path = path
         self._stamp: int | None = None
         self._ended = False
-        #: The ids of the records this write put or removed.
-        self.records: set[str] = set()
+        #: The ids of the records this write put or removed since its last
+        #: Diary entry.
+        self.fresh: set[str] = set()
+        self._told: set[str] = set()
         #: The ids of those `delete` removed, put back since or not.
         self.removed: set[str] = set()
         #: The id assigned by `create`, if this write created one.
@@ -392,6 +401,11 @@ class Transaction:
 
     def end(self) -> None:
         self._ended = True
+
+    @property
+    def records(self) -> set[str]:
+        """The ids of the records this write put or removed."""
+        return self._told | self.fresh
 
     @property
     def change_counter(self) -> int | None:
@@ -429,17 +443,17 @@ class Transaction:
         *,
         as_player: bool = False,
     ) -> None:
-        """The Diary entry for this write's change, dated by the saga as the
-        change leaves it, about the records whose ids are in `about`, keeping
-        apart what this write itself changed, for Season Undo (the two lists
-        are set out in `schema.py`). InvalidRecord if it has no words;
+        """A Diary entry for what this write has changed since its last one,
+        dated by the saga as it stands, about the records whose ids are in
+        `about`, keeping apart what this write itself changed, for Undo Advance
+        (the two lists are set out in `schema.py`). InvalidRecord if it has no words;
         StoreError if the write has changed nothing to write an entry for."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         if self._stamp is None:
             raise StoreError("Nothing has changed to write a Diary entry for.")
         self._check_open()
-        touched = json.dumps(sorted(self.records), ensure_ascii=False)
+        touched = json.dumps(sorted(self.fresh), ensure_ascii=False)
         saga_flag = int(self.saga_changed or self._non_record_changed)
         self._connection.execute(
             "INSERT INTO diary "
@@ -448,10 +462,21 @@ class Transaction:
             "SELECT change_counter, year, month, day, night, ?, ?, ?, ?, ?, ? FROM saga",
             (actor, words, _ids(about), as_player, touched, saga_flag),
         )
+        self._told |= self.fresh
+        self.fresh = set()
+
+    def mark_undoable(self, undoable: bool) -> None:
+        """Say whether this write is the move of the date that can be undone,
+        or leaves none that can. A snapshot file that couldn't be replaced or
+        removed isn't taken for the last move's."""
+        stamp = self._change()
+        self._connection.execute(
+            "UPDATE saga SET undoable_at = ?", (stamp if undoable else 0,)
+        )
 
     def record_storyguide_change(self, actor: str) -> None:
         """Record the storyguide `actor` (empty for the host) of a change
-        that writes no Diary entry, so Season Undo's `LEFT_TO_HOST` check
+        that writes no Diary entry, so Undo Advance's `LEFT_TO_HOST` check
         holds across restarts."""
         if self._stamp is None:
             raise StoreError("Nothing has changed to record.")
@@ -473,7 +498,7 @@ class Transaction:
     ) -> None:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. Its change was made elsewhere,
-        so it gives Season Undo nothing: `records` and `saga_changed` stay at
+        so it gives Undo Advance nothing: `records` and `saga_changed` stay at
         their defaults. InvalidRecord, keeping nothing, if it has no words."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
@@ -628,7 +653,7 @@ class Transaction:
             columns, body = boundary.encode(kind, replace(record, id=record_id))
             stamp = self._change()
             self._insert_new_record(kind, columns, body, stamp)
-        self.records.add(record_id)
+        self.fresh.add(record_id)
         self.created_id = record_id
         return record_id
 
@@ -640,7 +665,7 @@ class Transaction:
         with self._all_or_nothing():
             stamp = self._change()
             version = self._upsert_record(kind, columns, body, stamp)
-        self.records.add(columns["id"])
+        self.fresh.add(columns["id"])
         return version
 
     def put_all(self, records: Iterable[Record], *, found_in: str) -> None:
@@ -655,12 +680,12 @@ class Transaction:
                 columns, body = boundary.encode(kind, record)
                 self._upsert_record(kind, columns, body, self._change())
                 kept.add(columns["id"])
-        self.records.update(kept)
+        self.fresh.update(kept)
 
     def _forget_an_older(self, record_id: str) -> None:
         """If no record has that id now, let no Diary entry about an earlier
         one that did be taken for an entry about the next. Only `about` is
-        forgotten: Season Undo still needs `records`."""
+        forgotten: Undo Advance still needs `records`."""
         self._connection.execute(
             "UPDATE diary SET about = NULL "
             "WHERE NOT EXISTS (SELECT 1 FROM record WHERE id = :id) "
@@ -769,7 +794,7 @@ class Transaction:
                 raise MissingRecord(
                     f"There is no {kind.name} {record_id!r} in the saga."
                 )
-        self.records.add(record_id)
+        self.fresh.add(record_id)
         self.removed.add(record_id)
 
     def restore_game_state(
@@ -822,7 +847,7 @@ class Transaction:
                         f"{entry.record_id!r} isn't in the snapshot."
                     ) from None
         affected = before_ids | after_ids
-        self.records.update(affected)
+        self.fresh.update(affected)
         self.saga_changed = True
         return affected
 

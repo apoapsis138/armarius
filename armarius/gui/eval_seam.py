@@ -3,24 +3,26 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import cast
 
 from PySide6.QtCore import QObject, QTimer
 
 from ..commands import NeedsConfirmation, Refused, store_error_refusal
-from ..port import Answer, Asked, FormRequest, Ticked
+from ..port import Asked, FormRequest, Given, Ticked
 from ..store import StoreError
 from . import motion
 
 DEFAULT_TIMEOUT_MS = 10_000
 
-type Given = Mapping[str, Answer]
 type AsyncEval[Arg, Out] = Callable[[Arg, Callable[[Out], None]], None]
 type TickFn = Callable[
     [Given, str, str, tuple[Ticked, ...], Callable[[TickForm | None], None]], None
 ]
-type OpenBox = Callable[[FormRequest[Ticked], FormEvaluator | None], Ticked | None]
+type OpenBox = Callable[
+    [FormRequest[Ticked | Refused], FormEvaluator | None], Ticked | Refused | None
+]
 
 
 def sync_eval[Arg, Out](fn: Callable[[Arg], Out]) -> AsyncEval[Arg, Out]:
@@ -148,8 +150,11 @@ class Coalescer[Arg, Out]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TickForm:
-    request: FormRequest[Ticked]
+    #: A host that holds it may refuse what it is answered.
+    request: FormRequest[Ticked | Refused]
     evaluator: FormEvaluator | None = None
+    #: Told once it is done with, whatever came of it.
+    close: Callable[[], None] = lambda: None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -159,6 +164,10 @@ class FormEvaluator:
     tick: TickFn | None = None
     delay_ms: int = 0
     timeout_ms: int | None = DEFAULT_TIMEOUT_MS
+    #: Whether it may be answered again, for after a refusal.
+    is_open: Callable[[], bool] = lambda: True
+    #: Why nothing can be answered any more; empty while it can.
+    why_over: Callable[[], str] = str
 
     def coalescer(
         self, owner: QObject, on_result: Callable[[Asked | None], None]
@@ -184,6 +193,15 @@ class FormEvaluator:
             (lambda g, k, v, t, d: p({**base, **g}, k, v, t, d)) if p else None
         )
         return replace(self, ask=ask, tick=tick, initial=initial)
+
+
+def is_over(ev: FormEvaluator | None) -> bool:
+    return ev is not None and bool(ev.why_over())
+
+
+def unchecked(ev: FormEvaluator | None) -> str:
+    """What to say of answers that couldn't be checked."""
+    return (ev.why_over() if ev else "") or "Could not check these answers."
 
 
 def sub_tick[Built](
@@ -218,7 +236,17 @@ def dispatch_tick[Built](
     open_box, refuse, is_closed, sync_confirm = ui
 
     def finish(form: TickForm | None) -> None:
-        if form is None or is_closed() or not still():
+        if form is None:
+            done(None)
+            sync_confirm()
+            return
+        try:
+            answer(form)
+        finally:
+            form.close()
+
+    def answer(form: TickForm) -> None:
+        if is_closed() or not still():
             done(None)
             sync_confirm()
             return
@@ -231,6 +259,9 @@ def dispatch_tick[Built](
             picked = None
         else:
             picked = form.request.build({}) if sub else form.request.command({})
+        if isinstance(picked, Refused):
+            refuse(picked.words)
+            picked = None
         done(picked)
         if picked is None:
             sync_confirm()
@@ -241,4 +272,5 @@ def dispatch_tick[Built](
             raise ValueError(f"{req.title} has nothing to tick.")
         ev.tick(given, key, val, ticks, finish)
         return
-    finish(TickForm(request=req.tick_request(given, key, val, ticks)))
+    asked = req.tick_request(given, key, val, ticks)
+    finish(TickForm(request=cast("FormRequest[Ticked | Refused]", asked)))

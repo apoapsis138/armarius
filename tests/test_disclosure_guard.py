@@ -57,7 +57,7 @@ AUDITED_NON_DISCLOSING: frozenset[type[SagaCommand]] = frozenset()
 
 #: Commands explicitly audited to write no Diary entry (creation ledger spends
 #: and Ability renames In Creation; storyguide actors are still recorded in
-#: `storyguide_change` for Season Undo's `LEFT_TO_HOST` check).
+#: `storyguide_change` for Undo Advance's `LEFT_TO_HOST` check).
 AUDITED_NO_DIARY: frozenset[type[Command]] = frozenset(
     {
         SpendCreationXp,
@@ -251,7 +251,7 @@ async def test_applied_advance_and_undo_confirmation_are_dropped_after_role_chan
     saga_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An applied AdvanceSeason and an UndoSeason NeedsConfirmation (carrying
+    """An applied AdvanceSeason and an UndoAdvance NeedsConfirmation (carrying
     changed_records) are dropped on the wire if the seat is demoted before the
     reply is sent."""
     sg_ch, sg_pipe, _, _ = await seat_player(host, identity.pin, "sg2", "storyguide")
@@ -291,7 +291,7 @@ async def test_applied_advance_and_undo_confirmation_are_dropped_after_role_chan
         )
         assert isinstance(seen_results[-1], Applied)
 
-        # Post-advance edit by sg2 so UndoSeason returns NeedsConfirmation with record ids.
+        # Post-advance edit by sg2 so UndoAdvance returns NeedsConfirmation with record ids.
         with SagaReader.open(saga_path) as saga:
             stored = saga.get(Character, "ch-ana")
         edited = writer.submit(
@@ -305,7 +305,7 @@ async def test_applied_advance_and_undo_confirmation_are_dropped_after_role_chan
         assert isinstance(edited, Applied)
         assert (await recv_json(sg_ch))["type"] == "view_update"
 
-        await send_and_demote({"type": "undo_season", "as_role": "storyguide"})
+        await send_and_demote({"type": "undo_advance", "as_role": "storyguide"})
         assert isinstance(seen_results[-1], NeedsConfirmation)
         assert "ch-ana" in seen_results[-1].changed_records
     finally:

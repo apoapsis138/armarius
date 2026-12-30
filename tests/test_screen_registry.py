@@ -56,14 +56,14 @@ VERBS = 1520
 WAITING_PARTS = {
     "1": 0,
     "2": 0,
-    "3": 88,
+    "3": 89,
     "4": 48,
     "5": 146,
     "6": 152,
     "7": 180,
     "8": 193,
     "9": 29,
-    "hosting": 8,
+    "hosting": 7,
 }
 
 REPO = Path(__file__).resolve().parent.parent

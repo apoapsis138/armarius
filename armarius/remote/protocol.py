@@ -23,6 +23,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PlainValidator,
     SkipValidation,
     TypeAdapter,
     ValidationError,
@@ -32,6 +33,7 @@ from pydantic import (
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_WORDS,
+    Advance,
     AdvanceSeason,
     AwardConfidence,
     BuyCharacteristics,
@@ -49,6 +51,7 @@ from ..commands import (
     FinishCreation,
     GiveGear,
     LatestRoll,
+    Move,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -60,12 +63,14 @@ from ..commands import (
     RollReputation,
     Seat,
     SetCreationXp,
+    SetDate,
     SpendConfidence,
     SpendCreationXp,
+    Stopped,
     SwitchRule,
     Take,
     TakeStartingSpell,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
     XpSpend,
 )
@@ -81,6 +86,7 @@ from ..records import (
     NonBlankText,
     Realm,
     Record,
+    SagaDate,
     SupernaturalRealm,
     check_catalog_id,
     check_plain_id,
@@ -104,6 +110,7 @@ from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
+from .page_asks import Asking, read_asking
 from .registry import Challenge, JoinState, JoinStatus
 
 
@@ -317,6 +324,23 @@ class DeleteRecordMsg(_WireModel):
     as_role: Role
 
 
+class BaseDateMsg(_WireModel):
+    """A move of the date to or towards `target`, a day the calendar has."""
+
+    request_id: PlainId
+    change_counter: int = Field(ge=0)
+    target: SagaDate
+    as_role: Role
+
+
+class AdvanceMsg(BaseDateMsg):
+    type: Literal["advance"]
+
+
+class SetDateMsg(BaseDateMsg):
+    type: Literal["set_date"]
+
+
 class AdvanceSeasonMsg(_WireModel):
     type: Literal["advance_season"]
     request_id: PlainId
@@ -324,8 +348,8 @@ class AdvanceSeasonMsg(_WireModel):
     as_role: Role
 
 
-class UndoSeasonMsg(_WireModel):
-    type: Literal["undo_season"]
+class UndoAdvanceMsg(_WireModel):
+    type: Literal["undo_advance"]
     request_id: PlainId
     confirm_at: int | None = Field(default=None, ge=0)
     as_role: Role
@@ -799,6 +823,20 @@ class GetPictureMsg(_WireModel):
     name: str = Field(min_length=1, max_length=128)
 
 
+class PageMsg(_WireModel):
+    """Asks for a page, or about a form one of its acts opened."""
+
+    type: Literal["page"]
+    request_id: PlainId
+    as_role: Role
+    #: An `Asking`: read by the port's own dataclasses, not by pydantic.
+    ask: Annotated[object, PlainValidator(read_asking)]
+
+    @property
+    def asking(self) -> Asking:
+        return cast("Asking", self.ask)
+
+
 PreAuthMessage = (
     RedeemInviteMsg | GetJoinStatusMsg | HelloMsg | ProveMsg | RequestResetMsg
 )
@@ -809,8 +847,10 @@ CommandMessage = (
     | CreateAndTakeMsg
     | PutRecordMsg
     | DeleteRecordMsg
+    | AdvanceMsg
+    | SetDateMsg
     | AdvanceSeasonMsg
-    | UndoSeasonMsg
+    | UndoAdvanceMsg
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
@@ -843,7 +883,8 @@ ClientMessage = Annotated[
     | CommandMessage
     | QuestionMessage
     | GetViewMsg
-    | GetPictureMsg,
+    | GetPictureMsg
+    | PageMsg,
     Field(discriminator="type"),
 ]
 
@@ -1181,6 +1222,38 @@ def _creation_command(
             )
 
 
+def _confidence_command(
+    message: SpendConfidenceMsg | AwardConfidenceMsg | RaiseConfidenceScoreMsg,
+    actor: Seat,
+) -> Request:
+    """`build_command` for Confidence."""
+    match message:
+        case SpendConfidenceMsg():
+            return SpendConfidence(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                roll_id=message.roll_id,
+                points=message.points,
+            )
+        case AwardConfidenceMsg():
+            return AwardConfidence(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                points=message.points,
+                difficult_task=message.difficult_task,
+                bonus=message.bonus,
+            )
+        case RaiseConfidenceScoreMsg():
+            return RaiseConfidenceScore(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                note=message.note,
+            )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -1225,10 +1298,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return Delete(
                 actor=actor, read=RecordsRead(message.read), character_id=message.id
             )
+        case AdvanceMsg(change_counter=counter, target=target):
+            return Advance(actor=actor, read=WholeSaga(counter), target=target)
+        case SetDateMsg(change_counter=counter, target=target):
+            return SetDate(actor=actor, read=WholeSaga(counter), target=target)
         case AdvanceSeasonMsg():
             return AdvanceSeason(actor=actor, read=WholeSaga(message.change_counter))
-        case UndoSeasonMsg():
-            return UndoSeason(actor=actor, confirm_at=message.confirm_at)
+        case UndoAdvanceMsg():
+            return UndoAdvance(actor=actor, confirm_at=message.confirm_at)
         case SwitchRuleMsg():
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
@@ -1266,30 +1343,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _ledger_command(message, actor)
         case FinishCreationMsg():
             return build_finish(message, seat_id)
-        case SpendConfidenceMsg():
-            return SpendConfidence(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                roll_id=message.roll_id,
-                points=message.points,
-            )
-        case AwardConfidenceMsg():
-            return AwardConfidence(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                points=message.points,
-                difficult_task=message.difficult_task,
-                bonus=message.bonus,
-            )
-        case RaiseConfidenceScoreMsg():
-            return RaiseConfidenceScore(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                note=message.note,
-            )
+        case SpendConfidenceMsg() | AwardConfidenceMsg() | RaiseConfidenceScoreMsg():
+            return _confidence_command(message, actor)
         case GiveGearMsg():
             return GiveGear(
                 actor=actor,
@@ -1466,6 +1521,16 @@ class PictureErrorMsg(_WireModel):
     message: str
 
 
+class PageAnswerMsg(_WireModel):
+    """What a `PageMsg` comes to: an `Answering`, and each long list in it the
+    seat didn't say it holds, by the id the answer names it by."""
+
+    type: Literal["page_answer"] = "page_answer"
+    request_id: str
+    answer: SkipValidation[object]
+    listings: SkipValidation[dict[str, object]]
+
+
 class LineMsg(_WireModel):
     """One term of a roll or a budget, with the book and optional page it comes from."""
 
@@ -1634,6 +1699,31 @@ class ChecklistRefusedMsg(_WireModel):
     words: str
 
 
+class WorkedOutMsg(_WireModel):
+    date: SagaDate
+    words: str
+
+
+class MoveMsg(_WireModel):
+    """What a move of the date came to (`Move`)."""
+
+    worked: list[WorkedOutMsg]
+    reached: SagaDate
+    stopped: Stopped
+    why: str
+
+    @classmethod
+    def of(cls, move: Move) -> MoveMsg:
+        return cls(
+            worked=[
+                WorkedOutMsg(date=each.date, words=each.words) for each in move.worked
+            ],
+            reached=move.reached,
+            stopped=move.stopped,
+            why=move.why,
+        )
+
+
 class CommandAppliedMsg(_WireModel):
     type: Literal["command_result"] = "command_result"
     request_id: str
@@ -1644,6 +1734,7 @@ class CommandAppliedMsg(_WireModel):
     #: How the creation steps the Command looked at stood, before any effect
     #: of finishing ran.
     checks: list[CheckMsg] | None = None
+    move: MoveMsg | None = None
 
 
 class CommandNeedsConfirmationMsg(_WireModel):
@@ -1677,6 +1768,7 @@ ServerMessage = (
     | PasscodeChangedMsg
     | PictureMsg
     | PictureErrorMsg
+    | PageAnswerMsg
     | BotchDiceMsg
     | BotchDiceRefusedMsg
     | ChecklistMsg

@@ -30,9 +30,10 @@ type FieldKind = Literal["xp", "specialty"]
 
 @dataclass(frozen=True, slots=True)
 class SaveOutcome:
-    """Result of saving one row; refusal notices run outside eventFilter."""
+    """Result of saving one row; refusal notices run outside eventFilter. One
+    that was "lost" may have been saved, and must not be sent again."""
 
-    status: Literal["saved", "unchanged", "refused"]
+    status: Literal["saved", "lost", "unchanged", "refused"]
     words: str = ""
 
 
@@ -344,7 +345,7 @@ class StepEdits(QWidget):
             )
         finally:
             self._committing = False
-        if outcome.status == "saved":
+        if outcome.status in ("saved", "lost"):
             self._eval.cancel()
             if xp is not None:
                 self._saved_xp[key] = xp.now
@@ -401,14 +402,3 @@ class StepEdits(QWidget):
             font.setBold(changed)
             score.setFont(font)
         self.moved(shown.budget)
-
-
-def dropped_live_edit(before: Typed, after: Typed) -> bool:
-    """Whether any dirty xp or Specialty edit in `before` was dropped by a
-    concurrent save to that same value."""
-    if any(k not in after.xp and e.now != e.over for k, e in before.xp.items()):
-        return True
-    return any(
-        k not in after.specialties and e.now.strip() != e.over
-        for k, e in before.specialties.items()
-    )

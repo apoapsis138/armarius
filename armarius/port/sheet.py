@@ -80,6 +80,8 @@ class Passage:
     lines: tuple[str, ...] = ()
     #: Whether it says that something is wrong.
     problem: bool = False
+    #: Whether it is a result, such as a roll's.
+    figure: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -170,6 +172,10 @@ class Entry:
     details: Summary | None = None
     #: What the viewer may do with it.
     acts: tuple[Act, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.cells:
+            raise ValueError(f"{self.key} has no name to list it by.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -1,5 +1,5 @@
 """The Saga list: every saga in the save folder and every joined one, with ways
-to start, open or join another; and the page of a joined one."""
+to start, open or join another."""
 
 from __future__ import annotations
 
@@ -13,12 +13,10 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QScrollArea
 
 from .. import artwork
-from ..calendarium import season_of
-from ..records import Character, Covenant, SagaInfo
 from ..saga_list import ListedSaga, listed_sagas
 from ..settings import JoinedSaga
 from .cards import PageHeader, card_facts, edit_button, record_card, symbol_label
-from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
+from .style.pieces import Card, card_grid, scrolling_page, serif, text
 from .style.tokens import VALUE, S
 from .themes import Palette
 from .widgets import button_row
@@ -147,36 +145,3 @@ def _saga_card(
         card_facts(card, facts, p)
     _card_buttons(card, edit_button("Delete", p, partial(delete_saga, saga), "delete"))
     return card
-
-
-def joined_page(
-    info: SagaInfo,
-    covenants: Sequence[Covenant],
-    characters: Sequence[Character],
-    p: Palette,
-) -> QScrollArea:
-    """A joined saga's covenants and characters, by name. Nothing opens from
-    it, since a seat can't read a sheet yet."""
-
-    def cards(
-        records: Sequence[Covenant | Character], concept: artwork.Concept
-    ) -> list[Card]:
-        return [
-            record_card(
-                each.name,
-                each.concept if isinstance(each, Character) else "",
-                p,
-                symbol_label(artwork.icon(concept), p),
-            )
-            for each in sorted(records, key=lambda each: each.name)
-        ]
-
-    held, played = cards(covenants, "covenant"), cards(characters, "character")
-    return scrolling_page(
-        p,
-        PageHeader(info.name, str(season_of(info.date)), p, "saga"),
-        chapter_title(f"Covenants ({len(held)})", p),
-        card_grid(held),
-        chapter_title(f"Characters ({len(played)})", p),
-        card_grid(played),
-    )

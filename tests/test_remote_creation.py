@@ -415,7 +415,7 @@ async def test_a_year_after_apprenticeship_is_spent_over_wire(
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     before = saga_snapshot(saga_path)
-    # Several spells at once are the desktop's alone, however well said.
+    # Several spells at once come only from a form's answers, however well said.
     for bad in (
         {**work, "seasons": 5},
         {**work, "seasons": -1},

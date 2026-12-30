@@ -1,4 +1,4 @@
-"""Game-state-only Memento snapshot kept beside a saga for Season Undo.
+"""Game-state-only Memento snapshot kept beside a saga for Undo Advance.
 
 Pattern: Memento. A snapshot captures only game-state tables (`saga` info,
 records, overflow, picture listings and the saga's own sources) — never the Diary, seat admissions
@@ -64,7 +64,7 @@ class SeasonSnapshot(_Strict):
 
 @dataclass(frozen=True, slots=True)
 class CapturedState:
-    """Pre-advance game state held in memory until the advance commits."""
+    """The game state before a move of the date, held until the move commits."""
 
     info: dict[str, JsonValue]
     records: dict[str, list[dict[str, JsonValue]]]
@@ -94,7 +94,7 @@ def snapshot_path(saga_path: Path) -> Path:
 
 
 def capture_state(saga: SagaReads) -> CapturedState:
-    """Read the game-state tables from `saga` before a season advance."""
+    """Read the game-state tables from `saga` before the date is moved."""
     records: dict[str, list[dict[str, JsonValue]]] = {}
     for kind in KINDS:
         checker = boundary.adapter(kind.record)
@@ -201,13 +201,14 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        raise MissingSnapshot("There is no season advance to undo.") from None
+        raise MissingSnapshot("There is no move of the date to undo.") from None
     except OSError, UnicodeDecodeError:
         raise InvalidRecord(
             "The season snapshot is damaged and cannot be restored."
         ) from None
     version = boundary.format_version(text, FORMAT)
-    if version == 1:
+    by_season = version == 1
+    if by_season:
         text, version = _from_version_1(text), 2
     if version == 2:
         text, version = untyped_document(text, found_in="season snapshot"), 3
@@ -234,8 +235,9 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
             f"The season snapshot holds records of unknown kinds: {', '.join(unknown)}."
         )
     info = boundary.validate(SAGA, dict(document.info), found_in="season snapshot")
-    # Two years the calendar lacks can both move to one it has.
-    if info.date >= document.advanced_to:
+    # Two years the calendar lacks can both move to one it has. A later version's
+    # date may have been set back.
+    if by_season and info.date >= document.advanced_to:
         raise InvalidRecord("The season snapshot isn't from before its season advance.")
     # A snapshot from before copies had ids gets them as an older save does.
     for character in document.records.get("character", []):

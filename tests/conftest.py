@@ -30,7 +30,7 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     SingleWriter,
-    UndoSeason,
+    UndoAdvance,
 )
 from armarius.commands.command import RefusedFor
 from armarius.records import (
@@ -158,7 +158,7 @@ def refusal(reason: RefusedFor, words: str) -> Refused:
 def assert_refused_unchanged(
     writer: SingleWriter,
     path: Path,
-    command: Command | UndoSeason | Callable[[], object],
+    command: Command | UndoAdvance | Callable[[], object],
     *,
     reason: RefusedFor | None = None,
     match: str | None = None,

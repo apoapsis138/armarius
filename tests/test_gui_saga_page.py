@@ -52,13 +52,12 @@ from armarius.commands import (
     Put,
     RecordsRead,
     Result,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
 )
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
-from armarius.gui.open_saga import open_new
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.style.few_lines import FewLines
 from armarius.gui.style.pieces import Card, EndLine, serif
@@ -402,7 +401,7 @@ def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
             form = AgeForm(character_id=alone.id)
             return form.request(reader, DESKTOP, load_definitive_edition())
 
-        def send(command: Command | UndoSeason) -> Result:
+        def send(command: Command | UndoAdvance) -> Result:
             return writer.submit(command).result(10)
 
         def meanwhile(**changes: Any) -> None:
@@ -445,7 +444,7 @@ def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
         assert latest is not None
         box = FormWindow(latest, ask, send, window.palette_, window, window.ask)
         typed(box, "Age", "0")
-        undo = UndoSeason(actor=Desk(), confirm_at=reader.change_counter)
+        undo = UndoAdvance(actor=Desk(), confirm_at=reader.change_counter)
         assert isinstance(send(undo), Applied)
         meanwhile(name="Leandro")
         refused()
@@ -626,7 +625,7 @@ def test_someone_made_and_gone_leaves_the_saga_open_and_a_damaged_one_closes(
         with closing(sqlite3.connect(path)) as harm:
             harm.execute("DROP TABLE record")
     assert window.saga is not None
-    open_new(window, window.saga, "gone")
+    window.changes.open_new("gone")
     assert window.character_id is None
     assert len(told) == damaged
     assert (window.saga is None) == damaged

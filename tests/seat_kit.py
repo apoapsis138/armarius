@@ -75,6 +75,10 @@ class LoopPipe:
     def close_peer(self) -> None:
         self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, None)
 
+    def cut(self, loop: asyncio.AbstractEventLoop) -> None:
+        """End what this end reads, on the `loop` it is read on."""
+        loop.call_soon_threadsafe(self._recv_from.put_nowait, None)
+
 
 def free_port() -> int:
     with socket.socket() as probe:
@@ -274,9 +278,10 @@ def identity_fixture() -> ident.HostIdentity:
 
 
 @pytest.fixture(name="saga_path")
-def saga_path_fixture(tmp_path: Path) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+def saga_path_fixture(tmp_path: Path, request: pytest.FixtureRequest) -> Path:
+    """The saga's file. A test may give it another SagaInfo as its parameter."""
+    path, info = tmp_path / "Durenmar.armarius", getattr(request, "param", INFO)
+    with SagaStore.create(path, info) as saga, saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar", known=True, storyguide_id="sg"))
         tx.put(
             Covenant(

@@ -1,4 +1,4 @@
-"""Hypothesis property tests at the Command seam for Season Undo invariants:
+"""Hypothesis property tests at the Command seam for Undo Advance invariants:
 exact game-state restoration, strictly monotonic versions and change_counter,
 Diary preservation, seat-revocation preservation, warn-and-confirm re-check,
 and Remote seat LEFT_TO_HOST isolation."""
@@ -33,9 +33,10 @@ from armarius.commands import (
     SagaCommand,
     Seat,
     SingleWriter,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
 )
+from armarius.commands.dates import SeasonWork, Working
 from armarius.records import SEASONS, Character, Covenant, SagaInfo, Season
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
@@ -93,11 +94,11 @@ def _snapshot_game_state(
         )
 
 
-def _roll_step(change: Change) -> str:
-    for stored in change.saga.find(Character):
-        face = change.dice.face(10)
-        change.write.put(replace(stored.record, concept=f"rolled-{face}"))
-    return "Season rolls applied."
+def _roll_step(working: Working) -> SeasonWork:
+    for stored in working.saga.find(Character):
+        face = working.dice.face(10)
+        working.put(replace(stored.record, concept=f"rolled-{face}"))
+    return SeasonWork("Season rolls applied.", frozenset())
 
 
 def _seed_saga(
@@ -229,10 +230,10 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
                 diary_before_undo = saga.diary()
                 counter_before_undo = saga.change_counter
 
-            first_undo = writer.submit(UndoSeason(actor=Desk())).result(10)
+            first_undo = writer.submit(UndoAdvance(actor=Desk())).result(10)
             final_undo = (
                 writer.submit(
-                    UndoSeason(actor=Desk(), confirm_at=first_undo.change_counter)
+                    UndoAdvance(actor=Desk(), confirm_at=first_undo.change_counter)
                 ).result(10)
                 if isinstance(first_undo, NeedsConfirmation)
                 else first_undo
@@ -293,7 +294,7 @@ def test_confirm_token_never_discards_unseen_changes(
                     ).result(10),
                     Applied,
                 )
-            warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+            warning = writer.submit(UndoAdvance(actor=Desk())).result(10)
             assert isinstance(warning, NeedsConfirmation)
 
             late_ids: list[str] = []
@@ -309,7 +310,7 @@ def test_confirm_token_never_discards_unseen_changes(
                 late_ids.append(late_res.created_id)
 
             confirm = writer.submit(
-                UndoSeason(actor=Desk(), confirm_at=warning.change_counter)
+                UndoAdvance(actor=Desk(), confirm_at=warning.change_counter)
             ).result(10)
             if not extra_edits:
                 assert isinstance(confirm, Applied)
@@ -364,7 +365,7 @@ def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]
                     ).result(10)
                 assert isinstance(res, Applied)
 
-            result = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+            result = writer.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
             other_sg_edited = any(who in ("desk", "sg2") for who in editors)
             if other_sg_edited:
                 assert isinstance(result, Refused)

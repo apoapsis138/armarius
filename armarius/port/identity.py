@@ -167,7 +167,7 @@ class SetScoreForm:
         change = f"{caption} from {signed(was)} to {signed(self.score)}"
         changed = Put(
             actor=found.actor,
-            read=found.read,
+            read=RecordsRead({**found.read.versions, who.id: self.version}),
             record=replace(who, **{self.name: self.score}),
             words=f"{called(found.seen)}'s {caption} went from {signed(was)} "
             f"to {signed(self.score)}.",

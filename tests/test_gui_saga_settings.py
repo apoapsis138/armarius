@@ -17,6 +17,7 @@ from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
     button_of,
+    buttons_of,
     click_rail,
     pick,
     press,
@@ -429,6 +430,9 @@ def test_player_hides_saga_settings_and_remote_storyguide_hides_local_saved_sett
     assert shown is not None
     assert "Medallion Style" in words(shown)
     assert "Saved Saga Settings" not in words(shown)
+    assert "Edit Saga" not in buttons_of(shown)
+    settings = remote_sg_page.view.settings
+    assert settings is not None and settings.medallion.act is None
 
 
 def _assert_unwritable_and_unreadable_paths(
