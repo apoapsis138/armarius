@@ -59,6 +59,9 @@ def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
         yield "Ability", ability.id
         for grant in ability.grants:
             yield from given("Ability", grant)
+    for piece in character.gear:
+        if piece.entry is not None:
+            yield "Weapon or armor", piece.entry
     for reputation in character.reputations:
         yield "Reputation type", reputation.type
 

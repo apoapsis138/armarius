@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import Falls, made_up_pack
+from conftest import Falls, made_up_pack, worn
 
 from armarius.catalog import (
     DE_BOOK,
@@ -307,10 +307,11 @@ def test_an_aura_helps_or_hinders_magic(
     realm: Realm, aura: int, modifier: int | None, botch_dice: int | None
 ) -> None:
     """DE p. 411, whose own examples are Dominion 3 and Faerie 4. Encumbrance
-    is taken away whatever the aura (DE p. 213)."""
+    is taken away whatever the aura (DE p. 213):
+    a Load of 6 is a Burden of 3 (DE p. 403)."""
     pilum = CATALOG.get("spell_pilum_of_fire")
     assert isinstance(pilum, Spell)
-    burdened = Character(id="ch-c", name="C", encumbrance=3)
+    burdened = Character(id="ch-c", name="C", gear=(worn("armor_chain_mail"),))
     score = casting_score(
         _context(burdened, Place(realm=realm, aura=aura)), pilum, within_focus=False
     )

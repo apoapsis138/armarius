@@ -9,7 +9,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from conftest import INFO, new_saga, taken_as
+from conftest import INFO, new_saga, taken_as, worn
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
@@ -46,8 +46,7 @@ MAGUS = Character(
     wizard_sigil="A faint smell of woodsmoke.",
     presence=-1,
     stamina=1,
-    armor_protection=2,
-    encumbrance=1,
+    gear=(worn("armor_metal_reinforced_leather", "partial"),),
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
         AbilityXp(id="ab_lost", xp=5),

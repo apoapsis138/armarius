@@ -63,6 +63,7 @@ from .effects import (
     OtherPersonIs,
     Ratio,
     Unstacked,
+    UsesGear,
 )
 from .entries import (
     ArtEntry,
@@ -172,18 +173,21 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "budget target", plain="buys detail amount age note"
             ),
             records.LabSeasons: _f("budget", plain="age seasons"),
+            records.GearItem: _f(
+                "entry", plain="id name load quantity description place coverage"
+            ),
             records.PersonalityTrait: _f(plain="name score"),
             records.Reputation: _f(
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Character: _f(
                 "house tradition_id mythic_kind",
-                "arts abilities creation_ledger spells virtues_and_flaws "
+                "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations secrets",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
-                "armor_protection encumbrance sigil_holder_id wizard_sigil "
+                "sigil_holder_id wizard_sigil "
                 "confidence_gained "
                 "confidence_spent confidence_raises states known storyguide_id "
                 "private_notes player_name birth_name race_nationality "
@@ -194,6 +198,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             HasState: _f(plain="state"),
             InCircumstance: _f(plain="circumstance"),
             OtherPersonIs: _f("of_house", plain="is_a or_trained_in parma_protects"),
+            UsesGear: _f(plain="gear cost_other_than"),
             Answer: _f("value", plain="blank"),
             Modifier: _f(
                 "target",

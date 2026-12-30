@@ -47,6 +47,7 @@ from ..commands import (
     Delete,
     DropVirtueOrFlaw,
     FinishCreation,
+    GiveGear,
     LatestRoll,
     Put,
     RaiseConfidenceScore,
@@ -73,6 +74,7 @@ from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
+    MOST_GEAR_QUANTITY,
     Characteristic,
     CharacterType,
     Chosen,
@@ -479,6 +481,18 @@ class RaiseConfidenceScoreMsg(_ConfidenceMsg):
     note: str = Field(min_length=1, max_length=MOST_NOTE)
 
 
+class GiveGearMsg(_WireModel):
+    type: Literal["give_gear"]
+    request_id: PlainId
+    #: Who gives it.
+    character_id: PlainId
+    item_id: PlainId
+    quantity: int = Field(ge=1, le=MOST_GEAR_QUANTITY)
+    receiver_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
 class BaseBotchDiceMsg(_WireModel):
     """Asks for the botch dice a roll would have before its adjustment."""
 
@@ -819,6 +833,7 @@ CommandMessage = (
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
+    | GiveGearMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1274,6 +1289,15 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 note=message.note,
+            )
+        case GiveGearMsg():
+            return GiveGear(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                item_id=message.item_id,
+                quantity=message.quantity,
+                receiver_id=message.receiver_id,
             )
 
 

@@ -67,6 +67,7 @@ from ..records import (
 )
 from .errors import InvalidRecord
 from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
+from .typed_gear import drop_typed_gear
 
 Migration = Callable[[Connection], None]
 
@@ -600,6 +601,18 @@ def _migrate_v16(connection: Connection) -> None:
     _statements(_V16)(connection)
 
 
+def _migrate_v17(connection: Connection) -> None:
+    for record_id, body in connection.execute(
+        "SELECT id, body FROM character"
+    ).fetchall():
+        fields = _object_in(body)
+        if fields is not None and drop_typed_gear(fields):
+            connection.execute(
+                "UPDATE character SET body = ? WHERE id = ?",
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+            )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -617,4 +630,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V14),
     _migrate_v15,
     _migrate_v16,
+    _migrate_v17,
 )

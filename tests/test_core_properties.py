@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import string
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -17,15 +18,29 @@ from conftest import INFO, PURE_MEMORY
 from hypothesis import given
 from hypothesis import strategies as st
 
-from armarius.catalog import Citation, RatioChange, TotalKind
+from armarius.catalog import (
+    Citation,
+    RatioChange,
+    TotalKind,
+    load_definitive_edition,
+)
 from armarius.records import (
     TROUPE,
     Character,
     Covenant,
+    GearItem,
     Record,
     RuleChoice,
     SagaInfo,
     Secret,
+)
+from armarius.rules import (
+    Place,
+    RuleContext,
+    burden_total,
+    encumbrance_total,
+    handed_over,
+    load_total,
 )
 from armarius.rules.breakdown import Breakdown, Line, RatioLine
 from armarius.rules.dice import SeededDice
@@ -350,6 +365,65 @@ def test_what_a_viewer_may_not_read_changes_nothing_they_are_sent(
         for each in (saga, other)
     )
     assert changed == covenant
+
+
+_BOOK = load_definitive_edition()
+_ALIKE = st.sampled_from(
+    [
+        GearItem(name="Rope", load=1),
+        GearItem(entry="weapon_axe"),
+        GearItem(entry="weapon_gone"),
+        GearItem(entry="armor_chain_mail", coverage="full"),
+        GearItem(entry="armor_heavy_leather", coverage="full"),
+    ]
+)
+_GEAR = st.lists(
+    st.builds(
+        lambda piece, quantity, place: replace(piece, quantity=quantity, place=place),
+        _ALIKE,
+        st.integers(1, 20),
+        st.sampled_from(["carried", "left_behind"]),
+    ),
+    max_size=4,
+)
+
+
+def _having(who: str, gear: list[GearItem], **about: int) -> Character:
+    held = tuple(replace(each, id=f"{who}{at}") for at, each in enumerate(gear))
+    return Character(id=who, name=who, gear=held, **cast(Any, about))
+
+
+@PURE_MEMORY
+@given(_GEAR, st.integers(-3, 3))
+def test_encumbrance_is_from_nothing_to_burden(gear: list[GearItem], strength: int):
+    who = _having("a", gear, strength=strength)
+    place = Place(realm="mundane", aura=0)
+    context = RuleContext(saga=INFO, character=who, place=place, catalog=_BOOK)
+    burden = burden_total(context).total
+    assert 0 <= encumbrance_total(context).total <= burden <= load_total(context).total
+
+
+@PURE_MEMORY
+@given(_GEAR.filter(bool), _GEAR, st.data())
+def test_giving_gear_loses_none_and_makes_none(
+    gear: list[GearItem], had: list[GearItem], data: st.DataObject
+):
+    giver, receiver = _having("a", gear), _having("b", had)
+    piece = data.draw(st.sampled_from(giver.gear))
+    quantity = data.draw(st.integers(1, piece.quantity))
+
+    def every(*people: Character) -> Counter[tuple[object, ...]]:
+        owned: Counter[tuple[object, ...]] = Counter()
+        for each in (each for who in people for each in who.gear):
+            owned[each.entry, each.name, each.coverage] += each.quantity
+        return owned
+
+    left, got = handed_over(giver, piece, quantity, receiver)
+    assert every(left, got) == every(giver, receiver)
+    assert got.gear[:-1] == receiver.gear
+    assert (got.gear[-1].quantity, got.gear[-1].place) == (quantity, "carried")
+    ids = [each.id for each in (*left.gear, *got.gear)]
+    assert len(set(ids)) == len(ids) and "" not in ids
 
 
 #: What would put a disk, a database or a writer under these properties.

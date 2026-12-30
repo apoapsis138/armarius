@@ -1,0 +1,381 @@
+"""Gear on a character: what it weighs, how an edit of it is checked, and
+giving it to someone else.
+
+Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
+- Armor: p. 400
+- Weapons and shields: pp. 400-401
+- Load, Burden and Encumbrance: p. 403
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from catalog_kit import SWORD
+from conftest import INFO, assert_refused_unchanged, new_saga, worn, writer_on
+from rules_kit import MUNDANE, cited_line
+from seat_permissions_kit import ANA, ANAS, BEN, BENS, OPEN, SG, UNSEEN, outcome
+from sources_kit import answer, practice
+from test_gear_catalog import MAIL
+
+from armarius.catalog import load_definitive_edition
+from armarius.commands import (
+    Actor,
+    Applied,
+    Desk,
+    GiveGear,
+    Put,
+    RecordsRead,
+    SingleWriter,
+    SwitchSource,
+)
+from armarius.records import (
+    MOST_GEAR_LOAD,
+    MOST_GEAR_PIECES,
+    MOST_GEAR_QUANTITY,
+    MOST_GEAR_WORDS,
+    Character,
+    GearItem,
+)
+from armarius.rules import (
+    RuleContext,
+    burden_total,
+    encumbrance_total,
+    held_gear,
+    load_total,
+    soak_total,
+)
+from armarius.store import SagaReader
+
+CATALOG = load_definitive_edition()
+AXE = GearItem(id="axe", entry="weapon_axe", place="in_hand")
+ARROWS = GearItem(id="arrows", name="Arrows", load=1, quantity=20)
+ROPE = GearItem(name="Rope")
+
+
+def _context(*gear: GearItem, **about: Any) -> RuleContext:
+    catalog = about.pop("catalog", CATALOG)
+    who = Character(id="ch", name="Hugo", gear=gear, **about)
+    return RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+
+
+@pytest.mark.parametrize(
+    ("least", "most", "burden"),
+    [
+        (0, 0, 0),
+        (1, 2, 1),
+        (3, 5, 2),
+        (6, 9, 3),
+        (10, 14, 4),
+        (15, 20, 5),
+        (21, 27, 6),
+        (28, 35, 7),
+        (36, 44, 8),
+        (45, 54, 9),
+        (55, 100, 10),
+    ],
+)
+def test_burden_is_the_books_for_every_load(least: int, most: int, burden: int):
+    """DE p. 403's table, and Strength taken from Burden only if above 0."""
+    for load in (least, most):
+        for strength, encumbrance in (
+            (-2, burden),
+            (0, burden),
+            (3, max(0, burden - 3)),
+        ):
+            context = _context(GearItem(name="Sacks", load=load), strength=strength)
+            assert load_total(context).total == load
+            assert burden_total(context).total == burden
+            assert encumbrance_total(context).total == encumbrance
+
+
+def test_all_but_what_is_left_behind_is_carried():
+    """DE p. 400: Metal Scale is Load 7 worn full and 4 partial; an axe is 1 and
+    a heater shield 2."""
+    gear = (
+        worn("armor_metal_scale"),
+        AXE,
+        GearItem(entry="weapon_shield_heater", place="in_hand"),
+        replace(ARROWS, quantity=2),
+        GearItem(entry="armor_metal_scale", coverage="partial", place="left_behind"),
+    )
+    load = load_total(_context(*gear))
+    assert [(line.label, line.amount) for line in load.lines] == [
+        ("Metal Scale", 7),
+        ("Axe", 1),
+        ("Shield, Heater", 2),
+        ("Arrows (2)", 2),
+    ]
+    assert load.lines[0] == cited_line("armor_metal_scale", "Metal Scale", 7, 400)
+    burdened = encumbrance_total(_context(*gear, strength=1))
+    assert [line.amount for line in burdened.lines] == [4, -1]
+    carried = replace(gear[-1], place="carried")
+    assert load_total(_context(*gear[:-1], carried)).total == load.total + 4
+
+
+def test_a_weapon_too_heavy_for_them_is_flagged_and_still_carried():
+    """DE pp. 400-401: a great sword needs Strength +1, a long bow +2."""
+    gear = (
+        GearItem(entry="weapon_sword_great", place="in_hand"),
+        GearItem(entry="weapon_bow_long"),
+        AXE,
+    )
+
+    def weak(strength: int) -> list[str]:
+        return [each.too_weak for each in held_gear(_context(*gear, strength=strength))]
+
+    assert weak(0) == ["Needs Strength +1.", "Needs Strength +2.", ""]
+    assert weak(1) == ["", "Needs Strength +2.", ""]
+    assert weak(2) == ["", "", ""]
+    assert load_total(_context(*gear)).total == 5
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"name": ""},
+        {"name": "Rope", "load": -1},
+        {"name": "Rope", "load": MOST_GEAR_LOAD + 1},
+        {"name": "Rope", "quantity": 0},
+        {"name": "Rope", "quantity": MOST_GEAR_QUANTITY + 1},
+        {"name": "Rope", "description": "x" * (MOST_GEAR_WORDS + 1)},
+        {"name": "Rope", "place": "in_hand"},
+        {"name": "Rope", "place": "worn"},
+        {"name": "Rope", "coverage": "full"},
+        {"name": "Rope", "id": "Not Plain!"},
+        {"entry": "weapon_axe", "name": "Axe"},
+        {"entry": "weapon_axe", "load": 1},
+        {"entry": "Not Plain!"},
+        {"entry": "weapon_axe", "place": "worn"},
+        {"entry": "armor_metal_scale", "coverage": "full", "place": "in_hand"},
+        {
+            "entry": "armor_metal_scale",
+            "coverage": "full",
+            "place": "worn",
+            "quantity": 2,
+        },
+    ],
+)
+def test_gear_no_character_could_have_is_refused(wrong: dict[str, Any]):
+    with pytest.raises(ValueError):
+        GearItem(**wrong)
+
+
+@pytest.mark.parametrize(
+    ("gear", "why"),
+    [
+        ((AXE, AXE), "duplicate"),
+        ((worn("armor_metal_scale"), worn("armor_chain_mail")), "Only one suit"),
+        ((GearItem(name="Rope"),) * (MOST_GEAR_PIECES + 1), "at most"),
+    ],
+)
+def test_a_list_of_gear_no_character_could_have_is_refused(
+    gear: tuple[GearItem, ...], why: str
+):
+    with pytest.raises(ValueError, match=why):
+        Character(id="ch", name="Hugo", gear=gear)
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    return new_saga(
+        tmp_path,
+        replace(ANAS, covenant_id=None, gear=(AXE, ARROWS)),
+        replace(BENS, known=True),
+        OPEN,
+        UNSEEN,
+    )
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        single.admit("ana", "player")
+        single.admit("ben", "player")
+        single.admit("sg", "storyguide")
+        yield single
+
+
+def _gear(path: Path, who: str) -> tuple[GearItem, ...]:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, who).record.gear
+
+
+def _edit(path: Path, who: str, *gear: GearItem, actor: Actor | None = None) -> Put:
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, who)
+    return Put(
+        actor=actor or Desk(),
+        read=RecordsRead({who: stored.version}),
+        record=replace(stored.record, gear=gear),
+        words="Changed.",
+    )
+
+
+def test_an_edit_gives_each_new_piece_an_id_and_keeps_the_rest(
+    path: Path, writer: SingleWriter
+):
+    new = GearItem(entry="armor_heavy_leather", coverage="partial", place="worn")
+    edit = _edit(path, "anas", replace(AXE, place="carried"), new, ROPE)
+    assert outcome(answer(writer, edit)) == "applied"
+    axe, armor, rope = _gear(path, "anas")
+    assert axe == replace(AXE, place="carried")
+    assert armor == replace(new, id=armor.id)
+    assert rope == replace(ROPE, id=rope.id)
+    assert len({axe.id, armor.id, rope.id, ""}) == 4
+
+
+@pytest.mark.parametrize(
+    ("piece", "why"),
+    [
+        (GearItem(id="mine", name="Rope"), "can't choose"),
+        (GearItem(entry="weapon_fist"), "a way to fight"),
+        (GearItem(entry="weapon_axe", coverage="full"), "neither partial nor full"),
+        (GearItem(entry="armor_chain_mail"), "partial or full"),
+        (GearItem(entry="armor_heavy_leather", coverage="full"), "There is no full"),
+        (GearItem(entry="weapon_gone"), "no such Weapon or armor"),
+        (GearItem(entry="vf_tough"), "no such Weapon or armor"),
+        (replace(AXE, entry="armor_chain_mail", place="carried"), "partial or full"),
+    ],
+)
+def test_an_edit_adds_only_gear_the_catalog_has(
+    path: Path, writer: SingleWriter, piece: GearItem, why: str
+):
+    assert_refused_unchanged(
+        writer, path, _edit(path, "anas", piece), reason="invalid", match=why
+    )
+
+
+def _give(path: Path, receiver_id: str = "bens", **asked: Any) -> GiveGear:
+    """Ana's axe for Ben, unless `asked` otherwise, with both read as they are."""
+    with SagaReader.open(path) as saga:
+        read = {
+            stored.record.id: stored.version
+            for stored in saga.find(Character)
+            if stored.record.id in ("anas", receiver_id) and receiver_id != "unseen"
+        }
+    given = {
+        "actor": ANA,
+        "read": RecordsRead({"anas": 1, receiver_id: 0} | read),
+        "character_id": "anas",
+        "item_id": "axe",
+        "quantity": 1,
+        "receiver_id": receiver_id,
+    }
+    return GiveGear(**{**given, **asked})
+
+
+def test_giving_moves_a_whole_piece_or_splits_it(path: Path, writer: SingleWriter):
+    """What arrives is carried, with an id that the giver's own never had."""
+    assert outcome(answer(writer, _give(path))) == "applied"
+    assert _gear(path, "anas") == (ARROWS,)
+    [axe] = _gear(path, "bens")
+    assert axe == replace(AXE, id=axe.id, place="carried")
+    assert axe.id not in ("", "axe")
+
+    some = _give(path, item_id="arrows", quantity=5)
+    assert outcome(answer(writer, some)) == "applied"
+    assert _gear(path, "anas") == (replace(ARROWS, quantity=15),)
+    _, arrows = _gear(path, "bens")
+    assert arrows == replace(ARROWS, id=arrows.id, quantity=5)
+    with SagaReader.open(path) as saga:
+        assert [(entry.words, entry.about) for entry in saga.diary()] == [
+            ("Tytalus gave Axe to Bonisagus.", {"anas", "bens"}),
+            ("Tytalus gave Arrows (5) to Bonisagus.", {"anas", "bens"}),
+        ]
+
+
+NO_SUCH = "There is no such character to give it to."
+
+
+@pytest.mark.parametrize(
+    ("asked", "reason", "words"),
+    [
+        ({"quantity": 2}, "invalid", "Give from 1 to 1 of it."),
+        ({"item_id": "arrows", "quantity": 21}, "invalid", "Give from 1 to 20 of it."),
+        ({"quantity": 0}, "invalid", "Give from 1 to 1 of it."),
+        ({"item_id": "gone"}, "invalid", "Tytalus doesn't have that."),
+        ({"item_id": ""}, "invalid", "Tytalus doesn't have that."),
+        ({"receiver_id": "anas"}, "invalid", "Give it to someone else."),
+        ({"receiver_id": "unseen"}, "invalid", NO_SUCH),
+        ({"receiver_id": "nobody"}, "invalid", NO_SUCH),
+        ({"actor": BEN}, "not permitted", "A player may not make that change."),
+        (
+            {"read": RecordsRead({"anas": 1})},
+            "invalid",
+            "'bens' wasn't read before it was changed.",
+        ),
+    ],
+)
+def test_a_gift_that_can_not_be_made_changes_nothing(
+    path: Path, writer: SingleWriter, asked: dict[str, Any], reason: str, words: str
+):
+    """One hidden from the giver's player is refused in the words for none at
+    all."""
+    refused = assert_refused_unchanged(writer, path, _give(path, **asked))
+    assert (refused.reason, refused.words) == (reason, words)
+
+
+def test_a_gift_sent_twice_is_made_once(path: Path, writer: SingleWriter):
+    once = _give(path, item_id="arrows")
+    assert outcome(answer(writer, once)) == "applied"
+    assert_refused_unchanged(writer, path, once, reason="stale")
+
+
+def test_nobody_is_given_more_lines_of_gear_than_they_may_have(
+    path: Path, writer: SingleWriter
+):
+    full = _edit(path, "bens", *(ROPE,) * MOST_GEAR_PIECES, actor=SG)
+    assert outcome(answer(writer, full)) == "applied"
+    assert_refused_unchanged(writer, path, _give(path), match="no room for more")
+
+
+def test_only_who_has_or_runs_a_character_changes_what_they_have(
+    path: Path, writer: SingleWriter
+):
+    """Whoever is given gear is asked nothing: the giver's player hands it over."""
+    for actor, who, expected in (
+        (BEN, "anas", "not permitted"),
+        (ANA, "open", "not permitted"),
+        (ANA, "anas", "applied"),
+        (SG, "bens", "applied"),
+    ):
+        edit = _edit(path, who, ROPE, actor=actor)
+        assert outcome(answer(writer, edit)) == expected
+
+
+def test_gear_its_catalog_lost_stays_and_counts_for_nothing(tmp_path: Path, path: Path):
+    """Out of play and deleted alike: the piece is kept, may still be moved, and
+    says why it adds nothing."""
+    practice(path, tmp_path / "packs", SWORD, MAIL)
+    with writer_on(path) as writer:
+        have = (GearItem(entry=SWORD["id"], place="in_hand"), worn(MAIL["id"]))
+        assert isinstance(answer(writer, _edit(path, "anas", *have)), Applied)
+
+        def totals() -> tuple[int, int, tuple[str, ...], tuple[str, ...]]:
+            with SagaReader.open(path) as saga:
+                context = RuleContext(
+                    saga=saga.info(),
+                    character=saga.get(Character, "anas").record,
+                    place=MUNDANE,
+                    catalog=writer.catalog_for(saga),
+                )
+            load, soak = load_total(context), soak_total(context)
+            return load.total, soak.total, load.notes, soak.notes
+
+        assert totals() == (7, 9, (), ())
+        with SagaReader.open(path) as saga:
+            [source] = saga.saga_sources()
+        off = SwitchSource(actor=Desk(), source_id=source.id, in_play=False)
+        assert isinstance(answer(writer, off), Applied)
+        load, soak, notes, soak_notes = totals()
+        assert (load, soak) == (0, 0)
+        assert [note.split(": ")[1] for note in (*notes, *soak_notes)] == [
+            "It is in a source that is out of play."
+        ] * 3
+        carried = [replace(each, place="carried") for each in _gear(path, "anas")]
+        assert isinstance(answer(writer, _edit(path, "anas", *carried)), Applied)

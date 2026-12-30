@@ -32,7 +32,15 @@ from armarius.commands import (
     SingleWriter,
 )
 from armarius.commands.taking import MOST_CHANGES
-from armarius.records import AbilityXp, Character, CreationSpend, Grant, TakenEntry
+from armarius.records import (
+    MOST_GEAR_QUANTITY,
+    AbilityXp,
+    Character,
+    CreationSpend,
+    GearItem,
+    Grant,
+    TakenEntry,
+)
 from armarius.remote import identity as ident
 from armarius.remote import protocol
 from armarius.remote.host import RemoteHost
@@ -338,6 +346,43 @@ def _names_built() -> set[str]:
                     to_read.append(node.func.id)
                 called.add(node.func.id)
     return called
+
+
+async def test_a_player_gives_gear_over_the_wire_once(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    """A copy of the message sent later is stale, and gives nothing more."""
+    arrows = GearItem(id="arrows", name="Arrows", quantity=20)
+    place_ana(writer, saga_path, gear=(arrows,))
+    _place_ben(writer)
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    ask = _asking(channel, saga_path)
+    with SagaReader.open(saga_path) as saga:
+        read = {who: saga.get(Character, who).version for who in ("ch-ana", "ch-ben")}
+    gift = {"item_id": "arrows", "receiver_id": "ch-ben", "quantity": 5, "read": read}
+
+    before = saga_snapshot(saga_path)
+    for wrong in (0, MOST_GEAR_QUANTITY + 1):
+        got = await ask("give_gear", **{**gift, "quantity": wrong})
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    theirs = await ask(
+        "give_gear", **{**gift, "character_id": "ch-ben", "receiver_id": "ch-ana"}
+    )
+    _refused(theirs, "not permitted")
+    assert saga_snapshot(saga_path) == before
+
+    assert (await ask("give_gear", **gift))["status"] == "applied"
+    after = saga_snapshot(saga_path)
+    _refused(await ask("give_gear", **gift), "stale")
+    assert saga_snapshot(saga_path) == after
+    assert _ana(saga_path).gear == (replace(arrows, quantity=15),)
+    with SagaReader.open(saga_path) as saga:
+        [given] = saga.get(Character, "ch-ben").record.gear
+    assert given == replace(arrows, id=given.id, quantity=5)
+    pipe.close_peer()
 
 
 def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:

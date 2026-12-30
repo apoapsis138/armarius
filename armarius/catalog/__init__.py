@@ -84,6 +84,7 @@ from .effects import (
     Ratio,
     TargetSpec,
     Unstacked,
+    UsesGear,
     check_modifier_aim,
     check_target,
 )
@@ -436,6 +437,7 @@ __all__ = [
     "TrainedIn",
     "TraitLimit",
     "Unstacked",
+    "UsesGear",
     "UsesUntrained",
     "VirtueCategory",
     "VirtueFlawAllowance",

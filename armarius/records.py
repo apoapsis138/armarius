@@ -902,6 +902,70 @@ class Reputation(Kept):
         return NonBlankText(self.replaces), self.replaces_type
 
 
+#: Where a piece of gear is. All but what is left behind counts for Load.
+GearPlace = Literal["in_hand", "worn", "carried", "left_behind"]
+#: How much of the body a suit of armor covers (DE p. 400).
+ArmorCoverage = Literal["partial", "full"]
+#: The most of each a character may have. The book has no limit; these keep a
+#: hostile message small.
+MOST_GEAR_PIECES: Final = 200
+MOST_GEAR_QUANTITY: Final = 1000
+MOST_GEAR_LOAD: Final = 100
+MOST_GEAR_WORDS: Final = 500
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GearItem(Kept):
+    """A piece of gear, or several alike: a weapon, shield or suit of armor by
+    catalog id, or anything else by its name and typed Load.
+
+    Pattern: Value Object. Nothing worked out from it is saved: Load, Burden
+    and Encumbrance are `rules/gear.py`'s."""
+
+    #: Random, and given by the writer; empty until it is.
+    id: str = ""
+    #: The weapon, shield or armor it is, by catalog id; None for a plain item.
+    entry: str | None = None
+    #: What a plain item is called, and the Load of each.
+    name: str = ""
+    load: int = 0
+    quantity: int = 1
+    description: str = ""
+    place: GearPlace = "carried"
+    #: For armor alone.
+    coverage: ArmorCoverage | None = None
+
+    def __post_init__(self) -> None:
+        if self.id:
+            check_plain_id(self.id, "gear id")
+        if self.entry is None:
+            self._check_plain()
+        else:
+            check_catalog_id(self.entry, "Weapon or armor id")
+            if self.name or self.load:
+                raise ValueError("A weapon or armor has the catalog's name and Load.")
+        if not 1 <= check_int(self.quantity, "Quantity") <= MOST_GEAR_QUANTITY:
+            raise ValueError(f"Quantity must be from 1 to {MOST_GEAR_QUANTITY}.")
+        _check_trimmed(self.description, "A description of gear")
+        if len(self.description) > MOST_GEAR_WORDS:
+            raise ValueError(
+                f"Gear is described in at most {MOST_GEAR_WORDS} characters."
+            )
+        if self.place == "worn" and (self.coverage is None or self.quantity > 1):
+            raise ValueError("Only one suit of armor is worn.")
+        if self.place == "in_hand" and self.coverage is not None:
+            raise ValueError("Armor is worn, not in hand.")
+
+    def _check_plain(self) -> None:
+        _check_words(self.name, "A piece of gear's name")
+        if len(self.name) > MAX_CHOICE_LENGTH:
+            raise ValueError("A piece of gear's name is too long.")
+        if check_int(self.load, "Load", minimum=0) > MOST_GEAR_LOAD:
+            raise ValueError(f"Load must be at most {MOST_GEAR_LOAD}.")
+        if self.coverage is not None or self.place in ("in_hand", "worn"):
+            raise ValueError("Only a weapon, shield or armor is in hand or worn.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Character(Record):
     id: str
@@ -932,7 +996,7 @@ class Character(Record):
     #: Age they were abandoned; stays saved if the Flaw is dropped, and only
     #: applies while an abandoned apprenticeship is open.
     abandoned_at: int | None = None
-    #: Characteristics and combat inputs (DE p. 44, p. 394).
+    #: Characteristics (DE p. 44).
     intelligence: int = 0
     perception: int = 0
     presence: int = 0
@@ -941,8 +1005,6 @@ class Character(Record):
     stamina: int = 0
     dexterity: int = 0
     quickness: int = 0
-    armor_protection: int = 0
-    encumbrance: int = 0
     arts: tuple[ArtXp, ...] = ()
     abilities: tuple[AbilityXp, ...] = ()
     #: What each creation budget was spent on, in the order it was, and the
@@ -965,6 +1027,7 @@ class Character(Record):
     confidence_gained: int = 0
     confidence_spent: int = 0
     confidence_raises: int = 0
+    gear: tuple[GearItem, ...] = ()
     personality_traits: tuple[PersonalityTrait, ...] = ()
     reputations: tuple[Reputation, ...] = ()
     #: Active states on the character that conditional modifiers read (plain ids).
@@ -1016,8 +1079,6 @@ class Character(Record):
             check_int(self.apprenticed_at, "apprenticed_at", minimum=0)
         if self.abandoned_at is not None:
             check_int(self.abandoned_at, "abandoned_at", minimum=0)
-        check_int(self.armor_protection, "armor_protection", minimum=0)
-        check_int(self.encumbrance, "encumbrance", minimum=0)
         check_int(self.confidence_gained, "confidence_gained", minimum=0)
         check_int(self.confidence_spent, "confidence_spent", minimum=0)
         check_int(self.confidence_raises, "confidence_raises", minimum=0)
@@ -1053,6 +1114,11 @@ class Character(Record):
             raise ValueError("Only a spell is within a Magical Focus.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
+        if len(self.gear) > MOST_GEAR_PIECES:
+            raise ValueError(f"A character has at most {MOST_GEAR_PIECES} gear lines.")
+        _check_distinct([piece.id for piece in self.gear if piece.id], "gear ids")
+        if sum(piece.place == "worn" for piece in self.gear) > 1:
+            raise ValueError("Only one suit of armor is worn.")
         _check_distinct([held.key for held in self.abilities], "abilities")
         _check_distinct(
             [trait.key for trait in self.personality_traits], "personality_traits"

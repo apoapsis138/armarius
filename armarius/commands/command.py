@@ -54,6 +54,11 @@ class RecordsRead:
         object.__setattr__(self, "versions", MappingProxyType(dict(self.versions)))
 
 
+def refuse_unread(record_id: str, read: RecordsRead) -> None:
+    if record_id not in read.versions:
+        raise Refusal(f"{record_id!r} wasn't read before it was changed.")
+
+
 @dataclass(frozen=True, slots=True)
 class WholeSaga:
     """A Command based on the whole saga, as its change counter stood."""

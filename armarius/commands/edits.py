@@ -9,12 +9,14 @@ from typing import Final
 
 from ..catalog import (
     Ability,
+    Armor,
     Catalog,
     CatalogEntry,
     CitedTable,
     MayEnter,
     Spell,
     VirtueOrFlaw,
+    Weapon,
     catalog_ids,
 )
 from ..records import (
@@ -43,7 +45,8 @@ from ..rules import (
 )
 from ..seats import put_back
 from ..store import player_reference_problem
-from .command import Change, Command, RecordsRead, Refusal
+from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .gear import settle_gear
 
 #: The most letters of what was done that a `Create` or `Put` from another
 #: computer may carry for the Diary.
@@ -51,11 +54,12 @@ MOST_WORDS: Final = 500
 
 #: What a catalog id an edit adds to a character must name, in a refusal's
 #: words.
-_NAMED: Final[dict[str, type[CatalogEntry]]] = {
+_NAMED: Final[dict[str, type[CatalogEntry] | tuple[type[CatalogEntry], ...]]] = {
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,
     "Spell": Spell,
     "Reputation type": CitedTable,
+    "Weapon or armor": (Weapon, Armor),
 }
 
 
@@ -310,6 +314,7 @@ class Create(Command):
         if isinstance(kept, Character):
             kept = _settle_copies(kept, None)
             _refuse_unknown_ids(kept, None, change.catalog)
+            kept = settle_gear(kept, None, change.catalog)
             _refuse_wrong_choices(kept, None, change.catalog)
             kept = _settle_realms(kept, None, change.catalog)
             kept = _settle_type(kept, None, change)
@@ -320,11 +325,6 @@ class Create(Command):
             _refuse_bad_apprenticeship_ages(kept, None, change)
         change.write.create(kept)
         return self.words
-
-
-def refuse_unread(record_id: str, read: RecordsRead) -> None:
-    if record_id not in read.versions:
-        raise Refusal(f"{record_id!r} wasn't read before it was changed.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -354,6 +354,7 @@ class Put(Command):
                 raise Refusal("A character goes In Play by finishing their creation.")
             kept = _settle_copies(kept, saved)
             _refuse_unknown_ids(kept, saved, change.catalog)
+            kept = settle_gear(kept, saved, change.catalog)
             _refuse_wrong_choices(kept, saved, change.catalog)
             kept = _settle_realms(kept, saved, change.catalog)
             kept = _settle_type(kept, saved, change)

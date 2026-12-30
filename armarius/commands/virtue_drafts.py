@@ -72,7 +72,7 @@ HermeticFact = Literal["", "trained", "barred"]
 EDITABLE_TOTALS: Final[tuple[TotalKind, ...]] = tuple(
     total
     for total in get_args(TotalKind)
-    if total not in STAGE_TOTALS and total not in RATIO_ONLY
+    if total not in STAGE_TOTALS and total not in RATIO_ONLY and total != "burden"
 )
 
 

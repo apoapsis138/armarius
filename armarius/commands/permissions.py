@@ -37,6 +37,7 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
+from .gear import GiveGear
 from .house_rules import (
     DeleteHouseRule,
     MoveHouseRules,
@@ -117,7 +118,12 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 
 def _may_act_for(
     viewer: Viewer,
-    asked: RollCommand | LatestRoll | SpendConfidence | CreationCommand | SetPortrait,
+    asked: RollCommand
+    | LatestRoll
+    | SpendConfidence
+    | CreationCommand
+    | SetPortrait
+    | GiveGear,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
@@ -225,6 +231,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollReputation: _may_roll,
     LatestRoll: _may_act_for,
     SpendConfidence: _may_act_for,
+    GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,
     RaiseConfidenceScore: _runs_the_character,
 }

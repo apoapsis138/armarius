@@ -283,11 +283,39 @@ def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
     with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
         assert export_saga(copy) == text
 
-    huge = text.replace('"format_version": 2', '"format_version": 1')
+    huge = text.replace('"format_version": 3', '"format_version": 1')
     huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
     assert huge.count("9" * 5000) == 1
     with pytest.raises(InvalidRecord):
         import_saga(huge, _target(tmp_path).with_name("Huge.armarius"))
+
+
+def test_an_export_with_typed_armor_and_encumbrance_imports_without_them(
+    saga: SagaStore, tmp_path: Path
+):
+    """Version 2 had them typed, version 1 too; at version 3 they are refused
+    as anything unknown is."""
+
+    def typed(document: dict[str, Any]) -> None:
+        document["format_version"] = 2
+        for each in document["records"]["character"]:
+            each |= {"armor_protection": 9, "encumbrance": 3}
+
+    def typed_and_dated_by_season(document: dict[str, Any]) -> None:
+        typed(document)
+        _older(document)
+
+    def unasked(document: dict[str, Any]) -> None:
+        typed(document)
+        document["format_version"] = 3
+
+    text = export_saga(saga)
+    for at, change in enumerate((typed, typed_and_dated_by_season)):
+        target = _target(tmp_path).with_name(f"{at}.armarius")
+        with import_saga(_broken(text, change), target) as copy:
+            assert export_saga(copy) == text
+    with pytest.raises(InvalidRecord, match="damaged"):
+        import_saga(_broken(text, unasked), _target(tmp_path).with_name("3.armarius"))
 
 
 def test_text_that_isnt_an_export_is_refused(tmp_path: Path):
@@ -334,7 +362,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 2
+    assert json.loads(export_saga(saga))["format_version"] == 3
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):
