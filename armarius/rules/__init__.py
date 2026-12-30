@@ -75,6 +75,7 @@ from .creation import (
     concept_begun,
     in_points,
     is_unmet,
+    times,
     worst,
 )
 from .creation_limits import (
@@ -622,6 +623,7 @@ __all__ = [
     "take_starting_spell",
     "take_with_gifts",
     "takes_no_year",
+    "times",
     "touches_abilities",
     "travel_loss",
     "virtue_points",

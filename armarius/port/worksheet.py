@@ -67,6 +67,7 @@ from .sheet import (
     SectionView,
     SeenContext,
     Summary,
+    stacked,
 )
 from .stage_years import (
     LabYearsView,
@@ -454,7 +455,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             title=side,
             columns=columns,
             numeric_columns=("Points",),
-            entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
+            entries=_stacked_and_priced(e for e in entries if e.group == kind),
             entry_acts=("Edit…", "Delete"),
             acts=(
                 Act(
@@ -467,7 +468,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
                 ),
             ),
         )
-    if others := tuple(_priced(entry) for entry in entries if not entry.group):
+    if others := _stacked_and_priced(e for e in entries if not e.group):
         yield SectionView(
             key="others",
             title="Others",
@@ -477,12 +478,17 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
         )
 
 
-def _priced(entry: Entry) -> Entry:
+def _stacked_and_priced(entries: Iterable[Entry]) -> tuple[Entry, ...]:
+    return tuple(_priced(entry, taken) for entry, taken in stacked(entries))
+
+
+def _priced(entry: Entry, taken: int) -> Entry:
+    """`entry` with the points of all `taken` of it."""
     if not entry.group:
         return replace(entry, cells=(*entry.cells, entry.note))
     size = entry.cells[1]
     points = {each.capitalize(): points for each, points in SIZE_POINTS.items()}[size]
-    cells = (*entry.cells, str(points) if points else "free")
+    cells = (*entry.cells, str(points * taken) if points else "free")
     return replace(entry, group="", cells=cells)
 
 
