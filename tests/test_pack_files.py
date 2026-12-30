@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import JSON_VALUES, assert_refused_unchanged, new_saga, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 from sources_kit import FEN_LORE, MARSH_BORN, pack
@@ -291,18 +291,13 @@ def test_the_writer_refuses_a_file_whose_sources_changed_as_it_was_asked_about(
         assert_refused_unchanged(writer, path, newer, match="has changed since")
 
 
-_JSON = st.recursive(
-    st.none() | st.booleans() | st.integers() | st.floats() | st.text(),
-    lambda inner: st.lists(inner) | st.dictionaries(st.text(), inner),
-    max_leaves=10,
-)
 _FIELDS = st.sampled_from([*envelope(), "surprise"])
 _ENTRY_FIELDS = st.sampled_from([*MARSH_BORN, "surprise"])
 
 
 @given(
-    st.dictionaries(_FIELDS, _JSON, max_size=3),
-    st.dictionaries(_ENTRY_FIELDS, _JSON, max_size=3),
+    st.dictionaries(_FIELDS, JSON_VALUES, max_size=3),
+    st.dictionaries(_ENTRY_FIELDS, JSON_VALUES, max_size=3),
     st.integers(0, 400),
     st.text(max_size=5),
 )

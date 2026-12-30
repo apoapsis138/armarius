@@ -459,6 +459,10 @@ class RuleChoice(Kept):
         check_plain_id(self.key, "rule key")
 
 
+#: The largest whole number a saga file's number columns hold.
+_MOST_KEPT_INT: Final[int] = 2**63 - 1
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaInfo(Kept):
     """The saga itself: its name, the season it has reached and the rules it
@@ -488,6 +492,8 @@ class SagaInfo(Kept):
         for tradition_id in self.unoffered_traditions:
             check_catalog_id(tradition_id, "unoffered tradition id")
         _check_distinct(self.unoffered_traditions, "unoffered_traditions")
+        if not -_MOST_KEPT_INT <= check_int(self.year, "year") <= _MOST_KEPT_INT:
+            raise ValueError("That year is too far off to keep.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
