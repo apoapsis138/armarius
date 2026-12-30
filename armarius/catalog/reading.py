@@ -23,6 +23,7 @@ from ..records import check_int, check_plain_id
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .conditions import FACT_TAG, FACTS
 from .creation import CreationStage
+from .days import NamedDay
 from .effects import Modifier
 from .entries import (
     ArtEntry,
@@ -175,6 +176,7 @@ _AnyEntry = Annotated[
     | Annotated[Spell, _kept(Spell), Tag("spell")]
     | Annotated[Weapon, _kept(Weapon), Tag("weapon")]
     | Annotated[Armor, _kept(Armor), Tag("armor")]
+    | Annotated[NamedDay, _kept(NamedDay), Tag("named_day")]
     | Annotated[CitedTable, _kept(CitedTable), Tag("table")]
     | Annotated[CharacterTemplate, _kept(CharacterTemplate), Tag("character_template")]
     | Annotated[QuickStart, _kept(QuickStart), Tag("quick_start")]
