@@ -36,9 +36,9 @@ class Offered:
     roll: Roll
     #: The character as they were when it was thrown.
     character: Character
-    #: The Command that would have made it for whoever asked for the move, to
-    #: judge again what it did.
-    by_hand: Callable[[Actor], RollCommand]
+    #: Gives the Command that judges again what it did, once whoever asked for
+    #: the move spends on it.
+    judged_by: Callable[[Actor], RollCommand]
 
 
 @dataclass(frozen=True, slots=True)

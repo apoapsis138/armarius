@@ -1677,11 +1677,20 @@ def _date_command(
     read = WholeSaga(message.change_counter)
     if isinstance(message, AdvanceMsg):
         return Advance(
-            actor=actor, read=read, target=message.target, own_dice=message.own_dice
+            actor=actor,
+            read=read,
+            target=message.target,
+            own_dice=message.own_dice,
+            request_id=message.request_id,
         )
     if isinstance(message, SetDateMsg):
         return SetDate(actor=actor, read=read, target=message.target)
-    return AdvanceSeason(actor=actor, read=read, own_dice=message.own_dice)
+    return AdvanceSeason(
+        actor=actor,
+        read=read,
+        own_dice=message.own_dice,
+        request_id=message.request_id,
+    )
 
 
 def build_command(message: CommandMessage, seat_id: str) -> Request:
@@ -2160,6 +2169,7 @@ class MoveMsg(_WireModel):
     reached: SagaDate
     stopped: Stopped
     why: str
+    rolled_for: str | None
 
     @classmethod
     def of(cls, move: Move) -> MoveMsg:
@@ -2170,6 +2180,7 @@ class MoveMsg(_WireModel):
             reached=move.reached,
             stopped=move.stopped,
             why=move.why,
+            rolled_for=move.rolled_for,
         )
 
 

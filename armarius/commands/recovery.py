@@ -105,7 +105,8 @@ class _WoundRoll(StressRoll):
         self, change: Change, character: Character, held: RollEvent, amended: Roll
     ) -> tuple[Character, str]:
         """Settles the wound again from the new total. A roll is held only while
-        the date and their wounds stay as it left them."""
+        the date and their wounds stay as it left them, and until the next roll
+        for one of their wounds. An epitaph written since stays with the dead."""
         now, rolled = change.saga.info().date, held.character
         context = _context(change.saga, change.catalog, rolled)
         wound = self._wound(rolled, now)
@@ -119,7 +120,7 @@ class _WoundRoll(StressRoll):
                 dead_on=does.dead_on,
                 death_cause=does.death_cause,
                 death_past_soak=does.death_past_soak,
-                epitaph=does.epitaph,
+                epitaph=character.epitaph if is_dead(does) else "",
             ),
             told,
         )
@@ -294,14 +295,14 @@ def recovery_due(saga: SagaReads, last: SagaDate) -> Due | None:
         working.put(after)
         fell = is_incapacitated(after) and not is_incapacitated(before)
         words = _told(before, after, wound, made.total)
-        offered = Offered(made, before, by_hand)
+        offered = Offered(made, before, judged_by)
         return Outcome(
             words,
             stops=fell or is_dead(after),
             offered=offered if may_spend_confidence(context, made) else None,
         )
 
-    def by_hand(actor: Actor) -> RecoveryRoll:
+    def judged_by(actor: Actor) -> RecoveryRoll:
         return RecoveryRoll(
             actor=actor,
             read=RecordsRead({}),

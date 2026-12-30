@@ -133,6 +133,8 @@ class Move:
     stopped: Stopped
     #: Why it came to rest there.
     why: str
+    #: The id of whoever it stopped to let spend Confidence on a roll.
+    rolled_for: str | None = None
 
 
 class Writes(Protocol):

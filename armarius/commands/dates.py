@@ -69,9 +69,18 @@ SEASON_STEPS: tuple[SeasonStep, ...] = ()
 class _Mover:
     """One move of the date, while it is made."""
 
-    def __init__(self, change: Change, actor: Actor, *, own_dice: bool = False) -> None:
+    def __init__(
+        self,
+        change: Change,
+        actor: Actor,
+        *,
+        own_dice: bool = False,
+        request_id: str = "",
+    ) -> None:
         self._change = change
         self._actor = actor
+        self._request_id = request_id
+        self._rolled_for: str | None = None
         #: Whether each die that falls due is left for the host to throw.
         self._own_dice = own_dice
         self._working = Working(change.saga, self._put, change.dice, change.catalog)
@@ -95,13 +104,12 @@ class _Mover:
 
     def _host_throws_for(self, record_id: str) -> bool:
         """Whether a roll due for them waits for the host's own dice. Not for a
-        character they neither run nor play: they couldn't make the roll, and may
-        not know that there is anyone to make it for."""
+        character the host doesn't run: they couldn't make the roll, and may not
+        know that there is anyone to make it for."""
         if not self._own_dice:
             return False
         found = self._change.saga.look_up(record_id)
-        viewer = self._change.viewer
-        return found is not None and viewer.standing(found.record) != "anyone"
+        return found is not None and self._change.viewer.runs(found.record)
 
     def _offers(self, offered: Offered) -> bool:
         """Give the roll to whoever asked for the move, as one they made. Not
@@ -116,9 +124,11 @@ class _Mover:
                 character,
                 offered.roll,
                 shown=offered.roll,
-                command=offered.by_hand(self._actor),
+                request_id=self._request_id,
+                command=offered.judged_by(self._actor),
             )
         )
+        self._rolled_for = character.id
         return True
 
     def refuse_waiting(self) -> None:
@@ -192,7 +202,7 @@ class _Mover:
             for worked, about in self._worked
             if runs_all(change.viewer, change.saga, about)
         )
-        change.moves.append(Move(told, self.now, stopped, why))
+        change.moves.append(Move(told, self.now, stopped, why, self._rolled_for))
 
 
 def _rested(mover: _Mover) -> str:
@@ -236,10 +246,17 @@ class Advance(Command):
     read: WholeSaga
     target: SagaDate
     own_dice: bool = False
+    #: As its asker's app named it, to read again the roll the move rests at.
+    request_id: str = ""
     sources: tuple[DueSource, ...] = DUE_SOURCES
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change, self.actor, own_dice=_own_dice(change, self.own_dice))
+        mover = _Mover(
+            change,
+            self.actor,
+            own_dice=_own_dice(change, self.own_dice),
+            request_id=self.request_id,
+        )
         if self.target <= mover.now:
             raise Refusal(f"The saga has already reached {in_words(self.target)}.")
         season = season_of(mover.now)
@@ -266,11 +283,18 @@ class AdvanceSeason(Command):
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
     own_dice: bool = False
+    #: As its asker's app named it, to read again the roll the move rests at.
+    request_id: str = ""
     sources: tuple[DueSource, ...] = DUE_SOURCES
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change, self.actor, own_dice=_own_dice(change, self.own_dice))
+        mover = _Mover(
+            change,
+            self.actor,
+            own_dice=_own_dice(change, self.own_dice),
+            request_id=self.request_id,
+        )
         ending = season_of(mover.now)
         season = next_season(ending)
         if season.year > LAST_YEAR:

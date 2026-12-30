@@ -394,6 +394,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
         "reached": summer,
         "stopped": "target",
         "why": "Summer 1220 has begun.",
+        "rolled_for": None,
     }
     counter = adv_msg["change_counter"]
     for kind, target in (

@@ -32,6 +32,7 @@ from armarius.commands import (
     Applied,
     Command,
     Desk,
+    FatigueRoll,
     Move,
     OverdidIt,
     Put,
@@ -41,6 +42,7 @@ from armarius.commands import (
     RollEvent,
     Seat,
     SetDate,
+    SetEpitaph,
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
@@ -50,6 +52,7 @@ from armarius.commands import (
     UndoAdvance,
     WholeSaga,
 )
+from armarius.commands.due import Working
 from armarius.records import (
     WOUND_LEVELS,
     AbilityXp,
@@ -644,7 +647,7 @@ def test_no_confidence_once_what_the_roll_did_no_longer_stands(
     )
     path = saga_on(tmp_path, WEEK_ON, patient)
     first = {"botched": (0, 0), "healed, then the date": (9,)}.get(since, (2,))
-    player = Seat("ann-plays") if since == "dead of another's roll" else Desk()
+    player = Seat("ann-plays") if since.startswith("dead") else Desk()
     with writer_on(path, dice=Falls(*first, 2)) as writer:
         writer.admit("ann-plays", "player")
         asking: dict[str, Any] = asked(path) | {"actor": player}
@@ -674,6 +677,7 @@ def test_no_confidence_once_what_the_roll_did_no_longer_stands(
         said = assert_refused_unchanged(writer, path, spend).words
     assert said == {
         "botched": "Confidence can't be spent on a roll that botched.",
+        "dead of a later roll": "Ann is dead.",
         "dead of another's roll": "Ann is dead.",
     }.get(since, "That roll can no longer have Confidence spent on it.")
 
@@ -743,6 +747,63 @@ def test_a_point_may_save_someone_a_move_killed_but_for_a_botch(
             spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
             done(writer, spend)
             assert saved(path).dead_on is None
+
+
+def test_a_seasons_work_is_done_once_however_often_a_roll_stops_it(
+    tmp_path: Path,
+) -> None:
+    """A roll on the season's last week holds the work back, and one on the next
+    season's first morning comes after it."""
+    summer = SagaDate(year=1220, month=6, day=1)
+    since = days_later(summer, -7)
+    ann = hurt(replace(wound("Light"), interval_from=days_later(since, -1)), **BOLD)
+    ben = hurt(replace(wound("Light"), interval_from=since), **BOLD)
+    path = saga_on(tmp_path, since, ann, replace(ben, id="ben"))
+    worked: list[SagaDate] = []
+
+    def work(working: Working) -> None:
+        worked.append(working.saga.info().date)
+
+    def on() -> Move:
+        asks = AdvanceSeason(actor=Desk(), read=whole(path), steps=(work,))
+        move = done(writer, asks).move
+        assert move is not None and move.stopped == "confidence"
+        return move
+
+    with writer_on(path, dice=Falls(4, 4)) as writer:
+        assert (on().reached, worked) == (days_later(summer, -1), [])
+        assert (on().reached, worked) == (summer, [last_night(season_of(since))])
+        advance(writer, path, days_later(summer, 1))
+    assert len(worked) == 1
+
+
+def test_an_epitaph_stays_with_the_dead_a_point_doesnt_save(tmp_path: Path) -> None:
+    dying = replace(DYING, incapacitated_penalty=3)
+    path = saga_on(tmp_path, WEEK_ON, dying)
+    with writer_on(path, dice=Falls(2)) as writer:
+        made = done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+        done(writer, SetEpitaph(**asked(path), text="She held the gate."))
+        spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+        done(writer, spend)
+    assert (saved(path).dead_on, saved(path).epitaph) == (WEEK_ON, "She held the gate.")
+
+
+def test_a_stop_on_the_same_morning_lets_go_of_a_fatigue_roll_rested_from(
+    tmp_path: Path,
+) -> None:
+    """The roll the move rests at is no spend on the one that was held."""
+    ann = replace(ANN, short_term_fatigue=1, fatigue_counts_from=TODAY, **BOLD)
+    ben = replace(hurt(wound("Light"), **BOLD), id="ben")
+    path = saga_on(tmp_path, WEEK_ON, ann, ben)
+    with writer_on(path, dice=Falls(9, 4)) as writer:
+        tired = done(writer, FatigueRoll(**asked(path)))
+        assert saved(path).short_term_fatigue == 1
+        move = advance(writer, path, days_later(WEEK_ON, 1))
+        assert (move.reached, move.stopped) == (WEEK_ON, "confidence")
+        assert saved(path).short_term_fatigue == 0
+        spend = SpendConfidence(**asked(path), roll_id=tired.roll_ids[0], points=1)
+        said = assert_refused_unchanged(writer, path, spend).words
+    assert said == "That roll can no longer have Confidence spent on it."
 
 
 @pytest.mark.parametrize("season", [False, True])
@@ -835,6 +896,8 @@ def test_with_their_own_dice_a_move_rests_at_each_roll_until_it_is_thrown(
             )
             said = assert_refused_unchanged(writer, path, again).words
             assert said == "A roll already waits for its dice, so the date rests here."
+            onto = AdvanceSeason(actor=Desk(), read=whole(path), own_dice=own)
+            assert assert_refused_unchanged(writer, path, onto).words == said
             thrown = EnteredFaces(faces=(4,), mode="stress")
             done(writer, RecoveryRoll(**asked(path), wound_id=name, entered=thrown))
         assert {each.bonus for each in saved(path).wounds} == {3}

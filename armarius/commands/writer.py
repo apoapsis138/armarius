@@ -496,10 +496,16 @@ class SingleWriter:
     ) -> None:
         """Let nobody spend Confidence on a roll once something else changed what
         it did: the point would undo that too. To move the date is also to pass
-        on every roll for a wound, even where it comes to rest on the same one."""
+        on every roll for a wound, even where it comes to rest on the same one,
+        and so is the next roll for one of theirs, whoever makes it."""
+        rolled = {
+            made.character.id
+            for made in rolls
+            if made.roll.breakdown.total_kind == "recovery"
+        }
         since: dict[BreakdownKind, frozenset[str]] = {
             "fatigue_roll": _rested(before, after, () if moved else rolls),
-            "recovery": frozenset(before) if moved else _harmed(before, after),
+            "recovery": frozenset(before) if moved else _harmed(before, after) | rolled,
         }
         self._latest_rolls = {
             held: made

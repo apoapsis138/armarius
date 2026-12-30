@@ -39,6 +39,7 @@ from armarius.commands import (
     Create,
     Desk,
     FatigueRoll,
+    LatestRoll,
     Move,
     OverdidIt,
     Put,
@@ -202,11 +203,11 @@ def test_the_desktop_waits_only_for_dice_it_may_enter(
         assert isinstance(done, Applied) and done.move is not None
         return done.move
 
-    with writer_on(path, dice=Falls(4, 4)) as writer:
+    with writer_on(path, dice=(dice := Falls(4, 4))) as writer:
         assert (move().stopped, _date(path)) == ("dice due", WEEK_ON)
         for who in ("anas", "cyrs"):
             # Refused before anyone else's roll is thrown.
-            said = assert_refused_unchanged(writer, path, advance()).words
+            said = assert_refused_unchanged(writer, path, advance(), dice=dice).words
             assert said == "A roll already waits for its dice, so the date rests here."
             thrown = RecoveryRoll(
                 actor=Desk(),
@@ -334,7 +335,8 @@ def test_a_move_offers_a_roll_to_whoever_moved_only_for_someone_they_run(
     with writer_on(path, dice=Falls(2)) as writer:
         admit(writer)
         writer.on_roll(heard.append)
-        onward = Advance(actor=actor, read=read, target=days_later(WEEK_ON, 1))
+        to = days_later(WEEK_ON, 1)
+        onward = Advance(actor=actor, read=read, target=to, request_id="m-1")
         done = writer.submit(onward).result(10)
         assert isinstance(done, Applied) and done.move is not None
         assert saved(path, "bens").wounds[0].level == "Medium"
@@ -342,6 +344,12 @@ def test_a_move_offers_a_roll_to_whoever_moved_only_for_someone_they_run(
         assert (len(done.roll_ids), len(done.move.worked), len(heard)) == (
             (1, 1, 1) if runs else (0, 0, 0)
         )
+        assert done.move.rolled_for == ("bens" if runs else None)
+        # A move whose answer was lost, asked after for each they run.
+        lost = LatestRoll(actor=actor, character_id="bens", roll_request_id="m-1")
+        found = writer.submit(lost).result(10)
+        assert outcome(found) == ("applied" if runs else "not permitted")
+        assert not isinstance(found, Applied) or found.roll_ids == done.roll_ids
         if runs:
             with SagaReader.open(path) as saga:
                 version = saga.get(Character, "bens").version
@@ -352,12 +360,41 @@ def test_a_move_offers_a_roll_to_whoever_moved_only_for_someone_they_run(
                 "roll_id": roll_id,
                 "points": 1,
             }
-            for other in (Desk(), OTHER_SG, BEN):
-                refused = writer.submit(SpendConfidence(actor=other, **spend))
-                assert outcome(refused.result(10)) != "applied"
+            refusals: list[tuple[Actor, RefusedFor]] = [
+                (Desk(), "not permitted"),
+                (OTHER_SG, "not permitted"),
+                (BEN, "invalid"),
+            ]
+            for other, why in refusals:
+                theirs = SpendConfidence(actor=other, **spend)
+                assert_refused_unchanged(writer, path, theirs, reason=why)
             spent = writer.submit(SpendConfidence(actor=actor, **spend))
             assert outcome(spent.result(10)) == "applied"
             assert saved(path, "bens").wounds[0].level == "Light"
+
+
+def test_the_next_roll_for_a_wound_settles_the_last_whoever_makes_it(
+    tmp_path: Path,
+) -> None:
+    """Though it left the wounds as they were."""
+    path = new_saga(tmp_path, hurt(BENS), info=DUE)
+
+    def asked(actor: Actor) -> dict[str, Any]:
+        with SagaReader.open(path) as saga:
+            read = RecordsRead({"bens": saga.get(Character, "bens").version})
+        return {"actor": actor, "read": read, "character_id": "bens"}
+
+    # 2 worsens it, and 9 does no harm to the Medium Wound it is then.
+    with writer_on(path, dice=Falls(2, 9)) as writer:
+        admit(writer)
+        first = writer.submit(RecoveryRoll(**asked(SG), wound_id="w-1")).result(10)
+        assert isinstance(first, Applied)
+        then = saved(path, "bens").wounds
+        assert outcome(writer.submit(OverdidIt(**asked(BEN))).result(10)) == "applied"
+        assert saved(path, "bens").wounds == then
+        spend = SpendConfidence(**asked(SG), roll_id=first.roll_ids[0], points=1)
+        said = assert_refused_unchanged(writer, path, spend).words
+    assert said == "That roll can no longer have Confidence spent on it."
 
 
 async def test_recovery_commands_over_wire(
