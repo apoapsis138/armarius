@@ -12,23 +12,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from ann_kit import asked, done, saved, words
 from conftest import INFO, Falls, assert_refused_unchanged, new_saga, writer_on
 from rules_kit import MUNDANE, wound
 
 from armarius.calendarium import days_later
 from armarius.commands import (
     Advance,
-    Applied,
     Command,
     Desk,
     DrawOnReserves,
     LatestRoll,
-    RecordsRead,
     RestEveryone,
     RollAbility,
     SetDate,
     SetFatigueMarks,
-    SingleWriter,
     SpendConfidence,
     StopDrawingOnReserves,
     WholeSaga,
@@ -46,28 +44,6 @@ ANN = Character(
     type="companion",
     virtues_and_flaws=(TakenEntry(id="vf_reserves_of_strength", copy_id="r"),),
 )
-
-
-def saved(path: Path) -> Character:
-    with SagaReader.open(path) as saga:
-        return saga.get(Character, "ann").record
-
-
-def words(path: Path) -> list[str]:
-    with SagaReader.open(path) as saga:
-        return [entry.words for entry in saga.diary()]
-
-
-def asked(path: Path) -> dict[str, Any]:
-    with SagaReader.open(path) as saga:
-        read = RecordsRead({"ann": saga.get(Character, "ann").version})
-    return {"actor": Desk(), "read": read, "character_id": "ann"}
-
-
-def done(writer: SingleWriter, command: Command) -> Applied:
-    result = writer.submit(command).result(10)
-    assert isinstance(result, Applied), result
-    return result
 
 
 def to_date(path: Path, target: SagaDate, *, by_hand: bool = False) -> Command:
@@ -96,7 +72,6 @@ def test_reserves_add_three_to_strength_until_they_stop_and_only_once_a_day(
         assert all(each.citation.page == 106 for each in found)
         return sum(each.amount for each in found)
 
-    # Three simple dice, then two Fatigue rolls that hold, then one more die.
     with writer_on(path, dice=Falls(5, 5, 5, 9, 9, 5)) as writer:
         assert adds("strength") == 0
         done(writer, DrawOnReserves(**asked(path)))
@@ -140,27 +115,35 @@ def test_two_fatigue_rolls_pay_for_them_and_each_takes_confidence(
 
 
 @pytest.mark.parametrize(
-    ("faces", "spends", "left"),
+    ("tired", "faces", "spends", "left"),
     [
         # Raised, the first leaves them Winded, so the 6 of the second holds.
-        ((4, 6), (0,), 1),
+        (1, (4, 6), (0,), 1),
         # Points spent on the second already stay on it.
-        ((4, 4), (1, 0), 1),
+        (1, (4, 4), (1, 0), 1),
         # Two for the botch, whatever penalty it was thrown at.
-        ((4, 0, 0), (0,), 3),
+        (1, (4, 0, 0), (0,), 3),
+        # Winded or Fresh, the second is the same roll, and isn't told again.
+        (0, (4, 6), (0,), 0),
     ],
 )
 def test_confidence_on_the_first_roll_judges_the_second_again(
-    tmp_path: Path, faces: tuple[int, ...], spends: tuple[int, ...], left: int
+    tmp_path: Path,
+    tired: int,
+    faces: tuple[int, ...],
+    spends: tuple[int, ...],
+    left: int,
 ) -> None:
     """At the penalty it would have had, the first made (DE pp. 29, 403)."""
-    path = new_saga(tmp_path, replace(ANN, reserves_on=True, short_term_fatigue=1))
+    ann = replace(ANN, reserves_on=True, short_term_fatigue=tired)
+    path = new_saga(tmp_path, ann)
     stop = StopDrawingOnReserves(**asked(path), request_id="s-1")
     with writer_on(path, dice=Falls(*faces)) as writer:
         ids = done(writer, stop).roll_ids
         for each in spends:
             spend = SpendConfidence(**asked(path), roll_id=ids[each], points=1)
-            assert done(writer, spend).roll_ids[0] == ids[each]
+            told = done(writer, spend).roll_ids
+            assert told == (ids if tired and not each else ids[each : each + 1])
         assert saved(path).short_term_fatigue == left
         lost = LatestRoll(actor=Desk(), character_id="ann", roll_request_id="s-1")
         again = done(writer, lost)
@@ -260,6 +243,18 @@ def test_reserves_nobody_can_draw_on_or_stop_are_refused(tmp_path: Path) -> None
         with writer_on(path) as writer:
             draw = DrawOnReserves(**asked(path))
             assert_refused_unchanged(writer, path, draw, match=said)
+    making = replace(ANN, play_state="In Creation", reserves_on=True)
+    path = new_saga(tmp_path, making, info=replace(INFO, name="Put back"))
+    with writer_on(path, dice=Falls(5)) as writer:
+        roll = RollAbility(
+            **asked(path),
+            place=MUNDANE,
+            mode="simple",
+            ability_id="ab_athletics",
+            characteristic="strength",
+        )
+        (made,) = done(writer, roll).rolls
+        assert not any("Reserves" in each.label for each in made.lines)
     path, dice = new_saga(tmp_path, ANN), Falls(5, 5)
     with writer_on(path, dice=dice) as writer:
         stop = StopDrawingOnReserves(**asked(path))
@@ -268,7 +263,7 @@ def test_reserves_nobody_can_draw_on_or_stop_are_refused(tmp_path: Path) -> None
 
 @pytest.mark.parametrize(
     ("faces", "said"),
-    [((9,), "more dice than were entered"), ((9, 9, 9), "More dice were entered")],
+    [((2,), "more dice than were entered"), ((2, 2, 9), "More dice were entered")],
 )
 def test_dice_entered_for_both_rolls_are_neither_short_nor_over(
     tmp_path: Path, faces: tuple[int, ...], said: str

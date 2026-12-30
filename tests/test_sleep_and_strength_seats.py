@@ -226,18 +226,20 @@ async def test_sleep_reserves_and_injury_commands_over_wire(
         answer = await ask(kind)
         assert (answer["status"], len(answer.get("rolls") or ())) == ("applied", rolls)
         assert holds(ana()[0])
+    before = saga_snapshot(saga_path)
     events = await ask("roll_tonights_sleep", events=-2)
-    assert (events["reason"], ana()[0].tonights_sleep) == ("not permitted", None)
+    assert (events["reason"], saga_snapshot(saga_path)) == ("not permitted", before)
     read = {"ch-ana": ana()[1]}
     slept = await ask("roll_tonights_sleep", read=read)
     assert (slept["status"], len(slept["rolls"])) == ("applied", 1)
     assert ana()[0].tonights_sleep == ("sound" if slept["rolls"][0]["met"] else "bad")
+    before = saga_snapshot(saga_path)
     assert (await ask("roll_tonights_sleep", read=read))["reason"] == "stale"
+    assert saga_snapshot(saga_path) == before
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     heard: list[RollEvent] = []
     writer.on_roll(heard.append)
-    before = saga_snapshot(saga_path)
     for kind, bad in (
         ("roll_tonights_sleep", {"events": -4}),
         ("roll_tonights_sleep", {"events": 1}),

@@ -88,9 +88,13 @@ class DrawOnReserves(CharacterCommand):
     """Draw on a character's Reserves of Strength, which they may do once a day
     (DE p. 106)."""
 
+    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        context = super().subject(saga, catalog)
+        _refuse_in_creation(context.character)
+        return context
+
     def changed(self, context: RuleContext) -> Character:
         character = context.character
-        _refuse_in_creation(character)
         if is_dead(character):
             raise ValueError(f"{character.name} is dead.")
         if is_incapacitated(character):
@@ -146,10 +150,11 @@ class StopDrawingOnReserves(FatigueRoll):
             again = replace(each.roll, breakdown=breakdown, target=target)
             back = _cost(each.roll) - _cost(again)
             character = regain_fatigue(character, now, short_term=back)
-            change.rolls.append(
-                replace(each, character=thrower, roll=again, shown=again)
-            )
             spared += back
+            if again != each.roll:
+                change.rolls.append(
+                    replace(each, character=thrower, roll=again, shown=again)
+                )
         return character, told
 
 
@@ -284,8 +289,8 @@ def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
 
 
 def short_term_due(saga: SagaReads, last: SagaDate) -> Due | None:
-    """The first character of whom any passing of time, however short, clears
-    what is Short-Term. That is due at once."""
+    """The first character whose Short-Term levels, or use of their Reserves of
+    Strength, any passing of time ends, however short. That is due at once."""
     now = saga.info().date
     found = [
         stored.record.id
@@ -308,9 +313,10 @@ def _passing_due(when: SagaDate, character_id: str, passing: Passing) -> Due:
 
 
 def fatigue_once_date_set(change: Change, was: SagaDate) -> None:
-    """What a date set by hand from `was`, earlier or later, does to everyone's Fatigue:
-    it clears what is Short-Term and begins their nights and days again from
-    the new date. Nothing in between is worked out."""
+    """What a date set by hand from `was`, earlier or later, does to everyone's
+    Fatigue: it clears what is Short-Term, ends any use of Reserves of Strength
+    and the sleep rolled for tonight, and begins their nights and days again
+    from the new date. Nothing in between is worked out."""
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         before = stored.record
