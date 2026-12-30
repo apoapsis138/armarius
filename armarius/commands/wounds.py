@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..catalog import Catalog
 from ..records import (
     MOST_DAMAGE,
     MOST_WOUNDS,
@@ -30,7 +29,6 @@ from ..rules import (
     wound_dealt,
     wounded,
 )
-from ..store import SagaReads
 from .character_command import CharacterCommand
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 
@@ -48,7 +46,8 @@ class RecordWound(Command):
 
     def apply(self, change: Change) -> str:
         character = _read(change, self.read, self.character_id)
-        _refuse_dead(character)
+        if why := _dead(character):
+            raise Refusal(why)
         now = change.saga.info().date
         if isinstance(self.harm, str):
             _refuse_one_too_many(character)
@@ -106,13 +105,10 @@ class AggravateLingeringInjury(CharacterCommand):
 
     called = "A change to wounds or death"
 
-    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        context = super().subject(saga, catalog)
-        _refuse_in_creation(context.character)
-        _refuse_dead(context.character)
-        return context
-
     def changed(self, context: RuleContext) -> Character:
+        character = context.character
+        if why := _in_creation(character) or _dead(character):
+            raise ValueError(why)
         return aggravated(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
@@ -180,22 +176,25 @@ class SetEpitaph(Command):
 def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
     refuse_others_read(character_id, read, "A change to wounds or death")
     character = change.saga.get(Character, character_id).record
-    _refuse_in_creation(character)
+    if why := _in_creation(character):
+        raise Refusal(why)
     return character
 
 
-def _refuse_in_creation(character: Character) -> None:
+def _in_creation(character: Character) -> str:
+    """The words that refuse to hurt someone In Creation, or none."""
     if character.play_state == "In Creation":
-        raise Refusal(f"{_name(character)} is still In Creation and can't be hurt.")
+        return f"{_name(character)} is still In Creation and can't be hurt."
+    return ""
 
 
 def _name(character: Character) -> str:
     return character.name or UNNAMED
 
 
-def _refuse_dead(character: Character) -> None:
-    if is_dead(character):
-        raise Refusal(f"{_name(character)} is dead.")
+def _dead(character: Character) -> str:
+    """The words that refuse to hurt the dead, or none."""
+    return f"{_name(character)} is dead." if is_dead(character) else ""
 
 
 def _refuse_one_too_many(character: Character) -> None:

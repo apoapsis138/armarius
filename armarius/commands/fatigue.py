@@ -53,7 +53,8 @@ class FatigueRoll(StressRoll):
     action: ClassVar[str] = "the Fatigue roll was made"
 
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
-        _refuse_in_creation(context.character)
+        if why := _cant_tire(context.character):
+            raise Refusal(why)
         if context.other is not None:
             raise Refusal("A Fatigue roll is made with nobody.")
         return fatigue_roll(context)
@@ -88,13 +89,10 @@ class DrawOnReserves(CharacterCommand):
     """Draw on a character's Reserves of Strength, which they may do once a day
     (DE p. 106)."""
 
-    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        context = super().subject(saga, catalog)
-        _refuse_in_creation(context.character)
-        return context
-
     def changed(self, context: RuleContext) -> Character:
         character = context.character
+        if why := _cant_tire(character):
+            raise ValueError(why)
         if is_dead(character):
             raise ValueError(f"{character.name} is dead.")
         if is_incapacitated(character):
@@ -334,15 +332,18 @@ def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
     if character_id not in read.versions:
         raise Refusal(f"{character_id!r} wasn't read before its Fatigue changed.")
     character = change.saga.get(Character, character_id).record
-    _refuse_in_creation(character)
+    if why := _cant_tire(character):
+        raise Refusal(why)
     if is_dead(character):
         raise Refusal(f"{character.name} is dead.")
     return character
 
 
-def _refuse_in_creation(character: Character) -> None:
+def _cant_tire(character: Character) -> str:
+    """Why nothing tires them yet, or nothing."""
     if character.play_state == "In Creation":
-        raise Refusal(f"{character.name} is still In Creation and can't tire.")
+        return f"{character.name} is still In Creation and can't tire."
+    return ""
 
 
 def _passed(before: Character, after: Character, passing: Passing) -> str:

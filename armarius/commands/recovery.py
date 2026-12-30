@@ -179,7 +179,8 @@ class SetMedics(Command):
     def apply(self, change: Change) -> str:
         refuse_others_read(self.character_id, self.read, _CHANGE)
         character = change.saga.get(Character, self.character_id).record
-        _refuse_untendable(character)
+        if why := _untendable(character):
+            raise Refusal(why)
         fits = self.specialization_fits
         if fits is not None and not {*fits} <= {each.id for each in healing(character)}:
             raise Refusal(f"{_name(character)} has no such wound.")
@@ -243,12 +244,9 @@ class SetMagicalAid(CharacterCommand):
     #: so that it lasts for the whole of it.
     restart_interval: bool = False
 
-    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        context = super().subject(saga, catalog)
-        _refuse_untendable(context.character)
-        return context
-
     def changed(self, context: RuleContext) -> Character:
+        if why := _untendable(context.character):
+            raise ValueError(why)
         aided = replace(context.character, magical_aid=self.aid)
         if not self.restart_interval:
             return aided
@@ -398,11 +396,11 @@ def _medic(saga: SagaReads, character: Character, wound: Wound) -> Character | N
     return who if isinstance(who, Character) else None
 
 
-def _refuse_untendable(character: Character) -> None:
+def _untendable(character: Character) -> str:
+    """Why nobody can help them heal, or nothing."""
     if character.play_state == "In Creation":
-        raise Refusal(f"{_name(character)} is still In Creation and can't be hurt.")
-    if is_dead(character):
-        raise Refusal(f"{_name(character)} is dead.")
+        return f"{_name(character)} is still In Creation and can't be hurt."
+    return f"{_name(character)} is dead." if is_dead(character) else ""
 
 
 def _name(character: Character) -> str:

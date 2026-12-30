@@ -4,6 +4,7 @@ what it writes."""
 
 from __future__ import annotations
 
+import gc
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
@@ -141,6 +142,8 @@ def _kinds(base: type[CharacterCommand]) -> Iterator[type[CharacterCommand]]:
 
 
 def test_every_kind_is_asked_what_it_refuses():
+    # `slots=True` makes each class twice, and the first may not be gone yet.
+    gc.collect()
     assert {each[0] for each in REFUSED} == {*_kinds(CharacterCommand)}
 
 
