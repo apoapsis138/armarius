@@ -33,25 +33,19 @@ from ..port import (
     OUT_OF_DATE,
     ActForm,
     FormRequest,
-    LabSeasonsSave,
     Picked,
     Ticked,
     Told,
-    XpTableSave,
-    lab_seasons_command,
     prepare_next,
-    xp_row_command,
-    xp_table_add,
-    xp_table_rows,
 )
 from ..port.forms import actor_for
 from ..port.identity import SetScoreForm
 from ..port.pages import PageAsk, read_page
 from ..port.recovered_roll import RecoveredRoll
+from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from ..seats import Viewer
 from ..store import SagaReads, StoreError
 from .page_asks import (
-    AddRow,
     Answering,
     AskForm,
     Asking,
@@ -62,9 +56,6 @@ from .page_asks import (
     Nothing,
     OpenedForm,
     OpenForm,
-    ReadRows,
-    SaveLabSeasons,
-    SaveRow,
     SubmitForm,
     TickEntry,
     TurnedDown,
@@ -152,15 +143,7 @@ class SeatPages:
             case AddRow():
                 return self._open(look, partial(_adding, asking))
             case ReadRows():
-                rows = xp_table_rows(
-                    look.saga,
-                    look.viewer,
-                    asking.character_id,
-                    asking.stage_id,
-                    look.catalog,
-                    asking.typed,
-                    age=asking.age,
-                )
+                rows = asking.read(look.saga, look.viewer, look.catalog)
                 return Nothing() if rows is None else rows
             case SaveRow() | SaveLabSeasons():
                 return self._save(look, asking, again=True)
@@ -311,7 +294,7 @@ class SeatPages:
     def _save(
         self, look: Look, asking: SaveRow | SaveLabSeasons, *, again: bool
     ) -> Answering | ToSend:
-        saving = _saving(look, asking)
+        saving = asking.read(look.saga, look.viewer, look.catalog)
         if saving.refused is not None:
             return _down(saving.refused)
         if saving.command is None:
@@ -337,50 +320,13 @@ def _request(form: ActForm, look: Look) -> _Request | None:
 
 
 def _adding(asking: AddRow, look: Look) -> _Request | None:
-    return cast(
-        "_Request | None",
-        xp_table_add(
-            look.saga,
-            look.viewer,
-            asking.character_id,
-            asking.stage_id,
-            look.catalog,
-            asking.typed,
-            age=asking.age,
-        ),
-    )
+    adding = asking.read(look.saga, look.viewer, look.catalog)
+    return cast("_Request | None", adding)
 
 
 def _made(look: Look, make: Callable[[Look], _Request | None]) -> _Request | None:
     with look.saga.snapshot():
         return make(look)
-
-
-def _saving(
-    look: Look, asking: SaveRow | SaveLabSeasons
-) -> XpTableSave | LabSeasonsSave:
-    if isinstance(asking, SaveLabSeasons):
-        return lab_seasons_command(
-            look.saga,
-            look.viewer,
-            asking.character_id,
-            asking.stage_id,
-            look.catalog,
-            age=asking.age,
-            seasons=asking.seasons,
-        )
-    return xp_row_command(
-        look.saga,
-        look.viewer,
-        asking.character_id,
-        asking.stage_id,
-        look.catalog,
-        key=asking.key,
-        xp=asking.xp,
-        specialty=asking.specialty,
-        added=asking.added,
-        age=asking.age,
-    )
 
 
 def _sending(

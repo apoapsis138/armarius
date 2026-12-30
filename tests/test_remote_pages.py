@@ -50,6 +50,7 @@ from armarius.port import (
 )
 from armarius.port.identity import SetScoreForm
 from armarius.port.pages import Page, PageAsk
+from armarius.port.table_asks import SaveRow
 from armarius.records import Character
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
@@ -64,7 +65,6 @@ from armarius.remote.page_asks import (
     Nothing,
     OpenedForm,
     OpenForm,
-    SaveRow,
     SubmitForm,
     TickEntry,
     TurnedDown,

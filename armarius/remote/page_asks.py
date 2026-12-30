@@ -10,13 +10,14 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import cast
 
 from ..commands import RefusedFor
-from ..port import Answer, Asked, Edit, Picked, Ticked, Told, Typed, XpRows
+from ..port import Answer, Asked, Picked, Ticked, Told, Typed, XpRows
 from ..port.identity import SetScoreForm
 from ..port.pages import Page, PageAsk
+from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from ..records import check_catalog_id, check_plain_id
 from .view_codec import CodecError, Keep, decode, encode
 
@@ -60,43 +61,6 @@ class SubmitForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CloseForm:
     form_id: str
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _TableAsk:
-    character_id: str
-    stage_id: str
-    age: int | None = None
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ReadRows(_TableAsk):
-    """A Worksheet table's rows with what is typed in them."""
-
-    typed: Typed = field(default_factory=Typed)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class AddRow(_TableAsk):
-    """Open the form that adds an Ability to a Worksheet's table."""
-
-    typed: Typed = field(default_factory=Typed)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SaveRow(_TableAsk):
-    key: str
-    xp: Edit[int] | None = None
-    specialty: Edit[str] | None = None
-    added: tuple[Picked, ...] = ()
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SaveLabSeasons:
-    character_id: str
-    stage_id: str
-    age: int
-    seasons: Edit[int]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
