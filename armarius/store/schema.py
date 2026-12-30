@@ -624,6 +624,16 @@ def _migrate_v18(connection: Connection) -> None:
 #: it can't read.
 _V19: tuple[str, ...] = ()
 
+#: A character may have Conditions. One kept without any reads as having none,
+#: so nothing is rewritten: the version alone keeps an older Armarius from a
+#: field it can't read.
+_V20: tuple[str, ...] = ()
+
+#: A character may be wounded, or dead. One kept without saying so reads as
+#: unhurt, so nothing is rewritten: the version alone keeps an older Armarius
+#: from fields it can't read.
+_V21: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -645,4 +655,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V17),
     _migrate_v18,
     _statements(_V19),
+    _statements(_V20),
+    _statements(_V21),
 )

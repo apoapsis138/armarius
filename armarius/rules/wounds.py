@@ -11,7 +11,15 @@ from collections import Counter
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, CantDieUntilMet, Citation
-from ..records import WOUND_LEVELS, Character, SagaDate, Wound, WoundCause, WoundLevel
+from ..records import (
+    UNNAMED,
+    WOUND_LEVELS,
+    Character,
+    SagaDate,
+    Wound,
+    WoundCause,
+    WoundLevel,
+)
 from .breakdown import Breakdown, Line
 from .condition import WOUND_PENALTIES, Severity, wound_ranges
 from .context import RuleContext
@@ -84,7 +92,7 @@ def brought_back(character: Character, now: SagaDate) -> Character:
     killed them, and with nothing counted of the days they were dead. ValueError
     for someone alive."""
     if character.dead_on is None or character.death_cause is None:
-        raise ValueError(f"{character.name} isn't dead.")
+        raise ValueError(f"{character.name or UNNAMED} isn't dead.")
     alive = replace(
         character,
         dead_on=None,

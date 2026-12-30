@@ -18,6 +18,7 @@ from ..records import (
     ArtXp,
     Character,
     Chosen,
+    Condition,
     Covenant,
     CreationSpend,
     GearItem,
@@ -239,6 +240,7 @@ FIELDS: Table = {
     ),
     Wound: _open("id", "level", "cause", "day_taken", "interval_from", "bonus"),
     PersonalityTrait: _open("name", "score"),
+    Condition: _open("id", "name", "note", "last_day"),
     Reputation: _open(
         "content", "type", "bad", "xp", "reach", "replaces", "replaces_type"
     ),
@@ -299,6 +301,9 @@ FIELDS: Table = {
             "personality_traits": Field("anyone", change="player"),
             "reputations": Field("anyone", closed=_always),
             "states": Field("anyone", change="player"),
+            # A list of its own Commands' making, so no edit writes over one that
+            # was added, or cleared by the date, since it was read.
+            "conditions": Field("anyone", change=None, closed=_always),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

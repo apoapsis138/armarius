@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from ..records import (
     MOST_DAMAGE,
     MOST_WOUNDS,
+    UNNAMED,
     Character,
     WoundCause,
     WoundLevel,
@@ -25,7 +26,7 @@ from ..rules import (
     wound_dealt,
     wounded,
 )
-from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -45,7 +46,9 @@ class RecordWound(Command):
         # Before the damage is worked out, so one more can always be added if
         # their death is taken back.
         if len(character.wounds) >= MOST_WOUNDS:
-            raise Refusal(f"{character.name} has {MOST_WOUNDS} wounds, the most kept.")
+            raise Refusal(
+                f"{_name(character)} has {MOST_WOUNDS} wounds, the most kept."
+            )
         now = change.saga.info().date
         if isinstance(self.harm, str):
             change.write.put(wounded(character, now, self.harm, self.cause))
@@ -58,7 +61,7 @@ class RecordWound(Command):
         sum_ = f"{self.harm} less Soak {soak} is {past}."
         dealt = wound_dealt(past, size_total(context).total)
         if dealt is None:
-            return f"{character.name} wasn't wounded: {sum_}"
+            return f"{_name(character)} wasn't wounded: {sum_}"
         if dealt != "Dead":
             change.write.put(wounded(character, now, dealt, self.cause))
             return f"{_took(character, dealt, self.cause)}: {sum_}"
@@ -67,7 +70,7 @@ class RecordWound(Command):
             took = _took(character, "Incapacitating", self.cause)
             return f"{took}: {sum_} Their Death Prophecy isn't met, so they live."
         change.write.put(killed(character, now, self.cause, past))
-        return f"{character.name} died of {self.cause}: {sum_}"
+        return f"{_name(character)} died of {self.cause}: {sum_}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,10 +87,10 @@ class RemoveWound(Command):
             (each for each in character.wounds if each.id == self.wound_id), None
         )
         if gone is None:
-            raise Refusal(f"{character.name} has no such wound.")
+            raise Refusal(f"{_name(character)} has no such wound.")
         left = tuple(each for each in character.wounds if each is not gone)
         change.write.put(replace(character, wounds=left))
-        return f"{character.name}'s {gone.level} Wound was removed."
+        return f"{_name(character)}'s {gone.level} Wound was removed."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -104,7 +107,7 @@ class TakeBackDeath(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
         change.write.put(alive)
-        return f"{alive.name}'s death was taken back. They are Incapacitated."
+        return f"{_name(alive)}'s death was taken back. They are Incapacitated."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -120,10 +123,10 @@ class SetDeathProphecyMet(Command):
         character = _read(change, self.read, self.character_id)
         # It can always be taken back, whatever they hold by then.
         if self.met and not has_death_prophecy(_context(change, character)):
-            raise Refusal(f"{character.name} has no Death Prophecy.")
+            raise Refusal(f"{_name(character)} has no Death Prophecy.")
         change.write.put(replace(character, death_prophecy_met=self.met))
         said = "met" if self.met else "not met"
-        return f"{character.name}'s Death Prophecy was marked {said}."
+        return f"{_name(character)}'s Death Prophecy was marked {said}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -142,26 +145,30 @@ class SetEpitaph(Command):
             raise Refusal(str(error)) from error
         change.write.put(after)
         return (
-            f"{after.name}'s epitaph was {'written' if after.epitaph else 'removed'}."
+            f"{_name(after)}'s epitaph was {'written' if after.epitaph else 'removed'}."
         )
 
 
 def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
-    refuse_unread(character_id, read)
+    refuse_others_read(character_id, read, "A change to wounds or death")
     character = change.saga.get(Character, character_id).record
     if character.play_state == "In Creation":
-        raise Refusal(f"{character.name} is still In Creation and can't be hurt.")
+        raise Refusal(f"{_name(character)} is still In Creation and can't be hurt.")
     return character
+
+
+def _name(character: Character) -> str:
+    return character.name or UNNAMED
 
 
 def _refuse_dead(character: Character) -> None:
     if is_dead(character):
-        raise Refusal(f"{character.name} is dead.")
+        raise Refusal(f"{_name(character)} is dead.")
 
 
 def _took(character: Character, level: WoundLevel, cause: WoundCause) -> str:
     article = "an" if level == "Incapacitating" else "a"
-    return f"{character.name} took {article} {level} Wound from {cause}"
+    return f"{_name(character)} took {article} {level} Wound from {cause}"
 
 
 def _context(change: Change, character: Character) -> RuleContext:

@@ -14,6 +14,7 @@ import pytest
 from armarius import records
 from armarius.records import (
     Character,
+    Condition,
     Covenant,
     CreationSpend,
     Kept,
@@ -50,6 +51,9 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-TRAIT": (SG,),
     "ANA-TRAIT": VIEWERS,
     "ANA-REPUTATION": VIEWERS,
+    "ANA-CONDITION": VIEWERS,
+    "ANA-NOTE-OF-IT": VIEWERS,
+    "UNKNOWN-CONDITION": (SG,),
     "UNKNOWN-BIOGRAPHY": (SG,),
     "ANA-BIOGRAPHY": VIEWERS,
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
@@ -105,6 +109,7 @@ def path_fixture(tmp_path: Path) -> Path:
                 abandoned_at=987,
                 personality_traits=(PersonalityTrait(name="UNKNOWN-TRAIT", score=1),),
                 reputations=(_known_for("UNKNOWN-REPUTATION"),),
+                conditions=(Condition(id="c-1", name="UNKNOWN-CONDITION"),),
                 biography="UNKNOWN-BIOGRAPHY",
             )
         )
@@ -118,6 +123,9 @@ def path_fixture(tmp_path: Path) -> Path:
                 private_notes="ANA-NOTES",
                 personality_traits=(PersonalityTrait(name="ANA-TRAIT", score=1),),
                 reputations=(_known_for("ANA-REPUTATION"),),
+                conditions=(
+                    Condition(id="c-1", name="ANA-CONDITION", note="ANA-NOTE-OF-IT"),
+                ),
                 biography="ANA-BIOGRAPHY",
                 secrets=(
                     Secret(id="s-1", title="Lineage", text="CHARACTER-SECRET"),
