@@ -28,6 +28,7 @@ from ..rules import (
     after_overdoing_it,
     after_recovery,
     has_days,
+    healing,
     is_dead,
     is_incapacitated,
     may_spend_confidence,
@@ -116,6 +117,7 @@ class _WoundRoll(StressRoll):
             replace(
                 character,
                 wounds=does.wounds,
+                lingering_injury_aggravated=does.lingering_injury_aggravated,
                 incapacitated_penalty=does.incapacitated_penalty,
                 dead_on=does.dead_on,
                 death_cause=does.death_cause,
@@ -179,7 +181,7 @@ class SetMedics(Command):
         character = change.saga.get(Character, self.character_id).record
         _refuse_untendable(character)
         fits = self.specialization_fits
-        if fits is not None and not {*fits} <= {each.id for each in character.wounds}:
+        if fits is not None and not {*fits} <= {each.id for each in healing(character)}:
             raise Refusal(f"{_name(character)} has no such wound.")
         after = replace(
             character,
@@ -217,7 +219,7 @@ class SetMedics(Command):
         if self.specialization_fits is not None:
             fits = tuple(
                 each.id
-                for each in patient.wounds
+                for each in healing(patient)
                 if each.id in self.specialization_fits
                 and (each.cause == "injury") == (cause == "injury")
             )
@@ -329,7 +331,7 @@ def recovery_once_date_set(change: Change) -> None:
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         character = stored.record
-        if not character.wounds:
+        if not healing(character):
             continue
         change.write.put(recovery_from(character, now))
         words = f"{_name(character)}'s wounds count again from {in_words(now)}."
@@ -341,13 +343,17 @@ def _told(before: Character, after: Character, wound: Wound, total: int) -> str:
     whose = f"{_name(before)}'s {wound.level} Wound"
     if wound.level == "Incapacitating":
         whose = f"{_name(before)}, Incapacitated"
+    if wound == before.lingering_injury_aggravated:
+        whose = f"{_name(before)}'s aggravated injury"
+        if after.lingering_injury_aggravated is None:
+            return f"A Recovery roll of {total} for {whose}: it is as it was."
     return f"A Recovery roll of {total} for {whose}: {_came(after, wound)}."
 
 
 def _came(after: Character, wound: Wound) -> str:
     if is_dead(after):
         return f"they died of {wound.cause}"
-    left = next((each for each in after.wounds if each.id == wound.id), None)
+    left = next((each for each in healing(after) if each.id == wound.id), None)
     if left is None:
         return "it healed"
     if wound.level == "Incapacitating":

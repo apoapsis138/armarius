@@ -1080,6 +1080,8 @@ WoundLevel = Literal["Light", "Medium", "Heavy", "Incapacitating"]
 WOUND_LEVELS: Final[tuple[WoundLevel, ...]] = get_args(WoundLevel)
 #: What a wound came of. Who tends it, and with which Ability, turns on this.
 WoundCause = Literal["injury", "disease", "poison"]
+#: How a night's sleep goes for someone who may not sleep soundly.
+Sleep = Literal["sound", "bad"]
 #: The book limits none of these; they keep a hostile message small.
 MOST_WOUNDS: Final = 100
 MOST_DAMAGE: Final = 1000
@@ -1248,6 +1250,16 @@ class Character(Record):
     #: The last moment whose rest or hard travel is counted already; None while
     #: neither is to come.
     fatigue_counts_from: SagaDate | None = None
+    #: How a roll said they sleep tonight, for the morning to act on. None for a
+    #: night nobody rolled for, which is sound.
+    tonights_sleep: Sleep | None = None
+    #: The morning they wake from the day and night a string of terrors ends in
+    #: (DE p. 139); None unless they are asleep for it.
+    night_terrors_sleeping_until: SagaDate | None = None
+    #: Whether they are drawing on their Reserves of Strength, and the last day
+    #: they did (DE p. 106).
+    reserves_on: bool = False
+    reserves_used_on: SagaDate | None = None
     #: In the order they were taken.
     wounds: tuple[Wound, ...] = ()
     #: Who tends their injuries, and who their diseases and poisonings; None for
@@ -1255,6 +1267,9 @@ class Character(Record):
     chirurgeon: Medic | None = None
     physician: Medic | None = None
     magical_aid: MagicalAid | None = None
+    #: Their Lingering Injury while it is aggravated, kept as the Light Wound it
+    #: recovers as (DE p. 135). It isn't one of their wounds.
+    lingering_injury_aggravated: Wound | None = None
     #: What their Recovery rolls so far take from the next while Incapacitated
     #: (DE p. 405).
     incapacitated_penalty: int = 0
@@ -1331,6 +1346,7 @@ class Character(Record):
             "travelling_hard",
             "travelling_on_foot",
             "baneful_circumstances",
+            "reserves_on",
             "death_prophecy_met",
         ):
             _check_flag(getattr(self, name), name)
@@ -1381,7 +1397,11 @@ class Character(Record):
     def _check_wounds_and_death(self) -> None:
         if len(self.wounds) > MOST_WOUNDS:
             raise ValueError(f"A character has at most {MOST_WOUNDS} wounds.")
-        _check_distinct([wound.id for wound in self.wounds], "wounds")
+        held = self.lingering_injury_aggravated
+        if held and (held.level, held.cause) != ("Light", "injury"):
+            raise ValueError("A Lingering Injury recovers as a Light Wound does.")
+        tended = (*self.wounds, held) if held else self.wounds
+        _check_distinct([wound.id for wound in tended], "wounds")
         dying = any(wound.level == "Incapacitating" for wound in self.wounds)
         check_int(self.incapacitated_penalty, "incapacitated_penalty", minimum=0)
         if self.incapacitated_penalty and not dying:

@@ -16,9 +16,11 @@ from ..records import (
 from ..rules import (
     NO_AURA,
     RuleContext,
+    aggravated,
     brought_back,
     cant_die,
     has_death_prophecy,
+    healing,
     is_dead,
     killed,
     size_total,
@@ -27,6 +29,7 @@ from ..rules import (
     wound_dealt,
     wounded,
 )
+from .character_command import CharacterCommand
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 
 
@@ -73,7 +76,7 @@ class RecordWound(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RemoveWound(Command):
-    """Take a wound away with no roll."""
+    """Take a wound away with no roll, or how a Lingering Injury was aggravated."""
 
     read: RecordsRead
     character_id: str
@@ -82,13 +85,32 @@ class RemoveWound(Command):
     def apply(self, change: Change) -> str:
         character = _read(change, self.read, self.character_id)
         gone = next(
-            (each for each in character.wounds if each.id == self.wound_id), None
+            (each for each in healing(character) if each.id == self.wound_id), None
         )
         if gone is None:
             raise Refusal(f"{_name(character)} has no such wound.")
+        if gone is character.lingering_injury_aggravated:
+            change.write.put(replace(character, lingering_injury_aggravated=None))
+            return f"{_name(character)}'s injury is no longer aggravated."
         left = tuple(each for each in character.wounds if each is not gone)
         change.write.put(with_wounds(character, left))
         return f"{_name(character)}'s {gone.level} Wound was removed."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AggravateLingeringInjury(CharacterCommand):
+    """Say that a botch aggravated a character's Lingering Injury (DE p. 135),
+    for one the app didn't see made."""
+
+    called = "A change to wounds or death"
+
+    def changed(self, context: RuleContext) -> Character:
+        _refuse_in_creation(context.character)
+        _refuse_dead(context.character)
+        return aggravated(context)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        return f"{_name(after.character)}'s injury was aggravated."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -152,9 +174,13 @@ class SetEpitaph(Command):
 def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
     refuse_others_read(character_id, read, "A change to wounds or death")
     character = change.saga.get(Character, character_id).record
+    _refuse_in_creation(character)
+    return character
+
+
+def _refuse_in_creation(character: Character) -> None:
     if character.play_state == "In Creation":
         raise Refusal(f"{_name(character)} is still In Creation and can't be hurt.")
-    return character
 
 
 def _name(character: Character) -> str:

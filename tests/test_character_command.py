@@ -17,6 +17,7 @@ from creation_kit import LATER, MAKING, P48, drawn, held, send
 
 from armarius.catalog import MythicCompanionKind
 from armarius.commands import (
+    AggravateLingeringInjury,
     Applied,
     AwardConfidence,
     BuyCharacteristics,
@@ -27,6 +28,7 @@ from armarius.commands import (
     Command,
     DeclareLabSeasons,
     Desk,
+    DrawOnReserves,
     DropVirtueOrFlaw,
     RaiseConfidenceScore,
     RecordsRead,
@@ -120,6 +122,12 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
         AwardConfidence,
         {"points": 1, "bonus": 2},
         "An award has at most one bonus point.",
+    ),
+    (DrawOnReserves, {}, "Darius is still In Creation and can't tire."),
+    (
+        AggravateLingeringInjury,
+        {},
+        "Darius is still In Creation and can't be hurt.",
     ),
     (SetMagicalAid, {"aid": None}, "Darius is still In Creation and can't be hurt."),
 )

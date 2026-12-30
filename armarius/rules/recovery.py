@@ -7,7 +7,7 @@ is its state, and the table says when it leaves it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Final, Literal, NamedTuple
@@ -92,7 +92,7 @@ def recoveries_due(character: Character) -> tuple[RecoveryDue, ...]:
 def _next_rolls(character: Character) -> tuple[RecoveryDue, ...]:
     if not has_days(character):
         return ()
-    ordered = _worst_first(character)
+    ordered = _worst_first(healing(character))
     due: list[RecoveryDue] = []
     dying = [each for each in ordered if each.level == "Incapacitating"]
     if dying:
@@ -122,7 +122,7 @@ def recovery_waiting(
 def _waiting(
     character: Character, rolls: tuple[RecoveryDue, ...], now: SagaDate, wound_id: str
 ) -> Wound | None:
-    asked = next((each for each in character.wounds if each.id == wound_id), None)
+    asked = next((each for each in healing(character) if each.id == wound_id), None)
     if asked is None:
         return None
     for when, wound in rolls:
@@ -146,12 +146,19 @@ def _counted_from(character: Character, wound: Wound) -> SagaDate:
 
 def worst_wound(character: Character) -> Wound | None:
     """Their most serious wound, and between equals the one taken first."""
-    return next(iter(_worst_first(character)), None)
+    return next(iter(_worst_first(character.wounds)), None)
 
 
-def _worst_first(character: Character) -> list[Wound]:
+def healing(character: Character) -> tuple[Wound, ...]:
+    """All that Recovery rolls are made for: their wounds, then a Lingering
+    Injury while it is aggravated (DE p. 135)."""
+    injury = character.lingering_injury_aggravated
+    return (*character.wounds, injury) if injury else character.wounds
+
+
+def _worst_first(wounds: tuple[Wound, ...]) -> list[Wound]:
     return sorted(
-        character.wounds,
+        wounds,
         key=lambda each: (-WOUND_LEVELS.index(each.level), each.day_taken),
     )
 
@@ -256,6 +263,9 @@ def after_recovery(context: RuleContext, wound: Wound, total: int) -> Character:
     if result == "stable":
         after = replace(wound, interval_from=now, bonus=wound.bonus + STABLE_BONUS)
         return _with_one(character, wound, after)
+    if result == "worse" and wound == character.lingering_injury_aggravated:
+        # Its penalty is as great as it gets, so it only starts to recover again.
+        return _with_one(character, wound, replace(wound, interval_from=now, bonus=0))
     at = WOUND_LEVELS.index(wound.level) + (1 if result == "worse" else -1)
     after = (
         replace(wound, level=WOUND_LEVELS[at], interval_from=now, bonus=0)
@@ -277,8 +287,7 @@ def after_overdoing_it(context: RuleContext, wound: Wound, total: int) -> Charac
 
 def recovery_from(character: Character, since: SagaDate) -> Character:
     """The character with each wound's interval begun again from `since`."""
-    begun = tuple(replace(each, interval_from=since) for each in character.wounds)
-    return replace(character, wounds=begun)
+    return _with_each(character, lambda wound: replace(wound, interval_from=since))
 
 
 def recovery_with_aid(
@@ -292,14 +301,22 @@ def recovery_with_aid(
         raise ValueError("An interval begins again only while the aid lasts.")
     since = now if aid.first_day == today else aid.first_day
     rolls = _next_rolls(character)
+    return _with_each(
+        character,
+        lambda wound: (
+            wound
+            if _waiting(character, rolls, now, wound.id)
+            else replace(wound, interval_from=max(wound.interval_from, since))
+        ),
+    )
+
+
+def _with_each(character: Character, change: Callable[[Wound], Wound]) -> Character:
+    injury = character.lingering_injury_aggravated
     return replace(
         character,
-        wounds=tuple(
-            each
-            if _waiting(character, rolls, now, each.id)
-            else replace(each, interval_from=max(each.interval_from, since))
-            for each in character.wounds
-        ),
+        wounds=tuple(change(wound) for wound in character.wounds),
+        lingering_injury_aggravated=injury and change(injury),
     )
 
 
@@ -318,5 +335,7 @@ def _changed(character: Character, now: SagaDate, *, level: WoundLevel) -> Chara
 
 
 def _with_one(character: Character, wound: Wound, after: Wound | None) -> Character:
+    if wound == character.lingering_injury_aggravated:
+        return replace(character, lingering_injury_aggravated=after)
     changed = (after if each == wound else each for each in character.wounds)
     return with_wounds(character, tuple(each for each in changed if each))

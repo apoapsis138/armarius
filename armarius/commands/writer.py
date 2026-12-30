@@ -22,8 +22,8 @@ A move of the date stages its sibling game-state snapshot before committing
 and publishes it after commit; a post-commit publish or cleanup failure is
 logged and never turns a committed change into a failure.
 
-The latest roll each viewer asked for, of each character, is held here in
-memory alone (a small Memento), so that Confidence can still be spent on it
+The latest roll each viewer asked for, of each character, every throw of it,
+is held here in memory alone (a small Memento), so that Confidence can still be spent on it
 and a seat whose answer was lost can read it again.
 It is replaced only once the Command that made it has been applied. One viewer's roll never replaces another's,
 who would learn from it that a roll was made (ADR 0018).
@@ -38,6 +38,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
 from functools import partial
+from itertools import chain
 from pathlib import Path
 from typing import NamedTuple
 
@@ -49,7 +50,7 @@ from ..catalog import (
     load_definitive_edition,
     saga_catalog,
 )
-from ..records import Character, Record, SagaDate
+from ..records import Character, Record, SagaDate, Sleep
 from ..rules import Check, harm_of
 from ..rules.breakdown import BreakdownKind
 from ..rules.dice import DieSource
@@ -94,6 +95,12 @@ Listener = Callable[[ChangeEvent], None]
 RollListener = Callable[[RollEvent], None]
 
 log = logging.getLogger(__name__)
+
+#: The rolls that change their character, so that something else may since have
+#: changed what they did.
+_CHANGED_BY: frozenset[BreakdownKind] = frozenset(
+    {"fatigue_roll", "recovery", "night_terrors", "sleep_disorder"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,8 +155,9 @@ class SingleWriter:
         self._closed = False
         #: Opened on `_thread`, used only while `_lock` is held.
         self._store: SagaStore | None = None
-        #: By the character's id and who asked; read and changed under `_lock`.
-        self._latest_rolls: dict[tuple[str, Viewer], RollEvent] = {}
+        #: Every throw of it, by the character's id and who asked; read and
+        #: changed under `_lock`.
+        self._latest_rolls: dict[tuple[str, Viewer], tuple[RollEvent, ...]] = {}
         ready: Future[None] = Future()
         self._thread = threading.Thread(
             target=self._run, args=(path, ready), name="single writer", daemon=True
@@ -344,10 +352,9 @@ class SingleWriter:
                 result = self._execute(store, job, rolls)
                 if isinstance(result, Applied):
                     # Listeners hear of a roll made or amended, not one read again.
-                    held = self._latest_rolls.values()
+                    held = [*chain.from_iterable(self._latest_rolls.values())]
                     rolls = [made for made in rolls if made not in held]
-                    for made in rolls:
-                        self._latest_rolls[made.character.id, made.asked_by] = made
+                    self._hold(rolls)
         except BaseException as error:  # noqa: BLE001 - the submitter's result() raises it, and the writer goes on to the next Command
             job.future.set_exception(error)
             return
@@ -382,7 +389,7 @@ class SingleWriter:
         checks: list[Check] = []
         moves: list[Move] = []
         try:
-            with store.write() if command.writes else store.look() as tx:
+            with store.write() if command.may_write else store.look() as tx:
                 refused = refusal(rule, viewer, command, store)
                 if refused is not None:
                     raise _Refuse(refused)
@@ -463,6 +470,21 @@ class SingleWriter:
             raise Refusal(why)
         return now
 
+    def _hold(self, rolls: Sequence[RollEvent]) -> None:
+        """Hold what one Command rolled in place of the roll before it, or, where
+        it amended one throw of that, beside the others."""
+        by_holder: dict[tuple[str, Viewer], tuple[RollEvent, ...]] = {}
+        for made in rolls:
+            holder = made.character.id, made.asked_by
+            by_holder[holder] = (*by_holder.get(holder, ()), made)
+        for holder, made in by_holder.items():
+            were = self._latest_rolls.get(holder, ())
+            now = {each.id: each for each in made}
+            amends = any(each.id in now for each in were)
+            self._latest_rolls[holder] = (
+                tuple(now.get(each.id, each) for each in were) if amends else made
+            )
+
     def _drop_rolls(self, dropped: Callable[[str, Viewer], bool]) -> None:
         self._latest_rolls = {
             held: made
@@ -474,15 +496,19 @@ class SingleWriter:
         """How each character out of creation stands, whose held roll changed
         them."""
         stands: dict[str, _Standing] = {}
-        for (character_id, _), made in self._latest_rolls.items():
-            if made.roll.breakdown.total_kind not in ("fatigue_roll", "recovery"):
+        for (character_id, _), held in self._latest_rolls.items():
+            kinds = {made.roll.breakdown.total_kind for made in held}
+            if not kinds & _CHANGED_BY:
                 continue
             found = store.look_up(character_id)
             if found is None or not isinstance(who := found.record, Character):
                 continue
             if who.play_state != "In Creation":
                 stands[character_id] = _Standing(
-                    store.info().date, who.short_term_fatigue, harm_of(who)
+                    store.info().date,
+                    who.short_term_fatigue,
+                    who.tonights_sleep,
+                    harm_of(who),
                 )
         return stands
 
@@ -496,22 +522,30 @@ class SingleWriter:
     ) -> None:
         """Let nobody spend Confidence on a roll once something else changed what
         it did: the point would undo that too. To move the date is also to pass
-        on every roll for a wound, even where it comes to rest on the same one,
-        and so is the next roll for one of theirs, whoever makes it."""
+        on every roll for a wound or a night, even where it comes to rest on the
+        same one, and so is the next roll for one of their wounds, whoever makes
+        it."""
         rolled = {
             made.character.id
             for made in rolls
             if made.roll.breakdown.total_kind == "recovery"
         }
+        slept = frozenset(before) if moved else _slept(before, after)
         since: dict[BreakdownKind, frozenset[str]] = {
             "fatigue_roll": _rested(before, after, () if moved else rolls),
             "recovery": frozenset(before) if moved else _harmed(before, after) | rolled,
+            "night_terrors": slept,
+            "sleep_disorder": slept,
         }
-        self._latest_rolls = {
-            held: made
-            for held, made in self._latest_rolls.items()
-            if held[0] not in since.get(made.roll.breakdown.total_kind, ())
+        left = {
+            holder: tuple(
+                made
+                for made in held
+                if holder[0] not in since.get(made.roll.breakdown.total_kind, ())
+            )
+            for holder, held in self._latest_rolls.items()
         }
+        self._latest_rolls = {holder: held for holder, held in left.items() if held}
 
     def _execute_undo(
         self,
@@ -747,7 +781,11 @@ def _snapshot_names_removed_or_demoted_player(
 
 
 def _found(command: Command) -> set[str]:
-    """The ids of the records `command` read and found in the saga."""
+    """The ids of the records its Diary entry is about since `command` read and
+    found them in the saga. A roll changes its own character alone, so naming
+    whom it is made with can't keep the entry from the character's storyguide."""
+    if isinstance(command, RollCommand):
+        return {command.character_id}
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
@@ -757,6 +795,7 @@ class _Standing(NamedTuple):
     date: SagaDate
     #: The Short-Term levels lost.
     tired: int
+    sleep: Sleep | None
     harm: tuple[object, ...]
 
 
@@ -777,6 +816,18 @@ def _rested(
         for character_id, was in before.items()
         if _moved_on(was, now := after.get(character_id))
         or (now is not None and now.tired < was.tired and not rolls)
+    )
+
+
+def _slept(
+    before: Mapping[str, _Standing], after: Mapping[str, _Standing]
+) -> frozenset[str]:
+    """Whose night is no longer to come as a roll said, or who has moved on."""
+    return frozenset(
+        character_id
+        for character_id, was in before.items()
+        if _moved_on(was, now := after.get(character_id))
+        or (now is not None and now.sleep is None)
     )
 
 

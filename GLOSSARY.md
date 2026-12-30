@@ -1581,11 +1581,19 @@ Heavy or Incapacitating. Each heals by its own Recovery rolls, but for one
 roll that is for all their Incapacitating ones. (DE pp. 404-406)
 _Avoid_: Damage, hit points
 
+**Tonight's sleep**:
+Whether someone with Night Terrors or a Sleep Disorder sleeps soundly tonight,
+as they rolled. The morning acts on it. (DE pp. 138-139, 144)
+
 **Recovery roll**:
 The stress roll that says whether a wound gets better, stays stable or gets
 worse. It falls due a week, a month or a season after the last, by the wound's
 level, and at each sunrise and sunset for someone Incapacitated. (DE p. 405)
 _Avoid_: Healing roll
+
+**Aggravated injury**:
+A Lingering Injury made worse by a botch in physical activity, until it recovers
+as a Light Wound does. It isn't one of the character's wounds. (DE p. 135)
 
 **Chirurgeon**:
 Whoever tends a character's injuries, adding their Chirurgy to each Recovery

@@ -9751,27 +9751,10 @@
       "page": 106,
       "verified": true,
       "text": "Once per day, when in need, you can perform an incredible feat of strength. For the duration of the action, add +3 to your effective Strength score. Afterwards, though, you must make two Fatigue rolls.",
-      "modifiers": [
+      "facts": [
         {
-          "total": "characteristic",
-          "target": "strength",
-          "amount": 3,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "feat_of_strength"
-          }
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "Two Fatigue rolls afterwards",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
-        {
-          "effect": "Only once a day",
-          "moment": "Roll at the table",
-          "rules": "Dice and totals"
+          "name": "reserves_of_strength",
+          "amount": 3
         }
       ]
     },

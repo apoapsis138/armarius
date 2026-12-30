@@ -11,13 +11,20 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import NamedTuple, get_args
 
-from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
+from ..catalog import (
+    DE_BOOK,
+    MOST_EASE_FACTOR,
+    Catalog,
+    Citation,
+    ReservesOfStrength,
+    TotalKind,
+)
 from ..records import SagaInfo, check_int, choices_text
-from .breakdown import Breakdown, Line, entry_line
+from .breakdown import Breakdown, BreakdownKind, Line, entry_line
 from .context import RuleContext
 from .dice import DieMode, DieNeed, DieSource
 from .fatigue import fatigue_penalty
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, facts_in_force
 from .options import is_on
 from .the_gift import gift_line
 from .wounds import wound_penalty
@@ -42,6 +49,12 @@ CONFIDENCE_CITATION = Citation(book=DE_BOOK, page=29, verified=True)
 
 #: The totals a botch makes 0 whatever was added (DE p. 213).
 _BOTCHED_TO_ZERO: frozenset[TotalKind] = frozenset({"formulaic_casting"})
+#: The rolls the book says can't botch (DE p. 144).
+_NEVER_BOTCHES: frozenset[BreakdownKind] = frozenset({"sleep_disorder"})
+#: The rolls no wound takes from (DE p. 405), and those whose Ease Factor is what
+#: Fatigue takes from instead (DE p. 139).
+_WITH_ANY_WOUND: frozenset[BreakdownKind] = frozenset({"recovery"})
+_WITH_ANY_FATIGUE: frozenset[BreakdownKind] = frozenset({"night_terrors"})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -127,7 +140,7 @@ class Roll:
     asked_mode: DieMode
     #: The botch dice whoever rolled asked to add to the base, or take away.
     botch_adjustment: int = 0
-    #: Whether they said the roll can't botch.
+    #: Whether they, or the book, said the roll can't botch.
     cant_botch: bool = False
     #: What the total had to reach, if anything.
     target: Line | None = None
@@ -202,10 +215,14 @@ def with_every_roll(
 ) -> Breakdown:
     """`breakdown` with what The Gift adds to a roll with someone (DE p. 204),
     and what the entries they hold add to any roll, and to any thrown with a
-    stress die (DE pp. 115, 130), less the penalties for their Fatigue
-    and their wounds (DE pp. 403-404), which take nothing from a Recovery roll
-    (DE p. 405). It adds to the score, as what "all rolls" have added is said to
-    add to a Casting Score (DE p. 115)."""
+    stress die (DE pp. 115, 130), and to one that adds their Strength what they
+    draw from their Reserves (DE p. 106), less the penalties for their Fatigue
+    and their wounds (DE pp. 403-404), but for the rolls each leaves whole. It
+    adds to the score, as what "all rolls" have added is said to add to a
+    Casting Score (DE p. 115)."""
+    if any(line.source_id == "strength" for line in breakdown.lines):
+        drawn = _reserves_drawn(context)
+        breakdown = replace(breakdown, lines=(*breakdown.lines, *drawn))
     if felt := gift_line(context):
         breakdown = replace(breakdown, lines=(*breakdown.lines, felt))
     thrown = mode_thrown(context.saga, mode)
@@ -218,10 +235,26 @@ def with_every_roll(
             lines=(*breakdown.lines, *lines),
             botch_dice=(*breakdown.botch_dice, *botch_dice),
         )
-    less = fatigue_penalty(context).lines
-    if breakdown.total_kind != "recovery":
+    less: tuple[Line, ...] = ()
+    if breakdown.total_kind not in _WITH_ANY_FATIGUE:
+        less = fatigue_penalty(context).lines
+    if breakdown.total_kind not in _WITH_ANY_WOUND:
         less = (*less, *wound_penalty(context).lines)
     return replace(breakdown, lines=(*breakdown.lines, *less))
+
+
+def _reserves_drawn(context: RuleContext) -> tuple[Line, ...]:
+    if not context.character.reserves_on:
+        return ()
+    return tuple(
+        entry_line(entry, context.catalog.label(taken), fact.amount)
+        for entry, taken, fact in facts_in_force(context, ReservesOfStrength)
+    )
+
+
+def never_botches(breakdown: Breakdown) -> bool:
+    """Whether the book says that no roll of it can botch."""
+    return breakdown.total_kind in _NEVER_BOTCHES
 
 
 def base_botch_dice(breakdown: Breakdown, *, adjustment: int) -> tuple[Line, ...]:
@@ -270,6 +303,7 @@ def roll(
     off in `saga`, a simple die is thrown for a stress one (DE p. 524).
     ValueError, before anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
+    cant_botch = cant_botch or never_botches(breakdown)
     thrown_mode = mode_thrown(saga, mode)
     dice.asking(DieNeed(kind=thrown_mode))
     faces = [_face(dice)]

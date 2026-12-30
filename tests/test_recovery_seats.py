@@ -82,6 +82,7 @@ CLOSED: dict[str, Any] = {
     "physician": Medic(name="Hugo", score=9),
     "magical_aid": AID,
     "incapacitated_penalty": 2,
+    "lingering_injury_aggravated": wound("Light", "injury"),
 }
 
 

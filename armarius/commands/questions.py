@@ -16,6 +16,7 @@ from ..rules import (
     Roll,
     base_botch_dice,
     mode_thrown,
+    never_botches,
 )
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads, StoreError
@@ -93,7 +94,9 @@ def botch_dice_for(
     mode = mode_thrown(ready.context.saga, asked.mode)
     return BotchDice(
         lines=base_botch_dice(ready.shown, adjustment=asked.botch_adjustment),
-        can_botch=mode == "stress" and not asked.cant_botch,
+        can_botch=mode == "stress"
+        and not asked.cant_botch
+        and not never_botches(ready.shown),
     )
 
 

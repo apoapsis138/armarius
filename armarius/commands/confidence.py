@@ -44,13 +44,14 @@ class SpendConfidence(Command):
             before=_UNREAD_BEFORE,
         )
         refuse_others_read(self.character_id, self.read, _CHANGE)
-        held = change.latest_rolls.get(self.character_id)
+        latest = change.latest_rolls.get(self.character_id, ())
+        held = next((each for each in latest if each.id == self.roll_id), None)
         made_by = held.command if held else None
         rolled = made_by if isinstance(made_by, RollCommand) else None
         if is_dead(context.character) and not (rolled and rolled.may_kill):
             raise Refusal(f"{context.character.name} is dead.")
         # A roll someone else asked for is answered as one never made.
-        if held is None or held.id != self.roll_id:
+        if held is None:
             raise Refusal("That roll can no longer have Confidence spent on it.")
         try:
             after, amended = spend_confidence(context, held.roll, self.points)

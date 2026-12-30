@@ -25,6 +25,7 @@ from .blanks import Blank, Option, folded_choice
 from .conditions import (
     FACTS,
     AbilityFact,
+    AggravatedByBotch,
     AnyFact,
     AnyOf,
     Asked,
@@ -50,13 +51,14 @@ from .conditions import (
     Opens,
     Part,
     RemovesConfidence,
+    ReservesOfStrength,
     SickUnlessOnFoot,
+    SleepsPoorly,
+    TerrorsAtNight,
     TrainedIn,
     UsesUntrained,
     WeakenedByCircumstances,
     ZeroAlwaysBotches,
-    entries_named,
-    houses_named,
     leaves,
 )
 from .contents import Catalog, OutOfPlay, PackInfo
@@ -136,6 +138,7 @@ from .holdings import (
     unfit_message,
 )
 from .loader import DATA_DE, load_catalog, load_definitive_edition, load_pack
+from .named import entries_named, houses_named
 from .pack_file import (
     NeededSource,
     SharedPack,
@@ -308,6 +311,7 @@ __all__ = [
     "AbilityGroup",
     "AbilityType",
     "AbilityTypeEntry",
+    "AggravatedByBotch",
     "AmountModifier",
     "Answer",
     "AnyFact",
@@ -425,11 +429,13 @@ __all__ = [
     "Replacement",
     "RequiredFlaw",
     "Requirement",
+    "ReservesOfStrength",
     "SampleChildhood",
     "ScoreOf",
     "SharedPack",
     "SharedXp",
     "SickUnlessOnFoot",
+    "SleepsPoorly",
     "Spell",
     "StageAdvice",
     "StageShare",
@@ -445,6 +451,7 @@ __all__ = [
     "TemplateGear",
     "TemplatePick",
     "TemplateTrait",
+    "TerrorsAtNight",
     "TotalKind",
     "Tradition",
     "TraditionGift",

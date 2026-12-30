@@ -8,7 +8,7 @@ from collections import Counter
 from dataclasses import replace
 
 from ..calendarium import days_between, days_later
-from ..catalog import DE_BOOK, CantDieUntilMet, Citation
+from ..catalog import DE_BOOK, AggravatedByBotch, CantDieUntilMet, Citation
 from ..records import (
     UNNAMED,
     WOUND_LEVELS,
@@ -19,7 +19,13 @@ from ..records import (
     WoundLevel,
 )
 from .breakdown import Breakdown, Line
-from .condition import WOUND_PENALTIES, Severity, is_incapacitated, wound_ranges
+from .condition import (
+    WOUND_PENALTIES,
+    Severity,
+    has_days,
+    is_incapacitated,
+    wound_ranges,
+)
 from .context import RuleContext
 from .fatigue import counting_from
 from .modifiers import facts_in_force, penalty_total
@@ -81,6 +87,7 @@ def harm_of(character: Character) -> tuple[object, ...]:
     """All that a roll for one of their wounds can change."""
     return (
         character.wounds,
+        character.lingering_injury_aggravated,
         character.incapacitated_penalty,
         character.dead_on,
         character.death_cause,
@@ -111,16 +118,19 @@ def brought_back(character: Character, now: SagaDate) -> Character:
     died = character.dead_on
     if died is None or character.death_cause is None:
         raise ValueError(f"{character.name or UNNAMED} isn't dead.")
+
+    def counting_again(wound: Wound) -> Wound:
+        return replace(wound, interval_from=_without_days_dead(wound, died, now))
+
+    injury = character.lingering_injury_aggravated
     alive = replace(
         character,
         dead_on=None,
         death_cause=None,
         death_past_soak=None,
         epitaph="",
-        wounds=tuple(
-            replace(wound, interval_from=_without_days_dead(wound, died, now))
-            for wound in character.wounds
-        ),
+        wounds=tuple(counting_again(wound) for wound in character.wounds),
+        lingering_injury_aggravated=injury and counting_again(injury),
     )
     hurt = alive
     if character.death_past_soak is not None or not is_incapacitated(alive):
@@ -131,7 +141,39 @@ def brought_back(character: Character, now: SagaDate) -> Character:
             taken=died,
             counted=now,
         )
-    return hurt if now == died else counting_from(hurt, now)
+    if now == died:
+        return hurt
+    return counting_from(replace(hurt, tonights_sleep=None), now)
+
+
+def aggravated(context: RuleContext) -> Character:
+    """The character with their Lingering Injury aggravated, to recover as a
+    Light Wound does from now on (DE p. 135). ValueError if they have none, or
+    it is already."""
+    character = context.character
+    name = character.name or UNNAMED
+    if not any(True for _ in facts_in_force(context, AggravatedByBotch)):
+        raise ValueError(f"{name} has no injury to aggravate.")
+    if character.lingering_injury_aggravated is not None:
+        raise ValueError(f"{name}'s injury is already aggravated.")
+    now = context.saga.date
+    injury = _new_wound("Light", "injury", taken=now, counted=now)
+    return replace(character, lingering_injury_aggravated=injury)
+
+
+def is_aggravated_by(context: RuleContext, *, botched: bool) -> bool:
+    """Whether a roll, made as `context` says, aggravates an injury of theirs by
+    its botch."""
+    character = context.character
+    return (
+        botched
+        and has_days(character)
+        and character.lingering_injury_aggravated is None
+        and any(
+            fact.circumstance in context.claimed_circumstances
+            for *_, fact in facts_in_force(context, AggravatedByBotch)
+        )
+    )
 
 
 def _without_days_dead(wound: Wound, died: SagaDate, now: SagaDate) -> SagaDate:
@@ -152,11 +194,17 @@ def _with(
     taken: SagaDate,
     counted: SagaDate,
 ) -> Character:
-    wound = Wound(
+    wound = _new_wound(level, cause, taken=taken, counted=counted)
+    return replace(character, wounds=(*character.wounds, wound))
+
+
+def _new_wound(
+    level: WoundLevel, cause: WoundCause, *, taken: SagaDate, counted: SagaDate
+) -> Wound:
+    return Wound(
         id=secrets.token_hex(16),
         level=level,
         cause=cause,
         day_taken=taken,
         interval_from=counted,
     )
-    return replace(character, wounds=(*character.wounds, wound))

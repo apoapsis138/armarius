@@ -14,7 +14,17 @@ from .scores import increased, multiplied
 
 #: What a `Breakdown` can be of: a total a `Modifier` may change, or one that
 #: has nothing else added to it.
-BreakdownKind = TotalKind | Literal["reputation", "yearly_vis", "load", "encumbrance"]
+BreakdownKind = (
+    TotalKind
+    | Literal[
+        "reputation",
+        "yearly_vis",
+        "load",
+        "encumbrance",
+        "night_terrors",
+        "sleep_disorder",
+    ]
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

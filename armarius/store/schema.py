@@ -656,6 +656,10 @@ _V23 = (
 #: older Armarius from fields it can't read.
 _V24: tuple[str, ...] = ()
 
+#: A character may keep how they sleep tonight, their Reserves of Strength and an
+#: aggravated Lingering Injury. As with `_V24`, nothing is rewritten.
+_V25: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -682,4 +686,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V22),
     _statements(_V23),
     _statements(_V24),
+    _statements(_V25),
 )

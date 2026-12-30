@@ -2098,12 +2098,14 @@
           }
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "–3 in place of –1 once a botch has aggravated it, until it has recovered as a Light Wound does",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
+          "name": "aggravated_by_botch",
+          "circumstance": "physical_activity",
+          "amount": -3
+        }
+      ],
+      "not_applied": [
         {
           "effect": "The penalty multiplied by 1 + their Decrepitude Score",
           "moment": "Familiars and creatures",
@@ -2559,17 +2561,12 @@
           "words": "It isn't suitable for a magus, who could do no seasonal laboratory work."
         }
       ],
+      "facts": [
+        {
+          "name": "terrors_at_night"
+        }
+      ],
       "not_applied": [
-        {
-          "effect": "A stress roll against 9 each night, less their Fatigue penalty",
-          "moment": "Roll at the table",
-          "rules": "Dice and totals"
-        },
-        {
-          "effect": "A Long-Term Fatigue level lost to each night of terrors",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
         {
           "effect": "No season in the laboratory, normally",
           "moment": "A laboratory season",
@@ -3647,21 +3644,9 @@
           "words": "It can't be held with Night Terrors."
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "A Personality roll not to nod off, with their Fatigue penalty",
-          "moment": "Roll at the table",
-          "rules": "Dice and totals"
-        },
-        {
-          "effect": "A stress roll with no botch against 6 each night, to sleep well",
-          "moment": "Roll at the table",
-          "rules": "Dice and totals"
-        },
-        {
-          "effect": "A Long-Term Fatigue level lost to each bad night, until three are lost",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "name": "sleeps_poorly"
         }
       ]
     },

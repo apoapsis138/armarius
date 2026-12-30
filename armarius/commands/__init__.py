@@ -60,11 +60,13 @@ from .experience import (
     XpSpend,
 )
 from .fatigue import (
+    DrawOnReserves,
     FatigueLost,
     FatigueRoll,
     Rest,
     RestEveryone,
     SetFatigueMarks,
+    StopDrawingOnReserves,
 )
 from .gear import GiveGear
 from .gear_drafts import (
@@ -109,6 +111,7 @@ from .questions import (
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
 from .seats import DeviceRevocation, SeatWriter
+from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
     AddSource,
@@ -166,6 +169,7 @@ from .virtue_drafts import (
     unexposed_virtue_parts,
 )
 from .wounds import (
+    AggravateLingeringInjury,
     RecordWound,
     RemoveWound,
     SetDeathProphecyMet,
@@ -203,6 +207,7 @@ __all__ = [
     "AddSource",
     "Advance",
     "AdvanceSeason",
+    "AggravateLingeringInjury",
     "Applied",
     "ApplySagaSettings",
     "ArmorDraft",
@@ -232,6 +237,7 @@ __all__ = [
     "Desk",
     "DeviceRevocation",
     "Draft",
+    "DrawOnReserves",
     "DropVirtueOrFlaw",
     "EditCalendarEntry",
     "EditCondition",
@@ -279,6 +285,7 @@ __all__ = [
     "RollEvent",
     "RollPersonality",
     "RollReputation",
+    "RollTonightsSleep",
     "Rule",
     "SagaCommand",
     "SagaDetails",
@@ -303,6 +310,7 @@ __all__ = [
     "SpellDraft",
     "SpendConfidence",
     "SpendCreationXp",
+    "StopDrawingOnReserves",
     "Stopped",
     "SwitchRule",
     "SwitchSource",
