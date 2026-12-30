@@ -250,7 +250,7 @@ class SetMagicalAid(CharacterCommand):
     """Say what magic helps a character recover, or that none does."""
 
     saves_unchanged = True
-    reads_alone = _CHANGE
+    called = _CHANGE
 
     aid: MagicalAid | None
     #: Whether each wound's time to its next roll begins again as the aid does,

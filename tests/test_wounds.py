@@ -414,7 +414,9 @@ def test_the_days_do_nothing_to_the_dead_and_a_death_taken_back_counts_from_then
         done(writer, SetDate(actor=Desk(), read=whole(path), target=TODAY))
         done(writer, SetDate(actor=Desk(), read=whole(path), target=LATER))
         done(writer, RestEveryone(actor=Desk()))
-        assert saved(path) == dead
+        # Set date begins every wound's interval again, whatever state they are in.
+        again_from = replace(dead.wounds[0], interval_from=LATER)
+        assert saved(path) == replace(dead, wounds=(again_from,))
         rest = Rest(**asked(path), to="all")
         assert_refused_unchanged(writer, path, rest, reason="invalid", match="is dead")
 

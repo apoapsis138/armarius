@@ -77,9 +77,8 @@ class CharacterCommand(Command):
     #: Whether a change that leaves them as they were is saved all the same,
     #: with its Diary entry.
     saves_unchanged: ClassVar[bool] = False
-    #: What it is, for the words that refuse one that read anyone else; empty if
-    #: it may.
-    reads_alone: ClassVar[str] = ""
+    #: What it is, for the words that refuse one that read anyone else.
+    called: ClassVar[str] = "This change"
 
     read: RecordsRead
     character_id: str
@@ -104,8 +103,7 @@ class CharacterCommand(Command):
     @final
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        if self.reads_alone:
-            refuse_others_read(self.character_id, self.read, self.reads_alone)
+        refuse_others_read(self.character_id, self.read, self.called)
         try:
             character = self.changed(context)
         except ValueError as error:

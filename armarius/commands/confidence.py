@@ -71,7 +71,7 @@ class AwardConfidence(CharacterCommand):
     """Give a character Confidence Points for a session."""
 
     unread_before = _UNREAD_BEFORE
-    reads_alone = _CHANGE
+    called = _CHANGE
 
     #: All of them, the two reasons below included.
     points: int
@@ -95,7 +95,7 @@ class RaiseConfidenceScore(CharacterCommand):
     """Raise a character's Confidence Score by one."""
 
     unread_before = _UNREAD_BEFORE
-    reads_alone = _CHANGE
+    called = _CHANGE
 
     #: The story event that raised it, for the Diary.
     note: str
