@@ -71,7 +71,12 @@ class _Projection:
             for name, field in shape.fields.items()
             if reaches(standing, field.read)
         }
-        return {name: value for name, value in read.items() if value is not _HIDDEN}
+        return {
+            name: value
+            for name, value in read.items()
+            if value is not _HIDDEN
+            and (not (needed := shape.fields[name].told_with) or read.get(needed))
+        }
 
     def _field(self, field: Field, value: object, standing: Standing) -> object:
         if field.link:

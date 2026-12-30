@@ -20,6 +20,7 @@ from .records import (
     FIRST_YEAR,
     LAST_YEAR,
     SEASONS,
+    DayKind,
     DayMark,
     SagaDate,
     Season,
@@ -49,7 +50,6 @@ _MONTHS: Final = (
 Interval = Literal["week", "month", "season"]
 
 #: What a rule may ask of a day (DE pp. 415, 418).
-DayKind = Literal["sunday", "holy_day", "evil_day", "easter_saturday", "night"]
 
 _DAYS_IN_FOUR_YEARS: Final = 4 * 365 + 1
 

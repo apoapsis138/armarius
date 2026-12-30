@@ -13,13 +13,16 @@ import pytest
 
 from armarius import records
 from armarius.records import (
+    Aura,
     CalendarEntry,
     Character,
     Condition,
     Covenant,
     CreationSpend,
+    DayRating,
     Kept,
     PersonalityTrait,
+    Place,
     Reputation,
     SagaDate,
     SagaInfo,
@@ -80,6 +83,9 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "TROUPE-NOTES": (ANA, BEN, SG, OTHER_PLAYING),
     "CLOSED-DAY": (SG,),
     "REVEALED-DAY": VIEWERS,
+    "UNKNOWN-PLACE": (SG,),
+    "hidden-place": (SG,),
+    "secret-feast": (SG,),
     "OVERFLOW": (),
 }
 
@@ -101,6 +107,18 @@ def path_fixture(tmp_path: Path) -> Path:
     path = tmp_path / "Durenmar.armarius"
     info = SagaInfo(name="Durenmar", date=NIGHT)
     with SagaStore.create(path, info) as saga, saga.write() as tx:
+        tx.put(Place(id="hidden-place", name="UNKNOWN-PLACE", storyguide_id="sg"))
+        feast = DayRating(rating=5, named_day="secret-feast")
+        tx.put(
+            Place(
+                id="village",
+                name="Village",
+                parent_id="hidden-place",
+                known=True,
+                storyguide_id="sg",
+                auras=(Aura(realm="divine", rating=2, day_ratings=(feast,)),),
+            )
+        )
         tx.put(
             Covenant(
                 id="durenmar",
@@ -108,6 +126,7 @@ def path_fixture(tmp_path: Path) -> Path:
                 known=True,
                 storyguide_id="sg",
                 secrets=(Secret(id="s-1", title="COVENANT-SECRET", text="Vis."),),
+                place_id="hidden-place",
             )
         )
         tx.put(Covenant(id="unknown-id", name="UNKNOWN-NAME", storyguide_id="sg"))

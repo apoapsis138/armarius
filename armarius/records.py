@@ -445,6 +445,9 @@ def days_in_month(year: int, month: int) -> int:
 DayMark = Literal["holy_day", "evil_day", "neither"]
 #: The longest name such a day has.
 MOST_DAY_NAME: Final = 120
+
+#: What a day may count as for the realms (DE pp. 409-410, 415, 418).
+DayKind = Literal["sunday", "holy_day", "evil_day", "easter_saturday", "night"]
 #: A year with every day a month can have.
 LEAP_YEAR: Final = 4
 
@@ -613,6 +616,101 @@ class Secret(Kept):
         check_plain_id(self.id, "Secret id")
 
 
+#: The book has no limit to these; they keep a hostile message small.
+MOST_PLACE_NAME: Final = 200
+MOST_DAY_RATINGS: Final = 50
+#: The strongest an aura may be (DE p. 410).
+STRONGEST_AURA: Final = 10
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DayRating(Kept):
+    """What an aura rates on one kind of day, or one named day, in place of
+    its usual rating. Names exactly one of the three; 0 is no aura that day."""
+
+    rating: int
+    day_kind: DayKind | None = None
+    #: The id of a Calendar entry of the saga's.
+    entry_id: str | None = None
+    #: The catalog id of a named day.
+    named_day: str | None = None
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.rating, "An aura's rating for a day", 0, STRONGEST_AURA)
+        if sum(each is not None for each in self.day) != 1:
+            raise ValueError("An aura's rating for a day names one day.")
+        if self.entry_id is not None:
+            check_plain_id(self.entry_id, "Calendar entry id")
+        if self.named_day is not None:
+            check_catalog_id(self.named_day, "named day id")
+
+    @property
+    def day(self) -> tuple[DayKind | None, str | None, str | None]:
+        """Which day it is for."""
+        return self.day_kind, self.entry_id, self.named_day
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Aura(Kept):
+    """One realm's influence over a Place (DE p. 410)."""
+
+    realm: SupernaturalRealm
+    #: 0 for one that is there only on days it has a rating of its own for.
+    rating: int
+    known: bool = True
+    day_ratings: tuple[DayRating, ...] = ()
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.rating, "An aura's usual rating", 0, STRONGEST_AURA)
+        if self.rating == 0 and not self.day_ratings:
+            raise ValueError("An aura of 0 needs a rating of its own for some day.")
+        if len(self.day_ratings) > MOST_DAY_RATINGS:
+            raise ValueError(
+                f"An aura has at most {MOST_DAY_RATINGS} ratings for days."
+            )
+        _check_distinct([each.day for each in self.day_ratings], "day_ratings")
+
+
+#: How a Place sits in the one it is inside: as a part of it, or as a regio
+#: level above it (DE p. 420).
+PlaceRelation = Literal["inside", "regio"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Place(Record):
+    """Somewhere things can be. It alone keeps the auras there: what stands on
+    it, or is inside it with none of its own, has them from it."""
+
+    id: str
+    name: str
+    parent_id: str | None = None
+    relation: PlaceRelation = "inside"
+    #: In the order that settles which of two equally strong holds sway.
+    auras: tuple[Aura, ...] = ()
+    #: Whether it has no aura, whatever the Place it is inside has.
+    mundane: bool = False
+    known: bool = False
+    storyguide_id: str = ""
+
+    def __post_init__(self) -> None:
+        _check_words(self.name, "A Place's name")
+        if len(self.name) > MOST_PLACE_NAME:
+            raise ValueError("A Place's name is too long.")
+        if self.parent_id is not None and self.parent_id == self.id:
+            raise ValueError("A Place can't be inside itself.")
+        _check_distinct([aura.realm for aura in self.auras], "auras")
+        if self.mundane and self.auras:
+            raise ValueError("A mundane Place has no auras.")
+        if self.relation == "regio" and not self.auras:
+            raise ValueError("A regio needs an aura of its own.")
+
+
+def place_name(covenant_name: str) -> str:
+    """What a covenant's own Place is called: the covenant's name, as a Place
+    may have it."""
+    return " ".join(covenant_name.split())[:MOST_PLACE_NAME].strip() or UNNAMED
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Covenant(Record):
     id: str
@@ -620,6 +718,8 @@ class Covenant(Record):
     known: bool = False
     storyguide_id: str = ""
     secrets: tuple[Secret, ...] = ()
+    #: The Place it stands on. None only for a reader who may not know of it.
+    place_id: str | None = None
 
     def __post_init__(self) -> None:
         _check_distinct([secret.id for secret in self.secrets], "secrets")

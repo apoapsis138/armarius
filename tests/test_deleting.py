@@ -160,6 +160,7 @@ LINKS = {
     "character.sigil_holder_id": "refused until they give the sigil back",
     "covenant.id": "a covenant's own row, which no character's delete touches",
     "overflow.record_id": "what no table places yet, which goes with them",
+    "place.id": "a Place's own row, which no character's delete touches",
 }
 #: Every kind of record, and how it may name a character.
 KINDS_NAME_THEM = {
@@ -167,6 +168,7 @@ KINDS_NAME_THEM = {
     "character": "sigil_holder_id, in LINKS; as the medic of another, whose wounds "
     "they then tend no more",
     "covenant": "never",
+    "place": "never",
 }
 #: Every field of a character, by what the delete message calls it.
 SAID = {

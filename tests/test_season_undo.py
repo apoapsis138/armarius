@@ -43,7 +43,7 @@ from armarius.commands import (
     XpSpend,
 )
 from armarius.commands.dates import SeasonStep, SeasonWork, Working
-from armarius.records import Character, Covenant, Record, SagaDate, SagaInfo
+from armarius.records import Character, Covenant, Place, Record, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
 
@@ -467,6 +467,25 @@ def test_a_snapshot_with_typed_armor_and_encumbrance_still_undoes(
     assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     with SagaReader.open(autumn) as saga:
         assert saga.get(Character, "ch-1").record == before
+
+
+def test_a_snapshot_whose_covenant_stood_on_no_place_still_undoes(
+    autumn: Path, writer: SingleWriter
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    kept = snapshot.snapshot_path(autumn)
+    document = json.loads(kept.read_text("utf-8"))
+    del document["records"]["place"]
+    (covenant,) = document["records"]["covenant"]
+    del covenant["place_id"]
+    kept.write_text(json.dumps({**document, "format_version": 3}), "utf-8")
+
+    assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+    with SagaReader.open(autumn) as saga:
+        (place,) = [each.record for each in saga.find(Place)]
+        home = Covenant(id="cov-1", name="Durenmar", place_id=place.id)
+        assert saga.get(Covenant, "cov-1").record == home
+        assert place == Place(id=place.id, name="Durenmar")
 
 
 def test_failed_season_advance_leaves_previous_snapshot_untouched(

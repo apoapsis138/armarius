@@ -55,6 +55,11 @@ def _user_version(path: Path) -> int:
 
 def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
+    if 0 < version < 26:
+        raw.executescript(
+            "DROP INDEX covenant_place; ALTER TABLE covenant DROP COLUMN place_id; "
+            "DROP TABLE place; DELETE FROM record WHERE kind = 'place';"
+        )
     if 0 < version < 23:
         raw.execute("ALTER TABLE diary DROP COLUMN read_by_all")
     if 0 < version < 22:
@@ -82,7 +87,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 25
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 26
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -606,9 +611,8 @@ def test_a_v6_saga_gains_empty_saved_seat_tables_without_altering_game_state(
     with SagaStore.open(path) as saga:
         assert _user_version(path) == len(MIGRATIONS)
         assert saga.change_counter == 1
-        assert saga.get(Covenant, "cov-1").record == Covenant(
-            id="cov-1", name="Durenmar"
-        )
+        covenant = saga.get(Covenant, "cov-1").record
+        assert replace(covenant, place_id=None) == Covenant(id="cov-1", name="Durenmar")
         saved = saga.seats().saved_seats()
         assert saved.players == ()
         assert saved.devices == ()
@@ -685,11 +689,10 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 25
+        assert _user_version(path) == len(MIGRATIONS) == 26
         assert saga.change_counter == 3
-        assert saga.get(Covenant, "cov-1").record == Covenant(
-            id="cov-1", name="Durenmar"
-        )
+        covenant = saga.get(Covenant, "cov-1").record
+        assert replace(covenant, place_id=None) == Covenant(id="cov-1", name="Durenmar")
         assert not saga.other_storyguide_changed_since(0, "sg1")
         with saga.write() as tx:
             tx.put(Covenant(id="cov-1", name="Durenmar"))
@@ -739,12 +742,11 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 25
+        assert _user_version(path) == len(MIGRATIONS) == 26
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
-        assert saga.get(Covenant, "cov-1").record == Covenant(
-            id="cov-1", name="Durenmar"
-        )
+        covenant = saga.get(Covenant, "cov-1").record
+        assert replace(covenant, place_id=None) == Covenant(id="cov-1", name="Durenmar")
         with sqlite3.connect(path) as conn:
             raw_body = conn.execute("SELECT body FROM saga WHERE id = 1").fetchone()[0]
         assert json.loads(raw_body)["medallions"] == "stained_glass"
@@ -787,7 +789,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 25
+        assert _user_version(path) == len(MIGRATIONS) == 26
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"

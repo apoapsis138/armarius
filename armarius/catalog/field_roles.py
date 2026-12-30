@@ -169,7 +169,15 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="id prefix title abbreviation in_play deleted_ids",
             ),
             records.Secret: _f(nested="revealed", plain="id title text"),
-            records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),
+            records.DayRating: _f("named_day", plain="rating day_kind entry_id"),
+            records.Aura: _f(nested="day_ratings", plain="realm rating known"),
+            records.Place: _f(
+                nested="auras",
+                plain="id name parent_id relation mundane known storyguide_id",
+            ),
+            records.Covenant: _f(
+                nested="secrets", plain="id name known storyguide_id place_id"
+            ),
             records.CalendarEntry: _f(
                 plain="id name month day year repeat day_kind known storyguide_id"
             ),

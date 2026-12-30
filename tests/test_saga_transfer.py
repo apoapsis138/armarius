@@ -219,6 +219,15 @@ def _older(document: dict[str, Any]) -> None:
             undated(secret, "revealed", "revealed_")
 
 
+def _placeless(text: str) -> dict[str, Any]:
+    """An export without the Place its covenant was given as it came in."""
+    document = json.loads(text)
+    assert len(document["records"]["place"]) == 1
+    document["records"]["place"] = []
+    document["records"]["covenant"][0]["place_id"] = None
+    return document
+
+
 def _older_with_a_date(document: dict[str, Any]) -> None:
     dated = dict(document["info"]["date"])
     _older(document)
@@ -298,9 +307,9 @@ def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
     text = export_saga(saga)
 
     with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
-        assert export_saga(copy) == text
+        assert _placeless(export_saga(copy)) == json.loads(text)
 
-    huge = text.replace('"format_version": 3', '"format_version": 1')
+    huge = text.replace('"format_version": 4', '"format_version": 1')
     huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
     assert huge.count("9" * 5000) == 1
     with pytest.raises(InvalidRecord):
@@ -330,7 +339,7 @@ def test_an_export_with_typed_armor_and_encumbrance_imports_without_them(
     for at, change in enumerate((typed, typed_and_dated_by_season)):
         target = _target(tmp_path).with_name(f"{at}.armarius")
         with import_saga(_broken(text, change), target) as copy:
-            assert export_saga(copy) == text
+            assert _placeless(export_saga(copy)) == json.loads(text)
     with pytest.raises(InvalidRecord, match="damaged"):
         import_saga(_broken(text, unasked), _target(tmp_path).with_name("3.armarius"))
 
@@ -379,7 +388,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 3
+    assert json.loads(export_saga(saga))["format_version"] == 4
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

@@ -20,6 +20,7 @@ from armarius.records import (
     CalendarEntry,
     Character,
     Covenant,
+    Place,
     Record,
     SagaDate,
     SagaInfo,
@@ -655,6 +656,8 @@ def _sample_record_for_kind(
             day_kind="neither",
             storyguide_id=storyguide_id,
         )
+    if kind.record is Place:
+        return Place(id=record_id, name="Tower", storyguide_id=storyguide_id)
     raise AssertionError(f"Add a sample record for kind {kind.name!r}")
 
 

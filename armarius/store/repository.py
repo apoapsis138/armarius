@@ -22,7 +22,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
 
-from ..records import Record, Role, SagaDate, SagaInfo, SagaSource
+from ..records import Place, Record, Role, SagaDate, SagaInfo, SagaSource
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
     InvalidRecord,
@@ -579,6 +579,7 @@ class Transaction:
             yield
             for name in BY_NAME:
                 self._check_links(name, found_in)
+            self._refuse_looped_places()
         finally:
             self._connection.execute("PRAGMA defer_foreign_keys = OFF")
 
@@ -593,6 +594,25 @@ class Transaction:
                 f"{kind_name} {record_id!r} not saved: it links to something that "
                 f"isn't in the {found_in}."
             )
+
+    def _refuse_looped_places(self) -> None:
+        """InvalidRecord if a Place is inside itself, however roundabout. It
+        names none, since whoever asked may not know of all it goes through."""
+        parents: dict[str, str] = dict(
+            self._connection.execute(
+                "SELECT id, parent_id FROM place WHERE parent_id IS NOT NULL"
+            )
+        )
+        settled: set[str] = set()
+        for start in parents:
+            path: set[str] = set()
+            at: str | None = start
+            while at is not None and at not in settled:
+                if at in path:
+                    raise InvalidRecord("A Place can't be inside itself.")
+                path.add(at)
+                at = parents.get(at)
+            settled |= path
 
     def _insert_kind_row(
         self,
@@ -693,6 +713,8 @@ class Transaction:
         with self._all_or_nothing():
             stamp = self._change()
             version = self._upsert_record(kind, columns, body, stamp)
+            if isinstance(record, Place):
+                self._refuse_looped_places()
         self.fresh.add(columns["id"])
         return version
 

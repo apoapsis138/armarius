@@ -10,7 +10,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..records import CalendarEntry, Character, Covenant, Kept, Record, SagaInfo
+from ..records import (
+    CalendarEntry,
+    Character,
+    Covenant,
+    Kept,
+    Place,
+    Record,
+    SagaInfo,
+)
 from .errors import InvalidRecord
 
 
@@ -25,11 +33,12 @@ class Kind[K: Kept]:
 
 #: Every kind, in any order: records of two kinds may link to each other.
 KINDS: tuple[Kind[Record], ...] = (
-    Kind("covenant", Covenant),
+    Kind("covenant", Covenant, ("place_id",)),
     Kind(
         "character", Character, ("covenant_id", "owner", "portrait", "sigil_holder_id")
     ),
     Kind("calendar_entry", CalendarEntry),
+    Kind("place", Place, ("parent_id",)),
 )
 
 #: The saga's own row, kept apart from the records. Its date is a column for

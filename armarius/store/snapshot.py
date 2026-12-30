@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
 from ..records import Record, SagaDate, SagaInfo, SagaSource
 from . import boundary, pictures, sources
+from .covenant_places import with_places
 from .errors import InvalidRecord, MissingSnapshot
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import Overflow, SagaReads
@@ -28,7 +29,7 @@ from .season_stamps import date_season, dated_document
 from .typed_gear import without_typed_gear
 
 FORMAT = "armarius-season-undo"
-UNDO_FORMAT_VERSION = 3
+UNDO_FORMAT_VERSION = 4
 
 
 class _Strict(BaseModel):
@@ -212,6 +213,8 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         text, version = _from_version_1(text), 2
     if version == 2:
         text, version = without_typed_gear(text, found_in="season snapshot"), 3
+    if version == 3:
+        text, version = with_places(text, found_in="season snapshot"), 4
     if version is not None and version != UNDO_FORMAT_VERSION:
         raise InvalidRecord(
             f"The season snapshot uses unsupported format version {version}."

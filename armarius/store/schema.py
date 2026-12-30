@@ -69,6 +69,7 @@ from ..records import (
     Reputation,
     fold_text,
 )
+from .covenant_places import place_for
 from .errors import InvalidRecord
 from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
 from .typed_gear import drop_typed_gear
@@ -660,6 +661,45 @@ _V24: tuple[str, ...] = ()
 #: aggravated Lingering Injury. As with `_V24`, nothing is rewritten.
 _V25: tuple[str, ...] = ()
 
+_V26 = (
+    """CREATE TABLE place (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'place' CHECK (kind = 'place'),
+        parent_id TEXT REFERENCES place (id),
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX place_parent ON place (parent_id)",
+    "ALTER TABLE covenant ADD COLUMN place_id TEXT REFERENCES place (id)",
+    "CREATE INDEX covenant_place ON covenant (place_id)",
+)
+
+
+def _migrate_v26(connection: Connection) -> None:
+    """Every covenant stands on a Place, so each is given one."""
+    _statements(_V26)(connection)
+    rows = connection.execute(
+        "SELECT id, body, changed_at FROM covenant JOIN record USING (id)"
+    ).fetchall()
+    for covenant_id, body, changed_at in rows:
+        fields = _object_in(body)
+        if fields is None:
+            continue
+        place = place_for(fields)
+        place_id = place.pop("id")
+        connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES (?, 'place', 1, ?)",
+            (place_id, changed_at),
+        )
+        connection.execute(
+            "INSERT INTO place (id, body) VALUES (?, ?)",
+            (place_id, json.dumps(place, ensure_ascii=False, sort_keys=True)),
+        )
+        connection.execute(
+            "UPDATE covenant SET place_id = ? WHERE id = ?", (place_id, covenant_id)
+        )
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -687,4 +727,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V23),
     _statements(_V24),
     _statements(_V25),
+    _migrate_v26,
 )
