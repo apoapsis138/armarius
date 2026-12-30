@@ -193,6 +193,18 @@ def test_a_list_beside_other_questions_may_be_left_with_nothing_ticked(
     opener.click()
     assert both.given["items"] == ()
 
+    # A form that is over opens no list, and says why.
+    why = FormEvaluator(ask=sync_eval(beside), initial=beside({}), why_over=lambda: "x")
+    boxes: list[QDialog] = []
+    ask, p = boxes.append, window.palette_
+    over = FormWindow[dict[str, Answer], dict[str, Answer]](
+        beside_req, lambda: None, dict, p, window, ask, evaluator=why
+    )
+    opener = over.findChild(PickerButton)
+    assert opener is not None
+    opener.click()
+    assert not boxes and over.error.text() == "x" and not over.confirm.isEnabled()
+
 
 def _check_async_tick_and_pick_list(window: MainWindow) -> None:
     listing = SectionView(

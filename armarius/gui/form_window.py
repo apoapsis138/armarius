@@ -384,15 +384,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         request: FormRequest[Picked],
         evaluator: eval_seam.FormEvaluator | None = None,
     ) -> Picked | None:
-        """What a box over this one answers with; None if it was cancelled."""
-        p, ask = self.p, self.ask
+        """What a box over this one answers with; None if it was cancelled, or
+        if this one is over."""
+        if eval_seam.is_over(self._evaluator):
+            return self._on_eval(None)
         box = FormWindow[Picked, Picked](
             request,
             lambda: request if evaluator is None or evaluator.is_open() else None,
             lambda x: x,
-            p,
-            self,
-            ask,
+            *(self.p, self, self.ask),
             evaluator=evaluator,
             run_aside=self._run_aside_act,
         )
