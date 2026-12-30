@@ -54,7 +54,9 @@ There's also
 [an Obsidian theme in Armarius's style](https://community.obsidian.md/themes/armarius),
 for notes that match the app.
 
-To run from the source, you need Python 3.14+ and [`uv`](https://docs.astral.sh/uv/).
+To run from the source, you need an up-to-date [`uv`](https://docs.astral.sh/uv/),
+which fetches the Python it needs (3.14.5 or a later 3.14). Before updating
+Armarius, [update uv](https://docs.armarius.apoapsis.me/install/#update-uv).
 Check out the latest release's tag rather than running `main`, which has
 work not yet released (the
 [install guide](https://docs.armarius.apoapsis.me/install/#run-from-the-source)

@@ -148,6 +148,7 @@ def _may_act_for(
     | CreationCommand
     | DeleteCondition
     | EditCondition
+    | FinishCreation
     | GiveGear
     | LatestRoll
     | RecordWound

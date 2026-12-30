@@ -12,7 +12,6 @@ from ..catalog import Catalog, House, MagicalTradition, MythicCompanionKind
 from ..records import CHARACTERISTICS, Character, Characteristic
 from ..rules import (
     CHARACTER_CHECKS,
-    NO_AURA,
     Check,
     Pick,
     RuleContext,
@@ -29,8 +28,14 @@ from ..rules import (
     is_on,
     is_unmet,
 )
-from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads, StoreError
+from .character_command import (
+    CharacterCommand,
+    ChecksOf,
+    as_player_sees,
+    read_character,
+    run_checks,
+)
 from .command import Change, Command, RecordsRead, Refusal
 
 
@@ -51,17 +56,11 @@ class FinishSteps[S]:
     """What finishing the creation of an `S` does, in order: every check,
     then every effect."""
 
-    #: Each says how its step stands, in one Check or several, or None if the
-    #: subject hasn't got it.
-    checks: tuple[Callable[[S], Check | tuple[Check, ...] | None], ...]
+    checks: ChecksOf[S]
     effects: tuple[FinishEffect[S], ...] = ()
 
     def check(self, subject: S) -> tuple[Check, ...]:
-        found: list[Check] = []
-        for check in self.checks:
-            stands = check(subject)
-            found.extend((stands,) if isinstance(stands, Check) else stands or ())
-        return tuple(found)
+        return run_checks(self.checks, subject)
 
 
 def run_finish[S](
@@ -92,48 +91,53 @@ def run_finish[S](
 CHARACTER_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=CHARACTER_CHECKS)
 
 
-def read_character(
+def _being_made(
     saga: SagaReads, catalog: Catalog, read: RecordsRead, character_id: str
 ) -> RuleContext:
-    """The character a Command names, for the rules. Refusal if they weren't
-    among what it read."""
-    if character_id not in read.versions:
-        raise Refusal(f"{character_id!r} wasn't read before this step.")
-    return RuleContext(
-        saga=saga.info(),
-        character=saga.get(Character, character_id).record,
-        place=NO_AURA,
-        catalog=catalog,
-    )
+    """The character being made, for the rules. Refusal if they weren't read
+    or are In Play."""
+    context = read_character(saga, catalog, read, character_id)
+    if context.character.play_state != "In Creation":
+        name = context.character.name
+        raise Refusal(f"{name} is In Play, so their creation is over.")
+    return context
 
 
-def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
-    """`context` with only what whoever plays the character may read of them,
-    for a check: its words go to its player, and are the same whoever asks."""
-    player = Viewer(context.character.owner, "player")
-    seen_character = as_seen(
-        context.character,
-        "player",
-        lambda other: bool(other) and seen(player, saga, other) is not None,
-    )
-    return replace(context, character=seen_character.character)
+def _entry[T](
+    catalog: Catalog, entry_id: str | None, sort: type[T], called: str
+) -> T | None:
+    """The catalog's entry of that sort with that id, or None for no id.
+    ValueError, by what the sort is `called`, if there is no such entry."""
+    if entry_id is None:
+        return None
+    entry = catalog.get(entry_id)
+    if not isinstance(entry, sort):
+        raise ValueError(f"The catalog has no such {called}.")
+    return entry
+
+
+def _house(catalog: Catalog, house_id: str | None) -> House | None:
+    return _entry(catalog, house_id, House, "House")
+
+
+def _tradition(catalog: Catalog, tradition_id: str | None) -> MagicalTradition | None:
+    return _entry(catalog, tradition_id, MagicalTradition, "magical tradition")
+
+
+def _kind(catalog: Catalog, kind_id: str | None) -> MythicCompanionKind | None:
+    return _entry(catalog, kind_id, MythicCompanionKind, "kind of Mythic Companion")
+
+
+def _check_tradition_house(context: RuleContext) -> Check | None:
+    return check_house(context) if has_tradition_house(context) else None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CreationCommand(Command):
+class CreationCommand(CharacterCommand):
     """A step of making one character, for as long as they are In Creation."""
 
-    read: RecordsRead
-    character_id: str
-
     def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        """The character being made, for the rules. Refusal if they weren't
-        read or are In Play."""
-        context = read_character(saga, catalog, self.read, self.character_id)
-        if context.character.play_state != "In Creation":
-            name = context.character.name
-            raise Refusal(f"{name} is In Play, so their creation is over.")
-        return context
+        return _being_made(saga, catalog, self.read, self.character_id)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -142,31 +146,26 @@ class BuyCharacteristics(CreationCommand):
     score gives its points back, and what the points don't cover is saved and
     marked."""
 
+    checks = (check_characteristics, check_raised_scores)
+
     scores: Mapping[Characteristic, int]
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "scores", MappingProxyType(dict(self.scores)))
 
-    def apply(self, change: Change) -> str:
+    def changed(self, context: RuleContext) -> Character:
         if not self.scores or not set(self.scores) <= set(CHARACTERISTICS):
-            raise Refusal("That isn't a Characteristic.")
-        context = self.subject(change.saga, change.catalog)
-        try:
-            character = replace(context.character, **self.scores)
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        if character != context.character:
-            change.write.put(character)
-        shown = as_player_sees(replace(context, character=character), change.saga)
-        change.checks.append(check_characteristics(shown))
-        change.checks.extend(check_raised_scores(shown))
+            raise ValueError("That isn't a Characteristic.")
+        return replace(context.character, **self.scores)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
         bought = [
             f"{name.capitalize()} {f'{score:+d}' if score else '0'}"
             for name, score in self.scores.items()
-            if score != getattr(context.character, name)
+            if score != getattr(before.character, name)
         ]
         were = "was" if len(bought) == 1 else "were"
-        return f"{', '.join(bought)} {were} bought for {character.name}."
+        return f"{', '.join(bought)} {were} bought for {after.character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -176,6 +175,8 @@ class ChooseHouse(CreationCommand):
     with a Virtue or Flaw it doesn't allow, is saved and marked. For a House
     that declares traditions (or a Guest of House Criamon whose House of Origin
     does), a listed or quick tradition may be chosen in the same change."""
+
+    checks = (check_house, check_tradition)
 
     #: The House's catalog id; None to be in none.
     house: str | None
@@ -198,62 +199,39 @@ class ChooseHouse(CreationCommand):
     #: Optional paid Virtues or Flaws offered by the chosen tradition.
     suggested: tuple[Pick, ...] = ()
 
-    def apply(self, change: Change) -> str:
-        context = self.subject(change.saga, change.catalog)
+    def changed(self, context: RuleContext) -> Character:
+        catalog = context.catalog
+        tradition = _tradition(catalog, self.tradition_id)
+        character = choose_house_with_tradition(
+            context,
+            _house(catalog, self.house),
+            self.picks,
+            _house(catalog, self.origin),
+            tradition=tradition,
+            tradition_name=self.tradition_name,
+            clear_tradition=self.clear_tradition,
+            tradition_picks=self.tradition_picks,
+            suggested=self.suggested,
+        )
+        # A House's gift can put them in another House.
+        _house(catalog, character.house)
+        return character
 
-        def named(house_id: str | None) -> House | None:
-            if house_id is None:
-                return None
-            house = change.catalog.get(house_id)
-            if not isinstance(house, House):
-                raise Refusal("The catalog has no such House.")
-            return house
-
-        tradition: MagicalTradition | None = None
-        if self.tradition_id is not None:
-            found = change.catalog.get(self.tradition_id)
-            if not isinstance(found, MagicalTradition):
-                raise Refusal("The catalog has no such magical tradition.")
-            tradition = found
-
-        house = named(self.house)
-        try:
-            character = choose_house_with_tradition(
-                context,
-                house,
-                self.picks,
-                named(self.origin),
-                tradition=tradition,
-                tradition_name=self.tradition_name,
-                clear_tradition=self.clear_tradition,
-                tradition_picks=self.tradition_picks,
-                suggested=self.suggested,
-            )
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        if character != context.character:
-            change.write.put(character)
-        shown = as_player_sees(replace(context, character=character), change.saga)
-        check = check_house(shown)
-        if check:
-            change.checks.append(check)
-        if trad_check := check_tradition(shown):
-            change.checks.append(trad_check)
-        # A House's gift can put them in another House, so the saved one is named.
-        joined = named(character.house)
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        joined = _house(after.catalog, after.character.house)
         chosen = f"House {joined.label()}" if joined else "No House"
-        return f"{chosen} was chosen for {character.name}."
+        return f"{chosen} was chosen for {after.character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChooseTradition(Command):
+class ChooseTradition(CharacterCommand):
     """Join, change, or leave a magical tradition. Works In Creation (applying
     House and required entries for members with House Ex Miscellanea's benefits
     and optional paid suggested entries) and In Play (storyguide-only, changing
     membership alone)."""
 
-    read: RecordsRead
-    character_id: str
+    checks = (check_tradition, _check_tradition_house)
+
     tradition_id: str | None = None
     tradition_name: str = ""
     #: Picks answering the tradition's required choices or realms.
@@ -263,40 +241,23 @@ class ChooseTradition(Command):
     house_picks: tuple[Pick, ...] = ()
     suggested: tuple[Pick, ...] = ()
 
-    def apply(self, change: Change) -> str:
-        context = read_character(
-            change.saga, change.catalog, self.read, self.character_id
+    def changed(self, context: RuleContext) -> Character:
+        return choose_tradition(
+            context,
+            _tradition(context.catalog, self.tradition_id),
+            tradition_name=self.tradition_name,
+            picks=self.picks,
+            house_picks=self.house_picks,
+            suggested=self.suggested,
         )
-        tradition: MagicalTradition | None = None
-        if self.tradition_id is not None:
-            found = change.catalog.get(self.tradition_id)
-            if not isinstance(found, MagicalTradition):
-                raise Refusal("The catalog has no such magical tradition.")
-            tradition = found
-        try:
-            character = choose_tradition(
-                context,
-                tradition,
-                tradition_name=self.tradition_name,
-                picks=self.picks,
-                house_picks=self.house_picks,
-                suggested=self.suggested,
-            )
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        if character != context.character:
-            change.write.put(character)
-        if character.play_state == "In Creation":
-            shown = as_player_sees(replace(context, character=character), change.saga)
-            if trad_check := check_tradition(shown):
-                change.checks.append(trad_check)
-            if has_tradition_house(shown) and (house_check := check_house(shown)):
-                change.checks.append(house_check)
-        if tradition is not None:
-            return f"{tradition.label()} was chosen as {character.name}'s tradition."
-        if self.tradition_name:
-            return f"{self.tradition_name} was chosen as {character.name}'s tradition."
-        return f"{character.name} left their tradition."
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        name = after.character.name
+        listed = _tradition(after.catalog, self.tradition_id)
+        chosen = listed.label() if listed else self.tradition_name
+        if chosen:
+            return f"{chosen} was chosen as {name}'s tradition."
+        return f"{name} left their tradition."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -306,35 +267,31 @@ class ChooseMythicKind(CreationCommand):
     unanswered, or answered with a Virtue or Flaw it doesn't allow, is saved
     and marked."""
 
+    checks = (check_mythic_kind,)
+
     #: The kind's catalog id; None to be of none.
     kind: str | None
     picks: tuple[Pick, ...] = ()
 
-    def apply(self, change: Change) -> str:
-        context = self.subject(change.saga, change.catalog)
-        kind = None
-        if self.kind is not None:
-            kind = change.catalog.get(self.kind)
-            if not isinstance(kind, MythicCompanionKind):
-                raise Refusal("The catalog has no such kind of Mythic Companion.")
-        try:
-            character = choose_kind(context, kind, self.picks)
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        if character != context.character:
-            change.write.put(character)
-        now = replace(context, character=character)
-        checks = check_mythic_kind(as_player_sees(now, change.saga))
-        change.checks.extend(checks or ())
+    def changed(self, context: RuleContext) -> Character:
+        return choose_kind(context, _kind(context.catalog, self.kind), self.picks)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        kind = _kind(after.catalog, self.kind)
         chosen = kind.label() if kind else "No kind of Mythic Companion"
-        return f"{chosen} was chosen for {character.name}."
+        return f"{chosen} was chosen for {after.character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FinishCreation(CreationCommand):
+class FinishCreation(Command):
     """Move a character In Play. The answer carries how every step stood."""
 
+    read: RecordsRead
+    character_id: str
     steps: FinishSteps[RuleContext] = CHARACTER_STEPS
+
+    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        return _being_made(saga, catalog, self.read, self.character_id)
 
     def checklist(self, saga: SagaReads, catalog: Catalog) -> tuple[Check, ...]:
         """How every step stands, for a caller that has already asked

@@ -3,21 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import Final
 
 from ..records import Character
 from ..rules import (
-    NO_AURA,
     RuleContext,
     award_confidence,
     is_dead,
     raise_confidence_score,
     spend_confidence,
 )
+from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .rolling import RollCommand
 
 #: The longest account of a story event, so the Diary entry stays a line.
 MOST_NOTE = 500
+
+_UNREAD_BEFORE: Final = "its Confidence changed"
+_CHANGE: Final = "A change to Confidence"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -32,7 +36,14 @@ class SpendConfidence(Command):
     points: int
 
     def apply(self, change: Change) -> str:
-        context = _context(change, self.read, self.character_id)
+        context = read_character(
+            change.saga,
+            change.catalog,
+            self.read,
+            self.character_id,
+            before=_UNREAD_BEFORE,
+        )
+        refuse_others_read(self.character_id, self.read, _CHANGE)
         held = change.latest_rolls.get(self.character_id)
         made_by = held.command if held else None
         rolled = made_by if isinstance(made_by, RollCommand) else None
@@ -56,67 +67,54 @@ class SpendConfidence(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AwardConfidence(Command):
+class AwardConfidence(CharacterCommand):
     """Give a character Confidence Points for a session."""
 
-    read: RecordsRead
-    character_id: str
+    unread_before = _UNREAD_BEFORE
+    reads_alone = _CHANGE
+
     #: All of them, the two reasons below included.
     points: int
     difficult_task: int = 0
     bonus: int = 0
 
-    def apply(self, change: Change) -> str:
-        context = _context(change, self.read, self.character_id)
-        try:
-            after = award_confidence(
-                context,
-                self.points,
-                difficult_task=self.difficult_task,
-                bonus=self.bonus,
-            )
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        change.write.put(after)
-        return f"{after.name} was awarded {_points(self.points)}."
+    def changed(self, context: RuleContext) -> Character:
+        return award_confidence(
+            context,
+            self.points,
+            difficult_task=self.difficult_task,
+            bonus=self.bonus,
+        )
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        return f"{after.character.name} was awarded {_points(self.points)}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RaiseConfidenceScore(Command):
+class RaiseConfidenceScore(CharacterCommand):
     """Raise a character's Confidence Score by one."""
 
-    read: RecordsRead
-    character_id: str
+    unread_before = _UNREAD_BEFORE
+    reads_alone = _CHANGE
+
     #: The story event that raised it, for the Diary.
     note: str
 
-    def apply(self, change: Change) -> str:
-        context = _context(change, self.read, self.character_id)
-        note = " ".join(self.note.split())
-        if not note:
-            raise Refusal("Say which story event raised the Confidence Score.")
-        if len(note) > MOST_NOTE:
-            raise Refusal(
+    def changed(self, context: RuleContext) -> Character:
+        event = self._event()
+        if not event:
+            raise ValueError("Say which story event raised the Confidence Score.")
+        if len(event) > MOST_NOTE:
+            raise ValueError(
                 f"A story event is described in at most {MOST_NOTE} characters."
             )
-        try:
-            after = raise_confidence_score(context)
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        change.write.put(after)
-        return f"{after.name}'s Confidence Score rose by 1: {note}"
+        return raise_confidence_score(context)
 
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        return f"{after.character.name}'s Confidence Score rose by 1: {self._event()}"
 
-def _context(change: Change, read: RecordsRead, character_id: str) -> RuleContext:
-    if character_id not in read.versions:
-        raise Refusal(f"{character_id!r} wasn't read before its Confidence changed.")
-    refuse_others_read(character_id, read, "A change to Confidence")
-    return RuleContext(
-        saga=change.saga.info(),
-        character=change.saga.get(Character, character_id).record,
-        place=NO_AURA,
-        catalog=change.catalog,
-    )
+    def _event(self) -> str:
+        return " ".join(self.note.split())
 
 
 def _points(points: int) -> str:

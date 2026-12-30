@@ -4,7 +4,7 @@ too much, and who and what helps (DE pp. 405-406)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import ClassVar, Literal
+from typing import ClassVar, Final, Literal
 
 from ..calendarium import in_words
 from ..catalog import Catalog
@@ -42,6 +42,7 @@ from ..rules import (
 )
 from ..seats import seen
 from ..store import SagaReads
+from .character_command import CharacterCommand
 from .command import (
     Change,
     Command,
@@ -53,6 +54,8 @@ from .command import (
 from .due import Due, Outcome, Working
 from .fatigue import pass_waiting_days
 from .rolling import StressRoll
+
+_CHANGE: Final = "A change to who or what helps them heal"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -188,7 +191,9 @@ class SetMedics(Command):
     specialization_fits: tuple[str, ...] | None = None
 
     def apply(self, change: Change) -> str:
-        character = _tended(change, self.read, self.character_id)
+        refuse_others_read(self.character_id, self.read, _CHANGE)
+        character = change.saga.get(Character, self.character_id).record
+        _refuse_untendable(character)
         fits = self.specialization_fits
         if fits is not None and not {*fits} <= {each.id for each in character.wounds}:
             raise Refusal(f"{_name(character)} has no such wound.")
@@ -241,34 +246,35 @@ class SetMedics(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SetMagicalAid(Command):
+class SetMagicalAid(CharacterCommand):
     """Say what magic helps a character recover, or that none does."""
 
-    read: RecordsRead
-    character_id: str
+    saves_unchanged = True
+    reads_alone = _CHANGE
+
     aid: MagicalAid | None
     #: Whether each wound's time to its next roll begins again as the aid does,
     #: so that it lasts for the whole of it.
     restart_interval: bool = False
 
-    def apply(self, change: Change) -> str:
-        character = _tended(change, self.read, self.character_id)
-        after = replace(character, magical_aid=self.aid)
-        if self.restart_interval:
-            if self.aid is None:
-                raise Refusal("There is no magical aid to begin again with.")
-            try:
-                after = recovery_with_aid(after, self.aid, change.saga.info().date)
-            except ValueError as error:
-                raise Refusal(str(error)) from error
-        change.write.put(after)
+    def changed(self, context: RuleContext) -> Character:
+        _refuse_untendable(context.character)
+        aided = replace(context.character, magical_aid=self.aid)
+        if not self.restart_interval:
+            return aided
         if self.aid is None:
-            return f"{_name(after)} no longer has magical aid to recover."
+            raise ValueError("There is no magical aid to begin again with.")
+        return recovery_with_aid(aided, self.aid, context.saga.date)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        whose = _name(after.character)
+        if self.aid is None:
+            return f"{whose} no longer has magical aid to recover."
         again = (
             " Their Recovery intervals began again." if self.restart_interval else ""
         )
         return (
-            f"{_name(after)} has magical aid to recover: "
+            f"{whose} has magical aid to recover: "
             f"{self.aid.name}, +{self.aid.bonus}.{again}"
         )
 
@@ -377,14 +383,11 @@ def _medic(saga: SagaReads, character: Character, wound: Wound) -> Character | N
     return who if isinstance(who, Character) else None
 
 
-def _tended(change: Change, read: RecordsRead, character_id: str) -> Character:
-    refuse_others_read(character_id, read, "A change to who or what helps them heal")
-    character = change.saga.get(Character, character_id).record
+def _refuse_untendable(character: Character) -> None:
     if character.play_state == "In Creation":
         raise Refusal(f"{_name(character)} is still In Creation and can't be hurt.")
     if is_dead(character):
         raise Refusal(f"{_name(character)} is dead.")
-    return character
 
 
 def _name(character: Character) -> str:

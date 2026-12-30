@@ -46,8 +46,8 @@ from ..rules import (
     has_tradition_house,
 )
 from ..seats import can_read
+from .character_command import as_player_sees, read_character
 from .command import Change, Command, RecordsRead, Refusal
-from .creation import as_player_sees, read_character
 from .field_sides import CITATION, EVERY_ENTRY, FieldSides, Written, described
 from .gear_drafts import (
     ArmorDraft,
