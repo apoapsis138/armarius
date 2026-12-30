@@ -52,7 +52,6 @@ from armarius.commands import (
     Put,
     RecordsRead,
     Result,
-    SwitchRule,
     UndoAdvance,
     WholeSaga,
 )
@@ -378,11 +377,11 @@ def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
 
 
 def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindow):
-    focus = Question(key="on", label="Use Magical Focus", kind="yes_no", now=True)
+    ready = Question(key="ready", label="Ready?", kind="yes_no", now=True)
     request = FormRequest(
-        title="Magical Focus",
-        asks=lambda _: Asked(questions=(focus,)),
-        build=lambda _: SwitchRule(actor=Desk(), key="magical_focus", on=True),
+        title="Ready",
+        asks=lambda _: Asked(questions=(ready,)),
+        build=lambda _: pytest.fail("nothing is built"),
     )
     box = FormWindow(
         request,

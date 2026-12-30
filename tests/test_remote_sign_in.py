@@ -46,7 +46,6 @@ from armarius.remote.registry import Challenge, PasscodeChanged, SeatState
 from armarius.remote.secure import ChannelError, SecureChannel
 from armarius.seats import Role
 
-SAGA = "5a6a"
 ADDRESS = "wss://example.invalid"
 HOUR = 3600.0
 FOUNDED = {
@@ -670,7 +669,7 @@ async def test_a_new_passcode_clears_every_lock_and_the_request_for_one(
 
     early = await _lock_and_ask(host, channel, other)
     first = generation()
-    # A change begun before the passcode moves on, judged after it has.
+    # A new passcode voids every challenge begun before it.
     nonce = registry.start_passcode_change(laptop, first)
     await send_json(seat, {"type": "start_passcode_change", "request_id": "start"})
     challenge = await recv_json(seat)
@@ -685,6 +684,7 @@ async def test_a_new_passcode_clears_every_lock_and_the_request_for_one(
         },
     )
     _refused(await recv_json(seat), "salt of its own", "unauthenticated")
+    assert registry.pending_resets() == ("ana",)
     new = Passcode.of(NEW_PASSCODE)
     assert (await ana.change_passcode(seat, new))["type"] == "passcode_changed"
     await _begun_before(host, other, early, NEW_PASSCODE)
