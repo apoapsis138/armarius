@@ -5,7 +5,7 @@ says how it is drawn.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
 
@@ -32,7 +32,15 @@ from ..records import (
     SagaInfo,
     Season,
 )
-from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext, hermetic_arts_open
+from ..rules import (
+    NO_AURA,
+    Breakdown,
+    Mark,
+    Place,
+    RuleContext,
+    hermetic_arts_open,
+    times,
+)
 from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act
 
@@ -191,6 +199,28 @@ class Entry:
     def __post_init__(self) -> None:
         if not self.cells:
             raise ValueError(f"{self.key} has no name to list it by.")
+
+
+def stacked(entries: Iterable[Entry]) -> tuple[tuple[Entry, int], ...]:
+    """Each of `entries` once, with how many read the same as it. One that
+    stands for several keeps the first's key and has the last's acts, so
+    taking it off leaves the rest where they were."""
+    alike: dict[tuple[Entry, tuple[str, ...]], list[Entry]] = {}
+    for entry in entries:
+        labels = tuple(act.label for act in entry.acts)
+        alike.setdefault((replace(entry, key="", acts=()), labels), []).append(entry)
+    return tuple(
+        (
+            replace(
+                first,
+                cells=(times(first.cells[0], len(found)), *first.cells[1:]),
+                acts=found[-1].acts,
+            ),
+            len(found),
+        )
+        for found in alike.values()
+        for first in found[:1]
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

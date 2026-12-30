@@ -25,7 +25,14 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final, Literal
 
 from .records import FORMS, TECHNIQUES
-from .rules import FATIGUE_LEVELS, WOUND_PENALTIES, in_points, short_arts, wound_ranges
+from .rules import (
+    FATIGUE_LEVELS,
+    WOUND_PENALTIES,
+    in_points,
+    short_arts,
+    times,
+    wound_ranges,
+)
 from .style.palettes import LIGHT_AND_DARK, SCRIPTORUM
 
 if TYPE_CHECKING:
@@ -791,8 +798,7 @@ def _taken(entries: Sequence[Listed]) -> list[Entry]:
         note = " · ".join(filter(None, rest))
         found.append(Entry(name, note, " ".join(filter(None, words))))
     return [
-        replace(entry, name=entry.name if n == 1 else f"{entry.name} × {n}")
-        for entry, n in Counter(found).items()
+        replace(entry, name=times(entry.name, n)) for entry, n in Counter(found).items()
     ]
 
 

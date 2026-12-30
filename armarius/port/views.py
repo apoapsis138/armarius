@@ -130,6 +130,7 @@ from .sheet import (
     SheetView,
     Summary,
     for_magi,
+    stacked,
     with_text,
 )
 from .spell_choices import spell_facets
@@ -749,10 +750,12 @@ def character_sheet(
     catalog: Catalog,
     *,
     for_players: bool = False,
+    stacks: bool = True,
 ) -> SheetView | None:
     """The sheet of the character with that id as `viewer` may have it, or
     `for_players` as `character_read` reads it; None if there is none they may
-    read, which says nothing of which."""
+    read, which says nothing of which. `stacks` lists Virtues and Flaws that
+    read the same as one."""
     with saga.snapshot():
         found = character_read(
             saga, viewer, character_id, catalog, for_players=for_players
@@ -784,7 +787,10 @@ def character_sheet(
             groups=section.groups(viewed),
             empty=section.empty,
         )
-        return added[key](subject, view) if key in added else view
+        view = added[key](subject, view) if key in added else view
+        if stacks and key == "virtues_and_flaws":
+            view = replace(view, entries=tuple(e for e, _ in stacked(view.entries)))
+        return view
 
     now = season_of(viewed.saga.date)
     return SheetView(

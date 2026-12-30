@@ -100,6 +100,11 @@ def in_points(count: int) -> str:
     return f"{count} point{'' if count == 1 else 's'}"
 
 
+def times(name: str, taken: int) -> str:
+    """`name` as something taken `taken` times is listed."""
+    return f"{name} \u00d7 {taken}" if taken > 1 else name
+
+
 def is_unmet(checks: Iterable[Check]) -> bool:
     return any(check.is_unmet for check in checks)
 

@@ -574,7 +574,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     )
 
     # A boy of 13 is weaker than his saved score (DE p. 44), and is no magus.
-    # Two of one Virtue are told apart, though neither has a copy id.
+    # Two of one Virtue that read the same are listed once.
     young = Character(
         id="ch-young",
         name="Kit",
@@ -634,8 +634,8 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     assert strength.details.facts == (
         Fact(label="Used at", value="0 (-1 from Child aged 13)"),
     )
-    keys = [entry.key for entry in _section(theirs, "virtues_and_flaws").entries]
-    assert len(set(keys)) == 2
+    (ash,) = _section(theirs, "virtues_and_flaws").entries
+    assert ash.cells[0] == "Ash Born \u00d7 2"
 
 
 def test_an_art_says_what_others_shared_with_it(tmp_path: Path) -> None:

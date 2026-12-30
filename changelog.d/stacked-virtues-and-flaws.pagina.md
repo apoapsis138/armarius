@@ -1,0 +1,1 @@
+**A Virtue or Flaw taken more than once now shows once.** Before, each taking had its own card and row. Now takings of the same thing share one, such as "Great (Intelligence) × 2", and **Delete** takes off one of them.
