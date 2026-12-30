@@ -245,6 +245,7 @@ class MayStartWith(AnyFact):
     def __post_init__(self) -> None:
         with naming("words"):
             check_non_blank(self.words, "words")
+            check_trimmed(self.words, "words")
         AnyFact.__post_init__(self)
 
 

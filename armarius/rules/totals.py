@@ -35,6 +35,6 @@ def soak_total(context: RuleContext) -> Breakdown:
         total_kind="soak",
         lines=(*base, *mod_lines),
         ratios=collect_ratios(context, "soak"),
-        unknown=(*unknown, *lacking),
+        unknown=tuple(dict.fromkeys((*unknown, *lacking))),
         notes=notes,
     )

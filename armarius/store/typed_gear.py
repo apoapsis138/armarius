@@ -24,7 +24,7 @@ def drop_typed_gear(character: dict[str, object]) -> bool:
     return bool(had)
 
 
-def untyped_document(text: str, *, found_in: str) -> str:
+def without_typed_gear(text: str, *, found_in: str) -> str:
     """The JSON in `text`, an export or a season snapshot at format version 2,
     as version 3. What isn't shaped as its characters are is left for the
     store's door to refuse."""

@@ -25,7 +25,7 @@ from .kinds import BY_NAME, KINDS, SAGA
 from .repository import Overflow, SagaReads
 from .schema import give_copy_ids
 from .season_stamps import date_season, dated_document
-from .typed_gear import untyped_document
+from .typed_gear import without_typed_gear
 
 FORMAT = "armarius-season-undo"
 UNDO_FORMAT_VERSION = 3
@@ -211,7 +211,7 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
     if by_season:
         text, version = _from_version_1(text), 2
     if version == 2:
-        text, version = untyped_document(text, found_in="season snapshot"), 3
+        text, version = without_typed_gear(text, found_in="season snapshot"), 3
     if version is not None and version != UNDO_FORMAT_VERSION:
         raise InvalidRecord(
             f"The season snapshot uses unsupported format version {version}."

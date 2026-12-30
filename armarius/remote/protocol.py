@@ -1226,7 +1226,6 @@ def _confidence_command(
     message: SpendConfidenceMsg | AwardConfidenceMsg | RaiseConfidenceScoreMsg,
     actor: Seat,
 ) -> Request:
-    """`build_command` for Confidence."""
     match message:
         case SpendConfidenceMsg():
             return SpendConfidence(

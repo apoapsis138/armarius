@@ -33,7 +33,7 @@ from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
 from .season_stamps import dated_document
 from .seats import SavedPlayer
-from .typed_gear import untyped_document
+from .typed_gear import without_typed_gear
 from .workshop import make_at
 
 FORMAT = "armarius-saga"
@@ -163,7 +163,7 @@ def _from_version_1(text: str) -> str:
 
 
 def _from_version_2(text: str) -> str:
-    return untyped_document(text, found_in="import")
+    return without_typed_gear(text, found_in="import")
 
 
 #: What takes an export from each older version to the next.

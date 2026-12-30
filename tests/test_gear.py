@@ -365,10 +365,12 @@ def test_giving_moves_a_whole_piece_or_splits_it(path: Path, writer: SingleWrite
     _, arrows = _gear(path, "bens")
     assert arrows == replace(ARROWS, id=arrows.id, quantity=5)
     with SagaReader.open(path) as saga:
-        assert [(entry.words, entry.about) for entry in saga.diary()] == [
-            ("Tytalus gave Axe to Bonisagus.", {"anas", "bens"}),
-            ("Tytalus gave Arrows (5) to Bonisagus.", {"anas", "bens"}),
-        ]
+        diary = saga.diary()
+    assert [(entry.words, entry.about) for entry in diary] == [
+        ("Tytalus gave Axe to Bonisagus.", {"anas", "bens"}),
+        ("Tytalus gave Arrows (5) to Bonisagus.", {"anas", "bens"}),
+    ]
+    assert {(entry.actor, entry.as_player) for entry in diary} == {("ana", True)}
 
 
 NO_SUCH = "There is no such character to give it to."
@@ -403,9 +405,15 @@ def test_a_gift_that_can_not_be_made_changes_nothing(
 
 
 def test_a_gift_sent_twice_is_made_once(path: Path, writer: SingleWriter):
+    """Nor is one made once either of them has changed since they were read."""
     once = _give(path, item_id="arrows")
     assert outcome(answer(writer, once)) == "applied"
     assert_refused_unchanged(writer, path, once, reason="stale")
+
+    before = _give(path)
+    received = _edit(path, "bens", ROPE, actor=SG)
+    assert outcome(answer(writer, received)) == "applied"
+    assert_refused_unchanged(writer, path, before, reason="stale")
 
 
 def test_nobody_is_given_more_lines_of_gear_than_they_may_have(
@@ -419,15 +427,12 @@ def test_nobody_is_given_more_lines_of_gear_than_they_may_have(
 def test_only_who_has_or_runs_a_character_changes_what_they_have(
     path: Path, writer: SingleWriter
 ):
-    """Whoever is given gear is asked nothing: the giver's player hands it over."""
-    for actor, who, expected in (
-        (BEN, "anas", "not permitted"),
-        (ANA, "open", "not permitted"),
-        (ANA, "anas", "applied"),
-        (SG, "bens", "applied"),
-    ):
+    for actor, who in ((BEN, "anas"), (ANA, "open")):
         edit = _edit(path, who, ROPE, actor=actor)
-        assert outcome(answer(writer, edit)) == expected
+        assert_refused_unchanged(writer, path, edit, reason="not permitted")
+    for actor, who in ((ANA, "anas"), (SG, "bens")):
+        edit = _edit(path, who, ROPE, actor=actor)
+        assert outcome(answer(writer, edit)) == "applied"
 
 
 def test_gear_its_catalog_lost_stays_and_counts_for_nothing(tmp_path: Path, path: Path):
