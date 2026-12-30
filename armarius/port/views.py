@@ -90,6 +90,7 @@ from .description import (
     tradition_line,
     why_out_of_play,
 )
+from .entry_choices import given_by_copy
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
@@ -130,6 +131,7 @@ from .sheet import (
     SheetView,
     Summary,
     for_magi,
+    stacked,
     with_text,
 )
 from .spell_choices import spell_facets
@@ -366,11 +368,28 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     held = context.character.virtues_and_flaws
     listed = _listed(context, held, VirtueOrFlaw, shown, out_too=True)
     return tuple(
-        replace(entry, details=replace(entry.details, remarks=remarks))
-        if entry.details
-        else entry
-        for entry, remarks in zip(listed, _remarks(rules), strict=True)
+        replace(
+            entry,
+            details=entry.details and replace(entry.details, remarks=remarks),
+            apart=(_apart(context.catalog, held, taken),),
+        )
+        for entry, taken, remarks in zip(listed, held, _remarks(rules), strict=True)
     )
+
+
+def _apart(
+    catalog: Catalog, held: tuple[TakenEntry, ...], taken: TakenEntry, slot: str = ""
+) -> str:
+    """What sets that copy apart from another of its name: what was chosen for
+    it, its realm and what it gave, of all they `held`. Not how it came."""
+    chosen = catalog.as_chosen(taken)
+    rest = tuple(each for each in held if each is not taken)
+    gave = sorted(
+        repr(gift.id) + _apart(catalog, rest, gift, gift.grant.choice)
+        for gift in given_by_copy(rest, taken)
+        if gift.grant
+    )
+    return repr((chosen.detail, chosen.choices, chosen.realm, slot, gave))
 
 
 def _remarks(context: RuleContext) -> tuple[tuple[Remark, ...], ...]:
@@ -749,10 +768,12 @@ def character_sheet(
     catalog: Catalog,
     *,
     for_players: bool = False,
+    stacks: bool = True,
 ) -> SheetView | None:
     """The sheet of the character with that id as `viewer` may have it, or
     `for_players` as `character_read` reads it; None if there is none they may
-    read, which says nothing of which."""
+    read, which says nothing of which. `stacks` lists Virtues and Flaws that
+    read the same as one."""
     with saga.snapshot():
         found = character_read(
             saga, viewer, character_id, catalog, for_players=for_players
@@ -784,7 +805,10 @@ def character_sheet(
             groups=section.groups(viewed),
             empty=section.empty,
         )
-        return added[key](subject, view) if key in added else view
+        view = added[key](subject, view) if key in added else view
+        if stacks and key == "virtues_and_flaws":
+            view = replace(view, entries=tuple(e for e, _ in stacked(view.entries)))
+        return view
 
     now = season_of(viewed.saga.date)
     return SheetView(
