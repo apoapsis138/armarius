@@ -293,6 +293,15 @@ def test_only_a_lost_connection_ends_a_form_and_not_a_slow_host() -> None:
     assert said == ["", FORM_LOST, FORM_LOST]
     assert len(asked) == 2
 
+    # One asked about over the next connection, before the loss was told here.
+    def refused(_asking: Asking, deliver: Deliver[HostAnswer], _: str) -> None:
+        late.lost = True
+        deliver(TurnedDown(reason="stale", words=OUT_OF_DATE))
+
+    late, told = SeatForm("two", refused), list[HostAnswer]()
+    late.ask(SubmitForm(form_id="two", given={}), told.append)
+    assert isinstance(told[0], HostUnreachableError) and not told[0].after_send
+
 
 def test_what_may_have_applied_is_said_and_never_sent_again(
     window: MainWindow, line: Line, saga_path: Path
@@ -426,11 +435,14 @@ def test_what_a_tick_asks_is_closed_at_the_host_when_it_is_left(
 
     def dropped(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
+        listed_in(box)["Arthritis"].setCheckState(Qt.CheckState.Checked)
+        assert wait_until(box.confirm.isEnabled)
         line.cut()
         assert wait_until(lambda: _note(window) == LOST)
         listed_in(box)["Ability Block"].setCheckState(Qt.CheckState.Checked)
         assert wait_until(lambda: box.error.text() == FORM_LOST)
         assert not listed_in(box)["Ability Block"].checkState().value
+        assert not box.confirm.isEnabled()
 
     asking = _asked_of(window)
     window.open_worksheet(MARCUS.id)

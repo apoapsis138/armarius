@@ -559,6 +559,37 @@ def _check_followup_and_stale_retry(window: MainWindow) -> None:
     press(fbox, "Save")  # v2 succeeds with follow-up answer
     assert fbox.outcome == (2, {"p": "a", "k": "x"}) and attempts == [0, 1, 2]
 
+    # A form that is over keeps the box over it open, with what was picked there.
+    over, boxes = [""], list[FormWindow]()
+
+    def lose_followup(dialog: QDialog) -> int:
+        assert isinstance(dialog, FormWindow)
+        boxes.append(dialog)
+        over[0] = "Gone."
+        pick_followup(dialog)
+        assert dialog.outcome is None and dialog.error.text() == "Gone."
+        assert not dialog.confirm.isEnabled()
+        return 0
+
+    gone = FormWindow[tuple[int, dict[str, Answer]], tuple[int, dict[str, Answer]]](
+        make_req(2),
+        lambda: None,
+        send_ver,
+        window.palette_,
+        window,
+        lose_followup,
+        evaluator=FormEvaluator(
+            ask=sync_eval(follow_asks),
+            initial=follow_asks({}),
+            why_over=lambda: over[0],
+        ),
+    )
+    for _ in range(2):  # Nothing more is asked over it once it is over.
+        press(gone, "Save")
+        assert gone.outcome is None and len(boxes) == 1
+    assert gone.error.text() == "Gone." and not gone.confirm.isEnabled()
+    assert attempts == [0, 1, 2]
+
 
 def _check_table_timeout(
     window: MainWindow, step: StepView, table_view: XpTableView

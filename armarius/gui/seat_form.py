@@ -42,6 +42,9 @@ class SeatForm:
         def came(answer: HostAnswer) -> None:
             if not isinstance(answer, HostSilentError):
                 self.lost |= isinstance(answer, HostUnreachableError)
+            if self.lost and isinstance(answer, TurnedDown):
+                # Asked over the next connection, which never held it.
+                answer = HostUnreachableError(FORM_LOST)
             deliver(answer)
 
         if self.lost:

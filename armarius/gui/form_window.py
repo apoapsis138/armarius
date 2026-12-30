@@ -210,15 +210,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self._draw_asked(asked)
 
     def _sync_confirm(self) -> None:
-        if not self._closed:
-            self.confirm.setEnabled(
-                not (
-                    self._baseline.over
-                    or self._eval_failed
-                    or self._waits
-                    or self._busy()
-                )
-            )
+        if self._closed:
+            return
+        if eval_seam.is_over(self._evaluator):
+            return self._on_eval(None)
+        over = self._baseline.over or self._eval_failed
+        self.confirm.setEnabled(not (over or self._waits or self._busy()))
 
     def _draw_asked(self, asked: Asked) -> None:
         """Draw what the form asks of someone who has answered so far. A
@@ -467,6 +464,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._eval.request(dict(self._draft))
 
     def _agree(self) -> None:
+        if eval_seam.is_over(self._evaluator):
+            return self._on_eval(None)
         # Settling a drop-down or pending search may change rows or the pick.
         for row in tuple(self._rows.values()):
             field = row.field.widget

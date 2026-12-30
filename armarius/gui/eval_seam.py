@@ -195,6 +195,10 @@ class FormEvaluator:
         return replace(self, ask=ask, tick=tick, initial=initial)
 
 
+def is_over(ev: FormEvaluator | None) -> bool:
+    return ev is not None and bool(ev.why_over())
+
+
 def unchecked(ev: FormEvaluator | None) -> str:
     """What to say of answers that couldn't be checked."""
     return (ev.why_over() if ev else "") or "Could not check these answers."
@@ -233,8 +237,6 @@ def dispatch_tick[Built](
 
     def finish(form: TickForm | None) -> None:
         if form is None:
-            if ev is not None and (over := ev.why_over()):
-                refuse(over)
             done(None)
             sync_confirm()
             return
