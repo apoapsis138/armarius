@@ -24,9 +24,9 @@ from ..rules import (
     other_house,
     take_and_settle_house,
 )
-from ..seats import SeenCharacter, Viewer
+from ..seats import Viewer, may_take
 from ..store import SagaReads
-from .creation import SIDES, Subject, how_they_stand, subject
+from .creation import SIDES, how_they_stand
 from .description import ORIGIN, house_fact
 from .entry_choices import (
     Asking,
@@ -37,22 +37,14 @@ from .entry_choices import (
 )
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 from .houses import origin_asked, told
-
-
-def may_take(seen_character: SeenCharacter) -> bool:
-    """Whoever runs or plays a character In Creation, and only their
-    storyguide once they are In Play."""
-    return seen_character.standing == "storyguide" or (
-        seen_character.standing != "anyone"
-        and seen_character.character.play_state == "In Creation"
-    )
+from .subject import Subject, subject
 
 
 def taker(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> Subject | None:
     found = subject(saga, viewer, character_id, catalog, play_state=None)
-    if found is None or not may_take(found.seen):
+    if found is None or not may_take(found.standing, found.character.play_state):
         return None
     return found
 
@@ -412,7 +404,10 @@ def sized(catalog: Catalog, held: Held) -> str:
 def entry_acts(found: Subject, held: TakenEntry, edit: str = "Edit") -> tuple[Act, ...]:
     """What may be done with a copy they hold, by one who may take, `edit`
     being what choosing it differently is called."""
-    if not (_may_drop(found, held.copy_id) and may_take(found.seen)):
+    if not (
+        _may_drop(found, held.copy_id)
+        and may_take(found.standing, found.character.play_state)
+    ):
         return ()
     own = own_entry(found, held.copy_id)
     ids = {"character_id": found.character.id, "copy_id": held.copy_id}

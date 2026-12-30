@@ -18,10 +18,11 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, called, number, subject
+from .creation import called, number
 from .forms import ActForm, Answer, Asked, FormRequest, Question, Told
 from .rolls import summed
 from .sheet import Passage
+from .subject import Subject, subject
 
 TITLE: Final = "Your Roll Came Back"
 _SPEND: Final = "Spend Confidence"

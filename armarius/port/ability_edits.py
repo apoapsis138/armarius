@@ -19,8 +19,9 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, called, row_spend, subject, text
+from .creation import called, row_spend, text
 from .forms import Act, Answer, Asked, FormRequest, Question
+from .subject import Subject, subject
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -35,7 +36,7 @@ class EditAbilityForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         if found is None:
             return None
         held = ability_held(found.character, self.ability, self.detail)
@@ -92,7 +93,7 @@ class DeleteAbilityForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         stage = found.context.budget(self.stage) if found else None
         if found is None or stage is None:
             return None
