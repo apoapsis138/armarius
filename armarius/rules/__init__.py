@@ -31,7 +31,15 @@ from .changed_in_play import (
 from .character_types import as_new_type, steps_emptied, with_type_gifts
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
-from .condition import FATIGUE_LEVELS, FatigueLevel, wound_ranges
+from .condition import (
+    FATIGUE_LEVELS,
+    WOUND_PENALTIES,
+    FatigueLevel,
+    has_days,
+    is_dead,
+    is_incapacitated,
+    wound_ranges,
+)
 from .confidence import (
     award_confidence,
     confidence_points,
@@ -297,6 +305,15 @@ from .virtue_points import (
     points_held,
     virtue_points,
 )
+from .wounds import (
+    brought_back,
+    cant_die,
+    has_death_prophecy,
+    killed,
+    wound_dealt,
+    wound_penalty,
+    wounded,
+)
 
 __all__ = [
     "ABILITY_STEP",
@@ -321,6 +338,7 @@ __all__ = [
     "SIZE_POINTS",
     "SLOT_LABELS",
     "VIRTUE_AND_FLAW_CHECKS",
+    "WOUND_PENALTIES",
     "Access",
     "AccessReason",
     "Breakdown",
@@ -385,7 +403,9 @@ __all__ = [
     "belongs_to_tradition",
     "botch_chance",
     "bought_label",
+    "brought_back",
     "burden_total",
+    "cant_die",
     "casting_changes",
     "casting_score",
     "casting_total",
@@ -456,6 +476,8 @@ __all__ = [
     "halvings",
     "handed_over",
     "has_apprenticeship",
+    "has_days",
+    "has_death_prophecy",
     "has_the_gift",
     "has_tradition_house",
     "held_copy",
@@ -470,10 +492,12 @@ __all__ = [
     "is_a",
     "is_abandoned_apprentice",
     "is_begun",
+    "is_dead",
     "is_free_from_kind",
     "is_from_creation",
     "is_from_type",
     "is_given_free",
+    "is_incapacitated",
     "is_lost",
     "is_of_the_order",
     "is_on",
@@ -485,6 +509,7 @@ __all__ = [
     "is_unmet",
     "is_weakened_by_circumstances",
     "join_house",
+    "killed",
     "label_of",
     "learning_limit",
     "limit_reached",
@@ -569,7 +594,10 @@ __all__ = [
     "with_type_gifts",
     "worn_armor",
     "worst",
+    "wound_dealt",
+    "wound_penalty",
     "wound_ranges",
+    "wounded",
     "xp_for_score",
     "year_left",
     "yearly_vis",

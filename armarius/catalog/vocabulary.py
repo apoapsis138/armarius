@@ -41,6 +41,7 @@ TotalKind = Literal[
     "personality",
     "fatigue_roll",
     "fatigue_penalty",
+    "wound_penalty",
 ]
 
 

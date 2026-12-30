@@ -136,10 +136,14 @@ open transaction and a revoked seat's queued Command never applies.
   day it is going to, moves the date to the earliest, works that out, and asks
   again; one that needs the storyguide stops it there. It never passes the
   season's last night. `AdvanceSeason` does the same to that night, then runs
-  `SEASON_STEPS` and begins the next season, unless something stopped it. Both
-  are plain lists each rule adds its own to (Strategy), since order and
-  stopping matter; what a due source is given and gives is in `due.py`. `SetDate` works nothing out. Each thing worked out has its
-  own Diary entry, which names every record it tells of whether or not it
+  `SEASON_STEPS`, begins the next season and works out what is due by its first
+  morning, the last night's rest included. Something that stops it before the
+  season's work leaves the season open; something that stops it after leaves
+  the work done, and once. `DUE_SOURCES` and `SEASON_STEPS` are plain lists
+  each rule adds its own to (Strategy), since order and stopping matter; what a
+  due source is given and gives is in `due.py`. `SetDate` works nothing out.
+  Each thing worked out has its own Diary entry, which names every record it
+  tells of whether or not it
   changed them, and the answer lists those its asker may read.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
