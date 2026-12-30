@@ -127,11 +127,10 @@ class _Step:
 
     def _moved(self, found: QWidget, alike: list[QWidget]) -> bool:
         """Whether `found` is one that stood elsewhere among `alike`: it reads
-        as another did, and that one's place no longer does."""
+        as others did, and there are no more of those than there were."""
         words = _headline(found)
-        return words in self.beside and (
-            _headline(alike[self.beside.index(words)]) != words
-        )
+        now = sum(_headline(child) == words for child in alike)
+        return now <= self.beside.count(words)
 
 
 @dataclass(frozen=True, slots=True)

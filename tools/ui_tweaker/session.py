@@ -135,7 +135,8 @@ class Tweaker(QObject):
             if self._closing_app and watched is self.window:
                 return False
             event.ignore()
-            QTimer.singleShot(0, self, self._leave)
+            if not self._leaving:
+                QTimer.singleShot(0, self, self._leave)
             return True
         if (
             event.type() == QEvent.Type.Show

@@ -435,6 +435,7 @@ def test_the_tweaker_stays_when_the_app_will_not_close(
 
     def discard(dialog: QDialog) -> int:
         # Closing again while a question waits changes nothing.
+        asked.append("the tweaker")
         window.close()
         return QDialog.DialogCode.Accepted
 
@@ -450,9 +451,10 @@ def test_the_tweaker_stays_when_the_app_will_not_close(
         choose(tweaker.panel.role, "Heading")
 
     window.close()
-    QApplication.processEvents()
+    for _ in range(3):
+        QApplication.processEvents()
 
-    assert asked == ["the app"]
+    assert asked == (["the tweaker", "the app"] if changed else ["the app"])
     assert (window.isVisible(), tweaker.panel.isVisible()) == (True, True)
     assert sizes(window, "House") == [HEADING if changed else LABEL]
     click(tweaker.panel.inspect)
@@ -495,11 +497,15 @@ def test_the_switch_still_aims_a_change_to_a_thing_since_restyled(
     assert [chip.font().pointSizeF() for chip in chips] == [LABEL, HEADING]
 
 
+@pytest.mark.parametrize(
+    "reads", [("First", "Second"), ("First", "Second", "Second"), ("B", "First", "B")]
+)
 def test_a_change_to_one_thing_never_moves_to_its_neighbour(
-    tweaker: Tweaker, window: MainWindow
+    tweaker: Tweaker, window: MainWindow, reads: tuple[str, ...]
 ) -> None:
     holder = QWidget(window.page())
-    first, second = (QPushButton(words, holder) for words in ("First", "Second"))
+    buttons = {i: QPushButton(words, holder) for i, words in enumerate(reads)}
+    first = buttons.pop(reads.index("First"))
     holder.show()
     select(tweaker, first)
     click(tweaker.panel.only)
@@ -509,7 +515,7 @@ def test_a_change_to_one_thing_never_moves_to_its_neighbour(
     QPushButton("Third", holder).show()
     QApplication.processEvents()
 
-    assert second.font().pointSizeF() == LABEL
+    assert {b.font().pointSizeF() for b in buttons.values()} == {LABEL}
     assert "1 not applied" in tweaker.panel.count.text()
 
 
