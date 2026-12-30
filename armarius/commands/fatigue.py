@@ -22,6 +22,7 @@ from ..rules import (
     fatigue_cost,
     fatigue_level,
     fatigue_roll,
+    is_dead,
     is_sick_unless_on_foot,
     is_unconscious,
     is_weakened_by_circumstances,
@@ -239,6 +240,8 @@ def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
         raise Refusal(f"{character_id!r} wasn't read before its Fatigue changed.")
     character = change.saga.get(Character, character_id).record
     _refuse_in_creation(character)
+    if is_dead(character):
+        raise Refusal(f"{character.name} is dead.")
     return character
 
 

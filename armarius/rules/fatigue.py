@@ -16,9 +16,9 @@ from ..calendarium import moment_before, next_morning, next_night
 from ..catalog import DE_BOOK, Citation, SickUnlessOnFoot, WeakenedByCircumstances
 from ..records import MOST_FATIGUE, Character, SagaDate
 from .breakdown import Breakdown, Line
-from .condition import FATIGUE_LEVELS, FatigueLevel
+from .condition import FATIGUE_LEVELS, FatigueLevel, has_days
 from .context import RuleContext
-from .modifiers import collect_modifiers, facts_in_force
+from .modifiers import facts_in_force, penalty_total
 
 FATIGUE_CITATION = Citation(book=DE_BOOK, page=403, verified=True)
 
@@ -47,26 +47,15 @@ def is_unconscious(character: Character) -> bool:
 
 
 def fatigue_penalty(context: RuleContext) -> Breakdown:
-    """What their Fatigue takes from every roll but Soak (DE p. 403). What they
-    hold changes a penalty there already is, and never makes it a bonus (DE
-    pp. 78, 135)."""
+    """What their Fatigue takes from every roll but Soak (DE p. 403)."""
     level = fatigue_level(context.character)
-    if not level.penalty:
-        return Breakdown(total_kind="fatigue_penalty", lines=())
     lost = Line(
         source_id="fatigue",
         label=f"Fatigue ({level.name})",
-        amount=level.penalty,
+        amount=level.penalty or 0,
         citation=FATIGUE_CITATION,
     )
-    changes, unknown = collect_modifiers(context, "fatigue_penalty")
-    over = max(0, lost.amount + sum(line.amount for line in changes))
-    held: list[Line] = []
-    for line in changes:
-        cut = min(over, max(0, line.amount))
-        over -= cut
-        held.append(replace(line, amount=line.amount - cut))
-    return Breakdown(total_kind="fatigue_penalty", lines=(lost, *held), unknown=unknown)
+    return penalty_total(context, "fatigue_penalty", (lost,))
 
 
 def lose_fatigue(
@@ -140,7 +129,7 @@ def next_fatigue(character: Character, now: SagaDate) -> FatigueDue | None:
     """The next thing time does to their Fatigue, `now` included; None if
     nothing is to come. Any passing of time is long enough to clear what is
     Short-Term, so that is due at once, after what already waits."""
-    if character.play_state == "In Creation":
+    if not has_days(character):
         return None
     counted = _next_counted(character)
     if passes_with_time(character) and (counted is None or counted.when > now):
@@ -153,7 +142,7 @@ def passes_with_time(character: Character) -> bool:
     gives back."""
     return (
         character.short_term_fatigue > 0
-        and character.play_state != "In Creation"
+        and has_days(character)
         and not character.baneful_circumstances
     )
 
@@ -187,7 +176,7 @@ def after_date_set(character: Character, now: SagaDate) -> Character:
     """The character once the date is set to `now` by hand, earlier or later:
     what is Short-Term has passed, unless Baneful Circumstances keep it, and
     their nights and days count again from `now`."""
-    if character.play_state == "In Creation":
+    if not has_days(character):
         return character
     left = 0 if passes_with_time(character) else character.short_term_fatigue
     return counting_from(replace(character, short_term_fatigue=left), now)

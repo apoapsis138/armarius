@@ -1,0 +1,141 @@
+"""Wounds: what a Damage Total does past someone's Soak, what their wounds take
+from a roll, and death (DE pp. 75, 78, 135, 404-405)."""
+
+from __future__ import annotations
+
+import secrets
+from collections import Counter
+from dataclasses import replace
+
+from ..calendarium import days_between, days_later
+from ..catalog import DE_BOOK, CantDieUntilMet, Citation
+from ..records import (
+    UNNAMED,
+    WOUND_LEVELS,
+    Character,
+    SagaDate,
+    Wound,
+    WoundCause,
+    WoundLevel,
+)
+from .breakdown import Breakdown, Line
+from .condition import WOUND_PENALTIES, Severity, wound_ranges
+from .context import RuleContext
+from .fatigue import counting_from
+from .modifiers import facts_in_force, penalty_total
+
+WOUND_CITATION = Citation(book=DE_BOOK, page=404, verified=True)
+
+
+def wound_dealt(past_soak: int, size: int) -> Severity | None:
+    """What damage does to someone of that Size, by how far it passed their
+    Soak; None if it didn't (DE p. 404)."""
+    for each in wound_ranges(size):
+        if past_soak >= each.low and (each.high is None or past_soak <= each.high):
+            return each.name
+    return None
+
+
+def wound_penalty(context: RuleContext) -> Breakdown:
+    """What their wounds take from every roll but Soak and Recovery: the
+    penalties of all of them together (DE pp. 404-405). What they hold changes
+    that total once, and only where there is a penalty (DE pp. 78, 135)."""
+    counted = Counter[WoundLevel]()
+    if context.character.play_state != "In Creation":
+        counted.update(wound.level for wound in context.character.wounds)
+    lines = tuple(
+        Line(
+            source_id="wounds",
+            label=_named(level, counted[level]),
+            amount=counted[level] * penalty,
+            citation=WOUND_CITATION,
+        )
+        for level in WOUND_LEVELS
+        if counted[level] and (penalty := WOUND_PENALTIES[level])
+    )
+    return penalty_total(context, "wound_penalty", lines)
+
+
+def _named(level: WoundLevel, count: int) -> str:
+    return f"{level} Wound" if count == 1 else f"{count} {level} Wounds"
+
+
+def cant_die(context: RuleContext) -> bool:
+    """Whether a condition put on their death is still to be met (DE p. 75)."""
+    return not context.character.death_prophecy_met and has_death_prophecy(context)
+
+
+def has_death_prophecy(context: RuleContext) -> bool:
+    return any(True for _ in facts_in_force(context, CantDieUntilMet))
+
+
+def wounded(
+    character: Character, now: SagaDate, level: WoundLevel, cause: WoundCause
+) -> Character:
+    """The character with one more wound. ValueError for more than a saga
+    keeps."""
+    return _with(character, level, cause, taken=now, counted=now)
+
+
+def killed(
+    character: Character, now: SagaDate, cause: WoundCause, past_soak: int
+) -> Character:
+    """The character, dead. The wound that killed them isn't among the ones they
+    had."""
+    return replace(character, dead_on=now, death_cause=cause, death_past_soak=past_soak)
+
+
+def brought_back(character: Character, now: SagaDate) -> Character:
+    """The character with their death taken back: Incapacitated by the wound that
+    killed them, and with nothing counted of the days they were dead. ValueError
+    for someone alive."""
+    died = character.dead_on
+    if died is None or character.death_cause is None:
+        raise ValueError(f"{character.name or UNNAMED} isn't dead.")
+    alive = replace(
+        character,
+        dead_on=None,
+        death_cause=None,
+        death_past_soak=None,
+        epitaph="",
+        wounds=tuple(
+            replace(wound, interval_from=_without_days_dead(wound, died, now))
+            for wound in character.wounds
+        ),
+    )
+    hurt = _with(
+        alive,
+        "Incapacitating",
+        character.death_cause,
+        taken=died,
+        counted=now,
+    )
+    return hurt if now == died else counting_from(hurt, now)
+
+
+def _without_days_dead(wound: Wound, died: SagaDate, now: SagaDate) -> SagaDate:
+    """When a wound counts from, so that the days it had counted before they died
+    still count. A date set back to before they died starts it again."""
+    if now < died:
+        return now
+    counted = days_later(min(wound.interval_from, died), days_between(died, now))
+    # From a night to a morning is less than the days between them.
+    return min(counted, now)
+
+
+def _with(
+    character: Character,
+    level: WoundLevel,
+    cause: WoundCause,
+    *,
+    taken: SagaDate,
+    counted: SagaDate,
+) -> Character:
+    wound = Wound(
+        id=secrets.token_hex(16),
+        level=level,
+        cause=cause,
+        day_taken=taken,
+        interval_from=counted,
+    )
+    return replace(character, wounds=(*character.wounds, wound))

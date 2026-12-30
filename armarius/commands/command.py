@@ -59,6 +59,15 @@ def refuse_unread(record_id: str, read: RecordsRead) -> None:
         raise Refusal(f"{record_id!r} wasn't read before it was changed.")
 
 
+def refuse_others_read(record_id: str, read: RecordsRead, what: str) -> None:
+    """Refuse `what`, a change to one record, unless that record alone was read.
+    Whoever runs every record that was read may read its Diary line, so naming
+    another would keep it from the record's own storyguide."""
+    refuse_unread(record_id, read)
+    if len(read.versions) > 1:
+        raise Refusal(f"{what} reads its own character and nobody else.")
+
+
 @dataclass(frozen=True, slots=True)
 class WholeSaga:
     """A Command based on the whole saga, as its change counter stood."""

@@ -20,6 +20,7 @@ from .fatigue import fatigue_penalty
 from .modifiers import collect_modifiers
 from .options import is_on
 from .the_gift import gift_line
+from .wounds import wound_penalty
 
 ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
 
@@ -201,8 +202,8 @@ def with_every_roll(
 ) -> Breakdown:
     """`breakdown` with what The Gift adds to a roll with someone (DE p. 204),
     and what the entries they hold add to any roll, and to any thrown with a
-    stress die (DE pp. 115, 130), less the penalty for their Fatigue (DE
-    p. 403). It adds to the score, as what "all rolls" have added is said to add
+    stress die (DE pp. 115, 130), less the penalties for their Fatigue
+    and their wounds (DE pp. 403-404). It adds to the score, as what "all rolls" have added is said to add
     to a Casting Score (DE p. 115)."""
     if felt := gift_line(context):
         breakdown = replace(breakdown, lines=(*breakdown.lines, felt))
@@ -216,8 +217,8 @@ def with_every_roll(
             lines=(*breakdown.lines, *lines),
             botch_dice=(*breakdown.botch_dice, *botch_dice),
         )
-    tired = fatigue_penalty(context).lines
-    return replace(breakdown, lines=(*breakdown.lines, *tired))
+    less = (*fatigue_penalty(context).lines, *wound_penalty(context).lines)
+    return replace(breakdown, lines=(*breakdown.lines, *less))
 
 
 def base_botch_dice(breakdown: Breakdown, *, adjustment: int) -> tuple[Line, ...]:

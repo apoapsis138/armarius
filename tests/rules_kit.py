@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import MAY_CAST, made_up_pack, taken_as, writer_on
+from conftest import INFO, MAY_CAST, made_up_pack, taken_as, writer_on
 
 from armarius.catalog import (
     DE_BOOK,
@@ -34,6 +34,8 @@ from armarius.records import (
     ArtXp,
     Character,
     TakenEntry,
+    Wound,
+    WoundLevel,
 )
 from armarius.rules import (
     Line,
@@ -44,6 +46,17 @@ from armarius.rules import (
 from armarius.store import SagaStore
 
 MUNDANE = Place(realm="mundane", aura=0)
+
+
+def wound(level: WoundLevel, wound_id: str = "w-1") -> Wound:
+    """An injury taken on the day a test's saga begins."""
+    return Wound(
+        id=wound_id,
+        level=level,
+        cause="injury",
+        day_taken=INFO.date,
+        interval_from=INFO.date,
+    )
 
 
 def seed(path: Path, *records: Character) -> None:
