@@ -39,7 +39,7 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, called, deleting, number, saving, subject, text
+from .creation import called, deleting, number, saving, text
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary, with_text
@@ -50,6 +50,7 @@ from .spell_choices import (
     spells_offered,
 )
 from .spell_focus import edit_spell_act, spell_focus
+from .subject import Subject, subject
 
 LEARNED = "Abilities"
 #: The most letters of spells' names the Diary is given; more are counted.

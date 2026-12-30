@@ -48,7 +48,7 @@ from seat_permissions_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import EntryRef
+from armarius.catalog import EntryRef, load_definitive_edition
 from armarius.commands import (
     Actor,
     Advance,
@@ -91,6 +91,7 @@ from armarius.commands import (
     WholeSaga,
     XpSpend,
 )
+from armarius.port.taking import taker
 from armarius.records import (
     AbilityXp,
     Character,
@@ -104,7 +105,7 @@ from armarius.records import (
 )
 from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
-from armarius.seats import TROUPE, Role
+from armarius.seats import DESKTOP, TROUPE, Role, Viewer
 from armarius.store import SagaReader
 
 
@@ -721,6 +722,9 @@ def test_only_a_characters_storyguide_awards_or_raises_their_confidence(
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 
 
+CATALOG = load_definitive_edition()
+
+
 @pytest.mark.parametrize(
     ("actor", "character_id", "expected"),
     [
@@ -834,6 +838,9 @@ def test_who_may_buy_check_and_finish_for_which_character(
         )
 
 
+CATALOG = load_definitive_edition()
+
+
 @pytest.mark.parametrize(
     ("actor", "character_id", "expected"),
     [
@@ -861,6 +868,14 @@ def test_who_may_buy_check_and_finish_for_which_character(
 def test_who_may_take_or_drop_a_virtue_or_flaw(
     path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
 ):
+    viewer = DESKTOP
+    if isinstance(actor, Seat):
+        role = "player" if actor in (ANA, BEN) else "storyguide"
+        viewer = Viewer(actor.id, role)
+    if expected != "revoked":
+        with SagaReader.open(path) as saga:
+            offered = taker(saga, viewer, character_id, CATALOG)
+        assert (offered is not None) == (expected == "applied")
     tough = EntryRef(id="vf_tough")
     take = take_one(
         actor=actor,

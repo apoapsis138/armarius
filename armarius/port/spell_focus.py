@@ -16,8 +16,9 @@ from ..records import TakenEntry
 from ..rules import RuleContext, casting_score, held_focus
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, saving, subject
+from .creation import saving
 from .forms import Act, Answer, Asked, FormRequest, Question
+from .subject import Subject, subject
 
 #: What a total that counts the Focus ends in.
 MARK = "†"

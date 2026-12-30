@@ -15,8 +15,8 @@ from ..seats import Viewer
 from ..store import SagaReads
 from ..store.pictures import KINDS
 from .biography import may_write
-from .creation import Subject, subject
 from .forms import Act, Answer, Asked, FormRequest, Told
+from .subject import Subject, subject
 
 #: What a portrait that wasn't kept is told under.
 NOT_CHANGED: Final = "Portrait Not Changed"

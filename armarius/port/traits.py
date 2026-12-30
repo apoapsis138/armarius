@@ -25,16 +25,7 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import (
-    Subject,
-    called,
-    deleting,
-    number,
-    run_by,
-    saving,
-    signed,
-    subject,
-)
+from .creation import called, deleting, number, saving, signed
 from .description import keyed_reputations, told_apart, type_name
 from .entered_dice import (
     DICE_ENTER,
@@ -46,6 +37,7 @@ from .entered_dice import (
 from .entry_choices import Asking
 from .forms import Act, ActForm, ActIntent, Answer, Asked, FormRequest, Told
 from .sheet import Entry, SectionView
+from .subject import Subject, run_by, subject
 
 #: What stands for no bad Reputation, as no content is only a space.
 NONE: Final = " "
