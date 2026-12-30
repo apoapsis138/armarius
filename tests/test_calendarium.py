@@ -73,41 +73,52 @@ def test_every_fourth_year_is_a_leap_year_and_a_day_comes_before_its_night():
     assert on(1219, 12, 31, night=True) < on(1220, 1, 1)
 
 
-#: Easter in the Julian calendar, as the medieval tables print it.
-EASTERS = {
-    1066: (4, 16),
-    1204: (4, 25),
-    1215: (4, 19),
-    1220: (3, 29),
-    1221: (4, 11),
-    1492: (4, 22),
-    1582: (4, 15),
-}
+#: The Sunday letters of each year of the 28-year cycle: Encyclopaedia
+#: Britannica, 11th ed. (1911), "Calendar", Table I, first column. A leap
+#: year has two, the first until the end of February.
+SUNDAY_LETTERS = [
+    *(*"BAG", "FE", *"DCB", "AG", *"FED", "CB", *"AGF", "ED"),
+    *(*"CBA", "GF", *"EDC", "BA", *"GFE", "DC"),
+]
+
+#: The letter of the first of each month, January first: Table II there. The
+#: letters run from A to G and begin again.
+MONTH_LETTERS = "ADDGBEGCFADF"
+
+#: Easter's full moon by golden number, from the first: the verse "Nonae
+#: Aprilis norunt quinos" (St Gallen, Codex Sangallensis 378, p. 28).
+EASTER_MOONS = [
+    *((4, 5), (3, 25), (4, 13), (4, 2), (3, 22), (4, 10), (3, 30), (4, 18)),
+    *((4, 7), (3, 27), (4, 15), (4, 4), (3, 24), (4, 12), (4, 1), (3, 21)),
+    *((4, 9), (3, 29), (4, 17)),
+]
 
 
-@pytest.mark.parametrize(("year", "day"), EASTERS.items())
-def test_easter_falls_as_the_published_tables_say(year: int, day: tuple[int, int]):
-    assert easter(year) == on(year, *day)
+WEEK_FROM_SUNDAY = ("Sunday", *get_args(Weekday)[:-1])
 
 
-@pytest.mark.parametrize(
-    ("date", "name"),
-    [
-        (on(1066, 10, 14), "Saturday"),  # Hastings
-        (on(1215, 6, 15), "Monday"),  # Magna Carta
-        (on(1415, 10, 25), "Friday"),  # Agincourt
-        (on(1492, 10, 12), "Friday"),  # Columbus's landfall
-        (on(1582, 10, 4), "Thursday"),  # The day before the Gregorian calendar
-    ],
-)
-def test_a_dated_day_falls_on_the_weekday_history_gives_it(date: SagaDate, name: str):
-    assert weekday(date) == name
+def tabled_weekday(date: SagaDate) -> str:
+    """The weekday of `date` read from the Sunday letters."""
+    letters = SUNDAY_LETTERS[(date.year - 1) % 28]
+    sunday = letters[0] if date.month < 3 else letters[-1]
+    letter = ord(MONTH_LETTERS[date.month - 1]) + date.day - 1
+    return WEEK_FROM_SUNDAY[(letter - ord(sunday)) % 7]
 
 
-@given(st.integers(1, 9999))
-def test_easter_is_a_sunday_from_22_march_to_25_april(year: int):
-    assert weekday(easter(year)) == "Sunday"
-    assert on(year, 3, 22) <= easter(year) <= on(year, 4, 25)
+def test_every_months_first_falls_on_the_weekday_the_sunday_letters_give():
+    for year in range(1, 10_000):
+        for month in range(1, 13):
+            first = on(year, month, 1)
+            assert weekday(first) == tabled_weekday(first), first
+
+
+def test_easter_is_the_first_sunday_after_its_tabled_moon():
+    assert easter(1220) == on(1220, 3, 29)
+    for year in range(1, 10_000):
+        day = stepped(on(year, *EASTER_MOONS[year % 19]))
+        while tabled_weekday(day) != "Sunday":
+            day = stepped(day)
+        assert easter(year) == day, year
 
 
 @given(dates(last_year=9990), st.integers(0, 1500))
@@ -147,6 +158,15 @@ def test_winter_keeps_the_year_it_began_in():
     assert last_night(winter) == on(1221, 2, 28, night=True)
     assert last_night(SeasonYear("Winter", 1219)) == on(1220, 2, 29, night=True)
     assert str(next_season(winter)) == "Spring 1221"
+
+
+def test_the_calendar_opens_in_the_winter_of_the_year_before():
+    winter = SeasonYear("Winter", 0)
+    assert season_of(on(1, 1, 1)) == winter
+    assert first_morning(winter) == on(1, 1, 1)
+    assert last_night(winter) == on(1, 2, 28, night=True)
+    with pytest.raises(ValueError):
+        last_night(SeasonYear("Autumn", 0))
 
 
 @given(st.sampled_from(SEASONS), st.integers(1, 9998))
