@@ -17,6 +17,7 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
 from armarius.gui import joined
+from armarius.gui.forms.window import Ask, ConfirmDialog
 from armarius.gui.player_view import show_as
 from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
@@ -44,7 +45,7 @@ from .describe import (
     type_words,
 )
 from .outline import Outline
-from .panel import MODES, WIDTH, Held, TweakerPanel
+from .panel import MODES, WIDTH, Held, TweakerPanel, changes_words
 
 #: How often, in ms, the selection is looked for again after a redraw.
 _LOOK = 100
@@ -68,10 +69,13 @@ class Tweaker(QObject):
         self._where: address.Address | None = None
         self._outline: Outline | None = None
         self._closed = False
+        #: Whether the question before closing is on screen.
+        self._leaving = False
+        self.ask: Ask = lambda dialog: dialog.exec()
         self.inspecting = False
         self.changes = ChangeList(self._screens)
-        #: What the panel shows of the selected thing, and whether the next
-        #: change is for it alone.
+        #: What the panel shows of the selected thing, and whether changes to
+        #: it are for it alone.
         self._held = Held()
         self._only = False
         self._stale = False
@@ -92,6 +96,7 @@ class Tweaker(QObject):
         panel.only.clicked.connect(lambda: self._aim(only=True))
         panel.undo.clicked.connect(self._undo)
         panel.reset.clicked.connect(self._reset)
+        panel.original.clicked.connect(self._show_original)
         self._choose_file, self._join = window.choose_file, joined.join_saga
         window.choose_file = self._refuse_saga
         joined.join_saga = lambda window: self._refuse_saga()
@@ -124,9 +129,17 @@ class Tweaker(QObject):
     @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Close and watched in (self.window, self.panel):
+            if self.changes.changes:
+                event.ignore()
+                QTimer.singleShot(0, self, self._ask_to_close)
+                return True
             QTimer.singleShot(0, self, self.close)
             return False
-        if event.type() == QEvent.Type.Show and isinstance(watched, QDialog):
+        if (
+            event.type() == QEvent.Type.Show
+            and isinstance(watched, QDialog)
+            and not self._in_panel(watched)
+        ):
             _let_the_panel_be(watched)
         if self.changes.changes and self._redraws(watched, event):
             self._go_stale()
@@ -144,6 +157,25 @@ class Tweaker(QObject):
         ):
             self._select(watched)
         return True
+
+    def _ask_to_close(self) -> None:
+        """Close, unless told to keep the changes."""
+        if self._leaving or self._closed:
+            return
+        self._leaving = True
+        lost = changes_words(len(self.changes.changes))
+        question = ConfirmDialog(
+            f"Your {lost} will be lost.",
+            self.window.palette_,
+            self.panel,
+            yes_label="Discard Changes",
+            title="Close the UI Tweaker?",
+        )
+        answer = self.ask(question)
+        self._leaving = False
+        question.deleteLater()
+        if answer == QDialog.DialogCode.Accepted:
+            self.close()
 
     def _change(self, make: Callable[[Target, QWidget], Change]) -> None:
         """Add the change `make` gives for the selected thing."""
@@ -180,8 +212,11 @@ class Tweaker(QObject):
             self._put_on()
 
     def _aim(self, *, only: bool) -> None:
+        self.look_again()
         self._only = only
-        self._show()
+        if self.selected is not None:
+            self.changes.aim(target_of(self.selected), only=only)
+        self._put_on()
 
     def _undo(self) -> None:
         self.changes.undo()
@@ -189,6 +224,10 @@ class Tweaker(QObject):
 
     def _reset(self) -> None:
         self.changes.reset()
+        self._put_on()
+
+    def _show_original(self, on: bool) -> None:
+        self.changes.original = on
         self._put_on()
 
     def _put_on(self) -> None:
@@ -211,7 +250,7 @@ class Tweaker(QObject):
         if puts.takes_words(widget):
             words = words_of(widget)
         count = len(alike(widget.window(), likeness(widget)))
-        return Held(role, step, colour, words, count, self._only)
+        return Held(role, step, colour, words, count, self._only, self.changes.original)
 
     def _redraws(self, watched: QObject, event: QEvent) -> bool:
         """Whether `event` brings a thing of the app's onto the screen, takes
@@ -283,7 +322,7 @@ class Tweaker(QObject):
         if widget is not None and widget.objectName() == "qt_scrollarea_viewport":
             widget = widget.parentWidget()
         self.selected = widget
-        self._only = False
+        self._only = widget is not None and self.changes.only(target_of(widget))
         self._where = None if widget is None else address.of(widget)
         if widget is not None:
             self._top = widget.window()
@@ -302,7 +341,11 @@ class Tweaker(QObject):
         self.panel.show_readout(None if selected is None else describe(selected, p), p)
         self._held = Held() if selected is None else self._held_by(selected)
         self.panel.show_held(self._held)
-        self.panel.show_count(len(self.changes.changes))
+        self.panel.show_changes(
+            len(self.changes.changes),
+            [change.describe() for change in self.changes.lost],
+            original=self.changes.original,
+        )
         outline = self._outline
         if outline is not None and not shiboken6.isValid(outline):
             outline = None

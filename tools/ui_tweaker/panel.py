@@ -4,7 +4,7 @@ selected thing and the controls that change it. It only shows and asks;
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtWidgets import (
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -48,8 +49,11 @@ class Held:
     step: str | None = None
     colour: str | None = None
     words: str | None = None
+    #: How many are alike, itself among them; 0 where nothing is selected.
     alike: int = 0
     only: bool = False
+    #: Shown and not to be changed, as while the app shows without the changes.
+    fixed: bool = False
 
 
 class TweakerPanel(Paper):
@@ -80,6 +84,24 @@ class TweakerPanel(Paper):
         column.addLayout(_row(self.inspect, self.up))
         self._readout = QVBoxLayout()
         column.addLayout(self._readout)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(self._change_tab(p), "Change")
+        column.addWidget(self.tabs)
+        column.addStretch(1)
+        self.count = text("", p["dim"], serif(tokens.HINT, italic=True))
+        self.lost = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        self.undo = QPushButton("Undo")
+        self.reset = QPushButton("Reset")
+        self.original = QPushButton()
+        self.original.setCheckable(True)
+        column.addWidget(self.count)
+        column.addWidget(self.lost)
+        column.addLayout(_row(self.undo, self.reset, self.original))
+        self.shown: Readout | None = None
+        self.card: Card | None = None
+
+    def _change_tab(self, p: Palette) -> QWidget:
+        """The controls that change the selected thing, a row each."""
         self.role = _choices((role_words(role), role) for role in ROLES)
         self.step = _choices((step_words(step), step) for step in STEPS)
         self.colour = _choices((colour_name(key), key) for key in palette_keys(p))
@@ -89,7 +111,9 @@ class TweakerPanel(Paper):
         self.all_alike.setCheckable(True)
         self.only.setCheckable(True)
         self._names: list[QLabel] = []
-        rows = QGridLayout()
+        change = QWidget()
+        rows = QGridLayout(change)
+        rows.setContentsMargins(0, tokens.S, 0, 0)
         rows.setHorizontalSpacing(tokens.S)
         rows.setVerticalSpacing(tokens.XS)
         rows.setColumnStretch(1, 1)
@@ -103,15 +127,7 @@ class TweakerPanel(Paper):
             control.setAccessibleName(name)
         aim = self._add_row(rows, "Apply to")
         aim.addLayout(_row(self.all_alike, self.only, gap=0))
-        column.addLayout(rows)
-        column.addStretch(1)
-        self.count = text("", p["dim"], serif(tokens.HINT, italic=True))
-        self.undo = QPushButton("Undo")
-        self.reset = QPushButton("Reset")
-        column.addWidget(self.count)
-        column.addLayout(_row(self.undo, self.reset))
-        self.shown: Readout | None = None
-        self.card: Card | None = None
+        return change
 
     def _add_row(self, rows: QGridLayout, name: str) -> QHBoxLayout:
         """A row named `name`, and where its controls go."""
@@ -128,22 +144,32 @@ class TweakerPanel(Paper):
             (self.step, held.step),
             (self.colour, held.colour),
         ):
-            box.setEnabled(value is not None)
+            box.setEnabled(value is not None and not held.fixed)
             box.setCurrentIndex(-1 if value is None else box.findData(value))
-        self.words.setEnabled(held.words is not None)
+        self.words.setEnabled(held.words is not None and not held.fixed)
         # Left as typed while it says the same: a space at the end counts.
         if (held.words or "").strip() != self.words.text().strip():
             self.words.setText(held.words or "")
         self.all_alike.setText(f"All {held.alike} alike" if held.alike else "All alike")
         for button, chosen in ((self.all_alike, not held.only), (self.only, held.only)):
-            _press(button, chosen)
+            can_aim = held.alike > 0 and not held.fixed
+            _press(button, chosen and can_aim)
             button.setChecked(chosen)
-            button.setEnabled(held.alike > 0)
+            button.setEnabled(can_aim)
 
-    def show_count(self, changes: int) -> None:
-        self.count.setText(f"{changes} change{'' if changes == 1 else 's'}")
-        self.undo.setEnabled(changes > 0)
-        self.reset.setEnabled(changes > 0)
+    def show_changes(self, count: int, lost: Sequence[str], *, original: bool) -> None:
+        """Say how many changes there are and which are not applied, and
+        whether the app shows without them."""
+        missing = f" · {len(lost)} not applied" if lost else ""
+        self.count.setText(changes_words(count) + missing)
+        self.lost.setText("\n".join(f"Not applied: {change}" for change in lost))
+        self.lost.setVisible(bool(lost))
+        self.undo.setEnabled(count > 0 and not original)
+        self.reset.setEnabled(count > 0 and not original)
+        self.original.setEnabled(count > 0)
+        self.original.setChecked(original)
+        self.original.setText("✓ Showing original" if original else "Show original")
+        _press(self.original, original)
 
     def show_view(self, theme: str, dark: bool, player: bool, *, locked: bool) -> None:
         self.theme.setCurrentText(theme)
@@ -171,6 +197,7 @@ class TweakerPanel(Paper):
         for name in self._names:
             set_ink(name, p["label"])
         set_ink(self.count, p["dim"])
+        set_ink(self.lost, p["dim"])
         if self.card is not None:
             self.card.hide()
             self.card.deleteLater()
@@ -192,6 +219,10 @@ class TweakerPanel(Paper):
             card.column.addWidget(text(readout.warning, p["dim"], quiet, wrap=True))
         self._readout.addWidget(card)
         self.update()
+
+
+def changes_words(count: int) -> str:
+    return f"{count} change{'' if count == 1 else 's'}"
 
 
 def _choices(choices: Iterable[tuple[str, str]]) -> QComboBox:

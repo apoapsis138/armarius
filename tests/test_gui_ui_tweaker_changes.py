@@ -10,6 +10,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QDialog,
     QLabel,
     QPushButton,
     QVBoxLayout,
@@ -23,6 +24,7 @@ from test_gui_ui_tweaker import (
     window_fixture,  # noqa: F401
 )
 
+from armarius.gui.forms.window import ConfirmDialog
 from armarius.gui.window import MainWindow
 from tools.ui_tweaker.describe import colour_of, spacing_of
 from tools.ui_tweaker.session import Tweaker
@@ -106,7 +108,7 @@ def test_the_panel_says_how_many_are_alike(
     click(panel.only)
     select(tweaker, chips[1])
 
-    # Each thing chosen starts with all alike.
+    # A thing with no changes of its own starts with all alike.
     assert panel.all_alike.isChecked()
 
 
@@ -284,6 +286,122 @@ def test_a_thing_taken_off_its_screen_leaves_its_change_not_applied(
     held.hide()
     QApplication.processEvents()
 
-    assert [change.describe() for change in tweaker.changes.lost] == [
-        "Button “Of a test”, colour Label → Accent"
+    panel = tweaker.panel
+    assert panel.count.text() == "1 change · 1 not applied"
+    assert panel.lost.text() == (
+        "Not applied: Button “Of a test”, colour Label → Accent"
+    )
+
+    held.show()
+    QApplication.processEvents()
+
+    assert panel.count.text() == "1 change"
+    assert panel.lost.isHidden()
+
+
+def test_the_switch_aims_the_changes_already_made(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    choose(panel.role, "Heading")
+
+    click(panel.only)
+
+    assert sizes(window, "House", "Prima") == [HEADING, LABEL]
+
+    # Chosen again after another thing, it says how its changes are aimed.
+    redraw(window)
+    select(tweaker, label(window, "Prima"))
+    assert panel.all_alike.isChecked()
+    select(tweaker, label(window, "House"))
+    assert panel.only.isChecked()
+
+    click(panel.all_alike)
+
+    assert sizes(window, "House", "Prima") == [HEADING, HEADING]
+    assert panel.count.text() == "1 change"
+
+
+def test_show_original_takes_the_changes_off_until_it_is_turned_off(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    assert not panel.original.isEnabled()
+    select(tweaker, label(window, "House"))
+    choose(panel.role, "Heading")
+    write(tweaker, "Domus")
+
+    click(panel.original)
+    redraw(window)
+
+    assert sizes(window, "House", "Prima") == [LABEL, LABEL]
+    assert panel.original.text() == "✓ Showing original"
+    assert panel.count.text() == "2 changes"
+    assert (panel.role.currentData(), panel.words.text()) == ("Label", "House")
+    greyed = (panel.role, panel.step, panel.colour, panel.words, panel.all_alike)
+    assert not any(
+        control.isEnabled()
+        for control in (*greyed, panel.only, panel.undo, panel.reset)
+    )
+
+    click(panel.original)
+
+    # Only what read "House" is rewritten; the rest alike keep their words.
+    assert sizes(window, "Domus", "Prima") == [HEADING, HEADING]
+    assert panel.original.text() == "Show original"
+    assert panel.undo.isEnabled()
+
+
+@pytest.mark.parametrize("which", ["panel", "window"])
+def test_closing_with_changes_asks_first(
+    tweaker: Tweaker, window: MainWindow, which: str
+) -> None:
+    closing: QWidget = getattr(tweaker, which)
+    asked: list[list[str]] = []
+    answers = [QDialog.DialogCode.Rejected, QDialog.DialogCode.Accepted]
+
+    def answer(dialog: QDialog) -> int:
+        assert isinstance(dialog, ConfirmDialog)
+        buttons = [dialog.cancel.text(), dialog.save.text()]
+        asked.append([dialog.windowTitle(), dialog.question, *buttons])
+        return answers.pop(0)
+
+    tweaker.ask = answer
+    select(tweaker, label(window, "House"))
+    choose(tweaker.panel.role, "Heading")
+    choose(tweaker.panel.colour, "accent")
+
+    closing.close()
+    QApplication.processEvents()
+
+    assert asked == [
+        [
+            "Close the UI Tweaker?",
+            "Your 2 changes will be lost.",
+            "Cancel",
+            "Discard Changes",
+        ]
     ]
+    assert window.isVisible()
+    assert tweaker.panel.isVisible()
+    assert sizes(window, "House") == [HEADING]
+
+    closing.close()
+    QApplication.processEvents()
+
+    assert not window.isVisible()
+    assert not tweaker.panel.isVisible()
+
+
+def test_closing_without_changes_does_not_ask(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    asked: list[QDialog] = []
+    tweaker.ask = lambda dialog: asked.append(dialog) or 0
+
+    tweaker.panel.close()
+    QApplication.processEvents()
+
+    assert asked == []
+    assert not window.isVisible()

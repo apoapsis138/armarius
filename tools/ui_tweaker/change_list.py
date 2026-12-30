@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import ClassVar, override
 
 import shiboken6
@@ -38,13 +38,14 @@ type AnyPut = Put[str] | Put[tuple[int, int]]
 @dataclass(frozen=True, slots=True)
 class Target:
     """What a change is for: the thing chosen and, unless it is for that one
-    alone, all built alike on any screen."""
+    alone, all built alike on any screen. Two are equal when the thing chosen
+    is the same, whichever of the two each is for."""
 
     chosen: Address
     title: str
     words: str
     like: Likeness
-    only: bool = False
+    only: bool = field(default=False, compare=False)
 
     def find(self, top: QWidget) -> list[QWidget]:
         if not self.only:
@@ -212,6 +213,22 @@ class ChangeList:
             self.undo()
         if change.words != change.target.words:
             self.add(change)
+
+    def aim(self, target: Target, *, only: bool) -> None:
+        """Have every change made to `target`'s thing be for it alone, or for
+        all alike."""
+        self._changes = [
+            replace(change, target=replace(target, only=only))
+            if change.target == target
+            else change
+            for change in self._changes
+        ]
+
+    def only(self, target: Target) -> bool:
+        """Whether the changes made to `target`'s thing are for it alone."""
+        return any(
+            change.target.only for change in self._changes if change.target == target
+        )
 
     def on[C: Change](self, widget: QWidget, kind: type[C]) -> C | None:
         """The last change of `kind` that `widget` shows."""
