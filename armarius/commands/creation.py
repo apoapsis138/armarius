@@ -254,7 +254,8 @@ class ChooseTradition(CharacterCommand):
     def said(self, before: RuleContext, after: RuleContext) -> str:
         name = after.character.name
         listed = _tradition(after.catalog, self.tradition_id)
-        if chosen := listed.label() if listed else self.tradition_name:
+        chosen = listed.label() if listed else self.tradition_name
+        if chosen:
             return f"{chosen} was chosen as {name}'s tradition."
         return f"{name} left their tradition."
 
