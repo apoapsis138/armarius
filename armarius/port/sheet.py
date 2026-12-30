@@ -198,7 +198,6 @@ class Group:
     """A heading some of a section's entries are listed under."""
 
     key: str
-    #: Empty in a list to choose from that draws no heading over them.
     title: str
     #: What is said under it when it has no entries.
     empty: str = ""
@@ -230,6 +229,8 @@ class SectionView:
     numeric_columns: tuple[str, ...] = ()
     #: In the order they are shown; an entry in none comes after them all.
     groups: tuple[Group, ...] = ()
+    #: False where the groups only order the entries, and none is headed.
+    headed: bool = True
     #: What it says when it lists nothing.
     empty: str = ""
     #: What the viewer may do there with none of its entries in particular.

@@ -79,7 +79,7 @@ class Asks:
 
 def _facts_of(entry: Entry, *, grouped: bool) -> str:
     """What is said beside the list of the highlighted one, as markup. In a list
-    under headings that starts with its name and ends its facts with its note,
+    with groups that starts with its name and ends its facts with its note,
     which says where it is printed."""
     if (details := entry.details) is None:
         return ""
@@ -281,7 +281,7 @@ class ListedField(QWidget):
 
     def refilter(self) -> None:
         """List what the search and filters let through, under their groups'
-        headings if they have any, those with the words in their name first."""
+        headings if the list is headed, those with the words in their name first."""
         asked, before = self.bar.asked, self._highlighted()
         was = before.key if before else self._draft_pick
         words = asked.words.lower().split()
@@ -299,8 +299,8 @@ class ListedField(QWidget):
             for entry in entries:
                 if entry.group != under:
                     under = entry.group
-                    if title := titles.get(under, ""):
-                        self.list.addItem(self._heading(title))
+                    if self.listing.headed:
+                        self.list.addItem(self._heading(titles.get(under, "")))
                 item = QListWidgetItem(self._row_words(entry))
                 item.setData(_KEY, entry.key)
                 if not self._picks:

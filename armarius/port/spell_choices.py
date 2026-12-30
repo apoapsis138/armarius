@@ -100,7 +100,12 @@ class SpellChoices:
             title="Spells",
             columns=("Name", "Arts and level", "Book"),
             entries=tuple(map(self._row, self.offered.values())),
-            groups=tuple(Group(key=form, title="") for form in FORMS if form in forms),
+            groups=tuple(
+                Group(key=form, title=form.capitalize())
+                for form in FORMS
+                if form in forms
+            ),
+            headed=False,
             filters=SPELL_FILTERS,
         )
 

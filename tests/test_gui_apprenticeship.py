@@ -360,7 +360,7 @@ def test_several_spells_are_ticked_and_added_together(
 
         bar.show_all.click()
         whole = len(field.listing.entries)
-        assert bar.count.text() == f"{whole} of {whole}"
+        assert bar.count.text() == f"{whole} of {whole}" and not field.listing.headed
         name = "✘ The Incantation of Lightning"
         lightning = listed_in(box)[name]
         assert lightning.text() == f"{name}  CrAu 35  DE"
