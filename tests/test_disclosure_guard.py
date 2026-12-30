@@ -1,4 +1,4 @@
-"""Guards for safe-by-default Command disclosure and the SeenCharacter seam."""
+"""Guards for safe-by-default Command disclosure and the `Seen` seam."""
 
 from __future__ import annotations
 
@@ -44,10 +44,10 @@ from armarius.commands import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
-from armarius.records import Character, Secret
+from armarius.records import Character, Covenant, Secret
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
-from armarius.seats import SeenCharacter, as_seen
+from armarius.seats import Seen, as_seen
 from armarius.store import SagaReader
 
 #: Commands explicitly audited to return nothing that discloses record state
@@ -140,7 +140,7 @@ def test_commands_default_to_writing_diary_and_none_opts_out_silently() -> None:
     assert stale_audit == []
 
 
-def test_seen_character_is_only_built_by_as_seen() -> None:
+def test_a_seen_record_is_only_built_by_as_seen() -> None:
     raw = Character(
         id="ch-1",
         name="Flamma",
@@ -148,20 +148,33 @@ def test_seen_character_is_only_built_by_as_seen() -> None:
         secrets=(Secret(id="s-1", title="Oath", text="Secret."),),
     )
     with pytest.raises(TypeError, match="as_seen"):
-        SeenCharacter(raw, "anyone", cast(Any, object()))
+        Seen(raw, "anyone", cast(Any, object()))
 
     redacted = as_seen(raw, "anyone", lambda _: False)
-    assert isinstance(redacted, SeenCharacter)
+    assert isinstance(redacted, Seen)
     assert redacted.standing == "anyone"
     assert redacted.character.private_notes == ""
     assert redacted.character.secrets == ()
     with pytest.raises(TypeError, match="_token"):
-        replace(redacted, character=raw)
+        replace(redacted, record=raw)
+
+    whole = Covenant(id="cov-1", name="Durenmar", secrets=raw.secrets)
+    with pytest.raises(TypeError, match="as_seen"):
+        Seen(whole, "anyone", cast(Any, object()))
+    covenant = as_seen(whole, "anyone", lambda _: False)
+    assert isinstance(covenant, Seen)
+    assert covenant.standing == "anyone"
+    assert covenant.record == Covenant(id="cov-1", name="Durenmar")
+    with pytest.raises(TypeError, match="_token"):
+        replace(covenant, record=whole)
+    with pytest.raises(TypeError, match="as_seen"):
+        type("Forged", (Seen,), {"__post_init__": lambda *_: None})
 
 
-def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
+def test_pyright_rejects_a_raw_record_at_port_seam(tmp_path: Path) -> None:
     """Strict pyright refuses passing a raw Character into SeenContext or
-    display helpers, or a raw RuleContext into a port section builder."""
+    display helpers, a raw RuleContext into a port section builder, or a raw
+    Covenant, or a seen record of another kind, where a seen one is asked for."""
     pyright = shutil.which("pyright", path=str(Path(sys.executable).parent))
     assert pyright is not None, "pyright must be installed in the test environment"
     probe = tmp_path / "probe_raw_character.py"
@@ -170,8 +183,9 @@ def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
         "from armarius.port import SeenContext\n"
         "from armarius.port.creation import called\n"
         "from armarius.port.description import known_secrets\n"
-        "from armarius.records import Character, SagaDate, SagaInfo\n"
+        "from armarius.records import Character, Covenant, SagaDate, SagaInfo\n"
         "from armarius.rules import NO_AURA, RuleContext\n"
+        "from armarius.seats import Seen, as_seen\n"
         "info = SagaInfo(name='S', date=SagaDate(year=1220, month=3, day=1))\n"
         "raw = Character(id='c1', name='A')\n"
         "catalog = load_definitive_edition()\n"
@@ -179,7 +193,13 @@ def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
         "bad_name = called(raw)\n"
         "bad_slot = known_secrets(\n"
         "    RuleContext(saga=info, character=raw, place=NO_AURA, catalog=catalog)\n"
-        ")\n",
+        ")\n"
+        "whole = Covenant(id='v1', name='B')\n"
+        "good: Seen[Covenant] = as_seen(whole, 'anyone', lambda _: False)\n"
+        "bad_covenant: Seen[Covenant] = whole\n"
+        "bad_kind = called(good)\n"
+        "bad_reader = good.character\n"
+        "class Forged(Seen[Covenant]): ...\n",
         encoding="utf-8",
     )
     config = tmp_path / "pyrightconfig.json"
@@ -201,7 +221,10 @@ def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
     )
     output = ran.stdout + ran.stderr
     assert ran.returncode != 0
-    assert output.count("reportArgumentType") >= 3
+    assert output.count("reportArgumentType") == 4
+    assert output.count("reportAssignmentType") == 1
+    assert output.count("reportAttributeAccessIssue") == 1
+    assert output.count("reportGeneralTypeIssues") == 1
 
 
 def test_pyright_rejects_seat_auth_reads_on_saga_reads(tmp_path: Path) -> None:

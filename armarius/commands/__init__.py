@@ -27,6 +27,7 @@ from .command import (
     WholeSaga,
     WorkedOut,
 )
+from .conditions import AddCondition, DeleteCondition, EditCondition
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
     BuyCharacteristics,
@@ -49,6 +50,13 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
     XpSpend,
+)
+from .fatigue import (
+    FatigueLost,
+    FatigueRoll,
+    Rest,
+    RestEveryone,
+    SetFatigueMarks,
 )
 from .gear import GiveGear
 from .gear_drafts import (
@@ -173,6 +181,7 @@ __all__ = [
     "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
+    "AddCondition",
     "AddEmptySource",
     "AddSource",
     "Advance",
@@ -200,14 +209,18 @@ __all__ = [
     "CreationXpDraft",
     "DeclareLabSeasons",
     "Delete",
+    "DeleteCondition",
     "DeleteHouseRule",
     "Desk",
     "DeviceRevocation",
     "Draft",
     "DropVirtueOrFlaw",
+    "EditCondition",
     "EditSaga",
     "EditSource",
     "EnteredRollProbe",
+    "FatigueLost",
+    "FatigueRoll",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
@@ -234,6 +247,8 @@ __all__ = [
     "RemoveSource",
     "RenameAbility",
     "ReplaceSource",
+    "Rest",
+    "RestEveryone",
     "Result",
     "RollAbility",
     "RollEvent",
@@ -250,6 +265,7 @@ __all__ = [
     "SeenEntry",
     "SetCreationXp",
     "SetDate",
+    "SetFatigueMarks",
     "SetMedallionStyle",
     "SetPortrait",
     "SetWhoRolls",

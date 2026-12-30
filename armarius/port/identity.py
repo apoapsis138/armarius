@@ -76,7 +76,7 @@ class CharacterInfoForm:
             }
         who, types = found.character, _types(found)
         homes = {NONE: "(unassigned)"} | {
-            each.id: each.name or UNNAMED
+            each.record.id: each.record.name or UNNAMED
             for each in covenants_by_name(covenants, viewer, versions)
         }
 

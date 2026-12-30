@@ -167,11 +167,13 @@ KINDS_NAME_THEM = {
 }
 #: Every field of a character, by what the delete message calls it.
 SAID = {
-    "Their sheet": "id name covenant_id owner type play_state states known "
+    "Their sheet": "id name covenant_id owner type play_state states conditions known "
     "storyguide_id creation_ledger intelligence perception presence "
     "communication strength stamina dexterity quickness "
     "confidence_gained confidence_spent confidence_raises "
-    "personality_traits reputations gear sigil_holder_id wizard_sigil",
+    "personality_traits reputations gear sigil_holder_id wizard_sigil "
+    "short_term_fatigue long_term_fatigue not_resting travelling_hard "
+    "travelling_on_foot baneful_circumstances fatigue_counts_from",
     "description": "concept house tradition_id tradition_name mythic_kind "
     "year_of_birth apprenticed_at abandoned_at player_name birth_name "
     "race_nationality place_of_origin religion title_profession height weight "

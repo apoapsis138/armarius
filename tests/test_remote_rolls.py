@@ -953,8 +953,10 @@ async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
                 host, identity.pin, "ana"
             )
             remote_view = parse_remote_view(welcome["view"])
-            assert "cov-hidden" not in {c.id for c in remote_view.covenants}
-            ana_rec = next(c for c in remote_view.characters if c.id == "ch-ana")
+            assert "cov-hidden" not in {c.id for c in remote_view.records_of(Covenant)}
+            ana_rec = next(
+                c for c in remote_view.records_of(Character) if c.id == "ch-ana"
+            )
             grants_by_id = {t.id: t.grant for t in ana_rec.virtues_and_flaws}
             assert (
                 grants_by_id["vf_tough"] is not None

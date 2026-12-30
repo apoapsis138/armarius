@@ -138,7 +138,7 @@ open transaction and a revoked seat's queued Command never applies.
   season's last night. `AdvanceSeason` does the same to that night, then runs
   `SEASON_STEPS` and begins the next season, unless something stopped it. Both
   are plain lists each rule adds its own to (Strategy), since order and
-  stopping matter. `SetDate` works nothing out. Each thing worked out has its
+  stopping matter; what a due source is given and gives is in `due.py`. `SetDate` works nothing out. Each thing worked out has its
   own Diary entry, which names every record it tells of whether or not it
   changed them, and the answer lists those its asker may read.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
@@ -156,9 +156,11 @@ open transaction and a revoked seat's queued Command never applies.
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
 - **Rolls are Commands too.** The host throws the die once the roll has
-  passed the same checks, and the roll goes on the Command's answer. It
-  changes nothing in the saga, so it never waits for the file to be free to
-  write.
+  passed the same checks, and the roll goes on the Command's answer. Most
+  change nothing in the saga, so they never wait for the file to be free to
+  write. One that costs something as it is thrown, such as a Fatigue roll, says
+  it `writes`, and saves the cost in the transaction it is thrown in: a roll
+  whose cost can't be saved is never told to anyone.
   Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
   the character as they were and who asked. A Command that depends on a rule
   carries the person's choices, never a figure worked out before, and is
@@ -169,9 +171,11 @@ open transaction and a revoked seat's queued Command never applies.
 - **A roll may be amended.** The writer holds the latest roll each asker made
   for each character, in memory alone (a small Memento), so that
   `SpendConfidence` can add to it and judge it again. The amended roll keeps
-  its id and goes where the first one went. One asker's roll never replaces
-  another's. Confidence changes only by the Commands in
-  `armarius/commands/confidence.py`; an edit can't touch it.
+  its id and goes where the first one went. A Fatigue roll is let go once
+  its character has rested or the date has changed, since Confidence would give
+  back a later loss.
+  One asker's roll never replaces another's. Confidence changes only by the
+  Commands in `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would
   have is read outside the writer's queue, on the asker's thread or, for a
   seat, the host's worker, from the Command that would be sent and through
@@ -475,9 +479,12 @@ then submitted to the same writer as the desktop's Commands. What a seat
 reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and
 change each field, a kind or field left out of it reaches nobody, and
 `tests/test_seat_view.py` holds both. For the desktop port, `seats.as_seen`
-returns a `SeenCharacter` (carried in `SeenContext` across `port/`), so strict
-pyright refuses an unredacted `Character` at sheet and section seams
-(`tests/test_disclosure_guard.py`). The wire is `remote/secure.py`'s,
+returns a `Seen[R]` for a record of any kind, which nothing else can build, so
+strict pyright refuses an unredacted record wherever a seen one is asked for
+(`tests/test_disclosure_guard.py`). `SeenCharacter` is `Seen[Character]`,
+carried in `SeenContext` across `port/`. A joined player's app keeps the
+records of every kind in the store's registry (`RemoteView.records_of`), and
+refuses a view that names any other. The wire is `remote/secure.py`'s,
 carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS
 1.3, the host's key pinned (ADR 0009) and kept in the keychain
 (`tests/test_remote_identity.py`). Passcodes never cross the internet

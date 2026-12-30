@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from copy import deepcopy
 from dataclasses import dataclass, fields, is_dataclass, replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -187,7 +188,12 @@ def everything_sent(saga: SagaReader, writer: SingleWriter, viewer: Viewer) -> s
 
 
 @pytest.mark.usefixtures("path")
-def test_no_page_or_form_shows_a_seat_what_it_may_not_read(path: Path) -> None:
+def test_no_page_or_form_shows_a_seat_what_it_may_not_read(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A handle's random hex can hold one of the marked numbers by chance.
+    fixed = SimpleNamespace(token_hex=lambda _: "abcdef")
+    monkeypatch.setattr(seat_pages, "secrets", fixed)
     with writer_on(path) as writer, SagaReader.open(path) as saga:
         sent = {seat: everything_sent(saga, writer, seat) for seat in SEATS}
     leaked = {

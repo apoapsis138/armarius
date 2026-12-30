@@ -480,6 +480,10 @@ LEARN_NONE = {
 }
 
 
+#: A Condition nobody has.
+DAZED = {"condition_id": "none"}
+
+
 #: The roll that a request `r1` made for Ana's character.
 ROLL_AGAIN = {
     "type": "get_latest_roll",
@@ -521,6 +525,9 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", ROLL_AGAIN),
         ("submit", {**of_ana, **award}),
         ("submit", {**of_ana, "type": "raise_confidence_score", "note": " "}),
+        ("submit", {**of_ana, "type": "add_condition", "name": "Blinded"}),
+        ("submit", {**of_ana, **DAZED, "type": "edit_condition", "name": "Dazed"}),
+        ("submit", {**of_ana, **DAZED, "type": "delete_condition"}),
         ("submit", {**sg, "type": "switch_rule", "key": "magical_focus", "on": True}),
         ("submit", {**sg, "type": "advance_season", "change_counter": 0}),
         ("submit", {**sg, **ON_A_DAY, "type": "advance"}),

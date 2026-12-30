@@ -9,6 +9,7 @@ import base64
 import json
 import threading
 from collections.abc import Awaitable, Callable, Iterator
+from dataclasses import MISSING, dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from seat_kit import PASSCODE, LoopPipe, new_identity, only_request
 
 from armarius.commands import SingleWriter
 from armarius.paths import settings_file
+from armarius.records import Character, Covenant, Record
 from armarius.remote import identity as ident
 from armarius.remote.client import (
     MAX_ASSEMBLED_BYTES,
@@ -63,6 +65,7 @@ from armarius.settings import (
     remember_joined_saga,
     update_joined_address,
 )
+from armarius.store import kinds as store_kinds
 
 
 class _BrokenKeychain:
@@ -289,6 +292,56 @@ def _assert_authenticated_tampering_stops_session(
         assert not pclient.has_derived_key
 
 
+def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class Familiar(Record):
+        id: str
+        name: str
+        known: bool = False
+        storyguide_id: str = ""
+
+    made_up: store_kinds.Kind[Record] = store_kinds.Kind("familiar", Familiar)
+    kinds = (*store_kinds.KINDS, made_up)
+
+    def view(*sent: store_kinds.Kind[Record]) -> dict[str, Any]:
+        return {
+            "change_counter": 1,
+            "info": {"name": "D", "date": {"year": 1220, "month": 3, "day": 1}},
+            "records": [
+                {
+                    "kind": kind.name,
+                    "version": 1,
+                    "fields": {
+                        each.name: f"{kind.name}-{number}"
+                        for each in fields(kind.record)
+                        if each.default is MISSING
+                    },
+                }
+                for number in (2, 1)
+                for kind in sent
+            ],
+            "pictures": [],
+            "diary": [],
+        }
+
+    with pytest.raises(UnreadableReply, match="unknown record kind"):
+        parse_remote_view(view(made_up))
+    with pytest.raises(TypeError, match="Familiar isn't a kind"):
+        parse_remote_view(view()).records_of(Familiar)
+
+    monkeypatch.setattr(store_kinds, "KINDS", kinds)
+    monkeypatch.setitem(store_kinds.BY_NAME, made_up.name, made_up)
+    monkeypatch.setitem(store_kinds.BY_RECORD, made_up.record, made_up)
+    parsed, empty = parse_remote_view(view(*kinds)), parse_remote_view(view())
+    for kind in kinds:
+        kept = parsed.records_of(kind.record)
+        assert [type(each) for each in kept] == [kind.record] * 2
+        assert [each.id for each in kept] == [f"{kind.name}-2", f"{kind.name}-1"]
+        assert empty.records_of(kind.record) == ()
+
+
 def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
     identity: ident.HostIdentity,
 ) -> None:
@@ -331,7 +384,7 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         "diary": [],
     }
     parsed = parse_remote_view(valid_view)
-    assert parsed.info.name == "Durenmar" and len(parsed.covenants) == 1
+    assert parsed.info.name == "Durenmar" and len(parsed.records_of(Covenant)) == 1
 
     # A message carries its view as sent: only `parse_remote_view` judges it,
     # so a late reply or an unknown key never fails to decode.
@@ -355,6 +408,13 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         {
             **valid_view,
             "records": [{"kind": "evil", "version": 1, "fields": {"id": "x"}}],
+        },
+        {
+            **valid_view,
+            "records": [
+                {"kind": kind, "version": 1, "fields": {"id": "one", "name": "D"}}
+                for kind in ("covenant", "character")
+            ],
         },
         {
             **valid_view,
@@ -842,10 +902,10 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
         }
 
     unpaged_view = parse_remote_view(view_with_grant_page(None))
-    unpaged_grant = unpaged_view.characters[0].virtues_and_flaws[0].grant
+    unpaged_grant = unpaged_view.records_of(Character)[0].virtues_and_flaws[0].grant
     assert unpaged_grant is not None and unpaged_grant.page is None
     paged_view = parse_remote_view(view_with_grant_page(46))
-    paged_grant = paged_view.characters[0].virtues_and_flaws[0].grant
+    paged_grant = paged_view.records_of(Character)[0].virtues_and_flaws[0].grant
     assert paged_grant is not None and paged_grant.page == 46
     for bad_page in (0, -1, True, False, 1.5, "46"):
         with pytest.raises(UnreadableReply):

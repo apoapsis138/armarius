@@ -17,6 +17,7 @@ from ..store import SagaReads
 from .abilities import RollAbility
 from .casting import CastSpell
 from .command import SagaCommand
+from .conditions import AddCondition, DeleteCondition, EditCondition
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
     BuyCharacteristics,
@@ -38,6 +39,7 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
+from .fatigue import FatigueRoll, Rest, RestEveryone, SetFatigueMarks
 from .gear import GiveGear
 from .house_rules import (
     DeleteHouseRule,
@@ -118,12 +120,17 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 
 def _may_act_for(
     viewer: Viewer,
-    asked: RollCommand
-    | LatestRoll
-    | SpendConfidence
+    asked: AddCondition
     | CreationCommand
+    | DeleteCondition
+    | EditCondition
+    | GiveGear
+    | LatestRoll
+    | Rest
+    | RollCommand
+    | SetFatigueMarks
     | SetPortrait
-    | GiveGear,
+    | SpendConfidence,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
@@ -227,10 +234,17 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollAbility: _may_roll,
     RollPersonality: _may_roll,
     RollReputation: _may_roll,
+    FatigueRoll: _may_roll,
     LatestRoll: _may_act_for,
+    Rest: _may_act_for,
+    SetFatigueMarks: _may_act_for,
+    RestEveryone: _a_storyguide,
     SpendConfidence: _may_act_for,
     GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,
+    AddCondition: _may_act_for,
+    EditCondition: _may_act_for,
+    DeleteCondition: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
 }
 
