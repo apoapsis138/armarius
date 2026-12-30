@@ -183,7 +183,7 @@ def numbered(
     heart carrying `number`: an Initiative in a fight's order of blows.
     The roundel's ground tells the two sides apart (the second side's
     number is in vermilion where the set has one ground)."""
-    # start-up: load medallion font and pigments only when drawing numbered medallions.
+    # start-up: load the medallion font only when drawing numbered medallions.
     from .medallion_emblems import (
         medallion_font,
     )
@@ -250,7 +250,7 @@ def figure_medallion(
     """A figure (an aura, a Loyalty) as a numbered medallion of set `key`
     wholly in `tone`, so its colour says what the figure is or how it
     stands, never the season. The set's Spring medallion gives the shape."""
-    # start-up: load medallion font and pigments only when drawing figure medallions.
+    # start-up: load the medallion font only when drawing figure medallions.
     from .medallion_emblems import (
         medallion_font,
     )

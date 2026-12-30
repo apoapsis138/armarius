@@ -51,7 +51,7 @@ from .themes import HOVER_WASH, Palette, murex
 
 #: A row of an open list, and where its margin rule runs.
 ROW_HEIGHT, MARGIN = 28, 18
-#: How strongly the chosen line's wash starts, and a line under the pointer's.
+#: How strongly the chosen line's wash starts.
 CHOSEN_WASH = 75
 #: Room at a drop-down's right for its bookmark.
 RIBBON_ROOM = 26

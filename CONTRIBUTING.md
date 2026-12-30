@@ -36,7 +36,7 @@ can hold yet are listed at the end with what will hold them.
   instead of hand-rolling `git ls-files` or alias maps (`tests/test_ast_kit.py`).
 - **A function body or module constant is written once.** Keep one definition
   and import it (`tests/test_duplicate_guard.py`). `tests/duplicates.json`
-  lists the copies still to merge and only shrinks. It can't trace a copied
+  stays empty: the guard takes no copy, listed or not. It can't trace a copied
   block inside a larger function, bodies that reach different modules, or a
   value spelled another way.
 - **Tests are isolated**: each gets a temporary saga folder and settings,

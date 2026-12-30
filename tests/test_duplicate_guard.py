@@ -439,5 +439,9 @@ def test_a_copy_is_refused_even_when_listed() -> None:
     assert _problems(set(), empty) == []
     [found] = _problems({pair}, empty)
     assert "written twice" in found
-    [listed] = _problems(set(), empty | {"bodies": [sorted(pair)]})
-    assert "takes no copy" in listed
+    for kind in ("bodies", "constants"):
+        listed = _problems({pair}, empty | {kind: [sorted(pair)]})
+        assert ["written twice" in listed[0], "takes no copy" in listed[1]] == [
+            True,
+            True,
+        ]

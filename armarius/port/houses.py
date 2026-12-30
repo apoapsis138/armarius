@@ -53,8 +53,6 @@ from .tradition_choices import (
 )
 from .tradition_form import WriteTraditionForm
 
-#: What a pick says for having none, which no catalog id or record id is.
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditHouseForm:
