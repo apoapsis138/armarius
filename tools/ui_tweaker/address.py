@@ -86,12 +86,13 @@ def on_screen(widget: QWidget) -> bool:
 
 
 def shown_in(widget: QWidget) -> list[QWidget]:
-    """The widgets directly in `widget` that are on screen, in drawing order."""
+    """The app's widgets directly in `widget` that are on screen, in drawing
+    order."""
     return [
         child
         for child in widget.children()
         if isinstance(child, QWidget)
-        and not isinstance(child, Outline)
+        and not isinstance(child, Outline | Box)
         and not child.isWindow()
         and child.isVisible()
     ]

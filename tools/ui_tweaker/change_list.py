@@ -158,7 +158,7 @@ class Restated[T](Arrangement):
             and last.what == self.what
             and last.target.chosen == self.target.chosen
         ):
-            return replace(self, was=last.was)
+            return replace(self, target=last.target, was=last.was)
         return None
 
 
@@ -425,10 +425,6 @@ class ChangeList:
             _hold_size(tops)
         self._put_back()
         self._palette = p
-        found = [
-            [] if _is_box(change.target) else self._find(turn, tops)
-            for turn, change in enumerate(self._changes)
-        ]
         others = {
             (turn, top): _first(change.other, [top])
             for turn, change in enumerate(self._changes)
@@ -443,6 +439,10 @@ class ChangeList:
         if not on:
             _let_size_go(tops)
             return
+        found = [
+            [] if _is_box(change.target) else self._find(turn, tops)
+            for turn, change in enumerate(self._changes)
+        ]
         for widgets in found:
             for widget in widgets:
                 hold_built(widget)

@@ -125,19 +125,23 @@ class Arranger:
     def click(self, clicked: QWidget) -> None:
         """Put the selected thing where `clicked` says."""
         widget, choosing = self._selected(), self.choosing
+        at: QWidget | None = clicked
         if isinstance(clicked, Box):
             # Looking for the selected thing may have made it anew.
-            clicked = self._holder.changes.box(clicked.number) or clicked
+            at = self._holder.changes.box(clicked.number)
         self.forget()
         if widget is None:
             return
+        if at is None:
+            self._refuse(_GONE)
+            return
         if choosing == "beside":
-            beside = self._holder.as_built(arrange.beside_of(widget, clicked))
+            beside = self._holder.as_built(arrange.beside_of(widget, at))
             if beside is None:
                 self._refuse(_GONE)
             else:
                 self._do(lambda target: BesideChange(target, beside))
-        elif (found := arrange.room_of(clicked)) is None:
+        elif (found := arrange.room_of(at)) is None:
             self._refuse(_NO_ROOM)
         else:
             called = f"“{words}”" if (words := headline(found).strip()) else "a card"

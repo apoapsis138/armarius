@@ -248,7 +248,7 @@ class Tweaker(QObject):
     def as_built(self, widget: QWidget) -> Target | None:
         """`widget`, named by where the app put it, unless it has gone."""
         if isinstance(widget, Box):
-            return target_of(widget)
+            return target_of(widget) if on_screen(widget) else None
         found: list[Target] = []
 
         def look() -> None:
@@ -449,7 +449,9 @@ class Tweaker(QObject):
         if widget is not None:
             self._top = widget.window()
             self._refresh()
-        self._only = widget is not None and self.changes.only(widget)
+        # A placeholder was made anew by the refresh.
+        now = self.selected
+        self._only = now is not None and self.changes.only(now)
         self._show()
 
     def _show(self) -> None:

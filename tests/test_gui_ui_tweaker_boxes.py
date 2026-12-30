@@ -20,6 +20,7 @@ from test_gui_ui_tweaker_arrange import button, drawn, select_section, settle
 from test_gui_ui_tweaker_changes import select
 
 from armarius.gui.window import MainWindow
+from tools.ui_tweaker.address import shown_in
 from tools.ui_tweaker.arrange import Side
 from tools.ui_tweaker.box import Box, Size
 from tools.ui_tweaker.outline import Outline
@@ -153,6 +154,8 @@ def test_a_box_is_resized_and_labelled_through_a_redraw_and_undone(
     # Pressing on, like typing on, is one change.
     assert panel.count.text() == "4 changes"
     assert said(tweaker)[0] == "Box “Parens”"
+    relabelled = tweaker.changes.changes[-1].describe()
+    assert relabelled == "Box, label “” → “Parens”"
 
     redraw(window)
     assert shown() == (248, 52, "Parens")
@@ -236,6 +239,45 @@ def test_show_original_takes_a_box_off_and_brings_it_back_selected(
 
     click(tweaker.panel.original)
     assert tweaker.selected is labelled(window, "Parens")
+
+
+def test_a_box_goes_with_the_thing_it_is_beside_and_comes_back_with_it(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel, house = tweaker.panel, label(window, "House")
+    select(tweaker, house)
+    add(tweaker, "right", "field")
+    relabel(tweaker, "Parens")
+    box = labelled(window, "Parens")
+    select(tweaker, label(window, "Wizard's Sigil"))
+    click(panel.beside)
+
+    house.hide()
+    click(box)
+
+    assert panel.said.text() == "Can't put it there: that has gone from the screen."
+    assert panel.count.text() == "2 changes · 2 not applied"
+
+    # What is not applied is not judged while no change is on.
+    click(panel.original)
+    house.show()
+    settle()
+    assert panel.count.text() == "2 changes · 2 not applied"
+    click(panel.original)
+    assert labelled(window, "Parens").isVisible()
+    assert panel.count.text() == "2 changes"
+
+
+def test_a_card_is_not_named_after_a_box_in_it(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    select(tweaker, label(window, "House"))
+    add(tweaker, "right", "field")
+    relabel(tweaker, "Parens")
+    box = labelled(window, "Parens")
+    holder = box.parentWidget()
+    assert holder is not None
+    assert box not in shown_in(holder)
 
 
 def test_boxes_are_told_apart_and_arranged_as_any_thing_is(
