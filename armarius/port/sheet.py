@@ -36,6 +36,7 @@ from .forms import Act
 
 if TYPE_CHECKING:
     from .identity import ScoreEdits
+    from .known import KnownSeal
     from .portrait import PortraitEdits
 
 
@@ -265,6 +266,8 @@ class SheetView(PageView):
     acts: tuple[Act, ...] = ()
     #: None for a viewer who may not change a score.
     scores: ScoreEdits | None = None
+    #: Whether the players know of them; None for whoever may not change it.
+    seal: KnownSeal | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

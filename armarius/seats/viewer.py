@@ -48,6 +48,5 @@ class Viewer:
 
 #: Everyone at the table at once: whatever any player may read.
 TABLE = Viewer("", "player")
-#: Whoever is at the host's own desktop, which has no switch to the player's
-#: view yet.
+#: Whoever is at the host's own desktop, which reads for TABLE in Player view.
 DESKTOP = Viewer(HOST, "storyguide")

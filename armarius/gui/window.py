@@ -98,7 +98,11 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(0, 0, 0, 0)
         top = self._top = build_top_bar(
-            self, self.palette_, self._open_help, self.open_settings
+            self,
+            self.palette_,
+            lambda: self.help.open(),
+            self.open_settings,
+            lambda: self.changes.switch_view(),
         )
         self.crumbs, self.drag = top.crumbs, top.drag
         self.settings, self.controls = top.settings, top.controls
@@ -145,9 +149,6 @@ class MainWindow(QMainWindow):
                 self, button=self._top.help_button, rule=self._top.help_rule
             )
         return self._help
-
-    def _open_help(self) -> None:
-        self.help.open()
 
     # Keys
 
@@ -268,7 +269,7 @@ class MainWindow(QMainWindow):
         self.in_joined = False
         try:
             self.saga = OpenSaga(path, self, catalog=self.catalog)
-            self.saga.changed.connect(self._saga_changed)
+            self.saga.changed.connect(self.changes.on_saga_changed)
             self.redraw()
         except (StoreError, OSError) as error:
             self._give_up(error, path)
@@ -307,10 +308,6 @@ class MainWindow(QMainWindow):
         if chosen:
             self.open_saga(Path(chosen))
 
-    def _saga_changed(self) -> None:
-        """Draw the page again, waiting while a row context menu is open."""
-        self.changes.on_saga_changed()
-
     def redraw_in_place(self, *, keep_place: bool = True) -> None:
         """Draw the page on show again, as far down as it was with
         `keep_place`; a saga that can no longer be read is closed."""
@@ -333,6 +330,7 @@ class MainWindow(QMainWindow):
 
     def _close_saga(self) -> None:
         self.character_id, self.slot, self.making = None, None, False
+        self.viewer = DESKTOP
         self._chapters.clear()
         if self._changes is not None:
             self._changes.let_go()
@@ -440,6 +438,7 @@ class MainWindow(QMainWindow):
         return [*self._trail, "Help"] if helping else self._trail
 
     def draw_trail(self) -> None:
+        self._top.show_eye(shown=self.saga is not None, on=self.viewer != DESKTOP)
         draw_trail(self.crumbs, self.crumb_names(), self.palette_, self._up_to)
 
     # The theme

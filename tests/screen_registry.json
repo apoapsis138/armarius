@@ -359,7 +359,7 @@
 {"screen": "dialog/neighbour-ruler", "help": "neighbour-ruler", "moment": 7},
 {"screen": "dialog/seek-loophole", "help": "seek-loophole", "left": "supplement only, waits for its book"},
 {"screen": "dialog/take-up-tale", "help": "take-up-tale", "moment": 7},
-{"screen": "dialog/player-view", "help": "player-view", "moment": "hosting", "card": "STORY-4073"},
+{"screen": "dialog/player-view", "help": "player-view", "on_screen": true, "test": "tests/test_gui_player_view.py::test_the_eye_hides_what_the_players_may_not_read_and_gives_it_back"},
 {"screen": "dialog/export-pack", "help": "export-pack", "moment": 9},
 {"screen": "dialog/export-markdown", "help": "export-markdown", "on_screen": true, "test": "tests/test_gui_print_sheet.py::test_manage_writes_the_sheet_as_markdown_or_says_why_not"},
 {"screen": "dialog/host-remote-seats", "help": "host-remote-seats", "on_screen": true, "test": "tests/test_gui_hosting.py::test_each_request_and_seat_is_decided_in_the_window"},

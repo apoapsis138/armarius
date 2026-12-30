@@ -248,3 +248,38 @@ def gear_icon(colour: str, size: int = 20, ratio: float = 2.0) -> QIcon:
     """A gear drawn in `colour` (the title bar's settings): a toothed
     ring round a hole, outlined as the Phosphor icons are."""
     return QIcon(_gear_pixmap(colour, size, ratio))
+
+
+def draw_eye(painter: QPainter, ink: QColor) -> QPen:
+    """Draw an eye 20 units across: two arcs meeting at the corners, and the
+    iris filled. The pen it is drawn with, for a line of the same kind."""
+    pen = QPen(ink, 1.6)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    lids = QPainterPath(QPointF(2, 10))
+    lids.quadTo(QPointF(10, 2), QPointF(18, 10))
+    lids.quadTo(QPointF(10, 18), QPointF(2, 10))
+    painter.drawPath(lids)
+    painter.setBrush(ink)
+    painter.drawEllipse(QPointF(10, 10), 2.6, 2.6)
+    return pen
+
+
+@cached_image
+def _eye_pixmap(colour: str, size: int, ratio: float) -> QPixmap:
+    side = round(size * ratio)
+    picture = QPixmap(side, side)
+    picture.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(picture)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(side / 20, side / 20)
+    draw_eye(painter, QColor(colour))
+    painter.end()
+    picture.setDevicePixelRatio(ratio)
+    return picture
+
+
+def eye_icon(colour: str, size: int = 20, ratio: float = 2.0) -> QIcon:
+    """An eye drawn in `colour`, for Player view."""
+    return QIcon(_eye_pixmap(colour, size, ratio))

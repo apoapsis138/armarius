@@ -41,6 +41,7 @@ from .form_window import FormWindow
 from .open_saga import open_new
 from .pictures import why_not_drawn
 from .places import Place
+from .player_view import switch_view
 from .step_edits import SaveOutcome, TableActions, dropped_live_edit
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
 from .widgets.reading import close_readings
@@ -69,6 +70,9 @@ class Changes:
         self._chosen_years.clear()
         clear_xp_memory()
         close_readings(self.window)
+
+    def switch_view(self) -> None:
+        switch_view(self.window)
 
     def on_saga_changed(self) -> None:
         """Redraw the page, deferring while a context menu is open so it isn't

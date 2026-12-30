@@ -360,10 +360,10 @@ def header_buttons(
 
 class CharacterHeader(QWidget):
     """The `frame` over the rail; then the name and its line, `confidence`, and
-    `mode` and the `buttons` at their right, over the Characteristic `cards`, if
-    there are any, from the left edge of the Codex's chapter to the page's right
-    edge. Compact, for a short window, the name takes one line and so do the
-    cards."""
+    `mode`, the `buttons` and the `seal`, if any, at their right, over the
+    Characteristic `cards`, if there are any, from the left edge of the Codex's
+    chapter to the page's right edge. Compact, for a short window, the name
+    takes one line and so do the cards."""
 
     def __init__(
         self,
@@ -376,6 +376,7 @@ class CharacterHeader(QWidget):
         buttons: Sequence[QWidget],
         cards: CharacteristicCards | None,
         codex: Codex,
+        seal: QWidget | None = None,
     ) -> None:
         super().__init__()
         self.title = NameTitle(name, subtitle, p, cuts=True)
@@ -404,6 +405,8 @@ class CharacterHeader(QWidget):
             block.flow.addWidget(each)
         named.addWidget(block, 0, Qt.AlignmentFlag.AlignTop)
         named.keep(self.title, block)
+        if seal is not None:
+            named.addWidget(seal, 0, Qt.AlignmentFlag.AlignVCenter)
         column.addWidget(row)
         if cards is not None:
             column.addWidget(cards)

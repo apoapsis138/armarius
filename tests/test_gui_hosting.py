@@ -233,6 +233,21 @@ def test_leaving_a_hosted_saga_asks_before_it_stops_hosting(
     assert window.saga is not None and window.saga is not managed.saga
 
 
+def test_player_view_puts_the_window_away_and_goes_on_hosting(
+    managed: HostSession,
+) -> None:
+    window = managed.window
+    _host(managed)
+    window.changes.switch_view()
+    codex = widgets.codex_of(window.page())
+    assert codex is not None and "Saga Management" not in codex.chapters()
+    assert not _shown(managed).isVisible() and managed.desk.hosting
+
+    window.changes.switch_view()
+    managed.open()
+    assert _shown(managed).isVisible() and _shown(managed).stop.isVisible()
+
+
 def test_what_is_asked_ends_with_the_saga_and_outlives_a_new_theme(
     managed: HostSession,
 ) -> None:

@@ -32,9 +32,10 @@ from ..forms.page import Page
 from ..models import FULL, Character, Covenant, Laboratory
 from ..picture_files import PictureSource
 from . import pictures
-from .bookmark import Ribbon, Seal, with_seal
+from .bookmark import Ribbon, with_seal
 from .cards import edit_button
 from .markup_html import plain
+from .seal import Seal
 from .style.pieces import chapter_title, own_sheet, scrolling_page, serif, text
 from .style.tokens import HEADING, VALUE, XS, L, M
 from .themes import Palette

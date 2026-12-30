@@ -112,6 +112,11 @@ class HostSession:
         shown.raise_()
         shown.activateWindow()
 
+    def put_away(self) -> None:
+        """Close the window; the saga stays hosted."""
+        if self.shown is not None:
+            self.shown.hide()
+
     def _palette(self) -> Palette:
         """The theme's own, whatever the page on show is drawn on."""
         return self.window.theme.palette_for(self.window.dark, False)
