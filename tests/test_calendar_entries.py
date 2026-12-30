@@ -492,6 +492,7 @@ EDITED: dict[str, Any] = {
         (ADDED, {"name": " \n "}),
         (EDITED, {"name": " \n "}),
         (ADDED, {"name": "x" * (MOST_DAY_NAME + 1)}),
+        (ADDED, {"name": " " + "x" * MOST_DAY_NAME}),
         (ADDED, {"known": True}),
         (ADDED, {"id": "mine"}),
         (ADDED, {"read": {}}),

@@ -568,7 +568,7 @@ class _SaidEntryMsg(_WireModel):
 
     request_id: PlainId
     as_role: Role
-    name: CitedText = Field(max_length=MOST_DAY_NAME)
+    name: Annotated[str, Field(max_length=MOST_DAY_NAME), AfterValidator(_check_cited)]
     month: int
     day: int
     #: Only of an entry that comes once.
