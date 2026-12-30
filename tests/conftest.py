@@ -33,7 +33,7 @@ from armarius.commands import (
     UndoSeason,
 )
 from armarius.commands.command import RefusedFor
-from armarius.records import Character, Chosen, Record, SagaInfo, TakenEntry
+from armarius.records import Character, Chosen, Record, SagaDate, SagaInfo, TakenEntry
 from armarius.rules.dice import SeededDice
 from armarius.rules.taking import with_copy_ids, with_realms
 from armarius.store import KINDS, SagaReader, SagaStore, SeatAuthReader
@@ -68,7 +68,7 @@ os.environ["ARMARIUS_MOTION"] = "off"
 os.environ["ARMARIUS_UPDATES"] = "off"
 
 #: The saga a test opens unless its season or year is what it tests.
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+INFO = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 
 
 def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:

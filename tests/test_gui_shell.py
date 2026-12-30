@@ -981,7 +981,7 @@ def test_the_headpiece_shows_the_open_sagas_season(window: MainWindow, sagas: Pa
 
     window.open_saga(path)
 
-    assert window.headpiece.date == (INFO.season, INFO.year)
+    assert window.headpiece.date == ("Spring", 1220)
     assert window.headpiece.grab().toImage() != plain
     window.back()
     assert window.headpiece.date is None

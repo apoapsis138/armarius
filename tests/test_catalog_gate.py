@@ -40,7 +40,7 @@ from catalog_kit import (
     valid_entry,
     write_entries,
 )
-from conftest import MAY_CAST, write_content_pack
+from conftest import INFO, MAY_CAST, write_content_pack
 
 import armarius
 from armarius.catalog import (
@@ -82,7 +82,6 @@ from armarius.commands import (
 from armarius.records import (
     Character,
     PersonalityTrait,
-    SagaInfo,
     SagaSource,
     SourceEntry,
     TakenEntry,
@@ -325,7 +324,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     )
     place = Place(realm="mundane", aura=0)
     context = RuleContext(
-        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        saga=INFO,
         character=held,
         place=place,
         catalog=pack,

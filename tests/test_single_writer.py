@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, holding, writer_on
+from conftest import INFO, assert_refused_unchanged, holding, writer_on
 from rules_kit import Tens
 
 from armarius.commands import (
@@ -87,8 +87,7 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
         assert saga.diary() == [
             DiaryEntry(
                 change_counter=1,
-                year=1220,
-                season="Spring",
+                date=INFO.date,
                 actor="",
                 words="Durenmar was founded.",
                 about=frozenset({cov_id}),

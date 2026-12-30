@@ -43,16 +43,19 @@ from armarius.commands import (
     XpSpend,
 )
 from armarius.commands.season import SeasonStep
-from armarius.records import Character, Covenant, Record, SagaInfo
+from armarius.records import Character, Covenant, Record, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
+
+#: Partway through its season, so an undo is seen to give back the very night.
+AUTUMN = SagaDate(year=1220, month=10, day=31, night=True)
+WINTER = SagaDate(year=1220, month=12, day=1)
+SPRING = SagaDate(year=1221, month=3, day=1)
 
 
 @pytest.fixture
 def autumn(tmp_path: Path) -> Path:
-    path = new_saga(
-        tmp_path, info=SagaInfo(name="Durenmar", year=1220, season="Autumn")
-    )
+    path = new_saga(tmp_path, info=SagaInfo(name="Durenmar", date=AUTUMN))
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
         tx.put(Character(id="ch-9", name="Tremere"))
@@ -122,7 +125,7 @@ class MoveDate(Command):
 
     def apply(self, change: Change) -> str:
         change.write.set_info(self.info)
-        return f"Moved date to {self.info.season} {self.info.year}."
+        return f"Moved date to {self.info.date}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -155,7 +158,7 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
     advanced = advance(writer, autumn, steps=(mutate_bonisagus,))
     assert isinstance(advanced, Applied)
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Winter", 1220)
+        assert saga.info().date == WINTER
         assert saga.get(Character, "ch-1").record.concept == "advanced"
         after_advance_counter = saga.change_counter
         after_advance_diary = saga.diary()
@@ -173,7 +176,7 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
     assert undone.event.saga is True
     assert undone.event.change_counter > after_advance_counter
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
+        assert saga.info().date == AUTUMN
         assert saga.get(Character, "ch-1").record.concept == "founder"
         assert saga.get(Character, "ch-1").record.sigil_holder_id == "ch-9"
         (tough,) = saga.get(Character, "ch-1").record.virtues_and_flaws
@@ -224,7 +227,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
     assert warning.change_counter == counter_after_edits
     assert warning.changed_records == tuple(sorted(("ch-1", "cov-1", cov2)))
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Winter"
+        assert saga.info().date == WINTER
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar Nova"
         assert saga.change_counter == counter_after_edits
 
@@ -234,7 +237,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
 
     assert isinstance(confirmed, Applied)
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
+        assert saga.info().date == AUTUMN
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert saga.get(Character, "ch-1").record.name == "Bonisagus"
         assert saga.versions([cov2]) == {}
@@ -266,7 +269,7 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     assert relisted.change_counter > first_warning.change_counter
     assert relisted.changed_records == tuple(sorted(("cov-1", cov2)))
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Winter"
+        assert saga.info().date == WINTER
         assert saga.get(Covenant, cov2).record.name == "Late edit"
 
     confirmed = writer.submit(
@@ -274,7 +277,7 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     ).result(10)
     assert isinstance(confirmed, Applied)
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Autumn"
+        assert saga.info().date == AUTUMN
         assert saga.versions([cov2]) == {}
 
 
@@ -286,7 +289,7 @@ def test_undo_refused_once_saga_date_moved_past_advanced_season(
         MoveDate(
             actor=Desk(),
             read=RecordsRead({}),
-            info=SagaInfo(name="Durenmar", year=1221, season="Spring"),
+            info=SagaInfo(name="Durenmar", date=SPRING),
         )
     ).result(10)
     assert isinstance(moved, Applied)
@@ -297,7 +300,7 @@ def test_undo_refused_once_saga_date_moved_past_advanced_season(
     assert result.reason == "invalid"
     assert "moved on" in result.words
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Spring", 1221)
+        assert saga.info().date == SPRING
 
 
 def test_stale_commands_from_before_or_after_advance_are_refused_after_undo(
@@ -416,6 +419,31 @@ def test_a_snapshot_holding_one_thing_twice_in_another_case_is_refused(
     assert_refused_unchanged(writer, autumn, UndoSeason(actor=Desk()), reason="invalid")
 
 
+def test_a_snapshot_dated_by_season_still_undoes(autumn: Path, writer: SingleWriter):
+    assert isinstance(advance(writer, autumn), Applied)
+    kept = snapshot.snapshot_path(autumn)
+
+    def dated_by(info: tuple[int, str], advanced_to: tuple[int, str]) -> None:
+        document = json.loads(kept.read_text("utf-8"))
+        for held in (document["info"], document):
+            for name in ("date", "advanced_to", "year", "season"):
+                held.pop(name, None)
+        document["info"] |= zip(("year", "season"), info, strict=True)
+        names = ("advanced_to_year", "advanced_to_season")
+        document |= zip(names, advanced_to, strict=True)
+        kept.write_text(json.dumps({**document, "format_version": 1}), "utf-8")
+
+    # Both years are before the calendar's first, so both move to it.
+    dated_by((-1, "Winter"), (0, "Spring"))
+    with pytest.raises(InvalidRecord, match="isn't from before"):
+        snapshot.load_snapshot(autumn)
+
+    dated_by((1220, "Autumn"), (1220, "Winter"))
+    assert isinstance(writer.submit(UndoSeason(actor=Desk())).result(10), Applied)
+    with SagaReader.open(autumn) as saga:
+        assert saga.info().date == SagaDate(year=1220, month=9, day=1)
+
+
 def test_failed_season_advance_leaves_previous_snapshot_untouched(
     autumn: Path, writer: SingleWriter
 ):
@@ -521,7 +549,7 @@ def test_seat_storyguide_undo_warns_and_confirms_for_own_or_player_edits(
     ).result(10)
     assert isinstance(confirmed, Applied)
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Autumn"
+        assert saga.info().date == AUTUMN
         assert saga.get(Character, "ch-1").record.concept == "founder"
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
 
@@ -585,7 +613,7 @@ def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
         )
 
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Autumn"
+        assert saga.info().date == AUTUMN
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
 
 
@@ -640,7 +668,7 @@ def test_failed_commit_leaves_previous_season_undoable(
     assert snapshot.snapshot_path(autumn).read_bytes() == prior_bytes
     assert isinstance(writer.submit(UndoSeason(actor=Desk())).result(10), Applied)
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
+        assert saga.info().date == AUTUMN
 
 
 def test_command_oserror_is_not_blamed_on_snapshot(autumn: Path, writer: SingleWriter):
@@ -653,7 +681,7 @@ def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
     second_dir = tmp_path / "second"
     first_dir.mkdir()
     second_dir.mkdir()
-    info = SagaInfo(name="Durenmar", year=1220, season="Autumn")
+    info = SagaInfo(name="Durenmar", date=AUTUMN)
     first_path = new_saga(first_dir, info=info)
     second_path = new_saga(second_dir, info=info)
 
@@ -673,7 +701,7 @@ def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
         assert isinstance(result, Refused)
         assert result.reason == "invalid"
         with SagaReader.open(second_path) as saga:
-            assert (saga.info().season, saga.info().year) == ("Winter", 1220)
+            assert saga.info().date == WINTER
 
 
 def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(
@@ -691,7 +719,7 @@ def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(
     assert isinstance(result, Refused)
     assert result.reason == "invalid"
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Winter"
+        assert saga.info().date == WINTER
 
 
 def test_undo_warns_when_saga_info_changed_without_record_edits(
@@ -702,7 +730,7 @@ def test_undo_warns_when_saga_info_changed_without_record_edits(
         MoveDate(
             actor=Desk(),
             read=RecordsRead({}),
-            info=SagaInfo(name="Durenmar II", year=1220, season="Winter"),
+            info=SagaInfo(name="Durenmar II", date=WINTER),
         )
     ).result(10)
     assert isinstance(renamed, Applied)
@@ -743,7 +771,7 @@ def test_stale_confirmation_from_earlier_season_never_undoes_newer_season(
     assert isinstance(stale_confirm, Refused)
     assert stale_confirm.reason == "stale"
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Spring", 1221)
+        assert saga.info().date == SPRING
 
 
 def test_warning_excludes_deletions_made_during_the_advance_itself(

@@ -22,7 +22,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
 
-from ..records import Record, Role, SagaInfo, SagaSource, Season
+from ..records import Record, Role, SagaDate, SagaInfo, SagaSource
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
     InvalidRecord,
@@ -62,8 +62,7 @@ class DiaryEntry:
 
     #: The change counter the change was written at.
     change_counter: int
-    year: int
-    season: Season
+    date: SagaDate
     #: The Remote seat that asked for the change; empty for the host.
     actor: str
     words: str
@@ -97,6 +96,18 @@ def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
     ):
         raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
     return frozenset(cast(list[str], parsed))
+
+
+_SET_SAGA = (
+    "UPDATE saga SET year = :year, month = :month, day = :day, night = :night, "
+    "body = :body"
+)
+
+
+def _saga_columns(info: SagaInfo) -> boundary.Columns:
+    """What the saga's own row holds of `info`. InvalidRecord if it isn't valid."""
+    columns, body = boundary.encode(SAGA, info)
+    return {**columns["date"], "body": body}
 
 
 def _select(kind: Kind[Record]) -> str:
@@ -156,8 +167,9 @@ class SagaReads:
         return self._saga_row("saga_id")[0]
 
     def info(self) -> SagaInfo:
-        year, season, body = self._saga_row("year, season, body")
-        return boundary.decode(SAGA, {"year": year, "season": season}, body)
+        *parts, body = self._saga_row("year, month, day, night, body")
+        date = boundary.date_columns(boundary.date_of(*parts))
+        return boundary.decode(SAGA, {"date": date}, body)
 
     def _stored[R: Record](
         self, record_type: type[R], row: tuple[Any, ...]
@@ -220,16 +232,19 @@ class SagaReads:
     def diary(self) -> list[DiaryEntry]:
         """Every Diary entry, oldest first."""
         rows = self._rows(
-            "SELECT change_counter, year, season, actor, words, about, as_player "
-            "FROM diary ORDER BY id"
+            "SELECT year, month, day, night, "
+            "change_counter, actor, words, about, as_player FROM diary ORDER BY id"
         )
         return [
             DiaryEntry(
-                *row,
+                change_counter=counter,
+                date=boundary.date_of(*parts),
+                actor=actor,
+                words=words,
                 about=_parse_about(about, self.path),
                 as_player=bool(as_player),
             )
-            for *row, about, as_player in rows
+            for *parts, counter, actor, words, about, as_player in rows
         ]
 
     def kept_pictures(self) -> list[tuple[str, str]]:
@@ -293,12 +308,12 @@ class SagaReads:
                         changed.add(item)
         return tuple(sorted(changed)), saga_changed
 
-    def has_diary_at(self, change_counter: int, year: int, season: Season) -> bool:
-        """Whether the Diary has an entry at `change_counter` dated `season` `year`."""
+    def has_diary_at(self, change_counter: int, date: SagaDate) -> bool:
+        """Whether the Diary has an entry at `change_counter` dated `date`."""
         rows = self._rows(
-            "SELECT 1 FROM diary WHERE change_counter = ? AND year = ? "
-            "AND season = ? LIMIT 1",
-            (change_counter, year, season),
+            "SELECT 1 FROM diary WHERE change_counter = ? "
+            "AND (year, month, day, night) = (?, ?, ?, ?) LIMIT 1",
+            (change_counter, *boundary.date_columns(date).values()),
         )
         return bool(rows)
 
@@ -402,12 +417,9 @@ class Transaction:
         return self._stamp
 
     def set_info(self, info: SagaInfo) -> None:
-        columns, body = boundary.encode(SAGA, info)
+        row = _saga_columns(info)
         self._change()
-        self._connection.execute(
-            "UPDATE saga SET year = :year, season = :season, body = :body",
-            {**columns, "body": body},
-        )
+        self._connection.execute(_SET_SAGA, row)
         self.saga_changed = True
 
     def write_diary(
@@ -432,8 +444,9 @@ class Transaction:
         saga_flag = int(self.saga_changed or self._non_record_changed)
         self._connection.execute(
             "INSERT INTO diary "
-            "(change_counter, year, season, actor, words, about, as_player, records, saga_changed) "
-            "SELECT change_counter, year, season, ?, ?, ?, ?, ?, ? FROM saga",
+            "(change_counter, year, month, day, night, "
+            "actor, words, about, as_player, records, saga_changed) "
+            "SELECT change_counter, year, month, day, night, ?, ?, ?, ?, ?, ? FROM saga",
             (actor, words, _ids(about), as_player, touched, saga_flag),
         )
 
@@ -452,8 +465,7 @@ class Transaction:
 
     def keep_diary(
         self,
-        year: int,
-        season: Season,
+        date: SagaDate,
         actor: str,
         words: str,
         about: Iterable[str] | None = None,
@@ -463,8 +475,7 @@ class Transaction:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. Its change was made elsewhere,
         so it gives Season Undo nothing: `records` and `saga_changed` stay at
-        their defaults. InvalidRecord, keeping nothing, if it has no words or
-        isn't dated in a season."""
+        their defaults. InvalidRecord, keeping nothing, if it has no words."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         with self._all_or_nothing():
@@ -472,11 +483,19 @@ class Transaction:
             try:
                 self._connection.execute(
                     "INSERT INTO diary "
-                    "(change_counter, year, season, actor, words, about, as_player) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (stamp, year, season, actor, words, _ids(about), as_player),
+                    "(year, month, day, night, "
+                    "change_counter, actor, words, about, as_player) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        *boundary.date_columns(date).values(),
+                        stamp,
+                        actor,
+                        words,
+                        _ids(about),
+                        as_player,
+                    ),
                 )
-            except sqlite3.IntegrityError, OverflowError:
+            except sqlite3.IntegrityError:
                 raise InvalidRecord(
                     f"Diary entry {words!r} isn't one a saga can keep."
                 ) from None
@@ -771,11 +790,7 @@ class Transaction:
                 row[0]
                 for row in self._connection.execute("SELECT id FROM record").fetchall()
             }
-            saga_columns, saga_body = boundary.encode(SAGA, info)
-            self._connection.execute(
-                "UPDATE saga SET year = :year, season = :season, body = :body",
-                {**saga_columns, "body": saga_body},
-            )
+            self._connection.execute(_SET_SAGA, _saga_columns(info))
             after_ids: set[str] = set()
             with self._linked_in_any_order(found_in="season snapshot"):
                 self._connection.execute("DELETE FROM overflow")
@@ -822,13 +837,14 @@ class SagaStore(SagaReads):
         if something is already there; InvalidRecord if `info` isn't valid;
         UnreadableSaga if SQLite can't use it. No saga is left behind if it
         fails."""
-        columns, body = boundary.encode(SAGA, info)
+        row = _saga_columns(info)
 
         def seed(connection: Connection) -> None:
             connection.execute(
-                "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
-                "VALUES (1, :year, :season, 0, :body, :saga_id)",
-                {**columns, "body": body, "saga_id": uuid.uuid4().hex},
+                "INSERT INTO saga "
+                "(id, year, month, day, night, change_counter, body, saga_id) "
+                "VALUES (1, :year, :month, :day, :night, 0, :body, :saga_id)",
+                {**row, "saga_id": uuid.uuid4().hex},
             )
 
         writer.check_free(path)

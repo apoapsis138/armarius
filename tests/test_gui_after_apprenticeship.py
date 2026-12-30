@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import saga_snapshot
+from conftest import INFO, saga_snapshot
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -82,8 +82,7 @@ def _open_after(
 ) -> Path:
     info = SagaInfo(
         name="Rabenstein",
-        year=1220,
-        season="Spring",
+        date=INFO.date,
         rule_choices=(RuleChoice(key="lump_sum_years", on=True),) if lump_sum else (),
     )
     path = saga(sagas, info=info, records=(who,))

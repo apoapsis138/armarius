@@ -14,7 +14,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final, Literal, get_args
 
-from .records import LAST_YEAR, SEASONS, SagaDate, Season, days_in_month
+from .records import (
+    FIRST_YEAR,
+    LAST_YEAR,
+    SEASONS,
+    SagaDate,
+    Season,
+    days_in_month,
+)
 
 Weekday = Literal[
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
@@ -111,13 +118,16 @@ def next_season(now: SeasonYear) -> SeasonYear:
 
 
 def first_morning(of: SeasonYear) -> SagaDate:
-    """ValueError if the season begins outside the years a Saga date may have."""
+    """The morning a season begins on. The Winter the calendar opens in begins
+    with it. ValueError if the calendar doesn't reach the season."""
+    if of == SeasonYear("Winter", FIRST_YEAR - 1):
+        return SagaDate(year=FIRST_YEAR, month=1, day=1)
     return SagaDate(year=of.year, month=_BEGINS[of.season], day=1)
 
 
 def last_night(of: SeasonYear) -> SagaDate:
-    """The night a season ends on. The calendar's last Winter ends with its
-    last year."""
+    """The night a season ends on. The Winter the calendar closes in ends with
+    it. ValueError if the calendar doesn't reach the season."""
     if of == SeasonYear("Winter", LAST_YEAR):
         return SagaDate(year=LAST_YEAR, month=12, day=31, night=True)
     ended = days_later(first_morning(next_season(of)), -1)

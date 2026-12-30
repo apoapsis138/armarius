@@ -70,7 +70,7 @@ from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view, saga_view
 from armarius.port.saga_content import UNFIT
-from armarius.records import Character, SagaInfo, SagaSource, TakenEntry
+from armarius.records import Character, SagaDate, SagaInfo, SagaSource, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 from armarius.style.palettes import (
@@ -85,7 +85,7 @@ from armarius.style.palettes import (
 __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
 ANA = Viewer("ana", "player")
-INFO = SagaInfo(name="Matrix", year=1220, season="Spring")
+INFO = SagaInfo(name="Matrix", date=SagaDate(year=1220, month=3, day=1))
 MARSH = TakenEntry(id="practice:marsh_born", copy_id="m")
 ALYS = Character(id="alys", name="Alys", known=True, virtues_and_flaws=(MARSH,))
 GUNNAR = Character(id="gunnar", name="Gunnar", virtues_and_flaws=(MARSH,))

@@ -9,7 +9,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, taken_as
+from conftest import INFO, new_saga, taken_as
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
@@ -73,7 +73,7 @@ MAGUS = Character(
     appearance="Singed eyebrows.",
     secrets=(
         Secret(id="s1", title="The Letter", text="They burned it."),
-        Secret(id="s2", title="Their Name", text="Not their own.", revealed_year=1221),
+        Secret(id="s2", title="Their Name", text="Not their own.", revealed=INFO.date),
     ),
 )
 #: Home to a magus, unknown to the players.

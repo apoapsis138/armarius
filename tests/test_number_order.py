@@ -24,7 +24,7 @@ from armarius.catalog import (
     RatioChange,
     load_definitive_edition,
 )
-from armarius.records import Character, SagaInfo, TakenEntry
+from armarius.records import Character, SagaDate, SagaInfo, TakenEntry
 from armarius.rules import (
     NO_AURA,
     Breakdown,
@@ -38,7 +38,7 @@ from armarius.rules import (
     with_every_roll,
 )
 
-SAGA = SagaInfo(name="Durenmar", year=1220, season="Spring")
+SAGA = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 HALF = Fraction(1, 2)
 
 

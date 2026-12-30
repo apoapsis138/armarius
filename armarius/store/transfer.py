@@ -12,9 +12,10 @@ or not at all (workshop.py).
 from __future__ import annotations
 
 import base64
-from collections.abc import Iterable
+import json
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import (
     BaseModel,
@@ -24,19 +25,21 @@ from pydantic import (
     field_validator,
 )
 
-from ..records import Record, Role, SagaInfo, SagaSource, Season
+from ..records import Record, Role, SagaDate, SagaInfo, SagaSource
 from . import boundary, pictures, sources
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
+from .season_stamps import dated_document
 from .seats import SavedPlayer
 from .workshop import make_at
 
 FORMAT = "armarius-saga"
 #: Raised only when an older Armarius would misread an export (GLOSSARY,
 #: "Format version"); a migration of the saga's tables leaves it alone.
-FORMAT_VERSION = 1
+#: Version 1 dated the saga, its Diary and its Secrets by year and season.
+FORMAT_VERSION = 2
 
 
 class _Strict(BaseModel):
@@ -58,8 +61,7 @@ class OverflowEntry(_Strict):
 
 
 class DiaryLine(_Strict):
-    year: int
-    season: Season
+    date: SagaDate
     actor: str
     words: str
     #: The ids of the records it is about; absent from an export made before
@@ -137,8 +139,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
         ],
         diary=[
             DiaryLine(
-                year=e.year,
-                season=e.season,
+                date=e.date,
                 actor=e.actor,
                 words=e.words,
                 about=None if e.about is None else sorted(e.about),
@@ -154,16 +155,28 @@ def _document_of(saga: SagaReads) -> SagaDocument:
     )
 
 
+def _from_version_1(text: str) -> str:
+    document = dated_document(text, found_in="import")
+    return json.dumps({**document, "format_version": 2})
+
+
+#: What takes an export from each older version to the next.
+_UPGRADES: Final[Mapping[int, Callable[[str], str]]] = {1: _from_version_1}
+
+
 def _document(text: str) -> SagaDocument:
+    version = boundary.format_version(text, FORMAT)
+    if version is not None and version > FORMAT_VERSION:
+        raise NewerSaga("That export was made by a newer Armarius than this one.")
+    while version in _UPGRADES:
+        text, version = _UPGRADES[version](text), version + 1
     try:
         document = SagaDocument.model_validate_json(text)
     except ValidationError as error:
         raise InvalidRecord(
             f"That isn't an Armarius saga export ({boundary.problem(error, 'the file')})."
         ) from None
-    if document.format_version > FORMAT_VERSION:
-        raise NewerSaga("That export was made by a newer Armarius than this one.")
-    if document.format_version < FORMAT_VERSION:
+    if document.format_version != FORMAT_VERSION:
         raise InvalidRecord(
             f"Exports at format version {document.format_version} can't be read."
         )
@@ -254,8 +267,7 @@ def _build(path: Path, document: SagaDocument) -> None:
                 tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
             for line in document.diary:
                 tx.keep_diary(
-                    line.year,
-                    line.season,
+                    line.date,
                     line.actor,
                     line.words,
                     line.about,

@@ -11,12 +11,13 @@ from __future__ import annotations
 import json
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from dataclasses import asdict
 from functools import cache
 from typing import Any
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from ..records import ROLES, Kept, Role, choices_text
+from ..records import ROLES, Kept, Role, SagaDate, choices_text
 from .errors import InvalidRecord
 from .kinds import Kind
 
@@ -62,6 +63,52 @@ def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
     return columns, json.dumps(fields, ensure_ascii=False, sort_keys=True)
 
 
+class _Header(BaseModel):
+    """What a document says it is, whatever else it holds."""
+
+    model_config = ConfigDict(extra="ignore", strict=True)
+    format: str
+    format_version: int
+
+
+def format_version(text: str, format: str) -> int | None:
+    """The format version of a `format` document, to be read before the rest
+    is checked, since each version has its own shape. None if it isn't one."""
+    try:
+        header = _Header.model_validate_json(text)
+    except ValidationError:
+        return None
+    return header.format_version if header.format == format else None
+
+
+def date_columns(date: SagaDate) -> Columns:
+    """The columns a table keeps a Saga date in."""
+    return asdict(date)
+
+
+def date_of(year: int, month: int, day: int, night: int) -> SagaDate:
+    """The Saga date in a row's columns. InvalidRecord if they don't make one."""
+    try:
+        if night not in (0, 1):
+            raise ValueError("It is neither by day nor by night.")
+        return SagaDate(year=year, month=month, day=day, night=bool(night))
+    except ValueError as error:
+        raise InvalidRecord(f"A date in the saga is damaged: {error}") from None
+
+
+def parse_date(raw: object) -> SagaDate:
+    """The Saga date `raw` is as JSON. InvalidRecord if it isn't one."""
+    try:
+        return adapter(SagaDate).validate_json(json.dumps(raw))
+    except ValidationError as error:
+        raise InvalidRecord(f"That isn't a date, {problem(error, 'it')}") from None
+
+
+def _as_json(value: object) -> object:
+    """A column's value as a record holds it, as its row's columns have it."""
+    return asdict(value) if isinstance(value, SagaDate) else value
+
+
 def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
     """The record a row holds, refused if the row doesn't make a valid one:
     its body must be an object that says nothing else of the row's columns."""
@@ -72,7 +119,7 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
         rest = text[1:].lstrip(_JSON_SPACE)
         joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
         record: K = _parsed(kind, joined, columns, found_in="saga")
-        read = [getattr(record, name) for name in columns]
+        read = [_as_json(getattr(record, name)) for name in columns]
         # `==` alone would take 1220.0 for 1220.
         if [(type(value), value) for value in read] == [
             (type(value), value) for value in columns.values()

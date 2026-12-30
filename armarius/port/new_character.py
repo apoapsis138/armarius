@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from ..calendarium import season_of
 from ..catalog import Catalog
 from ..commands import Command, Create, CreateFromTemplate
 from ..records import UNNAMED, Character, CharacterType, Covenant
@@ -38,7 +39,7 @@ class NewCharacterForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest[Command | ActForm]:
         with saga.snapshot():
-            year = saga.info().year
+            year = season_of(saga.info().date).year
             found = readable(saga, Covenant, viewer)
         covenants = covenants_by_name(found, viewer, {each.id for each in found})
         who = (

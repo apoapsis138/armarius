@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QDialog, QScrollArea
 
+from ..calendarium import season_of
 from ..settings import (
     JoinedSaga,
     forget_joined_saga,
@@ -209,13 +210,13 @@ def build_page(window: MainWindow) -> tuple[str, QScrollArea]:
     """Draw the active joined session's saga page and update the headpiece."""
     session = window.joined
     assert session is not None
-    view = session.view
-    window.headpiece.date = view.info.season, view.info.year
-    window.headpiece.medallions = view.info.medallions
-    page = saga_pages.joined_page(
-        view.info, view.covenants, view.characters, window.palette_
+    view, info = session.view, session.view.info
+    now = season_of(info.date)
+    window.headpiece.date = now.season, now.year
+    window.headpiece.medallions = info.medallions
+    return info.name, saga_pages.joined_page(
+        info, view.covenants, view.characters, window.palette_
     )
-    return view.info.name, page
 
 
 def _refresh_if_showing(window: MainWindow, session: JoinedSession) -> None:

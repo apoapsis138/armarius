@@ -604,7 +604,7 @@ def test_client_approval_while_closed_and_rejected_or_lapsed_requests(
 def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
     valid_view: dict[str, Any] = {
         "change_counter": 1,
-        "info": {"name": "Durenmar", "year": 1220, "season": "Spring"},
+        "info": {"name": "Durenmar", "date": {"year": 1220, "month": 3, "day": 1}},
         "records": [],
         "pictures": [],
         "diary": [],

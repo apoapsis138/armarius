@@ -38,6 +38,7 @@ from armarius.records import (
     NonBlankText,
     PersonalityTrait,
     Reputation,
+    SagaDate,
     SagaInfo,
     TakenEntry,
 )
@@ -65,7 +66,7 @@ from armarius.store import InvalidRecord, SagaReader
 from armarius.store.transfer import export_saga, import_saga
 
 CATALOG = load_definitive_edition()
-SAGA = SagaInfo(name="Test", year=1220, season="Spring")
+SAGA = SagaInfo(name="Test", date=SagaDate(year=1220, month=3, day=1))
 CITE = Citation(book=DE_BOOK, page=49, verified=True)
 
 

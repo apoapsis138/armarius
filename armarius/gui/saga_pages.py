@@ -13,6 +13,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QScrollArea
 
 from .. import artwork
+from ..calendarium import season_of
 from ..records import Character, Covenant, SagaInfo
 from ..saga_list import ListedSaga, listed_sagas
 from ..settings import JoinedSaga
@@ -173,7 +174,7 @@ def joined_page(
     held, played = cards(covenants, "covenant"), cards(characters, "character")
     return scrolling_page(
         p,
-        PageHeader(info.name, f"{info.season} {info.year}", p, "saga"),
+        PageHeader(info.name, str(season_of(info.date)), p, "saga"),
         chapter_title(f"Covenants ({len(held)})", p),
         card_grid(held),
         chapter_title(f"Characters ({len(played)})", p),

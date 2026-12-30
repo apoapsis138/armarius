@@ -13,6 +13,7 @@ its kind by the foreign key to `record (id, kind)`, so `record` lists no
 kinds and a new kind is one migration that adds its table (SQLite can't
 change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
+`saga` and `diary` hold a Saga date as `year`, `month`, `day` and `night`.
 `diary` keeps each change's entry in plain words, in the order written,
 with the change counter it was written at (an imported saga restarts its
 counter, so the order is the entry's own). `as_player` says whether its actor
@@ -56,8 +57,16 @@ from typing import Any, cast
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..records import AbilityXp, PersonalityTrait, Reputation, fold_text
+from ..records import (
+    FIRST_YEAR,
+    LAST_YEAR,
+    AbilityXp,
+    PersonalityTrait,
+    Reputation,
+    fold_text,
+)
 from .errors import InvalidRecord
+from .season_stamps import FIRST_MONTHS, date_secrets
 
 Migration = Callable[[Connection], None]
 
@@ -545,6 +554,44 @@ def _migrate_v15(connection: Connection) -> None:
             )
 
 
+def _date_table(table: str) -> tuple[str, ...]:
+    """Statements that give `table` a Saga date in place of its season. They
+    change it where it stands, since a table made afresh would lose the
+    triggers and links the old one has."""
+    months = " ".join(
+        f"WHEN '{season}' THEN {month}" for season, month in FIRST_MONTHS.items()
+    )
+    return (
+        f"ALTER TABLE {table} ADD COLUMN month INTEGER NOT NULL DEFAULT 1 "
+        "CHECK (month BETWEEN 1 AND 12)",
+        f"ALTER TABLE {table} ADD COLUMN day INTEGER NOT NULL DEFAULT 1 "
+        "CHECK (day BETWEEN 1 AND 31)",
+        f"ALTER TABLE {table} ADD COLUMN night INTEGER NOT NULL DEFAULT 0 "
+        "CHECK (night IN (0, 1))",
+        f"UPDATE {table} SET month = CASE season {months} END, "
+        f"year = min(max(year, {FIRST_YEAR}), {LAST_YEAR})",
+        f"ALTER TABLE {table} DROP COLUMN season",
+    )
+
+
+_V16 = (*_date_table("saga"), *_date_table("diary"))
+
+
+def _migrate_v16(connection: Connection) -> None:
+    for table in ("covenant", "character"):
+        rows = connection.execute(f"SELECT id, body FROM {table}").fetchall()
+        for record_id, body in rows:
+            fields = json.loads(body)
+            if isinstance(fields, dict) and date_secrets(
+                cast("dict[str, object]", fields), found_in="saga"
+            ):
+                connection.execute(
+                    f"UPDATE {table} SET body = ? WHERE id = ?",
+                    (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+                )
+    _statements(_V16)(connection)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -561,4 +608,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V13),
     _statements(_V14),
     _migrate_v15,
+    _migrate_v16,
 )

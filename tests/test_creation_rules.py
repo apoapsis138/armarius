@@ -592,7 +592,7 @@ def test_an_entry_asks_an_age_and_scores_of_whoever_holds_it(
         who = Character(
             id="ch",
             name="Darius",
-            year_of_birth=None if years is None else INFO.year - years,
+            year_of_birth=None if years is None else INFO.date.year - years,
             intelligence=2,
             abilities=tuple(
                 AbilityXp(id=id, detail=detail, xp=xp_of(score, 5))
@@ -977,7 +977,7 @@ def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -
         context.character,
         abilities=(AbilityXp(id=forge[0], xp=50, specialty="nails"),),
         strength=1,
-        year_of_birth=INFO.year - 21,
+        year_of_birth=INFO.date.year - 21,
     )
     suited = replace(context, character=able)
     assert asked(suited) == {("☞", "Born by a forge.")}

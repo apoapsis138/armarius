@@ -10,10 +10,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
-from conftest import writer_on
+from conftest import INFO, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 
+from armarius.calendarium import SeasonYear, first_morning
 from armarius.commands import (
     LEFT_TO_HOST,
     PERMISSIONS,
@@ -106,7 +107,8 @@ def _seed_saga(
     covenant_names: list[str],
     character_names: list[str],
 ) -> tuple[list[str], dict[str, int], int]:
-    SagaStore.create(path, SagaInfo(name="Saga", year=year, season=season)).close()
+    began = first_morning(SeasonYear(season, year))
+    SagaStore.create(path, SagaInfo(name="Saga", date=began)).close()
     with SagaStore.open(path) as saga, saga.write() as tx:
         for idx, name in enumerate(covenant_names, 1):
             tx.put(Covenant(id=f"cov-{idx}", name=name))
@@ -272,9 +274,7 @@ def test_confirm_token_never_discards_unseen_changes(
 ):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "Saga.armarius"
-        SagaStore.create(
-            path, SagaInfo(name="Saga", year=1220, season="Spring")
-        ).close()
+        SagaStore.create(path, SagaInfo(name="Saga", date=INFO.date)).close()
         with writer_on(path, dice=SeededDice(1)) as writer:
             assert isinstance(
                 writer.submit(AdvanceSeason(actor=Desk(), read=WholeSaga(0))).result(
@@ -331,9 +331,7 @@ _Editor = Literal["desk", "sg1", "sg2", "player"]
 def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "Saga.armarius"
-        SagaStore.create(
-            path, SagaInfo(name="Saga", year=1220, season="Spring")
-        ).close()
+        SagaStore.create(path, SagaInfo(name="Saga", date=INFO.date)).close()
         with writer_on(
             path, dice=SeededDice(2), permissions=_TEST_PERMISSIONS
         ) as writer:

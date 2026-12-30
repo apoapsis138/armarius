@@ -147,15 +147,15 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.RuleChoice: _f(plain="key on"),
             records.SagaInfo: _f(
                 "unoffered_traditions",
-                "rule_choices",
-                "name year season storyguide description medallions who_rolls",
+                "rule_choices date",
+                "name storyguide description medallions who_rolls",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
                 nested="entries",
                 plain="id prefix title abbreviation in_play deleted_ids",
             ),
-            records.Secret: _f(plain="id title text revealed_year revealed_season"),
+            records.Secret: _f(nested="revealed", plain="id title text"),
             records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),
             records.Grant: _f(
                 "by",

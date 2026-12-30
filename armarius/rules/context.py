@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from ..calendarium import season_of
 from ..catalog import (
     BeingKind,
     Catalog,
@@ -140,6 +141,12 @@ class RuleContext:
     )
     #: Whom the character deals with, if the total is based on social interaction.
     other: OtherPerson | None = None
+
+    @property
+    def year(self) -> int:
+        """The year ages are counted in: the one the saga's season belongs to,
+        so that no one grows older partway through a Winter."""
+        return season_of(self.saga.date).year
 
     @property
     def allowance(self) -> VirtueFlawAllowance | None:

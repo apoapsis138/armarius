@@ -13,6 +13,7 @@ from itertools import zip_longest
 from textwrap import shorten
 from typing import Final
 
+from ..calendarium import season_of
 from ..catalog import (
     Catalog,
     CitedTable,
@@ -398,13 +399,9 @@ def biographical_detail(context: SeenContext) -> tuple[Entry, ...]:
 
 
 def _state(secret: Secret) -> str:
-    if secret.revealed_year is None:
+    if secret.revealed is None:
         return "Not revealed"
-    return " ".join(
-        str(each)
-        for each in ("Revealed", secret.revealed_season, secret.revealed_year)
-        if each is not None
-    )
+    return f"Revealed {season_of(secret.revealed)}"
 
 
 def secret_name(secret: Secret) -> str:
@@ -429,9 +426,7 @@ def _listed(held: Iterable[Secret]) -> tuple[Entry, ...]:
 
 
 def _revealed(seen_character: SeenCharacter) -> tuple[Secret, ...]:
-    return tuple(
-        s for s in seen_character.character.secrets if s.revealed_year is not None
-    )
+    return tuple(s for s in seen_character.character.secrets if s.revealed is not None)
 
 
 def secrets(context: SeenContext) -> tuple[Entry, ...]:

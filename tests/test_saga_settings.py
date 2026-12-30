@@ -342,8 +342,7 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
 
     source_info = SagaInfo(
         name="Matrix",
-        year=1220,
-        season="Spring",
+        date=INFO.date,
         medallions="book_of_hours",
         rule_choices=(
             RuleChoice(key="stress_dice", on=False),
