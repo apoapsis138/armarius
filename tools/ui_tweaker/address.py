@@ -5,14 +5,44 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PySide6.QtGui import Qt, QTextDocumentFragment
+from PySide6.QtGui import QFont, Qt, QTextDocumentFragment
 from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
 
 from armarius.gui.places import PLACE
+from armarius.gui.style.titles import EndLine
 from armarius.gui.widgets import chapter_of
 from armarius.gui.window import MainWindow
 
 from .outline import Outline
+
+#: The property that holds a changed widget's `Built`.
+_BUILT = "tweaker-built"
+
+
+@dataclass(frozen=True, slots=True)
+class Built:
+    """What the app gave a widget before the tweaker changed it, so it is
+    still known for the same thing."""
+
+    #: Its text as it was set, any markup included, and as it reads.
+    text: str
+    words: str
+    font: QFont
+
+
+def built(widget: QWidget) -> Built:
+    held = widget.property(_BUILT)
+    if isinstance(held, Built):
+        return held
+    return Built(text_of(widget), words_of(widget), widget.font())
+
+
+def hold_built(widget: QWidget) -> None:
+    widget.setProperty(_BUILT, built(widget))
+
+
+def let_built_go(widget: QWidget) -> None:
+    widget.setProperty(_BUILT, None)
 
 
 def is_rich(widget: QLabel) -> bool:
@@ -23,19 +53,28 @@ def is_rich(widget: QLabel) -> bool:
     )
 
 
+def text_of(widget: QWidget) -> str:
+    """The text `widget` was set, if it is a label or a button: the whole of
+    it, where the label cuts it short."""
+    if isinstance(widget, EndLine):
+        return widget.words
+    return widget.text() if isinstance(widget, QLabel | QAbstractButton) else ""
+
+
 def words_of(widget: QWidget) -> str:
     """What `widget` reads, if it is a label or a button, without any markup:
     that holds the theme's colours."""
-    if not isinstance(widget, QLabel | QAbstractButton):
-        return ""
+    text = text_of(widget)
     if isinstance(widget, QLabel) and is_rich(widget):
-        return QTextDocumentFragment.fromHtml(widget.text()).toPlainText()
-    return widget.text()
+        return QTextDocumentFragment.fromHtml(text).toPlainText()
+    # A button draws "&&" as "&".
+    return text.replace("&&", "&") if isinstance(widget, QAbstractButton) else text
 
 
 def _headline(widget: QWidget) -> str:
-    """What `widget` reads, or else the first words drawn inside it."""
-    return words_of(widget) or next(
+    """What the app gave `widget` to read, or else the first words drawn
+    inside it."""
+    return built(widget).words or next(
         (words for child in shown_in(widget) if (words := _headline(child))), ""
     )
 

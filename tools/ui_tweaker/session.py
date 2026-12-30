@@ -20,6 +20,7 @@ from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
 from . import address
+from .change_list import Change, ChangeList
 from .describe import describe
 from .outline import Outline
 from .panel import MODES, WIDTH, TweakerPanel
@@ -32,6 +33,8 @@ _MOUSE = (
     QEvent.Type.MouseButtonDblClick,
     QEvent.Type.ContextMenu,
 )
+#: Asks the tweaker to put its changes on again.
+_REFRESH = QEvent.Type(QEvent.registerEventType())
 
 
 class Tweaker(QObject):
@@ -45,6 +48,8 @@ class Tweaker(QObject):
         self._outline: Outline | None = None
         self._closed = False
         self.inspecting = False
+        self.changes = ChangeList(self._screens)
+        self._stale = False
         self.panel = panel = TweakerPanel(window.palette_)
         panel.resize(WIDTH, window.height())
         panel.theme.textActivated.connect(self._choose_theme)
@@ -87,6 +92,13 @@ class Tweaker(QObject):
             return False
         if event.type() == QEvent.Type.Show and isinstance(watched, QDialog):
             _let_the_panel_be(watched)
+        if (
+            event.type() == QEvent.Type.Show
+            and self.changes.changes
+            and isinstance(watched, QWidget)
+            and watched.window() is not self.panel
+        ):
+            self._go_stale()
         if not (
             self.inspecting
             and event.type() in _MOUSE
@@ -102,9 +114,47 @@ class Tweaker(QObject):
             self._select(watched)
         return True
 
+    def change(self, change: Change) -> None:
+        self.changes.add(change)
+        self._refresh()
+
+    def undo(self) -> None:
+        self.changes.undo()
+        self._refresh()
+
+    def _go_stale(self) -> None:
+        """Have the changes put on again once the app has drawn all it is
+        drawing, and before any of it is painted: Qt paints last."""
+        if not self._stale:
+            self._stale = True
+            QApplication.postEvent(self, QEvent(_REFRESH))
+
+    @override
+    def event(self, event: QEvent) -> bool:
+        if event.type() == _REFRESH:
+            self._refresh()
+            return True
+        return super().event(event)
+
+    def _refresh(self) -> None:
+        self._stale = False
+        if not self._closed:
+            self.changes.refresh(self.window.palette_)
+
+    def _screens(self) -> list[QWidget]:
+        """The app's windows on screen, a menu or a tooltip not among them."""
+        kinds = (Qt.WindowType.Window, Qt.WindowType.Dialog)
+        return [
+            top
+            for top in QApplication.topLevelWidgets()
+            if top.isVisible() and top.windowType() in kinds and not self._in_panel(top)
+        ]
+
     def look_again(self) -> None:
         """Keep hold of the selected thing through a redraw, or let it go
         once its screen no longer shows it, and say what it is now."""
+        if self.changes.slipped():
+            self._refresh()
         selected, where = self.selected, self._where
         if selected is not None and where is not None:
             top = self._top
