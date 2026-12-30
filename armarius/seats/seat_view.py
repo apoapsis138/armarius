@@ -130,6 +130,9 @@ class Seen[R: Record]:
         if _token is not _SEEN_TOKEN:
             raise TypeError("Seen can only be built by seats.as_seen.")
 
+    def __init_subclass__(cls) -> None:
+        raise TypeError("Seen has no subclass: only seats.as_seen builds one.")
+
     @property
     def character(self: Seen[Character]) -> Character:
         """`record`, for a `SeenCharacter` alone."""

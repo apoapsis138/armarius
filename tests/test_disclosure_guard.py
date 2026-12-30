@@ -167,6 +167,8 @@ def test_a_seen_record_is_only_built_by_as_seen() -> None:
     assert covenant.record == Covenant(id="cov-1", name="Durenmar")
     with pytest.raises(TypeError, match="_token"):
         replace(covenant, record=whole)
+    with pytest.raises(TypeError, match="as_seen"):
+        type("Forged", (Seen,), {"__post_init__": lambda *_: None})
 
 
 def test_pyright_rejects_a_raw_record_at_port_seam(tmp_path: Path) -> None:
