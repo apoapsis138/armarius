@@ -33,13 +33,15 @@ from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
 from .season_stamps import dated_document
 from .seats import SavedPlayer
+from .typed_gear import without_typed_gear
 from .workshop import make_at
 
 FORMAT = "armarius-saga"
 #: Raised only when an older Armarius would misread an export (GLOSSARY,
 #: "Format version"); a migration of the saga's tables leaves it alone.
-#: Version 1 dated the saga, its Diary and its Secrets by year and season.
-FORMAT_VERSION = 2
+#: Version 1 dated the saga, its Diary and its Secrets by year and season, and
+#: version 2 held a typed armor Protection and Encumbrance.
+FORMAT_VERSION = 3
 
 
 class _Strict(BaseModel):
@@ -160,8 +162,15 @@ def _from_version_1(text: str) -> str:
     return json.dumps({**document, "format_version": 2})
 
 
+def _from_version_2(text: str) -> str:
+    return without_typed_gear(text, found_in="import")
+
+
 #: What takes an export from each older version to the next.
-_UPGRADES: Final[Mapping[int, Callable[[str], str]]] = {1: _from_version_1}
+_UPGRADES: Final[Mapping[int, Callable[[str], str]]] = {
+    1: _from_version_1,
+    2: _from_version_2,
+}
 
 
 def _document(text: str) -> SagaDocument:

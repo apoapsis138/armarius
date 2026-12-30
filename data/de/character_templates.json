@@ -30,7 +30,12 @@
         { "name": "Brave", "score": 3 },
         { "name": "Loyal", "score": 1 }
       ],
-      "gear": "Kick; pole axe, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear_note": "Kick; pole axe, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear": [
+        { "entry": "weapon_pole_axe", "place": "in_hand" },
+        { "entry": "armor_metal_scale", "place": "worn", "coverage": "full" },
+        { "name": "Pack", "description": "Gear to care for weapons and armor and to establish camps when traveling." }
+      ],
       "advice": "Large can be swapped for an Affinity or Puissant Ability with Great Weapon, or they can take another Flaw and have one of those as well. The Abilities at 1 or 2 can be swapped around.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -75,7 +80,13 @@
         { "name": "Cheeky", "score": 2 },
         { "name": "Brave", "score": 1 }
       ],
-      "gear": "Kick; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear_note": "Kick; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear": [
+        { "entry": "weapon_axe", "place": "in_hand" },
+        { "entry": "weapon_shield_heater", "place": "in_hand" },
+        { "entry": "armor_metal_scale", "place": "worn", "coverage": "full" },
+        { "name": "Pack", "description": "Gear to care for weapons and armor and to establish camps when traveling." }
+      ],
       "advice": "A good informal leader of the grogs, kept from a formal position by a tendency to talk back to the magi. The years have already reduced Presence and Communication to –1 each, and left a Decrepitude of 1. They can take another two Flaws and matching Virtues, and their Ability scores can be moved around.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -109,7 +120,13 @@
         { "name": "Loyal", "score": 1 },
         { "name": "Pessimistic", "score": 3 }
       ],
-      "gear": "Partial heavy leather, short bow, arrows, survival kit.",
+      "gear_note": "Partial heavy leather, short bow, arrows, survival kit.",
+      "gear": [
+        { "entry": "armor_heavy_leather", "place": "worn", "coverage": "partial" },
+        { "entry": "weapon_bow_short", "place": "in_hand" },
+        { "name": "Arrows" },
+        { "name": "Survival kit" }
+      ],
       "advice": "Extremely useful in the wilderness as a guide and in missile combat, and can bring food in for the covenant, but doesn't work well in social situations. Ability scores can be swapped freely, but for Bows, which can't go below 4, and the native language.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -151,7 +168,13 @@
         { "name": "Loyal", "score": 2 },
         { "name": "Quiet", "score": 1 }
       ],
-      "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear_note": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear": [
+        { "entry": "weapon_axe", "place": "in_hand" },
+        { "entry": "weapon_shield_heater", "place": "in_hand" },
+        { "entry": "armor_metal_scale", "place": "worn", "coverage": "full" },
+        { "name": "Pack", "description": "Gear to care for weapons and armor and to establish camps when traveling." }
+      ],
       "advice": "Can easily focus on a different Ability, though you may want to swap the Characteristics around too, and to change Warrior for another Virtue that grants experience, such as Educated or Well-Traveled. Their Afflicted Tongue is a stammer. The Flaws can be changed without changing the concept.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -193,7 +216,13 @@
         { "name": "Loyal", "score": 2 },
         { "name": "Garrulous", "score": 1 }
       ],
-      "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear_note": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear": [
+        { "entry": "weapon_axe", "place": "in_hand" },
+        { "entry": "weapon_shield_heater", "place": "in_hand" },
+        { "entry": "armor_metal_scale", "place": "worn", "coverage": "full" },
+        { "name": "Pack", "description": "Gear to care for weapons and armor and to establish camps when traveling." }
+      ],
       "advice": "Their Weakness can be chosen freely. A good base for a slightly non-standard grog, by adding Virtues and Flaws and rearranging the Abilities.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -242,7 +271,13 @@
         { "name": "Loyal", "score": 2 },
         { "name": "Overconfident", "score": 3 }
       ],
-      "gear": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear_note": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
+      "gear": [
+        { "entry": "weapon_axe", "place": "in_hand" },
+        { "entry": "weapon_shield_heater", "place": "in_hand" },
+        { "entry": "armor_metal_scale", "place": "worn", "coverage": "full" },
+        { "name": "Pack", "description": "Gear to care for weapons and armor and to establish camps when traveling." }
+      ],
       "advice": "Works well as a defender for a magus, able to take a lot of punishment before dropping, and overconfident enough to believe they can't really be hurt. The Virtues depend on the concept, but the Flaws can be changed freely, and the combat scores swapped between their combat Abilities.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -298,7 +333,11 @@
         { "name": "Independent", "score": 1 },
         { "name": "Trusting", "score": -2 }
       ],
-      "gear": "Dodging; clothes, a slate or wax tablet for writing on.",
+      "gear_note": "Dodging; clothes, a slate or wax tablet for writing on.",
+      "gear": [
+        { "name": "Clothes" },
+        { "name": "Slate or wax tablet", "description": "For writing on." }
+      ],
       "advice": "Estranged from their family by refusing to marry, and probably at the covenant because only there can they study freely. One or two Virtues can be changed for others, and the studies moved to another subject, as long as Artes Liberales stays at 1 or more, so that they can read.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -348,7 +387,13 @@
         { "name": "Overconfident", "score": 3 },
         { "name": "Proud", "score": 6 }
       ],
-      "gear": "Fist; full chain mail, long sword, heater shield, great sword.",
+      "gear_note": "Fist; full chain mail, long sword, heater shield, great sword.",
+      "gear": [
+        { "entry": "armor_chain_mail", "place": "worn", "coverage": "full" },
+        { "entry": "weapon_sword_long", "place": "in_hand" },
+        { "entry": "weapon_shield_heater", "place": "in_hand" },
+        { "entry": "weapon_sword_great", "place": "left_behind" }
+      ],
       "advice": "Wealthy gives a lot of experience, so it can't be changed without starting again. Oath of Fealty can be swapped for True Love, or the troupe may allow both, as they can take three more points of Flaws. They think themselves above just about anyone, and lack the Abilities to deal well with equals.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -401,7 +446,11 @@
         { "name": "Pious", "score": 3 },
         { "name": "Loyal", "score": 2 }
       ],
-      "gear": "Dodging; priest's clothes, a missal.",
+      "gear_note": "Dodging; priest's clothes, a missal.",
+      "gear": [
+        { "name": "Priest's clothes" },
+        { "name": "Missal" }
+      ],
       "advice": "They can take another two Minor Flaws and matching Virtues. They may not know of their immunity, or being struck by lightning unharmed may be a central event of their past. What it protects from can easily be changed, and even made a Greater Immunity for two more Minor Flaws.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -450,7 +499,11 @@
         { "name": "Daring", "score": 2 },
         { "name": "Sociable", "score": 2 }
       ],
-      "gear": "Fist; clothes, a secret stash of money that they never spend.",
+      "gear_note": "Fist; clothes, a secret stash of money that they never spend.",
+      "gear": [
+        { "name": "Clothes" },
+        { "name": "Secret stash of money", "description": "They never spend it." }
+      ],
       "advice": "The Dark Secret can be almost anything, but is most likely a particularly vile crime in their past. The Compulsion can also be to take risks to prove they can. Fast and stealthy, but moving the scores around makes a charmer with some stealth: change the Great Characteristics and Puissant Abilities to match.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -505,7 +558,10 @@
         { "name": "Sociable", "score": -1 },
         { "name": "Trusting", "score": -2 }
       ],
-      "gear": "Dodging; old but sturdy clothes.",
+      "gear_note": "Dodging; old but sturdy clothes.",
+      "gear": [
+        { "name": "Old but sturdy clothes" }
+      ],
       "advice": "An excellent healer, without The Gift. Intolerant clergy make good Enemies, as do magical or faerie beings they have annoyed, though Plagued by Supernatural Entity may then suit better. They can take another Major Flaw, or three more Minor ones, and matching Virtues.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -577,7 +633,10 @@
         { "name": "Status-seeking", "score": 2 },
         { "name": "Obedient", "score": 1 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "Much more comfortable with animals than with people. A wolf is assumed for the heartbeast; for another, change Ways of the Forest to suit where it lives. Both Major Flaws and Deficient Ignem can be changed freely. Quiet Magic and Subtle Magic let them cast in heartbeast form without a penalty.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -650,7 +709,10 @@
         { "name": "Driven", "score": 3 },
         { "name": "Studious", "score": 2 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "Happier in the laboratory than in the outside world, but pushed out of it by the favors they owe and their drive to discover. The Flaws other than Driven can be changed easily, and they can take two more Minor Flaws and Virtues. The Arts they have an Affinity with can be changed along with their spells.",
       "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -729,7 +791,10 @@
         { "name": "Trusting", "score": 2 },
         { "name": "Vengeful", "score": 2 }
       ],
-      "gear": "Dodging, grappling; wizardly robes.",
+      "gear_note": "Dodging, grappling; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "This tradition gives Giant Blood, Affinity with Terram and the Necessary Condition of touching stone, which can be a piece worn on a belt, at least the size of their hand. They can take another Major Flaw, or three more Minor ones, and matching Virtues.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -801,7 +866,10 @@
         { "name": "Wrathful", "score": 6 },
         { "name": "Thoughtful", "score": -2 }
       ],
-      "gear": "Dodge; wizardly robes, smelling slightly of smoke.",
+      "gear_note": "Dodge; wizardly robes, smelling slightly of smoke.",
+      "gear": [
+        { "name": "Wizardly robes", "description": "Smelling slightly of smoke." }
+      ],
       "advice": "A one-trick pony: superb at throwing fire, with Penetration even for strong spells, and weak at anything else. Wrathful, Enemies and the Greater Immunity can be swapped out; they can take another Minor Flaw and Minor Virtue.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -865,7 +933,10 @@
         { "name": "Fair", "score": 2 },
         { "name": "Nervous around the opposite sex", "score": 2 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "If they say something they believe untrue as if it were true, they can't use magic until the sun next rises or sets. Anyone who wants to lie in their presence within two minutes or so of a spell must first make a Personality Trait check against its magnitude, or keep silent. They can take four more points of Flaws and matching Virtues.",
       "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -938,7 +1009,10 @@
         { "name": "Brave", "score": 2 },
         { "name": "Studious", "score": 1 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "A social creature who sees themself as an artist in music and magic. The Gentle Gift lets them deal with mundanes without a penalty. They can take up to three more points of Flaws and matching Virtues.",
       "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1011,7 +1085,10 @@
         { "name": "Wanderer", "score": 3 },
         { "name": "Brave", "score": 2 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "Quite capable of traveling alone, and probably prefers to. Moving scores from Hunt and Stealth into social Abilities such as Charm makes them more likely to travel with a group. They can take another three points of Flaws and as many of Virtues.",
       "asks": [
         { "key": "area", "label": "Area", "example": "e.g. Rhine" },
@@ -1077,7 +1154,10 @@
         { "name": "Honest", "score": -2 },
         { "name": "Reliable", "score": -3 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "The type of Strong Faerie Blood can be changed easily, and may make them look younger than 25, but need not. They can take another three points of Flaws and as many of Virtues.",
       "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1148,7 +1228,10 @@
         { "name": "Respectful", "score": 3 },
         { "name": "Brave", "score": 2 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "A social and political creature, though moving a score into a Martial Ability would make them more of a fighter. Elemental Magic makes the Art scores hard to move around. They can take three more points of Flaws and as many of Virtues.",
       "asks": [
         { "key": "language", "label": "Language", "example": "e.g. German" },
@@ -1209,7 +1292,10 @@
         { "name": "Brave", "score": 2 },
         { "name": "Trusting", "score": -2 }
       ],
-      "gear": "Dodging; wizardly robes.",
+      "gear_note": "Dodging; wizardly robes.",
+      "gear": [
+        { "name": "Wizardly robes" }
+      ],
       "advice": "They can take up to three more points of Flaws and as many of Virtues.",
       "asks": [{ "key": "language", "label": "Language", "example": "e.g. German" }],
       "book": "Ars Magica Fifth Edition: Definitive Edition",

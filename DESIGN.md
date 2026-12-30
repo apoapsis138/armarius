@@ -254,6 +254,13 @@ no other module decides which days make a season. `store/season_stamps.py` dates
 what an older Armarius saved by year and season, in a saga file, an export or a
 season snapshot.
 
+What a character has is a list of `GearItem`s in their JSON body, each a
+catalog weapon or armor or a plain item with its own Load. `rules/gear.py` works
+out Load, Burden and Encumbrance from it, and none of them is saved (ADR 0003).
+A piece keeps its place when its entry leaves the catalog, and counts for
+nothing until the entry is back. `GiveGear` moves a piece between two characters
+in one transaction.
+
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to
 `migrated/`. Every field a 5.x save can hold gets a home, an overflow entry
@@ -270,8 +277,9 @@ the total accepts it), and optionally a declarative `when` condition
 saga, character, place, loaded `Catalog`, the circumstances a roller
 claims and the other person, whom a roll is with (ADR 0002, ADR 0053). A
 condition is a state the character holds, a circumstance, such as a roll that
-involves sight, or the other person, of one kind of being or any; `activity`
-joins the shape as rules need it. The `every_roll` and `stress_roll` totals reach any roll
+involves sight, the other person, of one kind of being or any, or gear in use:
+a weapon in hand or armor worn, of any cost but the one it names (`UsesGear`).
+`activity` joins the shape as rules need it. The `every_roll` and `stress_roll` totals reach any roll
 made. A bonus that doesn't add to every other is `Unstacked`: only the best
 `among` a named group counts, or, with none named, it counts only if it is more
 than all the other bonuses together, and then they don't. A `Ratio` multiplies

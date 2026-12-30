@@ -42,6 +42,7 @@ from .conditions import (
     IgnoresSpecialties,
     IgnoresTheGift,
     MayEnter,
+    MayStartWith,
     Not,
     NoUntrainedUse,
     Opens,
@@ -85,6 +86,7 @@ from .effects import (
     Ratio,
     TargetSpec,
     Unstacked,
+    UsesGear,
     check_modifier_aim,
     check_target,
 )
@@ -102,6 +104,7 @@ from .entries import (
     TraditionGift,
     art_kind,
 )
+from .field_diffs import FieldDiff
 from .field_roles import FIELD_ROLES, FieldRole
 from .gear import MOST_GEAR_FIGURE, MOST_RANGE, Armor, Coverage, Weapon
 from .grants import (
@@ -142,12 +145,12 @@ from .pack_merge import (
     Conflict,
     ConflictChoice,
     Copies,
-    FieldDiff,
     Replacement,
     book_follows,
     collision_message,
     entry_fields,
     is_house_rule,
+    loses_form,
     replacement,
     titled,
     with_book,
@@ -212,6 +215,7 @@ from .templates import (
     TemplateAbility,
     TemplateArt,
     TemplateBlank,
+    TemplateGear,
     TemplatePick,
     TemplateTrait,
     with_answers,
@@ -382,6 +386,7 @@ __all__ = [
     "LabWork",
     "MagicalTradition",
     "MayEnter",
+    "MayStartWith",
     "Modifier",
     "ModifierAim",
     "MustSpend",
@@ -430,6 +435,7 @@ __all__ = [
     "TemplateAbility",
     "TemplateArt",
     "TemplateBlank",
+    "TemplateGear",
     "TemplatePick",
     "TemplateTrait",
     "TotalKind",
@@ -438,6 +444,7 @@ __all__ = [
     "TrainedIn",
     "TraitLimit",
     "Unstacked",
+    "UsesGear",
     "UsesUntrained",
     "VirtueCategory",
     "VirtueFlawAllowance",
@@ -482,6 +489,7 @@ __all__ = [
     "load_catalog",
     "load_definitive_edition",
     "load_pack",
+    "loses_form",
     "pack_file_text",
     "parse_catalog_id",
     "problem_beside",

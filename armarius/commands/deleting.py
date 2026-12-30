@@ -8,8 +8,7 @@ from ..catalog.holdings import HIDDEN_HOLDER
 from ..records import UNNAMED, Character
 from ..seats import Viewer, can_read
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal
-from .edits import refuse_unread
+from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

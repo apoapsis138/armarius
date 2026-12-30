@@ -32,6 +32,7 @@ from armarius.records import (
     Character,
     Chosen,
     CreationSpend,
+    GearItem,
     Grant,
     Kept,
     LabSeasons,
@@ -262,6 +263,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         (Grant, "by", "spell"): f"{PREFIX}:house_grant_spell",
         (AbilityXp, "id", "ability"): f"{PREFIX}:ab_x",
         (Grant, "by", "ability"): f"{PREFIX}:house_grant_ab",
+        (GearItem, "entry", "gear"): f"{PREFIX}:weapon_x",
         (Reputation, "type", "type"): f"{PREFIX}:table_rep",
         (Reputation, "replaces_type", "replaces_type"): f"{PREFIX}:table_rep_old",
         (CreationSpend, "budget", "spend"): f"{PREFIX}:stage_spend",
@@ -312,18 +314,20 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
             ),
             _source_entry(probe_ids[(Grant, "by", "ability")], kind="house"),
             _source_entry(
-                probe_ids[(Reputation, "type", "type")],
-                kind="table",
-                measures="reputation_type",
-                columns={"distance": "text"},
-                rows=[],
+                probe_ids[(GearItem, "entry", "gear")],
+                kind="armor",
+                partial={"protection": 1, "load": 2},
+                cost="inexpensive",
             ),
-            _source_entry(
-                probe_ids[(Reputation, "replaces_type", "replaces_type")],
-                kind="table",
-                measures="reputation_type",
-                columns={"distance": "text"},
-                rows=[],
+            *(
+                _source_entry(
+                    probe_ids[(Reputation, name, name)],
+                    kind="table",
+                    measures="reputation_type",
+                    columns={"distance": "text"},
+                    rows=[],
+                )
+                for name in ("type", "replaces_type")
             ),
             _source_entry(
                 probe_ids[(CreationSpend, "budget", "spend")],
@@ -337,9 +341,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 needs_experience=False,
             ),
             _source_entry(
-                probe_ids[(LabSeasons, "budget", "lab")],
-                kind="creation_stage",
-                xp=30,
+                probe_ids[(LabSeasons, "budget", "lab")], kind="creation_stage", xp=30
             ),
             _source_entry(plain_id, kind="virtue", size="minor", category="general"),
         ]
@@ -411,6 +413,10 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                     page=1,
                 ),
             ),
+        ),
+        gear=(
+            GearItem(entry=probe_ids[(GearItem, "entry", "gear")]),
+            GearItem(name=plain_id, description=plain_id),
         ),
         reputations=(
             Reputation(
@@ -510,6 +516,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "spells": [f"{PREFIX}:spell_target"],
             "within_focus": [f"{PREFIX}:spell_target"],
         },
+        (shapes.TemplateGear, "entry"): {"gear": [{"entry": f"{PREFIX}:weapon_x"}]},
         (shapes.TemplateAbility, "id"): {
             "abilities": [{"id": target_id, "score": 1, "specialty": "any"}]
         },
