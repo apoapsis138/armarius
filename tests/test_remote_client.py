@@ -412,6 +412,13 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         {
             **valid_view,
             "records": [
+                {"kind": kind, "version": 1, "fields": {"id": "one", "name": "D"}}
+                for kind in ("covenant", "character")
+            ],
+        },
+        {
+            **valid_view,
+            "records": [
                 {
                     "kind": "covenant",
                     "version": 0,

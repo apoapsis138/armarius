@@ -450,7 +450,8 @@ class RemoteView:
 
     change_counter: int
     info: SagaInfo
-    #: By kind, every kind the store knows, in the order the host sent them.
+    #: By kind, one entry for every kind the store knows. A kind's records keep
+    #: the order the host sent them in.
     records: Mapping[type[Record], tuple[Record, ...]]
     versions: Mapping[str, int]
     pictures: frozenset[str]
