@@ -170,6 +170,36 @@ def test_any_zero_with_an_ability_they_are_careless_with_is_a_botch(
     assert all_the_same == (botches == 1 and falls != (0, 0))
 
 
+@pytest.mark.parametrize(("fits", "adds"), [(True, 6), (False, 2)])
+def test_a_surgical_empiricus_has_half_their_chirurgy_outside_their_specialty(
+    path: Path, fits: bool, adds: int
+):
+    """DE p. 146, and rounded down by p. 6."""
+    skill = AbilityXp(id="ab_chirurgy", specialty="cataracts", xp=75)
+    with writer_on(path, dice=Falls(5)) as writer:
+        edit(
+            writer,
+            path,
+            abilities=(skill,),
+            virtues_and_flaws=(flaw("surgical_empiricus"),),
+        )
+        rolled = send(
+            writer,
+            path,
+            RollAbility,
+            actor=Desk(),
+            place=MUNDANE,
+            mode="stress",
+            ability_id="ab_chirurgy",
+            characteristic="dexterity",
+            specialty=fits,
+        )
+    assert isinstance(rolled, Applied)
+    lines = rolled.rolls[0].lines
+    named = ("Dexterity",)
+    assert sum(each.amount for each in lines if each.label not in named) == adds
+
+
 @pytest.mark.parametrize(
     ("holds", "scores", "asked", "total", "marked"),
     [

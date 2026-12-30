@@ -136,6 +136,9 @@ class SagaReads:
     def __init__(self, connection: Connection, path: Path) -> None:
         self._connection = connection
         self.path = path
+        #: Each record already read, with the row it was read from, while
+        #: `rereading` lasts.
+        self._read: dict[str, tuple[tuple[object, ...], Record]] | None = None
 
     def close(self) -> None:
         self._connection.close()
@@ -185,8 +188,14 @@ class SagaReads:
     ) -> Stored[R]:
         kind = kind_of(record_type)
         version, *values, body = row
+        if self._read is not None and values[0] in self._read:
+            held, record = self._read[values[0]]
+            if held == row and isinstance(record, record_type):
+                return Stored(record, version)
         record = boundary.decode(kind, dict(zip(("id", *kind.columns), values)), body)
         assert isinstance(record, record_type)
+        if self._read is not None:
+            self._read[values[0]] = row, record
         return Stored(record, version)
 
     def get[R: Record](self, record_type: type[R], record_id: str) -> Stored[R]:
@@ -358,6 +367,17 @@ class SagaReads:
             (change_counter, seat_id, change_counter, seat_id),
         )
         return bool(rows)
+
+    @contextmanager
+    def rereading(self) -> Generator[None]:
+        """For work that reads the same records many times: inside, a record is
+        built once and given again for as long as its row is the same."""
+        before = self._read
+        self._read = {} if before is None else before
+        try:
+            yield
+        finally:
+            self._read = before
 
     @contextmanager
     def snapshot(self) -> Generator[None]:

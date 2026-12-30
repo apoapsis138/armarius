@@ -106,10 +106,12 @@ class RollEvent:
     #: The request that made it, as its asker's app named that. Kept however
     #: the roll is amended, and empty for one made at the host's desktop.
     request_id: str = ""
+    #: What rolled it, to judge again what the roll did once it is amended.
+    command: Command | None = None
 
 
 #: Why a move of the date came to rest where it did.
-Stopped = Literal["target", "season's end", "something due"]
+Stopped = Literal["target", "season's end", "something due", "dice due", "confidence"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +133,8 @@ class Move:
     stopped: Stopped
     #: Why it came to rest there.
     why: str
+    #: The id of whoever it stopped to let spend Confidence on a roll.
+    rolled_for: str | None = None
 
 
 class Writes(Protocol):

@@ -203,8 +203,9 @@ def with_every_roll(
     """`breakdown` with what The Gift adds to a roll with someone (DE p. 204),
     and what the entries they hold add to any roll, and to any thrown with a
     stress die (DE pp. 115, 130), less the penalties for their Fatigue
-    and their wounds (DE pp. 403-404). It adds to the score, as what "all rolls" have added is said to add
-    to a Casting Score (DE p. 115)."""
+    and their wounds (DE pp. 403-404), which take nothing from a Recovery roll
+    (DE p. 405). It adds to the score, as what "all rolls" have added is said to
+    add to a Casting Score (DE p. 115)."""
     if felt := gift_line(context):
         breakdown = replace(breakdown, lines=(*breakdown.lines, felt))
     thrown = mode_thrown(context.saga, mode)
@@ -217,7 +218,9 @@ def with_every_roll(
             lines=(*breakdown.lines, *lines),
             botch_dice=(*breakdown.botch_dice, *botch_dice),
         )
-    less = (*fatigue_penalty(context).lines, *wound_penalty(context).lines)
+    less = fatigue_penalty(context).lines
+    if breakdown.total_kind != "recovery":
+        less = (*less, *wound_penalty(context).lines)
     return replace(breakdown, lines=(*breakdown.lines, *less))
 
 

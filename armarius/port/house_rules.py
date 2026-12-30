@@ -1042,6 +1042,8 @@ def _unasked(ability: Ability, box: Box) -> Iterator[str]:
         yield "that it may have to penetrate Magic Resistance"
     if ability.opened_by_penetrating:
         yield "that a power which penetrates opens it"
+    if ability.tends:
+        yield "that it helps wounds heal"
     if ability.not_applied:
         yield "what of its text is left to you"
 

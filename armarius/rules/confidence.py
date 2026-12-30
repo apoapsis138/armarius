@@ -98,6 +98,15 @@ def spend_confidence(
     )
 
 
+def may_spend_confidence(context: RuleContext, made: Roll) -> bool:
+    """Whether the character has a Confidence Point that `made` can take."""
+    try:
+        spend_confidence(context, made, 1)
+    except ValueError:
+        return False
+    return True
+
+
 def award_confidence(
     context: RuleContext, points: int, *, difficult_task: int, bonus: int
 ) -> Character:

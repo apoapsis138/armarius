@@ -10,6 +10,7 @@ from ..records import (
     CharacterType,
     NonBlankText,
     SupernaturalRealm,
+    WoundCause,
     check_catalog_id,
     check_int,
 )
@@ -68,6 +69,9 @@ class Ability(CatalogEntry):
     #: (DE p. 158).
     may_penetrate: bool = False
     opened_by_penetrating: bool = False
+    #: What causes the wounds it is used to help others recover from (DE pp.
+    #: 405-406).
+    tends: tuple[WoundCause, ...] = ()
     #: The book's whole description, word for word, as Markdown.
     text: str = ""
     #: A short version of a long `text`, in the app's words, to show first.
@@ -79,6 +83,9 @@ class Ability(CatalogEntry):
         CatalogEntry.__post_init__(self)
         with naming("specialties"):
             validate_specialties(self.specialties)
+        with naming("tends"):
+            if len({*self.tends}) != len(self.tends):
+                raise ValueError("must not name one cause twice")
         if self.house is not None:
             with naming("house"):
                 check_catalog_id(self.house, "House id")

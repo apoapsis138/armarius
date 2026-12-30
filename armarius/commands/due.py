@@ -7,16 +7,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..records import Record, SagaDate
-from ..rules import DieSource
+from ..records import Character, Record, SagaDate
+from ..rules import DieSource, Roll
 from ..store import SagaReads
+from .command import Actor
+from .rolling import RollCommand
 
 
 @dataclass(frozen=True, slots=True)
 class Working:
     """What is worked out as the date moves has this to work with. It isn't
-    told who asked for the move, and has no way to send them a roll: they may
-    not be able to read whom it is about, so its words say what was thrown."""
+    told who asked for the move, who may not be able to read whom it is about,
+    so its words say what was thrown."""
 
     #: The saga, dated to the moment being worked out.
     saga: SagaReads
@@ -24,6 +26,19 @@ class Working:
     put: Callable[[Record], None]
     dice: DieSource
     catalog: Catalog
+
+
+@dataclass(frozen=True, slots=True)
+class Offered:
+    """A roll the app threw that its character may spend Confidence on before
+    the date moves any further (DE p. 29)."""
+
+    roll: Roll
+    #: The character as they were when it was thrown.
+    character: Character
+    #: Gives the Command that judges again what it did, once whoever asked for
+    #: the move spends on it.
+    judged_by: Callable[[Actor], RollCommand]
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +50,7 @@ class Outcome:
     words: str
     #: Whether the storyguide is needed before the date moves any further.
     stops: bool = False
+    offered: Offered | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -48,6 +64,9 @@ class Due:
     thing: str = ""
     #: Works it out, so that it is due no longer.
     work: Callable[[Working], Outcome]
+    #: Whether working it out throws a die, which whoever moves the date may
+    #: want to throw themself.
+    rolls: bool = False
 
     @property
     def order(self) -> tuple[SagaDate, str, str]:

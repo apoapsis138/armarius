@@ -142,6 +142,13 @@ open transaction and a revoked seat's queued Command never applies.
   the work done, and once. `DUE_SOURCES` and `SEASON_STEPS` are plain lists
   each rule adds its own to (Strategy), since order and stopping matter; what a
   due source is given and gives is in `due.py`. `SetDate` works nothing out.
+  A roll the app throws for a wound stops the move too if its character has
+  Confidence to spend on it (`Outcome.offered`) and whoever asked runs them. It
+  is given to them as a roll of their own, and to move the date again is to pass
+  on it. On the host's desktop, a move may instead rest at each thing due that
+  rolls a die (`Due.rolls`) for a character the desktop runs, for a person to
+  throw it with the roll's own Command. That it waits is worked out from the
+  saga and never saved, and another such move from there is refused.
   Each thing worked out has its own Diary entry, which names every record it
   tells of whether or not it
   changed them, and the answer lists those its asker may read. Every seat reads
@@ -188,7 +195,9 @@ open transaction and a revoked seat's queued Command never applies.
   its id and goes where the first one went. A Fatigue roll is let go once
   its character has rested or the date has changed, since Confidence would give
   back a later loss.
-  One asker's roll never replaces another's. Confidence changes only by the
+  One for a wound is let go once anything else changes its character's wounds or
+  death, the date is moved, or anyone rolls for one of their wounds again.
+  Otherwise one asker's roll never replaces another's. Confidence changes only by the
   Commands in `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would
   have is read outside the writer's queue, on the asker's thread or, for a

@@ -1,0 +1,405 @@
+"""Recovery from wounds, as Commands: the roll that falls due, the one for doing
+too much, and who and what helps (DE pp. 405-406)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
+from typing import ClassVar, Final, Literal
+
+from ..calendarium import in_words
+from ..catalog import Catalog
+from ..records import (
+    UNNAMED,
+    WOUND_LEVELS,
+    Character,
+    MagicalAid,
+    Medic,
+    SagaDate,
+    Wound,
+    WoundCause,
+)
+from ..rules import (
+    NO_AURA,
+    Breakdown,
+    Line,
+    Roll,
+    RuleContext,
+    after_overdoing_it,
+    after_recovery,
+    has_days,
+    is_dead,
+    is_incapacitated,
+    may_spend_confidence,
+    medic_for,
+    recoveries_due,
+    recovery_from,
+    recovery_roll,
+    recovery_waiting,
+    recovery_with_aid,
+    roll,
+    settled,
+    with_every_roll,
+    worst_wound,
+)
+from ..seats import seen
+from ..store import SagaReads
+from .character_command import CharacterCommand
+from .command import (
+    Actor,
+    Change,
+    Command,
+    RecordsRead,
+    Refusal,
+    RollEvent,
+    refuse_others_read,
+)
+from .due import Due, Offered, Outcome, Working
+from .fatigue import pass_waiting_days
+from .rolling import StressRoll
+
+_CHANGE: Final = "A change to who or what helps them heal"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _WoundRoll(StressRoll):
+    """A roll for one of a character's wounds, which changes it in the same
+    transaction. What days already passed did to their Fatigue counts first."""
+
+    writes: ClassVar[bool] = True
+    is_action: ClassVar[bool] = False
+    may_kill: ClassVar[bool] = True
+    action: ClassVar[str] = "the Recovery roll was made"
+
+    def _wound(self, character: Character, now: SagaDate) -> Wound:
+        """Which it is for. Refusal if there is no such roll to make."""
+        raise NotImplementedError
+
+    def _after(self, context: RuleContext, wound: Wound, total: int) -> Character:
+        raise NotImplementedError
+
+    def prepared(self, context: RuleContext, saga: SagaReads) -> RuleContext:
+        for _, after in settled(context, context.saga.date):
+            context = replace(context, character=after)
+        wound = self._wound(context.character, context.saga.date)
+        return replace(context, medic=_medic(saga, context.character, wound))
+
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
+        if context.other is not None:
+            raise Refusal("A Recovery roll is made with nobody.")
+        wound = self._wound(context.character, context.saga.date)
+        return recovery_roll(context, wound)
+
+    def settle(self, change: Change, character: Character, made: Roll) -> str:
+        now = change.saga.info().date
+        pass_waiting_days(change, change.saga.get(Character, character.id).record)
+        wound = self._wound(character, now)
+        context = _context(change.saga, change.catalog, character)
+        after = self._after(context, wound, made.total)
+        # Saved whether or not it changed anything, so that it is in the Diary
+        # and can't be made again from the same reading of them.
+        change.write.put(after)
+        return _told(character, after, wound, made.total)
+
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """Settles the wound again from the new total. A roll is held only while
+        the date and their wounds stay as it left them, and until the next roll
+        for one of their wounds. An epitaph written since stays with the dead."""
+        now, rolled = change.saga.info().date, held.character
+        context = _context(change.saga, change.catalog, rolled)
+        wound = self._wound(rolled, now)
+        does = self._after(context, wound, amended.total)
+        told = _told(rolled, does, wound, amended.total)
+        return (
+            replace(
+                character,
+                wounds=does.wounds,
+                incapacitated_penalty=does.incapacitated_penalty,
+                dead_on=does.dead_on,
+                death_cause=does.death_cause,
+                death_past_soak=does.death_past_soak,
+                epitaph=character.epitaph if is_dead(does) else "",
+            ),
+            told,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RecoveryRoll(_WoundRoll):
+    """Make a Recovery roll that has fallen due (DE p. 405)."""
+
+    wound_id: str
+
+    def _wound(self, character: Character, now: SagaDate) -> Wound:
+        wound = recovery_waiting(character, now, self.wound_id)
+        if wound is None:
+            raise Refusal("No Recovery roll waits for that wound.")
+        return wound
+
+    def _after(self, context: RuleContext, wound: Wound, total: int) -> Character:
+        return after_recovery(context, wound, total)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OverdidIt(_WoundRoll):
+    """Roll at once for a character's most serious wound, since they did too
+    much: it may get worse and nothing else (DE p. 405)."""
+
+    def _wound(self, character: Character, now: SagaDate) -> Wound:
+        wound = worst_wound(character) if has_days(character) else None
+        if wound is None:
+            raise Refusal(f"{_name(character)} has no wound to make worse.")
+        return wound
+
+    def _after(self, context: RuleContext, wound: Wound, total: int) -> Character:
+        return after_overdoing_it(context, wound, total)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetMedics(Command):
+    """Say who tends a character's wounds, and for which of them that medic's
+    specialization fits. `"keep"` leaves a medic as the saga has them. One that
+    whoever asks can't read was shown to them as nobody, so nothing they send
+    changes it but to name another in their place. A form sends `"keep"` for one
+    nobody touched, as the medic may have been shown to them since."""
+
+    read: RecordsRead
+    character_id: str
+    chirurgeon: Medic | Literal["keep"] | None = "keep"
+    physician: Medic | Literal["keep"] | None = "keep"
+    #: The id of every wound either's fits, a medic named with it included. None
+    #: leaves each as it is, and a new medic with none. One for a wound nobody
+    #: they can read tends does nothing.
+    specialization_fits: tuple[str, ...] | None = None
+
+    def apply(self, change: Change) -> str:
+        refuse_others_read(self.character_id, self.read, _CHANGE)
+        character = change.saga.get(Character, self.character_id).record
+        _refuse_untendable(character)
+        fits = self.specialization_fits
+        if fits is not None and not {*fits} <= {each.id for each in character.wounds}:
+            raise Refusal(f"{_name(character)} has no such wound.")
+        after = replace(
+            character,
+            chirurgeon=self._medic(change, character, self.chirurgeon, "injury"),
+            physician=self._medic(change, character, self.physician, "disease"),
+        )
+        change.write.put(after)
+        return f"Who tends {_name(after)}'s wounds was changed."
+
+    def _medic(
+        self,
+        change: Change,
+        patient: Character,
+        asked: Medic | Literal["keep"] | None,
+        cause: WoundCause,
+    ) -> Medic | None:
+        """The medic to keep: the chirurgeon for an injury, the physician for any
+        other cause. One whoever asks can't read is refused as one that isn't
+        there."""
+        held = medic_for(patient, cause)
+        if asked is None:
+            return held if held and _is_hidden(change, held) else None
+        if asked == "keep":
+            if held is None or not _knows(change, held):
+                return held
+            medic = held
+        else:
+            medic = asked
+            if not _knows(change, medic):
+                raise Refusal("There is no such character to name as a medic.")
+            if medic.specialization_fits:
+                raise Refusal(
+                    "Say which wounds a specialization fits apart from who the medic is."
+                )
+        if self.specialization_fits is not None:
+            fits = tuple(
+                each.id
+                for each in patient.wounds
+                if each.id in self.specialization_fits
+                and (each.cause == "injury") == (cause == "injury")
+            )
+        else:
+            same = held and replace(medic, specialization_fits=()) == replace(
+                held, specialization_fits=()
+            )
+            fits = held.specialization_fits if held and same else ()
+        return replace(medic, specialization_fits=fits)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetMagicalAid(CharacterCommand):
+    """Say what magic helps a character recover, or that none does."""
+
+    saves_unchanged = True
+    called = _CHANGE
+
+    aid: MagicalAid | None
+    #: Whether each wound's time to its next roll begins again as the aid does,
+    #: so that it lasts for the whole of it.
+    restart_interval: bool = False
+
+    def changed(self, context: RuleContext) -> Character:
+        _refuse_untendable(context.character)
+        aided = replace(context.character, magical_aid=self.aid)
+        if not self.restart_interval:
+            return aided
+        if self.aid is None:
+            raise ValueError("There is no magical aid to begin again with.")
+        return recovery_with_aid(aided, self.aid, context.saga.date)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        whose = _name(after.character)
+        if self.aid is None:
+            return f"{whose} no longer has magical aid to recover."
+        again = (
+            " Their Recovery intervals began again." if self.restart_interval else ""
+        )
+        return (
+            f"{whose} has magical aid to recover: "
+            f"{self.aid.name}, +{self.aid.bonus}.{again}"
+        )
+
+
+def recovery_due(saga: SagaReads, last: SagaDate) -> Due | None:
+    """The first Recovery roll due by `last`: by character, then the more
+    serious wound, then the one taken first."""
+    now = saga.info().date
+    found = [
+        (max(now, when), stored.record.id, place, when, wound)
+        for stored in saga.find(Character)
+        for place, (when, wound) in enumerate(recoveries_due(stored.record))
+        if when <= last
+    ]
+    if not found:
+        return None
+    _, character_id, _, when, wound = min(found, key=lambda each: each[:3])
+
+    def recover(working: Working) -> Outcome:
+        before = working.saga.get(Character, character_id).record
+        context = replace(
+            _context(working.saga, working.catalog, before),
+            medic=_medic(working.saga, before, wound),
+        )
+        terms, target = recovery_roll(context, wound)
+        made = roll(
+            working.dice,
+            with_every_roll(context, terms, "stress"),
+            saga=context.saga,
+            mode="stress",
+            target=target,
+        )
+        after = after_recovery(context, wound, made.total)
+        working.put(after)
+        fell = is_incapacitated(after) and not is_incapacitated(before)
+        words = _told(before, after, wound, made.total)
+        offered = Offered(made, before, judged_by)
+        return Outcome(
+            words,
+            stops=fell or is_dead(after),
+            offered=offered if may_spend_confidence(context, made) else None,
+        )
+
+    def judged_by(actor: Actor) -> RecoveryRoll:
+        return RecoveryRoll(
+            actor=actor,
+            read=RecordsRead({}),
+            character_id=character_id,
+            wound_id=wound.id,
+        )
+
+    return Due(
+        when=when, record_id=character_id, thing=wound.id, work=recover, rolls=True
+    )
+
+
+def waiting_to_recover(saga: SagaReads) -> Iterator[str]:
+    """The id of everyone a Recovery roll already waits for."""
+    now = saga.info().date
+    for stored in saga.find(Character):
+        if any(when <= now for when, _ in recoveries_due(stored.record)):
+            yield stored.record.id
+
+
+def recovery_once_date_set(change: Change) -> None:
+    """Begin each wound's interval again from a date set by hand, and drop any
+    roll that waits."""
+    now = change.saga.info().date
+    for stored in change.saga.find(Character):
+        character = stored.record
+        if not character.wounds:
+            continue
+        change.write.put(recovery_from(character, now))
+        words = f"{_name(character)}'s wounds count again from {in_words(now)}."
+        change.enter(words, ())
+
+
+def _told(before: Character, after: Character, wound: Wound, total: int) -> str:
+    """What a roll for `wound` did, naming no medic."""
+    whose = f"{_name(before)}'s {wound.level} Wound"
+    if wound.level == "Incapacitating":
+        whose = f"{_name(before)}, Incapacitated"
+    return f"A Recovery roll of {total} for {whose}: {_came(after, wound)}."
+
+
+def _came(after: Character, wound: Wound) -> str:
+    if is_dead(after):
+        return f"they died of {wound.cause}"
+    left = next((each for each in after.wounds if each.id == wound.id), None)
+    if left is None:
+        return "it healed"
+    if wound.level == "Incapacitating":
+        lives = left.level == "Incapacitating"
+        return "they live" if lives else "their Incapacitating Wounds are now Heavy"
+    if left.level == wound.level:
+        return "it got no worse"
+    worse = WOUND_LEVELS.index(left.level) > WOUND_LEVELS.index(wound.level)
+    return f"it {'worsened' if worse else 'improved'} and is now {left.level}"
+
+
+def _knows(change: Change, medic: Medic) -> bool:
+    """Whether whoever asks can read who the medic is."""
+    if medic.character_id is None:
+        return True
+    found = seen(change.viewer, change.saga, medic.character_id)
+    return found is not None and isinstance(found.record, Character)
+
+
+def _is_hidden(change: Change, medic: Medic) -> bool:
+    """Whether the medic is a character of the saga whom whoever asks can't
+    read, and not one since deleted."""
+    if _knows(change, medic) or medic.character_id is None:
+        return False
+    found = change.saga.look_up(medic.character_id)
+    return found is not None and isinstance(found.record, Character)
+
+
+def _medic(saga: SagaReads, character: Character, wound: Wound) -> Character | None:
+    """The character who tends the wound, if one does and is still there."""
+    medic = medic_for(character, wound.cause)
+    if medic is None or medic.character_id is None:
+        return None
+    if medic.character_id == character.id:
+        return character
+    found = saga.look_up(medic.character_id)
+    who = found and found.record
+    return who if isinstance(who, Character) else None
+
+
+def _refuse_untendable(character: Character) -> None:
+    if character.play_state == "In Creation":
+        raise Refusal(f"{_name(character)} is still In Creation and can't be hurt.")
+    if is_dead(character):
+        raise Refusal(f"{_name(character)} is dead.")
+
+
+def _name(character: Character) -> str:
+    return character.name or UNNAMED
+
+
+def _context(saga: SagaReads, catalog: Catalog, character: Character) -> RuleContext:
+    return RuleContext(
+        saga=saga.info(), character=character, place=NO_AURA, catalog=catalog
+    )

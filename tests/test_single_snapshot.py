@@ -41,7 +41,7 @@ from test_import_contracts import QUARANTINED
 READS = "SagaReads"
 READERS = frozenset({READS, "SagaReader"})
 #: What `SagaReads` holds that isn't in the saga's file.
-NOT_READ = frozenset({"path"})
+NOT_READ = frozenset({"path", "_read"})
 #: The open file `SagaReads` holds: a call on it is one read.
 CONNECTION = "_connection"
 #: What calls the function it is given any number of times: all at once, or for

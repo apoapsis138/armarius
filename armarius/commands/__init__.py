@@ -106,6 +106,7 @@ from .questions import (
     ask,
     entered_roll_probe,
 )
+from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
 from .seats import DeviceRevocation, SeatWriter
 from .sources import (
@@ -255,11 +256,13 @@ __all__ = [
     "MovingEntry",
     "NeedsConfirmation",
     "OpenableType",
+    "OverdidIt",
     "Put",
     "RaiseConfidenceScore",
     "Read",
     "RecordWound",
     "RecordsRead",
+    "RecoveryRoll",
     "RefundCreationXp",
     "Refusal",
     "Refused",
@@ -290,7 +293,9 @@ __all__ = [
     "SetDeathProphecyMet",
     "SetEpitaph",
     "SetFatigueMarks",
+    "SetMagicalAid",
     "SetMedallionStyle",
+    "SetMedics",
     "SetPortrait",
     "SetWhoRolls",
     "SingleWriter",

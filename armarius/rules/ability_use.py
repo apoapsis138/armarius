@@ -8,6 +8,7 @@ from ..catalog import (
     DE_BOOK,
     Ability,
     Citation,
+    HalvedOutsideSpecialty,
     NoUntrainedUse,
     UsesUntrained,
     ZeroAlwaysBotches,
@@ -143,7 +144,8 @@ def ability_total(
     specialty: bool,
 ) -> Breakdown:
     """Characteristic + Ability (DE p. 158), the Ability as
-    `ability_score_total` has it. ValueError for what that refuses, an Ability
+    `ability_score_total` has it, and halved where only its `specialty` is
+    whole. ValueError for what that refuses, an Ability
     nobody ever rolls, or no such Characteristic."""
     if ability.never_rolled:
         raise ValueError(
@@ -151,11 +153,31 @@ def ability_total(
         )
     rolled = characteristic_total(context, characteristic, ROLL_CITATION)
     score = ability_score_total(context, ability, detail=detail, specialty=specialty)
+    halved = (
+        None
+        if specialty
+        else halved_outside_specialty(
+            context, AbilityKey(ability.id, detail), score.total
+        )
+    )
     return replace(
         score,
-        lines=(*rolled.lines, *score.lines),
+        lines=(*rolled.lines, *score.lines, *((halved,) if halved else ())),
         botch_dice=(*rolled.botch_dice, *score.botch_dice),
     )
+
+
+def halved_outside_specialty(
+    context: RuleContext, key: AbilityKey, score: int
+) -> Line | None:
+    """What takes half of `score` from whoever holds something that halves that
+    Ability outside their specialty in it. Rounded down, as whatever the book
+    doesn't say is (DE p. 6)."""
+    for entry, taken, fact in facts_in_force(context, HalvedOutsideSpecialty):
+        if fact.names(key) and score > 0:
+            label = context.catalog.label(taken)
+            return entry_line(entry, label, score // 2 - score)
+    return None
 
 
 def _use_line(source_id: str, label: str, amount: int) -> Line:

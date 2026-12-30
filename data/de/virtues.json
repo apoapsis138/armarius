@@ -9699,11 +9699,10 @@
       "page": 105,
       "verified": true,
       "text": "Your body can heal quickly. You get a +3 bonus on all rolls to recover from wounds.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+3 to rolls to recover from wounds",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "total": "recovery",
+          "amount": 3
         }
       ]
     },

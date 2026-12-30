@@ -5,8 +5,9 @@ what it writes."""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
+from inspect import isabstract
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -32,6 +33,7 @@ from armarius.commands import (
     RefundCreationXp,
     RenameAbility,
     SetCreationXp,
+    SetMagicalAid,
     SingleWriter,
     SpendCreationXp,
     Take,
@@ -55,7 +57,8 @@ EX_MISC, BEASTS = "house_ex_miscellanea", "tradition_beast_masters"
 
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, replace(MAKING, virtues_and_flaws=(RANK,)))
+    other = replace(MAKING, id="other", name="Bea")
+    return new_saga(tmp_path, replace(MAKING, virtues_and_flaws=(RANK,)), other)
 
 
 @pytest.fixture(name="writer")
@@ -118,7 +121,19 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
         {"points": 1, "bonus": 2},
         "An award has at most one bonus point.",
     ),
+    (SetMagicalAid, {"aid": None}, "Darius is still In Creation and can't be hurt."),
 )
+
+
+def _kinds(base: type[CharacterCommand]) -> Iterator[type[CharacterCommand]]:
+    for kind in base.__subclasses__():
+        if not isabstract(kind) and kind.__module__.startswith("armarius."):
+            yield kind
+        yield from _kinds(kind)
+
+
+def test_every_kind_is_asked_what_it_refuses():
+    assert {each[0] for each in REFUSED} == {*_kinds(CharacterCommand)}
 
 
 @pytest.mark.parametrize(
@@ -127,7 +142,7 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
 def test_what_a_rule_refuses_or_was_not_read_changes_nothing(
     path: Path,
     writer: SingleWriter,
-    command: Callable[..., Command],
+    command: type[CharacterCommand],
     asked: Mapping[str, Any],
     words: str,
 ):
@@ -140,6 +155,11 @@ def test_what_a_rule_refuses_or_was_not_read_changes_nothing(
     before = "its Confidence changed" if confidence else "this step"
     refused = assert_refused_unchanged(writer, path, unread)
     assert refused.words == f"'ch' wasn't read before {before}."
+    # Naming someone else would keep the Diary's line from their storyguide.
+    _, read = held(path)
+    both = replace(unread, read=RecordsRead({**read.versions, "other": 1}))
+    refused = assert_refused_unchanged(writer, path, both)
+    assert refused.words == f"{command.called} reads its own character and nobody else."
 
 
 @pytest.mark.parametrize(

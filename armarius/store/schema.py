@@ -651,6 +651,11 @@ _V23 = (
     "CHECK (read_by_all IN (0, 1))",
 )
 
+#: A character's wounds may have a medic or magical aid. One kept without any
+#: reads as having none, so nothing is rewritten: the version alone keeps an
+#: older Armarius from fields it can't read.
+_V24: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -676,4 +681,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V21),
     _statements(_V22),
     _statements(_V23),
+    _statements(_V24),
 )

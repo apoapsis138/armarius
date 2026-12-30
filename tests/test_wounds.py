@@ -398,6 +398,7 @@ def test_the_days_do_nothing_to_the_dead_and_a_death_taken_back_counts_from_then
     ends = Condition(id="c-1", name="Lamed", last_day=TODAY)
     alive = replace(
         ANN,
+        type="grog",
         wounds=wounds("Light"),
         short_term_fatigue=2,
         long_term_fatigue=3,
@@ -414,7 +415,9 @@ def test_the_days_do_nothing_to_the_dead_and_a_death_taken_back_counts_from_then
         done(writer, SetDate(actor=Desk(), read=whole(path), target=TODAY))
         done(writer, SetDate(actor=Desk(), read=whole(path), target=LATER))
         done(writer, RestEveryone(actor=Desk()))
-        assert saved(path) == dead
+        # Set date begins every wound's interval again, whatever state they are in.
+        again_from = replace(dead.wounds[0], interval_from=LATER)
+        assert saved(path) == replace(dead, wounds=(again_from,))
         rest = Rest(**asked(path), to="all")
         assert_refused_unchanged(writer, path, rest, reason="invalid", match="is dead")
 
@@ -573,3 +576,5 @@ def test_a_character_is_dead_wholly_or_not_at_all() -> None:
     assert is_dead(replace(ANN, **DEAD, play_state="In Creation"))
     with pytest.raises(ValueError, match="at most"):
         replace(ANN, wounds=wounds(*["Light"] * (MOST_WOUNDS + 1)))
+    with pytest.raises(ValueError, match="Only the Incapacitated"):
+        replace(ANN, wounds=wounds("Heavy"), incapacitated_penalty=1)

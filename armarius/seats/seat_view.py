@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from typing import cast, final
 
-from ..records import Character, Kept, Record, SagaDate
+from ..records import Character, Kept, Medic, Record, SagaDate
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -75,7 +75,9 @@ class _Projection:
 
     def _field(self, field: Field, value: object, standing: Standing) -> object:
         if field.link:
-            return value if isinstance(value, str) and self.knows(value) else None
+            named = value.character_id if isinstance(value, Medic) else value
+            if isinstance(named, str) and not self.knows(named):
+                return None
         return self._value(value, standing)
 
     def _value(self, value: object, standing: Standing) -> object:

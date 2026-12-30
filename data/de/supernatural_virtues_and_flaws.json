@@ -2892,7 +2892,7 @@
       ],
       "not_applied": [
         {
-          "effect": "No wounds or Might recovered in those circumstances",
+          "effect": "No Might recovered in those circumstances",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         },

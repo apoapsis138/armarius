@@ -43,7 +43,14 @@ from ..rules import (
 )
 from ..seats import DESKTOP, Viewer, as_seen, seen
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal, RollEvent
+from .command import (
+    Change,
+    Command,
+    RecordsRead,
+    Refusal,
+    RollEvent,
+    refuse_others_read,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +96,9 @@ class RollCommand(Command):
     whole_season: ClassVar[bool] = False
     #: Whether the character has to be fit to act to make it.
     is_action: ClassVar[bool] = True
+    #: Whether it can kill who makes it, so that Confidence may still be spent on
+    #: it once they are dead.
+    may_kill: ClassVar[bool] = False
 
     read: RecordsRead
     character_id: str
@@ -118,6 +128,10 @@ class RollCommand(Command):
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """What is added to the die, and what the total has to reach, if
         anything. ValueError or Refusal if there is no such roll."""
+
+    def prepared(self, context: RuleContext, saga: SagaReads) -> RuleContext:
+        """`context` with what else this kind of roll reads of the saga."""
+        return context
 
     def _all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """`terms`, with what is added to any roll."""
@@ -186,6 +200,8 @@ class RollCommand(Command):
         already asked `checks.refusal`. Refusal if the rules don't allow it."""
         if self.character_id not in self.read.versions:
             raise Refusal(f"{self.character_id!r} wasn't read before {self.action}.")
+        if self.writes:
+            refuse_others_read(self.character_id, self.read, "This roll")
         try:
             check_throw(
                 self.mode,
@@ -210,6 +226,7 @@ class RollCommand(Command):
             claimed_circumstances=claimed,
             picked_amounts=self.picked_amounts,
         )
+        context = self.prepared(context, saga)
         other = self._other(context, saga, viewer)
         whole = other and replace(other, as_read=None)
         # A refusal is an answer too, so a claim is judged by what the asker may
@@ -326,6 +343,7 @@ class RollCommand(Command):
                 made,
                 shown=replace(made, breakdown=ready.shown),
                 request_id=self.request_id,
+                command=self,
             )
         )
         return self.settle(change, character, made)
@@ -334,6 +352,14 @@ class RollCommand(Command):
         """Save what the roll itself changes, in the transaction it was thrown
         in; the Diary's words for it."""
         return f"A roll was made for {character.name}."
+
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """`character`, who spent the Confidence that made `held` into `amended`,
+        with what the roll did to them judged again, and the Diary's words for
+        that. Refusal if it can no longer be."""
+        return character, ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

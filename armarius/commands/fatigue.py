@@ -35,7 +35,7 @@ from ..rules import (
     settled,
 )
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal
+from .command import Change, Command, RecordsRead, Refusal, RollEvent
 from .due import Due, Outcome, Working
 from .rolling import StressRoll
 
@@ -65,20 +65,18 @@ class FatigueRoll(StressRoll):
             f"{after.name} made a Fatigue roll and lost {_levels(lost)}. {_at(after)}"
         )
 
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """Gives back what a roll that succeeds after all had cost."""
+        spared = _cost(held.roll) - _cost(amended)
+        now = change.saga.info().date
+        return regain_fatigue(character, now, short_term=spared), ""
+
 
 def _cost(made: Roll) -> int:
     outcome = made.outcome
     return fatigue_cost(met=outcome is None or outcome.met, botched=made.botched)
-
-
-def eased_by_confidence(
-    character: Character, now: SagaDate, before: Roll, after: Roll
-) -> Character:
-    """The character once Confidence made `before` into `after`: a Fatigue roll
-    that succeeds after all gives back what it cost."""
-    if before.breakdown.total_kind != "fatigue_roll":
-        return character
-    return regain_fatigue(character, now, short_term=_cost(before) - _cost(after))
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,10 +171,7 @@ class SetFatigueMarks(Command):
         ):
             raise Refusal(f"Travelling on foot changes nothing for {character.name}.")
         now = change.saga.info().date
-        for due, after in settled(context, now):
-            change.write.put(after)
-            change.enter(_passed(after, due.passing), ())
-            character = after
+        character = pass_waiting_days(change, character)
         try:
             marked = replace(
                 character,
@@ -189,6 +184,17 @@ class SetFatigueMarks(Command):
             raise Refusal(str(error)) from error
         change.write.put(counting_from(marked, now))
         return f"How {character.name}'s days pass was changed: {_marks(marked)}."
+
+
+def pass_waiting_days(change: Change, character: Character) -> Character:
+    """Save what each night and day of travel that already passed did to the
+    character's Fatigue, with a Diary entry for each; the character after."""
+    context = _context(change.saga, change.catalog, character)
+    for due, after in settled(context, change.saga.info().date):
+        change.write.put(after)
+        change.enter(_passed(after, due.passing), ())
+        character = after
+    return character
 
 
 def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:

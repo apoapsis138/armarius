@@ -50,7 +50,8 @@ from ..catalog import (
     saga_catalog,
 )
 from ..records import Character, Record, SagaDate
-from ..rules import Check
+from ..rules import Check, harm_of
+from ..rules.breakdown import BreakdownKind
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, Role, Viewer, seen
 from ..store import (
@@ -387,7 +388,7 @@ class SingleWriter:
                     raise _Refuse(refused)
                 before_counter = store.change_counter
                 catalog = self.catalog_for(store)
-                tired = self._tired_by_rolls(store)
+                stood = self._as_rolls_left(store)
                 captured = (
                     season_snapshot.capture_state(store)
                     if command.takes_snapshot
@@ -433,7 +434,7 @@ class SingleWriter:
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
                 self._play_by(catalog, tx.change_counter)
-                rested = _rested(tired, self._tired_by_rolls(store), rolls)
+                stands = self._as_rolls_left(store)
         except (_Refuse, StoreError) as error:
             _unlink_best_effort(staged_snapshot)
             refusing = isinstance(error, _Refuse)
@@ -445,8 +446,8 @@ class SingleWriter:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
-        self._drop_fatigue_rolls(rested)
         move = moves[0] if moves else None
+        self._drop_settled(stood, stands, rolls, moved=move is not None)
         return _applied(event, rolls, checks, catalog.codes, created_id, move)
 
     def _catalog_with(
@@ -469,27 +470,47 @@ class SingleWriter:
             if not dropped(*held)
         }
 
-    def _tired_by_rolls(self, store: SagaStore) -> dict[str, _Tired]:
-        """The date and the Short-Term levels lost, for each character out of
-        creation that a Fatigue roll is held for."""
-        lost: dict[str, _Tired] = {}
+    def _as_rolls_left(self, store: SagaStore) -> dict[str, _Standing]:
+        """How each character out of creation stands, whose held roll changed
+        them."""
+        stands: dict[str, _Standing] = {}
         for (character_id, _), made in self._latest_rolls.items():
-            if made.roll.breakdown.total_kind == "fatigue_roll":
-                found = store.look_up(character_id)
-                if found is None or not isinstance(who := found.record, Character):
-                    continue
-                if who.play_state != "In Creation":
-                    now = store.info().date
-                    lost[character_id] = _Tired(now, who.short_term_fatigue)
-        return lost
+            if made.roll.breakdown.total_kind not in ("fatigue_roll", "recovery"):
+                continue
+            found = store.look_up(character_id)
+            if found is None or not isinstance(who := found.record, Character):
+                continue
+            if who.play_state != "In Creation":
+                stands[character_id] = _Standing(
+                    store.info().date, who.short_term_fatigue, harm_of(who)
+                )
+        return stands
 
-    def _drop_fatigue_rolls(self, rested: Collection[str]) -> None:
-        """Let nobody spend Confidence on a Fatigue roll from before a
-        rest or a new date: it would give back a level lost since."""
+    def _drop_settled(
+        self,
+        before: Mapping[str, _Standing],
+        after: Mapping[str, _Standing],
+        rolls: Collection[RollEvent],
+        *,
+        moved: bool,
+    ) -> None:
+        """Let nobody spend Confidence on a roll once something else changed what
+        it did: the point would undo that too. To move the date is also to pass
+        on every roll for a wound, even where it comes to rest on the same one,
+        and so is the next roll for one of theirs, whoever makes it."""
+        rolled = {
+            made.character.id
+            for made in rolls
+            if made.roll.breakdown.total_kind == "recovery"
+        }
+        since: dict[BreakdownKind, frozenset[str]] = {
+            "fatigue_roll": _rested(before, after, () if moved else rolls),
+            "recovery": frozenset(before) if moved else _harmed(before, after) | rolled,
+        }
         self._latest_rolls = {
             held: made
             for held, made in self._latest_rolls.items()
-            if held[0] not in rested or made.roll.breakdown.total_kind != "fatigue_roll"
+            if held[0] not in since.get(made.roll.breakdown.total_kind, ())
         }
 
     def _execute_undo(
@@ -732,25 +753,43 @@ def _found(command: Command) -> set[str]:
     return {i for i, version in command.read.versions.items() if version}
 
 
-class _Tired(NamedTuple):
+class _Standing(NamedTuple):
     date: SagaDate
-    lost: int
+    #: The Short-Term levels lost.
+    tired: int
+    harm: tuple[object, ...]
+
+
+def _moved_on(was: _Standing, now: _Standing | None) -> bool:
+    """Whether they have gone back In Creation or reached another date."""
+    return now is None or now.date != was.date
 
 
 def _rested(
-    before: Mapping[str, _Tired],
-    after: Mapping[str, _Tired],
+    before: Mapping[str, _Standing],
+    after: Mapping[str, _Standing],
     rolls: Collection[RollEvent],
 ) -> frozenset[str]:
-    """Who has rested, gone back In Creation, or reached another date. A
-    Command that made `rolls` rests nobody: Confidence gives levels back too,
-    for the roll it amends."""
+    """Who has rested or moved on. A Command that made `rolls` rests nobody:
+    Confidence gives levels back too, for the roll it amends."""
     return frozenset(
         character_id
         for character_id, was in before.items()
-        if (now := after.get(character_id)) is None
-        or now.date != was.date
-        or (now.lost < was.lost and not rolls)
+        if _moved_on(was, now := after.get(character_id))
+        or (now is not None and now.tired < was.tired and not rolls)
+    )
+
+
+def _harmed(
+    before: Mapping[str, _Standing], after: Mapping[str, _Standing]
+) -> frozenset[str]:
+    """Whose wounds or death have changed, or who has moved on. A roll that did
+    it is held only after this."""
+    return frozenset(
+        character_id
+        for character_id, was in before.items()
+        if _moved_on(was, now := after.get(character_id))
+        or (now is not None and now.harm != was.harm)
     )
 
 

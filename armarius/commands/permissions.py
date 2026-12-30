@@ -55,6 +55,7 @@ from .house_rules import (
     SaveTraditionAndJoin,
 )
 from .personality import RollPersonality, RollReputation
+from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
 from .sources import (
     AddEmptySource,
@@ -154,6 +155,8 @@ def _may_act_for(
     | Rest
     | RollCommand
     | SetFatigueMarks
+    | SetMagicalAid
+    | SetMedics
     | SetPortrait
     | SetEpitaph
     | SpendConfidence,
@@ -285,6 +288,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollPersonality: _may_roll,
     RollReputation: _may_roll,
     FatigueRoll: _may_roll,
+    RecoveryRoll: _may_roll,
+    OverdidIt: _may_roll,
+    SetMedics: _may_act_for,
+    SetMagicalAid: _may_act_for,
     LatestRoll: _may_act_for,
     Rest: _may_act_for,
     SetFatigueMarks: _may_act_for,

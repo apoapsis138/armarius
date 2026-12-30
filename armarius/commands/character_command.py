@@ -17,7 +17,7 @@ from ..records import Character
 from ..rules import NO_AURA, Check, RuleContext
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 
 #: Each says how its step stands, in one Check or several, or None if the
 #: subject hasn't got it.
@@ -77,6 +77,8 @@ class CharacterCommand(Command):
     #: Whether a change that leaves them as they were is saved all the same,
     #: with its Diary entry.
     saves_unchanged: ClassVar[bool] = False
+    #: What it is, for the words that refuse one that read anyone else.
+    called: ClassVar[str] = "This change"
 
     read: RecordsRead
     character_id: str
@@ -101,6 +103,7 @@ class CharacterCommand(Command):
     @final
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
+        refuse_others_read(self.character_id, self.read, self.called)
         try:
             character = self.changed(context)
         except ValueError as error:

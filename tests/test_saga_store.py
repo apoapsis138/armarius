@@ -138,6 +138,15 @@ def test_a_kept_record_put_twice_in_one_write_moves_on_one_version(
     assert saga.versions(["cov-1", "gone"]) == {"cov-1": 2}
 
 
+def test_a_record_reread_is_built_again_only_once_it_changes(saga: SagaStore):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    with saga.rereading(), saga.write() as tx:
+        assert saga.get(Covenant, "cov-1").record is saga.find(Covenant)[0].record
+        tx.put(changed := Covenant(id="cov-1", name="Durenmar Nova"))
+        assert saga.get(Covenant, "cov-1").record == changed
+
+
 @pytest.mark.parametrize(
     ("method", "error"),
     [

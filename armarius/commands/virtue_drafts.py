@@ -73,7 +73,14 @@ _UNOFFERED: Final[frozenset[TotalKind]] = (
     STAGE_TOTALS
     | RATIO_ONLY
     | frozenset[TotalKind](
-        {"protection", "burden", "fatigue_roll", "fatigue_penalty", "wound_penalty"}
+        {
+            "protection",
+            "burden",
+            "fatigue_roll",
+            "fatigue_penalty",
+            "wound_penalty",
+            "recovery",
+        }
     )
 )
 #: Totals editable as flat modifiers in the Virtue/Flaw form.

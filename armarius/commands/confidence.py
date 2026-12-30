@@ -14,19 +14,20 @@ from ..rules import (
     spend_confidence,
 )
 from .character_command import CharacterCommand, read_character
-from .command import Change, Command, RecordsRead, Refusal
-from .fatigue import eased_by_confidence
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
+from .rolling import RollCommand
 
 #: The longest account of a story event, so the Diary entry stays a line.
 MOST_NOTE = 500
 
 _UNREAD_BEFORE: Final = "its Confidence changed"
+_CHANGE: Final = "A change to Confidence"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SpendConfidence(Command):
     """Add 3 for each point to the latest roll its asker made for a
-    character, and judge it again.
+    character, and judge it and what it did again.
     It names the roll, so it never lands on one made since."""
 
     read: RecordsRead
@@ -42,9 +43,12 @@ class SpendConfidence(Command):
             self.character_id,
             before=_UNREAD_BEFORE,
         )
-        if is_dead(context.character):
-            raise Refusal(f"{context.character.name} is dead.")
+        refuse_others_read(self.character_id, self.read, _CHANGE)
         held = change.latest_rolls.get(self.character_id)
+        made_by = held.command if held else None
+        rolled = made_by if isinstance(made_by, RollCommand) else None
+        if is_dead(context.character) and not (rolled and rolled.may_kill):
+            raise Refusal(f"{context.character.name} is dead.")
         # A roll someone else asked for is answered as one never made.
         if held is None or held.id != self.roll_id:
             raise Refusal("That roll can no longer have Confidence spent on it.")
@@ -53,10 +57,13 @@ class SpendConfidence(Command):
             shown = replace(held.shown, confidence_points=amended.confidence_points)
         except ValueError as error:
             raise Refusal(str(error)) from error
-        now = change.saga.info().date
-        change.write.put(eased_by_confidence(after, now, held.roll, amended))
+        told = ""
+        if rolled is not None:
+            after, told = rolled.reconsidered(change, after, held, amended)
+        change.write.put(after)
         change.rolls.append(replace(held, roll=amended, shown=shown))
-        return f"{after.name} spent {_points(self.points)} on a roll."
+        spent = f"{after.name} spent {_points(self.points)} on a roll."
+        return f"{spent} {told}" if told else spent
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,6 +71,7 @@ class AwardConfidence(CharacterCommand):
     """Give a character Confidence Points for a session."""
 
     unread_before = _UNREAD_BEFORE
+    called = _CHANGE
 
     #: All of them, the two reasons below included.
     points: int
@@ -87,6 +95,7 @@ class RaiseConfidenceScore(CharacterCommand):
     """Raise a character's Confidence Score by one."""
 
     unread_before = _UNREAD_BEFORE
+    called = _CHANGE
 
     #: The story event that raised it, for the Diary.
     note: str
