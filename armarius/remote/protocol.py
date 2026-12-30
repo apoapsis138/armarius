@@ -1577,6 +1577,20 @@ def _confidence_command(
     return command
 
 
+def _date_command(
+    message: AdvanceMsg | SetDateMsg | AdvanceSeasonMsg | UndoAdvanceMsg,
+    actor: Seat,
+) -> Request:
+    if isinstance(message, UndoAdvanceMsg):
+        return UndoAdvance(actor=actor, confirm_at=message.confirm_at)
+    read = WholeSaga(message.change_counter)
+    if isinstance(message, AdvanceMsg):
+        return Advance(actor=actor, read=read, target=message.target)
+    if isinstance(message, SetDateMsg):
+        return SetDate(actor=actor, read=read, target=message.target)
+    return AdvanceSeason(actor=actor, read=read)
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -1621,14 +1635,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return Delete(
                 actor=actor, read=RecordsRead(message.read), character_id=message.id
             )
-        case AdvanceMsg(change_counter=counter, target=target):
-            return Advance(actor=actor, read=WholeSaga(counter), target=target)
-        case SetDateMsg(change_counter=counter, target=target):
-            return SetDate(actor=actor, read=WholeSaga(counter), target=target)
-        case AdvanceSeasonMsg():
-            return AdvanceSeason(actor=actor, read=WholeSaga(message.change_counter))
-        case UndoAdvanceMsg():
-            return UndoAdvance(actor=actor, confirm_at=message.confirm_at)
+        case AdvanceMsg() | SetDateMsg() | AdvanceSeasonMsg() | UndoAdvanceMsg():
+            return _date_command(message, actor)
         case SwitchRuleMsg():
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
