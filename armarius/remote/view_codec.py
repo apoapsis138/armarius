@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import MISSING, dataclass, fields, is_dataclass
 from fractions import Fraction
 from functools import cache
+from math import isfinite
 from types import NoneType, UnionType
 from typing import (
     Annotated,
@@ -107,7 +108,7 @@ def _codec(kind: object) -> _Codec:
     if kind is str:
         return _Codec(lambda value, _: _text(value), _text)
     if isinstance(kind, type) and kind in _PLAIN:
-        return _exactly(lambda _: True, kind)
+        return _exactly(lambda value: kind is not float or _is_finite(value), kind)
     if origin in (Union, UnionType):
         return _one_of(args)
     if origin is tuple:
@@ -130,6 +131,10 @@ def _exactly(fits: Callable[[object], bool], plain: type) -> _Codec:
         return value
 
     return _Codec(lambda value, _: checked(value), checked)
+
+
+def _is_finite(value: object) -> bool:
+    return isinstance(value, float) and isfinite(value)
 
 
 def _named(value: object) -> str:

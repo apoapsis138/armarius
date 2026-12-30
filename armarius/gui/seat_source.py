@@ -58,7 +58,8 @@ _MAY_HAVE_APPLIED: Final = (
     "connected again."
 )
 _CLOSED: Final = "The saga was closed."
-#: The most the Pictures kept may come to, past those of the page (bytes).
+#: The most the Pictures kept may come to (bytes). A page's past that are drawn
+#: as if they were gone.
 MOST_PICTURES: Final = 64 * 1024 * 1024
 
 log = logging.getLogger(__name__)
@@ -185,7 +186,9 @@ class SeatSource(QObject):
         def came(name: str, picture: bytes | SeatClientError) -> None:
             wanted.discard(name)
             if isinstance(picture, bytes):
-                self._pictures[name] = picture
+                kept = sum(len(self._pictures.get(each, b"")) for each in named)
+                if kept + len(picture) <= MOST_PICTURES:
+                    self._pictures[name] = picture
             if not wanted:
                 done()
 

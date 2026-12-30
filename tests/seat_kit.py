@@ -75,6 +75,10 @@ class LoopPipe:
     def close_peer(self) -> None:
         self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, None)
 
+    def cut(self, loop: asyncio.AbstractEventLoop) -> None:
+        """End what this end reads, on the `loop` it is read on."""
+        loop.call_soon_threadsafe(self._recv_from.put_nowait, None)
+
 
 def free_port() -> int:
     with socket.socket() as probe:

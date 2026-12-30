@@ -19,6 +19,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     words,
 )
+from joined_kit import enroll, opener_for, wire_window
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
@@ -54,24 +55,6 @@ from armarius.remote.limits import Limits
 from armarius.remote.secure import ChannelClosed, SecureChannel, Wire, server_context
 from armarius.settings import JoinedSaga, listed_joined_sagas, remember_joined_saga
 from armarius.store import SagaStore
-
-
-def _opener_for(
-    lookup: Callable[[str], RemoteHost | None],
-) -> Callable[[str], Awaitable[Wire]]:
-    async def open_wire(url: str) -> Wire:
-        host = lookup(url)
-        if host is None:
-            raise ConnectionRefusedError("Host unreachable.")
-        client_loop = asyncio.get_running_loop()
-        to_client: asyncio.Queue[bytes | None] = asyncio.Queue()
-        host_inbox: asyncio.Queue[bytes | None] = asyncio.Queue()
-        client_wire = LoopPipe(host_inbox, host.loop, to_client)
-        host_wire = LoopPipe(to_client, client_loop, host_inbox)
-        host.accept_wire(host_wire, peer="127.0.0.1")
-        return client_wire
-
-    return open_wire
 
 
 def _button(root: QDialog | MainWindow, label: str) -> QPushButton:
@@ -118,15 +101,7 @@ def _wire_window(
     *,
     clipboard: Callable[[], str] | None = None,
 ) -> None:
-    window.remote.vault = vault
-    window.remote.read_clipboard = clipboard if clipboard is not None else (lambda: "")
-    window.remote.make_client = lambda cb: SeatClient(
-        vault=vault,
-        opener=_opener_for(lookup),
-        callbacks=cb,
-        backoff_base=0.02,
-        backoff_max=0.05,
-    )
+    wire_window(window, vault, opener_for(lookup), clipboard=clipboard)
 
 
 def test_join_window_reads_clipboard_once_and_discards_non_invites(
@@ -243,7 +218,7 @@ def test_rejoin_and_forgotten_passcode_and_changed_address(
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
     # Pre-enroll Ana's computer via SeatClient.
-    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup_client:
+    with SeatClient(vault=vault, opener=opener_for(lambda _u: remote)) as setup_client:
         polled = setup_client.redeem(
             remote.issue_invite("ana", "https://old.example.org"), "Study"
         )
@@ -324,7 +299,7 @@ def test_change_passcode_and_leave_saga_from_hosted_card(
 ) -> None:
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
-    saga_id = _enroll_for_gui(remote, identity, vault)
+    saga_id = enroll(remote, identity, vault)
     remember_joined_saga(
         JoinedSaga(saga_id, "Durenmar", "https://saga.example.org", identity.pin)
     )
@@ -358,7 +333,7 @@ def test_change_passcode_and_leave_saga_from_hosted_card(
     assert notices and "passcode is changed" in notices[0]
 
     # Verify new passcode works on sign-in, then click Leave Saga.
-    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as verify:
+    with SeatClient(vault=vault, opener=opener_for(lambda _u: remote)) as verify:
         assert (
             verify.sign_in(
                 "https://saga.example.org", identity.pin, saga_id, new_pass
@@ -385,7 +360,7 @@ def _assert_single_forget_it_when_revoked_during_rejoin(
     sign_in_drive: Callable[[QDialog], int],
 ) -> None:
     vault2 = DeviceVault(MemoryStore())
-    sid2 = _enroll_for_gui(remote, identity, vault2)
+    sid2 = enroll(remote, identity, vault2)
     remember_joined_saga(
         JoinedSaga(sid2, "Durenmar", "https://saga.example.org", identity.pin)
     )
@@ -438,7 +413,7 @@ def test_revoked_seat_shows_seat_ended_and_forget_it(
 ) -> None:
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
-    saga_id = _enroll_for_gui(remote, identity, vault)
+    saga_id = enroll(remote, identity, vault)
     remember_joined_saga(
         JoinedSaga(saga_id, "Durenmar", "https://saga.example.org", identity.pin)
     )
@@ -501,7 +476,7 @@ def test_signed_out_on_passcode_change_and_refusal_messages(
 
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
-    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup:
+    with SeatClient(vault=vault, opener=opener_for(lambda _u: remote)) as setup:
         polled = setup.redeem(
             remote.issue_invite("ana", "https://saga.example.org"), "Study"
         )
@@ -577,7 +552,7 @@ def test_host_text_renders_as_plain_text_never_html(
         try:
             remote.add_player("ana", "player", PASSCODE)
             vault = DeviceVault(MemoryStore())
-            with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as s:
+            with SeatClient(vault=vault, opener=opener_for(lambda _u: remote)) as s:
                 polled = s.redeem(
                     remote.issue_invite("ana", "https://saga.example.org"), "Study"
                 )
@@ -647,25 +622,13 @@ class _NoKeychainStore:
         raise NoKeychainError("No keychain.")
 
 
-def _enroll_for_gui(
-    remote: RemoteHost, identity: ident.HostIdentity, vault: DeviceVault
-) -> str:
-    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup:
-        polled = setup.redeem(
-            remote.issue_invite("ana", "https://saga.example.org"), "Study"
-        )
-        remote.approve_computer(only_request(remote).computer_id)
-        setup.poll_join_status("https://saga.example.org", identity.pin, polled.saga_id)
-        return polled.saga_id
-
-
 def _drop_first_redeem_opener(
     remote: RemoteHost, identity: ident.HostIdentity
 ) -> Callable[[str], Awaitable[Wire]]:
     """Forward the first redeem into `remote` then drop the reply before it
     reaches the client, simulating a post-commit network drop."""
     dropped_once = [False]
-    real_opener = _opener_for(lambda _u: remote)
+    real_opener = opener_for(lambda _u: remote)
 
     async def _open(url: str) -> Wire:
         if dropped_once[0]:
@@ -944,7 +907,7 @@ def test_edge_cases_in_join_and_shelf_dialogs(
     )
     try:
         vault = DeviceVault(MemoryStore())
-        saga_id = _enroll_for_gui(remote, identity, vault)
+        saga_id = enroll(remote, identity, vault)
         remember_joined_saga(
             JoinedSaga(saga_id, "Durenmar", "https://saga.example.org", identity.pin)
         )

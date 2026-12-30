@@ -43,6 +43,7 @@ from armarius.port import (
     Act,
     Asked,
     Edit,
+    Question,
     SheetView,
     Ticked,
     saga_content_view,
@@ -68,6 +69,7 @@ from armarius.remote.page_asks import (
     SubmitForm,
     TickEntry,
     TurnedDown,
+    no_form,
     read_answer,
     read_asking,
     write_answer,
@@ -75,7 +77,7 @@ from armarius.remote.page_asks import (
 )
 from armarius.remote.seat_pages import Look, SeatPages, ToSend
 from armarius.remote.secure import SecureChannel
-from armarius.remote.view_codec import HeldForm
+from armarius.remote.view_codec import CodecError, HeldForm, decode
 from armarius.seats import DESKTOP, Role, Viewer
 from armarius.store import SagaReader
 
@@ -428,3 +430,14 @@ async def test_a_roll_whose_answer_was_lost_is_offered_back_once(
     assert again.told.words.endswith(spent.told.words)
     for each in (pipe, sg_pipe):
         each.close_peer()
+
+
+@pytest.mark.parametrize("now", [2**31, -(2**31), 10**400])
+def test_an_answer_with_a_number_no_field_holds_is_refused(now: int) -> None:
+    asked = Asked(questions=(Question(key="xp", label="XP", kind="number", now=now),))
+    said, listings = write_answer(asked, no_form)
+    with pytest.raises(CodecError):
+        read_answer(said, listings)
+    for odd in (float("nan"), float("inf")):
+        with pytest.raises(CodecError):
+            decode(odd, float)

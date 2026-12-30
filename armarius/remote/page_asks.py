@@ -86,6 +86,8 @@ type Asking = (
 CHANGES = (SubmitForm, SaveRow, SaveLabSeasons)
 #: The furthest from 0 a number a seat sends may be, as rules count up to it.
 MOST_NUMBER = 1_000_000
+#: The furthest from 0 one in an answer may be: the most a number's box holds.
+MOST_SHOWN = 2**31 - 1
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -215,7 +217,10 @@ def read_answer(said: object, listings: Mapping[str, object]) -> Answering:
         if not isinstance(name, str) or name not in listings:
             raise CodecError("It names a list that was never sent.")
         question["listing"] = listings[name]
-    return cast("Answering", decode(said, Answering))
+    answer = cast("Answering", decode(said, Answering))
+    if _largest(said) > MOST_SHOWN:
+        raise CodecError("It holds a number too big to show.")
+    return answer
 
 
 def _questions(said: object) -> list[dict[str, object]]:
