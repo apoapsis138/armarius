@@ -71,11 +71,11 @@ def words_of(widget: QWidget) -> str:
     return text.replace("&&", "&") if isinstance(widget, QAbstractButton) else text
 
 
-def _headline(widget: QWidget) -> str:
+def headline(widget: QWidget) -> str:
     """What the app gave `widget` to read, or else the first words drawn
     inside it."""
     return built(widget).words or next(
-        (words for child in shown_in(widget) if (words := _headline(child))), ""
+        (words for child in shown_in(widget) if (words := headline(child))), ""
     )
 
 
@@ -115,7 +115,7 @@ class _Step:
         alike = [child for child in shown_in(parent) if _kind(child) == self.kind]
         words = self.beside[self.index]
         told = bool(words) and self.beside.count(words) == 1
-        same = [child for child in alike if _headline(child) == words]
+        same = [child for child in alike if headline(child) == words]
         if told and len(same) == 1:
             return same[0]
         # With as many of its kind as before, its turn among them still says
@@ -128,8 +128,8 @@ class _Step:
     def _moved(self, found: QWidget, alike: list[QWidget]) -> bool:
         """Whether `found` is one that stood elsewhere among `alike`: it reads
         as others did, and there are no more of those than there were."""
-        words = _headline(found)
-        now = sum(_headline(child) == words for child in alike)
+        words = headline(found)
+        now = sum(headline(child) == words for child in alike)
         return now <= self.beside.count(words)
 
 
@@ -157,7 +157,7 @@ def of(widget: QWidget) -> Address:
     steps: list[_Step] = []
     while not widget.isWindow() and (parent := widget.parentWidget()):
         alike = [child for child in shown_in(parent) if _kind(child) == _kind(widget)]
-        beside = tuple(_headline(child) for child in alike)
+        beside = tuple(headline(child) for child in alike)
         steps.append(_Step(_kind(widget), alike.index(widget), beside))
         widget = parent
     return Address(screen_of(widget), tuple(reversed(steps)))
