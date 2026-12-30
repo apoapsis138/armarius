@@ -41,7 +41,7 @@ def _dated(year: object, season: object) -> dict[str, object] | None:
     }
 
 
-def _refuse_dated(fields: dict[str, object], name: str, found_in: str) -> None:
+def refuse_dated(fields: dict[str, object], name: str, *, found_in: str) -> None:
     """No older Armarius wrote a Saga date, so one there is damage."""
     if name in fields:
         raise InvalidRecord(
@@ -68,7 +68,7 @@ def date_season(
     if not isinstance(fields, dict):
         return
     held = cast("dict[str, object]", fields)
-    _refuse_dated(held, date, found_in)
+    refuse_dated(held, date, found_in=found_in)
     if (made := _dated(held.get(year), held.get(season))) is not None:
         del held[year], held[season]
         held[date] = made
@@ -80,7 +80,7 @@ def date_secrets(record: dict[str, object], *, found_in: str) -> bool:
     season was revealed that Spring."""
     changed = False
     for secret in _objects(record.get("secrets")):
-        _refuse_dated(secret, "revealed", found_in)
+        refuse_dated(secret, "revealed", found_in=found_in)
         year, season = secret.get("revealed_year"), secret.get("revealed_season")
         season = "Spring" if season is None else season
         made = _dated(FIRST_YEAR if year is None else year, season)

@@ -54,7 +54,7 @@ def _user_version(path: Path) -> int:
 
 def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
-    # Version 16 put a Saga date where the season was.
+    # A saga before version 16 has a season column and no Saga date.
     for table in ("saga", "diary") if 0 < version < 16 else ():
         for column in ("month", "day", "night"):
             raw.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
@@ -772,9 +772,22 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
         assert saga.info().who_rolls == "allowed"
 
 
-@pytest.mark.parametrize("damage", [None, {"revealed": None}])
+@pytest.mark.parametrize(
+    ("damage", "info", "refused"),
+    [
+        ({}, {}, None),
+        ({"revealed": None}, {}, "holds a Saga date already"),
+        ({}, {"date": None}, "holds a Saga date already"),
+        # More digits than Python reads, which SQLite takes for good JSON.
+        ({"pages": "LONG"}, {}, "The saga is damaged"),
+        ({}, {"pages": "LONG"}, "The saga is damaged"),
+    ],
+)
 def test_a_v15_sagas_seasons_become_the_first_morning_of_each(
-    tmp_path: Path, damage: dict[str, object] | None
+    tmp_path: Path,
+    damage: dict[str, object],
+    info: dict[str, object],
+    refused: str | None,
 ):
     """Years the calendar lacks move to its nearest. A Secret with no year is
     hidden still, and one with a year alone was revealed that Spring."""
@@ -795,14 +808,21 @@ def test_a_v15_sagas_seasons_become_the_first_morning_of_each(
         | {"revealed_year": year, "revealed_season": season}
         for at, (year, season, _) in enumerate(secrets_then)
     ]
-    held.append({"id": "s-bare", "title": "", "text": "Untold.", **(damage or {})})
-    body = json.dumps({"name": "Durenmar", "secrets": held})
+    held.append({"id": "s-bare", "title": "", "text": "Untold.", **damage})
+    body, saga_body = (
+        json.dumps(fields).replace('"LONG"', "9" * 5000)
+        for fields in (
+            {"name": "Durenmar", "secrets": held},
+            {"name": "Durenmar", **info},
+        )
+    )
     held_by = (("covenant-1", body), ("character-1", body))
 
     def seed(connection: sqlite3.Connection) -> None:
         connection.execute(
             "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
-            "VALUES (1, 1220, 'Autumn', 3, '{\"name\": \"Durenmar\"}', 'saga-v15')"
+            "VALUES (1, 1220, 'Autumn', 3, ?, 'saga-v15')",
+            (saga_body,),
         )
         connection.executemany(
             "INSERT INTO diary (change_counter, year, season, actor, words) "
@@ -821,8 +841,8 @@ def test_a_v15_sagas_seasons_become_the_first_morning_of_each(
     path = tmp_path / "Durenmar.armarius"
     writer.create(path, seed, MIGRATIONS[:15]).close()
     before = path.read_bytes()
-    if damage is not None:
-        with pytest.raises(InvalidRecord, match="holds a Saga date already"):
+    if refused is not None:
+        with pytest.raises(InvalidRecord, match=refused):
             SagaStore.open(path)
         assert path.read_bytes() == before
         return
