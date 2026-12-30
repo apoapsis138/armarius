@@ -13,6 +13,7 @@ from armarius.gui.style import liveries
 from armarius.style import fonts
 
 from .address import built, shown_in
+from .box import Box
 from .outline import Outline
 
 #: The properties the style sheet draws a widget by.
@@ -82,6 +83,6 @@ def redraws(widget: QWidget, event: QEvent) -> bool:
         return event.propertyName().toStdString() in STYLES
     return (
         event.type() in (QEvent.Type.Show, QEvent.Type.Hide)
-        and not isinstance(widget, Outline | QScrollBar)
+        and not isinstance(widget, Outline | Box | QScrollBar)
         and not widget.objectName().startswith("qt_scrollarea_")
     )

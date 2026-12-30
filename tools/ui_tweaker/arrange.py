@@ -25,10 +25,12 @@ from armarius.gui.style.pieces import Card
 from armarius.gui.widgets.layouts import FlowLayout
 from armarius.gui.window import MainWindow
 
+from .box import Box
 from .fill import Cell, Filling, filling_of, widgets_in
-from .puts import AnyPut, put_filling, put_hidden
+from .puts import AnyPut, put_box, put_filling, put_hidden
 
 type Way = Literal["up", "down", "left", "right"]
+type Side = Literal["above", "below", "left", "right"]
 
 _STEPS: dict[Way, tuple[int, int]] = {
     "up": (-1, 0),
@@ -84,6 +86,7 @@ def _is_field(layout: object) -> bool:
         len(things) == 2
         and isinstance(things[0], QLabel)
         and isinstance(things[1], QWidget)
+        and not isinstance(things[1], Box)
     )
 
 
@@ -302,12 +305,39 @@ def place_beside(widget: QWidget, other: QWidget) -> tuple[AnyPut, ...]:
         cells.insert(there.index + 1, Cell(here.cell.holds, align=there.cell.align))
         filled = replace(filling, cells=tuple(cells))
         return (*puts, put_filling(there.layout, filled))
-    row = QHBoxLayout()
-    row.setSpacing(tokens.S)
-    cells[there.index] = Cell(row, there.cell.at, there.cell.stretch)
-    puts.append(put_filling(there.layout, replace(filling, cells=tuple(cells))))
     pair = (Cell(there.cell.holds, stretch=1), Cell(here.cell.holds, stretch=1))
-    return (*puts, put_filling(row, Filling(pair)))
+    return (*puts, *_paired(there, QHBoxLayout(), pair))
+
+
+def _paired(
+    spot: _Spot, lane: QBoxLayout, pair: tuple[Cell, Cell]
+) -> tuple[AnyPut, ...]:
+    """Put `lane`, holding `pair`, where the thing at `spot` is."""
+    lane.setSpacing(tokens.S)
+    cells = list(spot.filling.cells)
+    cells[spot.index] = Cell(lane, spot.cell.at, spot.cell.stretch)
+    outer = put_filling(spot.layout, replace(spot.filling, cells=tuple(cells)))
+    return outer, put_filling(lane, Filling(pair))
+
+
+def add_box(widget: QWidget, side: Side, box: Box) -> tuple[AnyPut, ...]:
+    """Put `box`, which is new, on that side of `widget`: next to it in its row
+    or column, or else in one of the two."""
+    spot = _arrangeable(widget, "add a box there")
+    across, after = side in ("left", "right"), side in ("right", "below")
+    box.setParent(spot.layout.parentWidget())
+    box.show()
+    put = put_box(box)
+    in_grid = isinstance(spot.layout, QGridLayout)
+    if not in_grid and _is_across(spot.layout) == across:
+        cells = list(spot.filling.cells)
+        cells.insert(spot.index + after, Cell(box))
+        filled = replace(spot.filling, cells=tuple(cells))
+        return put, put_filling(spot.layout, filled)
+    own = Cell(spot.cell.holds, align=spot.cell.align)
+    pair = (own, Cell(box)) if after else (Cell(box), own)
+    lane = QHBoxLayout() if across else QVBoxLayout()
+    return (put, *_paired(spot, lane, pair))
 
 
 def _is_section(widget: QWidget) -> bool:

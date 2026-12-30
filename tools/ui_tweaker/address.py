@@ -14,6 +14,7 @@ from armarius.gui.style.titles import EndLine
 from armarius.gui.widgets import chapter_of
 from armarius.gui.window import MainWindow
 
+from .box import Box
 from .outline import Outline
 
 #: The property that holds a changed widget's `Built`.
@@ -57,7 +58,7 @@ def is_rich(widget: QLabel, text: str) -> bool:
 def text_of(widget: QWidget) -> str:
     """The text `widget` was set, if it is a label or a button: the whole of
     it, where the label cuts it short."""
-    if isinstance(widget, EndLine):
+    if isinstance(widget, EndLine | Box):
         return widget.words
     return widget.text() if isinstance(widget, QLabel | QAbstractButton) else ""
 
@@ -85,12 +86,13 @@ def on_screen(widget: QWidget) -> bool:
 
 
 def shown_in(widget: QWidget) -> list[QWidget]:
-    """The widgets directly in `widget` that are on screen, in drawing order."""
+    """The app's widgets directly in `widget` that are on screen, in drawing
+    order."""
     return [
         child
         for child in widget.children()
         if isinstance(child, QWidget)
-        and not isinstance(child, Outline)
+        and not isinstance(child, Outline | Box)
         and not child.isWindow()
         and child.isVisible()
     ]
@@ -157,8 +159,31 @@ class Address:
         return found
 
 
-def of(widget: QWidget) -> Address:
+@dataclass(frozen=True, slots=True)
+class BoxAddress:
+    """A placeholder, known by its number: it is the tweaker's own, and on
+    screen only while the changes are."""
+
+    screen: tuple[object, ...]
+    number: int
+
+    def find(self, top: QWidget) -> Box | None:
+        if screen_of(top) != self.screen:
+            return None
+        return box_in(top, self.number)
+
+
+def box_in(top: QWidget, number: int) -> Box | None:
+    """Box `number`, on show or hidden, where `top` itself holds it."""
+    boxes = top.findChildren(Box)
+    here = (box for box in boxes if box.number == number and box.window() is top)
+    return next(here, None)
+
+
+def of(widget: QWidget) -> Address | BoxAddress:
     """The address of `widget`, which is on screen."""
+    if isinstance(widget, Box):
+        return BoxAddress(screen_of(widget.window()), widget.number)
     steps: list[_Step] = []
     while not widget.isWindow() and (parent := widget.parentWidget()):
         alike = [child for child in shown_in(parent) if _kind(child) == _kind(widget)]

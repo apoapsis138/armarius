@@ -9,7 +9,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from typing import ClassVar, override
+from typing import ClassVar, Self, override
 
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
@@ -19,10 +19,20 @@ from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
 
 from . import puts
-from .address import Address, built, hold_built, let_built_go, screen_of, text_of
+from .address import (
+    Address,
+    BoxAddress,
+    box_in,
+    built,
+    hold_built,
+    let_built_go,
+    screen_of,
+    text_of,
+)
 from .address import of as address_of
 from .alike import Likeness, alike, likeness
 from .arrange import RefusedError, is_placed
+from .box import Box
 from .describe import (
     ROLES,
     STEPS,
@@ -47,7 +57,7 @@ class Target:
     """What a change is for: the thing chosen and, unless it is for that one
     alone, all built alike on any screen."""
 
-    chosen: Address
+    chosen: Address | BoxAddress
     title: str
     words: str
     like: Likeness
@@ -117,13 +127,40 @@ class Arrangement(Change):
         """What is done to the thing, as the panel says it."""
 
     @abstractmethod
-    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
         """Do it to `widget`, with `other` found on screen; RefusedError, and
         nothing done, where the screen can't take it."""
 
     @override
     def describe(self) -> str:
         return f"{self.target.title}, {self.done}"
+
+
+@dataclass(frozen=True, slots=True)
+class Restated[T](Arrangement):
+    """A new value for one thing about a placeholder. A run of them for the
+    same is one change, from what it was at first."""
+
+    was: T
+    now: T
+
+    @property
+    @abstractmethod
+    def what(self) -> str:
+        """What it is a value for, which tells apart what is changed of one
+        placeholder: only values for the same can be one change."""
+
+    def after(self, last: AnyChange | None) -> Self | None:
+        """This and `last`, the change before it, as one, if they are."""
+        if (
+            isinstance(last, type(self))
+            and last.what == self.what
+            and last.target.chosen == self.target.chosen
+        ):
+            return replace(self, target=last.target, was=last.was)
+        return None
 
 
 type AnyChange = Look | Arrangement
@@ -222,6 +259,10 @@ def target_of(widget: QWidget) -> Target:
     )
 
 
+def _is_box(target: Target) -> bool:
+    return isinstance(target.chosen, BoxAddress)
+
+
 def _first(target: Target | None, tops: Sequence[QWidget]) -> QWidget | None:
     """The thing `target` was made from, where it is on screen."""
     if target is None:
@@ -239,15 +280,21 @@ def _hold_size(tops: Sequence[QWidget]) -> None:
             layout.setSizeConstraint(_STAYS)
 
 
+def _lay_out() -> None:
+    """Have every layout place what it holds now, so a thing just put on is
+    where it will be drawn."""
+    # Layouts tell one another by events, a holder at a time, how much room
+    # they need.
+    for _ in range(_HOLDERS):
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
+
+
 def _let_size_go(tops: Sequence[QWidget]) -> None:
     for top in tops:
         layout = top.layout() if isinstance(top, MainWindow) else None
         if layout is None or layout.sizeConstraint() != _STAYS:
             continue
-        # Its layouts tell one another by events, a holder at a time, how much
-        # room they need.
-        for _ in range(_HOLDERS):
-            QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
+        _lay_out()
         layout.setSizeConstraint(_GROWS)
 
 
@@ -314,6 +361,20 @@ class ChangeList:
         if change.now != change.was:
             self.add(change)
 
+    def restate[T](self, change: Restated[T]) -> None:
+        """Add `change`, or have it stand for the last one with it; neither
+        stays once the value is what it was."""
+        if both := change.after(self._changes[-1] if self._changes else None):
+            change = both
+            self.undo()
+        if change.now != change.was:
+            self.add(change)
+
+    def box(self, number: int) -> Box | None:
+        """Placeholder `number`, where it is on a screen."""
+        found = (box_in(top, number) for top in self._tops())
+        return next((box for box in found if box is not None), None)
+
     def aim(self, widget: QWidget, like: Likeness, *, only: bool) -> None:
         """Have every change to the look of `widget` be for it alone, or for
         all that are `like` it."""
@@ -365,7 +426,6 @@ class ChangeList:
             _hold_size(tops)
         self._put_back()
         self._palette = p
-        found = [self._find(turn, tops) for turn in range(len(self._changes))]
         others = {
             (turn, top): _first(change.other, [top])
             for turn, change in enumerate(self._changes)
@@ -380,27 +440,38 @@ class ChangeList:
         if not on:
             _let_size_go(tops)
             return
+        found = [
+            [] if _is_box(change.target) else self._find(turn, tops)
+            for turn, change in enumerate(self._changes)
+        ]
         for widgets in found:
             for widget in widgets:
                 hold_built(widget)
                 self._held.append(widget)
         for turn, change in enumerate(self._changes):
+            # A placeholder is there only once the change that adds it is on.
+            if _is_box(change.target):
+                found[turn] = self._find(turn, tops)
             if found[turn]:
                 self._refused.pop(turn, None)
             for widget in found[turn]:
+                top = widget.window()
+                if change.other and _is_box(change.other):
+                    others[turn, top] = _first(change.other, [top])
                 if isinstance(change, Look):
                     put = change.put_on(widget, p)
-                elif change.other and others[turn, widget.window()] is None:
+                elif change.other and others[turn, top] is None:
                     self._refused[turn] = f"{change.other.title} is not here."
                     continue
                 else:
                     try:
-                        put = change.arrange(widget, others[turn, widget.window()])
+                        put = change.arrange(widget, others[turn, top], p)
                     except RefusedError as refused:
                         self._refused[turn] = str(refused)
                         continue
                 self._puts.extend(put)
                 self._on[id(widget), type(change)] = change
+        _lay_out()
 
     def _find(self, turn: int, tops: Sequence[QWidget]) -> list[QWidget]:
         change = self._changes[turn]

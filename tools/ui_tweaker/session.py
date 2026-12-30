@@ -23,16 +23,19 @@ from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
 from . import puts
-from .address import on_screen, screen_of, words_of
+from .address import BoxAddress, on_screen, screen_of, words_of
 from .alike import alike, redraws
 from .arrange import columns_of
 from .arranger import Arranger
+from .box import Box
+from .boxer import Boxer
 from .change_list import (
     Arrangement,
     ChangeList,
     ColourChange,
     GapChange,
     Look,
+    Restated,
     Target,
     TypeChange,
     WordsChange,
@@ -90,6 +93,7 @@ class Tweaker(QObject):
         self.panel = panel = TweakerPanel(window.palette_)
         self._refreshing = False
         self._arranger = Arranger(panel, self)
+        self._boxer = Boxer(panel, self)
         panel.resize(WIDTH, window.height())
         panel.theme.textActivated.connect(self._choose_theme)
         panel.mode.textActivated.connect(self._choose_mode)
@@ -131,7 +135,7 @@ class Tweaker(QObject):
         self._stale = False
         self.changes.reset()
         self._refresh()
-        self._select(None)
+        self.select(None)
         self.window.choose_file, joined.join_saga = self._choose_file, self._join
         self.panel.close()
         if self.window.isVisible():
@@ -180,7 +184,7 @@ class Tweaker(QObject):
             if self._arranger.choosing:
                 self._arranger.click(watched)
             else:
-                self._select(watched)
+                self.select(watched)
         return True
 
     def _leave(self) -> None:
@@ -233,8 +237,18 @@ class Tweaker(QObject):
             self._put_on()
         return refusal
 
+    def restate[T](self, make: Callable[[Target], Restated[T]]) -> None:
+        """Add the change `make` gives for the selected thing, or have it stand
+        for the last one if that was of the same."""
+        self.look_again()
+        if self._target is not None:
+            self.changes.restate(make(replace(self._target, only=True)))
+            self._put_on()
+
     def as_built(self, widget: QWidget) -> Target | None:
         """`widget`, named by where the app put it, unless it has gone."""
+        if isinstance(widget, Box):
+            return target_of(widget) if on_screen(widget) else None
         found: list[Target] = []
 
         def look() -> None:
@@ -286,14 +300,26 @@ class Tweaker(QObject):
         self.changes.original = on
         self._put_on()
 
+    def _forget_asked(self) -> None:
+        self._arranger.forget()
+        self._boxer.forget()
+
     def _put_on(self) -> None:
         """Have the screens and the panel show the changes as they are now."""
-        self._arranger.forget()
+        self._forget_asked()
         self._stale = True
         self.look_again()
 
     def _held_by(self, widget: QWidget) -> Held:
         """What the panel offers to change of `widget`."""
+        if isinstance(widget, Box):
+            return Held(
+                fixed=self.changes.original,
+                movable=True,
+                columns=columns_of(widget),
+                hidden=self.changes.hides(widget),
+                box=widget.shape,
+            )
         p, on = self.window.palette_, self.changes.on
         role = step = colour = words = None
         if puts.takes_type(widget):
@@ -348,6 +374,19 @@ class Tweaker(QObject):
             self.changes.refresh(self.window.palette_, look)
         finally:
             self._refreshing = False
+        self._seek_box()
+
+    def _seek_box(self) -> None:
+        """Find the selected placeholder, if one is, now the changes are on."""
+        target = self._target
+        if target is None or not isinstance(target.chosen, BoxAddress):
+            return
+        self.selected = target.chosen.find(self._top) if on_screen(self._top) else None
+        if self.selected is not None:
+            self._target, self._alike = target_of(self.selected), 0
+        elif not self.changes.original:
+            self._target = None
+            self._forget_asked()
 
     def _screens(self) -> list[QWidget]:
         """The app's windows on screen, a menu or a tooltip not among them."""
@@ -387,7 +426,7 @@ class Tweaker(QObject):
 
     def _seek(self) -> None:
         """Find the selected thing on its screen, which shows no changes."""
-        if self.selected is None:
+        if self.selected is None or isinstance(self.selected, Box):
             return
         if not self._is_there():
             target, top = self._target, self._top
@@ -400,15 +439,19 @@ class Tweaker(QObject):
         self._target = target_of(self.selected)
         self._alike = len(alike(self.selected.window(), self._target.like))
 
-    def _select(self, widget: QWidget | None) -> None:
+    def select(self, widget: QWidget | None) -> None:
         if widget is not None and widget.objectName() == "qt_scrollarea_viewport":
             widget = widget.parentWidget()
-        self._arranger.forget()
+        self._forget_asked()
         self.selected, self._target = widget, None
+        if isinstance(widget, Box):
+            self._target = target_of(widget)
         if widget is not None:
             self._top = widget.window()
             self._refresh()
-        self._only = widget is not None and self.changes.only(widget)
+        # The refresh may have put another widget in its place.
+        now = self.selected
+        self._only = now is not None and self.changes.only(now)
         self._show()
 
     def _show(self) -> None:
@@ -422,9 +465,14 @@ class Tweaker(QObject):
         can_go_up = selected is not None and not selected.isWindow()
         self.panel.show_inspecting(self.inspecting, can_go_up)
         self.panel.show_readout(None if selected is None else describe(selected, p), p)
-        self._held = Held() if selected is None else self._held_by(selected)
+        self._held = (
+            Held(fixed=self.changes.original)
+            if selected is None
+            else self._held_by(selected)
+        )
         self.panel.show_held(self._held)
         self._arranger.show()
+        self._boxer.show()
         self.panel.show_changes(
             len(self.changes.changes),
             [change.describe() for change in self.changes.lost],
@@ -444,14 +492,14 @@ class Tweaker(QObject):
     def _inspect(self, on: bool) -> None:
         self.inspecting = on
         if not on:
-            self._select(None)
+            self.select(None)
         self._show()
 
     def _go_up(self) -> None:
         self.look_again()
         if self.selected is None or self.selected.isWindow():
             return
-        self._select(self.selected.parentWidget())
+        self.select(self.selected.parentWidget())
 
     def _choose_theme(self, name: str) -> None:
         self.window.choose_theme(name, self.window.dark)

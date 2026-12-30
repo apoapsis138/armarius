@@ -33,6 +33,7 @@ from armarius.gui.style.typography import own_sheet
 from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import Built, built, is_rich, text_of
+from .box import Box, Dimension
 from .describe import drawn_as_one_piece, run_formats, spaced_by
 from .fill import Filling, drawn_in, fill, filling_of, merged, restack, widgets_in
 
@@ -53,7 +54,17 @@ _SPACED = (QBoxLayout, QFormLayout, QGridLayout, FlowLayout)
 
 
 #: What of a thing a value is put on; each goes back by itself.
-type Kind = Literal["words", "sheet", "across", "down", "cells", "hidden"]
+type Kind = Literal[
+    "words",
+    "sheet",
+    "across",
+    "down",
+    "cells",
+    "hidden",
+    "box",
+    "width",
+    "height",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +244,28 @@ def put_filling(layout: QLayout, filling: Filling) -> Put[Filling]:
             restack(holder, order)
 
     return Put(layout, "cells", before, after, lambda: filling_of(layout), back)
+
+
+def put_box(box: Box) -> Put[bool]:
+    """Say that `box` was put on the screen; going back, it is deleted."""
+
+    def write(there: bool) -> None:
+        if not there:
+            box.hide()
+            box.setParent(None)
+            box.deleteLater()
+
+    return Put(box, "box", False, True, lambda: True, write)
+
+
+def put_size(box: Box, dimension: Dimension, px: int) -> Put[int]:
+    if dimension == "width":
+        return _put(box, "width", px, box.minimumWidth, box.setFixedWidth)
+    return _put(box, "height", px, box.minimumHeight, box.setFixedHeight)
+
+
+def put_label(box: Box, words: str) -> Put[str]:
+    return _put(box, "words", words, lambda: box.words, box.set_words)
 
 
 def put_hidden(widget: QWidget, hidden: bool) -> Put[bool]:

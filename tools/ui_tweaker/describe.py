@@ -27,6 +27,7 @@ from armarius.gui.themes import Palette
 from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import is_rich, words_of
+from .box import Box
 
 #: The palette's names a colour is said by, before any other that matches it.
 _INKS = ("foreground", "heading", "label", "dim", "accent", "text-accent")
@@ -52,6 +53,7 @@ _TEXT_WIDGETS = (
     QTextEdit,
 )
 _ONE_PIECE = "Drawn as one piece: its insides can't be changed here."
+_PLACEHOLDER = "A placeholder: not part of the app."
 _ONE_OFF = "Spacing may be a one-off number."
 
 
@@ -231,6 +233,8 @@ def describe(widget: QWidget, p: Palette) -> Readout:
     """What `widget` is made of, its colour named from the theme `p`."""
     title = title_of(widget, words_of(widget))
     size = f"{widget.width()} × {widget.height()} px"
+    if isinstance(widget, Box):
+        return Readout(title, (size,), _PLACEHOLDER)
     spaced = f"Margins {_margins(widget)} · spacing {spacing_of(widget)}"
     if drawn_as_one_piece(widget):
         return Readout(title, (_ONE_PIECE, size, spaced))

@@ -8,6 +8,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
@@ -25,7 +26,9 @@ from armarius.gui.style.paper import Paper
 from armarius.gui.style.pieces import Card, serif, set_ink, text, title
 from armarius.gui.themes import Palette
 
-from .arrange import Way
+from .arrange import Side, Way
+from .box import STEPS as BOX_STEPS
+from .box import Dimension, Shape, Size
 from .describe import (
     ROLES,
     STEPS,
@@ -61,12 +64,24 @@ class Held:
     #: How many columns it is laid out in; None where they can't be changed.
     columns: int | None = None
     hidden: bool = False
+    #: What it is, if it is a placeholder.
+    box: Shape | None = None
 
 
 #: What a click in the app is waited for: the thing to go beside, or the card
 #: or section to go into.
 type Choosing = Literal["beside", "room"]
 _ARROWS: dict[Way, str] = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
+_SIDES: dict[Side, str] = {
+    "above": "Above",
+    "below": "Below",
+    "left": "Left",
+    "right": "Right",
+}
+_BOXES: dict[Size, str] = {"field": "Field", "button": "Button", "card": "Card"}
+_DIMENSIONS: dict[Dimension, str] = {"width": "Width", "height": "Height"}
+#: Room for a dimension in pixels, so the buttons round it stay still.
+_PX_ROOM = 48
 _ASKS: dict[Choosing, str] = {
     "beside": "Click the thing to place it beside.",
     "room": "Click the card or section to move it to.",
@@ -105,6 +120,7 @@ class TweakerPanel(Paper):
         self._names: list[QLabel] = []
         self.tabs.addTab(self._change_tab(p), "Change")
         self.tabs.addTab(self._arrange_tab(p), "Arrange")
+        self.tabs.addTab(self._box_tab(p), "Add a box")
         column.addWidget(self.tabs)
         column.addStretch(1)
         self.count = text("", p["dim"], serif(tokens.HINT, italic=True))
@@ -170,6 +186,41 @@ class TweakerPanel(Paper):
         rows.setRowStretch(at + 3, 1)
         return page
 
+    def _box_tab(self, p: Palette) -> QWidget:
+        """The controls that add a placeholder and change a selected one."""
+        self.sides: dict[Side, QPushButton] = {
+            side: _choice(name) for side, name in _SIDES.items()
+        }
+        self.box_sizes: dict[Size, QPushButton] = {
+            size: _choice(name) for size, name in _BOXES.items()
+        }
+        self.add_box = QPushButton("Add box")
+        self.box_said = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        self.dimensions: dict[Dimension, tuple[QPushButton, QLabel, QPushButton]] = {}
+        self.box_label = QLineEdit()
+        self.box_label.setAccessibleName("Label")
+        page = QWidget()
+        rows = _rows(page)
+        self._add_row(rows, "Side").addLayout(_row(*self.sides.values(), gap=0))
+        self._add_row(rows, "Size").addLayout(_row(*self.box_sizes.values(), gap=0))
+        at = rows.rowCount()
+        rows.addLayout(_row(self.add_box), at, 0, 1, 2)
+        rows.addWidget(self.box_said, at + 1, 0, 1, 2)
+        for dimension, name in _DIMENSIONS.items():
+            less, more = QPushButton("−"), QPushButton("+")
+            less.setAccessibleName(f"Less {dimension}")
+            more.setAccessibleName(f"More {dimension}")
+            less.setAutoRepeat(True)
+            more.setAutoRepeat(True)
+            px = text("", p["foreground"], serif(tokens.VALUE))
+            px.setMinimumWidth(_PX_ROOM)
+            px.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self._add_row(rows, name).addLayout(_row(less, px, more))
+            self.dimensions[dimension] = less, px, more
+        self._add_row(rows, "Label").addWidget(self.box_label)
+        rows.setRowStretch(rows.rowCount(), 1)
+        return page
+
     def _add_row(self, rows: QGridLayout, name: str) -> QHBoxLayout:
         """A row named `name`, and where its controls go."""
         label = text(name, self.p["label"], serif(tokens.LABEL))
@@ -201,6 +252,29 @@ class TweakerPanel(Paper):
         self.said.setText(said if choosing is None else _ASKS[choosing])
         self.cancel.setVisible(choosing is not None)
 
+    def show_boxing(self, side: Side, size: Size, said: str) -> None:
+        """Show the side and size a new box would have, and what the selected
+        one has; `said` is why the last one asked for was refused."""
+        held = self._held
+        chosen = [(b, each == side) for each, b in self.sides.items()]
+        chosen += [(b, each == size) for each, b in self.box_sizes.items()]
+        for button, on in chosen:
+            button.setChecked(on)
+            _press(button, on)
+            button.setEnabled(not held.fixed)
+        self.add_box.setEnabled(held.movable and not held.fixed)
+        self.box_said.setText(said)
+        self.box_said.setVisible(bool(said))
+        box = held.box
+        now = {"width": box.width, "height": box.height} if box else {}
+        for dimension, (less, px, more) in self.dimensions.items():
+            value = now.get(dimension)
+            px.setText("" if value is None else f"{value} px")
+            less.setEnabled(value is not None and value >= 2 * BOX_STEPS[dimension])
+            more.setEnabled(value is not None)
+        self.box_label.setEnabled(box is not None)
+        _write(self.box_label, box.words if box else "")
+
     def show_held(self, held: Held) -> None:
         self._held = held
         for box, value in (
@@ -211,9 +285,7 @@ class TweakerPanel(Paper):
             box.setEnabled(value is not None and not held.fixed)
             box.setCurrentIndex(-1 if value is None else box.findData(value))
         self.words.setEnabled(held.words is not None and not held.fixed)
-        # Setting the same again would move the caret of whoever is typing.
-        if (held.words or "") != self.words.text():
-            self.words.setText(held.words or "")
+        _write(self.words, held.words or "")
         self.all_alike.setText(f"All {held.alike} alike" if held.alike else "All alike")
         for button, chosen in ((self.all_alike, not held.only), (self.only, held.only)):
             can_aim = held.alike > 0 and not held.fixed
@@ -257,13 +329,16 @@ class TweakerPanel(Paper):
         if p != self.p:
             # A line of text keeps the last theme's ink until it is polished.
             _polish(self.words)
+            _polish(self.box_label)
         self.shown, self.p = readout, p
         for name in self._names:
             set_ink(name, p["label"])
         set_ink(self.count, p["dim"])
         set_ink(self.lost, p["dim"])
         set_ink(self.said, p["dim"])
-        set_ink(self.columns, p["foreground"])
+        set_ink(self.box_said, p["dim"])
+        for value in (self.columns, *(px for _, px, _ in self.dimensions.values())):
+            set_ink(value, p["foreground"])
         if self.card is not None:
             self.card.hide()
             self.card.deleteLater()
@@ -301,6 +376,20 @@ def _choices(choices: Iterable[tuple[str, str]]) -> QComboBox:
         QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
     )
     return box
+
+
+def _choice(name: str) -> QPushButton:
+    """One of a set of buttons, of which one is chosen."""
+    button = QPushButton(name)
+    button.setCheckable(True)
+    return button
+
+
+def _write(line: QLineEdit, words: str) -> None:
+    """Have `line` read `words`. Setting the same again would move the caret of
+    whoever is typing."""
+    if words != line.text():
+        line.setText(words)
 
 
 def _rows(tab: QWidget) -> QGridLayout:
