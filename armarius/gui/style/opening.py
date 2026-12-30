@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, override
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFont, QFontMetricsF
@@ -63,7 +63,8 @@ class Opening(EndLine):
     def sizeHint(self) -> QSize:
         return self.minimumSizeHint()
 
-    def _fit(self) -> None:
+    @override
+    def fit(self) -> None:
         shown = "\n".join(self._lines(self.width()))
         if shown != self.text():
             self.setText(shown)

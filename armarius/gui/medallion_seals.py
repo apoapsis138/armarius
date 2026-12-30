@@ -21,7 +21,6 @@ from PySide6.QtGui import (
 
 from ..records import Season
 from .medallion_emblems import (
-    INK,
     LATIN,
     circle_path,
     emblem,
@@ -30,6 +29,9 @@ from .medallion_emblems import (
     roman,
 )
 from .style.paper import shade
+from .style.pigment_colours import (
+    INK,
+)
 from .themes import (
     CROWNS_PIGMENTS,
     DRAWN,

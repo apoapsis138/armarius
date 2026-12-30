@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import math
 from math import ceil
+from typing import Protocol
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QFont, QFontMetricsF, QPainter, QPaintEvent, QResizeEvent
@@ -47,6 +48,20 @@ def chapter_title(
     return box
 
 
+class _CutShort(Protocol):
+    cut: bool
+
+    def updateGeometry(self) -> None: ...
+
+    def fit(self) -> None: ...
+
+
+def _set_cut(label: _CutShort, cut: bool) -> None:
+    label.cut = cut
+    label.updateGeometry()
+    label.fit()
+
+
 class GiltName(RichLabel):
     """A record's name in the book face, its first letter a rubricated
     initial in the display face with a gilt edge, as a chapter of a
@@ -66,10 +81,7 @@ class GiltName(RichLabel):
         self.setObjectName("sheetName")
         self._set_initial(size)
 
-    def set_cut(self, cut: bool) -> None:
-        self.cut = cut
-        self.updateGeometry()
-        self._fit()
+    set_cut = _set_cut
 
     def shown(self) -> str:
         """The name as it is painted: whole, or cut short with "…"."""
@@ -80,12 +92,12 @@ class GiltName(RichLabel):
             self.name[1:], Qt.TextElideMode.ElideRight, max(0.0, room)
         )
 
-    def _fit(self) -> None:
+    def fit(self) -> None:
         set_plain_tooltip(self, self.name if self.shown() != self.name else "")
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        self._fit()
+        self.fit()
 
     def _set_initial(self, size: float) -> None:
         first, rest = html.escape(self.name[0]), html.escape(self.name[1:])
@@ -103,7 +115,7 @@ class GiltName(RichLabel):
         self._set_initial(role.size * INITIAL_SCALE)
         self.updateGeometry()
         self.update()
-        self._fit()
+        self.fit()
 
     def _initial_advance(self) -> float:
         return gilding.initial_advance(self.name[0], self.initial, self.p)
@@ -217,10 +229,7 @@ class EndLine(PlainLabel):
         set_ink(self, colour)
         self.setFont(font)
 
-    def set_cut(self, cut: bool) -> None:
-        self.cut = cut
-        self.updateGeometry()
-        self._fit()
+    set_cut = _set_cut
 
     def minimumSizeHint(self) -> QSize:
         hint = super().minimumSizeHint()
@@ -237,9 +246,9 @@ class EndLine(PlainLabel):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        self._fit()
+        self.fit()
 
-    def _fit(self) -> None:
+    def fit(self) -> None:
         shown = self.words
         if self.cut:
             shown = QFontMetricsF(self.font()).elidedText(

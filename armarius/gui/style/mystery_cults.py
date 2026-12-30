@@ -15,7 +15,7 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QRadialG
 from ...style import fonts
 from ...style.palettes import Palette
 from .cult_marks import draw_acorn, feather, fur, gem, hammer, oak_leaf, tongs
-from .flourish import alpha, corners_of, fading
+from .flourish import corners_of, fading
 from .look import Look, wrapped, wrapped_marks
 from .vellum import TILE, grain, shade
 
@@ -58,7 +58,7 @@ class MysteryCult(Look):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(QColor(p["accent"]), 1.2))
         painter.drawRoundedRect(rect, 12, 12)
-        painter.setPen(QPen(alpha(p["accent"], 110), 0.6))
+        painter.setPen(QPen(shade(p["accent"], 110), 0.6))
         painter.drawRoundedRect(rect.adjusted(4, 4, -4, -4), 9, 9)
 
     def corners(self, painter: QPainter, rect: QRectF, p: Palette, arm: float) -> None:
@@ -114,7 +114,7 @@ class MysteryCult(Look):
             x = near
             while (far - x) * side > 0:
                 left = 1 - abs(x - near) / abs(far - near)
-                _ring(painter, x, cy, 4.5, alpha(gilt, int(255 * left**1.2)), 1.0)
+                _ring(painter, x, cy, 4.5, shade(gilt, int(255 * left**1.2)), 1.0)
                 x += side * 7
 
     def tail_flank(
@@ -255,13 +255,13 @@ class Bjornaer(MysteryCult):
                 self._fur.popitem(last=False)
         painter.save()
         painter.translate(rect.topLeft())
-        painter.setPen(QPen(alpha(p["accent"], 150), 0.6))
+        painter.setPen(QPen(shade(p["accent"], 150), 0.6))
         painter.drawLines(lines)
         painter.restore()
 
     def corners(self, painter: QPainter, rect: QRectF, p: Palette, arm: float) -> None:
         super().corners(painter, rect, p, arm)
-        colour = alpha(p["accent"], 220)
+        colour = shade(p["accent"], 220)
         for x, y, sx, sy in corners_of(rect.adjusted(2, 2, -2, -2)):
             # Hung from the ring and lying along the side, inside the
             # frame's margin.
@@ -320,7 +320,7 @@ class Merinita(MysteryCult):
 
     def corners(self, painter: QPainter, rect: QRectF, p: Palette, arm: float) -> None:
         super().corners(painter, rect, p, arm)
-        leaf = alpha(p["heading"], 200)
+        leaf = shade(p["heading"], 200)
         for x, y, sx, sy in corners_of(rect.adjusted(2, 2, -2, -2)):
             ring = QPointF(x + sx * 6, y + sy * 6)
             along = 0.0 if sx > 0 else math.pi
@@ -388,7 +388,7 @@ class Merinita(MysteryCult):
                         QPointF(x + step / 2, cy + up * -1),
                         angle,
                         12,
-                        alpha(p["heading"], int(230 * left**1.2)),
+                        shade(p["heading"], int(230 * left**1.2)),
                     )
                 x += step
                 i += 1

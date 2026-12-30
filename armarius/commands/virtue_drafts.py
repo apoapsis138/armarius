@@ -48,10 +48,8 @@ from ..records import (
     CharacterType,
     SupernaturalRealm,
 )
-from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides
+from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides, Written
 from .sources import plain_name, untaken
-
-Written = dict[str, object]
 
 CHARACTER_TYPES: Final[tuple[CharacterType, ...]] = get_args(CharacterType)
 #: Ability type entries that the Virtue/Flaw form can open directly.

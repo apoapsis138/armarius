@@ -23,23 +23,17 @@ from PySide6.QtGui import (
 
 from ...style import fonts
 from ...style.palettes import Palette
+from .vellum import shade
 
 HEDERA, HEDERA_LEFT, HEDERA_RIGHT = "❦", "☙", "❧"
-
-
-def alpha(colour: str, opacity: int) -> QColor:
-    """`colour` at `opacity` (0 to 255)."""
-    c = QColor(colour)
-    c.setAlpha(opacity)
-    return c
 
 
 def fading(colour: str, x0: float, x1: float, width: float) -> QPen:
     """A pen in full colour at x0 that fades out by x1."""
     fade = QLinearGradient(x0, 0, x1, 0)
     fade.setColorAt(0, QColor(colour))
-    fade.setColorAt(0.7, alpha(colour, 150))
-    fade.setColorAt(1, alpha(colour, 0))
+    fade.setColorAt(0.7, shade(colour, 150))
+    fade.setColorAt(1, shade(colour, 0))
     return QPen(QBrush(fade), width)
 
 
@@ -116,7 +110,7 @@ def band(painter: QPainter, width: float, cy: float, inner: float, p: Palette) -
         x = near
         while (far - x) * side > 0:
             left = 1 - abs(x - near) / abs(far - near)
-            painter.setBrush(alpha(gilt, int(255 * left**1.2)))
+            painter.setBrush(shade(gilt, int(255 * left**1.2)))
             lozenge(painter, x, cy, 3)
             x += side * 22
 

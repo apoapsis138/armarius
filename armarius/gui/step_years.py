@@ -24,7 +24,6 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetricsF,
-    QLinearGradient,
     QPainter,
     QPen,
 )
@@ -43,29 +42,28 @@ from PySide6.QtWidgets import (
 
 from ..port import Edit, Meter, YearStripView
 from ..rules import Mark
-from .choices import CHOSEN_WASH, HOVER_WASH, MARGIN, ROW_HEIGHT, OwnRows, choice_ink
+from .choices import (
+    CHOSEN_WASH,
+    MARGIN,
+    ROW_HEIGHT,
+    OwnRows,
+    choice_ink,
+    side_wash,
+)
 from .markup_html import MARK_COLOURS
 from .places import at
 from .plain_text import set_plain_tooltip
 from .points_strip import PointsStrip
 from .step_edits import TableActions
 from .step_lab_years import LabBoxBinder, LabYearsSection
-from .style.paper import shade
 from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
-from .themes import Palette, murex
+from .themes import HOVER_WASH, Palette, murex
 
 #: Minimum width of the closed year drop-down, and of its open slip.
 _COMBO_WIDTH, _SLIP_WIDTH = 190, 310
 _LAB_SPIN_WIDTH = 54
 _ARROW_SIZE = 28
-
-
-def _row_wash(colour: str, left: float, right: float, alpha: int) -> QLinearGradient:
-    gradient = QLinearGradient(left, 0, right, 0)
-    gradient.setColorAt(0, shade(colour, alpha))
-    gradient.setColorAt(1, shade(colour, 0))
-    return gradient
 
 
 class _YearSlipDelegate(QStyledItemDelegate):
@@ -103,7 +101,7 @@ class _YearSlipDelegate(QStyledItemDelegate):
         if chosen or under:
             band = QRectF(margin, row.top(), row.right() - 4 - margin, row.height())
             alpha = CHOSEN_WASH if chosen else HOVER_WASH
-            painter.fillRect(band, _row_wash(purple, band.left(), band.right(), alpha))
+            painter.fillRect(band, side_wash(purple, band.left(), band.right(), alpha))
         painter.setPen(QPen(QColor(purple), 0.9))
         painter.drawLine(QPointF(margin, row.top()), QPointF(margin, row.bottom() + 1))
 

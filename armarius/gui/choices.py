@@ -47,17 +47,17 @@ from PySide6.QtWidgets import (
 )
 
 from .style.paper import shade
-from .themes import Palette, murex
+from .themes import HOVER_WASH, Palette, murex
 
 #: A row of an open list, and where its margin rule runs.
 ROW_HEIGHT, MARGIN = 28, 18
 #: How strongly the chosen line's wash starts, and a line under the pointer's.
-CHOSEN_WASH, HOVER_WASH = 75, 22
+CHOSEN_WASH = 75
 #: Room at a drop-down's right for its bookmark.
 RIBBON_ROOM = 26
 
 
-def _wash(colour: str, left: float, right: float, alpha: int) -> QLinearGradient:
+def side_wash(colour: str, left: float, right: float, alpha: int) -> QLinearGradient:
     gradient = QLinearGradient(left, 0, right, 0)
     gradient.setColorAt(0, shade(colour, alpha))
     gradient.setColorAt(1, shade(colour, 0))
@@ -228,7 +228,7 @@ class InkSlipRows(QStyledItemDelegate):
         if chosen or under:
             band = QRectF(margin, row.top(), row.right() - 4 - margin, row.height())
             alpha = CHOSEN_WASH if chosen else HOVER_WASH
-            painter.fillRect(band, _wash(purple, band.left(), band.right(), alpha))
+            painter.fillRect(band, side_wash(purple, band.left(), band.right(), alpha))
         painter.setPen(QPen(QColor(purple), 0.9))
         painter.drawLine(QPointF(margin, row.top()), QPointF(margin, row.bottom() + 1))
         # Upright, though the closed drop-down's choice is italic.

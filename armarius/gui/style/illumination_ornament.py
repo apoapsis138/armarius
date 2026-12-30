@@ -16,13 +16,15 @@ from PySide6.QtGui import (
 
 from ...style.palettes import PIGMENTS
 from .illumination import (
+    KNOT_GROUND,
+    VERDIGRIS_LIGHT,
+)
+from .pigment_colours import (
     GOLD,
     GOLD_DARK,
     GOLD_LIGHT,
     INK,
-    KNOT_GROUND,
     VERDIGRIS,
-    VERDIGRIS_LIGHT,
     VERMILION_DEEP,
     WHITE,
 )

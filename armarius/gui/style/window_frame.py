@@ -34,8 +34,8 @@ from .frame import (
     DragStrip,
     Grips,
     WindowButtons,
+    framed_event,
     keep_on_screen,
-    native_frame_event,
     window_state_changed,
 )
 from .look import DIALOG
@@ -208,10 +208,7 @@ class Window(QDialog):
         self, eventType: QByteArray | bytes | bytearray | memoryview, message: int
     ) -> tuple[bool, int]:
         """Fills the screen's work area when maximised (snapping.py)."""
-        result = native_frame_event(self, eventType, message)
-        if result is not None:
-            return True, result
-        return super().nativeEvent(eventType, message)  # pyright: ignore[reportReturnType]
+        return framed_event(self, eventType, message, super().nativeEvent)
 
     def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.WindowStateChange:
