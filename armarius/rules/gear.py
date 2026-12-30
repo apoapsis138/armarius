@@ -73,12 +73,14 @@ def handed_over(
 ) -> tuple[Character, Character]:
     """Both of them once `quantity` of the giver's `piece` is the receiver's. It
     arrives carried and with an id of its own; what is left keeps its id and
-    its place."""
+    its place. ValueError unless the giver has the piece."""
+    if piece not in giver.gear:
+        raise ValueError("Only what they have can be given.")
     left = piece.quantity - quantity
     kept = tuple(
-        replace(each, quantity=left) if each is piece else each
+        replace(each, quantity=left) if each.id == piece.id else each
         for each in giver.gear
-        if left or each is not piece
+        if left or each.id != piece.id
     )
     given = replace(piece, id="", quantity=quantity, place="carried")
     return (
@@ -88,7 +90,8 @@ def handed_over(
 
 
 def held_gear(context: RuleContext) -> tuple[HeldGear, ...]:
-    """Each piece they have, in the order it is kept."""
+    """Each piece they have as it counts, with why for one that doesn't. Those
+    left behind are here too."""
     if not context.character.gear:
         return ()
     strength = characteristic_total(context, "strength").total

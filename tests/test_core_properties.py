@@ -418,12 +418,15 @@ def test_giving_gear_loses_none_and_makes_none(
             owned[each.entry, each.name, each.coverage] += each.quantity
         return owned
 
-    left, got = handed_over(giver, piece, quantity, receiver)
+    left, got = handed_over(giver, replace(piece), quantity, receiver)
     assert every(left, got) == every(giver, receiver)
     assert got.gear[:-1] == receiver.gear
     assert (got.gear[-1].quantity, got.gear[-1].place) == (quantity, "carried")
-    ids = [each.id for each in (*left.gear, *got.gear)]
-    assert len(set(ids)) == len(ids) and "" not in ids
+    assert got.gear[-1].id not in {"", *(p.id for p in (*giver.gear, *receiver.gear))}
+    whole = quantity == piece.quantity
+    assert [each.id for each in left.gear] == [
+        each.id for each in giver.gear if not (whole and each.id == piece.id)
+    ]
 
 
 #: What would put a disk, a database or a writer under these properties.
