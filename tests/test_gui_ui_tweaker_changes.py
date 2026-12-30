@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QGridLayout,
     QLabel,
     QPushButton,
     QVBoxLayout,
@@ -25,6 +26,7 @@ from test_gui_ui_tweaker import (
 )
 
 from armarius.gui.forms.window import ConfirmDialog
+from armarius.gui.style.titles import GiltName
 from armarius.gui.window import MainWindow
 from tools.ui_tweaker.describe import colour_of, spacing_of
 from tools.ui_tweaker.session import Tweaker
@@ -127,7 +129,7 @@ def test_each_control_changes_the_thing_and_undo_takes_back_the_last(
 
     held = label(window, "Domus")
     assert colour_of(held, p) == "Accent"
-    assert spacing_of(held) != spacing
+    assert spacing_of(held) == "18 px · L"
     # Typing is one change, however many letters it takes.
     assert panel.count.text() == "3 changes"
     assert panel.words.text() == "Domus"
@@ -135,7 +137,7 @@ def test_each_control_changes_the_thing_and_undo_takes_back_the_last(
     click(panel.undo)
     held = label(window, "House")
     assert panel.words.text() == "House"
-    assert spacing_of(held) != spacing
+    assert spacing_of(held) == "18 px · L"
 
     click(panel.undo)
     assert spacing_of(held) == spacing
@@ -187,6 +189,12 @@ def test_what_a_thing_cannot_be_given_is_greyed(
 
     assert not any(control.isEnabled() for control in controls)
     assert panel.only.isEnabled()
+
+    # A label that paints itself, whose words Qt's own drawing never shows.
+    name = next(f for f in window.page().findChildren(GiltName) if f.isVisible())
+    select(tweaker, name)
+
+    assert not any(control.isEnabled() for control in controls)
 
 
 def test_the_text_box_takes_the_ink_of_a_theme_chosen_later(
@@ -333,6 +341,9 @@ def test_show_original_takes_the_changes_off_until_it_is_turned_off(
     write(tweaker, "Domus")
 
     click(panel.original)
+
+    assert sizes(window, "House", "Prima") == [LABEL, LABEL]
+
     redraw(window)
 
     assert sizes(window, "House", "Prima") == [LABEL, LABEL]
@@ -371,6 +382,8 @@ def test_closing_with_changes_asks_first(
     select(tweaker, label(window, "House"))
     choose(tweaker.panel.role, "Heading")
     choose(tweaker.panel.colour, "accent")
+    house = label(window, "House")
+    changed = house.styleSheet()
 
     closing.close()
     QApplication.processEvents()
@@ -385,11 +398,15 @@ def test_closing_with_changes_asks_first(
     ]
     assert window.isVisible()
     assert tweaker.panel.isVisible()
-    assert sizes(window, "House") == [HEADING]
+    assert house.styleSheet() == changed
+    assert tweaker.panel.count.text() == "2 changes"
 
+    page = window.page()
+    page.setParent(None)
     closing.close()
     QApplication.processEvents()
 
+    assert house.styleSheet() == ""
     assert not window.isVisible()
     assert not tweaker.panel.isVisible()
 
@@ -405,3 +422,163 @@ def test_closing_without_changes_does_not_ask(
 
     assert asked == []
     assert not window.isVisible()
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_the_tweaker_stays_when_the_app_will_not_close(
+    tweaker: Tweaker,
+    window: MainWindow,
+    monkeypatch: pytest.MonkeyPatch,
+    changed: bool,
+) -> None:
+    tweaker.ask = lambda dialog: QDialog.DialogCode.Accepted
+    asked: list[str] = []
+    monkeypatch.setattr(window, "_may_close", lambda what: bool(asked.append(what)))
+    select(tweaker, label(window, "House"))
+    if changed:
+        choose(tweaker.panel.role, "Heading")
+
+    window.close()
+    QApplication.processEvents()
+
+    assert asked == ["the app"]
+    assert (window.isVisible(), tweaker.panel.isVisible()) == (True, True)
+    assert sizes(window, "House") == [HEADING if changed else LABEL]
+    click(tweaker.panel.inspect)
+    assert not tweaker.inspecting
+
+
+def test_the_switch_still_aims_a_change_made_in_the_other_view(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    choose(panel.role, "Heading")
+    write(tweaker, "Dom")
+
+    click(panel.player)
+    write(tweaker, "Domus")
+
+    assert panel.count.text() == "2 changes"
+
+    click(panel.only)
+
+    assert sizes(window, "Domus", "Prima") == [HEADING, LABEL]
+
+
+def test_the_switch_still_aims_a_change_to_a_thing_since_restyled(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    chips = [QPushButton(words, window.page()) for words in ("All", "Magi")]
+    for chip, chosen in zip(chips, (True, False), strict=True):
+        chip.setProperty("chosen", chosen)
+        chip.show()
+    select(tweaker, chips[1])
+    choose(tweaker.panel.role, "Heading")
+    chips[0].setProperty("chosen", False)
+    chips[1].setProperty("chosen", True)
+    QApplication.processEvents()
+
+    click(tweaker.panel.only)
+
+    assert [chip.font().pointSizeF() for chip in chips] == [LABEL, HEADING]
+
+
+def test_a_change_to_one_thing_never_moves_to_its_neighbour(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    holder = QWidget(window.page())
+    first, second = (QPushButton(words, holder) for words in ("First", "Second"))
+    holder.show()
+    select(tweaker, first)
+    click(tweaker.panel.only)
+    choose(tweaker.panel.role, "Heading")
+
+    first.hide()
+    QPushButton("Third", holder).show()
+    QApplication.processEvents()
+
+    assert second.font().pointSizeF() == LABEL
+    assert "1 not applied" in tweaker.panel.count.text()
+
+
+def test_a_change_is_not_applied_though_a_dialog_shows_one_alike(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    held, dialog = QPushButton("Of a test", window.page()), QDialog(window)
+    dialog.setWindowTitle("Of a test")
+    other = QPushButton("Another", dialog)
+    other.setAutoDefault(False)
+    page = QWidget(window.page())
+    held.setParent(page)
+    twin = QWidget(dialog)
+    other.setParent(twin)
+    page.show()
+    held.show()
+    dialog.show()
+    select(tweaker, held)
+    choose(tweaker.panel.role, "Heading")
+    assert other.font().pointSizeF() == HEADING
+
+    held.hide()
+    QApplication.processEvents()
+
+    assert other.font().pointSizeF() == HEADING
+    assert "1 not applied" in tweaker.panel.count.text()
+
+
+def test_words_can_be_written_back_over_an_earlier_rewrite(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    write(tweaker, "Domus")
+    choose(panel.colour, "accent")
+
+    write(tweaker, "House")
+
+    assert label(window, "House").isVisible()
+    assert panel.words.text() == "House"
+    assert tweaker.changes.changes[-1].describe().endswith("text “Domus” → “House”")
+
+    write(tweaker, "Domus")
+
+    assert panel.count.text() == "2 changes"
+
+
+def test_a_buttons_own_space_stays_around_its_new_words(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    held = QPushButton("  Aid & help", window.page())
+    held.setText("  Aid && help ")
+    held.show()
+    select(tweaker, held)
+    assert tweaker.panel.words.text() == "Aid & help"
+
+    write(tweaker, "Help & aid ")
+
+    assert held.text() == "  Help && aid  "
+    assert tweaker.panel.words.text() == "Help & aid "
+
+    click(tweaker.panel.undo)
+
+    assert tweaker.panel.words.text() == "Aid & help"
+
+
+def test_undo_puts_back_the_gap_the_app_did_not_set_since(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    holder = QWidget(window.page())
+    grid = QGridLayout(holder)
+    grid.setHorizontalSpacing(4)
+    grid.setVerticalSpacing(8)
+    grid.addWidget(held := QLabel("Of a test"))
+    holder.show()
+    select(tweaker, held)
+    choose(tweaker.panel.step, "L")
+    assert (grid.horizontalSpacing(), grid.verticalSpacing()) == (18, 18)
+    grid.setHorizontalSpacing(24)
+
+    click(tweaker.panel.undo)
+
+    assert (grid.horizontalSpacing(), grid.verticalSpacing()) == (24, 8)

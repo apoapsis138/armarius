@@ -108,21 +108,23 @@ class _Step:
 
     kind: tuple[str, str, object]
     index: int
-    count: int
-    words: str
-    #: No other of its kind beside it read the same.
-    only: bool
+    #: What each of its kind there reads, itself among them.
+    beside: tuple[str, ...]
 
     def take(self, parent: QWidget) -> QWidget | None:
         alike = [child for child in shown_in(parent) if _kind(child) == self.kind]
-        same = [
-            child for child in alike if self.words and _headline(child) == self.words
-        ]
-        if self.only and len(same) == 1:
+        words = self.beside[self.index]
+        told = self.beside.count(words) == 1
+        same = [child for child in alike if words and _headline(child) == words]
+        if told and len(same) == 1:
             return same[0]
         # With as many of its kind as before, its turn among them still says
         # which it is; with more or fewer, that would be a neighbour.
-        return alike[self.index] if len(alike) == self.count else None
+        if len(alike) != len(self.beside):
+            return None
+        found = alike[self.index]
+        neighbour = told and _headline(found) in self.beside and not same
+        return None if neighbour else found
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,8 +151,7 @@ def of(widget: QWidget) -> Address:
     steps: list[_Step] = []
     while not widget.isWindow() and (parent := widget.parentWidget()):
         alike = [child for child in shown_in(parent) if _kind(child) == _kind(widget)]
-        words = _headline(widget)
-        only = [_headline(child) for child in alike].count(words) == 1
-        steps.append(_Step(_kind(widget), alike.index(widget), len(alike), words, only))
+        beside = tuple(_headline(child) for child in alike)
+        steps.append(_Step(_kind(widget), alike.index(widget), beside))
         widget = parent
     return Address(screen_of(widget), tuple(reversed(steps)))

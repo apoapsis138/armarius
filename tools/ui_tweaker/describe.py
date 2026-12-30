@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QTextDocument
+from PySide6.QtGui import QTextCharFormat, QTextDocument
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from armarius.gui.style import liveries, tokens
 from armarius.gui.themes import Palette
+from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import is_rich, words_of
 
@@ -114,10 +116,27 @@ def spacing_of(widget: QWidget) -> str:
         return "none"
     if isinstance(layout, QGridLayout | QFormLayout):
         across, down = layout.horizontalSpacing(), layout.verticalSpacing()
-        if across == down:
-            return _px(across)
-        return f"{_px(across)} across, {_px(down)} down"
-    return _px(layout.spacing())
+    elif isinstance(layout, FlowLayout):
+        across, down = layout.spacing(), layout.row_spacing
+    else:
+        return _px(layout.spacing())
+    if across == down:
+        return _px(across)
+    return f"{_px(across)} across, {_px(down)} down"
+
+
+def run_formats(label: QLabel) -> Iterator[QTextCharFormat]:
+    """How each run of a rich label's words is drawn."""
+    document = QTextDocument()
+    document.setHtml(label.text())
+    block = document.begin()
+    while block.isValid():
+        pieces = block.begin()
+        while not pieces.atEnd():
+            if pieces.fragment().text().strip():
+                yield pieces.fragment().charFormat()
+            pieces += 1
+        block = block.next()
 
 
 def _inks(widget: QWidget) -> set[str]:
@@ -125,21 +144,11 @@ def _inks(widget: QWidget) -> set[str]:
     base = widget.palette().color(widget.foregroundRole()).name()
     if not (isinstance(widget, QLabel) and is_rich(widget, widget.text())):
         return {base}
-    document = QTextDocument()
-    document.setHtml(widget.text())
-    inks: set[str] = set()
-    block = document.begin()
-    while block.isValid():
-        pieces = block.begin()
-        while not pieces.atEnd():
-            piece = pieces.fragment()
-            if piece.text().strip():
-                brush = piece.charFormat().foreground()
-                unset = brush.style() == Qt.BrushStyle.NoBrush
-                inks.add(base if unset else brush.color().name())
-            pieces += 1
-        block = block.next()
-    return inks or {base}
+    brushes = [form.foreground() for form in run_formats(widget)]
+    unset = Qt.BrushStyle.NoBrush
+    return {
+        base if brush.style() == unset else brush.color().name() for brush in brushes
+    } or {base}
 
 
 def colour_name(key: str) -> str:

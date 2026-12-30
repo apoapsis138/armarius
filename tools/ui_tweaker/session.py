@@ -69,7 +69,7 @@ class Tweaker(QObject):
         self._where: address.Address | None = None
         self._outline: Outline | None = None
         self._closed = False
-        #: Whether the question before closing is on screen.
+        #: Whether it is closing, or asking whether to.
         self._leaving = False
         self.ask: Ask = lambda dialog: dialog.exec()
         self.inspecting = False
@@ -124,17 +124,17 @@ class Tweaker(QObject):
         self._select(None)
         self.window.choose_file, joined.join_saga = self._choose_file, self._join
         self.panel.close()
-        self.window.close()
+        if self.window.isVisible():
+            self.window.close()
 
     @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Close and watched in (self.window, self.panel):
-            if self.changes.changes:
-                event.ignore()
-                QTimer.singleShot(0, self, self._ask_to_close)
-                return True
-            QTimer.singleShot(0, self, self.close)
-            return False
+            if self._leaving:
+                return False
+            event.ignore()
+            QTimer.singleShot(0, self, self._leave)
+            return True
         if (
             event.type() == QEvent.Type.Show
             and isinstance(watched, QDialog)
@@ -158,11 +158,22 @@ class Tweaker(QObject):
             self._select(watched)
         return True
 
-    def _ask_to_close(self) -> None:
-        """Close, unless told to keep the changes."""
+    def _leave(self) -> None:
+        """Close both windows, unless told to keep the changes or the app's
+        own refuses."""
         if self._leaving or self._closed:
             return
         self._leaving = True
+        try:
+            closing = self._may_lose_changes() and self.window.close()
+        finally:
+            self._leaving = False
+        if closing:
+            self.close()
+
+    def _may_lose_changes(self) -> bool:
+        if not self.changes.changes:
+            return True
         lost = changes_words(len(self.changes.changes))
         question = ConfirmDialog(
             f"Your {lost} will be lost.",
@@ -172,10 +183,8 @@ class Tweaker(QObject):
             title="Close the UI Tweaker?",
         )
         answer = self.ask(question)
-        self._leaving = False
         question.deleteLater()
-        if answer == QDialog.DialogCode.Accepted:
-            self.close()
+        return answer == QDialog.DialogCode.Accepted
 
     def _change(self, make: Callable[[Target, QWidget], Change]) -> None:
         """Add the change `make` gives for the selected thing."""
@@ -205,17 +214,17 @@ class Tweaker(QObject):
 
     def _rewrite(self, words: str) -> None:
         self.look_again()
-        if self.selected is not None:
-            target = self._target(self.selected)
-            was = f"“{target.words.strip()}”"
-            self.changes.rewrite(WordsChange(target, was, words))
+        if (held := self.selected) is not None:
+            was = f"“{self._held.words}”"
+            change = WordsChange(self._target(held), was, words)
+            self.changes.rewrite(held, change)
             self._put_on()
 
     def _aim(self, *, only: bool) -> None:
         self.look_again()
         self._only = only
         if self.selected is not None:
-            self.changes.aim(target_of(self.selected), only=only)
+            self.changes.aim(self.selected, only=only)
         self._put_on()
 
     def _undo(self) -> None:
@@ -248,7 +257,8 @@ class Tweaker(QObject):
             put = on(widget, ColourChange)
             colour = put.key if put else colour_key(widget, p) or ""
         if puts.takes_words(widget):
-            words = words_of(widget)
+            put = on(widget, WordsChange)
+            words = put.words if put else words_of(widget).strip()
         count = len(alike(widget.window(), likeness(widget)))
         return Held(role, step, colour, words, count, self._only, self.changes.original)
 
@@ -322,7 +332,7 @@ class Tweaker(QObject):
         if widget is not None and widget.objectName() == "qt_scrollarea_viewport":
             widget = widget.parentWidget()
         self.selected = widget
-        self._only = widget is not None and self.changes.only(target_of(widget))
+        self._only = widget is not None and self.changes.only(widget)
         self._where = None if widget is None else address.of(widget)
         if widget is not None:
             self._top = widget.window()

@@ -147,8 +147,8 @@ class TweakerPanel(Paper):
             box.setEnabled(value is not None and not held.fixed)
             box.setCurrentIndex(-1 if value is None else box.findData(value))
         self.words.setEnabled(held.words is not None and not held.fixed)
-        # Left as typed while it says the same: a space at the end counts.
-        if (held.words or "").strip() != self.words.text().strip():
+        # Setting the same again would move the caret of whoever is typing.
+        if (held.words or "") != self.words.text():
             self.words.setText(held.words or "")
         self.all_alike.setText(f"All {held.alike} alike" if held.alike else "All alike")
         for button, chosen in ((self.all_alike, not held.only), (self.only, held.only)):
