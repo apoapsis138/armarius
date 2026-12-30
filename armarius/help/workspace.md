@@ -185,7 +185,7 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **The switch** puts a source in play or disables it. Click it or its state word, or use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
-**Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **New Source**, and the `Delete` key asks to remove it.
+**Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu with **Edit**, **Remove** and **New Source**, and the `Delete` key asks to remove it.
 
 **✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong. You can also delete the House rule it can't read, on [House Rules](help:tab-content-house-rules).
 
@@ -202,7 +202,7 @@ Click a card to read in the Inspector what the tradition gives and requires, who
 
 **Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three, Required entries or Required Abilities while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
 
-**Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **Add**, and the `Delete` key asks to delete it.
+**Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted. Right-clicking a Saga-source tradition (or pressing `Menu` or `Shift+F10`) opens a menu with **Edit**, **Delete** and **Add**, and the `Delete` key asks to delete it. A shipped tradition's menu has only **Add**.
 
 A tradition is also out of play while its Saga source is. Its switch then does nothing until the source is in play on [Books](help:tab-content-books). **✘ Doesn't pass this version's checks** marks one whose source the app can't use, and Books says why.
 
@@ -268,7 +268,7 @@ Every spell available in this saga: the shipped catalog's spells and the saga's 
 
 Click any spell to read its Arts, level, Range, Duration, Target, requisites, source and description in the Inspector. A description past 750 characters shows its summary first, with **More** for the full text.
 
-**Add** writes a new spell into a Saga source, creating **House Rules (HR)** if the saga has no sources yet. **Edit** and **Delete** act on the saga's own spells through the same forms as [House Rules](help:tab-content-house-rules). Catalog spells are read-only, and a spell a character knows can't be deleted. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **Add**, and the `Delete` key asks to delete it.
+**Add** writes a new spell into a Saga source, creating **House Rules (HR)** if the saga has no sources yet. **Edit** and **Delete** act on the saga's own spells through the same forms as [House Rules](help:tab-content-house-rules). Catalog spells are read-only, and a spell a character knows can't be deleted. Right-clicking one of the saga's own spells (or pressing `Menu` or `Shift+F10`) opens a menu with **Edit**, **Delete** and **Add**, and the `Delete` key asks to delete it. A catalog spell's menu has only **Add**.
 
 ### The spells
 <!-- help: section-spells -->
@@ -478,7 +478,7 @@ The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual
 - **Later.** Choose a known spell and **Edit** to change **Within my Focus**. The window says the Casting Score both ways. Their player can do this at any time, even for a spell something else gave them.
 - **†** after a Casting Score or a limit means the focus is counted in it. A printed sheet marks a Casting Total the same way. A character who loses the focus keeps the marks, and they count for nothing.
 
-Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps. Right-clicking a spell (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
+Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps. Right-clicking a spell (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, with **Add** where the list has it, and the `Delete` key asks to delete a spell you may delete.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->

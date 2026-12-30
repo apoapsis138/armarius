@@ -23,7 +23,7 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from sources_kit import CITED, MARSH_BORN, pack, with_sources
 
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
@@ -60,7 +60,7 @@ AEGIS = {
 
 
 def _keys_to(shown: QWidget, name: str) -> QWidget:
-    """What takes the keys for the row called `name`, whose menu has opened."""
+    """Open the menu of the row called `name`: what takes its keys."""
     menu = row_menu(shown, name)
     assert menu is not None
     owner = menu.parentWidget()
@@ -91,7 +91,10 @@ def test_every_list_on_a_sheet_has_a_row_menu_and_the_delete_key(
     held = replace(
         FLAMMA,
         owner="ana",
-        virtues_and_flaws=(TakenEntry(id="vf_tough", copy_id="a"),),
+        virtues_and_flaws=(
+            TakenEntry(id="vf_tough", copy_id="a"),
+            TakenEntry(id="vf_weak_characteristics", copy_id="b"),
+        ),
         personality_traits=(PersonalityTrait(name="Brave", score=2),),
         reputations=(Reputation(content="Wise", type="local", bad=False, xp=15),),
         secrets=(Secret(id="s-1", title="Debt", text="Owes the miller."),),
@@ -107,6 +110,7 @@ def test_every_list_on_a_sheet_has_a_row_menu_and_the_delete_key(
             ("Description", "Wise"),
             ("Abilities", "Awareness"),
             ("Virtues & Flaws", "Tough"),
+            ("Virtues & Flaws", "Weak Characteristics"),
             ("Hermetic Magic", "Pilum of Fire"),
             ("Secrets", "Debt"),
         ):
@@ -114,14 +118,14 @@ def test_every_list_on_a_sheet_has_a_row_menu_and_the_delete_key(
                 found[name] = menu_of(_chapter(window, chapter), name)
         return found
 
-    line = "---"
     assert menus() == {
-        "Brave": ["Edit", "Delete", "Roll", line, "Add"],
-        "Wise": ["Edit", "Delete", "Roll", line, "Add"],
-        "Awareness": ["Edit", "Delete", line, "Add"],
-        "Tough": ["Delete", line, "Add"],
+        "Brave": ["Edit", "Delete", "Roll", LINE, "Add"],
+        "Wise": ["Edit", "Delete", "Roll", LINE, "Add"],
+        "Awareness": ["Edit", "Delete", LINE, "Add"],
+        "Tough": ["Delete", LINE, "Add"],
+        "Weak Characteristics": ["Delete", LINE, "Add"],
         "Pilum of Fire": ["Delete"],
-        "Debt": ["Edit", "Delete", "Reveal", line, "Add"],
+        "Debt": ["Edit", "Delete", "Reveal", LINE, "Add"],
     }
 
     for chapter, name in (
@@ -129,10 +133,22 @@ def test_every_list_on_a_sheet_has_a_row_menu_and_the_delete_key(
         ("Description", "Wise"),
         ("Abilities", "Awareness"),
         ("Virtues & Flaws", "Tough"),
+        ("Virtues & Flaws", "Weak Characteristics"),
         ("Hermetic Magic", "Pilum of Fire"),
         ("Secrets", "Debt"),
     ):
         _delete_asks(window, _chapter(window, chapter), name)
+
+    for chapter, name in (("Description", "Brave"), ("Virtues & Flaws", "Tough")):
+        target = _keys_to(_chapter(window, chapter), name)
+        for key, held_down in (
+            (Qt.Key.Key_Menu, Qt.KeyboardModifier.NoModifier),
+            (Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier),
+        ):
+            QTest.keyClick(target, key, held_down)
+            menu = QApplication.activePopupWidget()
+            assert isinstance(menu, QMenu), name
+            menu.close()
 
     asked = answers(window, lambda box: box.reject())
     pick_in_menu(_chapter(window, "Description"), "Brave", "Roll")
@@ -143,10 +159,11 @@ def test_every_list_on_a_sheet_has_a_row_menu_and_the_delete_key(
     monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.redraw()
     assert menus() == {
-        "Brave": ["Edit", "Delete", "Roll", line, "Add"],
+        "Brave": ["Edit", "Delete", "Roll", LINE, "Add"],
         "Wise": ["Roll"],
-        "Awareness": ["Edit", "Delete", line, "Add"],
+        "Awareness": ["Edit", "Delete", LINE, "Add"],
         "Tough": [],
+        "Weak Characteristics": [],
         "Pilum of Fire": ["Delete"],
     }
 
@@ -169,7 +186,7 @@ def test_every_list_on_saga_content_has_a_row_menu_and_the_delete_key(
         shown = _chapter(window, chapter)
         assert menu_of(shown, name) == ["Edit", takes_off, LINE, add], chapter
         _delete_asks(window, shown, name)
-    # After the deletes: an Add box is typed in, and may keep the keyboard.
+    # A second pass: offscreen, an Add box keeps the keyboard after it closes.
     for chapter, (name, _, add) in rows_of.items():
         asked = answers(window, lambda box: box.reject())
         pick_in_menu(_chapter(window, chapter), name, add)

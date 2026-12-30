@@ -1,0 +1,1 @@
+**A right-click menu on more lists.** On a character's sheet and in Saga Content, right-click a row, or press `Menu` or `Shift+F10`, for what it can do and the list's Add. The `Delete` key asks to delete the row.

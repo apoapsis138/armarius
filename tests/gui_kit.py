@@ -13,7 +13,8 @@ from conftest import INFO, new_saga
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPoint, Qt
+from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -162,7 +163,7 @@ def row_menu(within: QWidget | None, name: str) -> QMenu | None:
     for view in tables(within):
         for cell in _cells(view.model(), QModelIndex()):
             if cell.data() == name:
-                view.customContextMenuRequested.emit(view.visualRect(cell).center())
+                _right_click(view.viewport(), view.visualRect(cell).center())
                 return _popup()
     custom = Qt.ContextMenuPolicy.CustomContextMenu
     for widget in within.findChildren(QWidget):
@@ -170,9 +171,15 @@ def row_menu(within: QWidget | None, name: str) -> QMenu | None:
         if widget.contextMenuPolicy() == custom and (
             said == name or said.startswith((f"{name}:", f"{name}."))
         ):
-            widget.customContextMenuRequested.emit(widget.rect().center())
+            _right_click(widget, widget.rect().center())
             return _popup()
     raise AssertionError(f"no row is called {name!r} or has a menu")
+
+
+def _right_click(widget: QWidget, at: QPoint) -> None:
+    where = widget.mapToGlobal(at)
+    event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, at, where)
+    QApplication.sendEvent(widget, event)
 
 
 def _popup() -> QMenu | None:

@@ -329,7 +329,7 @@ class _RowActions(QObject):
         index = self._view.indexAt(pos)
         if index.isValid():
             key = str(index.siblingAtColumn(0).data(KEY) or "")
-            # A heading over rows is not one of them.
+            # A heading over rows is never chosen.
             if key:
                 self._view.setCurrentIndex(index)
                 self._choose(key)
