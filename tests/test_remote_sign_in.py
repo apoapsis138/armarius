@@ -647,7 +647,7 @@ async def _begun_before(
 
 
 async def test_a_new_passcode_clears_every_lock_and_the_request_for_one(
-    host: RemoteHost, identity: HostIdentity, clock: _Clock
+    host: RemoteHost, identity: HostIdentity
 ) -> None:
     host.add_player("ana", "player", PASSCODE)
     registry = host.registry
