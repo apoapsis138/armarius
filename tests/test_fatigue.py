@@ -7,6 +7,7 @@ Book cited: Ars Magica Fifth Edition: Definitive Edition, pp. 78, 92, 119-120,
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ from armarius.commands import (
     FatigueLost,
     FatigueRoll,
     FinishCreation,
+    Put,
     RecordsRead,
     Rest,
     RestEveryone,
@@ -54,7 +56,7 @@ from armarius.records import (
     SagaDate,
     TakenEntry,
 )
-from armarius.rules import RuleContext, fatigue_penalty, soak_total
+from armarius.rules import RuleContext, counting_from, fatigue_penalty, soak_total
 from armarius.store import SagaReader
 
 ANN = Character(id="ann", name="Ann", stamina=1)
@@ -96,6 +98,11 @@ def saga_named(folder: Path, name: str, *people: Character) -> Path:
     return new_saga(folder, *people, info=replace(INFO, name=name))
 
 
+def counted(character: Character) -> Character:
+    """As a Command saves one whose nights and travel are to be counted."""
+    return counting_from(character, INFO.date)
+
+
 def saved(path: Path, who: str = "ann") -> Character:
     with SagaReader.open(path) as saga:
         return saga.get(Character, who).record
@@ -118,11 +125,14 @@ def done(writer: SingleWriter, asked: Command | UndoAdvance) -> Applied:
     return result
 
 
+def read_all(path: Path) -> WholeSaga:
+    with SagaReader.open(path) as saga:
+        return WholeSaga(saga.change_counter)
+
+
 def advance(writer: SingleWriter, path: Path, target: SagaDate) -> SagaDate:
     """The day the move reached."""
-    with SagaReader.open(path) as saga:
-        read = WholeSaga(saga.change_counter)
-    move = done(writer, Advance(actor=Desk(), read=read, target=target)).move
+    move = done(writer, Advance(actor=Desk(), read=read_all(path), target=target)).move
     assert move is not None
     return move.reached
 
@@ -162,6 +172,10 @@ def test_a_fatigue_roll_saves_what_it_costs_as_it_is_thrown(
     dice = Falls(*faces, 5)
     heard: list[RollEvent] = []
     with writer_on(path, dice=dice) as writer:
+        with_someone = replace(TIRE, with_whom="magical_creatures")
+        assert_refused_unchanged(
+            writer, path, with_someone, reason="invalid", match="nobody", dice=dice
+        )
         writer.on_roll(heard.append)
         (roll,) = done(writer, TIRE).rolls
         assert roll.lines == (cited_line("stamina", "Stamina", 1, 403),)
@@ -265,6 +279,42 @@ def test_confidence_that_saves_a_fatigue_roll_gives_its_level_back(
         )
     assert lost(path) == (left, 0)
     assert saved(path).confidence_spent == 1
+
+
+def _back_in_creation(path: Path) -> Command:
+    now = replace(saved(path), play_state="In Creation")
+    return Put(
+        actor=Desk(), read=RecordsRead({"ann": 2}), record=now, words="Not done yet."
+    )
+
+
+@pytest.mark.parametrize(
+    "between",
+    [
+        lambda _: rest(2, "one"),
+        lambda _: rest(2, FatigueLost(short_term=0, long_term=1)),
+        lambda _: RestEveryone(actor=Desk()),
+        lambda path: Advance(actor=Desk(), read=read_all(path), target=day(3, 2)),
+        lambda path: SetDate(actor=Desk(), read=read_all(path), target=day(2, 1)),
+        _back_in_creation,
+    ],
+)
+def test_no_confidence_goes_on_a_fatigue_roll_whose_cost_is_rested_off(
+    tmp_path: Path, between: Callable[[Path], Command]
+) -> None:
+    """A level is like any other, so it would give back one lost since."""
+    path = new_saga(tmp_path, replace(ANN, type="companion"))
+    with writer_on(path, dice=Falls(4)) as writer:
+        made = done(writer, TIRE)
+        done(writer, between(path))
+        with SagaReader.open(path) as saga:
+            version = saga.get(Character, "ann").version
+        spend = SpendConfidence(
+            **asked_of_ann(version), roll_id=made.roll_ids[0], points=1
+        )
+        assert_refused_unchanged(
+            writer, path, spend, reason="invalid", match="can no longer"
+        )
 
 
 def test_rest_gives_back_one_level_or_all_and_the_ladder_sets_both_kinds(
@@ -391,31 +441,53 @@ def test_someone_in_creation_neither_tires_nor_rests(tmp_path: Path) -> None:
 def test_what_moving_the_date_does_to_fatigue(
     tmp_path: Path, who: Character, until: SagaDate, left: tuple[int, int]
 ) -> None:
-    whole = saga_named(tmp_path, "Whole", who)
+    # Bob's nights and days are counted beside Ann's, moment by moment.
+    people = (counted(who), counted(replace(who, id="bob", name="Bob")))
+    whole = saga_named(tmp_path, "Whole", *people)
     with writer_on(whole) as writer:
         advance(writer, whole, until)
-    assert lost(whole) == left
+    assert lost(whole) == lost(whole, "bob") == left
 
     # Nothing is counted twice, nor missed, however the days are divided.
-    apart = saga_named(tmp_path, "Apart", who)
+    apart = saga_named(tmp_path, "Apart", *people)
     with writer_on(apart) as writer:
         for of_month in range(1, until.day + 1):
             for night in (False, True):
                 if day(3, 1) < (stop := day(3, of_month, night=night)) <= until:
                     advance(writer, apart, stop)
-    assert lost(apart) == left
+    assert lost(apart) == lost(apart, "bob") == left
 
 
 def test_a_move_stops_when_travel_leaves_someone_unconscious(tmp_path: Path) -> None:
     ann = replace(ANN, travelling_hard=True, not_resting=True, long_term_fatigue=3)
     bob = Character(id="bob", name="Bob", long_term_fatigue=4)
-    path = new_saga(tmp_path, ann, bob)
+    path = new_saga(tmp_path, counted(ann), counted(bob))
     with writer_on(path) as writer:
         assert advance(writer, path, day(3, 9)) == day(3, 2, night=True)
         assert (lost(path), lost(path, "bob")) == ((0, 5), (0, 3))
         # Already Unconscious, they stop no later move.
         assert advance(writer, path, day(3, 4)) == day(3, 4)
         assert (lost(path), lost(path, "bob")) == ((0, 6), (0, 1))
+
+
+def test_a_move_stopped_where_it_began_passes_no_time(tmp_path: Path) -> None:
+    """Bob's day of travel waits at the very moment the saga rests on."""
+    now = day(3, 2, night=True)
+    ann = replace(ANN, short_term_fatigue=1)
+    bob = Character(
+        id="bob",
+        name="Bob",
+        long_term_fatigue=4,
+        travelling_hard=True,
+        not_resting=True,
+        fatigue_counts_from=day(3, 2),
+    )
+    path = new_saga(tmp_path, ann, bob, info=replace(INFO, date=now))
+    with writer_on(path) as writer:
+        assert advance(writer, path, day(3, 4)) == now
+        assert (lost(path), lost(path, "bob")) == ((1, 0), (0, 5))
+        advance(writer, path, day(3, 3))
+        assert lost(path) == (0, 0)
 
 
 def test_a_mark_counts_only_the_days_after_it_is_set(tmp_path: Path) -> None:
@@ -435,12 +507,22 @@ def test_a_date_set_by_hand_clears_short_term_fatigue_and_counts_afresh(
     """Earlier or later, it gives no night's rest and costs no day's travel."""
     ann = replace(ANN, short_term_fatigue=3, long_term_fatigue=3)
     others = (
-        Character(id="bob", name="Bob", travelling_hard=True, not_resting=True),
+        counted(
+            Character(id="bob", name="Bob", travelling_hard=True, not_resting=True)
+        ),
         Character(
             id="cat", name="Cat", short_term_fatigue=2, baneful_circumstances=True
         ),
+        Character(
+            id="dan",
+            name="Dan",
+            play_state="In Creation",
+            short_term_fatigue=1,
+            long_term_fatigue=1,
+            fatigue_counts_from=INFO.date,
+        ),
     )
-    path = new_saga(tmp_path, ann, *others)
+    path = new_saga(tmp_path, counted(ann), *others)
 
     def everyone() -> list[tuple[int, int]]:
         return [lost(path, who) for who in ("ann", "bob", "cat")]
@@ -449,10 +531,9 @@ def test_a_date_set_by_hand_clears_short_term_fatigue_and_counts_afresh(
         advance(writer, path, day(3, 2))
         done(writer, rest(2, FatigueLost(short_term=3, long_term=3)))
         before = [saved(path, who) for who in ("ann", "bob", "cat")]
-        with SagaReader.open(path) as saga:
-            read = WholeSaga(saga.change_counter)
-        done(writer, SetDate(actor=Desk(), read=read, target=target))
+        done(writer, SetDate(actor=Desk(), read=read_all(path), target=target))
         assert everyone() == [(0, 3), (0, 1), (2, 0)]
+        assert saved(path, "dan") == others[2]
         assert [saved(path, who).fatigue_counts_from for who in ("ann", "bob")] == [
             target,
             target,
@@ -461,15 +542,13 @@ def test_a_date_set_by_hand_clears_short_term_fatigue_and_counts_afresh(
 
         done(writer, UndoAdvance(actor=Desk()))
         assert [saved(path, who) for who in ("ann", "bob", "cat")] == before
-        with SagaReader.open(path) as saga:
-            read = WholeSaga(saga.change_counter)
-        done(writer, SetDate(actor=Desk(), read=read, target=target))
+        done(writer, SetDate(actor=Desk(), read=read_all(path), target=target))
         advance(writer, path, replace(target, day=2))
         assert everyone() == [(0, 2), (0, 2), (2, 0)]
 
 
 def test_undoing_an_advance_gives_back_the_fatigue_it_changed(tmp_path: Path) -> None:
-    before = replace(ANN, short_term_fatigue=1, long_term_fatigue=3)
+    before = counted(replace(ANN, short_term_fatigue=1, long_term_fatigue=3))
     path = new_saga(tmp_path, before)
     with writer_on(path) as writer:
         advance(writer, path, day(3, 3))

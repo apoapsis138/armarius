@@ -26,6 +26,7 @@ from ..rules import (
     is_weakened_by_circumstances,
     lose_fatigue,
     next_fatigue,
+    passes_with_time,
     regain_fatigue,
     rested,
     set_fatigue,
@@ -47,6 +48,8 @@ class FatigueRoll(StressRoll):
 
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
         _refuse_in_creation(context.character)
+        if context.other is not None:
+            raise Refusal("A Fatigue roll is made with nobody.")
         return fatigue_roll(context)
 
     def settle(self, change: Change, character: Character, made: Roll) -> str:
@@ -122,14 +125,14 @@ class RestEveryone(Command):
     read: RecordsRead = field(init=False, default=RecordsRead({}))
 
     def apply(self, change: Change) -> str:
-        now = change.saga.info().date
+        info = change.saga.info()
+        now = info.date
+        # Saved whoever was tired, so whether it was doesn't tell the asker that
+        # someone they can't read had been.
+        change.write.set_info(info)
         for stored in change.saga.find(Character):
             character = stored.record
-            if (
-                character.play_state == "In Creation"
-                or character.baneful_circumstances
-                or not character.short_term_fatigue
-            ):
+            if not passes_with_time(character):
                 continue
             after = rested(character, now, all_of_it=True)
             change.write.put(after)
@@ -190,7 +193,11 @@ def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
     ]
     if not found:
         return None
-    when, character_id, passing = min(found)
+    # What waits at this moment comes before what passes with it, for anyone: if
+    # it stops the move here, no time has gone by.
+    when, character_id, passing = min(
+        found, key=lambda each: (each[0], each[2] == "short-term", each[1])
+    )
 
     def pass_time(working: Working) -> Outcome:
         before = working.saga.get(Character, character_id).record
@@ -217,12 +224,13 @@ def fatigue_once_date_set(change: Change) -> None:
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         before = stored.record
+        if before.play_state == "In Creation":
+            continue
         after = before
         if before.fatigue_counts_from is not None:
             after = counting_from(after, now)
         words = f"{after.name}'s rest and travel count again from {in_words(now)}."
-        due = next_fatigue(before, now)
-        if due is not None and due.passing == "short-term":
+        if passes_with_time(before):
             after = replace(after, short_term_fatigue=0)
             words = f"{after.name}'s Short-Term Fatigue passed. {_at(after)}"
         if after != before:

@@ -137,12 +137,23 @@ def travel_loss(context: RuleContext) -> int:
 def next_fatigue(character: Character, now: SagaDate) -> FatigueDue | None:
     """The next thing time does to their Fatigue, `now` included; None if
     nothing is to come. Any passing of time is long enough to clear what is
-    Short-Term, so that is due at once."""
+    Short-Term, so that is due at once, after what already waits."""
     if character.play_state == "In Creation":
         return None
-    if character.short_term_fatigue and not character.baneful_circumstances:
+    counted = _next_counted(character)
+    if passes_with_time(character) and (counted is None or counted.when > now):
         return FatigueDue(now, "short-term")
-    return _next_counted(character, now)
+    return counted
+
+
+def passes_with_time(character: Character) -> bool:
+    """Whether they have lost Short-Term levels that any move of the date
+    gives back."""
+    return (
+        character.short_term_fatigue > 0
+        and character.play_state != "In Creation"
+        and not character.baneful_circumstances
+    )
 
 
 def after_passing(context: RuleContext, passing: Passing, when: SagaDate) -> Character:
@@ -162,7 +173,7 @@ def after_passing(context: RuleContext, passing: Passing, when: SagaDate) -> Cha
 def still_counting(before: Character, after: Character, now: SagaDate) -> Character:
     """`after`, changed `now` from `before`: what already waits to be worked out
     waits still, and nothing earlier than now is counted besides."""
-    due = _next_counted(before, now)
+    due = _next_counted(before)
     waits = due is not None and due.when <= now
     return counting_from(after, moment_before(now) if waits else now)
 
@@ -179,14 +190,10 @@ def _rests(character: Character) -> bool:
     return character.long_term_fatigue > 0 and not kept_from_it
 
 
-def _next_counted(character: Character, now: SagaDate) -> FatigueDue | None:
+def _next_counted(character: Character) -> FatigueDue | None:
     since = character.fatigue_counts_from
-    if since is None or since > now:
-        return _first_after(character, now)
-    return _first_after(character, since)
-
-
-def _first_after(character: Character, since: SagaDate) -> FatigueDue | None:
+    if since is None:
+        return None
     due: list[FatigueDue] = []
     if _rests(character) and (morning := next_morning(since)):
         due.append(FatigueDue(morning, "rest"))

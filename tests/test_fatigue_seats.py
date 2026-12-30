@@ -137,7 +137,10 @@ def test_only_a_storyguide_rests_everyone_and_hears_of_none_they_cant_read(
                 writer, path, RestEveryone(actor=actor), reason="not permitted"
             )
         done = writer.submit(RestEveryone(actor=OTHER_SG)).result(10)
-    assert isinstance(done, Applied)
+        # Alike with nobody tired, so neither answer tells of one kept from them.
+        again = writer.submit(RestEveryone(actor=OTHER_SG)).result(10)
+    assert isinstance(done, Applied) and isinstance(again, Applied)
+    assert done.event is not None and again.event is not None
     with SagaReader.open(path) as saga:
         assert not any(c.record.short_term_fatigue for c in saga.find(Character))
         told = {
@@ -146,6 +149,7 @@ def test_only_a_storyguide_rests_everyone_and_hears_of_none_they_cant_read(
         }
     assert told["ana"] == []
     assert sorted(told["other"]) == [
+        "Everyone rested.",
         "Everyone rested.",
         "Tytalus rested. They are Fresh.",
     ]
