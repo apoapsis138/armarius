@@ -39,6 +39,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import NamedTuple
 
 from ..calendarium import in_words
 from ..catalog import (
@@ -48,7 +49,7 @@ from ..catalog import (
     load_definitive_edition,
     saga_catalog,
 )
-from ..records import Record
+from ..records import Character, Record, SagaDate
 from ..rules import Check
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, Role, Viewer, seen
@@ -386,6 +387,7 @@ class SingleWriter:
                     raise _Refuse(refused)
                 before_counter = store.change_counter
                 catalog = self.catalog_for(store)
+                tired = self._tired_by_rolls(store)
                 captured = (
                     season_snapshot.capture_state(store)
                     if command.takes_snapshot
@@ -413,10 +415,7 @@ class SingleWriter:
                         return _applied(None, rolls, checks, catalog.codes)
                     if tx.sources:
                         catalog = self._catalog_with(tx.sources, store, catalog)
-                    if command.writes_diary:
-                        _enter(tx, command, viewer, words)
-                    elif viewer.role == "storyguide":
-                        tx.record_storyguide_change(actor_name(command.actor))
+                    _keep_account(tx, command, viewer, words)
                 except Refusal as error:
                     raise _Refuse(
                         Refused(error.reason, str(error), tuple(checks), catalog.codes)
@@ -434,6 +433,7 @@ class SingleWriter:
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
                 self._play_by(catalog, tx.change_counter)
+                rested = _rested(tired, self._tired_by_rolls(store), rolls)
         except (_Refuse, StoreError) as error:
             _unlink_best_effort(staged_snapshot)
             refusing = isinstance(error, _Refuse)
@@ -445,6 +445,7 @@ class SingleWriter:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
+        self._drop_fatigue_rolls(rested)
         move = moves[0] if moves else None
         return _applied(event, rolls, checks, catalog.codes, created_id, move)
 
@@ -466,6 +467,29 @@ class SingleWriter:
             held: made
             for held, made in self._latest_rolls.items()
             if not dropped(*held)
+        }
+
+    def _tired_by_rolls(self, store: SagaStore) -> dict[str, _Tired]:
+        """The date and the Short-Term levels lost, for each character out of
+        creation that a Fatigue roll is held for."""
+        lost: dict[str, _Tired] = {}
+        for (character_id, _), made in self._latest_rolls.items():
+            if made.roll.breakdown.total_kind == "fatigue_roll":
+                found = store.look_up(character_id)
+                if found is None or not isinstance(who := found.record, Character):
+                    continue
+                if who.play_state != "In Creation":
+                    now = store.info().date
+                    lost[character_id] = _Tired(now, who.short_term_fatigue)
+        return lost
+
+    def _drop_fatigue_rolls(self, rested: Collection[str]) -> None:
+        """Let nobody spend Confidence on a Fatigue roll from before a
+        rest or a new date: it would give back a level lost since."""
+        self._latest_rolls = {
+            held: made
+            for held, made in self._latest_rolls.items()
+            if held[0] not in rested or made.roll.breakdown.total_kind != "fatigue_roll"
         }
 
     def _execute_undo(
@@ -706,6 +730,39 @@ def _found(command: Command) -> set[str]:
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
+
+
+class _Tired(NamedTuple):
+    date: SagaDate
+    lost: int
+
+
+def _rested(
+    before: Mapping[str, _Tired],
+    after: Mapping[str, _Tired],
+    rolls: Collection[RollEvent],
+) -> frozenset[str]:
+    """Who has rested, gone back In Creation, or reached another date. A
+    Command that made `rolls` rests nobody: Confidence gives levels back too,
+    for the roll it amends."""
+    return frozenset(
+        character_id
+        for character_id, was in before.items()
+        if (now := after.get(character_id)) is None
+        or now.date != was.date
+        or (now.lost < was.lost and not rolls)
+    )
+
+
+def _keep_account(
+    tx: Transaction, command: Command, viewer: Viewer, words: str
+) -> None:
+    """Write the Diary entry for what `command` changed, or only that a
+    storyguide changed it."""
+    if command.writes_diary:
+        _enter(tx, command, viewer, words)
+    elif viewer.role == "storyguide":
+        tx.record_storyguide_change(actor_name(command.actor))
 
 
 def _enter(
