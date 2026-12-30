@@ -158,5 +158,8 @@ def gear_rules_changed(
 ) -> bool:
     """Whether they differ in more than their name, page and prose."""
     prose = {"name", "page", "text", "summary"}
-    was = before.written()
-    return any(was[k] != v for k, v in now.written().items() if k not in prose)
+    was, is_now = (
+        {key: said for key, said in each.written().items() if key not in prose}
+        for each in (before, now)
+    )
+    return was != is_now

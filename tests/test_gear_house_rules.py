@@ -11,17 +11,21 @@ from typing import Any
 import pytest
 from catalog_kit import HEAD, SWORD
 from conftest import assert_refused_unchanged, writer_on
-from sources_kit import answer, practice
-from test_house_rule_forms import asked, facts, filled, labels, rules
+from sources_kit import answer, pack, played, practice, with_sources
+from test_gear_catalog import MAIL
+from test_house_rule_forms import asked, facts, filled, labels, view
 from test_house_rules import own, written
 
 from armarius.commands import (
     Applied,
     ArmorDraft,
     DeleteHouseRule,
+    Desk,
     Seat,
     SingleWriter,
+    SwitchSource,
     WeaponDraft,
+    draft_rules_changed,
 )
 from armarius.port import (
     AddHouseRuleForm,
@@ -30,18 +34,10 @@ from armarius.port import (
     EditHouseRuleForm,
     FormRequest,
 )
-from armarius.port.house_rules import FixedKind
+from armarius.port.house_rules import FixedKind, HouseRuleView, house_rules
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
-MAIL: dict[str, Any] = {
-    **HEAD,
-    "id": "practice:mail",
-    "kind": "armor",
-    "partial": {"protection": 6, "load": 4},
-    "full": {"protection": 9, "load": 6},
-    "cost": "expensive",
-}
 SCYTHE = {
     "name": "War Scythe",
     "ability": "ab_great_weapon",
@@ -53,6 +49,26 @@ SCYTHE = {
     "load": 2,
 }
 SAID = {key: value for key, value in SCYTHE.items() if key != "min_strength"}
+
+
+#: An Ability of a pack's own to use a weapon with.
+WHIPS: dict[str, Any] = {
+    **HEAD,
+    "id": "practice:whips",
+    "kind": "ability",
+    "name": "Whips",
+    "type": "martial",
+    "needs_experience": False,
+}
+
+
+def _gear(path: Path) -> dict[str, HouseRuleView]:
+    """What the Inspector is to say of each House rule, by its entry's id."""
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        sources = saga.saga_sources()
+        nobody = {source.id: () for source in sources}
+        shown = house_rules(sources, nobody, writer.catalog_for(saga), runs=True)
+    return {rule.entry.key: rule for rule in shown}
 
 
 def _own_id(path: Path) -> str:
@@ -172,6 +188,29 @@ def test_an_edit_of_pack_gear_leaves_every_other_key_as_the_pack_wrote_it(
     assert written(own(path), stored["id"]) == {**stored, "page": 9}
 
 
+def test_a_weapon_out_of_play_keeps_the_ability_of_its_own_source(
+    tmp_path: Path, path: Path
+):
+    whip = {**SWORD, "ability": WHIPS["id"]}
+    practice(path, tmp_path, WHIPS, whip)
+    with writer_on(path) as writer:
+        off = SwitchSource(actor=Desk(), source_id=own(path).id, in_play=False)
+        assert isinstance(answer(writer, off), Applied)
+        assert WHIPS["id"] not in played(writer, path).entries
+        saving = filled(_edit(writer, path, SWORD["id"]), {"page": "9"})
+        assert isinstance(answer(writer, saving), Applied)
+    assert written(own(path), SWORD["id"]) == {**whip, "page": 9}
+    assert facts(_gear(path)[SWORD["id"]])["Ability"] == "Whips"
+
+
+def test_no_screen_lists_gear(tmp_path: Path, path: Path):
+    ours, vale = pack(tmp_path, SWORD, MAIL), pack(tmp_path, name="vale")
+    with_sources(path, tmp_path, ("PP", "Practice Pack", ours), ("HV", "Vale", vale))
+    seen = view(path)
+    assert (seen.rules, seen.header_facts[0].value) == ((), "0")
+    assert seen.listed_rules.then == ()
+
+
 def test_a_weapon_that_becomes_a_shield_loses_its_range(tmp_path: Path, path: Path):
     bow = {**SWORD, "type": "missile", "range": 30}
     practice(path, tmp_path, bow)
@@ -202,6 +241,8 @@ def test_a_form_says_what_is_wrong_and_the_command_refuses_it(path: Path):
         hide = filled(armor, {"name": "Hide"})
         assert isinstance(scythe.draft, WeaponDraft)
         assert isinstance(hide.draft, ArmorDraft)
+        assert draft_rules_changed(scythe.draft, hide.draft)
+        assert draft_rules_changed(hide.draft, scythe.draft)
         for draft, match in (
             (replace(scythe.draft, attack=101), "at most 100"),
             (replace(scythe.draft, ability="ab_area_lore"), "doesn't say which"),
@@ -244,7 +285,7 @@ def test_the_inspector_says_every_figure_the_entry_has(tmp_path: Path, path: Pat
     practice(path, tmp_path, SWORD, bow, kick, MAIL, hide)
     shown = {
         key.removeprefix("practice:"): (rule.line, facts(rule))
-        for key, rule in rules(path).items()
+        for key, rule in _gear(path).items()
     }
     source = {"Source": "Practice Pack, p. 1"}
     figures = {

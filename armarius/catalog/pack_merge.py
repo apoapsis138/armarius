@@ -146,7 +146,8 @@ def entry_fields(entry: str) -> dict[str, object]:
 
 
 def is_house_rule(entry: SourceEntry) -> bool:
-    """Whether `entry` is of a kind in `HOUSE_RULE_KINDS`."""
+    """Whether a House rule form can write what `entry` says it is, even if
+    this version can't read the rest of it."""
     kind = entry_fields(entry.entry).get("kind")
     return isinstance(kind, str) and kind in HOUSE_RULE_KINDS
 

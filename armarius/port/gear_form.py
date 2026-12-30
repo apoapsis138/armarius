@@ -55,9 +55,8 @@ def weapon_asked(box: FormBox, was: Draft | None, catalog: Catalog) -> WeaponDra
         bool(old and old.damage is None),
         "Like a dodge.",
     )
-    ability = box.pick(
-        "ability", "Ability", _abilities(catalog), old.ability if old else ""
-    )
+    used = old.ability if old else ""
+    ability = box.pick("ability", "Ability", _abilities(catalog, used), used)
     initiative = _figure(box, "initiative", "Initiative", old and old.initiative)
     attack = None if harmless else _figure(box, "attack", "Attack", old and old.attack)
     defense = _figure(box, "defense", "Defense", old and old.defense)
@@ -157,10 +156,13 @@ def _cost(box: FormBox, start: CostClass | None) -> CostClass:
     return cast("CostClass", box.pick("cost", "Cost", _COSTS, first) or first)
 
 
-def _abilities(catalog: Catalog) -> dict[str, str]:
+def _abilities(catalog: Catalog, used: str) -> dict[str, str]:
     """The Abilities a weapon may be used with, those that weapons already use
-    before the rest."""
-    entries = catalog.entries.values()
+    before the rest. The one it is `used` with is there even out of play."""
+    entries = dict(catalog.entries)
+    if (now := catalog.known(used)) is not None:
+        entries[used] = now
+    entries = entries.values()
     fights = {entry.ability for entry in entries if isinstance(entry, Weapon)}
     named = {
         entry.id: entry.name
@@ -178,7 +180,7 @@ def weapon_line(weapon: Weapon) -> str:
 
 
 def weapon_facts(weapon: Weapon, catalog: Catalog) -> tuple[Fact, ...]:
-    used = catalog.entries.get(weapon.ability)
+    used = catalog.known(weapon.ability)
     figures = (
         ("Initiative", weapon.initiative),
         ("Attack", weapon.attack),

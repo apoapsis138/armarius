@@ -49,17 +49,22 @@ def _said(entry: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in entry.items() if value is not None}
 
 
-def _pack(tmp_path: Path, *entries: dict[str, Any]) -> Catalog:
+def _pack(
+    tmp_path: Path, *entries: dict[str, Any], base: Catalog | None = None
+) -> Catalog:
     """The book's catalog with a Content pack of `entries` on top."""
     folder = tmp_path / "practice"
     files = {"gear.json": [_said(entry) for entry in entries]}
     write_content_pack(folder, files, name="practice")
-    return load_pack(folder, base=load_definitive_edition())
+    return load_pack(folder, base=base or load_definitive_edition())
 
 
 def _refusal(tmp_path: Path, *entries: dict[str, Any]) -> str:
+    base = load_definitive_edition()
+    before = dict(base.entries)
     with pytest.raises(CatalogError) as raised:
-        _pack(tmp_path, *entries)
+        _pack(tmp_path, *entries, base=base)
+    assert dict(base.entries) == before
     message = str(raised.value)
     assert str(tmp_path) not in message
     assert "leak" not in message

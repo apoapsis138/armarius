@@ -189,6 +189,13 @@ def house_rules(
     return tuple(view for _, _, view in found)
 
 
+def is_listed(kept: SourceEntry) -> bool:
+    """Whether the saga's screens list `kept` as something that can be moved.
+    Weapons and armor have forms but no place on a screen."""
+    kind = KINDS.get(titled(kept)[0])
+    return is_house_rule(kept) and kind not in get_args(GearKind)
+
+
 def listed_rules(
     rules: Collection[HouseRuleView], runs: bool, *, may_move: bool = False
 ) -> SectionView:
@@ -268,12 +275,13 @@ def _cited(source: SagaSource, entry: CatalogEntry | None, catalog: Catalog) -> 
 def _read(
     kept: SourceEntry,
 ) -> tuple[_Read | None, str]:
-    """`kept` as this version reads it, or None and why it can't."""
+    """`kept` as this version reads it, or None and why it can't. An entry of
+    any other kind is None with nothing said."""
     try:
         entry: CatalogEntry = entry_of(kept)
     except CatalogError as error:
         return None, str(error)
-    return cast("_Read", entry), ""
+    return (entry, "") if isinstance(entry, _Read) else (None, "")
 
 
 def _unread(why: str, runs: bool) -> Iterator[Passage]:
@@ -705,7 +713,8 @@ _ASKED: Final[
     "weapon": lambda box, was, cat, _add, _eid, _entry: weapon_asked(box, was, cat),
     "armor": lambda box, was, _cat, _add, _eid, _entry: armor_asked(box, was),
 }
-#: The kinds the Kind picker offers.
+#: What the Kind picker offers. Weapons and armor have forms but no place on a
+#: screen.
 _OFFERED: Final = tuple(kind for kind in _ASKED if kind not in get_args(GearKind))
 #: What each box for one kind is called, and where what it adds appears.
 _ALONE: Final[Mapping[FixedKind, tuple[str, str]]] = {
@@ -1226,7 +1235,7 @@ def _movable_rows(
     ] = []
     for source in sources:
         for kept in source.entries:
-            if not is_house_rule(kept):
+            if not is_listed(kept):
                 continue
             title, name = titled(kept)
             if title in KINDS:
