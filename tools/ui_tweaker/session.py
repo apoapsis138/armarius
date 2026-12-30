@@ -36,6 +36,7 @@ from .change_list import (
     GapChange,
     Look,
     Restated,
+    SharedChange,
     Target,
     TypeChange,
     WordsChange,
@@ -50,8 +51,10 @@ from .describe import (
     step_of,
     type_words,
 )
+from .dresser import Dresser
 from .outline import Outline, outlined
 from .panel import MODES, WIDTH, Held, TweakerPanel, changes_words
+from .tuner import Tuner
 
 #: How often, in ms, the selection is looked for again after a redraw.
 _LOOK = 100
@@ -84,16 +87,17 @@ class Tweaker(QObject):
         self._closing_app = False
         self.ask: Ask = lambda dialog: dialog.exec()
         self.inspecting = False
-        self.changes = ChangeList(self._screens)
+        self.panel = panel = TweakerPanel(window.palette_)
+        self.changes = ChangeList(self._screens, Dresser(window, panel).dress)
         #: What the panel shows of the selected thing, and whether changes to
         #: it are for it alone.
         self._held = Held()
         self._only = False
         self._stale = False
-        self.panel = panel = TweakerPanel(window.palette_)
         self._refreshing = False
         self._arranger = Arranger(panel, self)
         self._boxer = Boxer(panel, self)
+        self._tuner = Tuner(panel, self)
         panel.resize(WIDTH, window.height())
         panel.theme.textActivated.connect(self._choose_theme)
         panel.mode.textActivated.connect(self._choose_mode)
@@ -244,6 +248,12 @@ class Tweaker(QObject):
         if self._target is not None:
             self.changes.restate(make(replace(self._target, only=True)))
             self._put_on()
+
+    def retune(self, change: SharedChange) -> None:
+        """Add `change`, or have it stand for the last one if that was of the
+        same shared value."""
+        self.changes.restate(change)
+        self._put_on()
 
     def as_built(self, widget: QWidget) -> Target | None:
         """`widget`, named by where the app put it, unless it has gone."""
@@ -473,6 +483,7 @@ class Tweaker(QObject):
         self.panel.show_held(self._held)
         self._arranger.show()
         self._boxer.show()
+        self._tuner.show()
         self.panel.show_changes(
             len(self.changes.changes),
             [change.describe() for change in self.changes.lost],

@@ -15,6 +15,7 @@ from armarius.style import fonts
 from .address import built, shown_in
 from .box import Box
 from .outline import Outline
+from .scale import first_size
 
 #: The properties the style sheet draws a widget by.
 STYLES = ("main", "chosen", "short")
@@ -40,11 +41,11 @@ class Likeness:
 
 
 def _type(font: QFont) -> tuple[object, ...]:
-    """`font`, said so that it is the same in every theme: each sets its
-    headings in its own family, some in small capitals."""
+    """`font`, said so that it is the same in every theme and at every scale: each
+    theme sets its headings in its own family, some in small capitals."""
     family = fonts.SERIF if font.family() in _BOOK_FACES else font.family()
     capitals = None if font.bold() else font.capitalization()
-    size = font.pointSizeF()
+    size = first_size(font.pointSizeF())
     return family, size, font.bold(), font.italic(), font.underline(), capitals
 
 

@@ -28,6 +28,8 @@ class Group:
     #: How far one press of plus or minus goes, and the least there may be.
     by: float
     least: float
+    #: The one whose users are named before any is changed.
+    told: str
 
 
 GROUPS = {
@@ -44,9 +46,15 @@ GROUPS = {
         "pt",
         0.5,
         6,
+        "Value",
     ),
     "Spacing": Group(
-        "space", {step: step for step in ("XS", "S", "M", "L", "XL")}, "px", 1, 1
+        "space",
+        {step: step for step in ("XS", "S", "M", "L", "XL")},
+        "px",
+        1,
+        1,
+        "S",
     ),
     "Widths": Group(
         "width",
@@ -59,6 +67,7 @@ GROUPS = {
         "px",
         20,
         200,
+        "Wide",
     ),
 }
 _GROUP_OF = {name: group for group in GROUPS.values() for name in group.members}
@@ -76,11 +85,11 @@ def group_of(name: str) -> Group:
     return _GROUP_OF[name]
 
 
-def role(name: str) -> tokens.Role:
+def role_named(name: str) -> tokens.Role:
     return getattr(tokens, _TOKEN[name])
 
 
-def step(name: str) -> int:
+def step_named(name: str) -> int:
     return getattr(tokens, _TOKEN[name])
 
 
@@ -93,12 +102,17 @@ def value(name: str) -> float:
 def first_size(size: float) -> float:
     """What the type size `size` was before the scale was changed: the same,
     unless it is a role's."""
-    firsts = {role(name).size: _FIRST[_TOKEN[name]].size for name in ROLES}
+    firsts = {role_named(name).size: _FIRST[_TOKEN[name]].size for name in ROLES}
     return firsts.get(size, size)
 
 
 def _code() -> Code:
     return read_code(frozenset(_TOKEN.values()))
+
+
+def words(name: str, number: float) -> str:
+    """`number` as a value of `name`'s kind is said."""
+    return f"{number:g} {_GROUP_OF[name].unit}"
 
 
 def users(name: str) -> tuple[str, ...]:
@@ -124,7 +138,7 @@ def put(values: Mapping[str, float]) -> None:
     asked = {_TOKEN[name]: _as_token(name, number) for name, number in values.items()}
     for token, first in _FIRST.items():
         setattr(tokens, token, asked.get(token, first))
-    tokens.SPACING = tuple(step(name) for name in STEPS)
+    tokens.SPACING = tuple(step_named(name) for name in STEPS)
     for copy in _code().copies:
         if (module := sys.modules.get(copy.module)) is None:
             continue
@@ -134,11 +148,13 @@ def put(values: Mapping[str, float]) -> None:
             for token, own in asked.items():
                 setattr(tokens, token, own)
     # A picture is kept by what it shows, not by the type it was drawn in.
-    image_cache.IMAGES = image_cache.ImageCache()
+    image_cache.IMAGES.clear()
 
 
 def _as_token(name: str, number: float) -> tokens.Role | int:
     if _GROUP_OF[name].kind != "type":
         return round(number)
-    told = number + _TELL * (ROLES.index(name) + 1)
-    return _FIRST[_TOKEN[name]]._replace(size=told)
+    first = _FIRST[_TOKEN[name]]
+    if number == first.size:
+        return first
+    return first._replace(size=number + _TELL * (ROLES.index(name) + 1))

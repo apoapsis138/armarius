@@ -146,14 +146,14 @@ class _Reader:
     def read(self) -> Code:
         for module in self._files:
             self._read_module(module)
-        users: dict[str, set[str]] = {name: set() for name in self._shared}
+        users: dict[str, list[str]] = {name: [] for name in self._shared}
         typed_in: dict[tuple[str, float], set[str]] = {}
         for file in self._files.values():
             if file.module == _TOKENS:
                 continue
             words = _words(file)
             for name in self._used(file):
-                users[name].add(words)
+                users[name].append(words)
             for number in _numbers(file.tree):
                 typed_in.setdefault(number, set()).add(words)
         return Code(
@@ -293,7 +293,7 @@ def _run_on_load(body: Sequence[ast.stmt]) -> Iterator[ast.stmt]:
     """The statements of `body` that are run, those in a branch included."""
     for statement in body:
         if isinstance(statement, ast.If):
-            if ast.unparse(statement.test) != "TYPE_CHECKING":
+            if "TYPE_CHECKING" not in ast.unparse(statement.test):
                 yield from _run_on_load((*statement.body, *statement.orelse))
         elif isinstance(statement, ast.Try):
             yield from _run_on_load(statement.body)
@@ -331,7 +331,8 @@ def _numbers(tree: ast.Module) -> Iterator[tuple[str, float]]:
         name = called.id if isinstance(called, ast.Name) else name
         for kind, calls in _TYPED_IN.items():
             if name in calls:
-                for given in node.args:
+                # A width's second number is a height.
+                for given in node.args[: 1 if kind == "width" else None]:
                     if isinstance(given, ast.Constant) and isinstance(
                         given.value, int | float
                     ):

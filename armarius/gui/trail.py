@@ -45,8 +45,10 @@ class TopBar:
         set_plain_tooltip(self.eye, EYE_ON if on else EYE_OFF)
         self.eye.setVisible(shown)
 
-    def space_out(self) -> None:
-        """Set the gaps between its parts, and round them."""
+    def follow_scale(self) -> None:
+        """Set its title and the gaps between its parts, and round them, at
+        the scale's sizes (`tokens`)."""
+        self.drag.follow_scale()
         self.crumbs.setSpacing(XS)
         self.layout.setContentsMargins(M, XS, S, 0)
 
@@ -156,5 +158,5 @@ def build_top_bar(
     controls = WindowButtons(window, p)
     bar.addWidget(controls, 0, Qt.AlignmentFlag.AlignTop)
     top = TopBar(bar, crumbs, drag, eye, help_button, help_rule, settings, controls)
-    top.space_out()
+    top.follow_scale()
     return top

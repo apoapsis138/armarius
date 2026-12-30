@@ -246,6 +246,10 @@ class DragStrip(QWidget):
         self.title = title
         self.maximises = maximises
         self.p = p
+        self.follow_scale()
+
+    def follow_scale(self) -> None:
+        """Set the title at the scale's size (`tokens`)."""
         title_font = QFont(fonts.DISPLAY)
         title_font.setPointSizeF(HEADING.size)
         self.setFont(title_font)

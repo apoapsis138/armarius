@@ -469,7 +469,8 @@ class MainWindow(QMainWindow):
         """Draw all of the desktop again in the theme in use, once its scale
         (`style.tokens`) is another."""
         self._apply_theme()
-        self._top.space_out()
+        if self._help is not None:
+            self._help.redraw(anew=True)
         self.redraw_in_place()
 
     def set_drafting(self, drafting: bool) -> None:
@@ -490,6 +491,8 @@ class MainWindow(QMainWindow):
         if isinstance(app := QApplication.instance(), QApplication):
             base = self.theme.palette_for(self.dark, False)
             dress_application(app, p, restyle=restyle, sheet_palette=base)
+        # A new style sheet puts back the fonts it first found.
+        self._top.follow_scale()
         if self._settings is not None:
             if shiboken6.isValid(self._settings) and self._settings.isVisible():
                 self._settings.set_palette(p, self.theme, self.dark)
