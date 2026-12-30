@@ -44,11 +44,9 @@ from .creation import (
     Meter,
     MoveToPlayForm,
     OneAbilityForm,
-    Subject,
     called,
     characteristics_meter,
     checks_of,
-    subject,
 )
 from .description import (
     house_fact,
@@ -79,6 +77,7 @@ from .stage_years import (
     years_mode,
 )
 from .starting_spells import spells_section
+from .subject import Subject, subject
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_sections
 from .views import PAIRED, virtues_and_flaws
@@ -149,7 +148,7 @@ def character_worksheet(
 ) -> WorksheetView | None:
     """None if `viewer` neither runs nor plays such a character, or their
     creation is over."""
-    found = subject(saga, viewer, character_id, catalog)
+    found = subject(saga, viewer, character_id, catalog, "In Creation")
     if found is None:
         return None
     before = (*_steps(found, chosen_years or {}),)

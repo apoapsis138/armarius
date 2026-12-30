@@ -9,8 +9,9 @@ from ..catalog import Catalog
 from ..commands import Delete, sigils_held
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
-from .creation import called, run_by
+from .creation import called
 from .forms import Act, Asked, FormRequest
+from .subject import run_by
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

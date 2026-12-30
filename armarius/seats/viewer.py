@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from ..records import HOST, TROUPE, Character, Record, Role
+from ..records import HOST, TROUPE, Character, PlayState, Record, Role
 
 #: What a viewer is to a record, from the least to the most.
 Standing = Literal["anyone", Role]
@@ -44,6 +44,15 @@ class Viewer:
         if self.runs(record):
             return "storyguide"
         return "player" if self.plays(record) else "anyone"
+
+
+def may_take(standing: Standing, play_state: PlayState) -> bool:
+    """Whether one of that `standing` to a character may change their Virtues,
+    Flaws and tradition: whoever runs or plays them In Creation, and only their
+    storyguide once they are In Play."""
+    return standing == "storyguide" or (
+        standing != "anyone" and play_state == "In Creation"
+    )
 
 
 #: Everyone at the table at once: whatever any player may read.

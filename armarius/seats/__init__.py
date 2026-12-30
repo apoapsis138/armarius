@@ -13,7 +13,16 @@ from .seat_view import (
     runs_all,
     seat_view,
 )
-from .viewer import DESKTOP, HOST, TABLE, TROUPE, Role, Standing, Viewer
+from .viewer import (
+    DESKTOP,
+    HOST,
+    TABLE,
+    TROUPE,
+    Role,
+    Standing,
+    Viewer,
+    may_take,
+)
 
 __all__ = [
     "DESKTOP",
@@ -32,6 +41,7 @@ __all__ = [
     "Viewer",
     "as_seen",
     "can_read",
+    "may_take",
     "put_back",
     "readable",
     "runs_all",

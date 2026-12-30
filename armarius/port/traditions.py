@@ -20,9 +20,9 @@ from ..rules import (
     entries_of_tradition,
     has_tradition_house,
 )
-from ..seats import DESKTOP, Viewer
+from ..seats import DESKTOP, Viewer, may_take
 from ..store import SagaReads
-from .creation import Subject, how_they_stand, subject
+from .creation import how_they_stand
 from .description import tradition_fact
 from .entry_choices import Asking, tick_from
 from .forms import Act, Answer, Asked, FormRequest
@@ -36,7 +36,7 @@ from .houses import (
 )
 from .learned import row_key, with_ability_acts
 from .sheet import Entry, SectionView, SeenContext
-from .taking import may_take
+from .subject import Subject, subject
 from .tradition_choices import (
     NONE,
     TraditionAnswers,
@@ -65,7 +65,7 @@ class ChooseTraditionForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        if found is None or not may_take(found.seen):
+        if found is None or not may_take(found.standing, found.character.play_state):
             return None
         context = with_ids(found.context)
         character = context.character
@@ -158,7 +158,7 @@ class ChooseTraditionForm:
 
 
 def with_choose_act(found: Subject, listed: SectionView) -> SectionView:
-    if not may_take(found.seen):
+    if not may_take(found.standing, found.character.play_state):
         return listed
     form = ChooseTraditionForm(character_id=found.character.id)
     return replace(listed, acts=(Act(label="Choose tradition", form=form),))

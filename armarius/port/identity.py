@@ -24,17 +24,16 @@ from ..store import SagaReads
 from .biography import AgeForm, ApprenticeshipAgeForm, may_write
 from .creation import (
     EditCharacteristicsForm,
-    Subject,
     called,
     covenants_by_name,
     points_of,
     signed,
-    subject,
 )
 from .entry_choices import Asking
 from .forms import Act, Answer, Asked, FormRequest
 from .houses import concept_acts
 from .sheet import Fact
+from .subject import Subject, subject
 from .tradition_choices import NONE
 from .type_change import begins_with, removed_by
 
