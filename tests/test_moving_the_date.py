@@ -31,7 +31,7 @@ from armarius.commands import (
     WholeSaga,
     WorkedOut,
 )
-from armarius.commands.dates import Due, DueSource, Outcome, Working
+from armarius.commands.dates import Due, DueSource, Outcome, SeasonWork, Working
 from armarius.records import Character, SagaDate, SagaInfo
 from armarius.remote.protocol import WireProtocolError, decode_client_message
 from armarius.rules.dice import SeededDice
@@ -92,7 +92,7 @@ class Wounds:
         def work(working: Working) -> Outcome:
             who = working.saga.get(Character, record_id).record
             face = working.dice.face(10)
-            working.write.put(replace(who, concept=f"{who.concept} {self.name}"))
+            working.put(replace(who, concept=f"{who.concept} {self.name}"))
             stops = record_id in self.stops_on
             return Outcome(f"{who.name}: {self.name} {face}", stops=stops)
 
@@ -227,8 +227,8 @@ def test_an_advance_past_the_seasons_end_rests_on_its_last_night(path: Path):
 
 
 def test_a_stop_halts_a_season_before_its_work_and_the_next_advance_does_it(path: Path):
-    def ages(working: Working) -> str:
-        return f"Ages: {working.dice.face(10)}"
+    def ages(working: Working) -> SeasonWork:
+        return SeasonWork(f"Ages: {working.dice.face(10)}", frozenset({"ann"}))
 
     def advance_season() -> Move:
         asked = AdvanceSeason(
@@ -308,6 +308,69 @@ def test_a_storyguide_isnt_told_what_fell_due_on_someone_only_another_runs(path:
             day(9, 3),
             day(9, 4),
         ]
+
+
+def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: Path):
+    def dying(_saga: SagaReads, _last: SagaDate) -> Due:
+        def work(_: Working) -> Outcome:
+            return Outcome("Hidden is dying.", stops=True)
+
+        return Due(when=day(9, 4), record_id="hid", work=work)
+
+    def ages(_: Working) -> SeasonWork:
+        return SeasonWork("Hidden ages well.", frozenset({"hid"}))
+
+    with writer_on(path) as writer:
+        writer.admit("sg1", "storyguide")
+        assert advance(writer, path, day(9, 9), dying, actor=Seat("sg1")).worked == ()
+        asked = AdvanceSeason(actor=Seat("sg1"), read=read(path), steps=(ages,))
+        assert moved(writer, asked).worked == ()
+    with SagaReader.open(path) as saga:
+        told = [entry.about for entry in saga.diary() if "Hidden" in entry.words]
+    assert told == [frozenset({"hid"})] * 2
+
+
+def test_a_seasons_work_that_tells_nothing_of_its_change_changes_nothing(path: Path):
+    def quiet(working: Working) -> None:
+        who = working.saga.get(Character, "hid").record
+        working.put(replace(who, concept="Aged."))
+
+    before = saga_snapshot(path)
+    with writer_on(path) as writer:
+        asked = AdvanceSeason(actor=Desk(), read=read(path), steps=(quiet,))
+        with pytest.raises(RuntimeError, match="told nothing"):
+            writer.submit(asked).result(10)
+    assert saga_snapshot(path) == before
+
+
+def test_a_snapshot_file_held_open_is_never_taken_for_the_last_moves(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """The second move rests on the day the first reached, and an undo leaves
+    the date where it was, so the date tells neither from the first."""
+
+    def held_open(*_: object, **__: object) -> None:
+        raise PermissionError("held open")
+
+    undo = UndoAdvance(actor=Desk())
+    gone = "can no longer be undone"
+    stop = Wounds("burn", {"ann": day(9, 5)}, stops_on=frozenset({"ann"}))
+    with writer_on(path) as writer:
+        advance(writer, path, day(9, 5))
+        with monkeypatch.context() as patch:
+            patch.setattr("os.replace", held_open)
+            patch.setattr(Path, "unlink", held_open)
+            assert advance(writer, path, day(9, 9), stop).reached == day(9, 5)
+        assert_refused_unchanged(writer, path, undo, reason="invalid", match=gone)
+
+        moved(writer, SetDate(actor=Desk(), read=read(path), target=day(9, 4)))
+        burn = Wounds("scald", {"ann": day(9, 4)}, stops_on=frozenset({"ann"}))
+        advance(writer, path, day(9, 9), burn)
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "unlink", held_open)
+            assert isinstance(writer.submit(undo).result(10), Applied)
+        assert_refused_unchanged(writer, path, undo, reason="invalid", match=gone)
+        assert date_of(path) == day(9, 4)
 
 
 def test_something_still_due_once_worked_out_changes_nothing(path: Path):

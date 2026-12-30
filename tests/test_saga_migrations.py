@@ -9,9 +9,10 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
-from conftest import bare, new_saga
+from conftest import bare, new_saga, writer_on
 
 from armarius.catalog import load_definitive_edition
+from armarius.commands import AdvanceSeason, Applied, Desk, UndoAdvance, WholeSaga
 from armarius.records import (
     AbilityXp,
     Character,
@@ -54,6 +55,8 @@ def _user_version(path: Path) -> int:
 
 def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
+    if 0 < version < 17:
+        raw.execute("ALTER TABLE saga DROP COLUMN undoable_at")
     # A saga before version 16 has a season column and no Saga date.
     for table in ("saga", "diary") if 0 < version < 16 else ():
         for column in ("month", "day", "night"):
@@ -75,7 +78,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 16
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 17
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -168,7 +171,7 @@ def test_a_spell_from_before_the_focus_was_kept_opens_as_outside_it(tmp_path: Pa
 
     ticked = replace(old, spells=(replace(pilum, within_focus=True),))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 16
+        assert _user_version(path) == len(MIGRATIONS)
         assert saga.get(Character, "ch-1").record == old
         with saga.write() as tx:
             tx.put(ticked)
@@ -243,7 +246,7 @@ def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Pa
     )
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 16
+        assert _user_version(path) == len(MIGRATIONS)
         stored = saga.get(Character, "ch-1")
         assert saga.get(Character, "ch-2").record == alone
         assert (stored.version, saga.change_counter) == kept_at
@@ -657,7 +660,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 16
+        assert _user_version(path) == len(MIGRATIONS) == 17
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -711,7 +714,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 16
+        assert _user_version(path) == len(MIGRATIONS) == 17
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         assert saga.get(Covenant, "cov-1").record == Covenant(
@@ -759,7 +762,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 16
+        assert _user_version(path) == len(MIGRATIONS) == 17
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"
@@ -861,6 +864,21 @@ def test_a_v15_sagas_seasons_become_the_first_morning_of_each(
             ]
 
 
+def test_a_v16_sagas_last_season_can_still_be_undone(tmp_path: Path):
+    path = _saga(tmp_path)
+    with SagaStore.open(path) as saga:
+        before, read = saga.info(), WholeSaga(saga.change_counter)
+    with writer_on(path) as single:
+        asked = AdvanceSeason(actor=Desk(), read=read)
+        assert isinstance(single.submit(asked).result(10), Applied)
+    _set_user_version(path, 16)
+
+    with writer_on(path) as single:
+        assert isinstance(single.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+    with SagaStore.open(path) as saga:
+        assert saga.info() == before
+
+
 @pytest.mark.parametrize("filled", [False, True])
 def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filled: bool
@@ -900,7 +918,7 @@ def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
     tokens = iter((old, read, fresh))
     monkeypatch.setattr(secrets, "token_hex", lambda _n=12: next(tokens))
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == 16
+        assert _user_version(path) == len(MIGRATIONS)
         assert [e.about for e in saga.diary()] == [
             None if about is None else frozenset(json.loads(about))
             for _, about in diary

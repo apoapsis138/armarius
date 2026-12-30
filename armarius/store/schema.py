@@ -43,6 +43,9 @@ the saga deleted or moved to another source.
 `storyguide_change` keeps the change counter and actor of storyguide changes
 that write no Diary entry (creation-ledger spends and Ability renames), so
 Undo Advance's `LEFT_TO_HOST` check holds across restarts.
+
+`saga.undoable_at` is the change counter of the one move of the date that Undo
+Advance can take back, 0 once it has, and NULL until a move is kept.
 """
 
 from __future__ import annotations
@@ -600,6 +603,9 @@ def _migrate_v16(connection: Connection) -> None:
     _statements(_V16)(connection)
 
 
+_V17 = ("ALTER TABLE saga ADD COLUMN undoable_at INTEGER CHECK (undoable_at >= 0)",)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -617,4 +623,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V14),
     _migrate_v15,
     _migrate_v16,
+    _statements(_V17),
 )

@@ -427,6 +427,7 @@ class SingleWriter:
                     staged_snapshot = _stage_snapshot(
                         store, captured, before_counter, tx.change_counter
                     )
+                    tx.mark_undoable(True)
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
@@ -489,13 +490,16 @@ class SingleWriter:
             loaded = season_snapshot.load_snapshot(store.path)
             now = store.info()
             current_counter = store.change_counter
+            undoable_at = store.undoable_at
             saga_id = store.saga_id
             has_diary = store.has_diary_at(
                 loaded.advance_change_counter, loaded.advanced_to
             )
         except StoreError as error:
             return store_error_refusal(error)
-        if now.date != loaded.advanced_to:
+        if now.date != loaded.advanced_to or (
+            undoable_at is not None and undoable_at != loaded.advance_change_counter
+        ):
             return Refused(
                 "invalid",
                 f"The saga has moved on from {in_words(loaded.advanced_to)}; "
@@ -565,6 +569,7 @@ class SingleWriter:
                 )
                 catalog = saga_catalog(self._books, store.saga_sources())
                 assert tx.change_counter is not None
+                tx.mark_undoable(False)
                 tx.write_diary(
                     actor_name(command.actor),
                     f"Undid the last move of the date, to {in_words(loaded.advanced_to)}, "
@@ -703,11 +708,15 @@ def _found(command: Command) -> set[str]:
 
 
 def _enter(
-    tx: Transaction, command: Command, viewer: Viewer, words: str
+    tx: Transaction,
+    command: Command,
+    viewer: Viewer,
+    words: str,
+    also_about: Collection[str] = (),
 ) -> frozenset[str]:
     """Write a Diary entry for what `tx` changed since its last one, in the name
     of whoever asked for `command`. The ids of the records it is about."""
-    about = frozenset(tx.fresh | _found(command))
+    about = frozenset(tx.fresh | _found(command) | set(also_about))
     tx.write_diary(
         actor_name(command.actor), words, about, as_player=viewer.role == "player"
     )

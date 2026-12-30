@@ -162,6 +162,12 @@ class SagaReads:
         return self._saga_row("change_counter")[0]
 
     @property
+    def undoable_at(self) -> int | None:
+        """The change counter of the one move of the date that can be undone, 0
+        if none can. None in a saga that has kept no move since this was kept."""
+        return self._saga_row("undoable_at")[0]
+
+    @property
     def saga_id(self) -> str:
         """The saga's own persistent identity, binding its season snapshots to it."""
         return self._saga_row("saga_id")[0]
@@ -457,6 +463,15 @@ class Transaction:
         )
         self._told |= self.fresh
         self.fresh = set()
+
+    def mark_undoable(self, undoable: bool) -> None:
+        """Say whether this write is the move of the date that can be undone,
+        or leaves none that can. A snapshot file that couldn't be replaced or
+        removed isn't taken for the last move's."""
+        stamp = self._change()
+        self._connection.execute(
+            "UPDATE saga SET undoable_at = ?", (stamp if undoable else 0,)
+        )
 
     def record_storyguide_change(self, actor: str) -> None:
         """Record the storyguide `actor` (empty for the host) of a change

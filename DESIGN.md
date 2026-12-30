@@ -139,10 +139,13 @@ open transaction and a revoked seat's queued Command never applies.
   `SEASON_STEPS` and begins the next season, unless something stopped it. Both
   are plain lists each rule adds its own to (Strategy), since order and
   stopping matter. `SetDate` works nothing out. Each thing worked out has its
-  own Diary entry, and the answer lists those its asker may read.
+  own Diary entry, which names every record it tells of whether or not it
+  changed them, and the answer lists those its asker may read.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
-  confirms, and is refused once the saga's date has moved on.
+  confirms, and is refused once the saga's date has moved on. The saga keeps
+  which move can be undone (`undoable_at`), so a snapshot file that couldn't be
+  replaced or removed is refused.
 - **One permission rule per Command**, in `armarius/commands/permissions.py`,
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. Every `SagaCommand` defaults to

@@ -10,7 +10,7 @@ order matters and any of them may stop the move.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
@@ -23,7 +23,7 @@ from ..calendarium import (
     season_of,
 )
 from ..catalog import Catalog
-from ..records import LAST_YEAR, SagaDate
+from ..records import LAST_YEAR, Record, SagaDate
 from ..rules import DieSource
 from ..seats import runs_all
 from ..store import SagaReads
@@ -36,7 +36,6 @@ from .command import (
     Stopped,
     WholeSaga,
     WorkedOut,
-    Writes,
 )
 
 
@@ -48,15 +47,17 @@ class Working:
 
     #: The saga, dated to the moment being worked out.
     saga: SagaReads
-    write: Writes
+    #: Keeps a character or covenant. What a move works out changes nothing else.
+    put: Callable[[Record], None]
     dice: DieSource
     catalog: Catalog
 
 
 @dataclass(frozen=True, slots=True)
 class Outcome:
-    """What came of something that fell due. Its words are only about records
-    it changed, since who may read them is settled by those."""
+    """What came of something that fell due. Its words are only about the record
+    it fell due on and those it changed, since who may read them is settled by
+    those."""
 
     words: str
     #: Whether the storyguide is needed before the date moves any further.
@@ -91,10 +92,20 @@ DueSource = Callable[[SagaReads, SagaDate], Due | None]
 #: then by record.
 DUE_SOURCES: tuple[DueSource, ...] = ()
 
-#: A season's work: it makes its changes and gives its Diary words, or None if
-#: it did nothing. Its words are only about records it changes, since who may
-#: read the entry is settled by those.
-SeasonStep = Callable[[Working], str | None]
+
+@dataclass(frozen=True, slots=True)
+class SeasonWork:
+    """What a season's work came to. Who may read its words is settled by the
+    records they are about, along with those it changed."""
+
+    words: str
+    #: The ids of every record its words tell of, changed or not.
+    about: frozenset[str]
+
+
+#: A season's work: it makes its changes and tells of them, or gives None if it
+#: changed nothing and has nothing to tell.
+SeasonStep = Callable[[Working], SeasonWork | None]
 
 #: The work every season advance does, in order, on the last night of the
 #: season it leaves.
@@ -106,13 +117,19 @@ class _Mover:
 
     def __init__(self, change: Change) -> None:
         self._change = change
-        self._working = Working(change.saga, change.write, change.dice, change.catalog)
+        self._working = Working(change.saga, self._put, change.dice, change.catalog)
+        #: Whether anything was put since the last Diary entry.
+        self._untold = False
         #: Each with the records it is about.
         self._worked: list[tuple[WorkedOut, frozenset[str]]] = []
 
     @property
     def now(self) -> SagaDate:
         return self._change.saga.info().date
+
+    def _put(self, record: Record) -> None:
+        self._change.write.put(record)
+        self._untold = True
 
     def rest_on(self, date: SagaDate) -> None:
         self._change.write.set_info(replace(self._change.saga.info(), date=date))
@@ -128,7 +145,7 @@ class _Mover:
             done.add((number, due.order))
             self.rest_on(max(self.now, due.when))
             outcome = due.work(self._working)
-            self._enter(outcome.words)
+            self._enter(outcome.words, {due.record_id})
             if outcome.stops:
                 return False
         self.rest_on(last)
@@ -148,11 +165,18 @@ class _Mover:
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:
-            if (words := step(self._working)) is not None:
-                self._enter(words)
+            if (work := step(self._working)) is not None:
+                self._enter(work.words, work.about)
+            elif self._untold:
+                # The next entry would be about its records.
+                raise RuntimeError(
+                    "A season's work changed something and told nothing."
+                )
 
-    def _enter(self, words: str) -> None:
-        self._worked.append((WorkedOut(self.now, words), self._change.enter(words)))
+    def _enter(self, words: str, about: Collection[str]) -> None:
+        kept_about = self._change.enter(words, about)
+        self._worked.append((WorkedOut(self.now, words), kept_about))
+        self._untold = False
 
     def end(self, stopped: Stopped, why: str) -> None:
         """Answer the move with what of it whoever asked may read in the Diary."""

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import secrets
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
@@ -161,9 +161,10 @@ class Change:
     #: character's id, as the last Command left it.
     latest_rolls: Mapping[str, RollEvent]
     #: Writes a Diary entry, dated by the saga as it stands, for what `apply`
-    #: has changed since its last one, and gives the ids of the records it is
-    #: about. The entry for the rest is written once `apply` ends.
-    enter: Callable[[str], frozenset[str]]
+    #: has changed since its last one. It is about those records and any whose
+    #: ids are given with its words; gives the ids of them all. The entry for
+    #: the rest is written once `apply` ends.
+    enter: Callable[[str, Collection[str]], frozenset[str]]
     #: The move `apply` made of the date, for it to add.
     moves: list[Move]
 

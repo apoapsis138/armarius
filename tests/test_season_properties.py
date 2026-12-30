@@ -36,7 +36,7 @@ from armarius.commands import (
     UndoAdvance,
     WholeSaga,
 )
-from armarius.commands.dates import Working
+from armarius.commands.dates import SeasonWork, Working
 from armarius.records import SEASONS, Character, Covenant, SagaInfo, Season
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
@@ -94,11 +94,11 @@ def _snapshot_game_state(
         )
 
 
-def _roll_step(working: Working) -> str:
+def _roll_step(working: Working) -> SeasonWork:
     for stored in working.saga.find(Character):
         face = working.dice.face(10)
-        working.write.put(replace(stored.record, concept=f"rolled-{face}"))
-    return "Season rolls applied."
+        working.put(replace(stored.record, concept=f"rolled-{face}"))
+    return SeasonWork("Season rolls applied.", frozenset())
 
 
 def _seed_saga(

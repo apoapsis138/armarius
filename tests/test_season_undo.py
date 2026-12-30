@@ -42,7 +42,7 @@ from armarius.commands import (
     WholeSaga,
     XpSpend,
 )
-from armarius.commands.dates import SeasonStep, Working
+from armarius.commands.dates import SeasonStep, SeasonWork, Working
 from armarius.records import Character, Covenant, Record, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
@@ -142,10 +142,10 @@ _TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
 }
 
 
-def mutate_bonisagus(working: Working) -> str:
+def mutate_bonisagus(working: Working) -> SeasonWork:
     stored = working.saga.get(Character, "ch-1")
-    working.write.put(replace(stored.record, concept="advanced"))
-    return "Bonisagus studied."
+    working.put(replace(stored.record, concept="advanced"))
+    return SeasonWork("Bonisagus studied.", frozenset({"ch-1"}))
 
 
 def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
@@ -452,7 +452,7 @@ def test_failed_season_advance_leaves_previous_snapshot_untouched(
     assert isinstance(advance(writer, autumn), Applied)
     prior_bytes = snapshot.snapshot_path(autumn).read_bytes()
 
-    def failing_step(_: Working) -> str:
+    def failing_step(_: Working) -> SeasonWork:
         raise Refusal("Step refused.")
 
     failed = advance(writer, autumn, steps=(failing_step,))
@@ -778,14 +778,10 @@ def test_stale_confirmation_from_earlier_season_never_undoes_newer_season(
         assert saga.info().date == SPRING
 
 
-def test_warning_excludes_deletions_made_during_the_advance_itself(
+def test_warning_excludes_changes_made_during_the_advance_itself(
     autumn: Path, writer: SingleWriter
 ):
-    def remove_bonisagus(working: Working) -> str:
-        working.write.delete(Character, "ch-1")
-        return "Bonisagus departed."
-
-    assert isinstance(advance(writer, autumn, steps=(remove_bonisagus,)), Applied)
+    assert isinstance(advance(writer, autumn, steps=(mutate_bonisagus,)), Applied)
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="Renamed after advance"), 1),
         Applied,
