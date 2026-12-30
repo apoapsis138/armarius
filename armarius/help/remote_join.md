@@ -86,6 +86,7 @@ You have joined a saga your storyguide hosts, and you play your character from y
 **When the connection drops.** **Connection lost; trying again…** stands over the page, which stays as you last saw it. You can go on reading it.
 
 - A change you make now isn't sent: *The connection is lost, so nothing was sent.* Make it again once you are connected.
+- A form that was open can't be saved: *The connection was lost. This form cannot be saved. Close then re-open to resume editing.* It keeps what you typed until you close it, so copy anything long first.
 - A change that was on its way may or may not have been saved, and it is never sent twice. Look at the page once you are connected again.
 - A roll that was on its way isn't lost. If the host made it, **Your Roll Came Back** shows how it fell when you are connected again.
 

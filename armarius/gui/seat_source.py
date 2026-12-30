@@ -11,7 +11,7 @@ import logging
 from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import Future
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, Final, cast
 
@@ -25,7 +25,6 @@ from ..port.saga import SagaView
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from ..remote.client import HostUnreachableError, SeatClientError, new_request_id
 from ..remote.page_asks import (
-    Answering,
     AskForm,
     Asking,
     Chosen,
@@ -42,6 +41,7 @@ from ..remote.page_asks import (
 from ..remote.view_codec import HeldForm
 from ..seats import Viewer
 from .eval_seam import FormEvaluator, TickForm
+from .seat_form import FORM_LOST, HostAnswer, SeatForm
 from .source import TYPING_RESTS, Making, Opening, Sent
 from .step_edits import SaveOutcome
 from .waiting import Deliver, later, waited, when_free
@@ -64,18 +64,6 @@ MOST_PICTURES: Final = 64 * 1024 * 1024
 
 log = logging.getLogger(__name__)
 
-#: What came back from the host, or why nothing did.
-type _Answer = Answering | SeatClientError
-
-
-@dataclass(slots=True)
-class _Form:
-    """What is known here of a form the host holds."""
-
-    open: bool = True
-    #: What the host said of it as it was agreed to.
-    told: Told | None = None
-
 
 class SeatSource(QObject):
     """`session`'s, until `close`."""
@@ -90,7 +78,7 @@ class SeatSource(QObject):
         #: Told what became of each thing asked: an error, or None if it came.
         self._out: dict[int, Callable[[SeatClientError | None], None]] = {}
         self._asked, self._closed = 0, False
-        self._forms: dict[str, _Form] = {}
+        self._forms: dict[str, SeatForm] = {}
         self._pictures: OrderedDict[str, bytes] = OrderedDict()
         #: The newest page the host gave, shown while it is out of reach.
         self._held: Page | None = None
@@ -137,7 +125,7 @@ class SeatSource(QObject):
             finish(None)
 
     def _ask(
-        self, asking: Asking, deliver: Deliver[_Answer], request_id: str = ""
+        self, asking: Asking, deliver: Deliver[HostAnswer], request_id: str = ""
     ) -> None:
         if self._closed:
             deliver(HostUnreachableError(_CLOSED))
@@ -164,7 +152,7 @@ class SeatSource(QObject):
         self._fetch(ask, came)
 
     def _fetch(self, ask: PageAsk, deliver: Deliver[Page | None]) -> None:
-        def came(answer: _Answer) -> None:
+        def came(answer: HostAnswer) -> None:
             if isinstance(answer, Page):
                 self._with_pictures(answer, deliver)
                 return
@@ -250,7 +238,7 @@ class SeatSource(QObject):
             case _:
                 raise ValueError(f"No seat sends a {type(made).__name__}.")
 
-    def _opened(self, answer: _Answer) -> Sent:
+    def _opened(self, answer: HostAnswer) -> Sent:
         """The form that was opened, or why none was."""
         match answer:
             case OpenedForm():
@@ -267,8 +255,8 @@ class SeatSource(QObject):
     def _submit(self, made: SubmitForm, deliver: Deliver[Sent]) -> None:
         form, request_id = self._forms[made.form_id], new_request_id()
 
-        def came(answer: _Answer) -> None:
-            self._settle(made.form_id, form, answer)
+        def came(answer: HostAnswer) -> None:
+            self._settle(form, answer)
             match answer:
                 case Made():
                     deliver(Applied(event=None, created_id=answer.created_id))
@@ -278,22 +266,24 @@ class SeatSource(QObject):
                     self._lost(request_id)
                     deliver(None)
                 case HostUnreachableError():
-                    deliver(Refused("invalid", _NOT_SENT))
+                    deliver(Refused("invalid", FORM_LOST))
                 case _:
                     deliver(self._opened(answer))
 
-        self._ask(made, came, request_id)
+        form.ask(made, came, request_id)
 
-    def _settle(self, name: str, form: _Form, answer: _Answer) -> None:
-        """Note what agreeing to `form` came to: only a refusal leaves it open."""
-        form.open = isinstance(answer, TurnedDown) and answer.again
-        if isinstance(answer, Made | TurnedDown):
-            form.told = answer.told
+    def lose_forms(self) -> None:
+        """The host let go of each form with the connection."""
+        for form in self._forms.values():
+            form.lost = True
+
+    def _settle(self, form: SeatForm, answer: HostAnswer) -> None:
+        form.settle(answer)
         if not form.open:
-            self._forms.pop(name, None)
+            self._forms.pop(form.name, None)
 
     def _changing(self, opened: OpenedForm) -> Opening:
-        def build(_: _Form, given: Given) -> Making:
+        def build(_: SeatForm, given: Given) -> Making:
             return SubmitForm(form_id=opened.form_id, given=given)
 
         return self._opening(opened, build)
@@ -303,29 +293,24 @@ class SeatSource(QObject):
     ) -> Opening[Ticked | Picked | Refused]:
         """One whose answers come to a `kind`, kept by what it is opened over."""
 
-        def build(form: _Form, given: Given) -> Ticked | Picked | Refused:
+        def build(form: SeatForm, given: Given) -> Ticked | Picked | Refused:
             asking = SubmitForm(form_id=opened.form_id, given=given)
-
-            def ask(told: Deliver[_Answer]) -> None:
-                self._ask(asking, told)
-
-            answer = waited(ask)
-            self._settle(opened.form_id, form, answer)
+            answer = waited(partial(form.ask, asking))
+            self._settle(form, answer)
             match answer:
                 case Chosen() if isinstance(answer.value, kind):
                     return answer.value
                 case TurnedDown():
                     return Refused(answer.reason, answer.words)
                 case _:
-                    return Refused("invalid", _NOT_SENT)
+                    return Refused("invalid", form.why_over() or _NOT_SENT)
 
         return self._opening(opened, build)
 
     def _opening[Built](
-        self, opened: OpenedForm, build: Callable[[_Form, Given], Built]
+        self, opened: OpenedForm, build: Callable[[SeatForm, Given], Built]
     ) -> Opening[Built]:
-        name = opened.form_id
-        form = self._forms[name] = _Form()
+        form = self._forms[opened.form_id] = SeatForm(opened.form_id, self._ask)
         request = FormRequest[Built](
             title=opened.title,
             asks=lambda _: opened.asked,
@@ -339,24 +324,27 @@ class SeatSource(QObject):
             request=request,
             again=lambda: request if form.open else None,
             evaluator=FormEvaluator(
-                ask=partial(self._check, name),
+                ask=partial(self._check, form),
                 initial=opened.asked,
-                tick=partial(self._tick, name),
+                tick=partial(self._tick, form),
                 delay_ms=TYPING_RESTS,
                 is_open=lambda: form.open,
+                why_over=form.why_over,
             ),
-            close=partial(self._leave, name),
+            close=partial(self._leave, form),
         )
 
-    def _check(self, name: str, given: Given, deliver: Deliver[Asked | None]) -> None:
-        self._ask(
-            AskForm(form_id=name, given=given),
+    def _check(
+        self, form: SeatForm, given: Given, deliver: Deliver[Asked | None]
+    ) -> None:
+        form.ask(
+            AskForm(form_id=form.name, given=given),
             lambda answer: deliver(answer if isinstance(answer, Asked) else None),
         )
 
     def _tick(
         self,
-        name: str,
+        form: SeatForm,
         given: Given,
         key: str,
         value: str,
@@ -364,10 +352,10 @@ class SeatSource(QObject):
         deliver: Deliver[TickForm | None],
     ) -> None:
         asking = TickEntry(
-            form_id=name, given=given, key=key, value=value, ticked=ticked
+            form_id=form.name, given=given, key=key, value=value, ticked=ticked
         )
 
-        def came(answer: _Answer) -> None:
+        def came(answer: HostAnswer) -> None:
             if not isinstance(answer, OpenedForm):
                 deliver(None)
                 return
@@ -376,11 +364,11 @@ class SeatSource(QObject):
             ticking = opening.evaluator
             deliver(TickForm(request=request, evaluator=ticking, close=opening.close))
 
-        self._ask(asking, came)
+        form.ask(asking, came)
 
-    def _leave(self, name: str) -> None:
-        if self._forms.pop(name, None) is not None:
-            self._ask(CloseForm(form_id=name), lambda _: None)
+    def _leave(self, form: SeatForm) -> None:
+        if self._forms.pop(form.name, None) is not None:
+            form.ask(CloseForm(form_id=form.name), lambda _: None)
 
     # A Worksheet's tables
 
@@ -393,7 +381,7 @@ class SeatSource(QObject):
     def add(
         self, asked: AddRow, deliver: Deliver[Opening[Picked | Refused] | Told | None]
     ) -> None:
-        def came(answer: _Answer) -> None:
+        def came(answer: HostAnswer) -> None:
             if isinstance(answer, OpenedForm):
                 opening = self._choosing(answer, tuple)
                 deliver(cast("Opening[Picked | Refused]", opening))
@@ -407,7 +395,7 @@ class SeatSource(QObject):
     def save(
         self, typed: SaveRow | SaveLabSeasons, deliver: Deliver[SaveOutcome]
     ) -> None:
-        def came(answer: _Answer) -> None:
+        def came(answer: HostAnswer) -> None:
             match answer:
                 case Made():
                     deliver(SaveOutcome("saved"))
@@ -462,7 +450,7 @@ class SeatSource(QObject):
             if isinstance(found, Opening):
                 found.close()
 
-        def came(answer: _Answer) -> None:
+        def came(answer: HostAnswer) -> None:
             match answer:
                 case OpenedForm() | Made():
                     when_free(partial(show, self._opened(answer)))

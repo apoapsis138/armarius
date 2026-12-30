@@ -205,7 +205,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if asked is None:
             self._eval_failed = True
             self.confirm.setEnabled(False)
-            self._refused("Could not check these answers.")
+            self._refused(eval_seam.unchecked(self._evaluator))
             return
         self._draw_asked(asked)
 

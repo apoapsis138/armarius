@@ -166,6 +166,8 @@ class FormEvaluator:
     timeout_ms: int | None = DEFAULT_TIMEOUT_MS
     #: Whether it may be answered again, for after a refusal.
     is_open: Callable[[], bool] = lambda: True
+    #: Why nothing can be answered any more; empty while it can.
+    why_over: Callable[[], str] = str
 
     def coalescer(
         self, owner: QObject, on_result: Callable[[Asked | None], None]
@@ -191,6 +193,11 @@ class FormEvaluator:
             (lambda g, k, v, t, d: p({**base, **g}, k, v, t, d)) if p else None
         )
         return replace(self, ask=ask, tick=tick, initial=initial)
+
+
+def unchecked(ev: FormEvaluator | None) -> str:
+    """What to say of answers that couldn't be checked."""
+    return (ev.why_over() if ev else "") or "Could not check these answers."
 
 
 def sub_tick[Built](
@@ -226,6 +233,8 @@ def dispatch_tick[Built](
 
     def finish(form: TickForm | None) -> None:
         if form is None:
+            if ev is not None and (over := ev.why_over()):
+                refuse(over)
             done(None)
             sync_confirm()
             return

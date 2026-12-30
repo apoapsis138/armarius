@@ -129,6 +129,10 @@ class HostUnreachableError(SeatClientError):
         self.after_send = after_send
 
 
+class HostSilentError(HostUnreachableError):
+    """It didn't answer in time, over a connection that still stands."""
+
+
 class HostKeyMismatchError(SeatClientError):
     """The host reached at this address has a different public key pin."""
 
@@ -1673,7 +1677,7 @@ class SeatClient:
                 return await waiter
         except TimeoutError as exc:
             self._timed_out.append(req_id)
-            raise HostUnreachableError(
+            raise HostSilentError(
                 "The host did not answer in time.", after_send=True
             ) from exc
         except HostUnreachableError as exc:
@@ -2111,6 +2115,7 @@ __all__ = [
     "ClientCallbacks",
     "DeviceVault",
     "HostKeyMismatchError",
+    "HostSilentError",
     "HostUnreachableError",
     "InviteRefusedError",
     "JoinPollResult",

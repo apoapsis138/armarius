@@ -47,12 +47,14 @@ from armarius.gui import seat_source
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.note import NoteStrip
+from armarius.gui.seat_form import FORM_LOST, HostAnswer, SeatForm
 from armarius.gui.waiting import Deliver, later, waited
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
 from armarius.port import OUT_OF_DATE
 from armarius.records import Character
 from armarius.remote import page_asks
+from armarius.remote.client import HostSilentError, HostUnreachableError
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.remote.page_asks import (
@@ -61,6 +63,7 @@ from armarius.remote.page_asks import (
     Asking,
     CloseForm,
     LostRoll,
+    SubmitForm,
     TurnedDown,
 )
 from armarius.seats import DESKTOP
@@ -239,6 +242,58 @@ def test_while_the_line_is_down_the_page_stays_and_nothing_is_sent(
     assert _saved(saga_path).record.private_notes == WROTE
 
 
+@pytest.mark.parametrize("then", ["typed on", "saved", "saved once connected"])
+def test_a_form_the_line_dropped_under_says_it_is_over(
+    window: MainWindow, line: Line, saga_path: Path, then: str
+) -> None:
+    def dropped(box: QDialog) -> None:
+        form = _type_notes(box)
+        field = box.findChild(QPlainTextEdit)
+        assert field is not None
+        line.cut()
+        assert wait_until(lambda: _note(window) == LOST)
+        if then == "saved once connected":
+            _reconnect(window, line)
+        asking.clear()
+        if then == "typed on":
+            field.setPlainText(WROTE + " More.")
+            assert wait_until(form.error.isVisible)
+        else:
+            press(form, "Save")
+        assert form.error.text() == FORM_LOST
+        assert form.isVisible() and not form.confirm.isEnabled()
+        assert field.toPlainText().startswith(WROTE)
+
+    version, asking = _saved(saga_path).version, _asked_of(window)
+    asked = answers(window, dropped)
+    _edit_notes(window)
+    assert asked == ["Private notes of Tytalus"]
+    # Closed, it asks nothing of a host that has let it go.
+    assert not [a for a in asking if isinstance(a, AskForm | SubmitForm | CloseForm)]
+    assert _saved(saga_path).version == version
+
+
+def test_only_a_lost_connection_ends_a_form_and_not_a_slow_host() -> None:
+    answers_: list[HostAnswer] = [
+        HostSilentError("Slow."),
+        HostUnreachableError("Cut."),
+    ]
+    asked: list[Asking] = []
+
+    def send(asking: Asking, deliver: Deliver[HostAnswer], _: str) -> None:
+        asked.append(asking)
+        deliver(answers_.pop(0))
+
+    form = SeatForm("one", send)
+    said: list[str] = []
+    for _ in range(3):
+        form.ask(
+            AskForm(form_id="one", given={}), lambda _: said.append(form.why_over())
+        )
+    assert said == ["", FORM_LOST, FORM_LOST]
+    assert len(asked) == 2
+
+
 def test_what_may_have_applied_is_said_and_never_sent_again(
     window: MainWindow, line: Line, saga_path: Path
 ) -> None:
@@ -369,7 +424,20 @@ def test_what_a_tick_asks_is_closed_at_the_host_when_it_is_left(
         # Nothing is asked of it again, which would hide why.
         assert sum(isinstance(each, AskForm) for each in asking) == checked
 
+    def dropped(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        line.cut()
+        assert wait_until(lambda: _note(window) == LOST)
+        listed_in(box)["Ability Block"].setCheckState(Qt.CheckState.Checked)
+        assert wait_until(lambda: box.error.text() == FORM_LOST)
+        assert not listed_in(box)["Ability Block"].checkState().value
+
     asking = _asked_of(window)
+    window.open_worksheet(MARCUS.id)
+    open_chapter(window, "Virtues and Flaws")
+    asked = answers(window, dropped)
+    press_on(window.page(), "Add Flaws…")
+    _reconnect(window, line)
     for second, left in ((leave, 2), (too_late, 1)):
         window.open_worksheet(MARCUS.id)
         open_chapter(window, "Virtues and Flaws")

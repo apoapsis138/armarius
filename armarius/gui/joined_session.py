@@ -79,6 +79,7 @@ class JoinedSession(QObject):
     @Slot()
     def _on_lost(self) -> None:
         self._lost = True
+        self.source.lose_forms()
         self.say_lost()
 
     @Slot(object, str)
