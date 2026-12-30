@@ -43,7 +43,14 @@ from ..rules import (
 )
 from ..seats import DESKTOP, Viewer, as_seen, seen
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal, RollEvent
+from .command import (
+    Change,
+    Command,
+    RecordsRead,
+    Refusal,
+    RollEvent,
+    refuse_others_read,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,6 +197,8 @@ class RollCommand(Command):
         already asked `checks.refusal`. Refusal if the rules don't allow it."""
         if self.character_id not in self.read.versions:
             raise Refusal(f"{self.character_id!r} wasn't read before {self.action}.")
+        if self.writes:
+            refuse_others_read(self.character_id, self.read, "This roll")
         try:
             check_throw(
                 self.mode,

@@ -13,7 +13,7 @@ from ..rules import (
     raise_confidence_score,
     spend_confidence,
 )
-from .command import Change, Command, RecordsRead, Refusal
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .fatigue import eased_by_confidence
 
 #: The longest account of a story event, so the Diary entry stays a line.
@@ -110,6 +110,7 @@ class RaiseConfidenceScore(Command):
 def _context(change: Change, read: RecordsRead, character_id: str) -> RuleContext:
     if character_id not in read.versions:
         raise Refusal(f"{character_id!r} wasn't read before its Confidence changed.")
+    refuse_others_read(character_id, read, "A change to Confidence")
     return RuleContext(
         saga=change.saga.info(),
         character=change.saga.get(Character, character_id).record,

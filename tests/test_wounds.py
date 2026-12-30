@@ -573,3 +573,5 @@ def test_a_character_is_dead_wholly_or_not_at_all() -> None:
     assert is_dead(replace(ANN, **DEAD, play_state="In Creation"))
     with pytest.raises(ValueError, match="at most"):
         replace(ANN, wounds=wounds(*["Light"] * (MOST_WOUNDS + 1)))
+    with pytest.raises(ValueError, match="Only the Incapacitated"):
+        replace(ANN, wounds=wounds("Heavy"), incapacitated_penalty=1)

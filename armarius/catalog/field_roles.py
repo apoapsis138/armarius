@@ -188,7 +188,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.Wound: _f(
                 nested="day_taken interval_from",
-                plain="id level cause bonus specialization_fits",
+                plain="id level cause bonus",
             ),
             records.Medic: _f(plain="character_id name score"),
             records.MagicalAid: _f(nested="first_day last_day", plain="name bonus"),

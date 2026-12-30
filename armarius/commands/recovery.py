@@ -16,6 +16,7 @@ from ..records import (
     Medic,
     SagaDate,
     Wound,
+    WoundCause,
 )
 from ..rules import (
     NO_AURA,
@@ -121,34 +122,62 @@ class OverdidIt(_WoundRoll):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetMedics(Command):
     """Say who tends a character's wounds, and for which of them that medic's
-    specialization fits. `"keep"` leaves a medic as the saga has them, since
-    whoever asks may have been shown nobody in place of one they can't read."""
+    specialization fits. `"keep"` leaves a medic as the saga has them. One that
+    whoever asks can't read was shown to them as nobody, so nothing they send
+    changes it but to name another in their place."""
 
     read: RecordsRead
     character_id: str
     chirurgeon: Medic | Literal["keep"] | None = "keep"
     physician: Medic | Literal["keep"] | None = "keep"
-    #: The ids of every wound it fits; None leaves each as it is.
+    #: The id of every wound either's fits; None leaves each as it is. One for a
+    #: wound nobody they can read tends does nothing.
     specialization_fits: tuple[str, ...] | None = None
 
     def apply(self, change: Change) -> str:
         character = _tended(change, self.read, self.character_id)
         fits = self.specialization_fits
-        wounds = character.wounds
-        if fits is not None:
-            if not {*fits} <= {each.id for each in wounds}:
-                raise Refusal(f"{_name(character)} has no such wound.")
-            wounds = tuple(
-                replace(each, specialization_fits=each.id in fits) for each in wounds
-            )
+        if fits is not None and not {*fits} <= {each.id for each in character.wounds}:
+            raise Refusal(f"{_name(character)} has no such wound.")
         after = replace(
             character,
-            chirurgeon=_named(change, self.chirurgeon, character.chirurgeon),
-            physician=_named(change, self.physician, character.physician),
-            wounds=wounds,
+            chirurgeon=self._medic(change, character, self.chirurgeon, "injury"),
+            physician=self._medic(change, character, self.physician, "disease"),
         )
         change.write.put(after)
         return f"Who tends {_name(after)}'s wounds was changed."
+
+    def _medic(
+        self,
+        change: Change,
+        patient: Character,
+        asked: Medic | Literal["keep"] | None,
+        cause: WoundCause,
+    ) -> Medic | None:
+        """The medic to keep: the chirurgeon for an injury, the physician for any
+        other cause. One whoever asks can't read is refused as one that isn't
+        there."""
+        held = medic_for(patient, cause)
+        if asked in ("keep", None) and held and not _knows(change, held):
+            return held
+        medic = held if asked == "keep" else asked
+        if medic is None:
+            return None
+        if not _knows(change, medic):
+            raise Refusal("There is no such character to name as a medic.")
+        if self.specialization_fits is not None:
+            fits = tuple(
+                each.id
+                for each in patient.wounds
+                if each.id in self.specialization_fits
+                and (each.cause == "injury") == (cause == "injury")
+            )
+        else:
+            same = held and replace(medic, specialization_fits=()) == replace(
+                held, specialization_fits=()
+            )
+            fits = held.specialization_fits if held and same else ()
+        return replace(medic, specialization_fits=fits)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -259,18 +288,12 @@ def _came(after: Character, wound: Wound) -> str:
     return f"it {'worsened' if worse else 'improved'} and is now {left.level}"
 
 
-def _named(
-    change: Change, asked: Medic | Literal["keep"] | None, held: Medic | None
-) -> Medic | None:
-    """The medic to keep. A character whoever asks can't read is refused as one
-    that isn't there."""
-    if asked == "keep":
-        return held
-    if asked is not None and asked.character_id is not None:
-        found = seen(change.viewer, change.saga, asked.character_id)
-        if found is None or not isinstance(found.record, Character):
-            raise Refusal("There is no such character to name as a medic.")
-    return asked
+def _knows(change: Change, medic: Medic) -> bool:
+    """Whether whoever asks can read who the medic is."""
+    if medic.character_id is None:
+        return True
+    found = seen(change.viewer, change.saga, medic.character_id)
+    return found is not None and isinstance(found.record, Character)
 
 
 def _medic(saga: SagaReads, character: Character, wound: Wound) -> Character | None:

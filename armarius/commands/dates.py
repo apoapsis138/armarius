@@ -95,8 +95,20 @@ class _Mover:
         if not self._own_dice:
             return
         waiting = (source(self._change.saga, self.now) for source in sources)
-        if any(due.rolls and due.when <= self.now for due in waiting if due):
+        if any(
+            due.when <= self.now and self._host_throws(due) for due in waiting if due
+        ):
             raise Refusal("A roll already waits for its dice, so the date rests here.")
+
+    def _host_throws(self, due: Due) -> bool:
+        """Whether `due` waits for the host's own dice. Not for a character they
+        neither run nor play: they couldn't make the roll, and may not know that
+        there is anyone to make it for."""
+        if not (due.rolls and self._own_dice):
+            return False
+        found = self._change.saga.look_up(due.record_id)
+        viewer = self._change.viewer
+        return found is not None and viewer.standing(found.record) != "anyone"
 
     def pass_until(
         self, last: SagaDate, sources: tuple[DueSource, ...]
@@ -116,7 +128,7 @@ class _Mover:
                 raise RuntimeError(f"{due.order} is still due once worked out.")
             done.add((number, due.order))
             self.rest_on(max(self.now, due.when))
-            if due.rolls and self._own_dice:
+            if self._host_throws(due):
                 return "dice due"
             outcome = due.work(self._working)
             self._enter(outcome.words, {due.record_id})

@@ -1104,13 +1104,10 @@ class Wound(Kept):
     interval_from: SagaDate
     #: What its Recovery rolls so far have added to the next (DE p. 405).
     bonus: int = 0
-    #: Whether the medic's specialization is in this kind of wound.
-    specialization_fits: bool = False
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "wound id")
         check_int(self.bonus, "bonus", minimum=0)
-        _check_flag(self.specialization_fits, "specialization_fits")
 
 
 def _check_up_to(value: object, what: str, least: int, most: int) -> None:
@@ -1138,8 +1135,16 @@ class Medic(Kept):
     name: str = ""
     #: An outsider's score in the Ability they tend with.
     score: int = 0
+    #: The id of each of the patient's wounds their specialization is in. One that
+    #: has healed names nothing.
+    specialization_fits: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        if len(self.specialization_fits) > MOST_WOUNDS:
+            raise ValueError(f"A specialization fits at most {MOST_WOUNDS} wounds.")
+        for wound_id in self.specialization_fits:
+            check_plain_id(wound_id, "wound id")
+        _check_distinct(self.specialization_fits, "wounds a specialization fits")
         if self.character_id is None:
             _check_short_name(self.name, "A medic")
             _check_up_to(self.score, "A medic's score", 0, MOST_MEDIC_SCORE)
@@ -1377,7 +1382,10 @@ class Character(Record):
         if len(self.wounds) > MOST_WOUNDS:
             raise ValueError(f"A character has at most {MOST_WOUNDS} wounds.")
         _check_distinct([wound.id for wound in self.wounds], "wounds")
+        dying = any(wound.level == "Incapacitating" for wound in self.wounds)
         check_int(self.incapacitated_penalty, "incapacitated_penalty", minimum=0)
+        if self.incapacitated_penalty and not dying:
+            raise ValueError("Only the Incapacitated have a penalty for it.")
         if (self.dead_on is None) != (self.death_cause is None):
             raise ValueError("A death has both a day and a cause.")
         if self.death_past_soak is not None and self.dead_on is None:

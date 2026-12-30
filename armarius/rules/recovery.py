@@ -89,13 +89,17 @@ def recoveries_due(character: Character) -> tuple[RecoveryDue, ...]:
     are Incapacitating: the more serious first, then the one taken first. None
     are due while Baneful Circumstances keep their wounds from healing (DE p.
     119)."""
-    if not has_days(character) or character.baneful_circumstances:
+    return () if character.baneful_circumstances else _next_rolls(character)
+
+
+def _next_rolls(character: Character) -> tuple[RecoveryDue, ...]:
+    if not has_days(character):
         return ()
     ordered = _worst_first(character)
     due: list[RecoveryDue] = []
     dying = [each for each in ordered if each.level == "Incapacitating"]
     if dying:
-        since = min(each.interval_from for each in dying)
+        since = _counted_from(character, dying[0])
         ends = [end for end in (next_morning(since), next_night(since)) if end]
         if ends:
             due.append(RecoveryDue(min(ends), dying[0]))
@@ -115,14 +119,32 @@ def recovery_waiting(
 ) -> Wound | None:
     """The wound a Recovery roll that waits by `now` is for, if `wound_id` is
     one it covers."""
+    return _waiting(character, recoveries_due(character), now, wound_id)
+
+
+def _waiting(
+    character: Character, rolls: tuple[RecoveryDue, ...], now: SagaDate, wound_id: str
+) -> Wound | None:
     asked = next((each for each in character.wounds if each.id == wound_id), None)
     if asked is None:
         return None
-    for when, wound in recoveries_due(character):
+    for when, wound in rolls:
         together = wound.level == "Incapacitating" == asked.level
         if when <= now and (wound.id == asked.id or together):
             return wound
     return None
+
+
+def _counted_from(character: Character, wound: Wound) -> SagaDate:
+    """When the interval a roll for `wound` ends began: for one roll for every
+    Incapacitating Wound, the earliest of theirs."""
+    if wound.level != "Incapacitating":
+        return wound.interval_from
+    return min(
+        each.interval_from
+        for each in character.wounds
+        if each.level == "Incapacitating"
+    )
 
 
 def worst_wound(character: Character) -> Wound | None:
@@ -149,9 +171,8 @@ def recovery_roll(context: RuleContext, wound: Wound) -> tuple[Breakdown, Line]:
     stamina = characteristic_total(context, "stamina", RECOVERY_CITATION)
     tended = _tended(context, wound)
     aid = character.magical_aid
-    helped = (
-        aid.bonus if aid and _covers(aid, wound.interval_from, context.saga.date) else 0
-    )
+    since = _counted_from(character, wound)
+    helped = aid.bonus if aid and _covers(aid, since, context.saga.date) else 0
     dying = wound.level == "Incapacitating"
     ran = -character.incapacitated_penalty if dying else wound.bonus
     added, unknown = collect_modifiers(context, "recovery")
@@ -214,10 +235,11 @@ def _tended(context: RuleContext, wound: Wound) -> int:
     held = ability_held(who, ability.id, "")
     if not held.xp:
         return 0
-    fits = wound.specialization_fits and bool(specialty_in_use(tending, held))
+    ticked = wound.id in medic.specialization_fits
+    fits = ticked and bool(specialty_in_use(tending, held))
     score = ability_score_total(tending, ability, specialty=fits).total
     key = AbilityKey(ability.id, "")
-    halved = not wound.specialization_fits and any(
+    halved = not ticked and any(
         fact.names(key) for *_, fact in facts_in_force(tending, HalvedOutsideSpecialty)
     )
     # Rounded down, as whatever the book doesn't say is (DE p. 6).
@@ -268,15 +290,18 @@ def recovery_with_aid(
     character: Character, aid: MagicalAid, now: SagaDate
 ) -> Character:
     """The character with each interval begun again from when `aid` did, but for
-    a wound whose roll already waits. ValueError if the aid is still to come."""
-    if aid.first_day > now:
-        raise ValueError("An interval begins again only once the aid has begun.")
-    since = now if aid.first_day == replace(now, night=False) else aid.first_day
+    a wound whose roll already waits, or will once their circumstances are no
+    longer baneful. ValueError if the aid is still to come or is over."""
+    today = replace(now, night=False)
+    if not aid.first_day <= today <= aid.last_day:
+        raise ValueError("An interval begins again only while the aid lasts.")
+    since = now if aid.first_day == today else aid.first_day
+    rolls = _next_rolls(character)
     return replace(
         character,
         wounds=tuple(
             each
-            if recovery_waiting(character, now, each.id)
+            if _waiting(character, rolls, now, each.id)
             else replace(each, interval_from=max(each.interval_from, since))
             for each in character.wounds
         ),

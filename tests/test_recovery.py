@@ -263,8 +263,8 @@ SKILLED = Character(id="med", name="Hugo", abilities=(CHIRURGY,))
 def test_a_medic_gives_their_score_as_it_is_on_the_day(
     tmp_path: Path, medic: Character, fits: bool, gives: int
 ) -> None:
-    light = replace(wound("Light"), specialization_fits=fits)
-    patient = hurt(light, chirurgeon=Medic(character_id="med"))
+    tends = Medic(character_id="med", specialization_fits=("w-1",) if fits else ())
+    patient = hurt(wound("Light"), chirurgeon=tends)
     assert rolled(tmp_path, patient, medic).get("medic", 0) == gives
 
 
@@ -296,6 +296,20 @@ def test_magical_aid_counts_only_if_it_lasts_the_whole_interval(
     assert lines.get("magical_aid", 0) == gives
 
 
+def test_aid_for_one_incapacitated_lasts_since_the_earliest_of_their_wounds_counts(
+    tmp_path: Path,
+) -> None:
+    """The one taken first may have become Incapacitating last."""
+    worsened = replace(
+        wound("Incapacitating"), day_taken=days_later(TODAY, -90), interval_from=WEEK_ON
+    )
+    newer = replace(
+        wound("Incapacitating", "w-2"), interval_from=days_later(WEEK_ON, -1)
+    )
+    aid = MagicalAid(name="Balm", bonus=4, first_day=WEEK_ON, last_day=WEEK_ON)
+    assert "magical_aid" not in rolled(tmp_path, hurt(worsened, newer, magical_aid=aid))
+
+
 def test_aid_may_begin_each_interval_again_but_for_a_roll_that_waits(
     tmp_path: Path,
 ) -> None:
@@ -305,9 +319,11 @@ def test_aid_may_begin_each_interval_again_but_for_a_roll_that_waits(
         name="Balm", bonus=4, first_day=WEEK_ON, last_day=days_later(WEEK_ON, 60)
     )
     later_on = replace(aid, first_day=days_later(WEEK_ON, 1))
+    over = replace(aid, first_day=TODAY, last_day=days_later(WEEK_ON, -1))
     with writer_on(path) as writer:
         for aided, said in (
-            (later_on, "An interval begins again only once the aid has begun."),
+            (later_on, "An interval begins again only while the aid lasts."),
+            (over, "An interval begins again only while the aid lasts."),
             (None, "There is no magical aid to begin again with."),
         ):
             command = SetMagicalAid(**asked(path), aid=aided, restart_interval=True)
@@ -384,6 +400,8 @@ def test_wounds_wait_while_circumstances_are_baneful_and_roll_once_after(
         waits = RecoveryRoll(**asked(path), wound_id="w-1")
         said = assert_refused_unchanged(writer, path, waits).words
         assert said == "No Recovery roll waits for that wound."
+        aid = MagicalAid(name="Balm", bonus=4, first_day=after, last_day=after)
+        done(writer, SetMagicalAid(**asked(path), aid=aid, restart_interval=True))
         marks: dict[str, Any] = {
             "not_resting": False,
             "travelling_hard": False,
@@ -460,8 +478,32 @@ def test_who_and_what_helps_is_only_for_the_living_in_play(tmp_path: Path) -> No
         )
         read = replace(unknown, read=RecordsRead({}), specialization_fits=("w-1",))
         assert_refused_unchanged(writer, path, read)
+        # Nobody tends it, so there is nobody whose specialization it is.
         done(writer, replace(unknown, specialization_fits=("w-1",)))
-        assert saved(path, "ben").wounds[0].specialization_fits
+        assert saved(path, "ben").chirurgeon is None
+
+
+def test_whose_specialization_fits_goes_with_the_medic(tmp_path: Path) -> None:
+    ill = replace(wound("Light", "w-2"), cause="disease")
+    others = (replace(ANN, id=each) for each in ("med", "two"))
+    path = saga_on(tmp_path, TODAY, hurt(wound("Light"), ill), *others)
+    med, other = Medic(character_id="med"), Medic(character_id="two")
+
+    def ticks(**by: Any) -> tuple[tuple[str, ...] | None, ...]:
+        done(writer, SetMedics(**asked(path), **by))
+        now = saved(path)
+        return tuple(
+            each and each.specialization_fits
+            for each in (now.chirurgeon, now.physician)
+        )
+
+    with writer_on(path) as writer:
+        both = {"chirurgeon": med, "physician": med}
+        assert ticks(**both, specialization_fits=("w-1", "w-2")) == (("w-1",), ("w-2",))
+        assert ticks(chirurgeon=med) == (("w-1",), ("w-2",))
+        assert ticks(physician=other) == (("w-1",), ())
+        assert ticks(specialization_fits=("w-2",)) == ((), ("w-2",))
+        assert ticks(chirurgeon=None) == (None, ("w-2",))
 
 
 def test_a_recovery_roll_takes_no_confidence(tmp_path: Path) -> None:

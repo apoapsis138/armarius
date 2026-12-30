@@ -37,6 +37,8 @@ from armarius.commands import (
     Command,
     Create,
     Desk,
+    FatigueRoll,
+    Move,
     OverdidIt,
     Put,
     RecordsRead,
@@ -56,10 +58,12 @@ from armarius.records import (
     Character,
     MagicalAid,
     Medic,
+    SagaDate,
 )
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
+from armarius.rules import EnteredFaces
 from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader
 
@@ -92,6 +96,11 @@ def admit(writer: SingleWriter) -> None:
 def saved(path: Path, who: str) -> Character:
     with SagaReader.open(path) as saga:
         return saga.get(Character, who).record
+
+
+def _date(path: Path) -> SagaDate:
+    with SagaReader.open(path) as saga:
+        return saga.info().date
 
 
 @pytest.mark.parametrize(
@@ -145,12 +154,72 @@ def test_who_may_roll_for_and_tend_which_character(
     assert told == [seat_id] * (4 if expected == "applied" else 0)
 
 
+def test_a_roll_that_is_saved_reads_its_own_character_alone(tmp_path: Path) -> None:
+    """Or its Diary line is kept from the character's own storyguide."""
+    path = new_saga(tmp_path, *map(hurt, (SEEN, BENS)), info=DUE)
+    asked: dict[str, Any] = {
+        "actor": ANA,
+        "character_id": "anas",
+        "read": RecordsRead({"anas": 1, "bens": 1}),
+    }
+    dice = Falls(4)
+    with writer_on(path, dice=dice) as writer:
+        admit(writer)
+        for command in (
+            OverdidIt(**asked),
+            RecoveryRoll(**asked, wound_id="w-1"),
+            FatigueRoll(**asked),
+        ):
+            assert_refused_unchanged(writer, path, command, dice=dice)
+
+
+@pytest.mark.parametrize("who_rolls", ["allowed", "every"])
+def test_the_desktop_waits_only_for_dice_it_may_enter(
+    tmp_path: Path, who_rolls: Any
+) -> None:
+    """A roll for another storyguide's character is thrown for them: the desktop
+    may not make it, and may not be told that it was due."""
+    path = new_saga(
+        tmp_path,
+        *map(hurt, (SEEN, BENS, UNSEEN)),
+        info=replace(INFO, who_rolls=who_rolls),
+    )
+    moves: dict[str, Any] = {
+        "actor": Desk(),
+        "target": days_later(TODAY, 8),
+        "own_dice": who_rolls == "allowed",
+    }
+
+    def move() -> Move:
+        with SagaReader.open(path) as saga:
+            read = WholeSaga(saga.change_counter)
+        done = writer.submit(Advance(**moves, read=read)).result(10)
+        assert isinstance(done, Applied) and done.move is not None
+        return done.move
+
+    with writer_on(path, dice=Falls(4, 4)) as writer:
+        assert (move().stopped, _date(path)) == ("dice due", WEEK_ON)
+        thrown = RecoveryRoll(
+            actor=Desk(),
+            read=RecordsRead({"anas": 1}),
+            character_id="anas",
+            wound_id="w-1",
+            entered=EnteredFaces(faces=(4,), mode="stress"),
+        )
+        assert outcome(writer.submit(thrown).result(10)) == "applied"
+        assert move().stopped == "target"
+    assert {saved(path, who).wounds[0].bonus for who in ("anas", "bens", "unseen")} == {
+        3
+    }
+
+
 def test_a_hidden_medic_is_refused_as_absent_and_shown_to_nobody_new(
     tmp_path: Path,
 ) -> None:
     """The bonus they give shows in the roll; who gives it doesn't."""
     medic = replace(UNSEEN, name="Mercere", abilities=(CHIRURGEON,))
-    patient = hurt(SEEN, chirurgeon=Medic(character_id="unseen"))
+    hidden = Medic(character_id="unseen", specialization_fits=("w-1",))
+    patient = hurt(SEEN, chirurgeon=hidden)
     path = new_saga(tmp_path, patient, medic, info=DUE)
     heard: list[RollEvent] = []
     with writer_on(path, dice=Falls(4)) as writer:
@@ -169,9 +238,13 @@ def test_a_hidden_medic_is_refused_as_absent_and_shown_to_nobody_new(
         ]
         assert refusals[0] == refusals[1]
         # Whoever can't see the medic changes the rest and leaves them be.
-        kept = tended(physician=Medic(name="Hugo", score=2))
+        kept = tended(
+            chirurgeon=None,
+            physician=Medic(name="Hugo", score=2),
+            specialization_fits=(),
+        )
         assert outcome(writer.submit(kept).result(10)) == "applied"
-        assert saved(path, "anas").chirurgeon == Medic(character_id="unseen")
+        assert saved(path, "anas").chirurgeon == hidden
 
         with SagaReader.open(path) as saga:
             shown = seat_view(saga, Viewer("ana", "player"))
@@ -203,10 +276,10 @@ def test_a_hidden_medic_is_refused_as_absent_and_shown_to_nobody_new(
 def test_no_edit_changes_what_helps_them_heal(
     tmp_path: Path, name: str, actor: Actor
 ) -> None:
-    changed = {name: CLOSED[name]}
-    path = new_saga(tmp_path, SEEN)
-    edited = replace(SEEN, name="Tytalus the Elder", **changed)
-    new = Character(id="", name="New", owner="ana", play_state="In Creation", **changed)
+    dying = replace(SEEN, wounds=(wound("Incapacitating"),))
+    path = new_saga(tmp_path, dying)
+    edited = replace(dying, name="Tytalus the Elder", **{name: CLOSED[name]})
+    new = replace(edited, id="", play_state="In Creation")
     with writer_on(path) as writer:
         admit(writer)
         put = Put(
@@ -271,8 +344,9 @@ async def test_recovery_commands_over_wire(
     (light,) = ana()[0].wounds
     fits = {"chirurgeon": outsider, "specialization_fits": [light.id]}
     assert (await ask("set_medics", **fits))["status"] == "applied"
-    assert ana()[0].chirurgeon == Medic(name="Hugo", score=4)
-    assert ana()[0].wounds[0].specialization_fits
+    assert ana()[0].chirurgeon == Medic(
+        name="Hugo", score=4, specialization_fits=(light.id,)
+    )
     assert (await ask("set_medics", chirurgeon=None))["status"] == "applied"
     assert ana()[0].chirurgeon is None
     helped = await ask("set_magical_aid", aid=aid, restart_interval=True)
