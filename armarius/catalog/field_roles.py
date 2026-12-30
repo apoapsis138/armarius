@@ -165,6 +165,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.Secret: _f(nested="revealed", plain="id title text"),
             records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),
+            records.CalendarEntry: _f(
+                plain="id name month day year repeat day_kind known storyguide_id"
+            ),
             records.Grant: _f(
                 "by",
                 plain="gained by_house by_kind by_tradition by_copy choice reason book page",
