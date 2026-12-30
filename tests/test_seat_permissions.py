@@ -91,7 +91,8 @@ from armarius.commands import (
     WholeSaga,
     XpSpend,
 )
-from armarius.port.taking import taker
+from armarius.port.traditions import ChooseTraditionForm
+from armarius.port.views import character_sheet
 from armarius.records import (
     AbilityXp,
     Character,
@@ -107,6 +108,8 @@ from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP, TROUPE, Role, Viewer
 from armarius.store import SagaReader
+
+CATALOG = load_definitive_edition()
 
 
 @pytest.mark.parametrize(
@@ -722,9 +725,6 @@ def test_only_a_characters_storyguide_awards_or_raises_their_confidence(
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 
 
-CATALOG = load_definitive_edition()
-
-
 @pytest.mark.parametrize(
     ("actor", "character_id", "expected"),
     [
@@ -838,9 +838,6 @@ def test_who_may_buy_check_and_finish_for_which_character(
         )
 
 
-CATALOG = load_definitive_edition()
-
-
 @pytest.mark.parametrize(
     ("actor", "character_id", "expected"),
     [
@@ -873,9 +870,18 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
         role = "player" if actor in (ANA, BEN) else "storyguide"
         viewer = Viewer(actor.id, role)
     if expected != "revoked":
+        may = expected == "applied"
         with SagaReader.open(path) as saga:
-            offered = taker(saga, viewer, character_id, CATALOG)
-        assert (offered is not None) == (expected == "applied")
+            sheet = character_sheet(saga, viewer, character_id, CATALOG)
+            chooser = ChooseTraditionForm(character_id=character_id)
+            assert (chooser.request(saga, viewer, CATALOG) is not None) == may
+        sections = sheet.sections if sheet else ()
+        held = [each for each in sections if each.key == "virtues_and_flaws"]
+        assert any(group.acts for each in held for group in each.groups) == may
+        assert may or not any(e.acts for each in held for e in each.entries)
+        assert may or not any(
+            act.label == "Choose tradition" for each in sections for act in each.acts
+        )
     tough = EntryRef(id="vf_tough")
     take = take_one(
         actor=actor,
