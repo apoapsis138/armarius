@@ -104,6 +104,7 @@ from .templates import (
     TemplateAbility,
     TemplateArt,
     TemplateBlank,
+    TemplateGear,
     TemplatePick,
     TemplateTrait,
 )
@@ -385,11 +386,12 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             TemplateAbility: _f("id", plain="score specialty detail xp"),
             TemplateArt: _f(plain="art score xp spent"),
             TemplateTrait: _f(plain="name score"),
+            TemplateGear: _f("entry", plain="name description place coverage"),
             TemplatePick: _f(nested="entry", plain="choice"),
             CharacterTemplate: _f(
                 "house spells within_focus",
-                "citation house_picks virtues_and_flaws abilities arts traits asks",
-                f"{_HEAD} type age apprenticed_at characteristics gear advice",
+                "citation house_picks virtues_and_flaws abilities arts traits gear asks",
+                f"{_HEAD} type age apprenticed_at characteristics gear_note advice",
             ),
             QuickSlot: _f("options beside", plain="name kind size categories"),
             QuickBlank: _f(

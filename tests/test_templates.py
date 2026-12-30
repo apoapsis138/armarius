@@ -48,10 +48,13 @@ from armarius.rules import (
     RuleContext,
     ability_score,
     art_score,
+    burden_total,
     casting_score,
     characteristic_total,
     creation_stages,
+    encumbrance_total,
     experience_left,
+    held_gear,
 )
 from armarius.rules.counted_xp import counted_art_xp
 from armarius.rules.scores import ART_STEP, xp_for_score
@@ -91,6 +94,19 @@ MERCERE_CASTS = {
     "spell_wings_of_the_soaring_wind": (True, 27),
     "spell_jupiters_resounding_blow": (False, 26),
     "spell_pull_of_the_skybound_winds": (False, 26),
+}
+
+
+#: Each printed Encumbrance and the Burden in brackets after it (DE pp. 31-35),
+#: where they aren't 0 (0).
+ENCUMBERED = {
+    "template_berserker": (0, 3),
+    "template_grizzled_veteran": (4, 4),
+    "template_hunter": (2, 2),
+    "template_specialist": (2, 4),
+    "template_standard_soldier": (3, 4),
+    "template_tough_guy": (3, 4),
+    "template_knight": (2, 3),
 }
 
 
@@ -211,6 +227,9 @@ def test_a_seat_makes_a_templates_character_and_names_only_the_template(
         "spell_ball_of_abysmal_flame",
         "spell_circle_of_encompassing_flames",
     }
+    assert [(each.name, each.description) for each in who.gear] == [
+        ("Wizardly robes", "Smelling slightly of smoke.")
+    ]
     assert who.private_notes == (
         "Gear from the book: Dodge; wizardly robes, smelling slightly of smoke."
     )
@@ -309,7 +328,11 @@ HELD = {"score": 1, "specialty": "any"}
     [
         ({"age": 0}, "age"),
         ({"characteristics": [0] * 7}, "characteristics"),
-        ({"gear": " "}, "gear"),
+        ({"gear": [{"name": " "}]}, "gear.0.name"),
+        ({"gear_note": " "}, "gear_note"),
+        ({"gear": [{"entry": "weapon_axe", "name": "Axe"}]}, "gear.0"),
+        ({"gear": [{"entry": "weapon_nothing"}]}, ""),
+        ({"gear": [{"entry": "ab_awareness"}]}, ""),
         ({"spells": ["spell_a", "spell_a"]}, "spells"),
         ({"arts": [{"art": "creo", "score": 0}]}, "arts.0.score"),
         ({"asks": [ASKS_AREA]}, "asks"),
@@ -411,6 +434,10 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
         } == MERCERE_CASTS
     else:
         assert not any(each.within_focus for each in who.spells)
+    weighs = (encumbrance_total(rules).total, burden_total(rules).total)
+    assert weighs == ENCUMBERED.get(template.id, (0, 0))
+    assert [bool(piece.id) for piece in who.gear] == [True] * len(template.gear)
+    assert not any(held.uncounted or held.too_weak for held in held_gear(rules))
     for stage in creation_stages(rules):
         if stage.id in spent(who):
             assert experience_left(rules, stage).total == 0, stage.id

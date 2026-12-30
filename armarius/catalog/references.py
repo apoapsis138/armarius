@@ -27,7 +27,7 @@ from .creation import CreationStage
 from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
 from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .entry_reference import EntryReference
-from .gear import Weapon
+from .gear import Armor, Weapon
 from .grants import Grants
 from .quick_start_references import childhood_references, quick_start_references
 from .reading import CatalogError
@@ -513,6 +513,13 @@ def _template_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         yield EntryReference(
             where=f"spells.{index}", target_id=spell, expected_kind=Spell
         )
+    for index, gear in enumerate(entry.gear):
+        if gear.entry:
+            yield EntryReference(
+                where=f"gear.{index}",
+                target_id=gear.entry,
+                expected_kind=(Weapon, Armor),
+            )
 
 
 def _weapon_references(entry: CatalogEntry) -> Iterable[EntryReference]:

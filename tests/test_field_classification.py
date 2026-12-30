@@ -516,6 +516,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "spells": [f"{PREFIX}:spell_target"],
             "within_focus": [f"{PREFIX}:spell_target"],
         },
+        (shapes.TemplateGear, "entry"): {"gear": [{"entry": f"{PREFIX}:weapon_x"}]},
         (shapes.TemplateAbility, "id"): {
             "abilities": [{"id": target_id, "score": 1, "specialty": "any"}]
         },
