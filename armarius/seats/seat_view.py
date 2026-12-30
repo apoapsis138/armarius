@@ -173,9 +173,12 @@ def _reads_entry(
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
-    """Whether a storyguide may be told, outside the Diary, what an entry of it
-    about these records says."""
-    stored = (saga.look_up(record_id) for record_id in record_ids)
+    """Whether `viewer` is a storyguide who may be told, outside the Diary, what
+    an entry of it about these records says."""
+    if viewer.role != "storyguide":
+        return False
+    with saga.snapshot():
+        stored = [saga.look_up(record_id) for record_id in record_ids]
     return all(each is not None and viewer.runs(each.record) for each in stored)
 
 

@@ -164,7 +164,8 @@ class SagaReads:
     @property
     def undoable_at(self) -> int | None:
         """The change counter of the one move of the date that can be undone, 0
-        if none can. None in a saga that has kept no move since this was kept."""
+        once it is undone. None until a move is kept, and then the snapshot
+        beside the saga is judged by its date and Diary entry alone."""
         return self._saga_row("undoable_at")[0]
 
     @property

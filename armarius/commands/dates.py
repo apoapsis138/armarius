@@ -47,7 +47,8 @@ class Working:
 
     #: The saga, dated to the moment being worked out.
     saga: SagaReads
-    #: Keeps a character or covenant. What a move works out changes nothing else.
+    #: Changes a character or covenant the saga has. What a move works out
+    #: changes nothing else, and adds none.
     put: Callable[[Record], None]
     dice: DieSource
     catalog: Catalog
@@ -128,6 +129,8 @@ class _Mover:
         return self._change.saga.info().date
 
     def _put(self, record: Record) -> None:
+        if self._change.saga.look_up(record.id) is None:
+            raise RuntimeError(f"A move of the date can't add {record.id!r}.")
         self._change.write.put(record)
         self._untold = True
 
@@ -159,9 +162,7 @@ class _Mover:
             for number, source in enumerate(sources)
             if (due := source(self._change.saga, last)) is not None and due.when <= last
         ]
-        return min(
-            found, key=lambda each: (each[1].when, each[0], each[1].order), default=None
-        )
+        return min(found, key=lambda each: (each[1].when, each[0]), default=None)
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:

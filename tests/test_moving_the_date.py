@@ -330,15 +330,20 @@ def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: P
     assert told == [frozenset({"hid"})] * 2
 
 
-def test_a_seasons_work_that_tells_nothing_of_its_change_changes_nothing(path: Path):
+@pytest.mark.parametrize(
+    ("record_id", "words"), [("hid", "told nothing"), ("new", "can't add 'new'")]
+)
+def test_a_seasons_work_neither_hides_a_change_nor_adds_a_record(
+    path: Path, record_id: str, words: str
+):
     def quiet(working: Working) -> None:
         who = working.saga.get(Character, "hid").record
-        working.put(replace(who, concept="Aged."))
+        working.put(replace(who, id=record_id, concept="Aged."))
 
     before = saga_snapshot(path)
     with writer_on(path) as writer:
         asked = AdvanceSeason(actor=Desk(), read=read(path), steps=(quiet,))
-        with pytest.raises(RuntimeError, match="told nothing"):
+        with pytest.raises(RuntimeError, match=words):
             writer.submit(asked).result(10)
     assert saga_snapshot(path) == before
 

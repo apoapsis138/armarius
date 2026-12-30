@@ -321,7 +321,7 @@ class DeleteRecordMsg(_WireModel):
 
 
 class BaseDateMsg(_WireModel):
-    """Puts the saga on `target`, which is a day the calendar has."""
+    """A move of the date to or towards `target`, a day the calendar has."""
 
     request_id: PlainId
     change_counter: int = Field(ge=0)
@@ -1673,7 +1673,6 @@ class CommandAppliedMsg(_WireModel):
     #: How the creation steps the Command looked at stood, before any effect
     #: of finishing ran.
     checks: list[CheckMsg] | None = None
-    #: What a move of the date came to.
     move: MoveMsg | None = None
 
 
