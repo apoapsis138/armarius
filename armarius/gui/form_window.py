@@ -137,6 +137,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
     def _add_buttons(self, *, confirming: bool) -> None:
         self._buttons, self.aside, self.cancel, self.confirm = form_fields.button_bar(
             self.request.confirm,
+            self.request.cancel,
             confirming=confirming,
             on_aside=self._run_aside,
             on_cancel=self.reject,

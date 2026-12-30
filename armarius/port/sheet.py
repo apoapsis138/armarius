@@ -77,6 +77,8 @@ class Passage:
     lines: tuple[str, ...] = ()
     #: Whether it says that something is wrong.
     problem: bool = False
+    #: Whether it is a result, such as a roll's.
+    figure: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

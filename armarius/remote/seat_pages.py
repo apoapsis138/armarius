@@ -27,7 +27,7 @@ from ..commands import (
     store_error_refusal,
 )
 from ..commands.permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE
-from ..commands.rolling import RollCommand
+from ..commands.rolling import LatestRoll, RollCommand
 from ..port import (
     OUT_OF_DATE,
     ActForm,
@@ -43,8 +43,10 @@ from ..port import (
     xp_table_add,
     xp_table_rows,
 )
+from ..port.forms import actor_for
 from ..port.identity import SetScoreForm
 from ..port.pages import PageAsk, read_page
+from ..port.recovered_roll import RecoveredRoll
 from ..seats import Viewer
 from ..store import SagaReads, StoreError
 from .page_asks import (
@@ -54,6 +56,7 @@ from .page_asks import (
     Asking,
     Chosen,
     CloseForm,
+    LostRoll,
     Made,
     Nothing,
     OpenedForm,
@@ -155,6 +158,13 @@ class SeatPages:
             case CloseForm():
                 self._forms.pop(asking.form_id, None)
                 return Nothing()
+            case LostRoll():
+                again = LatestRoll(
+                    actor=actor_for(look.viewer),
+                    character_id=asking.character_id,
+                    roll_request_id=asking.roll_request_id,
+                )
+                return _sending(again, partial(self._found_again, asking))
             case _:
                 return self._about_form(look, asking, request_id)
 
@@ -195,6 +205,7 @@ class SeatPages:
             form_id=self._name("f"),
             title=request.title,
             confirm=request.confirm,
+            cancel=request.cancel,
             asked=request.asked(),
         )
         self._forms[opened.form_id] = _Open(make, request)
@@ -255,6 +266,20 @@ class SeatPages:
                 if held is not None:
                     down = replace(down, told=held.request.refused(result))
         return self._remade(look, asking.form_id, down)
+
+    def _found_again(self, asking: LostRoll, result: Result, look: Look) -> Answering:
+        if not isinstance(result, Applied):
+            return Nothing()
+        made = RecoveredRoll(
+            character_id=asking.character_id,
+            roll_id=result.roll_ids[0],
+            roll=result.rolls[0],
+        )
+        opened = self._open(look, partial(_request, made))
+        if not isinstance(opened, Nothing):
+            return opened
+        told = made.told(look.saga, look.viewer, look.catalog)
+        return Nothing() if told is None else Made(told=told)
 
     def _remade(self, look: Look, form_id: str, down: TurnedDown) -> TurnedDown:
         """`down`, with the form left open on the saga as it is now, if it may

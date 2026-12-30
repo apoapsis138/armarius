@@ -99,6 +99,15 @@ class SaveLabSeasons:
     seasons: Edit[int]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LostRoll:
+    """Read back the roll the `SubmitForm` sent as `roll_request_id` made, if it
+    is still that character's latest."""
+
+    character_id: str
+    roll_request_id: str
+
+
 type FormAsk = AskForm | TickEntry | SubmitForm | CloseForm
 type Asking = (
     PageAsk
@@ -109,6 +118,7 @@ type Asking = (
     | AddRow
     | SaveRow
     | SaveLabSeasons
+    | LostRoll
 )
 #: What may change the saga, so counts against a seat's own limit.
 CHANGES = (SubmitForm, SaveRow, SaveLabSeasons)
@@ -121,6 +131,7 @@ class OpenedForm:
     form_id: str
     title: str
     confirm: str
+    cancel: str
     asked: Asked
 
 
@@ -177,7 +188,7 @@ def read_asking(found: object) -> Asking:
     asking = cast("Asking", decode(found, Asking))
     if isinstance(asking, PageAsk) and not asking.character_id:
         return asking
-    for name in ("character_id", "form_id", "handle"):
+    for name in ("character_id", "form_id", "handle", "roll_request_id"):
         if (value := getattr(asking, name, None)) is not None:
             check_plain_id(value, name)
     if (stage := getattr(asking, "stage_id", None)) is not None:

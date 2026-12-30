@@ -4,7 +4,9 @@ section 5)."""
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, fields, is_dataclass, replace
 from pathlib import Path
@@ -13,12 +15,14 @@ from typing import Any, cast
 import pytest
 from conftest import KeepAsIs, writer_on
 from seat_kit import (
+    connect,
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
     recv_answer,
     recv_json,
     saga_path_fixture,  # noqa: F401
+    seat_player,
     send_json,
     writer_fixture,  # noqa: F401
 )
@@ -55,7 +59,9 @@ from armarius.remote.page_asks import (
     AskForm,
     Asking,
     Chosen,
+    LostRoll,
     Made,
+    Nothing,
     OpenedForm,
     OpenForm,
     SaveRow,
@@ -351,3 +357,53 @@ async def test_a_page_is_pushed_for_when_only_the_entries_change(
     bring_in(writer, pack(tmp_path, MARSH_BORN))
     assert (await recv_json(channel))["type"] == "view_update"
     pipe.close_peer()
+
+
+async def test_a_roll_whose_answer_was_lost_is_offered_back_once(
+    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+) -> None:
+    rolled = threading.Event()
+    writer.on_roll(lambda _: rolled.set())
+    channel, pipe, ana, _ = await seat_player(host, identity.pin, "ana")
+    seat = Seat(channel)
+    opened = await seat.open(
+        act_named(await seat.sheet("ch-ana"), "Roll a Personality Trait")
+    )
+    given = {question.key: question.now for question in opened.asked.questions}
+    lost = SubmitForm(form_id=opened.form_id, given=given)
+    said = {"type": "page", "request_id": "lost-1", "as_role": "player"}
+    await send_json(channel, {**said, "ask": write_asking(lost)})
+    assert await asyncio.to_thread(rolled.wait, 5)
+    pipe.close_peer()
+
+    sg, sg_pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    channel, pipe = await connect(host, identity.pin)
+    assert (await ana.sign_in(channel))["type"] == "welcome"
+    seat = Seat(channel)
+    mine = LostRoll(character_id="ch-ana", roll_request_id="lost-1")
+    for asker, ask in (
+        (Seat(sg, "storyguide"), mine),
+        (seat, replace(mine, roll_request_id="lost-2")),
+    ):
+        assert isinstance(await asker(ask), Nothing)
+
+    back = await seat(mine)
+    assert isinstance(back, OpenedForm) and back.title == "Your Roll Came Back"
+    assert (back.confirm, back.cancel) == ("Spend Confidence", "Keep the Roll")
+    (fell,) = back.asked.passages
+    assert fell.figure and "Each spent adds 3." in fell.lines[0]
+    assert fell.title == (
+        "Personality Trait: Brave: stress die 5 + 3 = 8 vs 6: succeeds by 2"
+    )
+    spent = await seat(SubmitForm(form_id=back.form_id, given={}))
+    assert isinstance(spent, Made) and spent.told is not None
+    assert spent.told.words == (
+        "Personality Trait: Brave + Confidence: "
+        "stress die 5 + 3 + 3 = 11 vs 6: succeeds by 5"
+    )
+    # As much as their Score allows is spent, so it is only told.
+    again = await seat(mine)
+    assert isinstance(again, Made) and again.told is not None
+    assert again.told.words.endswith(spent.told.words)
+    for each in (pipe, sg_pipe):
+        each.close_peer()

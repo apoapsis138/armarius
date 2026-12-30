@@ -240,6 +240,8 @@ class FormRequest[Built = Command]:
     ) = None
     #: What agreeing to it is called.
     confirm: str = "OK"
+    #: What leaving it is called.
+    cancel: str = "Cancel"
     #: What to say of a refusal in place of its own words; None to leave them.
     refused: Callable[[Refused], Told | None] = _nothing_more
     #: What to say once a Command built from the answers is applied, such as
