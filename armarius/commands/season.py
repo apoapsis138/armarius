@@ -29,12 +29,12 @@ class AdvanceSeason(Command):
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
     def apply(self, change: Change) -> str:
-        done = [words for step in self.steps if (words := step(change)) is not None]
-        now = change.saga.info()
-        season = next_season(season_of(now.date))
+        season = next_season(season_of(change.saga.info().date))
         if season.year > LAST_YEAR:
             raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
-        change.write.set_info(replace(now, date=first_morning(season)))
+        done = [words for step in self.steps if (words := step(change)) is not None]
+        info = replace(change.saga.info(), date=first_morning(season))
+        change.write.set_info(info)
         return " ".join([*done, f"The saga moved on to {season}."])
 
 

@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.commands import (
     Actor,
@@ -83,14 +83,21 @@ def test_a_season_ends_from_any_day_in_it_and_the_calendars_last_doesnt(
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == SagaDate(year=1221, month=3, day=1)
 
+    def ages(change: Change) -> str:
+        return f"The die fell {change.dice.face(10)}."
+
     stand_at(9999, 12, 31)
-    with writer_on(autumn) as writer:
+    dice = Falls(5)
+    with SagaReader.open(autumn) as saga:
+        read = WholeSaga(saga.change_counter)
+    with writer_on(autumn, dice=dice) as writer:
         assert_refused_unchanged(
             writer,
             autumn,
-            lambda: advance(writer, autumn),
+            AdvanceSeason(actor=Desk(), read=read, steps=(ages,)),
             reason="invalid",
             match="The calendar ends with the year 9999.",
+            dice=dice,
         )
 
 
