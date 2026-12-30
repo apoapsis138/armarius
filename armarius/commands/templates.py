@@ -22,9 +22,10 @@ from ..rules import (
     with_type_gifts,
 )
 from ..seats import put_back
+from .character_command import tell_checks
 from .command import Change, Command, RecordsRead, Refusal
-from .creation import FinishCreation, as_player_sees
-from .taking import MOST_CHANGES, Take, check_as_taken
+from .creation import FinishCreation
+from .taking import MOST_CHANGES, TAKEN_CHECKS, Take
 
 
 def _made_for(
@@ -142,8 +143,7 @@ class CreateAndTake(Command):
             raise Refusal(str(error)) from error
         change.write.create(made)
         then = replace(context, character=made)
-        check_as_taken(change, then)
+        tell_checks(change, TAKEN_CHECKS, then)
         if self.kind is not None:
-            checks = check_mythic_kind(as_player_sees(then, change.saga))
-            change.checks.extend(checks or ())
+            tell_checks(change, (check_mythic_kind,), then)
         return f"{self.name} was made."

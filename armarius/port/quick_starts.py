@@ -27,7 +27,6 @@ from ..rules import (
     NO_AURA,
     Pick,
     RuleContext,
-    choose_kind,
     details_asked,
     fits_slot,
     given_by_kind,
@@ -79,6 +78,9 @@ class _Filling:
     Pattern: Builder. Each step asks beside what the ones before it took."""
 
     asking: Asking
+    #: What makes someone who has taken nothing yet, and them before it.
+    alone: CreateAndTake
+    nobody: RuleContext
     takes: list[Take] = field(default_factory=list[Take])
 
     @property
@@ -126,13 +128,13 @@ class _Filling:
             if question.key in of_flaw:
                 label, note = of_flaw[question.key]
                 self.asking.questions[at] = replace(question, label=label, note=note)
-        context = self.asking.context
+        of_kind = replace(self.alone, kind=kind.id, picks=picks)
         try:
-            chosen = choose_kind(context, kind, picks)
+            chosen = of_kind.changed(self.nobody)
         except ValueError as error:
             self.asking.wrong(str(error))
         else:
-            self.asking.context = replace(context, character=chosen)
+            self.asking.context = replace(self.nobody, character=chosen)
         return picks
 
     def version(self, quick: QuickStart) -> None:
@@ -320,7 +322,7 @@ class QuickStartForm:
         new = replace(nobody, character=alone.changed(nobody))
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, CreateAndTake]:
-            filling = _Filling(Asking(new, given))
+            filling = _Filling(Asking(new, given), alone, nobody)
             picks = filling.kind(kind, quick.flaw_notes) if kind else ()
             filling.version(quick)
             for at, slot in enumerate(quick.slots):

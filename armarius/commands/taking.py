@@ -22,30 +22,21 @@ from ..rules import (
     settle_house,
     take_and_settle_house,
 )
-from .command import Change, Command, RecordsRead, Refusal
-from .creation import FinishSteps, as_player_sees, read_character
+from .character_command import CharacterCommand, ChecksOf
 
 #: Drops and takes in one change, together.
 MOST_CHANGES: Final = 50
 
-_STEPS: FinishSteps[RuleContext] = FinishSteps(
-    checks=(*VIRTUE_AND_FLAW_CHECKS, check_tradition, check_supernatural_abilities)
+#: How the Virtues and Flaws of one In Creation stand, once some are taken.
+TAKEN_CHECKS: Final[ChecksOf[RuleContext]] = (
+    *VIRTUE_AND_FLAW_CHECKS,
+    check_tradition,
+    check_supernatural_abilities,
 )
 
 
-def _write(change: Change, then: RuleContext) -> None:
-    change.write.put(then.character)
-    check_as_taken(change, then)
-
-
-def check_as_taken(change: Change, then: RuleContext) -> None:
-    """Say how the Virtues and Flaws of one In Creation then stand."""
-    if then.character.play_state == "In Creation":
-        change.checks.extend(_STEPS.check(as_player_sees(then, change.saga)))
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
-class DropVirtueOrFlaw(Command):
+class DropVirtueOrFlaw(CharacterCommand):
     """Drop the copy they hold with that id, and all it gave them. One whose
     source is out of play may go too, but one the catalog knows nothing of is
     only the storyguide's to take off, by an edit.
@@ -53,32 +44,18 @@ class DropVirtueOrFlaw(Command):
     In Creation the answer says how the character then stands. In Play it is
     their storyguide's ruling, and nothing is checked."""
 
-    read: RecordsRead
-    character_id: str
+    checks = TAKEN_CHECKS
+
     copy_id: str
 
     def changed(self, context: RuleContext) -> Character:
-        """The character after it. ValueError if it can't be done."""
-        return self._dropped(context)[1]
+        character = context.character
+        _known_copy(context.catalog, character, self.copy_id, dropped=True)
+        return settle_house(context, drop_entry(character, self.copy_id))
 
-    def _dropped(self, context: RuleContext) -> tuple[Held, Character]:
-        """What goes, and the character without it."""
-        named = _known_copy(
-            context.catalog, context.character, self.copy_id, dropped=True
-        )
-        after = drop_entry(context.character, self.copy_id)
-        return named, settle_house(context, after)
-
-    def apply(self, change: Change) -> str:
-        context = read_character(
-            change.saga, change.catalog, self.read, self.character_id
-        )
-        try:
-            named, character = self._dropped(context)
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        _write(change, replace(context, character=character))
-        return f"{change.catalog.label(named)} was dropped from {character.name}."
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        label = _label_of_copy(before, self.copy_id)
+        return f"{label} was dropped from {after.character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -107,19 +84,22 @@ class Take:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChangeVirtuesAndFlaws(Command):
+class ChangeVirtuesAndFlaws(CharacterCommand):
     """Drop some, then take others, all in one change or none of it. In
     Creation the answer says how the character then stands. In Play it is their
     storyguide's ruling, and nothing is checked."""
 
-    read: RecordsRead
-    character_id: str
+    checks = TAKEN_CHECKS
+    # One taken again just as it was still has its Diary entry.
+    saves_unchanged = True
+
     #: The ids of the copies to drop.
     drops: tuple[str, ...] = ()
     takes: tuple[Take, ...] = ()
 
     def changed(self, context: RuleContext) -> Character:
-        """The character after it. ValueError if any of it can't be done."""
+        if not (self.drops or self.takes):
+            raise ValueError("There is nothing to take or drop.")
         character = context.character
         if len(self.drops) + len(self.takes) > MOST_CHANGES:
             raise ValueError(f"One change takes and drops at most {MOST_CHANGES}.")
@@ -145,35 +125,26 @@ class ChangeVirtuesAndFlaws(Command):
                 )
         return character
 
-    def apply(self, change: Change) -> str:
-        context = read_character(
-            change.saga, change.catalog, self.read, self.character_id
-        )
-        if not (self.drops or self.takes):
-            raise Refusal("There is nothing to take or drop.")
-        try:
-            character = self.changed(context)
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        _write(change, replace(context, character=character))
-        return self._said(context)
-
-    def _said(self, context: RuleContext) -> str:
-        label, name = context.catalog.label, context.character.name
-
-        def lost(copy_id: str) -> str:
-            held = held_copy(context.character, copy_id)
-            return label(held) if held else ""
-
-        said = [f"{lost(each)} was dropped from {name}." for each in self.drops]
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        name = after.character.name
+        said = [
+            f"{_label_of_copy(before, copy_id)} was dropped from {name}."
+            for copy_id in self.drops
+        ]
         for take in self.takes:
-            before = lost(take.instead_of) if take.instead_of else ""
+            taken = before.catalog.label(take.entry)
+            was = _label_of_copy(before, take.instead_of) if take.instead_of else ""
             said.append(
-                f"{before} became {label(take.entry)} for {name}."
-                if before
-                else f"{label(take.entry)} was taken for {name}."
+                f"{was} became {taken} for {name}."
+                if was
+                else f"{taken} was taken for {name}."
             )
         return " ".join(said)
+
+
+def _label_of_copy(context: RuleContext, copy_id: str) -> str:
+    held = held_copy(context.character, copy_id)
+    return context.catalog.label(held) if held else ""
 
 
 def _known_copy(
