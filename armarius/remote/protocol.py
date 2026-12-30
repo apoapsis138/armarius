@@ -33,6 +33,7 @@ from pydantic import (
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_WORDS,
+    AddCalendarEntry,
     AddCondition,
     Advance,
     AdvanceSeason,
@@ -48,13 +49,16 @@ from ..commands import (
     CreateFromTemplate,
     DeclareLabSeasons,
     Delete,
+    DeleteCalendarEntry,
     DeleteCondition,
     DropVirtueOrFlaw,
+    EditCalendarEntry,
     EditCondition,
     FatigueLost,
     FatigueRoll,
     FinishCreation,
     GiveGear,
+    HideCalendarEntry,
     LatestRoll,
     Move,
     Put,
@@ -65,6 +69,7 @@ from ..commands import (
     RenameAbility,
     Rest,
     RestEveryone,
+    RevealCalendarEntry,
     RollAbility,
     RollPersonality,
     RollReputation,
@@ -89,16 +94,20 @@ from ..commands.writer import Request
 from ..records import (
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
+    MOST_DAY_NAME,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
     Characteristic,
     CharacterType,
     Chosen,
+    DayMark,
     NonBlankText,
     Realm,
     Record,
+    Repeat,
     SagaDate,
     SupernaturalRealm,
+    check_calendar_day,
     check_catalog_id,
     check_plain_id,
 )
@@ -553,6 +562,57 @@ class DeleteConditionMsg(_CharacterMsg):
     condition_id: PlainId
 
 
+class _SaidEntryMsg(_WireModel):
+    """The whole of what a storyguide says of a Calendar entry. A day the
+    calendar lacks is refused as malformed."""
+
+    request_id: PlainId
+    as_role: Role
+    name: str = Field(min_length=1, max_length=MOST_DAY_NAME)
+    month: int
+    day: int
+    #: Only of an entry that comes once.
+    year: int | None = None
+    repeat: Repeat
+    day_kind: DayMark
+
+    @model_validator(mode="after")
+    def _day_is_real(self) -> _SaidEntryMsg:
+        check_calendar_day(self.repeat, self.year, self.month, self.day)
+        return self
+
+
+class _EntryMsg(_WireModel):
+    request_id: PlainId
+    as_role: Role
+    entry_id: PlainId
+    read: dict[PlainId, int]
+
+
+class AddCalendarEntryMsg(_SaidEntryMsg):
+    type: Literal["add_calendar_entry"]
+    #: The asker's own id, to keep the entry from the other storyguides.
+    storyguide_id: Literal[""] | PlainId = ""
+
+
+class EditCalendarEntryMsg(_SaidEntryMsg):
+    type: Literal["edit_calendar_entry"]
+    entry_id: PlainId
+    read: dict[PlainId, int]
+
+
+class DeleteCalendarEntryMsg(_EntryMsg):
+    type: Literal["delete_calendar_entry"]
+
+
+class RevealCalendarEntryMsg(_EntryMsg):
+    type: Literal["reveal_calendar_entry"]
+
+
+class HideCalendarEntryMsg(_EntryMsg):
+    type: Literal["hide_calendar_entry"]
+
+
 class _FatigueLostMsg(_WireModel):
     short_term: int = Field(ge=0, le=MOST_FATIGUE)
     long_term: int = Field(ge=0, le=MOST_FATIGUE)
@@ -963,6 +1023,11 @@ CommandMessage = (
     | EditConditionMsg
     | DeleteConditionMsg
     | GiveGearMsg
+    | AddCalendarEntryMsg
+    | EditCalendarEntryMsg
+    | DeleteCalendarEntryMsg
+    | RevealCalendarEntryMsg
+    | HideCalendarEntryMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1350,6 +1415,47 @@ def _condition_command(
     )
 
 
+def _calendar_command(
+    message: AddCalendarEntryMsg
+    | EditCalendarEntryMsg
+    | DeleteCalendarEntryMsg
+    | RevealCalendarEntryMsg
+    | HideCalendarEntryMsg,
+    actor: Seat,
+) -> Request:
+    if isinstance(message, AddCalendarEntryMsg):
+        return AddCalendarEntry(
+            actor=actor,
+            name=message.name,
+            month=message.month,
+            day=message.day,
+            year=message.year,
+            repeat=message.repeat,
+            day_kind=message.day_kind,
+            storyguide_id=message.storyguide_id,
+        )
+    read, entry_id = RecordsRead(message.read), message.entry_id
+    match message:
+        case EditCalendarEntryMsg():
+            return EditCalendarEntry(
+                actor=actor,
+                read=read,
+                entry_id=entry_id,
+                name=message.name,
+                month=message.month,
+                day=message.day,
+                year=message.year,
+                repeat=message.repeat,
+                day_kind=message.day_kind,
+            )
+        case DeleteCalendarEntryMsg():
+            return DeleteCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+        case RevealCalendarEntryMsg():
+            return RevealCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+        case HideCalendarEntryMsg():
+            return HideCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+
+
 def _fatigue_command(
     message: RestMsg | RestEveryoneMsg | SetFatigueMarksMsg, actor: Seat
 ) -> Rest | RestEveryone | SetFatigueMarks:
@@ -1510,6 +1616,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             )
         case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
             return _condition_command(message, actor)
+        case (
+            AddCalendarEntryMsg()
+            | EditCalendarEntryMsg()
+            | DeleteCalendarEntryMsg()
+            | RevealCalendarEntryMsg()
+            | HideCalendarEntryMsg()
+        ):
+            return _calendar_command(message, actor)
 
 
 def _json_value(value: object) -> object:

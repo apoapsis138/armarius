@@ -11,10 +11,17 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Never, cast
 
-from ..records import Character
+from ..records import CalendarEntry, Character, Record
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
 from ..store import SagaReads
 from .abilities import RollAbility
+from .calendar_entries import (
+    AddCalendarEntry,
+    DeleteCalendarEntry,
+    EditCalendarEntry,
+    HideCalendarEntry,
+    RevealCalendarEntry,
+)
 from .casting import CastSpell
 from .command import SagaCommand
 from .conditions import AddCondition, DeleteCondition, EditCondition
@@ -81,11 +88,20 @@ def _host_only(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
     return viewer == DESKTOP
 
 
+def _edits_change(kind: type[Record]) -> bool:
+    """Whether a plain edit changes anything of that kind. One it changes
+    nothing of is made and changed by Commands of its own."""
+    shape = FIELDS.get(kind)
+    return shape is not None and any(
+        each.change is not None for each in shape.fields.values()
+    )
+
+
 def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
     """A storyguide creates a record they will run (unassigned or theirs);
     a player creates a character they or the whole troupe will play."""
     new = asked.record
-    if type(new) not in FIELDS:
+    if not _edits_change(type(new)):
         return False
     return viewer.runs(new) or viewer.plays(new)
 
@@ -106,7 +122,7 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     new, stored = asked.record, seen(viewer, saga, asked.record.id)
     if (
         stored is None
-        or type(new) not in FIELDS
+        or not _edits_change(type(new))
         or type(stored.record) is not type(new)
     ):
         return False
@@ -168,6 +184,27 @@ def _runs_the_character(
     """The character's own storyguide alone, whoever plays them."""
     stored = seen(viewer, saga, asked.character_id)
     if stored is None or not isinstance(stored.record, Character):
+        return False
+    return viewer.runs(stored.record)
+
+
+def _may_add_entry(viewer: Viewer, asked: AddCalendarEntry, _: SagaReads) -> bool:
+    """A storyguide, for themselves or for every storyguide."""
+    return viewer.role == "storyguide" and asked.storyguide_id in ("", viewer.id)
+
+
+def _runs_the_entry(
+    viewer: Viewer,
+    asked: DeleteCalendarEntry
+    | EditCalendarEntry
+    | HideCalendarEntry
+    | RevealCalendarEntry,
+    saga: SagaReads,
+) -> bool:
+    """A storyguide who runs the Calendar entry. One they can't read is
+    refused as one that isn't there."""
+    stored = seen(viewer, saga, asked.entry_id)
+    if stored is None or not isinstance(stored.record, CalendarEntry):
         return False
     return viewer.runs(stored.record)
 
@@ -246,6 +283,11 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     EditCondition: _may_act_for,
     DeleteCondition: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
+    AddCalendarEntry: _may_add_entry,
+    EditCalendarEntry: _runs_the_entry,
+    DeleteCalendarEntry: _runs_the_entry,
+    RevealCalendarEntry: _runs_the_entry,
+    HideCalendarEntry: _runs_the_entry,
 }
 
 WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."

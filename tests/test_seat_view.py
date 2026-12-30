@@ -105,7 +105,7 @@ def path_fixture(tmp_path: Path) -> Path:
         for name, known in (("CLOSED-DAY", False), ("REVEALED-DAY", True)):
             tx.put(
                 CalendarEntry(
-                    id=f"entry-{known}",
+                    id=name.lower(),
                     name=name,
                     month=6,
                     day=24,
