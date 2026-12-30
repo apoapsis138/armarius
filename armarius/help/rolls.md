@@ -58,7 +58,7 @@ You can fix an earlier face before pressing **Enter**; changing a 1 or a 0 remov
 # A Night's Sleep
 <!-- help: nights-sleep -->
 
-A character with **Night Terrors** or a **Sleep Disorder** may roll for how they sleep tonight. A night nobody rolls for is a sound one. A bad night costs a Long-Term Fatigue level in the morning, and gives none back.
+The book has a character with **Night Terrors** or a **Sleep Disorder** roll for how they sleep. Armarius doesn't make you roll every night: a night nobody rolls for counts as a sound one. A bad night costs a Long-Term Fatigue level in the morning, and gives none back.
 
 **Night Terrors.** A stress roll against an Ease Factor of 9 (Ars Magica Definitive Edition, p. 138). The storyguide may take 1 to 3 from it for recent "eerie or terrifying events", such as "meeting a demon or battling the undead". If a night of terrors leaves the character Unconscious, they sleep "for an entire day and night" and wake at Winded (p. 139).
 
