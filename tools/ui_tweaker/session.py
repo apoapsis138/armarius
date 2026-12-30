@@ -69,8 +69,10 @@ class Tweaker(QObject):
         self._where: address.Address | None = None
         self._outline: Outline | None = None
         self._closed = False
-        #: Whether it is closing, or asking whether to.
+        #: Whether it is closing, or asking whether to, and whether the app's
+        #: window is being closed as part of it.
         self._leaving = False
+        self._closing_app = False
         self.ask: Ask = lambda dialog: dialog.exec()
         self.inspecting = False
         self.changes = ChangeList(self._screens)
@@ -130,7 +132,7 @@ class Tweaker(QObject):
     @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Close and watched in (self.window, self.panel):
-            if self._leaving:
+            if self._closing_app and watched is self.window:
                 return False
             event.ignore()
             QTimer.singleShot(0, self, self._leave)
@@ -165,9 +167,10 @@ class Tweaker(QObject):
             return
         self._leaving = True
         try:
-            closing = self._may_lose_changes() and self.window.close()
+            self._closing_app = self._may_lose_changes()
+            closing = self._closing_app and self.window.close()
         finally:
-            self._leaving = False
+            self._leaving = self._closing_app = False
         if closing:
             self.close()
 

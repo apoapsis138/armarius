@@ -114,8 +114,8 @@ class _Step:
     def take(self, parent: QWidget) -> QWidget | None:
         alike = [child for child in shown_in(parent) if _kind(child) == self.kind]
         words = self.beside[self.index]
-        told = self.beside.count(words) == 1
-        same = [child for child in alike if words and _headline(child) == words]
+        told = bool(words) and self.beside.count(words) == 1
+        same = [child for child in alike if _headline(child) == words]
         if told and len(same) == 1:
             return same[0]
         # With as many of its kind as before, its turn among them still says
@@ -123,8 +123,15 @@ class _Step:
         if len(alike) != len(self.beside):
             return None
         found = alike[self.index]
-        neighbour = told and _headline(found) in self.beside and not same
-        return None if neighbour else found
+        return None if told and not same and self._moved(found, alike) else found
+
+    def _moved(self, found: QWidget, alike: list[QWidget]) -> bool:
+        """Whether `found` is one that stood elsewhere among `alike`: it reads
+        as another did, and that one's place no longer does."""
+        words = _headline(found)
+        return words in self.beside and (
+            _headline(alike[self.beside.index(words)]) != words
+        )
 
 
 @dataclass(frozen=True, slots=True)

@@ -431,9 +431,20 @@ def test_the_tweaker_stays_when_the_app_will_not_close(
     monkeypatch: pytest.MonkeyPatch,
     changed: bool,
 ) -> None:
-    tweaker.ask = lambda dialog: QDialog.DialogCode.Accepted
     asked: list[str] = []
-    monkeypatch.setattr(window, "_may_close", lambda what: bool(asked.append(what)))
+
+    def discard(dialog: QDialog) -> int:
+        # Closing again while a question waits changes nothing.
+        window.close()
+        return QDialog.DialogCode.Accepted
+
+    def refuse(what: str) -> bool:
+        asked.append(what)
+        tweaker.panel.close()
+        return False
+
+    tweaker.ask = discard
+    monkeypatch.setattr(window, "_may_close", refuse)
     select(tweaker, label(window, "House"))
     if changed:
         choose(tweaker.panel.role, "Heading")
@@ -500,6 +511,22 @@ def test_a_change_to_one_thing_never_moves_to_its_neighbour(
 
     assert second.font().pointSizeF() == LABEL
     assert "1 not applied" in tweaker.panel.count.text()
+
+
+def test_a_change_stays_on_a_thing_the_app_names_as_its_neighbour(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    holder = QWidget(window.page())
+    first, second = (QPushButton(words, holder) for words in ("First", "Second"))
+    holder.show()
+    select(tweaker, first)
+    click(tweaker.panel.only)
+    choose(tweaker.panel.role, "Heading")
+
+    first.setText("Second")
+    tweaker.look_again()
+
+    assert [b.font().pointSizeF() for b in (first, second)] == [HEADING, LABEL]
 
 
 def test_a_change_is_not_applied_though_a_dialog_shows_one_alike(
