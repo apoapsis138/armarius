@@ -5,7 +5,7 @@ description = "Armarius, a saga manager for Ars Magica: a GM-facing tool for Ars
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE", "NOTICE.md"]
-# Before 3.14.5, a collection on one thread can crash while another draws.
+# Before 3.14.5, garbage collection on one thread can crash while another draws.
 requires-python = ">=3.14.5"
 authors = [{ name = "apoapsis" }]
 keywords = ["ars magica", "rpg", "tabletop", "campaign manager"]
