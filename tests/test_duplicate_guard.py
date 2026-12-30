@@ -5,7 +5,8 @@ its docstring and the names of its arguments and locals. A constant is a copy
 when two modules give one name the same value, type aliases included. A value
 reading `__file__` belongs to its folder, one reading `__name__` to its module.
 
-`tests/duplicates.json` lists no copy: one found there or in the code fails.
+`tests/duplicates.json` lists no copy: one found there or in the code fails,
+but for those `KEPT` names.
 """
 
 from __future__ import annotations
@@ -28,6 +29,13 @@ from ast_kit import (
 from test_import_contracts import QUARANTINED
 
 LIST_FILE = Path(__file__).resolve().parent / "duplicates.json"
+_TITLES = "armarius/gui/style/titles.py"
+#: Copies kept on purpose, and why.
+KEPT = {
+    frozenset({f"{_TITLES}::EndLine.set_cut", f"{_TITLES}::GiltName.set_cut"}): (
+        "two three-line methods read better than a helper for two label classes"
+    ),
+}
 
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -281,12 +289,20 @@ def _copies(files: dict[str, ast.Module]) -> tuple[Groups, Groups]:
     )
 
 
-def _problems(found: Groups, listed: dict[str, list[list[str]]]) -> list[str]:
-    """What is wrong with the copies found and the list, which stays empty."""
+def _problems(
+    found: Groups, listed: dict[str, list[list[str]]], kept: Iterable[frozenset[str]]
+) -> list[str]:
+    """What is wrong with the copies found, those kept on purpose and the list,
+    which stays empty."""
+    kept = set(kept)
     return [
         *(
             f"written twice, keep one definition and import it: {', '.join(group)}"
-            for group in sorted(map(sorted, found))
+            for group in sorted(map(sorted, found - kept))
+        ),
+        *(
+            f"no longer a copy, take it out of KEPT: {', '.join(group)}"
+            for group in sorted(map(sorted, kept - found))
         ),
         *(
             f"{LIST_FILE.name} takes no copy, merge it: {', '.join(group)}"
@@ -305,7 +321,7 @@ def test_no_body_or_constant_is_written_twice() -> None:
     }
     bodies, constants = _copies(files)
     listed = json.loads(LIST_FILE.read_text("utf-8"))
-    problems = _problems(bodies | constants, listed)
+    problems = _problems(bodies | constants, listed, KEPT)
     assert not problems, "\n".join(problems)
 
 
@@ -436,12 +452,21 @@ def test_a_value_reading_file_belongs_to_its_folder() -> None:
 def test_a_copy_is_refused_even_when_listed() -> None:
     pair = frozenset({"a.py::f", "b.py::f"})
     empty: dict[str, list[list[str]]] = {"bodies": [], "constants": []}
-    assert _problems(set(), empty) == []
-    [found] = _problems({pair}, empty)
+    assert _problems(set(), empty, []) == []
+    [found] = _problems({pair}, empty, [])
     assert "written twice" in found
     for kind in ("bodies", "constants"):
-        listed = _problems({pair}, empty | {kind: [sorted(pair)]})
+        listed = _problems({pair}, empty | {kind: [sorted(pair)]}, [])
         assert ["written twice" in listed[0], "takes no copy" in listed[1]] == [
             True,
             True,
         ]
+
+
+def test_only_the_copy_kept_by_name_passes() -> None:
+    pair = frozenset({"a.py::f", "b.py::f"})
+    assert _problems({pair}, {}, [pair]) == []
+    [grown] = [p for p in _problems({pair | {"c.py::f"}}, {}, [pair]) if "twice" in p]
+    assert "c.py::f" in grown
+    [gone] = _problems(set(), {}, [pair])
+    assert "out of KEPT" in gone
