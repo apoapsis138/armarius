@@ -1716,7 +1716,7 @@ class SeatClient:
         try:
             if not isinstance(reply, PageAnswerMsg):
                 raise CodecError("Host sent something else for a page.")
-            answer = read_answer(reply.answer, {**held, **reply.listings})
+            answer = read_answer(reply.answer, reply.listings, held)
         except CodecError as exc:
             error = UnreadableReply(str(exc))
             await self._stop_with_error(error)

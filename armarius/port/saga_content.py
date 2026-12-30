@@ -137,7 +137,7 @@ def saga_content_view(
         characters = readable(saga, Character, viewer)
     people = characters_by_name(characters, viewer, {each.id for each in characters})
     seen = [each.character for each in people]
-    # A storyguide's seat reads them all, and changes them on the host.
+    # A storyguide's seat reads them all. Only the saga's own computer changes them.
     runs = viewer == DESKTOP
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)

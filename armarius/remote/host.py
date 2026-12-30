@@ -1414,13 +1414,15 @@ class RemoteHost:
                 step = partial(found.then, result)
         except StoreError:
             log.exception("Failed to read a page for %s.", session.seat_id)
-            await self._send_error(
-                session,
-                "unavailable",
-                "Saga cannot be read.",
-                request_id=msg.request_id,
-            )
-            return
+            if not applied:
+                await self._send_error(
+                    session,
+                    "unavailable",
+                    "Saga cannot be read.",
+                    request_id=msg.request_id,
+                )
+                return
+            found = _page_message(msg, page_asks.Made())
         except ValueError, KeyError:
             # An answer that fits its field may still name nothing its form has.
             log.exception("A question of %s's made no sense.", session.seat_id)

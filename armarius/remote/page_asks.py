@@ -14,7 +14,21 @@ from dataclasses import dataclass
 from typing import cast
 
 from ..commands import RefusedFor
-from ..port import Asked, Given, Picked, Ticked, Told, Typed, XpRows
+from ..port import (
+    Asked,
+    Given,
+    Picked,
+    PortraitEdits,
+    SagaContentView,
+    SagaSettingsView,
+    SagaView,
+    SavedSettingsView,
+    SheetView,
+    Ticked,
+    Told,
+    Typed,
+    XpRows,
+)
 from ..port.identity import SetScoreForm
 from ..port.pages import Page, PageAsk
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
@@ -172,7 +186,8 @@ def read_asking(found: object) -> Asking:
         if not asking.character_id:
             return asking
     if isinstance(asking, SaveRow):
-        Typed(added=asking.added)  # which checks them
+        # Made for its checks: each id is a catalog id, each detail is trimmed.
+        Typed(added=asking.added)
     for name in ("character_id", "form_id", "handle", "roll_request_id"):
         if (value := getattr(asking, name, None)) is not None:
             check_plain_id(value, name)
@@ -207,20 +222,44 @@ def write_answer(
     return said, sent
 
 
-def read_answer(said: object, listings: Mapping[str, object]) -> Answering:
-    """What the host answered, given each long list it or an earlier answer
-    came with. CodecError if it is no answer."""
+def read_answer(
+    said: object, sent: object, held: Mapping[str, object] | None = None
+) -> Answering:
+    """What the host answered, given each long list `sent` with it and those
+    `held` from earlier answers. CodecError if it is no answer to a seat, or
+    came with a list it doesn't name."""
+    if not isinstance(sent, dict):
+        raise CodecError("Its lists aren't held by name.")
+    came = cast("dict[str, object]", sent)
+    listings, named = {**(held or {}), **came}, set[str]()
     for question in _questions(said):
         name = question.get("listing")
         if name is None:
             continue
         if not isinstance(name, str) or name not in listings:
             raise CodecError("It names a list that was never sent.")
+        named.add(name)
         question["listing"] = listings[name]
+    if not came.keys() <= named:
+        raise CodecError("It came with a list it doesn't name.")
     answer = cast("Answering", decode(said, Answering))
     if _largest(said) > MOST_SHOWN:
         raise CodecError("It holds a number too big to show.")
+    if isinstance(answer, Page) and _is_the_desks(answer):
+        raise CodecError("It is a page for the saga's own computer.")
     return answer
+
+
+def _is_the_desks(page: Page) -> bool:
+    """Whether it offers what is done with the files or settings of the computer
+    it is drawn on."""
+    match page.view:
+        case SagaView(settings=SagaSettingsView(saved=SavedSettingsView())):
+            return True
+        case SagaContentView(may_add=True) | SheetView(portraits=PortraitEdits()):
+            return True
+        case _:
+            return False
 
 
 def _questions(said: object) -> list[dict[str, object]]:

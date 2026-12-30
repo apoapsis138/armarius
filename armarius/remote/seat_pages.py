@@ -2,8 +2,9 @@
 
 The host builds each page and each question from the saga as that seat may read
 it, keeps the forms themselves, and turns a seat's answers into a Command. A
-form answers from what the seat could read as it was opened; the writer judges
-the Command by the seat's role as it is then.
+form answers from what the seat could read as it was opened, for as long as the
+seat would still be given it; the writer judges the Command by the seat's role
+as it is then.
 
 Pattern: Memento, held by handle. What a page's act asks stays here, and the
 seat holds only the handle it hands back.
@@ -164,14 +165,15 @@ class SeatPages:
         self, look: Look, asking: AskForm | TickEntry | SubmitForm, request_id: str
     ) -> Answering | ToSend:
         held = self._forms.get(asking.form_id)
-        if held is None:
+        if held is None or _made(look, held.make) is None:
+            self._forms.pop(asking.form_id, None)
             return _CLOSED
         self._forms.move_to_end(asking.form_id)
         match asking:
             case AskForm():
                 return held.request.asked(asking.given)
             case TickEntry():
-                return self._tick(look, held.request, asking)
+                return self._tick(look, held, asking)
             case SubmitForm():
                 return self._submit(look, held, asking, request_id)
 
@@ -207,7 +209,8 @@ class SeatPages:
             self._forms.popitem(last=False)
         return opened
 
-    def _tick(self, look: Look, request: _Request, asking: TickEntry) -> Answering:
+    def _tick(self, look: Look, over: _Open, asking: TickEntry) -> Answering:
+        request = over.request
         may_tick = {
             value
             for each in request.asked(asking.given).questions
@@ -221,7 +224,7 @@ class SeatPages:
             "_Request",
             request.tick_request(asking.given, asking.key, asking.value, asking.ticked),
         )
-        return self._open(look, lambda _: ticking)
+        return self._open(look, lambda now: None if over.make(now) is None else ticking)
 
     def _submit(
         self, look: Look, held: _Open, asking: SubmitForm, request_id: str
@@ -233,38 +236,32 @@ class SeatPages:
             return TurnedDown(reason="invalid", words=refused.words, again=True)
         except ValueError as error:
             return TurnedDown(reason="invalid", words=str(error), again=True)
+        # Closed first, so that what comes next opens in its place and no
+        # other's, and a change made is never asked for again.
+        del self._forms[asking.form_id]
         if isinstance(made, Command):
             if isinstance(made, RollCommand):
                 made = replace(made, request_id=request_id)
-            sending = _sending(made, partial(self._sent, asking))
-            if isinstance(sending, TurnedDown):
-                del self._forms[asking.form_id]
-            return sending
+            return _sending(made, partial(self._sent, held, asking))
         if isinstance(made, Ticked | tuple):
-            del self._forms[asking.form_id]
             return Chosen(value=cast("Ticked | Picked", made))
-        # Closed first, so that the next opens in its place and no other's.
-        del self._forms[asking.form_id]
         answer = self._prepare(look, cast("ActForm", made))
         if not isinstance(answer, TurnedDown):
             return answer
-        self._forms[asking.form_id] = held
-        return self._remade(look, asking.form_id, answer)
+        return self._remade(look, held, asking.form_id, answer)
 
-    def _sent(self, asking: SubmitForm, result: Result, look: Look) -> Answering:
-        held = self._forms.get(asking.form_id)
+    def _sent(
+        self, held: _Open, asking: SubmitForm, result: Result, look: Look
+    ) -> Answering:
         match result:
             case Applied():
-                self._forms.pop(asking.form_id, None)
-                told = held.request.done(asking.given, result) if held else None
+                told = held.request.done(asking.given, result)
                 return Made(created_id=result.created_id, told=told)
             case NeedsConfirmation():
                 down = TurnedDown(reason="invalid", words=result.words)
             case Refused():
-                down = _down(result)
-                if held is not None:
-                    down = replace(down, told=held.request.refused(result))
-        return self._remade(look, asking.form_id, down)
+                down = replace(_down(result), told=held.request.refused(result))
+        return self._remade(look, held, asking.form_id, down)
 
     def _found_again(self, asking: LostRoll, result: Result, look: Look) -> Answering:
         if not isinstance(result, Applied):
@@ -280,13 +277,13 @@ class SeatPages:
         told = made.told(look.saga, look.viewer, look.catalog)
         return Nothing() if told is None else Made(told=told)
 
-    def _remade(self, look: Look, form_id: str, down: TurnedDown) -> TurnedDown:
-        """`down`, with the form left open on the saga as it is now, if it may
+    def _remade(
+        self, look: Look, held: _Open, form_id: str, down: TurnedDown
+    ) -> TurnedDown:
+        """`down`, with the form open again on the saga as it is now, if it may
         still be asked."""
-        held = self._forms.get(form_id)
-        newer = None if held is None or held.once else _made(look, held.make)
-        if held is None or newer is None:
-            self._forms.pop(form_id, None)
+        newer = None if held.once else _made(look, held.make)
+        if newer is None:
             return down
         self._forms[form_id] = replace(held, request=newer)
         return replace(down, again=True)
