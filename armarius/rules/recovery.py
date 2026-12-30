@@ -13,7 +13,7 @@ from types import MappingProxyType
 from typing import Final, Literal, NamedTuple
 
 from ..calendarium import Interval, later, next_morning, next_night
-from ..catalog import DE_BOOK, Ability, Citation, HalvedOutsideSpecialty
+from ..catalog import DE_BOOK, Citation, HalvedOutsideSpecialty
 from ..records import (
     WOUND_LEVELS,
     AbilityKey,
@@ -63,11 +63,6 @@ RECOVERY_TABLE: Final[Mapping[WoundLevel, RecoveryStep]] = MappingProxyType(
         "Heavy": RecoveryStep("season", 9, 15),
         "Incapacitating": RecoveryStep(None, 1, 9),
     }
-)
-
-#: The Ability each cause is tended with (DE pp. 405-406).
-_TENDED_WITH: Final[Mapping[WoundCause, str]] = MappingProxyType(
-    {"injury": "ab_chirurgy", "disease": "ab_medicine", "poison": "ab_medicine"}
 )
 
 
@@ -197,8 +192,8 @@ def _covers(aid: MagicalAid, since: SagaDate, now: SagaDate) -> bool:
 
 
 def _ability_name(context: RuleContext, cause: WoundCause) -> str:
-    ability = context.catalog.get(_TENDED_WITH[cause])
-    return ability.name if isinstance(ability, Ability) else "score"
+    ability = context.catalog.tends(cause)
+    return ability.name if ability else "score"
 
 
 def _tended(context: RuleContext, wound: Wound) -> int:
@@ -210,13 +205,8 @@ def _tended(context: RuleContext, wound: Wound) -> int:
     if medic.character_id is None:
         return medic.score
     who = context.medic
-    ability = context.catalog.get(_TENDED_WITH[wound.cause])
-    if (
-        who is None
-        or not has_days(who)
-        or is_incapacitated(who)
-        or not isinstance(ability, Ability)
-    ):
+    ability = context.catalog.tends(wound.cause)
+    if who is None or ability is None or not has_days(who) or is_incapacitated(who):
         return 0
     tending = RuleContext(
         saga=context.saga, character=who, place=context.place, catalog=context.catalog

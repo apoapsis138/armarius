@@ -1575,6 +1575,28 @@ What a character's Load comes to on the book's table, before Strength.
 How much a character's gear hinders them: Burden less a positive Strength, and
 never below 0. (DE p. 403)
 
+**Wound**:
+One injury, disease or poisoning a character has, at a level: Light, Medium,
+Heavy or Incapacitating. Each heals by its own Recovery rolls, but for one
+roll that is for all their Incapacitating ones. (DE pp. 404-406)
+_Avoid_: Damage, hit points
+
+**Recovery roll**:
+The stress roll that says whether a wound gets better, stays stable or gets
+worse. It falls due a week, a month or a season after the last, by the wound's
+level, and at each sunrise and sunset for someone Incapacitated. (DE p. 405)
+_Avoid_: Healing roll
+
+**Chirurgeon**:
+Whoever tends a character's injuries, adding their Chirurgy to each Recovery
+roll. (DE p. 405)
+_Avoid_: Surgeon, healer
+
+**Physician**:
+Whoever tends a character's diseases and poisonings, adding their Medicine to
+each Recovery roll. (DE pp. 405-406)
+_Avoid_: Doctor, healer
+
 ### Books
 
 **Summa**:

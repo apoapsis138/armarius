@@ -77,6 +77,7 @@ from armarius.commands import (
     CastSpell,
     Desk,
     FatigueRoll,
+    OverdidIt,
     RecordsRead,
     RollAbility,
     RollPersonality,
@@ -347,8 +348,8 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     look = RollAbility(**placed, ability_id="ab_awareness", characteristic="stamina")
     cast = CastSpell(**placed, spell_id="spell_pilum_of_fire", within_focus=False)
     decide = RollPersonality(**asker, trait="Brave", ease_factor=3)
-    tire = FatigueRoll(**asker)
-    rolls = (look, cast, decide, tire)
+    tire, overdo = FatigueRoll(**asker), OverdidIt(**asker)
+    rolls = (look, cast, decide, tire, overdo)
     assert set().union(*(roll.claimable(context) for roll in rolls)) == CLAIMABLE
     assert not CLAIMABLE & AWAITING_A_ROLL
     assert circumstances_no_roll_can_claim(pack) == [

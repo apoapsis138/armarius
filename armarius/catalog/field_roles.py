@@ -251,7 +251,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
                 "realm is_language never_rolled protects_from_the_gift may_penetrate "
-                "opened_by_penetrating text summary",
+                "opened_by_penetrating tends text summary",
             ),
             AbilityTypeEntry: _f(
                 nested="citation",

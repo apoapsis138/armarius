@@ -1233,9 +1233,16 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             cant_botch=choices.cant_botch,
             wound_id=choices.wound_id,
         )
-    if isinstance(choices, FatigueChoices | OverdidItChoices):
-        kind = FatigueRoll if isinstance(choices, FatigueChoices) else OverdidIt
-        return kind(
+    if isinstance(choices, OverdidItChoices):
+        return OverdidIt(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+        )
+    if isinstance(choices, FatigueChoices):
+        return FatigueRoll(
             actor=actor,
             read=read,
             character_id=choices.character_id,

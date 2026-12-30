@@ -182,6 +182,7 @@ FULL_ABILITY: dict[str, Any] = {
     "protects_from_the_gift": True,
     "may_penetrate": True,
     "opened_by_penetrating": True,
+    "tends": ["injury"],
     "house": "house_bjornaer",
     "summary": "Fen.",
     "not_applied": [{"effect": "The fen answers.", "at_table": "story"}],

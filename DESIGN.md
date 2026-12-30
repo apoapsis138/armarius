@@ -142,6 +142,9 @@ open transaction and a revoked seat's queued Command never applies.
   the work done, and once. `DUE_SOURCES` and `SEASON_STEPS` are plain lists
   each rule adds its own to (Strategy), since order and stopping matter; what a
   due source is given and gives is in `due.py`. `SetDate` works nothing out.
+  On the host's desktop, a move may instead rest at each thing due that rolls a
+  die (`Due.rolls`), for a person to throw it with the roll's own Command. That
+  it waits is worked out from the saga and never saved.
   Each thing worked out has its own Diary entry, which names every record it
   tells of whether or not it
   changed them, and the answer lists those its asker may read.

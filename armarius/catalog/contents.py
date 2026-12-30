@@ -15,6 +15,7 @@ from ..records import (
     Art,
     CharacterType,
     Chosen,
+    WoundCause,
     check_int,
     check_pack_name,
     parse_catalog_id,
@@ -118,6 +119,7 @@ class Catalog:
     _ability_groups: tuple[AbilityGroup, ...] = field(
         init=False, repr=False, compare=False
     )
+    _tends: Mapping[WoundCause, Ability] = field(init=False, repr=False, compare=False)
     #: The kind and name of each Virtue or Flaw that comes in more than one tier.
     _two_tiered: frozenset[tuple[str, str]] = field(
         init=False, repr=False, compare=False
@@ -141,6 +143,7 @@ class Catalog:
         allowances: dict[CharacterType, VirtueFlawAllowance] = {}
         ability_types: dict[AbilityType, AbilityTypeEntry] = {}
         arts: dict[Art, ArtEntry] = {}
+        tends: dict[WoundCause, Ability] = {}
         by_measure: dict[TableMeasure, list[CitedTable]] = {}
         for key, entry in frozen.items():
             if key != entry.id:
@@ -168,6 +171,9 @@ class Catalog:
                 if entry.art in arts:
                     raise ValueError(f"The Art {entry.art!r} has only one entry.")
                 arts[entry.art] = entry
+            if isinstance(entry, Ability):
+                for cause in entry.tends:
+                    tends.setdefault(cause, entry)
         object.__setattr__(self, "entries", frozen)
         object.__setattr__(self, "packs", frozen_packs)
         frozen_codes = MappingProxyType(dict(self.book_codes))
@@ -179,9 +185,13 @@ class Catalog:
         object.__setattr__(self, "book_codes", frozen_codes)
         object.__setattr__(self, "pack_codes", frozen_pack_codes)
         object.__setattr__(self, "_codes", codes)
-        object.__setattr__(self, "_allowances", MappingProxyType(allowances))
-        object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
-        object.__setattr__(self, "_arts", MappingProxyType(arts))
+        for name, found in (
+            ("_allowances", MappingProxyType(allowances)),
+            ("_ability_types", MappingProxyType(ability_types)),
+            ("_arts", MappingProxyType(arts)),
+            ("_tends", MappingProxyType(tends)),
+        ):
+            object.__setattr__(self, name, found)
         for name, shape in (
             ("_ability_groups", AbilityGroup),
             ("creation_stages", CreationStage),
@@ -309,6 +319,11 @@ class Catalog:
                 yield from more.abilities
             for chosen in self.all_aimed_at(entry, held, more.chosen):
                 yield EntryRef(id=chosen.value, detail=chosen.detail)
+
+    def tends(self, cause: WoundCause) -> Ability | None:
+        """The Ability a wound of that cause is tended with, the first loaded if
+        several are."""
+        return self._tends.get(cause)
 
     def grouped(self, *groups: str) -> frozenset[str]:
         """The id of every Ability in those `AbilityGroup`s, with those of each

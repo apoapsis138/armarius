@@ -227,6 +227,9 @@
       "name": "Chirurgy",
       "type": "general",
       "needs_experience": true,
+      "tends": [
+        "injury"
+      ],
       "specialties": [
         "cauterization",
         "diagnosis",
@@ -942,6 +945,10 @@
       "name": "Medicine",
       "type": "academic",
       "needs_experience": true,
+      "tends": [
+        "disease",
+        "poison"
+      ],
       "specialties": [
         "anatomy",
         "apothecary",
