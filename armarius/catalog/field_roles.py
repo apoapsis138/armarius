@@ -410,7 +410,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             CharacterTemplate: _f(
                 "house spells within_focus",
                 "citation house_picks virtues_and_flaws abilities arts traits gear asks",
-                f"{_HEAD} type age apprenticed_at characteristics gear_note advice",
+                f"{_HEAD} type age apprenticed_at characteristics advice",
             ),
             QuickSlot: _f("options beside", plain="name kind size categories"),
             QuickBlank: _f(

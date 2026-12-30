@@ -28,7 +28,7 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 WAITING = {
     "1": 0,
     "2": 0,
-    "3": 34,
+    "3": 32,
     "4": 17,
     "5": 20,
     "6": 28,
@@ -43,9 +43,9 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 766,
+    "control": 767,
     "dialog-part": 95,
-    "inspector": 100,
+    "inspector": 103,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.
@@ -56,12 +56,12 @@ VERBS = 1520
 WAITING_PARTS = {
     "1": 0,
     "2": 0,
-    "3": 89,
-    "4": 48,
+    "3": 78,
+    "4": 49,
     "5": 146,
     "6": 152,
     "7": 180,
-    "8": 193,
+    "8": 195,
     "9": 29,
     "hosting": 7,
 }

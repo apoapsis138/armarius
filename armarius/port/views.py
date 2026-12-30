@@ -86,6 +86,7 @@ from .description import (
     DESCRIPTION,
     OUT_OF_PLAY,
     SECRETS,
+    UNKNOWN,
     tradition_line,
     why_out_of_play,
 )
@@ -102,6 +103,18 @@ from .learned import (
     with_ability_acts,
     with_art_acts,
     with_spell_acts,
+)
+from .personal_gear import (
+    ARMOR_COLUMNS,
+    ITEM_COLUMNS,
+    WEAPON_COLUMNS,
+    armor,
+    encumbrance,
+    figures_among,
+    other_items,
+    weapons,
+    with_gear_acts,
+    with_gear_notes,
 )
 from .portrait import portrait_edits
 from .secret_forms import with_secret_acts
@@ -129,9 +142,6 @@ from .traditions import (
     with_choose_act,
 )
 from .traits import with_reputation_acts, with_trait_acts
-
-#: What an entry says when the saga holds an id the catalog has nothing for.
-UNKNOWN = "Not in the catalog"
 
 ADVANCEMENT = Citation(book=DE_BOOK, page=49, verified=True)
 #: What a Formulaic spell needs of its Casting Score (DE p. 213).
@@ -585,6 +595,8 @@ _MODIFIED = ("virtues_and_flaws", "states", "type", "house", "mythic_kind")
 #: What an Art's or an Ability's score is worked out from.
 _SCORED = ("creation_ledger", *_MODIFIED)
 _TRADITION = ("tradition_id", "tradition_name")
+#: What gear weighs, and whether they are strong enough for it.
+_GEAR = ("gear", "strength", "year_of_birth", *_MODIFIED)
 _CAST = ("arts", "stamina", "strength", "year_of_birth", "gear", *_SCORED)
 
 #: A character sheet's sections by key, in the order they are shown.
@@ -658,6 +670,34 @@ SECTIONS: dict[str, Section] = {
         groups=_tradition_groups,
         given=belongs,
     ),
+    "personal_gear": Section(
+        title="Personal Gear",
+        columns=("Fact", "Value"),
+        reads=_GEAR,
+        entries=encumbrance,
+        empty="No gear yet.",
+    ),
+    "weapons": Section(
+        title="Weapons",
+        columns=WEAPON_COLUMNS,
+        numeric_columns=figures_among(WEAPON_COLUMNS),
+        reads=_GEAR,
+        entries=weapons,
+    ),
+    "armor": Section(
+        title="Armor",
+        columns=ARMOR_COLUMNS,
+        numeric_columns=figures_among(ARMOR_COLUMNS),
+        reads=_GEAR,
+        entries=armor,
+    ),
+    "other_items": Section(
+        title="Other Items",
+        columns=ITEM_COLUMNS,
+        numeric_columns=figures_among(ITEM_COLUMNS),
+        reads=_GEAR,
+        entries=other_items,
+    ),
     **SECRETS,
 }
 
@@ -694,6 +734,10 @@ _ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "tradition": as_chapter,
     "notes": with_notes_act,
     "biographical_detail": with_biography_act,
+    "personal_gear": with_gear_notes,
+    "weapons": with_gear_acts,
+    "armor": with_gear_acts,
+    "other_items": with_gear_acts,
     "secrets": with_secret_acts,
 }
 

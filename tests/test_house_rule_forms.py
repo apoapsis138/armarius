@@ -394,6 +394,8 @@ def test_a_virtue_or_flaw_reveals_inline_rule_rows_progressively(path: Path):
             "flaw",
             "ability",
             "spell",
+            "weapon",
+            "armor",
         ]
         given: dict[str, Answer] = {"kind": "virtue", "name": "Gift of the {craft}"}
         base = labels(form, given)

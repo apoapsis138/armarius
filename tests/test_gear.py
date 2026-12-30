@@ -36,6 +36,7 @@ from armarius.commands import (
     SwitchSource,
 )
 from armarius.records import (
+    MAX_CHOICE_LENGTH,
     MOST_GEAR_LOAD,
     MOST_GEAR_PIECES,
     MOST_GEAR_QUANTITY,
@@ -52,6 +53,7 @@ from armarius.rules import (
     handed_over,
     held_gear,
     load_total,
+    protection_total,
     soak_total,
 )
 from armarius.store import SagaReader
@@ -130,12 +132,12 @@ def test_a_weapon_too_heavy_for_them_is_flagged_and_still_carried():
         AXE,
     )
 
-    def weak(strength: int) -> list[str]:
-        return [each.too_weak for each in held_gear(_context(*gear, strength=strength))]
+    def weak(strength: int) -> list[int | None]:
+        return [each.needs for each in held_gear(_context(*gear, strength=strength))]
 
-    assert weak(0) == ["Needs Strength +1.", "Needs Strength +2.", ""]
-    assert weak(1) == ["", "Needs Strength +2.", ""]
-    assert weak(2) == ["", "", ""]
+    assert weak(0) == [1, 2, None]
+    assert weak(1) == [None, 2, None]
+    assert weak(2) == [None, None, None]
     assert load_total(_context(*gear)).total == 5
 
 
@@ -160,7 +162,7 @@ def test_primitive_equipment_counts_what_is_not_inexpensive(
     flaw = TakenEntry(id="vf_primitive_equipment", copy_id="f")
     context = _context(*gear, virtues_and_flaws=(flaw,))
     assert burden_total(context).total == burden
-    assert soak_total(context).total == soak
+    assert soak_total(context).total == protection_total(context).total == soak
 
 
 @pytest.mark.parametrize(
@@ -208,8 +210,7 @@ def test_a_social_status_says_what_arms_it_may_start_with(
     entry_id = f"vf_{status.lower().replace(' ', '_')}"
     held = (TakenEntry(id=entry_id, copy_id="s"),)
     [said] = check_starting_gear(_context(virtues_and_flaws=held))
-    assert (said.step, said.mark, said.citation.page) == ("Equipment", "☞", page)
-    assert said.words.startswith(f"{status}: ")
+    assert (said.step, said.mark, said.citation.page) == (status, "☞", page)
     assert words in said.words
     assert not said.is_unmet
     poor = (*held, TakenEntry(id="vf_poor", copy_id="p"))
@@ -229,7 +230,8 @@ def test_a_social_status_says_what_arms_it_may_start_with(
         {"name": "Rope", "place": "worn"},
         {"name": "Rope", "coverage": "full"},
         {"name": "Rope", "id": "Not Plain!"},
-        {"entry": "weapon_axe", "name": "Axe"},
+        {"entry": "weapon_axe", "name": " Biter"},
+        {"entry": "weapon_axe", "name": "x" * (MAX_CHOICE_LENGTH + 1)},
         {"entry": "weapon_axe", "load": 1},
         {"entry": "Not Plain!"},
         {"entry": "weapon_axe", "place": "worn"},

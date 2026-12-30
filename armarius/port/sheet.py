@@ -135,6 +135,17 @@ def with_text(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CellPick:
+    """A cell of an entry that the viewer changes where it stands. The cell
+    says the label of the choice in force."""
+
+    #: The column it is under.
+    column: str
+    #: One for each thing it may be, each a change made at once.
+    choices: tuple[Act, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Entry:
     """One thing a section lists."""
 
@@ -172,6 +183,10 @@ class Entry:
     details: Summary | None = None
     #: What the viewer may do with it.
     acts: tuple[Act, ...] = ()
+    #: None where none of its cells is changed in its list.
+    pick: CellPick | None = None
+    #: Whether its name in the list says that it breaks a rule.
+    is_broken: bool = False
 
     def __post_init__(self) -> None:
         if not self.cells:
@@ -242,6 +257,10 @@ class SectionView:
                 raise ValueError(f"{self.title} has no group {entry.group!r}.")
             if len(entry.cells) + bool(entry.note) > len(self.columns):
                 raise ValueError(f"{self.title} lists more than it has columns for.")
+            if entry.pick and dict(zip(self.columns, entry.cells, strict=False)).get(
+                entry.pick.column
+            ) not in {each.label for each in entry.pick.choices}:
+                raise ValueError(f"{entry.key} is none of what it may be changed to.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -626,6 +626,7 @@ def finishing_sections(
         key="personality_traits",
         title="Personality Traits",
         columns=("Name", "Score"),
+        numeric_columns=("Score",),
         entries=trait_entries,
         empty="No Personality Traits yet: Add a Personality Trait puts the first here.",
         acts=(add_trait,),
@@ -635,6 +636,7 @@ def finishing_sections(
         key="reputations",
         title="Reputations",
         columns=("Name", "Score"),
+        numeric_columns=("Score",),
         entries=rep_entries,
         empty=(
             "No Reputations yet: Add a Reputation puts the first here."

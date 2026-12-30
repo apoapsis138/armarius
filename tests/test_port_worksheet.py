@@ -225,11 +225,12 @@ def _shows(path: Path, viewer: Viewer) -> None:
         "Characteristics",
         "Early Childhood",
         "Later Life",
+        "Equipment",
         "Finishing Touches",
     ]
     # Some of what each step gives is spent, but for the Virtues and Flaws.
-    assert "".join(step.mark for step in made.steps) == "✔○☞☞☞○"
-    begun = "Creation Worksheet · In Creation · 1 of 6 steps done · "
+    assert "".join(step.mark for step in made.steps) == "✔○☞☞☞○○"
+    begun = "Creation Worksheet · In Creation · 1 of 7 steps done · "
     assert made.subtitle.startswith(begun)
     # Only who runs or plays them has it, or is asked anything.
     assert _worksheet(path, BEN) is None
@@ -525,7 +526,7 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
     (tmp_path / "new").mkdir()
     new = Character(id="ch-nova", name="Nova", owner="ana", play_state="In Creation")
     made = _worksheet(new_saga(tmp_path / "new", new), viewer)
-    assert made is not None and "0 of 6 steps done" in made.subtitle
+    assert made is not None and "0 of 7 steps done" in made.subtitle
     assert {step.mark for step in made.steps} == {"○"}
 
 

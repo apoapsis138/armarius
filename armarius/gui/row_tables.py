@@ -1,0 +1,113 @@
+"""A section listed as a table of rows: each chosen by its row, with its menu,
+its Delete key and, where one of its cells may be changed there, a drop-down in
+that cell."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from functools import partial
+
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QTableView, QWidget
+
+from ..port import Act, CellPick, Entry, SectionView
+from .acts import wire_row_actions
+from .choices import BoxedPick
+from .picks import Picks
+from .places import at
+from .sections import dim_line
+from .style.pieces import serif
+from .style.tokens import VALUE, M
+from .themes import Palette
+from .widgets.ledgers import mark_key, rows_model, rows_view
+
+BROKEN = "✘"
+
+
+def row_table(
+    listed: SectionView,
+    p: Palette,
+    picks: Picks,
+    ask: Callable[[Act], object],
+    adds: tuple[Act, ...] | None = None,
+) -> QWidget:
+    """Its entries as rows, or what it says of having none. A row's menu ends
+    with `adds`, which are the section's own acts unless given."""
+    if not listed.entries and listed.empty:
+        return dim_line(listed.empty, p)
+    columns, choose = listed.columns, picks.chooser(listed.key)
+    numeric = {columns.index(each) for each in listed.numeric_columns}
+    rows = [(entry.key, _words(entry, columns)) for entry in listed.entries]
+    model = rows_model(columns, rows, numeric)
+    for place, entry in enumerate(listed.entries):
+        if entry.is_broken:
+            name = model.item(place, 0)
+            name.setForeground(QColor(p["text-error"]))
+            name.setFont(serif(VALUE, symbols=True))
+    view = rows_view(model, p, choose, stretch=0)
+    view.setAccessibleName(listed.title)
+    picks.listed(listed.key, partial(mark_key, view))
+    boxes = {
+        entry.key: _pick_in(view, place, entry, entry.pick, listed, choose, ask)
+        for place, entry in enumerate(listed.entries)
+        if entry.pick is not None
+    }
+    wire_row_actions(
+        view,
+        {entry.key: entry.acts for entry in listed.entries},
+        [
+            (act.label, partial(ask, act))
+            for act in (listed.acts if adds is None else adds)
+        ],
+        ask,
+        choose,
+        boxes=boxes,
+    )
+    return at(view, listed.key)
+
+
+def _words(entry: Entry, columns: tuple[str, ...]) -> tuple[str, ...]:
+    """What its row says, less what its drop-down says over it."""
+    name = f"{entry.cells[0]} {BROKEN}" if entry.is_broken else entry.cells[0]
+    picked = columns.index(entry.pick.column) if entry.pick else None
+    rest = (
+        "" if place == picked else said
+        for place, said in enumerate(entry.cells[1:], start=1)
+    )
+    return (name, *rest)
+
+
+def _pick_in(
+    view: QTableView,
+    place: int,
+    entry: Entry,
+    pick: CellPick,
+    listed: SectionView,
+    choose: Callable[[str], None],
+    ask: Callable[[Act], object],
+) -> BoxedPick:
+    """The drop-down in one row's cell, which shows what is saved until the
+    change chosen in it is."""
+    column = listed.columns.index(pick.column)
+    labels = [each.label for each in pick.choices]
+    now = labels.index(entry.cells[column])
+
+    def come_to() -> None:
+        mark_key(view, entry.key)
+        choose(entry.key)
+
+    def chosen(place: int) -> None:
+        box.setCurrentIndex(now)
+        if place != now:
+            ask(pick.choices[place])
+
+    box = BoxedPick(come_to)
+    box.addItems(labels)
+    box.setCurrentIndex(now)
+    box.setAccessibleName(f"{pick.column}: {entry.cells[0]}")
+    box.activated.connect(chosen)
+    wide = box.sizeHint().width()
+    box.setMaximumWidth(wide)
+    view.setIndexWidget(view.model().index(place, column), box)
+    view.setColumnWidth(column, max(view.columnWidth(column), wide + M))
+    return at(box, listed.key, entry.key, pick.column)
