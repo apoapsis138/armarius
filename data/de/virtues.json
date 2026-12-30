@@ -8205,11 +8205,15 @@
             "kind": "circumstance",
             "circumstance": "resisting_pain"
           }
+        },
+        {
+          "total": "fatigue_penalty",
+          "amount": 1
         }
       ],
       "not_applied": [
         {
-          "effect": "Penalties for lost Fatigue levels and for wounds each 1 less",
+          "effect": "Penalty for wounds 1 less, but not below 0",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         }
@@ -9047,11 +9051,10 @@
       "page": 92,
       "verified": true,
       "text": "You can last longer when exerting yourself than most, and gain +3 on all your Fatigue rolls. This bonus does not apply to casting spells.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+3 to Fatigue rolls, but not for casting spells",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "total": "fatigue_roll",
+          "amount": 3
         }
       ]
     },

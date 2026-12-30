@@ -831,6 +831,10 @@ class LabSeasons(Kept):
             raise ValueError("A year has from 1 to 4 seasons of lab work, or none.")
 
 
+#: The most Fatigue levels of one kind a character keeps. The book has no limit;
+#: this keeps a mistyped number out.
+MOST_FATIGUE = 100
+
 #: The furthest a person's bought Characteristic is from 0 (DE p. 48). What a
 #: Virtue, a Flaw or childhood changes is worked out on top of it.
 MOST_CHARACTERISTIC = 3
@@ -937,6 +941,12 @@ class Condition(Kept):
             raise ValueError("A Condition's note is too long.")
         if self.last_day is not None and self.last_day.night:
             raise ValueError("A Condition's last day is a day, not a night.")
+
+
+def _check_conditions(conditions: tuple[Condition, ...]) -> None:
+    _check_distinct([held.id for held in conditions], "conditions")
+    if len(conditions) > MOST_CONDITIONS:
+        raise ValueError(f"A character has at most {MOST_CONDITIONS} Conditions.")
 
 
 #: Where a piece of gear is. All but what is left behind counts for Load.
@@ -1073,6 +1083,19 @@ class Character(Record):
     confidence_gained: int = 0
     confidence_spent: int = 0
     confidence_raises: int = 0
+    #: Fatigue levels lost, each kind apart (DE pp. 403-404). Together they are
+    #: the place on the six levels, and may pass Unconscious.
+    short_term_fatigue: int = 0
+    long_term_fatigue: int = 0
+    #: What a passing day does to their Fatigue. Each stays until taken off.
+    not_resting: bool = False
+    travelling_hard: bool = False
+    travelling_on_foot: bool = False
+    #: Whether what their Baneful Circumstances names is so of them.
+    baneful_circumstances: bool = False
+    #: The last moment whose rest or hard travel is counted already; None while
+    #: neither is to come.
+    fatigue_counts_from: SagaDate | None = None
     gear: tuple[GearItem, ...] = ()
     personality_traits: tuple[PersonalityTrait, ...] = ()
     reputations: tuple[Reputation, ...] = ()
@@ -1130,6 +1153,16 @@ class Character(Record):
         check_int(self.confidence_gained, "confidence_gained", minimum=0)
         check_int(self.confidence_spent, "confidence_spent", minimum=0)
         check_int(self.confidence_raises, "confidence_raises", minimum=0)
+        for name in ("short_term_fatigue", "long_term_fatigue"):
+            if check_int(getattr(self, name), name, minimum=0) > MOST_FATIGUE:
+                raise ValueError(f"At most {MOST_FATIGUE} Fatigue levels of a kind.")
+        for name in (
+            "not_resting",
+            "travelling_hard",
+            "travelling_on_foot",
+            "baneful_circumstances",
+        ):
+            _check_flag(getattr(self, name), name)
         # One not yet kept has an empty id, and a link to nothing is the store's
         # to refuse.
         if self.id and self.sigil_holder_id == self.id:
@@ -1168,9 +1201,7 @@ class Character(Record):
             [trait.key for trait in self.personality_traits], "personality_traits"
         )
         _check_distinct([held.key for held in self.reputations], "reputations")
-        _check_distinct([held.id for held in self.conditions], "conditions")
-        if len(self.conditions) > MOST_CONDITIONS:
-            raise ValueError(f"A character has at most {MOST_CONDITIONS} Conditions.")
+        _check_conditions(self.conditions)
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")

@@ -39,6 +39,7 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
+from .fatigue import FatigueRoll, Rest, RestEveryone, SetFatigueMarks
 from .gear import GiveGear
 from .house_rules import (
     DeleteHouseRule,
@@ -125,7 +126,9 @@ def _may_act_for(
     | EditCondition
     | GiveGear
     | LatestRoll
+    | Rest
     | RollCommand
+    | SetFatigueMarks
     | SetPortrait
     | SpendConfidence,
     saga: SagaReads,
@@ -231,7 +234,11 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollAbility: _may_roll,
     RollPersonality: _may_roll,
     RollReputation: _may_roll,
+    FatigueRoll: _may_roll,
     LatestRoll: _may_act_for,
+    Rest: _may_act_for,
+    SetFatigueMarks: _may_act_for,
+    RestEveryone: _a_storyguide,
     SpendConfidence: _may_act_for,
     GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,

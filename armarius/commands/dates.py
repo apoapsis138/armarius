@@ -36,10 +36,11 @@ from .command import (
 )
 from .conditions import conditions_due
 from .due import Due, DueSource, Working
+from .fatigue import fatigue_due, fatigue_once_date_set
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record.
-DUE_SOURCES: tuple[DueSource, ...] = (conditions_due,)
+DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due, conditions_due)
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,7 +210,8 @@ class AdvanceSeason(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetDate(Command):
-    """Put the saga on another day, earlier or later, with nothing worked out."""
+    """Put the saga on another day, earlier or later, with nothing worked out.
+    Short-Term Fatigue passes, and what counts days counts from the new date."""
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
@@ -220,6 +222,7 @@ class SetDate(Command):
         if self.target == mover.now:
             raise Refusal(f"The saga is already on {in_words(self.target)}.")
         mover.rest_on(self.target)
+        fatigue_once_date_set(change)
         mover.end("target", "The date was set, with nothing worked out.")
         return f"The date was set by hand to {in_words(self.target)}."
 

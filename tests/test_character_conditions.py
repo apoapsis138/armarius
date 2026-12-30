@@ -369,6 +369,21 @@ def test_what_else_is_due_the_morning_they_clear_comes_first(
     assert left(dated) == "D"
 
 
+def test_fatigue_passes_before_a_condition_clears_at_the_same_moment(tmp_path: Path):
+    path = new_saga(
+        tmp_path,
+        Character(id="ann", name="Ann", conditions=(LAMED,)),
+        Character(id="bob", name="Bob", short_term_fatigue=1),
+        info=SagaInfo(name="Durenmar", date=day(3, 25)),
+    )
+    with writer_on(path) as writer:
+        worked = move(writer, path, day(3, 26), Advance).worked
+    assert [(each.date, each.words) for each in worked] == [
+        (day(3, 25), "Bob's Short-Term Fatigue passed. They are Fresh."),
+        (day(3, 25), "Ann no longer has the Condition Lamed."),
+    ]
+
+
 def test_one_until_a_seasons_last_day_clears_on_the_move_after_the_season(
     tmp_path: Path,
 ):
