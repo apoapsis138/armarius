@@ -30,7 +30,7 @@ image, and no second copy of the saga file to sync or merge.
   Invite. Moving the saga file to a computer with a different host key leaves
   those rows intact (so moving it back restores them) while preventing sign-in
   under the mismatched key. Exports carry Players' ids, names and roles only —
-  never passcodes, Device credentials, Invites or requests — and Season Undo
+  never passcodes, Device credentials, Invites or requests — and Undo Advance
   never touches saved seats or revocations.
 
 ## Fresh Invites in Armarius 6

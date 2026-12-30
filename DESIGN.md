@@ -24,7 +24,7 @@ from their own app.
 - **The Definitive Edition wins.** A supplement's rule applies only while
   its book is in play for the saga (ADR 0053).
 - **Nothing changes unasked.** A season proposes, the storyguide ticks what
-  happens, and each change is a Diary entry. A season advance can be undone.
+  happens, and each change is a Diary entry. The last move of the date can be undone.
 
 ## 2. Architecture: a core behind the desktop
 
@@ -67,7 +67,7 @@ strictly from the start.
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter) and the reckoning, which alone knows which days make a season |
 | `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; moving the date, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `help/` | The Help topics, Markdown keyed by topic id |
 | `help_topics.py` | The Help topics read into a frozen book: the topic list, a topic's page, where a link leads, and the made About this App page |
@@ -122,7 +122,7 @@ declares `writes = False`, on one commit of the saga), refusing it if
 a record it read has changed since, writes its Diary entry (unless the Command
 class opts out with `writes_diary: ClassVar[bool] = False`, audited in
 `tests/test_disclosure_guard.py` for the creation-ledger Commands, which
-still record storyguide actors in `storyguide_change` so Season Undo holds
+still record storyguide actors in `storyguide_change` so Undo Advance holds
 across restarts), then signals what changed (ADR 0048). Saved-seat persistence and seat admissions live on
 its `SeatWriter` collaborator (`SingleWriter.seats`, `armarius/commands/seats.py`),
 which shares the writer's transaction lock so revoking a seat waits for the
@@ -131,9 +131,21 @@ open transaction and a revoked seat's queued Command never applies.
 - **Gather, then submit.** A desktop button asks all its questions in its
   dialogs first, then submits one Command, so no dialog is open while a
   transaction runs.
-- **Season Undo.** The writer snapshots the saga before an advance. Undo
+- **A move of the date is one Command**, in `armarius/commands/dates.py`.
+  `Advance` asks each function in `DUE_SOURCES` for the first thing due by the
+  day it is going to, moves the date to the earliest, works that out, and asks
+  again; one that needs the storyguide stops it there. It never passes the
+  season's last night. `AdvanceSeason` does the same to that night, then runs
+  `SEASON_STEPS` and begins the next season, unless something stopped it. Both
+  are plain lists each rule adds its own to (Strategy), since order and
+  stopping matter. `SetDate` works nothing out. Each thing worked out has its
+  own Diary entry, which names every record it tells of whether or not it
+  changed them, and the answer lists those its asker may read.
+- **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
-  confirms, and is refused once the saga's date has moved on.
+  confirms, and is refused once the saga's date has moved on. The saga keeps
+  which move can be undone (`undoable_at`), so a snapshot file that couldn't be
+  replaced or removed is refused.
 - **One permission rule per Command**, in `armarius/commands/permissions.py`,
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. Every `SagaCommand` defaults to

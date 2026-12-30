@@ -28,6 +28,21 @@ Weekday = Literal[
 ]
 WEEKDAYS: Final[tuple[Weekday, ...]] = get_args(Weekday)
 
+_MONTHS: Final = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
 Interval = Literal["week", "month", "season"]
 
 _DAYS_IN_FOUR_YEARS: Final = 4 * 365 + 1
@@ -49,6 +64,12 @@ def _day_number(date: SagaDate) -> int:
     years = date.year - 1
     months = sum(days_in_month(date.year, month) for month in range(1, date.month))
     return years * 365 + years // 4 + months + date.day - 1
+
+
+def in_words(date: SagaDate) -> str:
+    """Such as "the morning of 10 June 1220"."""
+    time = "night" if date.night else "morning"
+    return f"the {time} of {date.day} {_MONTHS[date.month - 1]} {date.year}"
 
 
 def weekday(date: SagaDate) -> Weekday:

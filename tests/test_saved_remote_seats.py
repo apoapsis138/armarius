@@ -1,4 +1,4 @@
-"""Saved Remote seats across host restarts, revocations, exports and Season Undo
+"""Saved Remote seats across host restarts, revocations, exports and Undo Advance
 (docs/threat-model-remote-seats.md)."""
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from armarius.commands import (
     Refused,
     Seat,
     SingleWriter,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
 )
 from armarius.records import Character, Covenant
@@ -519,7 +519,7 @@ async def test_season_undo_leaves_saved_seats_and_revocations_untouched(
     tmp_path: Path,
 ) -> None:
     """Seat writes never bump `change_counter` or trigger Undo confirmation /
-    `LEFT_TO_HOST`, and Season Undo leaves seat tables untouched while refusing
+    `LEFT_TO_HOST`, and Undo Advance leaves seat tables untouched while refusing
     to restore a snapshot that names a removed or demoted Player."""
     saga_path = new_saga(tmp_path, Covenant(id="cov-1", name="Durenmar"))
     identity = new_identity()
@@ -550,7 +550,7 @@ async def test_season_undo_leaves_saved_seats_and_revocations_untouched(
         await send_json(
             ch_sg,
             {
-                "type": "undo_season",
+                "type": "undo_advance",
                 "request_id": "u1",
                 "confirm_at": None,
                 "as_role": "storyguide",
@@ -604,7 +604,7 @@ async def test_season_undo_leaves_saved_seats_and_revocations_untouched(
         host.set_role(extra.id, "player")
         for action in (lambda: None, lambda: host.remove_player(extra.id)):
             action()
-            res = writer.submit(UndoSeason(actor=Desk())).result(5)
+            res = writer.submit(UndoAdvance(actor=Desk())).result(5)
             assert isinstance(res, Refused) and res.reason == "invalid"
 
 

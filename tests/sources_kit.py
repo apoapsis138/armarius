@@ -28,7 +28,7 @@ from armarius.commands import (
     Desk,
     Result,
     SingleWriter,
-    UndoSeason,
+    UndoAdvance,
 )
 from armarius.records import (
     AbilityXp,
@@ -155,7 +155,7 @@ def bring_in(
         return saga.saga_sources()[-1].id
 
 
-def answer(writer: SingleWriter, command: Command | UndoSeason) -> Result:
+def answer(writer: SingleWriter, command: Command | UndoAdvance) -> Result:
     return writer.submit(command).result(timeout=10)
 
 

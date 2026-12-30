@@ -52,7 +52,9 @@ _EVENTS: Final[Mapping[str, tuple[str, str]]] = {
     "revoke": ("Seats revoked", ""),
     "rotate_host_key": ("Host key rotated", ""),
     "advance_season": ("Advanced the season", ""),
-    "undo_season": ("Undid the last season", ""),
+    "advance": ("Advanced the date", ""),
+    "set_date": ("Set the date by hand", ""),
+    "undo_advance": ("Undid the last move of the date", ""),
 }
 #: What an event's outcome is if what was asked was done; a role change's is
 #: the role.
