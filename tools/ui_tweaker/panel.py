@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from PySide6.QtWidgets import (
     QComboBox,
@@ -24,6 +25,7 @@ from armarius.gui.style.paper import Paper
 from armarius.gui.style.pieces import Card, serif, set_ink, text, title
 from armarius.gui.themes import Palette
 
+from .arrange import Way
 from .describe import (
     ROLES,
     STEPS,
@@ -54,6 +56,21 @@ class Held:
     only: bool = False
     #: Shown and not to be changed, as while the app shows without the changes.
     fixed: bool = False
+    #: Whether it can be asked to go elsewhere, as the window itself can't.
+    movable: bool = False
+    #: How many columns it is laid out in; None where they can't be changed.
+    columns: int | None = None
+    hidden: bool = False
+
+
+#: What a click in the app is waited for: the thing to go beside, or the card
+#: or section to go into.
+type Choosing = Literal["beside", "room"]
+_ARROWS: dict[Way, str] = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
+_ASKS: dict[Choosing, str] = {
+    "beside": "Click the thing to place it beside.",
+    "room": "Click the card or section to move it to.",
+}
 
 
 class TweakerPanel(Paper):
@@ -85,7 +102,9 @@ class TweakerPanel(Paper):
         self._readout = QVBoxLayout()
         column.addLayout(self._readout)
         self.tabs = QTabWidget()
+        self._names: list[QLabel] = []
         self.tabs.addTab(self._change_tab(p), "Change")
+        self.tabs.addTab(self._arrange_tab(p), "Arrange")
         column.addWidget(self.tabs)
         column.addStretch(1)
         self.count = text("", p["dim"], serif(tokens.HINT, italic=True))
@@ -97,6 +116,7 @@ class TweakerPanel(Paper):
         column.addWidget(self.count)
         column.addWidget(self.lost)
         column.addLayout(_row(self.undo, self.reset, self.original))
+        self._held = Held()
         self.shown: Readout | None = None
         self.card: Card | None = None
 
@@ -110,13 +130,8 @@ class TweakerPanel(Paper):
         self.only = QPushButton("Just this one")
         self.all_alike.setCheckable(True)
         self.only.setCheckable(True)
-        self._names: list[QLabel] = []
         change = QWidget()
-        rows = QGridLayout(change)
-        rows.setContentsMargins(0, tokens.S, 0, 0)
-        rows.setHorizontalSpacing(tokens.S)
-        rows.setVerticalSpacing(tokens.XS)
-        rows.setColumnStretch(1, 1)
+        rows = _rows(change)
         for name, control in (
             ("Type size", self.role),
             ("Spacing", self.step),
@@ -129,6 +144,32 @@ class TweakerPanel(Paper):
         aim.addLayout(_row(self.all_alike, self.only, gap=0))
         return change
 
+    def _arrange_tab(self, p: Palette) -> QWidget:
+        """The controls that put the selected thing elsewhere or hide it."""
+        self.arrows: dict[Way, QPushButton] = {
+            way: QPushButton(arrow) for way, arrow in _ARROWS.items()
+        }
+        for way, button in self.arrows.items():
+            button.setAccessibleName(f"Move {way}")
+        self.fewer, self.more = QPushButton("−"), QPushButton("+")
+        self.fewer.setAccessibleName("Fewer columns")
+        self.more.setAccessibleName("More columns")
+        self.columns = text("", p["foreground"], serif(tokens.VALUE))
+        self.beside, self.move_to = QPushButton(), QPushButton()
+        self.hide_it, self.cancel = QPushButton(), QPushButton("Cancel")
+        self.said = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        page = QWidget()
+        rows = _rows(page)
+        self._add_row(rows, "Move").addLayout(_row(*self.arrows.values()))
+        columns = self._add_row(rows, "Columns")
+        columns.addLayout(_row(self.fewer, self.columns, self.more))
+        at = rows.rowCount()
+        rows.addLayout(_row(self.beside, self.move_to, self.hide_it), at, 0, 1, 2)
+        rows.addWidget(self.said, at + 1, 0, 1, 2)
+        rows.addLayout(_row(self.cancel), at + 2, 0, 1, 2)
+        rows.setRowStretch(at + 3, 1)
+        return page
+
     def _add_row(self, rows: QGridLayout, name: str) -> QHBoxLayout:
         """A row named `name`, and where its controls go."""
         label = text(name, self.p["label"], serif(tokens.LABEL))
@@ -138,7 +179,30 @@ class TweakerPanel(Paper):
         rows.addLayout(room, at, 1)
         return room
 
+    def show_arranging(self, choosing: Choosing | None, said: str) -> None:
+        """Offer what can be done with the thing `show_held` was given, or only
+        to cancel while a click is waited for; `said` is why the last thing
+        asked for was refused."""
+        held = self._held
+        free = held.movable and not held.fixed and choosing is None
+        for button in (*self.arrows.values(), self.hide_it):
+            button.setEnabled(free)
+        self.columns.setText("" if held.columns is None else str(held.columns))
+        for button in (self.fewer, self.more):
+            button.setEnabled(free and held.columns is not None)
+        self.hide_it.setText("Show" if held.hidden else "Hide")
+        for button, what, rest, chosen in (
+            (self.beside, "beside", "Place beside", "✓ Placing beside"),
+            (self.move_to, "room", "Move to", "✓ Moving to"),
+        ):
+            button.setText(chosen if choosing == what else rest)
+            button.setEnabled(free or choosing == what)
+            _press(button, choosing == what)
+        self.said.setText(said if choosing is None else _ASKS[choosing])
+        self.cancel.setVisible(choosing is not None)
+
     def show_held(self, held: Held) -> None:
+        self._held = held
         for box, value in (
             (self.role, held.role),
             (self.step, held.step),
@@ -198,6 +262,8 @@ class TweakerPanel(Paper):
             set_ink(name, p["label"])
         set_ink(self.count, p["dim"])
         set_ink(self.lost, p["dim"])
+        set_ink(self.said, p["dim"])
+        set_ink(self.columns, p["foreground"])
         if self.card is not None:
             self.card.hide()
             self.card.deleteLater()
@@ -235,6 +301,16 @@ def _choices(choices: Iterable[tuple[str, str]]) -> QComboBox:
         QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
     )
     return box
+
+
+def _rows(tab: QWidget) -> QGridLayout:
+    """Lay `tab` out in rows, each with a name and what it names."""
+    rows = QGridLayout(tab)
+    rows.setContentsMargins(0, tokens.S, 0, 0)
+    rows.setHorizontalSpacing(tokens.S)
+    rows.setVerticalSpacing(tokens.XS)
+    rows.setColumnStretch(1, 1)
+    return rows
 
 
 def _row(*widgets: QWidget, gap: int = tokens.XS) -> QHBoxLayout:

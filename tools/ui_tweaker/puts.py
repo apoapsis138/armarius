@@ -34,6 +34,7 @@ from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import Built, built, is_rich, text_of
 from .describe import drawn_as_one_piece, run_formats, spaced_by
+from .fill import Filling, drawn_in, fill, filling_of, merged, restack, widgets_in
 
 #: The property a widget's own rules are given by. Each widget's is a number of
 #: its own, so the rules reach nothing it holds.
@@ -52,7 +53,7 @@ _SPACED = (QBoxLayout, QFormLayout, QGridLayout, FlowLayout)
 
 
 #: What of a thing a value is put on; each goes back by itself.
-type Kind = Literal["words", "sheet", "across", "down"]
+type Kind = Literal["words", "sheet", "across", "down", "cells", "hidden"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,8 +72,17 @@ class Put[T]:
         given it a value of its own since."""
         return shiboken6.isValid(self.thing) and self.read() == self.after
 
+    def can_go_back(self) -> bool:
+        """A layout goes back though the app has changed what it holds: that
+        change is kept, and what was moved must not stay."""
+        in_layout = self.what == "cells" and shiboken6.isValid(self.thing)
+        return in_layout or self.stands()
+
     def back(self) -> None:
         self.write(self.before)
+
+
+type AnyPut = Put[str] | Put[int] | Put[bool] | Put[Filling]
 
 
 def _put[T](
@@ -194,3 +204,36 @@ def put_gap(layout: QLayout, gap: int) -> tuple[Put[int], ...]:
         layout.invalidate()
 
     return across, _put(layout, "down", gap, lambda: layout.row_spacing, write)
+
+
+def put_filling(layout: QLayout, filling: Filling) -> Put[Filling]:
+    """Have `layout` hold `filling`. Going back, what is in its holder is drawn
+    in the order it was: that is how one thing is told from others like it."""
+    holder = layout.parentWidget()
+    order = drawn_in(holder) if holder else []
+    before = filling_of(layout)
+    kept = {id(cell.holds) for cell in filling.cells}
+    # In a holder of another style, a label takes that style's margins for good.
+    margins = {
+        label: label.contentsMargins()
+        for cell in before.cells
+        if id(cell.holds) not in kept
+        for widget in widgets_in(cell.holds)
+        for label in (widget, *widget.findChildren(QLabel))
+    }
+    fill(layout, filling)
+    after = filling_of(layout)
+
+    def back(was: Filling) -> None:
+        fill(layout, merged(was, after, filling_of(layout)))
+        for label, had in margins.items():
+            if shiboken6.isValid(label) and label.contentsMargins() != had:
+                label.setContentsMargins(had)
+        if holder is not None and shiboken6.isValid(holder):
+            restack(holder, order)
+
+    return Put(layout, "cells", before, after, lambda: filling_of(layout), back)
+
+
+def put_hidden(widget: QWidget, hidden: bool) -> Put[bool]:
+    return _put(widget, "hidden", hidden, widget.isHidden, widget.setHidden)

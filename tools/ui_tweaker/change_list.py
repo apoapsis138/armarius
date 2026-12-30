@@ -12,14 +12,17 @@ from dataclasses import dataclass, replace
 from typing import ClassVar, override
 
 import shiboken6
-from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
+from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtWidgets import QAbstractButton, QLabel, QLayout, QWidget
 
 from armarius.gui.themes import Palette
+from armarius.gui.window import MainWindow
 
 from . import puts
 from .address import Address, built, hold_built, let_built_go, screen_of, text_of
 from .address import of as address_of
 from .alike import Likeness, alike, likeness
+from .arrange import RefusedError, is_placed
 from .describe import (
     ROLES,
     STEPS,
@@ -30,9 +33,13 @@ from .describe import (
     step_words,
     title_of,
 )
-from .puts import Put
+from .fill import Filling, widgets_in
+from .puts import AnyPut
 
-type AnyPut = Put[str] | Put[int]
+#: More holders, one in another, than any window has.
+_HOLDERS = 20
+_GROWS = QLayout.SizeConstraint.SetDefaultConstraint
+_STAYS = QLayout.SizeConstraint.SetNoConstraint
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +63,21 @@ class Target:
 @dataclass(frozen=True, slots=True)
 class Change(ABC):
     target: Target
+
+    @abstractmethod
+    def describe(self) -> str:
+        """What it is a change of, and to what, as the panel says it."""
+
+    @property
+    def other(self) -> Target | None:
+        """The thing its own is put beside or into, if any."""
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class Look(Change):
+    """A change to how the things it is for are drawn, or what they read."""
+
     #: What the thing chosen had, as the panel says it.
     was: str
     #: What it is a change of, by the panel's name for it.
@@ -74,13 +96,41 @@ class Change(ABC):
     def put_on(self, widget: QWidget, p: Palette) -> tuple[AnyPut, ...]:
         """Change `widget`, which takes it."""
 
+    @override
     def describe(self) -> str:
         what = self.what.lower()
         return f"{self.target.title}, {what} {self.was} → {self.now}"
 
 
 @dataclass(frozen=True, slots=True)
-class TypeChange(Change):
+class Arrangement(Change):
+    """A change to where one thing is or whether it shows: its target is for
+    that one alone."""
+
+    def __post_init__(self) -> None:
+        if not self.target.only:
+            raise ValueError("an arrangement is for one thing alone")
+
+    @property
+    @abstractmethod
+    def done(self) -> str:
+        """What is done to the thing, as the panel says it."""
+
+    @abstractmethod
+    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+        """Do it to `widget`, with `other` found on screen; RefusedError, and
+        nothing done, where the screen can't take it."""
+
+    @override
+    def describe(self) -> str:
+        return f"{self.target.title}, {self.done}"
+
+
+type AnyChange = Look | Arrangement
+
+
+@dataclass(frozen=True, slots=True)
+class TypeChange(Look):
     role: str
     what = "Type size"
 
@@ -101,7 +151,7 @@ class TypeChange(Change):
 
 
 @dataclass(frozen=True, slots=True)
-class GapChange(Change):
+class GapChange(Look):
     step: str
     what = "Spacing"
 
@@ -122,7 +172,7 @@ class GapChange(Change):
 
 
 @dataclass(frozen=True, slots=True)
-class ColourChange(Change):
+class ColourChange(Look):
     key: str
     what = "Colour"
 
@@ -141,7 +191,7 @@ class ColourChange(Change):
 
 
 @dataclass(frozen=True, slots=True)
-class WordsChange(Change):
+class WordsChange(Look):
     """Other words for the thing chosen and those alike that read the same."""
 
     words: str
@@ -172,21 +222,54 @@ def target_of(widget: QWidget) -> Target:
     )
 
 
+def _first(target: Target | None, tops: Sequence[QWidget]) -> QWidget | None:
+    """The thing `target` was made from, where it is on screen."""
+    if target is None:
+        return None
+    found = (target.chosen.find(top) for top in tops)
+    return next((widget for widget in found if widget is not None), None)
+
+
+def _hold_size(tops: Sequence[QWidget]) -> None:
+    """Have the app's own window keep its size, whatever the changes to what it
+    holds: one that grew to fit would not be the size asked for, nor shrink
+    again. A dialog is as large as what it holds."""
+    for top in tops:
+        if isinstance(top, MainWindow) and (layout := top.layout()) is not None:
+            layout.setSizeConstraint(_STAYS)
+
+
+def _let_size_go(tops: Sequence[QWidget]) -> None:
+    for top in tops:
+        layout = top.layout() if isinstance(top, MainWindow) else None
+        if layout is None or layout.sizeConstraint() != _STAYS:
+            continue
+        # Its layouts tell one another by events, a holder at a time, how much
+        # room they need.
+        for _ in range(_HOLDERS):
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
+        layout.setSizeConstraint(_GROWS)
+
+
 class ChangeList:
     """The changes in the order they were made, and what they stand on now.
 
     A redraw makes new widgets and the app may set a value of its own on one
     it keeps, so `refresh` puts back all that still stands and then puts every
     change on again. Each finds its things among the widgets as the app built
-    them, so no change hides a thing from a later one."""
+    and placed them, so no change hides a thing from a later one."""
 
     def __init__(self, tops: Callable[[], Sequence[QWidget]]) -> None:
         #: The app's windows on screen now.
         self._tops = tops
-        self._changes: list[Change] = []
+        self._changes: list[AnyChange] = []
         #: Which changes, by their turn, had nothing to go on when their
         #: screen was last on show.
         self._lost: set[int] = set()
+        #: Why each change that was last refused was, by its turn.
+        self._refused: dict[int, str] = {}
+        #: The thing each change was made to, by its turn, where on screen.
+        self._made: dict[int, QWidget] = {}
         self._puts: list[AnyPut] = []
         self._held: list[QWidget] = []
         self._on: dict[tuple[int, type[Change]], Change] = {}
@@ -195,25 +278,29 @@ class ChangeList:
         self._palette: Palette | None = None
 
     @property
-    def changes(self) -> tuple[Change, ...]:
+    def changes(self) -> tuple[AnyChange, ...]:
         return tuple(self._changes)
 
     @property
-    def lost(self) -> list[Change]:
-        return [self._changes[turn] for turn in sorted(self._lost)]
+    def lost(self) -> list[AnyChange]:
+        return [self._changes[turn] for turn in sorted(self._lost | set(self._refused))]
 
-    def add(self, change: Change) -> None:
+    @property
+    def refusal(self) -> str | None:
+        """Why the last change could not be made, if it was refused."""
+        return self._refused.get(len(self._changes) - 1)
+
+    def add(self, change: AnyChange) -> None:
         self._changes.append(change)
 
-    def _made_to(self, widget: QWidget) -> list[int]:
-        """The turns of the changes `widget` was chosen for. It is looked for
-        anew: what is around it, or its style, may not be as it was."""
-        top = widget.window()
-        return [
-            turn
+    def _made_to(self, widget: QWidget) -> list[tuple[int, Look]]:
+        """The changes to the look of `widget` itself, by their turns."""
+        looks = [
+            (turn, change)
             for turn, change in enumerate(self._changes)
-            if change.target.chosen.find(top) is widget
+            if isinstance(change, Look)
         ]
+        return [each for each in looks if self._made.get(each[0]) is widget]
 
     def rewrite(self, widget: QWidget, change: WordsChange) -> None:
         """Add `change` to `widget`, or have it stand for the last one if that
@@ -221,53 +308,98 @@ class ChangeList:
         as it did before."""
         turn = len(self._changes) - 1
         last = self._changes[turn] if self._changes else None
-        if isinstance(last, WordsChange) and turn in self._made_to(widget):
+        if isinstance(last, WordsChange) and self._made.get(turn) is widget:
             change = replace(change, was=last.was)
             self.undo()
         if change.now != change.was:
             self.add(change)
 
-    def aim(self, widget: QWidget, *, only: bool) -> None:
-        """Have every change made to `widget` be for it alone, or for all that
-        are like it now."""
-        like = likeness(widget)
-        for turn in self._made_to(widget):
-            change = self._changes[turn]
+    def aim(self, widget: QWidget, like: Likeness, *, only: bool) -> None:
+        """Have every change to the look of `widget` be for it alone, or for
+        all that are `like` it."""
+        for turn, change in self._made_to(widget):
             target = replace(change.target, like=like, only=only)
             self._changes[turn] = replace(change, target=target)
 
     def only(self, widget: QWidget) -> bool:
         """False too where no change was made to `widget`."""
-        return any(self._changes[turn].target.only for turn in self._made_to(widget))
+        return any(change.target.only for _, change in self._made_to(widget))
 
     def on[C: Change](self, widget: QWidget, kind: type[C]) -> C | None:
         """The last change of `kind` that `widget` shows."""
         put = self._on.get((id(widget), kind))
         return put if isinstance(put, kind) else None
 
+    def hides(self, widget: QWidget) -> bool:
+        """Whether a change keeps `widget` itself hidden."""
+        put = self._latest().get((id(widget), "hidden"))
+        return put is not None and put.after is True
+
+    def hides_round(self, widget: QWidget) -> bool:
+        """Whether a change hides `widget` or something it is in."""
+        round_it: QWidget | None = widget
+        while round_it is not None and not self.hides(round_it):
+            round_it = round_it.parentWidget()
+        return round_it is not None
+
     def undo(self) -> None:
         self._changes.pop()
-        self._lost.discard(len(self._changes))
+        turn = len(self._changes)
+        self._lost.discard(turn)
+        self._refused.pop(turn, None)
+        self._made.pop(turn, None)
 
     def reset(self) -> None:
         self._changes.clear()
         self._lost.clear()
+        self._refused.clear()
+        self._made.clear()
 
-    def refresh(self, p: Palette) -> None:
-        """Make the screens show the changes in the theme `p`."""
+    def refresh(self, p: Palette, as_built: Callable[[], None]) -> None:
+        """Make the screens show the changes in the theme `p`. `as_built` is
+        called while they show none: only then is a thing where, and as, the
+        app put it."""
+        tops = self._tops()
+        on = bool(self._changes) and not self.original
+        if on:
+            _hold_size(tops)
         self._put_back()
         self._palette = p
-        tops = self._tops()
         found = [self._find(turn, tops) for turn in range(len(self._changes))]
-        if self.original:
+        others = {
+            (turn, top): _first(change.other, [top])
+            for turn, change in enumerate(self._changes)
+            for top in tops
+        }
+        self._made = {
+            turn: widget
+            for turn, change in enumerate(self._changes)
+            if (widget := _first(change.target, tops)) is not None
+        }
+        as_built()
+        if not on:
+            _let_size_go(tops)
             return
         for widgets in found:
             for widget in widgets:
                 hold_built(widget)
                 self._held.append(widget)
-        for change, widgets in zip(self._changes, found, strict=True):
-            for widget in widgets:
-                self._puts.extend(change.put_on(widget, p))
+        for turn, change in enumerate(self._changes):
+            if found[turn]:
+                self._refused.pop(turn, None)
+            for widget in found[turn]:
+                if isinstance(change, Look):
+                    put = change.put_on(widget, p)
+                elif change.other and others[turn, widget.window()] is None:
+                    self._refused[turn] = f"{change.other.title} is not here."
+                    continue
+                else:
+                    try:
+                        put = change.arrange(widget, others[turn, widget.window()])
+                    except RefusedError as refused:
+                        self._refused[turn] = str(refused)
+                        continue
+                self._puts.extend(put)
                 self._on[id(widget), type(change)] = change
 
     def _find(self, turn: int, tops: Sequence[QWidget]) -> list[QWidget]:
@@ -276,7 +408,7 @@ class ChangeList:
             widget
             for top in tops
             for widget in change.target.find(top)
-            if change.takes(widget)
+            if isinstance(change, Arrangement) or change.takes(widget)
         ]
         own = [top for top in tops if screen_of(top) == change.target.chosen.screen]
         if own and not any(widget.window() in own for widget in found):
@@ -287,16 +419,29 @@ class ChangeList:
 
     def _put_back(self) -> None:
         # Once the app has set a value of its own, none under it goes back.
-        ours = {key for key, put in self._latest().items() if put.stands()}
+        ours = {key for key, put in self._latest().items() if put.can_go_back()}
         for put in reversed(self._puts):
             if (id(put.thing), put.what) in ours:
                 put.back()
+        self._drop_strays()
         for widget in self._held:
             if shiboken6.isValid(widget):
                 let_built_go(widget)
         self._puts.clear()
         self._held.clear()
         self._on.clear()
+
+    def _drop_strays(self) -> None:
+        """Take off the screen what was moved out of a layout the app has since
+        deleted: with nowhere to go back to, it is of the last drawing."""
+        for put in self._puts:
+            if not isinstance(put.before, Filling) or shiboken6.isValid(put.thing):
+                continue
+            for cell in put.before.cells:
+                for widget in widgets_in(cell.holds):
+                    if shiboken6.isValid(widget) and not is_placed(widget):
+                        widget.hide()
+                        widget.deleteLater()
 
     def _latest(self) -> dict[tuple[int, puts.Kind], AnyPut]:
         """The last put of each kind on each thing."""

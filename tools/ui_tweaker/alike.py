@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from PySide6.QtCore import QDynamicPropertyChangeEvent, QEvent
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QScrollBar, QWidget
 
 from armarius.gui.style import liveries
 from armarius.style import fonts
 
 from .address import built, shown_in
+from .outline import Outline
 
 #: The properties the style sheet draws a widget by.
 STYLES = ("main", "chosen", "short")
@@ -70,3 +72,16 @@ def alike(top: QWidget, like: Likeness) -> list[QWidget]:
         for widget in shown_under(top)
         if type(widget).__qualname__ == like.kind and likeness(widget) == like
     ]
+
+
+def redraws(widget: QWidget, event: QEvent) -> bool:
+    """Whether `event` brings a thing of the app's onto the screen, takes one
+    off it or styles one anew. A scroll bar comes and goes with the length of
+    what it scrolls, which a change may alter."""
+    if isinstance(event, QDynamicPropertyChangeEvent):
+        return event.propertyName().toStdString() in STYLES
+    return (
+        event.type() in (QEvent.Type.Show, QEvent.Type.Hide)
+        and not isinstance(widget, Outline | QScrollBar)
+        and not widget.objectName().startswith("qt_scrollarea_")
+    )
