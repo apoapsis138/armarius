@@ -104,6 +104,7 @@ from .entries import (
     TraditionGift,
     art_kind,
 )
+from .field_diffs import FieldDiff
 from .field_roles import FIELD_ROLES, FieldRole
 from .gear import MOST_GEAR_FIGURE, MOST_RANGE, Armor, Coverage, Weapon
 from .grants import (
@@ -144,7 +145,6 @@ from .pack_merge import (
     Conflict,
     ConflictChoice,
     Copies,
-    FieldDiff,
     Replacement,
     book_follows,
     collision_message,
