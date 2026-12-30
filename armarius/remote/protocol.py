@@ -568,7 +568,7 @@ class _SaidEntryMsg(_WireModel):
 
     request_id: PlainId
     as_role: Role
-    name: str = Field(min_length=1, max_length=MOST_DAY_NAME)
+    name: CitedText = Field(max_length=MOST_DAY_NAME)
     month: int
     day: int
     #: Only of an entry that comes once.
@@ -595,10 +595,8 @@ class AddCalendarEntryMsg(_SaidEntryMsg):
     storyguide_id: Literal[""] | PlainId = ""
 
 
-class EditCalendarEntryMsg(_SaidEntryMsg):
+class EditCalendarEntryMsg(_SaidEntryMsg, _EntryMsg):
     type: Literal["edit_calendar_entry"]
-    entry_id: PlainId
-    read: dict[PlainId, int]
 
 
 class DeleteCalendarEntryMsg(_EntryMsg):

@@ -10,18 +10,24 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    assert_refused_unchanged,
+    made_up_pack,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
     recv_answer,
+    recv_json,
     saga_path_fixture,  # noqa: F401
     send_json,
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     AddCalendarEntry,
@@ -234,6 +240,7 @@ def test_entries_are_exported_and_a_damaged_one_is_not_imported(
     assert damaged != text
     with pytest.raises(ValueError, match="days from 1 to 29"):
         import_saga(damaged, tmp_path / "bad.armarius")
+    assert not (tmp_path / "bad.armarius").exists()
 
 
 @pytest.mark.parametrize(
@@ -302,8 +309,9 @@ def test_only_a_storyguide_who_runs_an_entry_changes_it(
     edited = replace(before, name="Saint John", day=25, day_kind="holy_day")
     for version, (name, then) in enumerate(
         (
-            ("edit", edited),
-            ("reveal", replace(edited, known=True)),
+            ("reveal", replace(before, known=True)),
+            # An edit leaves it Revealed.
+            ("edit", replace(edited, known=True)),
             ("hide", edited),
             ("delete", None),
         ),
@@ -311,11 +319,12 @@ def test_only_a_storyguide_who_runs_an_entry_changes_it(
     ):
         asked = _changes(actor, entry_id, version)[name]
         assert isinstance(seated.submit(asked).result(10), Applied)
-        assert _entries(path).get("Saint John") == then
+        kept = {each.id: each for each in _entries(path).values()}
+        assert kept.get(entry_id) == then
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()] == [
+            f"The Calendar entry {before.name} was Revealed.",
             f"The Calendar entry {before.name} was changed, and is called Saint John.",
-            "The Calendar entry Saint John was Revealed.",
             "The Calendar entry Saint John was hidden.",
             "The Calendar entry Saint John was deleted.",
         ]
@@ -377,41 +386,43 @@ def test_no_plain_edit_makes_or_changes_an_entry(
 
 
 def test_no_player_reads_an_entrys_diary_lines(seated: SingleWriter, path: Path):
-    for asked in (
-        _add(SG_SEAT, storyguide_id="sg"),
-        replace(_changes(SG_SEAT, "closed", 1)["edit"], name="RENAMED-DAY"),
-        _changes(SG_SEAT, "closed", 3)["reveal"],
-        _changes(SG_SEAT, "closed", 4)["hide"],
+    for asked, lines in (
+        (_add(SG_SEAT, storyguide_id="sg"), 1),
+        (replace(_changes(SG_SEAT, "closed", 1)["edit"], name="RENAMED-DAY"), 2),
+        # Being shown the entry shows a player none of what was done to it.
+        (_changes(SG_SEAT, "closed", 3)["reveal"], 3),
+        (_changes(SG_SEAT, "closed", 4)["hide"], 4),
+        # Only the line of the one added is left.
+        (_changes(SG_SEAT, "closed", 5)["delete"], 1),
     ):
         assert isinstance(seated.submit(asked).result(10), Applied)
-    with SagaReader.open(path) as saga:
-        lines = {
-            viewer: len(seat_view(saga, viewer).diary)
-            for viewer in (SG, OTHER_SG, DESKTOP, ANA)
-        }
-    assert lines == {SG: 4, OTHER_SG: 0, DESKTOP: 0, ANA: 0}
-    gone = _changes(SG_SEAT, "closed", 5)["delete"]
-    assert isinstance(seated.submit(gone).result(10), Applied)
-    with SagaReader.open(path) as saga:
-        for viewer in (OTHER_SG, DESKTOP, ANA):
-            assert seat_view(saga, viewer).diary == ()
+        with SagaReader.open(path) as saga:
+            read = {
+                viewer: len(seat_view(saga, viewer).diary)
+                for viewer in (SG, OTHER_SG, DESKTOP, ANA)
+            }
+        assert read == {SG: lines, OTHER_SG: 0, DESKTOP: 0, ANA: 0}
 
 
 def test_what_kinds_of_day_the_sagas_entries_make_a_date(tmp_path: Path):
     eve = replace(CLOSED, id="eve", month=3, day=28, year=1220, repeat="once")
     leap = replace(CLOSED, id="leap", month=2, day=29, day_kind="holy_day")
-    path = new_saga(tmp_path, CLOSED, eve, leap, COUNCIL)
-    catalog = load_definitive_edition()
+    only_named = replace(COUNCIL, month=3, day=1)
+    path = new_saga(tmp_path, CLOSED, eve, leap, only_named)
+    fair = {"id": "fair", "name": "Fair", "kind": "named_day", "day_kind": "holy_day"}
+    catalog = made_up_pack(tmp_path / "pack", {**fair, "month": 6, "day": 24})
     with SagaReader.open(path) as saga:
 
         def kinds(year: int, month: int, day: int) -> set[str]:
             on = SagaDate(year=year, month=month, day=day)
             return {kind for kind in kinds_on(on, saga, catalog) if kind != "sunday"}
 
-        assert kinds(1220, 6, 24) == {"evil_day"}
-        assert kinds(1220, 6, 25) == set()
+        # The storyguide's own entry and the catalog's named day both count.
+        both = {"evil_day", "holy_day"}
+        assert kinds(1220, 6, 24) == both
+        assert kinds(1220, 6, 25) == kinds(1228, 3, 1) == set()
         # From before the saga began, and long after.
-        assert kinds(1, 6, 24) == kinds(9999, 6, 24) == {"evil_day"}
+        assert kinds(1, 6, 24) == kinds(9999, 6, 24) == both
         assert kinds(1220, 3, 28) == {"easter_saturday", "evil_day"}
         assert kinds(1221, 3, 28) == set()
         assert kinds(1224, 2, 29) == kinds(1221, 2, 28) == {"holy_day"}
@@ -477,6 +488,8 @@ EDITED: dict[str, Any] = {
         (ADDED, {"repeat": "monthly"}),
         (ADDED, {"day_kind": "easter_saturday"}),
         (ADDED, {"name": ""}),
+        (ADDED, {"name": " \n "}),
+        (EDITED, {"name": " \n "}),
         (ADDED, {"name": "x" * (MOST_DAY_NAME + 1)}),
         (ADDED, {"known": True}),
         (ADDED, {"id": "mine"}),
@@ -513,12 +526,22 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         role = "player" if player else "storyguide"
         channel = ana_ch if player else sg_ch
         await send_json(channel, {"request_id": "r", "as_role": role, **message})
-        return await recv_answer(channel)
+        # A player is pushed a view only when what they may see changes.
+        return await (recv_json if player else recv_answer)(channel)
 
-    assert (await ask(ADDED, player=True))["reason"] == "not permitted"
+    async def refused(message: dict[str, Any], *, player: bool) -> dict[str, Any]:
+        before = saga_snapshot(saga_path)
+        answer = await ask(message, player=player)
+        assert saga_snapshot(saga_path) == before
+        return answer
+
+    def shown(view: dict[str, Any]) -> set[str]:
+        return {each.name for each in parse_remote_view(view).records_of(CalendarEntry)}
+
+    assert (await refused(ADDED, player=True))["reason"] == "not permitted"
     assert (await ask(ADDED))["status"] == "applied"
     # It counts as one of the new records a seat may make in a while.
-    assert (await ask(ADDED))["code"] == "rate_limited"
+    assert (await refused(ADDED, player=False))["code"] == "rate_limited"
     with SagaReader.open(saga_path) as saga:
         (stored,) = saga.find(CalendarEntry)
     entry = stored.record
@@ -533,12 +556,19 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
     hidden = of("hide_calendar_entry", 2)
     deleted = of("delete_calendar_entry", 3)
     for asked, known in ((edited, False), (revealed, True), (hidden, False)):
-        assert (await ask(asked, player=True))["reason"] == "not permitted"
+        assert (await refused(asked, player=True))["reason"] == "not permitted"
         assert (await ask(asked))["status"] == "applied"
         kept = _entries(saga_path)["Midsummer"]
         assert kept == replace(entry, year=1221, repeat="once", known=known)
-    assert (await ask(deleted, player=True))["reason"] == "not permitted"
+        if asked is not edited:
+            pushed = await recv_json(ana_ch)
+            assert pushed["type"] == "view_update"
+            assert shown(pushed["view"]) == ({"Midsummer"} if known else set())
+    assert (await refused(deleted, player=True))["reason"] == "not permitted"
     assert (await ask(deleted))["status"] == "applied"
     assert _entries(saga_path) == {}
+    await send_json(ana_ch, {"type": "get_view", "request_id": "v"})
+    last = await recv_json(ana_ch)
+    assert (last["type"], shown(last["view"])) == ("view", set())
     for pipe in (sg_pipe, ana_pipe):
         pipe.close_peer()
