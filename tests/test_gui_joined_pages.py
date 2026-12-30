@@ -171,6 +171,25 @@ def test_a_player_reads_and_changes_their_character_through_the_host(
     assert line.sent
 
 
+def test_an_answer_already_here_is_told_no_sooner_than_any_other(
+    window: MainWindow, line: Line, saga_path: Path
+) -> None:
+    assert line.sent and window.joined is not None
+    client = window.joined.client
+    send = client.ask_page
+
+    def at_once(asking: Asking, request_id: str) -> Future[Answering]:
+        future = send(asking, request_id)
+        future.exception(5)
+        return future
+
+    client.ask_page = at_once
+    # Save is greyed out as they type, though the host has said already.
+    answers(window, _write_notes)
+    _edit_notes(window)
+    assert _saved(saga_path).record.private_notes == WROTE
+
+
 JANUARY = SagaDate(year=1221, month=1, day=10, night=True)
 
 
