@@ -1241,33 +1241,31 @@ def _condition_command(
     message: AddConditionMsg | EditConditionMsg | DeleteConditionMsg, actor: Seat
 ) -> Request:
     read = RecordsRead(message.read)
-    match message:
-        case AddConditionMsg():
-            return AddCondition(
-                actor=actor,
-                read=read,
-                character_id=message.character_id,
-                name=message.name,
-                note=message.note,
-                last_day=message.last_day,
-            )
-        case EditConditionMsg():
-            return EditCondition(
-                actor=actor,
-                read=read,
-                character_id=message.character_id,
-                condition_id=message.condition_id,
-                name=message.name,
-                note=message.note,
-                last_day=message.last_day,
-            )
-        case DeleteConditionMsg():
-            return DeleteCondition(
-                actor=actor,
-                read=read,
-                character_id=message.character_id,
-                condition_id=message.condition_id,
-            )
+    if isinstance(message, AddConditionMsg):
+        return AddCondition(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            name=message.name,
+            note=message.note,
+            last_day=message.last_day,
+        )
+    if isinstance(message, EditConditionMsg):
+        return EditCondition(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            condition_id=message.condition_id,
+            name=message.name,
+            note=message.note,
+            last_day=message.last_day,
+        )
+    return DeleteCondition(
+        actor=actor,
+        read=read,
+        character_id=message.character_id,
+        condition_id=message.condition_id,
+    )
 
 
 def build_command(message: CommandMessage, seat_id: str) -> Request:
