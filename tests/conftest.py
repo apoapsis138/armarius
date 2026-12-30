@@ -200,6 +200,14 @@ def made_up_pack(
     return load_catalog(folder, base=base)
 
 
+def drop_places(document: dict[str, Any]) -> None:
+    """Take the Places out of an export or a season snapshot, as version 3 and
+    those before it had none."""
+    document["records"].pop("place", None)
+    for covenant in document["records"].get("covenant", ()):
+        covenant.pop("place_id", None)
+
+
 def write_pack(
     folder: Path, *entries: Mapping[str, Any], file: str = "pack.json"
 ) -> None:

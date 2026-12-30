@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import drop_places, new_saga, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, UndoAdvance, WholeSaga
 from armarius.records import (
@@ -153,14 +153,22 @@ def test_places_are_exported_and_an_older_export_gains_one_for_each_covenant(
 
     document = json.loads(text)
     document["format_version"] = 3
-    del document["records"]["place"]
+    drop_places(document)
     (covenant,) = document["records"]["covenant"]
-    del covenant["place_id"]
     # A name no Place may have.
     odd = {**covenant, "id": "odd", "name": " \n", "known": False}
     document["records"]["covenant"].append({**odd, "storyguide_id": "sg"})
     with import_saga(json.dumps(document), tmp_path / "older.armarius") as older:
         _assert_each_covenant_has_its_place(older)
+
+    # Nothing of that version wrote a Place, so one there is damage.
+    covenant["place_id"] = "open"
+    placed = json.dumps(document)
+    del covenant["place_id"]
+    document["records"]["place"] = []
+    for damaged in (placed, json.dumps(document)):
+        with pytest.raises(InvalidRecord, match="holds a Place already"):
+            import_saga(damaged, tmp_path / "bad.armarius")
 
 
 def test_a_v25_saga_gains_a_place_for_each_covenant_and_nothing_else(tmp_path: Path):
@@ -230,7 +238,7 @@ def test_undo_gives_a_place_to_a_covenant_that_stood_on_none(tmp_path: Path):
         assert isinstance(moved, Applied)
         kept = snapshot.snapshot_path(path)
         document = json.loads(kept.read_text("utf-8"))
-        del document["records"]["place"], document["records"]["covenant"][0]["place_id"]
+        drop_places(document)
         kept.write_text(json.dumps({**document, "format_version": 3}), "utf-8")
         undone = single.submit(UndoAdvance(actor=Desk())).result(10)
         assert isinstance(undone, Applied)

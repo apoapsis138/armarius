@@ -718,7 +718,8 @@ class Covenant(Record):
     known: bool = False
     storyguide_id: str = ""
     secrets: tuple[Secret, ...] = ()
-    #: The Place it stands on. None only for a reader who may not know of it.
+    #: The Place it stands on, which a Command that makes a covenant makes too.
+    #: None for a reader who may not know of it.
     place_id: str | None = None
 
     def __post_init__(self) -> None:

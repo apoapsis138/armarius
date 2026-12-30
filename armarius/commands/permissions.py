@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Never, cast
 
-from ..records import CalendarEntry, Character, Record
+from ..records import CalendarEntry, Character, Place, Record
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
 from ..store import SagaReads
 from .abilities import RollAbility
@@ -62,6 +62,7 @@ from .house_rules import (
     SaveTraditionAndJoin,
 )
 from .personality import RollPersonality, RollReputation
+from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
 from .sleep import RollTonightsSleep
@@ -223,7 +224,9 @@ def _runs_the_character(
     return viewer.runs(stored.record)
 
 
-def _may_add_entry(viewer: Viewer, asked: AddCalendarEntry, _: SagaReads) -> bool:
+def _may_add_for_storyguides(
+    viewer: Viewer, asked: AddCalendarEntry | AddPlace, _: SagaReads
+) -> bool:
     """A storyguide, for themselves or for every storyguide."""
     return viewer.role == "storyguide" and asked.storyguide_id in ("", viewer.id)
 
@@ -240,6 +243,19 @@ def _runs_the_entry(
     refused as one that isn't there."""
     stored = seen(viewer, saga, asked.entry_id)
     if stored is None or not isinstance(stored.record, CalendarEntry):
+        return False
+    return viewer.runs(stored.record)
+
+
+def _runs_the_place(
+    viewer: Viewer,
+    asked: DeletePlace | EditPlace | HidePlace | RevealPlace,
+    saga: SagaReads,
+) -> bool:
+    """A storyguide who runs the Place. One they can't read is refused as one
+    that isn't there."""
+    stored = seen(viewer, saga, asked.place_id)
+    if stored is None or not isinstance(stored.record, Place):
         return False
     return viewer.runs(stored.record)
 
@@ -331,11 +347,16 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     EditCondition: _may_act_for,
     DeleteCondition: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
-    AddCalendarEntry: _may_add_entry,
+    AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,
     DeleteCalendarEntry: _runs_the_entry,
     RevealCalendarEntry: _runs_the_entry,
     HideCalendarEntry: _runs_the_entry,
+    AddPlace: _may_add_for_storyguides,
+    EditPlace: _runs_the_place,
+    DeletePlace: _runs_the_place,
+    RevealPlace: _runs_the_place,
+    HidePlace: _runs_the_place,
 }
 
 WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."

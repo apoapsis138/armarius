@@ -78,7 +78,10 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
     assert isinstance(result, Applied)
     assert result.created_id is not None
     cov_id = result.created_id
-    event = ChangeEvent(change_counter=1, records=frozenset({cov_id}), saga=False)
+    with read(path) as saga:
+        ground = str(saga.get(Covenant, cov_id).record.place_id)
+    made = frozenset({cov_id, ground})
+    event = ChangeEvent(change_counter=1, records=made, saga=False)
     assert result == Applied(event, created_id=cov_id)
     assert events == [event]
     with read(path) as saga:

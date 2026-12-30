@@ -24,9 +24,12 @@ from ..records import (
     AbilityKey,
     Character,
     Chosen,
+    Covenant,
+    Place,
     Record,
     TakenEntry,
     owner_of,
+    place_name,
 )
 from ..rules import (
     NO_AURA,
@@ -300,7 +303,8 @@ def _settle_type(new: Character, saved: Character | None, change: Change) -> Cha
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
-    random id inside the transaction and returns it on `Applied.created_id`."""
+    random id inside the transaction and returns it on `Applied.created_id`.
+    A covenant is made with a Place of its own to stand on."""
 
     record: Record
     words: str
@@ -323,6 +327,14 @@ class Create(Command):
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
             _refuse_bad_apprenticeship_ages(kept, None, change)
+        if isinstance(kept, Covenant):
+            ground = Place(
+                id="",
+                name=place_name(kept.name),
+                known=kept.known,
+                storyguide_id=kept.storyguide_id,
+            )
+            kept = replace(kept, place_id=change.write.create(ground))
         change.write.create(kept)
         return self.words
 
@@ -335,7 +347,8 @@ class Put(Command):
     back In Creation, and only `FinishCreation` moves one on. One In Creation
     whose type it changes loses what steps closed to them paid for. Like
     `Create`, it adds no catalog id that names nothing loaded, no Ability twice,
-    and no Hermetic magic In Play for one who can't work it."""
+    and no Hermetic magic In Play for one who can't work it. A covenant given to
+    another storyguide takes its Place with it."""
 
     read: RecordsRead
     record: Record
@@ -363,8 +376,21 @@ class Put(Command):
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)
             _refuse_bad_apprenticeship_ages(kept, saved, change)
+        if isinstance(kept, Covenant) and isinstance(saved_rec, Covenant):
+            _hand_on_its_place(kept, saved_rec, change)
         change.write.put(kept)
         return self.words
+
+
+def _hand_on_its_place(new: Covenant, saved: Covenant, change: Change) -> None:
+    """Give the Place a covenant stands on to whoever the covenant is given to,
+    if the same storyguide ran both. Nobody else could hand it on or delete it,
+    and a storyguide who runs anything can't step down."""
+    if new.storyguide_id == saved.storyguide_id or saved.place_id is None:
+        return
+    ground = change.saga.get(Place, saved.place_id).record
+    if ground.storyguide_id == saved.storyguide_id:
+        change.write.put(replace(ground, storyguide_id=new.storyguide_id))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import JSON_VALUES
+from conftest import JSON_VALUES, drop_places
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -210,6 +210,7 @@ def _older(document: dict[str, Any]) -> None:
         fields[f"{prefix}year"] = held and held["year"]
         fields[f"{prefix}season"] = season and season[held["month"]]
 
+    drop_places(document)
     document["format_version"] = 1
     undated(document["info"], "date")
     for line in document["diary"]:
@@ -323,6 +324,7 @@ def test_an_export_with_typed_armor_and_encumbrance_imports_without_them(
     as anything unknown is."""
 
     def typed(document: dict[str, Any]) -> None:
+        drop_places(document)
         document["format_version"] = 2
         for each in document["records"]["character"]:
             each |= {"armor_protection": 9, "encumbrance": 3}

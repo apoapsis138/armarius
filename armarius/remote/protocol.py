@@ -35,6 +35,7 @@ from ..commands import (
     MOST_WORDS,
     AddCalendarEntry,
     AddCondition,
+    AddPlace,
     Advance,
     AdvanceSeason,
     AggravateLingeringInjury,
@@ -52,15 +53,18 @@ from ..commands import (
     Delete,
     DeleteCalendarEntry,
     DeleteCondition,
+    DeletePlace,
     DrawOnReserves,
     DropVirtueOrFlaw,
     EditCalendarEntry,
     EditCondition,
+    EditPlace,
     FatigueLost,
     FatigueRoll,
     FinishCreation,
     GiveGear,
     HideCalendarEntry,
+    HidePlace,
     LatestRoll,
     Move,
     OverdidIt,
@@ -76,6 +80,7 @@ from ..commands import (
     Rest,
     RestEveryone,
     RevealCalendarEntry,
+    RevealPlace,
     RollAbility,
     RollPersonality,
     RollReputation,
@@ -112,7 +117,10 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
+    MOST_PLACE_NAME,
     MOST_TENDED,
+    SUPERNATURAL_REALMS,
+    Aura,
     Characteristic,
     CharacterType,
     Chosen,
@@ -120,6 +128,7 @@ from ..records import (
     MagicalAid,
     Medic,
     NonBlankText,
+    PlaceRelation,
     Realm,
     Record,
     Repeat,
@@ -678,6 +687,55 @@ class HideCalendarEntryMsg(_EntryMsg):
     type: Literal["hide_calendar_entry"]
 
 
+class _SaidPlaceMsg(_WireModel):
+    """The whole of what a storyguide says of a Place. An aura no Place may
+    have is refused as malformed."""
+
+    request_id: PlainId
+    as_role: Role
+    name: Annotated[
+        str, Field(max_length=MOST_PLACE_NAME), AfterValidator(_check_cited)
+    ]
+    parent_id: PlainId | None = None
+    relation: PlaceRelation = "inside"
+    #: At most one of each realm, the first of two as strong holding sway.
+    auras: list[Aura] = Field(
+        default_factory=list[Aura], max_length=len(SUPERNATURAL_REALMS)
+    )
+    mundane: bool = False
+
+
+class _PlaceMsg(_WireModel):
+    request_id: PlainId
+    as_role: Role
+    place_id: PlainId
+    read: dict[PlainId, int]
+
+
+class AddPlaceMsg(_SaidPlaceMsg):
+    type: Literal["add_place"]
+    #: The asker's own id, to keep the Place from the other storyguides.
+    storyguide_id: Literal[""] | PlainId = ""
+
+
+class EditPlaceMsg(_SaidPlaceMsg, _PlaceMsg):
+    type: Literal["edit_place"]
+    #: The Place it is inside, as the asker read it.
+    leaves: PlainId | None = None
+
+
+class DeletePlaceMsg(_PlaceMsg):
+    type: Literal["delete_place"]
+
+
+class RevealPlaceMsg(_PlaceMsg):
+    type: Literal["reveal_place"]
+
+
+class HidePlaceMsg(_PlaceMsg):
+    type: Literal["hide_place"]
+
+
 class _FatigueLostMsg(_WireModel):
     short_term: int = Field(ge=0, le=MOST_FATIGUE)
     long_term: int = Field(ge=0, le=MOST_FATIGUE)
@@ -1160,6 +1218,11 @@ CommandMessage = (
     | DeleteCalendarEntryMsg
     | RevealCalendarEntryMsg
     | HideCalendarEntryMsg
+    | AddPlaceMsg
+    | EditPlaceMsg
+    | DeletePlaceMsg
+    | RevealPlaceMsg
+    | HidePlaceMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1620,6 +1683,44 @@ def _calendar_command(
     return HideCalendarEntry(actor=actor, read=read, entry_id=entry_id)
 
 
+def _place_command(
+    message: AddPlaceMsg
+    | EditPlaceMsg
+    | DeletePlaceMsg
+    | RevealPlaceMsg
+    | HidePlaceMsg,
+    actor: Seat,
+) -> Request:
+    if isinstance(message, AddPlaceMsg):
+        return AddPlace(
+            actor=actor,
+            name=message.name,
+            parent_id=message.parent_id,
+            relation=message.relation,
+            auras=tuple(message.auras),
+            mundane=message.mundane,
+            storyguide_id=message.storyguide_id,
+        )
+    read, place_id = RecordsRead(message.read), message.place_id
+    if isinstance(message, EditPlaceMsg):
+        return EditPlace(
+            actor=actor,
+            read=read,
+            place_id=place_id,
+            name=message.name,
+            parent_id=message.parent_id,
+            leaves=message.leaves,
+            relation=message.relation,
+            auras=tuple(message.auras),
+            mundane=message.mundane,
+        )
+    if isinstance(message, DeletePlaceMsg):
+        return DeletePlace(actor=actor, read=read, place_id=place_id)
+    if isinstance(message, RevealPlaceMsg):
+        return RevealPlace(actor=actor, read=read, place_id=place_id)
+    return HidePlace(actor=actor, read=read, place_id=place_id)
+
+
 def _fatigue_command(
     message: DrawOnReservesMsg | RestMsg | RestEveryoneMsg | SetFatigueMarksMsg,
     actor: Seat,
@@ -1885,6 +1986,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HideCalendarEntryMsg()
         ):
             return _calendar_command(message, actor)
+        case (
+            AddPlaceMsg()
+            | EditPlaceMsg()
+            | DeletePlaceMsg()
+            | RevealPlaceMsg()
+            | HidePlaceMsg()
+        ):
+            return _place_command(message, actor)
 
 
 def _json_value(value: object) -> object:

@@ -27,10 +27,18 @@ def place_for(covenant: dict[str, object]) -> dict[str, object]:
     }
 
 
+def _refuse_placed(fields: dict[str, object], name: str, found_in: str) -> None:
+    if name in fields:
+        raise InvalidRecord(
+            f"The {found_in} is damaged: an older one holds a Place already."
+        )
+
+
 def with_places(text: str, *, found_in: str) -> str:
     """The JSON in `text`, an export or a season snapshot at format version 3,
     as version 4. What isn't shaped as its covenants are is left for the
-    store's door to refuse."""
+    store's door to refuse. InvalidRecord if it holds a Place already, which
+    nothing wrote at that version."""
     try:
         document = cast("dict[str, object]", json.loads(text))
     except ValueError as error:
@@ -38,11 +46,13 @@ def with_places(text: str, *, found_in: str) -> str:
     records = document.get("records")
     if isinstance(records, dict):
         kinds = cast("dict[str, object]", records)
+        _refuse_placed(kinds, "place", found_in)
         held = kinds.get("covenant")
         places: list[dict[str, object]] = []
         for each in cast("list[object]", held) if isinstance(held, list) else ():
             if isinstance(each, dict):
                 covenant = cast("dict[str, object]", each)
+                _refuse_placed(covenant, "place_id", found_in)
                 place = place_for(covenant)
                 covenant["place_id"] = place["id"]
                 places.append(place)
