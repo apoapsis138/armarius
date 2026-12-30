@@ -42,7 +42,9 @@ class Dresser:
             scale.put(values)
             # A closed window has no saga left to draw.
             if self._window.isVisible():
-                self._window.dress_again()
+                self._window.dress()
+                self._window.help.redraw(anew=True)
+                self._window.redraw_in_place()
                 # Dressing the app sets the ink of the panel's words too.
                 self._panel.redraw_words()
 

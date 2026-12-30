@@ -53,7 +53,9 @@ class TopBar:
         self.layout.setContentsMargins(M, XS, S, 0)
 
     def set_palette(self, p: Palette, *, has_help: bool, restyle: bool) -> None:
-        """Redraw the title bar's controls in palette `p`."""
+        """Redraw the title bar in palette `p`, once the app has its style
+        sheet: a new one puts back the fonts it first found."""
+        self.follow_scale()
         self.drag.set_palette(p)
         self.controls.set_palette(p)
         if not has_help:
