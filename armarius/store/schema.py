@@ -606,10 +606,14 @@ def _migrate_v16(connection: Connection) -> None:
 _V17 = ("ALTER TABLE saga ADD COLUMN undoable_at INTEGER CHECK (undoable_at >= 0)",)
 
 
+#: Version 18 is the one that gear on a character takes.
+_V18: tuple[str, ...] = ()
+
+
 #: A character may have Conditions. One kept without any reads as having none,
 #: so nothing is rewritten: the version alone keeps an older Armarius from a
 #: field it can't read.
-_V18: tuple[str, ...] = ()
+_V19: tuple[str, ...] = ()
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -631,4 +635,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v16,
     _statements(_V17),
     _statements(_V18),
+    _statements(_V19),
 )
