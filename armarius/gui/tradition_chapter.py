@@ -8,7 +8,7 @@ from functools import partial
 from PySide6.QtWidgets import QWidget
 
 from ..port import Entry, SectionView
-from .acts import table_section
+from .acts import table_section, wire_listed_view
 from .cards import edit_button
 from .description_chapter import On
 from .places import at
@@ -28,6 +28,7 @@ def tradition_parts(
         return parts
     table = ability_view(listed, on.p, on.picks.chooser(listed.key), widths)
     on.picks.listed(listed.key, partial(mark_key, table))
+    wire_listed_view(table, listed, on.picks, on.ask)
     title, shown = f"Abilities ({len(listed.entries)})", at(table, listed.key)
     parts.append(table_section(listed, on.p, on.picks, on.ask, shown, title=title))
     return parts

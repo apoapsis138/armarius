@@ -492,7 +492,7 @@ To cast a Hermetic spell, a character needs all three:
 # Magical traditions
 <!-- help: tradition-chapter -->
 
-A character who belongs to a magical tradition has a chapter with its name: what the book says of it, with **Read in full** for a long entry, and the Abilities it brings. Choose an Ability and **Edit** it as you would among [all their Abilities](help:tab-abilities).
+A character who belongs to a magical tradition has a chapter with its name: what the book says of it, with **Read in full** for a long entry, and the Abilities it brings. Choose an Ability and **Edit** it as you would among [all their Abilities](help:tab-abilities). Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, and the `Delete` key asks to delete it.
 
 **Choose tradition**, in **At a Glance**, joins them to one, changes it, or leaves it with **(none)**. **A tradition of my own…** takes a name for one that no book describes. Click their tradition's name to read what it gives and requires in the Inspector.
 
