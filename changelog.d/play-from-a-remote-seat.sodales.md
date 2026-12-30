@@ -1,0 +1,1 @@
+**Play from a Remote seat.** A player who joins a hosted saga reads its pages, changes their characters and rolls from their own computer. If the connection drops, the page stays under a note and nothing is sent twice. A roll whose answer was lost comes back once connected, and Confidence can still be spent on it.

@@ -79,6 +79,21 @@ def resolve_import_from(node: ast.ImportFrom, module: str, *, is_package: bool) 
     return ".".join([*kept, *([node.module] if node.module else [])])
 
 
+def imported(path: Path, repo: Path = REPO) -> list[str]:
+    """What `path` imports anywhere in it: each module, and each name from one."""
+    found: list[str] = []
+    here, is_package = module_name(path, repo), path.name == "__init__.py"
+    for node in ast.walk(parsed(path)):
+        if isinstance(node, ast.Import):
+            found.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            module = resolve_import_from(node, here, is_package=is_package)
+            if module:
+                found.append(module)
+                found.extend(f"{module}.{alias.name}" for alias in node.names)
+    return found
+
+
 class Scope:
     """Static lexical binding table for one Python scope.
 

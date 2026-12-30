@@ -24,7 +24,7 @@ Joining compares your protocol version with your storyguide's on the very first 
 
 Click the saga's **Hosted elsewhere** card on the Sagas page and type your passcode once per app start. You stay signed in until you close Armarius, leave the saga, or your seat ends. Returning to the Sagas page and opening it again during the same session does not ask for your passcode again.
 
-If the connection drops or your storyguide restarts Armarius while you play, your app reconnects automatically with back-off using the key held in memory for this session. Any refusal (a revoked seat, a rotated host key, or a changed passcode) stops reconnecting, clears the view, and explains why.
+If the connection drops or your storyguide restarts Armarius while you play, the page you were reading stays under a note, **Connection lost; trying again…**, and your app reconnects automatically with back-off using the key held in memory for this session. [How to play from a Remote seat](help:guide-remote-seat) says what happens to a change or a roll you were making. Any refusal (a revoked seat, a rotated host key, or a changed passcode) stops reconnecting, clears the view, and explains why.
 
 If the host's address has changed, **Can't Reach the Host** lets you paste the new address and click **Try Again** while keeping your seat.
 
@@ -45,7 +45,7 @@ Forgotten it? Click the saga on the Sagas page, then **I've forgotten my passcod
 - **Your passcode never crosses the internet.** Signing in, your app proves it knows the passcode against a fresh nonce bound to the host's pin, which is useless to anyone who overhears or pretends to be the host. When you change it, only the new passcode's scrambled form is sent inside the encrypted connection.
 - **The six words are your check that you reached your storyguide**, not someone in the middle. Compare all six on your call each time you join from a new invite.
 - **What your storyguide's computer sees:** your internet address, as any website does, when you play, and the changes you make. Each change is recorded in their audit log by which record it touched, never your passcode, credential, or what you typed. Their tunnel provider sees that you connected, not what passed.
-- **What it can't do:** reach anything on your computer. Your app checks the size and shape of every reply and every saga record before use, executes nothing it receives, and displays host text as plain text with no HTML.
+- **What it can't do:** reach anything on your computer. Your app checks the size and shape of every page and every reply before use, runs nothing it receives, and shows any HTML in the host's text as plain characters.
 
 ### What keeps you safe
 <!-- help: join-game-safety -->
@@ -72,7 +72,26 @@ Your storyguide hosts the saga on their own computer, and you will play from you
 
 **When it won't connect.** If your storyguide's address changed, paste the new address into **Can't Reach the Host** and click **Try Again**; your seat stays. A seat that has ended needs a new Invite.
 
-**See also:** [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
+**See also:** [How to play from a Remote seat](help:guide-remote-seat), [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
+
+# How to play from a Remote seat
+<!-- help: guide-remote-seat -->
+
+You have joined a saga your storyguide hosts, and you play your character from your own computer.
+
+1. **Open the saga.** Click its **Hosted elsewhere** card on the Sagas page. Its pages open as they do in a saga of your own, and hold what you may see.
+2. **Read and change your character.** Open their sheet and use its forms and boxes. Your storyguide's computer checks each change by the same rules as its own and saves it. When someone else changes a page you are reading, it is drawn again.
+3. **Roll.** Make any roll your character's sheet offers. The host's dice make it, and you are shown how it fell.
+
+**When the connection drops.** **Connection lost; trying again…** stands over the page, which stays as you last saw it. You can go on reading it.
+
+- A change you make now isn't sent: *The connection is lost, so nothing was sent.* Make it again once you are connected.
+- A change that was on its way may or may not have been saved, and it is never sent twice. Look at the page once you are connected again.
+- A roll that was on its way isn't lost. If the host made it, **Your Roll Came Back** shows how it fell when you are connected again.
+
+**Confidence on a roll that came back.** If Confidence can be spent on the roll, **Your Roll Came Back** offers **Spend Confidence**, and asks how many points if more than one may be spent. Each point adds 3 to the total (Ars Magica Definitive Edition, p. 29). **Keep the Roll** leaves it as it fell.
+
+**See also:** [How to join a saga as a player](help:guide-join-saga), [Rolling](help:rolling), [Coming back, reconnecting, and leaving](help:join-game-again)
 
 # How to change or reset your passcode
 <!-- help: guide-passcode -->
