@@ -71,6 +71,7 @@ class _Mover:
         self._change = change
         #: Whether each die that falls due is left for the host to throw.
         self._own_dice = own_dice
+        self._began = self.now
         self._working = Working(change.saga, self._put, change.dice, change.catalog)
         #: Whether anything was put since the last Diary entry.
         self._untold = False
@@ -90,16 +91,6 @@ class _Mover:
     def rest_on(self, date: SagaDate) -> None:
         self._change.write.set_info(replace(self._change.saga.info(), date=date))
 
-    def refuse_waiting(self, sources: tuple[DueSource, ...]) -> None:
-        """Refuse a move while a roll left for the host still waits."""
-        if not self._own_dice:
-            return
-        waiting = (source(self._change.saga, self.now) for source in sources)
-        if any(
-            due.when <= self.now and self._host_throws(due) for due in waiting if due
-        ):
-            raise Refusal("A roll already waits for its dice, so the date rests here.")
-
     def _host_throws(self, due: Due) -> bool:
         """Whether `due` waits for the host's own dice. Not for a character they
         neither run nor play: they couldn't make the roll, and may not know that
@@ -114,7 +105,9 @@ class _Mover:
         self, last: SagaDate, sources: tuple[DueSource, ...]
     ) -> Stopped | None:
         """Work out all that falls due by `last` in order of time, then rest
-        there. Gives what stopped the move on the way, if anything did."""
+        there. Gives what stopped the move on the way, if anything did. Refusal,
+        with nothing worked out, if a roll for the host's own dice waited where
+        the move began."""
         with self._change.saga.rereading():
             return self._pass_until(last, sources)
 
@@ -129,6 +122,10 @@ class _Mover:
             done.add((number, due.order))
             self.rest_on(max(self.now, due.when))
             if self._host_throws(due):
+                if self.now == self._began:
+                    raise Refusal(
+                        "A roll already waits for its dice, so the date rests here."
+                    )
                 return "dice due"
             outcome = due.work(self._working)
             self._enter(outcome.words, {due.record_id})
@@ -225,7 +222,6 @@ class Advance(Command):
         end = last_night(season)
         if mover.now == end:
             raise Refusal(_ends(season))
-        mover.refuse_waiting(self.sources)
         if stopped := mover.pass_until(min(self.target, end), self.sources):
             mover.end(stopped, _WHY[stopped])
         elif self.target > end:
@@ -254,7 +250,6 @@ class AdvanceSeason(Command):
         season = next_season(ending)
         if season.year > LAST_YEAR:
             raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
-        mover.refuse_waiting(self.sources)
         if stopped := mover.pass_until(last_night(ending), self.sources):
             mover.end(stopped, _WHY[stopped])
             return _rested(mover)

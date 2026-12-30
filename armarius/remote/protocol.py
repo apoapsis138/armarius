@@ -698,8 +698,10 @@ class RemoveWoundMsg(_CharacterMsg):
 
 
 class SetMedicsMsg(_CharacterMsg):
-    """What it leaves out stays as it is. A medic the seat can't read was shown
-    to it as nobody."""
+    """A medic it leaves out stays, and one the seat can't read was shown to it as
+    nobody. `specialization_fits` names every wound the ones it can read, or
+    names here, have a specialization for. Without it a medic who stays keeps
+    theirs, and a new one has none."""
 
     type: Literal["set_medics"]
     chirurgeon: Medic | Literal["keep"] | None = "keep"

@@ -382,6 +382,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "type": "advance_season",
             "request_id": "adv1",
             "change_counter": sw_msg["change_counter"],
+            "own_dice": True,
             "as_role": "storyguide",
         },
     )
@@ -408,7 +409,8 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
         await _send_json(ana_ch, {**asked, "as_role": "player"})
         refused = await _recv_result(ana_ch, kind)
         assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
-        await _send_json(sg_ch, {**asked, "as_role": "storyguide"})
+        own = {"own_dice": True} if kind == "advance" else {}
+        await _send_json(sg_ch, {**asked, **own, "as_role": "storyguide"})
         moved = await _recv_result(sg_ch, kind)
         assert (moved["status"], moved["move"]["reached"]) == ("applied", target)
         counter = moved["change_counter"]
@@ -417,8 +419,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
         sg_ch,
         {"type": "undo_advance", "request_id": "undo1", "as_role": "storyguide"},
     )
-    undo_msg = await _recv_result(sg_ch, "undo1")
-    assert undo_msg["status"] == "applied"
+    assert (await _recv_result(sg_ch, "undo1"))["status"] == "applied"
 
     ana_pipe.close_peer()
     sg_pipe.close_peer()

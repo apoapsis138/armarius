@@ -106,6 +106,8 @@ class RollEvent:
     #: The request that made it, as its asker's app named that. Kept however
     #: the roll is amended, and empty for one made at the host's desktop.
     request_id: str = ""
+    #: What rolled it, to judge again what the roll did once it is amended.
+    command: Command | None = None
 
 
 #: Why a move of the date came to rest where it did.

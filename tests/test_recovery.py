@@ -21,7 +21,7 @@ from conftest import (
     new_saga,
     writer_on,
 )
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from rules_kit import cited_line, wound
 
@@ -55,6 +55,7 @@ from armarius.records import (
     MagicalAid,
     Medic,
     SagaDate,
+    SagaInfo,
     TakenEntry,
     Wound,
     WoundLevel,
@@ -139,6 +140,7 @@ def rolled(folder: Path, patient: Character, *others: Character) -> dict[str, in
     return {line.source_id: line.amount for line in heard[0].roll.lines}
 
 
+# The Wound Recovery table and Incapacitation, DE p. 405.
 @pytest.mark.parametrize(
     ("level", "total", "now_at", "bonus"),
     [
@@ -356,8 +358,8 @@ def test_the_more_serious_wound_goes_first_and_a_worse_one_rolls_again(
     heavy = replace(heavy, interval_from=replace(WEEK_ON, year=1219, month=12))
     ben = replace(hurt(wound("Light")), id="ben", name="Ben")
     path = new_saga(tmp_path, hurt(light, elder, heavy, stamina=0), ben)
-    # Heavy 9, old 2, new 4 and Ben's 3 + 1 on the 8th, then "old" on 8 April.
-    with writer_on(path, dice=Falls(9, 2, 4, 3, *[4] * 8)) as writer:
+    # Heavy 9, old 2, new 4 and Ben's 3 + 1.
+    with writer_on(path, dice=Falls(9, 2, 4, 3)) as writer:
         advance(writer, path, WEEK_ON)
         worked = [each for each in words(path) if "roll" in each]
         assert worked == [
@@ -369,6 +371,14 @@ def test_the_more_serious_wound_goes_first_and_a_worse_one_rolls_again(
         ]
     medium = next(each for each in saved(path).wounds if each.id == "old")
     assert (medium.level, medium.interval_from) == ("Medium", WEEK_ON)
+
+    alone = hurt(wound("Light"), stamina=0)
+    path = new_saga(tmp_path, alone, info=replace(INFO, name="Alone"))
+    month_on = replace(WEEK_ON, month=4)
+    with writer_on(path, dice=Falls(2, 6)) as writer:
+        move = advance(writer, path, month_on)
+    assert [each.date for each in move.worked] == [WEEK_ON, month_on]
+    assert (saved(path).wounds[0].level, saved(path).wounds[0].bonus) == ("Medium", 3)
 
     dying = hurt(wound("Incapacitating"), wound("Incapacitating", "w-2"))
     path = new_saga(tmp_path, dying, info=replace(INFO, name="Dying"))
@@ -415,9 +425,11 @@ def test_wounds_wait_while_circumstances_are_baneful_and_roll_once_after(
 
 
 def test_doing_too_much_only_worsens_the_most_serious_wound(tmp_path: Path) -> None:
+    """The one taken first, between equals (DE p. 405)."""
+    elder = replace(wound("Medium", "w-3"), day_taken=days_later(TODAY, -1))
     path = new_saga(
         tmp_path,
-        hurt(wound("Light"), wound("Medium", "w-2"), stamina=0),
+        hurt(wound("Light"), wound("Medium", "w-2"), elder, stamina=0),
         replace(ANN, id="ben"),
     )
     with writer_on(path, dice=Falls(9, 5)) as writer:
@@ -425,8 +437,8 @@ def test_doing_too_much_only_worsens_the_most_serious_wound(tmp_path: Path) -> N
         done(writer, OverdidIt(**asked(path)))
         assert saved(path) == before
         done(writer, OverdidIt(**asked(path)))
-        light, worse = saved(path).wounds
-        assert (light, worse.level) == (before.wounds[0], "Heavy")
+        *others, worse = saved(path).wounds
+        assert (tuple(others), worse.level) == (before.wounds[:2], "Heavy")
         said = assert_refused_unchanged(writer, path, OverdidIt(**asked(path, "ben")))
     assert said.words == "Ann has no wound to make worse."
 
@@ -504,27 +516,142 @@ def test_whose_specialization_fits_goes_with_the_medic(tmp_path: Path) -> None:
         assert ticks(physician=other) == (("w-1",), ())
         assert ticks(specialization_fits=("w-2",)) == ((), ("w-2",))
         assert ticks(chirurgeon=None) == (None, ("w-2",))
+        asks = SetMedics(
+            **asked(path), chirurgeon=replace(med, specialization_fits=("w-1",))
+        )
+        assert_refused_unchanged(writer, path, asks)
 
 
-def test_a_recovery_roll_takes_no_confidence(tmp_path: Path) -> None:
-    patient = hurt(wound("Light"), type="companion")
+def test_a_medic_since_deleted_can_be_taken_away(tmp_path: Path) -> None:
+    gone = Medic(character_id="gone")
+    path = new_saga(tmp_path, hurt(wound("Light"), chirurgeon=gone))
+    with writer_on(path) as writer:
+        done(writer, SetMedics(**asked(path), physician=None))
+        assert saved(path).chirurgeon == gone
+        done(writer, SetMedics(**asked(path), chirurgeon=None))
+    assert saved(path).chirurgeon is None
+
+
+def test_a_roll_is_made_once_when_it_falls_due(tmp_path: Path) -> None:
+    path = saga_on(tmp_path, WEEK_ON, hurt(wound("Light")))
+    with writer_on(path, dice=Falls(4)) as writer:
+        once = RecoveryRoll(**asked(path), wound_id="w-1")
+        done(writer, once)
+        assert_refused_unchanged(writer, path, once, reason="stale")
+        again = RecoveryRoll(**asked(path), wound_id="w-1")
+        said = assert_refused_unchanged(writer, path, again).words
+    assert said == "No Recovery roll waits for that wound."
+
+
+#: Who can spend one Confidence Point on a roll.
+BOLD: dict[str, Any] = {"type": "companion"}
+DYING = hurt(wound("Incapacitating"), stamina=-3, **BOLD)
+
+
+@pytest.mark.parametrize(
+    ("patient", "overdid", "die", "did", "does", "told"),
+    [
+        (
+            hurt(wound("Light"), **BOLD),
+            False,
+            2,
+            ("Medium", 0),
+            ("Light", 3),
+            "of 6 for Ann's Light Wound: it got no worse.",
+        ),
+        (
+            hurt(wound("Light"), **BOLD),
+            False,
+            6,
+            ("Light", 3),
+            None,
+            "of 10 for Ann's Light Wound: it healed.",
+        ),
+        (
+            hurt(wound("Light"), **BOLD),
+            True,
+            2,
+            ("Medium", 0),
+            ("Light", 0),
+            "of 6 for Ann's Light Wound: it got no worse.",
+        ),
+        (
+            DYING,
+            False,
+            2,
+            ("dead", 0),
+            ("Incapacitating", 1),
+            "of 2 for Ann, Incapacitated: they live.",
+        ),
+    ],
+    ids=["worse", "stable", "overdid it", "death"],
+)
+def test_confidence_settles_the_wound_again_from_the_new_total(
+    tmp_path: Path,
+    patient: Character,
+    overdid: bool,
+    die: int,
+    did: tuple[str, int],
+    does: tuple[str, int] | None,
+    told: str,
+) -> None:
+    """DE p. 29: 3 more for the point."""
+
+    def stands() -> tuple[str, int] | None:
+        now = saved(path)
+        if now.dead_on:
+            return "dead", 0
+        left = next(iter(now.wounds), None)
+        return left and (left.level, left.bonus or now.incapacitated_penalty)
+
     path = saga_on(tmp_path, WEEK_ON, patient)
-    with writer_on(path, dice=Falls(2)) as writer:
+    with writer_on(path, dice=Falls(die)) as writer:
+        roll: Command = RecoveryRoll(**asked(path), wound_id="w-1")
+        made = done(writer, OverdidIt(**asked(path)) if overdid else roll)
+        assert stands() == did
+        spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+        done(writer, spend)
+    assert (stands(), saved(path).confidence_spent) == (does, 1)
+    assert words(path)[-1] == (
+        f"Ann spent 1 Confidence Point on a roll. A Recovery roll {told}"
+    )
+
+
+@pytest.mark.parametrize("since", ["botched", "removed", "date", "brought back"])
+def test_no_confidence_once_what_the_roll_did_no_longer_stands(
+    tmp_path: Path, since: str
+) -> None:
+    patient = DYING if since == "brought back" else hurt(wound("Light"), **BOLD)
+    path = saga_on(tmp_path, WEEK_ON, patient)
+    dice = Falls(0, 0) if since == "botched" else Falls(2)
+    with writer_on(path, dice=dice) as writer:
         made = done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+        if since == "removed":
+            done(writer, RemoveWound(**asked(path), wound_id="w-1"))
+        elif since == "date":
+            advance(writer, path, days_later(WEEK_ON, 1))
+        elif since == "brought back":
+            done(writer, TakeBackDeath(**asked(path)))
         spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
         said = assert_refused_unchanged(writer, path, spend).words
     assert said == (
-        "A Recovery roll does its work as it is made, "
-        "so no Confidence can be spent on it."
+        "Confidence can't be spent on a roll that botched."
+        if since == "botched"
+        else "That roll can no longer have Confidence spent on it."
     )
 
 
 def test_a_date_set_by_hand_begins_each_interval_again(tmp_path: Path) -> None:
-    path = new_saga(tmp_path, hurt(wound("Light"), wound("Incapacitating", "w-2")))
+    """The dead's too, who may be brought back."""
+    dead = hurt(wound("Light"), id="ben", dead_on=TODAY, death_cause="injury")
+    path = new_saga(
+        tmp_path, hurt(wound("Light"), wound("Incapacitating", "w-2")), dead
+    )
     target = days_later(TODAY, 40)
     with writer_on(path, dice=Falls()) as writer:
         done(writer, SetDate(actor=Desk(), read=whole(path), target=target))
-    assert {each.interval_from for each in saved(path).wounds} == {target}
+    for who in ("ann", "ben"):
+        assert {each.interval_from for each in saved(path, who).wounds} == {target}
     assert {each.day_taken for each in saved(path).wounds} == {TODAY}
 
 
@@ -578,6 +705,12 @@ _WOUNDED = st.lists(
     seed=st.integers(0, 1000),
     rests=st.sets(st.integers(1, 90), max_size=6),
 )
+@example(
+    ann=[("Heavy", 0), ("Light", 3)],
+    ben=[("Medium", 10), ("Light", 0)],
+    seed=1,
+    rests=set(range(1, 91)),
+)
 def test_a_season_in_one_move_is_the_same_as_in_many_and_undo_gives_it_back(
     ann: list[tuple[WoundLevel, int]],
     ben: list[tuple[WoundLevel, int]],
@@ -599,9 +732,9 @@ def test_a_season_in_one_move_is_the_same_as_in_many_and_undo_gives_it_back(
             id=who,
         )
 
-    def both(path: Path) -> tuple[SagaDate, Character, Character]:
+    def held(path: Path) -> tuple[SagaInfo, list[Character]]:
         with SagaReader.open(path) as saga:
-            return saga.info().date, saved(path), saved(path, "ben")
+            return saga.info(), [each.record for each in saga.find(Character)]
 
     people = (person("ann", ann), person("ben", ben))
     ends = last_night(season_of(TODAY))
@@ -614,11 +747,12 @@ def test_a_season_in_one_move_is_the_same_as_in_many_and_undo_gives_it_back(
             with writer_on(path, dice=SeededDice(seed)) as writer:
                 for target in targets:
                     # A move stopped on the way is asked for again.
-                    while both(path)[0] < target:
+                    while held(path)[0].date < target:
                         advance(writer, path, target)
-                left.append(both(path))
-                before = both(path)
+                info, people_then = held(path)
+                left.append((info.date, people_then))
+                before = held(path)
                 done(writer, AdvanceSeason(actor=Desk(), read=whole(path)))
                 done(writer, UndoAdvance(actor=Desk()))
-                assert both(path) == before
+                assert held(path) == before
     assert left[0] == left[1]

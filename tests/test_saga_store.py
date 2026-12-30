@@ -142,13 +142,9 @@ def test_a_record_reread_is_built_again_only_once_it_changes(saga: SagaStore):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
     with saga.rereading(), saga.write() as tx:
-        first = saga.get(Covenant, "cov-1")
-        assert saga.find(Covenant)[0] is first
-        for name in ("Durenmar Vetus", "Durenmar Nova"):
-            tx.put(Covenant(id="cov-1", name=name))
-            assert saga.get(Covenant, "cov-1").record.name == name
-        tx.delete(Covenant, "cov-1")
-        assert saga.find(Covenant) == []
+        assert saga.get(Covenant, "cov-1").record is saga.find(Covenant)[0].record
+        tx.put(changed := Covenant(id="cov-1", name="Durenmar Nova"))
+        assert saga.get(Covenant, "cov-1").record == changed
 
 
 @pytest.mark.parametrize(

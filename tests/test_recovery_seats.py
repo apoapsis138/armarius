@@ -33,6 +33,7 @@ from armarius.calendarium import days_later
 from armarius.commands import (
     Actor,
     Advance,
+    AdvanceSeason,
     Applied,
     Command,
     Create,
@@ -178,10 +179,11 @@ def test_the_desktop_waits_only_for_dice_it_may_enter(
     tmp_path: Path, who_rolls: Any
 ) -> None:
     """A roll for another storyguide's character is thrown for them: the desktop
-    may not make it, and may not be told that it was due."""
+    may not make it, and may not be told that it was due. Each it waits for is
+    entered with the date left where it is."""
     path = new_saga(
         tmp_path,
-        *map(hurt, (SEEN, BENS, UNSEEN)),
+        *map(hurt, (SEEN, BENS, replace(SEEN, id="cyrs"), UNSEEN)),
         info=replace(INFO, who_rolls=who_rolls),
     )
     moves: dict[str, Any] = {
@@ -190,27 +192,33 @@ def test_the_desktop_waits_only_for_dice_it_may_enter(
         "own_dice": who_rolls == "allowed",
     }
 
-    def move() -> Move:
+    def advance() -> Advance:
         with SagaReader.open(path) as saga:
-            read = WholeSaga(saga.change_counter)
-        done = writer.submit(Advance(**moves, read=read)).result(10)
+            return Advance(**moves, read=WholeSaga(saga.change_counter))
+
+    def move() -> Move:
+        done = writer.submit(advance()).result(10)
         assert isinstance(done, Applied) and done.move is not None
         return done.move
 
-    with writer_on(path, dice=Falls(4, 4)) as writer:
+    with writer_on(path, dice=Falls(*[4] * 3)) as writer:
         assert (move().stopped, _date(path)) == ("dice due", WEEK_ON)
-        thrown = RecoveryRoll(
-            actor=Desk(),
-            read=RecordsRead({"anas": 1}),
-            character_id="anas",
-            wound_id="w-1",
-            entered=EnteredFaces(faces=(4,), mode="stress"),
-        )
-        assert outcome(writer.submit(thrown).result(10)) == "applied"
+        for who in ("anas", "cyrs"):
+            # Refused whole, whatever would have been thrown for others first.
+            said = assert_refused_unchanged(writer, path, advance()).words
+            assert said == "A roll already waits for its dice, so the date rests here."
+            thrown = RecoveryRoll(
+                actor=Desk(),
+                read=RecordsRead({who: 1}),
+                character_id=who,
+                wound_id="w-1",
+                entered=EnteredFaces(faces=(4,), mode="stress"),
+            )
+            assert outcome(writer.submit(thrown).result(10)) == "applied"
+            assert _date(path) == WEEK_ON
         assert move().stopped == "target"
-    assert {saved(path, who).wounds[0].bonus for who in ("anas", "bens", "unseen")} == {
-        3
-    }
+    for who in ("anas", "bens", "cyrs", "unseen"):
+        assert saved(path, who).wounds[0].bonus == 3
 
 
 def test_a_hidden_medic_is_refused_as_absent_and_shown_to_nobody_new(
@@ -293,17 +301,24 @@ def test_no_edit_changes_what_helps_them_heal(
             assert getattr(stored.record, name) == getattr(SEEN, name)
 
 
-def test_the_host_throws_all_of_a_seats_move_whatever_it_asks(tmp_path: Path) -> None:
+@pytest.mark.parametrize("season", [False, True])
+def test_the_host_throws_all_of_a_seats_move_whatever_it_asks(
+    tmp_path: Path, season: bool
+) -> None:
     path = new_saga(tmp_path, hurt(SEEN))
     with SagaReader.open(path) as saga:
         read = WholeSaga(saga.change_counter)
-    with writer_on(path, dice=Falls(4)) as writer:
+    # 9 is stable, and 9 + 3 heals it.
+    with writer_on(path, dice=Falls(9, 9)) as writer:
         admit(writer)
-        asked = Advance(actor=SG, read=read, target=days_later(TODAY, 8), own_dice=True)
+        whole: dict[str, Any] = {"actor": SG, "read": read, "own_dice": True}
+        onward = Advance(**whole, target=days_later(TODAY, 8))
+        asked = AdvanceSeason(**whole) if season else onward
         done = writer.submit(asked).result(10)
     assert isinstance(done, Applied) and done.move is not None
     assert done.move.stopped == "target"
-    assert saved(path, "anas").wounds[0].bonus == 3
+    left = [each.bonus for each in saved(path, "anas").wounds]
+    assert left == ([] if season else [3])
 
 
 async def test_recovery_commands_over_wire(

@@ -13,7 +13,7 @@ from types import MappingProxyType
 from typing import Final, Literal, NamedTuple
 
 from ..calendarium import Interval, later, next_morning, next_night
-from ..catalog import DE_BOOK, Citation, HalvedOutsideSpecialty
+from ..catalog import DE_BOOK, Citation
 from ..records import (
     WOUND_LEVELS,
     AbilityKey,
@@ -26,12 +26,12 @@ from ..records import (
     WoundLevel,
 )
 from .abilities import ability_held, specialty_in_use
-from .ability_use import ability_score_total
+from .ability_use import ability_score_total, halved_outside_specialty
 from .breakdown import Breakdown, Line
 from .characteristics import characteristic_total
 from .condition import has_days, is_incapacitated
 from .context import RuleContext
-from .modifiers import collect_modifiers, facts_in_force
+from .modifiers import collect_modifiers
 from .wounds import cant_die, killed, with_wounds
 
 RECOVERY_CITATION = Citation(book=DE_BOOK, page=405, verified=True)
@@ -41,13 +41,10 @@ AID_CITATION = Citation(book=DE_BOOK, page=406, verified=True)
 #: What a stable wound adds to its next Recovery roll (DE p. 405).
 STABLE_BONUS: Final = 3
 
-#: What a Recovery roll does to a wound.
 RecoveryResult = Literal["better", "stable", "worse"]
 
 
 class RecoveryStep(NamedTuple):
-    """One row of the Wound Recovery table."""
-
     #: How long to the next roll; None for one at each sunrise and sunset.
     interval: Interval | None
     stable: int
@@ -238,12 +235,10 @@ def _tended(context: RuleContext, wound: Wound) -> int:
     ticked = wound.id in medic.specialization_fits
     fits = ticked and bool(specialty_in_use(tending, held))
     score = ability_score_total(tending, ability, specialty=fits).total
-    key = AbilityKey(ability.id, "")
-    halved = not ticked and any(
-        fact.names(key) for *_, fact in facts_in_force(tending, HalvedOutsideSpecialty)
-    )
-    # Rounded down, as whatever the book doesn't say is (DE p. 6).
-    return score // 2 if halved else score
+    if ticked:
+        return score
+    halved = halved_outside_specialty(tending, AbilityKey(ability.id, ""), score)
+    return score + (halved.amount if halved else 0)
 
 
 def after_recovery(context: RuleContext, wound: Wound, total: int) -> Character:

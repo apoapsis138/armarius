@@ -42,7 +42,14 @@ from ..rules import (
 )
 from ..seats import seen
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
+from .command import (
+    Change,
+    Command,
+    RecordsRead,
+    Refusal,
+    RollEvent,
+    refuse_others_read,
+)
 from .due import Due, Outcome, Working
 from .fatigue import pass_waiting_days
 from .rolling import StressRoll
@@ -55,6 +62,7 @@ class _WoundRoll(StressRoll):
 
     writes: ClassVar[bool] = True
     is_action: ClassVar[bool] = False
+    may_kill: ClassVar[bool] = True
     action: ClassVar[str] = "the Recovery roll was made"
 
     def _wound(self, character: Character, now: SagaDate) -> Wound:
@@ -86,6 +94,49 @@ class _WoundRoll(StressRoll):
         # and can't be made again from the same reading of them.
         change.write.put(after)
         return _told(character, after, wound, made.total)
+
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """Settles the wound again from the new total, as long as all the roll
+        did to them still stands."""
+        now, rolled = change.saga.info().date, held.character
+        context = _context(change.saga, change.catalog, rolled)
+        too_late = "That roll can no longer have Confidence spent on it."
+        try:
+            wound = self._wound(rolled, now)
+        except Refusal as error:
+            raise Refusal(too_late) from error
+        did = self._after(context, wound, held.roll.total)
+        if _harm(character) != _harm(did):
+            raise Refusal(too_late)
+        does = self._after(context, wound, amended.total)
+        told = _told(rolled, does, wound, amended.total)
+        if _harm(does) == _harm(did):
+            return character, told
+        return (
+            replace(
+                character,
+                wounds=does.wounds,
+                incapacitated_penalty=does.incapacitated_penalty,
+                dead_on=does.dead_on,
+                death_cause=does.death_cause,
+                death_past_soak=does.death_past_soak,
+                epitaph=does.epitaph,
+            ),
+            told,
+        )
+
+
+def _harm(character: Character) -> tuple[object, ...]:
+    """All that a roll for a wound can change."""
+    return (
+        character.wounds,
+        character.incapacitated_penalty,
+        character.dead_on,
+        character.death_cause,
+        character.death_past_soak,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -124,14 +175,16 @@ class SetMedics(Command):
     """Say who tends a character's wounds, and for which of them that medic's
     specialization fits. `"keep"` leaves a medic as the saga has them. One that
     whoever asks can't read was shown to them as nobody, so nothing they send
-    changes it but to name another in their place."""
+    changes it but to name another in their place. A form sends `"keep"` for one
+    nobody touched, as the medic may have been shown to them since."""
 
     read: RecordsRead
     character_id: str
     chirurgeon: Medic | Literal["keep"] | None = "keep"
     physician: Medic | Literal["keep"] | None = "keep"
-    #: The id of every wound either's fits; None leaves each as it is. One for a
-    #: wound nobody they can read tends does nothing.
+    #: The id of every wound either's fits, a medic named with it included. None
+    #: leaves each as it is, and a new medic with none. One for a wound nobody
+    #: they can read tends does nothing.
     specialization_fits: tuple[str, ...] | None = None
 
     def apply(self, change: Change) -> str:
@@ -158,13 +211,20 @@ class SetMedics(Command):
         other cause. One whoever asks can't read is refused as one that isn't
         there."""
         held = medic_for(patient, cause)
-        if asked in ("keep", None) and held and not _knows(change, held):
-            return held
-        medic = held if asked == "keep" else asked
-        if medic is None:
-            return None
-        if not _knows(change, medic):
-            raise Refusal("There is no such character to name as a medic.")
+        if asked is None:
+            return held if held and _is_hidden(change, held) else None
+        if asked == "keep":
+            if held is None or not _knows(change, held):
+                return held
+            medic = held
+        else:
+            medic = asked
+            if not _knows(change, medic):
+                raise Refusal("There is no such character to name as a medic.")
+            if medic.specialization_fits:
+                raise Refusal(
+                    "Say which wounds a specialization fits apart from who the medic is."
+                )
         if self.specialization_fits is not None:
             fits = tuple(
                 each.id
@@ -258,10 +318,10 @@ def recovery_once_date_set(change: Change) -> None:
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         character = stored.record
-        if not has_days(character) or not character.wounds:
+        if not character.wounds:
             continue
         change.write.put(recovery_from(character, now))
-        words = f"{_name(character)}'s wounds recover from {in_words(now)}."
+        words = f"{_name(character)}'s wounds count again from {in_words(now)}."
         change.enter(words, ())
 
 
@@ -293,6 +353,15 @@ def _knows(change: Change, medic: Medic) -> bool:
     if medic.character_id is None:
         return True
     found = seen(change.viewer, change.saga, medic.character_id)
+    return found is not None and isinstance(found.record, Character)
+
+
+def _is_hidden(change: Change, medic: Medic) -> bool:
+    """Whether the medic is a character of the saga whom whoever asks can't
+    read, and not one since deleted."""
+    if _knows(change, medic) or medic.character_id is None:
+        return False
+    found = change.saga.look_up(medic.character_id)
     return found is not None and isinstance(found.record, Character)
 
 

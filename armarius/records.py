@@ -1145,9 +1145,9 @@ class Medic(Kept):
         for wound_id in self.specialization_fits:
             check_plain_id(wound_id, "wound id")
         _check_distinct(self.specialization_fits, "wounds a specialization fits")
+        _check_up_to(self.score, "A medic's score", 0, MOST_MEDIC_SCORE)
         if self.character_id is None:
             _check_short_name(self.name, "A medic")
-            _check_up_to(self.score, "A medic's score", 0, MOST_MEDIC_SCORE)
             return
         check_plain_id(self.character_id, "medic's id")
         if self.name or self.score:

@@ -96,6 +96,9 @@ class RollCommand(Command):
     whole_season: ClassVar[bool] = False
     #: Whether the character has to be fit to act to make it.
     is_action: ClassVar[bool] = True
+    #: Whether it can kill who makes it, so that Confidence may still be spent on
+    #: it once they are dead.
+    may_kill: ClassVar[bool] = False
 
     read: RecordsRead
     character_id: str
@@ -340,6 +343,7 @@ class RollCommand(Command):
                 made,
                 shown=replace(made, breakdown=ready.shown),
                 request_id=self.request_id,
+                command=self,
             )
         )
         return self.settle(change, character, made)
@@ -348,6 +352,14 @@ class RollCommand(Command):
         """Save what the roll itself changes, in the transaction it was thrown
         in; the Diary's words for it."""
         return f"A roll was made for {character.name}."
+
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """`character`, who spent the Confidence that made `held` into `amended`,
+        with what the roll did to them judged again, and the Diary's words for
+        that. Refusal if it can no longer be."""
+        return character, ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
