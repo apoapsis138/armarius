@@ -91,6 +91,7 @@ from armarius.commands import (
     WholeSaga,
     XpSpend,
 )
+from armarius.port.taking import AddVirtuesForm
 from armarius.port.traditions import ChooseTraditionForm
 from armarius.port.views import character_sheet
 from armarius.records import (
@@ -875,13 +876,19 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
             sheet = character_sheet(saga, viewer, character_id, CATALOG)
             chooser = ChooseTraditionForm(character_id=character_id)
             assert (chooser.request(saga, viewer, CATALOG) is not None) == may
+            state = "In Creation" if character_id == "making" else "In Play"
+            adds = AddVirtuesForm(
+                character_id=character_id, kind="virtue", play_state=state
+            )
+            assert (adds.request(saga, viewer, CATALOG) is not None) == may
         sections = sheet.sections if sheet else ()
         held = [each for each in sections if each.key == "virtues_and_flaws"]
         assert any(group.acts for each in held for group in each.groups) == may
-        assert may or not any(e.acts for each in held for e in each.entries)
-        assert may or not any(
-            act.label == "Choose tradition" for each in sections for act in each.acts
-        )
+        # All the one being made holds was given, so none of it can be taken off.
+        takes_off = may and character_id != "making"
+        assert any(e.acts for each in held for e in each.entries) == takes_off
+        labels = [act.label for each in sections for act in each.acts]
+        assert ("Choose tradition" in labels) == may
     tough = EntryRef(id="vf_tough")
     take = take_one(
         actor=actor,
