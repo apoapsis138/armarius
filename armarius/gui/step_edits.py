@@ -30,9 +30,10 @@ type FieldKind = Literal["xp", "specialty"]
 
 @dataclass(frozen=True, slots=True)
 class SaveOutcome:
-    """Result of saving one row; refusal notices run outside eventFilter."""
+    """Result of saving one row; refusal notices run outside eventFilter. One
+    that was "lost" may have been saved, and must not be sent again."""
 
-    status: Literal["saved", "unchanged", "refused"]
+    status: Literal["saved", "lost", "unchanged", "refused"]
     words: str = ""
 
 
@@ -344,7 +345,7 @@ class StepEdits(QWidget):
             )
         finally:
             self._committing = False
-        if outcome.status == "saved":
+        if outcome.status in ("saved", "lost"):
             self._eval.cancel()
             if xp is not None:
                 self._saved_xp[key] = xp.now

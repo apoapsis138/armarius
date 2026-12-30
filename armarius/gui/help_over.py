@@ -128,9 +128,7 @@ def _places(page: QWidget) -> dict[str, str]:
 def _topics(window: MainWindow, page: QWidget) -> list[str]:
     """The help topics for `page`: that of the chapter on show, then its own."""
     page_topics, _, _ = _ensure_tables()
-    if window.in_joined:
-        own = "saga"
-    elif window.saga is None:
+    if window.saga is None and not window.in_joined:
         own = "saga-picker"
     else:
         own = page_topics.get(type(page), "")

@@ -106,7 +106,7 @@ exclude = [
     "armarius/gui/laboratory.py", "armarius/gui/ledger_rows.py",
     "armarius/gui/manage.py",
     "armarius/gui/menus.py",
-    "armarius/gui/mystery_cults.py", "armarius/gui/note.py",
+    "armarius/gui/mystery_cults.py",
     "armarius/gui/overview.py", "armarius/gui/pages.py",
     "armarius/gui/polemic.py",
     "armarius/gui/record_sections.py",

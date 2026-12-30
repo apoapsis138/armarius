@@ -1,5 +1,4 @@
-"""The desktop window's side of joined Remote-seat sagas: Observer bridging
-the seat client's background thread onto Qt signals, plus Join a Saga,
+"""The desktop window's side of joined Remote-seat sagas: Join a Saga,
 rejoining, changing passcode, leaving, and Forget It.
 
 Remote seat transport and keychain modules are imported lazily on first use
@@ -9,13 +8,11 @@ so starting Armarius for local play does not load them.
 from __future__ import annotations
 
 import contextlib
-import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QDialog, QScrollArea
 
 from ..settings import (
@@ -27,15 +24,8 @@ from ..settings import (
 from . import saga_pages
 
 if TYPE_CHECKING:
-    from ..remote.client import (
-        ClientCallbacks,
-        DeviceVault,
-        RemoteView,
-        SeatClient,
-        SeatClientError,
-        SignedIn,
-    )
-    from ..seats import Role
+    from ..remote.client import ClientCallbacks, DeviceVault, SeatClient
+    from .joined_session import JoinedSession, SessionRelay
     from .window import MainWindow
 
 
@@ -65,101 +55,6 @@ class RemoteHooks:
         return DeviceVault()
 
 
-class JoinedSession(QObject):
-    """Observer bridging a signed-in `SeatClient` thread onto Qt slots on
-    the main window's thread (`AutoConnection` queues cross-thread signals)."""
-
-    view_updated = Signal(object, str)
-    seat_ended = Signal(str)
-    signed_out = Signal(str)
-    failed = Signal(object)
-
-    def __init__(
-        self,
-        saga: JoinedSaga,
-        client: SeatClient,
-        initial: SignedIn,
-        window: MainWindow,
-    ) -> None:
-        super().__init__(window)
-        self._window = window
-        self.saga = saga
-        self.client = client
-        self.view: RemoteView = initial.view
-        self.role: Role = initial.role
-        self.seat_id = initial.seat_id
-        self.rejoining = False
-        self.view_updated.connect(self._on_view)
-        self.seat_ended.connect(self._on_ended)
-        self.signed_out.connect(self._on_signed_out)
-        self.failed.connect(self._on_failed)
-
-    @Slot(object, str)
-    def _on_view(self, view: object, role: str) -> None:
-        self.view = view  # type: ignore[assignment]
-        self.role = role  # type: ignore[assignment]
-        _refresh_if_showing(self._window, self)
-
-    @Slot(str)
-    def _on_ended(self, _message: str) -> None:
-        _handle_ended(self._window, self)
-
-    @Slot(str)
-    def _on_signed_out(self, _message: str) -> None:
-        _handle_signed_out(self._window, self)
-
-    @Slot(object)
-    def _on_failed(self, err: object) -> None:
-        # start-up: check error type only when a Remote seat fails.
-        from ..remote.client import SeatClientError
-
-        if isinstance(err, SeatClientError):
-            _handle_failed(self._window, self, err)
-
-    def close(self) -> None:
-        self.client.close()
-
-
-class _SessionRelay:
-    """Buffers client background callbacks until `open_session` attaches the
-    `JoinedSession`, then flushes queued events in order so no post-Welcome
-    revoke, sign-out or view update is lost."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._session: JoinedSession | None = None
-        self._queued: list[Callable[[JoinedSession], None]] = []
-
-    def _deliver(self, action: Callable[[JoinedSession], None]) -> None:
-        with self._lock:
-            session = self._session
-            if session is None:
-                self._queued.append(action)
-                return
-        action(session)
-
-    def bind(self, session: JoinedSession) -> None:
-        with self._lock:
-            self._session = session
-            pending, self._queued = self._queued, []
-        for action in pending:
-            action(session)
-
-    def callbacks(self) -> ClientCallbacks:
-        # start-up: load Remote seat client only when joining or rejoining.
-        from ..remote.client import ClientCallbacks
-
-        return ClientCallbacks(
-            on_view=lambda v, r: self._deliver(lambda s: s.view_updated.emit(v, r)),
-            on_reconnected=lambda v, r: self._deliver(
-                lambda s: s.view_updated.emit(v, r)
-            ),
-            on_ended=lambda m: self._deliver(lambda s: s.seat_ended.emit(m)),
-            on_signed_out=lambda m: self._deliver(lambda s: s.signed_out.emit(m)),
-            on_error=lambda e: self._deliver(lambda s: s.failed.emit(e)),
-        )
-
-
 def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
     """Draw the Sagas shelf with local and Hosted elsewhere cards."""
     actions = saga_pages.HostedShelfActions(
@@ -184,7 +79,7 @@ def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
 def open_session(
     window: MainWindow,
     session: JoinedSession,
-    relay: _SessionRelay | None = None,
+    relay: SessionRelay | None = None,
     *,
     show: bool = True,
 ) -> None:
@@ -203,64 +98,6 @@ def close_session(window: MainWindow) -> None:
         session, window.joined = window.joined, None
         session.close()
         session.deleteLater()
-
-
-def build_page(window: MainWindow) -> tuple[str, QScrollArea]:
-    """Draw the active joined session's saga page and update the headpiece."""
-    session = window.joined
-    assert session is not None
-    view = session.view
-    window.headpiece.date = view.info.season, view.info.year
-    window.headpiece.medallions = view.info.medallions
-    page = saga_pages.joined_page(
-        view.info, view.covenants, view.characters, window.palette_
-    )
-    return view.info.name, page
-
-
-def _refresh_if_showing(window: MainWindow, session: JoinedSession) -> None:
-    if window.joined is session and window.in_joined:
-        window.redraw(keep_place=True)
-
-
-def _detach_if_current(window: MainWindow, session: JoinedSession) -> tuple[bool, bool]:
-    """Close `session` if still current; return `(was_current, was_showing)`."""
-    if window.joined is not session or session.rejoining:
-        return False, False
-    was_showing = window.in_joined
-    close_session(window)
-    if was_showing:
-        window.redraw()
-    return True, was_showing
-
-
-def _handle_ended(window: MainWindow, session: JoinedSession) -> None:
-    current, _ = _detach_if_current(window, session)
-    if current:
-        forget_ended_seat(window, session.saga)
-
-
-def _handle_signed_out(window: MainWindow, session: JoinedSession) -> None:
-    current, was_showing = _detach_if_current(window, session)
-    if current:
-        rejoin_saga(
-            window,
-            session.saga,
-            note="Your passcode changed on the host. Sign in with the new one.",
-            show=was_showing,
-        )
-
-
-def _handle_failed(
-    window: MainWindow, session: JoinedSession, error: SeatClientError
-) -> None:
-    current, _ = _detach_if_current(window, session)
-    if not current:
-        return
-    # start-up: load join wording helper only on Remote seat refusal.
-    from .join_dialogs import sign_in_problem
-
-    window.tell("Connection Ended", sign_in_problem(error))
 
 
 def _is_current(window: MainWindow, saga: JoinedSaga) -> bool:
@@ -321,8 +158,9 @@ def join_saga(window: MainWindow) -> None:
     """Open Join a Saga; on sign-in, remember the saga and open it."""
     # start-up: load Remote seat join UI and client only when requested.
     from .join import JoinWindow
+    from .joined_session import JoinedSession, SessionRelay
 
-    relay = _SessionRelay()
+    relay = SessionRelay()
     bridge = relay.callbacks()
     dialog = JoinWindow(
         window.palette_,
@@ -360,6 +198,7 @@ def rejoin_saga(
     prompt for the passcode (which also allows pasting a changed host address)."""
     # start-up: load Remote seat join UI and client only when requested.
     from .join_dialogs import PasscodeWindow, make_address_prompter
+    from .joined_session import JoinedSession, SessionRelay
 
     if (
         _is_current(window, saga)
@@ -369,11 +208,12 @@ def rejoin_saga(
         if show:
             window.in_joined = True
             window.redraw()
+            window.joined.source.recover()
         return
     if not _require_saved_seat(window, saga):
         return
 
-    relay = _SessionRelay()
+    relay = SessionRelay()
     client = window.remote.open_client(relay.callbacks())
     dialog = PasscodeWindow(
         saga,

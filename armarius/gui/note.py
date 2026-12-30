@@ -1,45 +1,39 @@
-"""A short note at the foot of the window that fades by itself: what
-another copy of a hosted saga just saved ("Anna changed Leandro;
-reloaded.")."""
+"""A note over the window that asks for nothing: a joined saga's lost connection,
+which stays until it is back."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QWidget
 
+from .plain_text import PlainLabel
 from .style.pieces import serif
 from .style.sheet import repolish, styled
 from .style.tokens import VALUE
 from .themes import Palette
 
-#: How long a note stays (ms).
-NOTE_FOR = 5000
+#: Where it lies on the window, over the headpiece's rule (px).
+PLACE = (142, 40)
 
 
-class NoteStrip(QLabel):
-    """One line on a paper slip, centred at the foot of `parent`."""
+class NoteStrip(PlainLabel):
+    """One line on a paper slip, which clicks go through."""
 
     def __init__(self, parent: QWidget) -> None:
-        super().__init__(parent)
+        super().__init__("", parent)
         self.setFont(serif(VALUE, italic=True))
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.hide()
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self.hide)
 
     def say(self, words: str, p: Palette) -> None:
+        """Show `words` until it is told otherwise; nothing hides it."""
+        self.setVisible(bool(words))
+        if not words:
+            return
         styled(self, p, "noteStrip")
         repolish(self)
         self.setText(words)
         self.adjustSize()
-        holder = self.parentWidget()
-        if holder is not None:
-            self.move(
-                (holder.width() - self.width()) // 2,
-                holder.height() - self.height() - 24,
-            )
-        self.show()
+        self.move(*PLACE)
         self.raise_()
-        self._timer.start(NOTE_FOR)

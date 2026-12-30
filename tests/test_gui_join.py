@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from gui_kit import (
     app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    open_chapter,
     saga,
     sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     wait_until,
@@ -215,6 +216,7 @@ def test_join_a_saga_full_click_flow_and_hosted_card(
     assert len(listed_joined_sagas()) == 1
 
     # Host change updates the open joined saga page live on Qt's thread.
+    open_chapter(window, "The Covenants")
     res = writer.submit(
         Create(
             actor=Desk(),
@@ -602,6 +604,7 @@ def test_host_text_renders_as_plain_text_never_html(
             QTest.mouseClick(
                 window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
             )
+            open_chapter(window, "The Covenants")
             labels = window.page().findChildren(QLabel)
             cov_labels = [lbl for lbl in labels if html_cov in lbl.text()]
             char_labels = [lbl for lbl in labels if html_char in lbl.text()]

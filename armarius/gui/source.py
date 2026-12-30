@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Final, Protocol, cast
 
 from .. import port
 from ..catalog import Catalog
@@ -29,6 +29,9 @@ if TYPE_CHECKING:
     from ..remote.page_asks import SubmitForm
     from .open_saga import OpenSaga
     from .window import MainWindow
+
+#: How long typing rests before a host is asked about it (ms).
+TYPING_RESTS: Final = 250
 
 #: What a form's answers become: a change, or the form that asks what is next.
 type Making = Command | ActForm | SubmitForm
@@ -67,7 +70,9 @@ class Source(Protocol):
 
     def rows(self, asked: ReadRows, deliver: Deliver[XpRows | None]) -> None: ...
 
-    def add(self, asked: AddRow, deliver: Deliver[Opening[Picked] | None]) -> None: ...
+    def add(
+        self, asked: AddRow, deliver: Deliver[Opening[Picked | Refused] | Told | None]
+    ) -> None: ...
 
     def save(
         self, typed: SaveRow | SaveLabSeasons, deliver: Deliver[SaveOutcome]
@@ -138,10 +143,15 @@ class DeskSource:
             found = None
         deliver(found)
 
-    def add(self, asked: AddRow, deliver: Deliver[Opening[Picked] | None]) -> None:
+    def add(
+        self, asked: AddRow, deliver: Deliver[Opening[Picked | Refused] | Told | None]
+    ) -> None:
         again = partial(self._read, asked.read)
-        request = again()
-        deliver(None if request is None else Opening(request=request, again=again))
+        if (request := again()) is None:
+            deliver(None)
+            return
+        opening = Opening(request=request, again=again)
+        deliver(cast("Opening[Picked | Refused]", opening))
 
     def save(
         self, typed: SaveRow | SaveLabSeasons, deliver: Deliver[SaveOutcome]

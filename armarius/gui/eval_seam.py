@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import cast
 
 from PySide6.QtCore import QObject, QTimer
 
@@ -19,7 +20,9 @@ type AsyncEval[Arg, Out] = Callable[[Arg, Callable[[Out], None]], None]
 type TickFn = Callable[
     [Given, str, str, tuple[Ticked, ...], Callable[[TickForm | None], None]], None
 ]
-type OpenBox = Callable[[FormRequest[Ticked], FormEvaluator | None], Ticked | None]
+type OpenBox = Callable[
+    [FormRequest[Ticked | Refused], FormEvaluator | None], Ticked | Refused | None
+]
 
 
 def sync_eval[Arg, Out](fn: Callable[[Arg], Out]) -> AsyncEval[Arg, Out]:
@@ -147,7 +150,8 @@ class Coalescer[Arg, Out]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TickForm:
-    request: FormRequest[Ticked]
+    #: A host that holds it may refuse what it is answered.
+    request: FormRequest[Ticked | Refused]
     evaluator: FormEvaluator | None = None
 
 
@@ -230,6 +234,9 @@ def dispatch_tick[Built](
             picked = None
         else:
             picked = form.request.build({}) if sub else form.request.command({})
+        if isinstance(picked, Refused):
+            refuse(picked.words)
+            picked = None
         done(picked)
         if picked is None:
             sync_confirm()
@@ -240,4 +247,5 @@ def dispatch_tick[Built](
             raise ValueError(f"{req.title} has nothing to tick.")
         ev.tick(given, key, val, ticks, finish)
         return
-    finish(TickForm(request=req.tick_request(given, key, val, ticks)))
+    asked = req.tick_request(given, key, val, ticks)
+    finish(TickForm(request=cast("FormRequest[Ticked | Refused]", asked)))

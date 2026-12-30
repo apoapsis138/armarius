@@ -65,7 +65,7 @@ _UNPORTED_GUI = """
     diary_list direct_edits drawn_die editing familiar figures finder form_tiles
     forms/cards_dialog forms/choose_dialog forms/fields forms/fields_dialog
     forms/menu_drop forms/steps forms/window hall heraldry
-    laboratory ledger_rows manage menus mystery_cults note overview pages
+    laboratory ledger_rows manage menus mystery_cults overview pages
     polemic record_sections region research ruled_entry
     saga_content season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner

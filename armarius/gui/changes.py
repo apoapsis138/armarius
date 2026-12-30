@@ -36,7 +36,7 @@ from .form_window import FormWindow
 from .open_saga import SAGA_CONTENT
 from .pictures import why_not_drawn
 from .places import Place
-from .source import DeskSource, Making, Opening, Sent, Source
+from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
 from .waiting import Deliver, waited
@@ -62,8 +62,10 @@ class Changes:
     @property
     def source(self) -> Source | None:
         """What the page on show is read from; None on the Saga list."""
-        saga = self.window.saga
-        return None if saga is None else DeskSource(self.window, saga)
+        window = self.window
+        if window.saga is not None:
+            return DeskSource(window, window.saga)
+        return window.joined.source if window.in_joined and window.joined else None
 
     def _from_source[Out](
         self, ask: Callable[[Source, Deliver[Out]], None], otherwise: Out
@@ -123,14 +125,14 @@ class Changes:
 
     def turned_to(self, page: Page, before: QWidget | None) -> None:
         """Note which page was found, as one that is gone gives the one it is
-        reached from, and say so if anything typed on `before` was let go."""
+        reached from and a host out of reach the last it gave, and say so if
+        anything typed on `before` was let go."""
         win, view = self.window, page.view
         self._just_made = None
         win.making = isinstance(view, WorksheetView)
-        if not isinstance(view, WorksheetView | SheetView):
-            win.character_id = None
-        if not isinstance(view, SagaContentView):
-            win.slot = None
+        of_one = isinstance(view, WorksheetView | SheetView)
+        win.character_id = view.id if of_one else None
+        win.slot = SAGA_CONTENT if isinstance(view, SagaContentView) else None
         creating = isinstance(view, SheetView) and view.play_state == "In Creation"
         win.set_drafting(win.making or creating)
         if page.superseded or (
@@ -326,14 +328,17 @@ class Changes:
     def _add_row(self, asked: AddRow) -> Picked | None:
         """What was picked to add to a table; None if nothing was."""
 
-        def ask(source: Source, told: Deliver[Opening[Picked] | None]) -> None:
+        def ask(
+            source: Source, told: Deliver[Opening[Picked | Refused] | Told | None]
+        ) -> None:
             source.add(asked, told)
 
         opening = self._from_source(ask, None)
-        if opening is None:
+        if not isinstance(opening, Opening):
+            self._tell(opening)
             return None
         win = self.window
-        box = FormWindow[Picked, Picked](
+        box = FormWindow[Picked | Refused, Picked](
             opening.request,
             partial(win.reading, opening.again),
             lambda picked: picked,
@@ -447,4 +452,5 @@ class Changes:
             save_lab=save_lab,
             lab_drafts={} if lab_drafts is None else lab_drafts,
             initial={} if initial is None else initial,
+            delay_ms=TYPING_RESTS if win.in_joined else 0,
         )

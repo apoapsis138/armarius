@@ -293,7 +293,9 @@ def _manage(page: CharacterSheet) -> list[QWidget]:
     display = text("Display", p["heading"], serif(HEADING, caps=True))
     display.setAlignment(Qt.AlignmentFlag.AlignLeft)
     switch = layout_switch(p, page.header.lay)
-    parts = [chapter_title("Manage", p), _exports(page), rule(p)]
+    parts = [chapter_title("Manage", p)]
+    if page.exports:
+        parts += [_exports(page), rule(p)]
     if page.sheet.delete is not None:
         parts += [_delete(page, page.sheet.delete), rule(p)]
     return [*parts, display, switch]

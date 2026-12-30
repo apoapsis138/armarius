@@ -1963,7 +1963,7 @@ class SeatClient:
             if req_id in self._keepalive_ids:
                 self._keepalive_ids.discard(req_id)
                 if isinstance(msg, ViewMsg):
-                    return await self._apply_view(msg.view, None, gen)
+                    return await self._apply_view(msg.view, None, gen, pushed=False)
                 if isinstance(msg, ErrorServerMsg):
                     if msg.code == "unavailable":
                         log.warning(
@@ -1980,7 +1980,7 @@ class SeatClient:
             if req_id in self._timed_out:
                 return True
         if isinstance(msg, ViewUpdateMsg):
-            return await self._apply_view(msg.view, msg.role, gen)
+            return await self._apply_view(msg.view, msg.role, gen, pushed=True)
         if isinstance(msg, ErrorServerMsg):
             await self._stop_with_error(_error_from_server(msg))
             return False
@@ -1988,8 +1988,10 @@ class SeatClient:
         return False
 
     async def _apply_view(
-        self, raw_view: WireSeatView, new_role: Role | None, gen: int
+        self, raw_view: WireSeatView, new_role: Role | None, gen: int, *, pushed: bool
     ) -> bool:
+        """Keep a view and tell of it. One `pushed` is told of even if it is the
+        same, as the entries the saga is played by may have changed."""
         try:
             view = parse_remote_view(raw_view)
         except UnreadableReply as exc:
@@ -2017,7 +2019,7 @@ class SeatClient:
                 UnreadableReply("Host sent a view update without a role.")
             )
             return False
-        if changed:
+        if changed or pushed:
             self._notify_view(self._callbacks.on_view, view, role)
         return True
 

@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 from armarius.gui import pictures
 from armarius.gui.form_window import FormWindow
 from armarius.gui.pack_files import PackActs
-from armarius.gui.widgets import Codex
+from armarius.gui.widgets import Codex, codex_of
 from armarius.gui.widgets.rows import XP_BAR
 from armarius.gui.window import MainWindow
 from armarius.records import (
@@ -160,6 +160,13 @@ def click_rail(codex: Codex, name: str) -> None:
     QTest.mouseClick(
         codex.rail.viewport(), Qt.MouseButton.LeftButton, pos=rect.center()
     )
+
+
+def open_chapter(window: MainWindow, name: str) -> None:
+    """Turn the page on show to its chapter `name`."""
+    codex = codex_of(window.page())
+    assert codex is not None
+    click_rail(codex, name)
 
 
 def rows(box: FormWindow) -> dict[str, QWidget]:

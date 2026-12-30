@@ -121,16 +121,17 @@ def _shell_page(window: MainWindow) -> QWidget | None:
     return page
 
 
-def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
+def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget | None:
     """Build the page `window` is turned to in the saga on show, loading page
-    classes only when their route is entered."""
+    classes only when their route is entered. None if its host gave none."""
     if (added := _shell_page(window)) is not None:
         return added
     changes = window.changes
     source = changes.source
     assert source is not None
     page = waited(partial(source.page, changes.page_ask(before)))
-    assert page is not None
+    if page is None:
+        return None
     changes.turned_to(page, before)
     match page.view:
         case WorksheetView() as made:
@@ -167,7 +168,7 @@ def _sheet(
         changes.change_portrait,
         window.open_worksheet,
         source.picture,
-        exports(window),
+        exports(window) if window.saga is not None else {},
         before,
     )
 
@@ -198,7 +199,7 @@ def _front(
         save_settings=partial(save_current_settings, window),
         load_settings=partial(load_saved_settings, window),
         clear_settings=partial(clear_saved_settings, window),
-        print_troupe=partial(print_troupe, window),
+        print_troupe=partial(print_troupe, window) if window.saga else None,
     )
     if source.viewer == DESKTOP:
         chapter = partial(_management, window, page, before)
