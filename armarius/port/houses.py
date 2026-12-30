@@ -24,8 +24,6 @@ from ..rules import (
     RuleContext,
     belongs_to_tradition,
     check_house,
-    choose_house_with_tradition,
-    choose_kind,
     given_by_house,
     given_by_kind,
     is_free_from_kind,
@@ -49,7 +47,6 @@ from .tradition_choices import (
     NONE,
     TraditionAnswers,
     ask_of_a_house,
-    listed_tradition,
     without_gifts,
 )
 from .tradition_form import WriteTraditionForm
@@ -145,17 +142,7 @@ class EditHouseForm:
             origin = houses.get(chosen.origin or "")
 
             def says() -> Iterator[str]:
-                after = choose_house_with_tradition(
-                    context,
-                    house,
-                    chosen.picks,
-                    origin,
-                    tradition=listed_tradition(catalog, chosen.tradition_id),
-                    tradition_name=chosen.tradition_name,
-                    clear_tradition=chosen.clear_tradition,
-                    tradition_picks=chosen.tradition_picks,
-                    suggested=chosen.suggested,
-                )
+                after = chosen.changed(context)
                 yield from told(context, after)
                 yield from told_of_paid(context, after)
                 if chosen.tradition_id or chosen.tradition_name:
@@ -253,8 +240,7 @@ class StatusVirtueForm:
             asking, chosen = answered(given)
             kind = kinds.get(chosen.kind or "")
             asked = asked_with(
-                asking,
-                lambda: told(context, choose_kind(context, kind, chosen.picks), kind),
+                asking, lambda: told(context, chosen.changed(context), kind)
             )
             # The list is on its own, so it says what its box asks next.
             later = [each.label for each in asked.questions[1:]]
