@@ -122,14 +122,26 @@ If you use **winget**, `winget install --id=astral-sh.uv -e` installs the
 same tool. On a Mac or Linux, follow
 [uv's own instructions](https://docs.astral.sh/uv/getting-started/installation/).
 
+#### Update uv { #update-uv }
+
+Update uv before you update Armarius: an old uv can't fetch the Python that
+a newer Armarius needs. If you used the installer above, run:
+
+```powershell
+uv self update
+```
+
+If you used winget, run `winget upgrade --id=astral-sh.uv -e` instead. If you
+installed uv another way, such as Homebrew, update it that same way.
+
 ### 2. Python 3.14 (uv does this for you)
 
-Armarius needs **Python 3.14.5** or later. You don't have to install it
+Armarius needs **Python 3.14.5** or a later 3.14. You don't have to install it
 yourself: the first time Armarius starts, uv downloads Python 3.14 into its
 own folder and uses it only for Armarius. Any other Python on your computer
 is left alone.
 
-If you'd rather install Python yourself, get 3.14.5 or later from
+If you'd rather install Python yourself, get 3.14.5 or a later 3.14 from
 [python.org/downloads](https://www.python.org/downloads/).
 
 ### 3. Get the source
@@ -144,8 +156,9 @@ Either:
   you want it, run
   `git clone https://github.com/apoapsis138/armarius.git`, then, in the
   `armarius` folder it makes, `git checkout vX.Y.Z` with the latest
-  release's version: each release is a tag. To update later, run
-  `git fetch --tags` and check out the new version's tag the same way.
+  release's version: each release is a tag. To update later,
+  [update uv](#update-uv), then run `git fetch --tags` and check out the new
+  version's tag the same way.
   (The `main` branch has the newest work, which may not be released yet.)
 
 ### 4. Start it
