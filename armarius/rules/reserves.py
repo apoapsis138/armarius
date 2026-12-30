@@ -27,11 +27,12 @@ def drawing_on_reserves(context: RuleContext) -> Character:
     return replace(character, reserves_on=True, reserves_used_on=now)
 
 
-def done_with_reserves(context: RuleContext) -> Character:
-    """The character, drawing on their Reserves no longer, and not again today."""
-    return replace(
-        context.character, reserves_on=False, reserves_used_on=context.saga.date
-    )
+def done_with_reserves(character: Character, last: SagaDate) -> Character:
+    """The character, drawing on their Reserves no longer, and not again on the
+    day of `last`, if they were drawing on them until then."""
+    if not character.reserves_on:
+        return character
+    return replace(character, reserves_on=False, reserves_used_on=last)
 
 
 def _day(moment: SagaDate) -> SagaDate:

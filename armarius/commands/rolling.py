@@ -138,7 +138,7 @@ class RollCommand(Command):
         """`context` with what else this kind of roll reads of the saga."""
         return context
 
-    def _all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+    def all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """`terms`, with what is added to any roll."""
         breakdown, target = self.terms(context)
         return with_every_roll(context, breakdown, self.mode), target
@@ -168,7 +168,7 @@ class RollCommand(Command):
         self, context: RuleContext, claimed: frozenset[str]
     ) -> tuple[Breakdown, Line | None] | None:
         try:
-            return self._all_terms(replace(context, claimed_circumstances=claimed))
+            return self.all_terms(replace(context, claimed_circumstances=claimed))
         except Refusal, ValueError:
             return None
 
@@ -200,6 +200,19 @@ class RollCommand(Command):
         as_read = other_person(replace(context, character=read.character))
         return replace(whole, as_read=as_read)
 
+    def judged_in(
+        self, saga: SagaReads, catalog: Catalog, character: Character
+    ) -> RuleContext:
+        """What the roll's terms are judged in, were `character` to make it."""
+        return RuleContext(
+            saga=saga.info(),
+            character=character,
+            place=self.place,
+            catalog=catalog,
+            claimed_circumstances=frozenset(self.claimed_circumstances),
+            picked_amounts=self.picked_amounts,
+        )
+
     def work_out(self, saga: SagaReads, catalog: Catalog, viewer: Viewer) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has
         already asked `checks.refusal`. Refusal if the rules don't allow it."""
@@ -213,7 +226,7 @@ class RollCommand(Command):
                 botch_adjustment=self.botch_adjustment,
                 cant_botch=self.cant_botch,
             )
-            claimed = frozenset(check_claimed(self.claimed_circumstances))
+            check_claimed(self.claimed_circumstances)
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
@@ -223,15 +236,8 @@ class RollCommand(Command):
             raise Refusal(f"{character.name} is Incapacitated and can't act.")
         if self.is_action and is_unconscious(character):
             raise Refusal(f"{character.name} is Unconscious and can't act.")
-        context = RuleContext(
-            saga=saga.info(),
-            character=character,
-            place=self.place,
-            catalog=catalog,
-            claimed_circumstances=claimed,
-            picked_amounts=self.picked_amounts,
-        )
-        context = self.prepared(context, saga)
+        context = self.prepared(self.judged_in(saga, catalog, character), saga)
+        claimed = context.claimed_circumstances
         other = self._other(context, saga, viewer)
         whole = other and replace(other, as_read=None)
         # A refusal is an answer too, so a claim is judged by what the asker may
@@ -241,7 +247,7 @@ class RollCommand(Command):
         context = replace(context, other=whole)
         try:
             # First, so a roll the rules don't allow is refused in their words.
-            breakdown, target = self._all_terms(context)
+            breakdown, target = self.all_terms(context)
             if claimed and not claimed <= self.claimable(as_read):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
@@ -252,7 +258,7 @@ class RollCommand(Command):
             # With a character, always: skipping it when they have nothing
             # hidden would let the time it takes tell so.
             if isinstance(self.with_whom, WithCharacter):
-                shown, _ = self._all_terms(askers)
+                shown, _ = self.all_terms(askers)
             return WorkedOut(context, breakdown, target, shown)
         except ValueError as error:
             raise Refusal(str(error)) from error

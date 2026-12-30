@@ -9,7 +9,7 @@ from ..catalog import DE_BOOK, Citation, SleepsPoorly
 from ..records import UNNAMED, check_int
 from .breakdown import Breakdown, Line
 from .context import RuleContext
-from .fatigue import fatigue_penalty, has_night_terrors, is_unconscious
+from .fatigue import fatigue_penalty, has_night_terrors
 from .modifiers import facts_in_force
 
 TERRORS_CITATION = Citation(book=DE_BOOK, page=138, verified=True)
@@ -17,7 +17,7 @@ POOR_SLEEP_CITATION = Citation(book=DE_BOOK, page=144, verified=True)
 
 TERRORS_EASE_FACTOR: Final = 9
 SLEEP_EASE_FACTOR: Final = 6
-#: The Long-Term levels past which sheer exhaustion lets them sleep (DE p. 144).
+#: The Long-Term levels at which sheer exhaustion lets them sleep (DE p. 144).
 EXHAUSTED_AT: Final = 3
 #: The most a storyguide takes from a roll against terrors after eerie or
 #: terrifying events (DE p. 138).
@@ -35,7 +35,7 @@ def sleep_roll(context: RuleContext, events: int) -> tuple[Breakdown, Line]:
     if character.tonights_sleep is not None:
         raise ValueError(f"{name}'s sleep tonight is already rolled for.")
     if has_night_terrors(context):
-        if is_unconscious(character):
+        if character.night_terrors_sleeping_until is not None:
             raise ValueError(f"{name} is in a deep, dreamless sleep.")
         return _against_terrors(context, events)
     if not any(True for _ in facts_in_force(context, SleepsPoorly)):

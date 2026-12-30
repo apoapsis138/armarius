@@ -126,9 +126,31 @@ class StopDrawingOnReserves(FatigueRoll):
     def apply(self, change: Change) -> str:
         told = super().apply(change)
         tired = change.saga.get(Character, self.character_id).record
-        context = _context(change.saga, change.catalog, tired)
-        change.write.put(done_with_reserves(context))
+        change.write.put(done_with_reserves(tired, change.saga.info().date))
         return f"{tired.name} stopped drawing on their Reserves of Strength. {told}"
+
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """Judges again any throw after this one too, from the same dice at the
+        Fatigue it would then have been thrown at."""
+        character, told = super().reconsidered(change, character, held, amended)
+        now = change.saga.info().date
+        spared = _cost(held.roll) - _cost(amended)
+        throws = change.latest_rolls.get(self.character_id, ())
+        later = throws[[each.id for each in throws].index(held.id) + 1 :]
+        for each in later:
+            thrower = regain_fatigue(each.character, now, short_term=spared)
+            context = self.judged_in(change.saga, change.catalog, thrower)
+            breakdown, target = self.all_terms(context)
+            again = replace(each.roll, breakdown=breakdown, target=target)
+            back = _cost(each.roll) - _cost(again)
+            character = regain_fatigue(character, now, short_term=back)
+            change.rolls.append(
+                replace(each, character=thrower, roll=again, shown=again)
+            )
+            spared += back
+        return character, told
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,21 +273,29 @@ def pass_waiting_days(change: Change, character: Character) -> Character:
 
 
 def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
-    """The first thing time does to anyone's Fatigue by `last`."""
-    now = saga.info().date
+    """The first night or day of hard travel to be counted for anyone by
+    `last`."""
     found: list[tuple[SagaDate, str, Passing]] = [
         (due.when, stored.record.id, due.passing)
         for stored in saga.find(Character)
-        if (due := next_fatigue(stored.record, now)) is not None and due.when <= last
+        if (due := next_fatigue(stored.record)) is not None and due.when <= last
     ]
-    if not found:
-        return None
-    # What waits at this moment comes before what passes with it, for anyone: if
-    # it stops the move here, no time has gone by.
-    when, character_id, passing = min(
-        found, key=lambda each: (each[0], each[2] == "short-term", each[1])
-    )
+    return _passing_due(*min(found)) if found else None
 
+
+def short_term_due(saga: SagaReads, last: SagaDate) -> Due | None:
+    """The first character of whom any passing of time, however short, clears
+    what is Short-Term. That is due at once."""
+    now = saga.info().date
+    found = [
+        stored.record.id
+        for stored in saga.find(Character)
+        if passes_with_time(stored.record)
+    ]
+    return _passing_due(now, min(found), "short-term") if found else None
+
+
+def _passing_due(when: SagaDate, character_id: str, passing: Passing) -> Due:
     def pass_time(working: Working) -> Outcome:
         before = working.saga.get(Character, character_id).record
         context = _context(working.saga, working.catalog, before)
@@ -277,14 +307,14 @@ def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
     return Due(when=when, record_id=character_id, thing=passing, work=pass_time)
 
 
-def fatigue_once_date_set(change: Change) -> None:
-    """What a date set by hand, earlier or later, does to everyone's Fatigue:
+def fatigue_once_date_set(change: Change, was: SagaDate) -> None:
+    """What a date set by hand from `was`, earlier or later, does to everyone's Fatigue:
     it clears what is Short-Term and begins their nights and days again from
     the new date. Nothing in between is worked out."""
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         before = stored.record
-        after = after_date_set(before, now)
+        after = after_date_set(before, was, now)
         if after == before:
             continue
         words = f"{after.name}'s rest and travel count again from {in_words(now)}."

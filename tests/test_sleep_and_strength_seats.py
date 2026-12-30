@@ -27,7 +27,17 @@ from seat_kit import (
     send_json,
     writer_fixture,  # noqa: F401
 )
-from seat_permissions_kit import ANA, BEN, BENS, OTHER_SG, SEEN, SG, UNSEEN, outcome
+from seat_permissions_kit import (
+    ANA,
+    BEN,
+    BENS,
+    OPEN,
+    OTHER_SG,
+    SEEN,
+    SG,
+    UNSEEN,
+    outcome,
+)
 
 from armarius.commands import (
     Actor,
@@ -132,7 +142,7 @@ def test_who_may_sleep_draw_on_reserves_and_aggravate_for_which_character(
 
 def test_an_injury_a_botch_aggravates_is_told_as_the_roll_is(tmp_path: Path) -> None:
     """To whoever reads the character, and nobody else is told of either."""
-    path = new_saga(tmp_path, troubled(BENS), troubled(UNSEEN))
+    path = new_saga(tmp_path, troubled(BENS), troubled(UNSEEN), OPEN)
     with writer_on(path, dice=Falls(0, 0, 0, 0, 0, 0)) as writer:
         admit(writer)
         roll = RollAbility(
@@ -145,10 +155,12 @@ def test_an_injury_a_botch_aggravates_is_told_as_the_roll_is(tmp_path: Path) -> 
             characteristic="stamina",
             claimed_circumstances=("physical_activity",),
         )
-        # Another read with them would keep the line from their storyguide.
+        # One they can't read is refused, and one they can keeps the line from
+        # nobody.
         both = replace(roll, read=RecordsRead({"bens": 1, "unseen": 1}))
         assert_refused_unchanged(writer, path, both, reason="stale")
-        assert isinstance(writer.submit(roll).result(10), Applied)
+        known = replace(roll, read=RecordsRead({"bens": 1, "open": 1}))
+        assert isinstance(writer.submit(known).result(10), Applied)
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "bens").record.lingering_injury_aggravated
         told = {

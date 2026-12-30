@@ -25,6 +25,7 @@ from .breakdown import Breakdown, Line
 from .condition import FATIGUE_LEVELS, FatigueLevel, has_days
 from .context import RuleContext
 from .modifiers import facts_in_force, penalty_total
+from .reserves import done_with_reserves
 
 FATIGUE_CITATION = Citation(book=DE_BOOK, page=403, verified=True)
 
@@ -143,16 +144,10 @@ def travel_loss(context: RuleContext) -> int:
     return max(2, 2 * daily)
 
 
-def next_fatigue(character: Character, now: SagaDate) -> FatigueDue | None:
-    """The next thing time does to their Fatigue, `now` included; None if
-    nothing is to come. Any passing of time is long enough to clear what is
-    Short-Term, so that is due at once, after what already waits."""
-    if not has_days(character):
-        return None
-    counted = _next_counted(character)
-    if passes_with_time(character) and (counted is None or counted.when > now):
-        return FatigueDue(now, "short-term")
-    return counted
+def next_fatigue(character: Character) -> FatigueDue | None:
+    """The next night or day of hard travel to be counted for them, one that
+    has already passed included; None if nothing is to come."""
+    return _next_counted(character) if has_days(character) else None
 
 
 def passes_with_time(character: Character) -> bool:
@@ -173,7 +168,7 @@ def after_passing(context: RuleContext, passing: Passing, when: SagaDate) -> Cha
     character = context.character
     match passing:
         case "short-term":
-            return _without_what_passes(character)
+            after = _without_what_passes(character, when)
         case "rest":
             after = _after_night(context, when)
         case "travel":
@@ -181,9 +176,10 @@ def after_passing(context: RuleContext, passing: Passing, when: SagaDate) -> Cha
     return counting_from(after, when)
 
 
-def _without_what_passes(character: Character) -> Character:
-    after = replace(character, short_term_fatigue=0, reserves_on=False)
-    return _woken_if_up(after)
+def _without_what_passes(character: Character, last: SagaDate) -> Character:
+    """The character once time has left `last`, the moment they were in."""
+    after = replace(character, short_term_fatigue=0)
+    return _woken_if_up(done_with_reserves(after, last))
 
 
 def _after_night(context: RuleContext, morning: SagaDate) -> Character:
@@ -214,16 +210,16 @@ def settled(
         context = replace(context, character=after)
 
 
-def after_date_set(character: Character, now: SagaDate) -> Character:
-    """The character once the date is set to `now` by hand, earlier or later:
-    what passes with time has passed, unless Baneful Circumstances keep it, the
+def after_date_set(character: Character, was: SagaDate, now: SagaDate) -> Character:
+    """The character once the date is set from `was` to `now` by hand, earlier
+    or later: what passes with time has passed, unless Baneful Circumstances keep it, the
     night rolled for is no longer tonight, and their nights and days count again
     from `now`."""
     if not has_days(character):
         return character
     after = replace(character, tonights_sleep=None)
     if passes_with_time(after):
-        after = _without_what_passes(after)
+        after = _without_what_passes(after, was)
     if after.night_terrors_sleeping_until is not None:
         after = replace(after, night_terrors_sleeping_until=next_morning(now))
     return counting_from(after, now)

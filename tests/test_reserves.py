@@ -27,6 +27,7 @@ from armarius.commands import (
     RestEveryone,
     RollAbility,
     SetDate,
+    SetFatigueMarks,
     SingleWriter,
     SpendConfidence,
     StopDrawingOnReserves,
@@ -138,6 +139,39 @@ def test_two_fatigue_rolls_pay_for_them_and_each_takes_confidence(
     assert words(path)[0].startswith("Ann stopped drawing on their Reserves")
 
 
+@pytest.mark.parametrize(
+    ("faces", "spends", "left"),
+    [
+        # Raised, the first leaves them Winded, so the 6 of the second holds.
+        ((4, 6), (0,), 1),
+        # Points spent on the second already stay on it.
+        ((4, 4), (1, 0), 1),
+        # Two for the botch, whatever penalty it was thrown at.
+        ((4, 0, 0), (0,), 3),
+    ],
+)
+def test_confidence_on_the_first_roll_judges_the_second_again(
+    tmp_path: Path, faces: tuple[int, ...], spends: tuple[int, ...], left: int
+) -> None:
+    """At the penalty it would have had, the first made (DE pp. 29, 403)."""
+    path = new_saga(tmp_path, replace(ANN, reserves_on=True, short_term_fatigue=1))
+    stop = StopDrawingOnReserves(**asked(path), request_id="s-1")
+    with writer_on(path, dice=Falls(*faces)) as writer:
+        ids = done(writer, stop).roll_ids
+        for each in spends:
+            spend = SpendConfidence(**asked(path), roll_id=ids[each], points=1)
+            assert done(writer, spend).roll_ids[0] == ids[each]
+        assert saved(path).short_term_fatigue == left
+        lost = LatestRoll(actor=Desk(), character_id="ann", roll_request_id="s-1")
+        again = done(writer, lost)
+    assert again.roll_ids == ids
+    first, second = again.rolls
+    assert first.target is not None and first.total >= first.target.amount
+    # Winded takes nothing from it.
+    assert not any("Fatigue" in each.label for each in second.lines)
+    assert second.botched == (0 in faces)
+
+
 @pytest.mark.parametrize("by_hand", [False, True])
 def test_baneful_circumstances_keep_reserves_on_and_their_rolls_owed(
     tmp_path: Path, by_hand: bool
@@ -172,6 +206,44 @@ def test_any_other_move_ends_reserves_with_no_roll(
         assert words(path)[-1] != "Everyone rested."
         # The same day still.
         assert_refused_unchanged(writer, path, DrawOnReserves(**asked(path)))
+
+
+@pytest.mark.parametrize("by_hand", [False, True])
+def test_the_last_day_reserves_were_on_is_the_day_they_were_used(
+    tmp_path: Path, by_hand: bool
+) -> None:
+    """However many days Baneful Circumstances kept them on for."""
+    path = new_saga(tmp_path, replace(ANN, baneful_circumstances=True))
+    with writer_on(path) as writer:
+        done(writer, DrawOnReserves(**asked(path)))
+        done(writer, to_date(path, TOMORROW))
+        lifted = SetFatigueMarks(
+            **asked(path),
+            not_resting=False,
+            travelling_hard=False,
+            travelling_on_foot=False,
+            baneful_circumstances=False,
+        )
+        done(writer, lifted)
+        tomorrow_night = replace(TOMORROW, night=True)
+        done(writer, to_date(path, tomorrow_night, by_hand=by_hand))
+        assert not saved(path).reserves_on
+        draw = DrawOnReserves(**asked(path))
+        assert_refused_unchanged(writer, path, draw, match="today")
+
+
+def test_a_move_that_rests_where_it_began_leaves_reserves_on(tmp_path: Path) -> None:
+    last_week = days_later(TODAY, -7)
+    due = replace(wound("Light"), day_taken=last_week, interval_from=last_week)
+    bob = Character(id="bob", name="Bob", type="companion", wounds=(due,))
+    path = new_saga(tmp_path, replace(ANN, reserves_on=True), bob)
+    with writer_on(path, dice=Falls(5)) as writer:
+        move = done(writer, to_date(path, TOMORROW)).move
+        assert move is not None
+        assert (move.stopped, move.reached) == ("confidence", TODAY)
+        assert saved(path).reserves_on
+        done(writer, to_date(path, TOMORROW))
+        assert not saved(path).reserves_on
 
 
 def test_reserves_nobody_can_draw_on_or_stop_are_refused(tmp_path: Path) -> None:

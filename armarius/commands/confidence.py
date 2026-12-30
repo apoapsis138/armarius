@@ -58,11 +58,12 @@ class SpendConfidence(Command):
             shown = replace(held.shown, confidence_points=amended.confidence_points)
         except ValueError as error:
             raise Refusal(str(error)) from error
+        # First, before any throw after it that is judged again besides.
+        change.rolls.append(replace(held, roll=amended, shown=shown))
         told = ""
         if rolled is not None:
             after, told = rolled.reconsidered(change, after, held, amended)
         change.write.put(after)
-        change.rolls.append(replace(held, roll=amended, shown=shown))
         spent = f"{after.name} spent {_points(self.points)} on a roll."
         return f"{spent} {told}" if told else spent
 

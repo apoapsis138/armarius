@@ -29,6 +29,7 @@ from .condition import (
 from .context import RuleContext
 from .fatigue import counting_from
 from .modifiers import facts_in_force, penalty_total
+from .reserves import done_with_reserves
 
 WOUND_CITATION = Citation(book=DE_BOOK, page=404, verified=True)
 
@@ -143,7 +144,10 @@ def brought_back(character: Character, now: SagaDate) -> Character:
         )
     if now == died:
         return hurt
-    return counting_from(replace(hurt, tonights_sleep=None), now)
+    rested = done_with_reserves(
+        replace(hurt, tonights_sleep=None, night_terrors_sleeping_until=None), died
+    )
+    return counting_from(rested, now)
 
 
 def aggravated(context: RuleContext) -> Character:

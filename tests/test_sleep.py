@@ -28,6 +28,7 @@ from armarius.commands import (
     SetDate,
     SingleWriter,
     SpendConfidence,
+    TakeBackDeath,
     WholeSaga,
 )
 from armarius.records import Character, SagaDate, TakenEntry
@@ -86,6 +87,8 @@ def advance(writer: SingleWriter, path: Path, target: SagaDate) -> SagaDate:
         # 139); a wound's comes off the roll (DE p. 404).
         (sleeper(long_term_fatigue=3), 0, 0, 6),
         (sleeper(wounds=(wound("Medium"),)), -1, -4, 9),
+        # Unconscious has no number to take off (DE p. 403).
+        (sleeper(long_term_fatigue=5), 0, 0, 9),
         # Of a Sleep Disorder's roll the book says no such thing, so both come
         # off it (DE pp. 144, 403-404).
         (sleeper(DISORDER), 0, 0, 6),
@@ -134,7 +137,11 @@ def test_a_zero_may_botch_against_terrors_and_never_for_a_sleep_disorder(
         (sleeper(), 1, "from 0 to 3"),
         (sleeper(DISORDER), -1, "only a roll against terrors"),
         (sleeper(DISORDER, long_term_fatigue=3), 0, "from sheer exhaustion"),
-        (sleeper(long_term_fatigue=5), 0, "in a deep, dreamless sleep"),
+        (
+            sleeper(long_term_fatigue=5, night_terrors_sleeping_until=TOMORROW),
+            0,
+            "in a deep, dreamless sleep",
+        ),
         (sleeper(tonights_sleep="sound"), 0, "already rolled for"),
         (sleeper(play_state="In Creation"), 0, "In Creation"),
     ],
@@ -209,6 +216,40 @@ def test_a_string_of_terrors_ends_in_a_day_and_a_night_asleep(
         advance(writer, path, wakes)
     now = saved(path)
     assert (now.long_term_fatigue, now.night_terrors_sleeping_until) == (1, None)
+
+
+def test_days_dead_leave_no_night_or_reserves_behind(tmp_path: Path) -> None:
+    ann = sleeper(
+        long_term_fatigue=5,
+        tonights_sleep="bad",
+        night_terrors_sleeping_until=NEXT_DAY,
+        reserves_on=True,
+        dead_on=TODAY,
+        death_cause="injury",
+    )
+    path = new_saga(tmp_path, ann)
+    with writer_on(path) as writer:
+        advance(writer, path, days_later(TODAY, 9))
+        done(writer, TakeBackDeath(**asked(path)))
+    back = saved(path)
+    assert (back.tonights_sleep, back.night_terrors_sleeping_until) == (None, None)
+    assert (back.reserves_on, back.reserves_used_on) == (False, TODAY)
+
+
+def test_waking_with_nothing_to_count_leaves_no_day_to_count_from(
+    tmp_path: Path,
+) -> None:
+    asleep = sleeper(
+        long_term_fatigue=4,
+        short_term_fatigue=1,
+        not_resting=True,
+        night_terrors_sleeping_until=TOMORROW,
+    )
+    path = new_saga(tmp_path, asleep)
+    with writer_on(path) as writer:
+        advance(writer, path, replace(TODAY, night=True))
+    up = saved(path)
+    assert (up.night_terrors_sleeping_until, up.fatigue_counts_from) == (None, None)
 
 
 @pytest.mark.parametrize("since", ["", "evening", "slept", "date set"])
