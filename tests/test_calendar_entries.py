@@ -241,6 +241,7 @@ def test_entries_are_exported_and_a_damaged_one_is_not_imported(
     with pytest.raises(ValueError, match="days from 1 to 29"):
         import_saga(damaged, tmp_path / "bad.armarius")
     assert not (tmp_path / "bad.armarius").exists()
+    assert not list(tmp_path.glob(".making-*"))
 
 
 @pytest.mark.parametrize(
@@ -535,11 +536,17 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         assert saga_snapshot(saga_path) == before
         return answer
 
-    def shown(view: dict[str, Any]) -> set[str]:
-        return {each.name for each in parse_remote_view(view).records_of(CalendarEntry)}
+    def entries_in(message: dict[str, Any], kind: str) -> tuple[CalendarEntry, ...]:
+        assert message["type"] == kind
+        return parse_remote_view(message["view"]).records_of(CalendarEntry)
+
+    async def ana_reads() -> tuple[CalendarEntry, ...]:
+        await send_json(ana_ch, {"type": "get_view", "request_id": "v"})
+        return entries_in(await recv_json(ana_ch), "view")
 
     assert (await refused(ADDED, player=True))["reason"] == "not permitted"
     assert (await ask(ADDED))["status"] == "applied"
+    assert await ana_reads() == ()
     # It counts as one of the new records a seat may make in a while.
     assert (await refused(ADDED, player=False))["code"] == "rate_limited"
     with SagaReader.open(saga_path) as saga:
@@ -560,15 +567,14 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         assert (await ask(asked))["status"] == "applied"
         kept = _entries(saga_path)["Midsummer"]
         assert kept == replace(entry, year=1221, repeat="once", known=known)
+        # A player's view says neither who runs an entry nor that it is known.
+        shown = (replace(kept, known=False, storyguide_id=""),) if known else ()
         if asked is not edited:
-            pushed = await recv_json(ana_ch)
-            assert pushed["type"] == "view_update"
-            assert shown(pushed["view"]) == ({"Midsummer"} if known else set())
+            assert entries_in(await recv_json(ana_ch), "view_update") == shown
+        assert await ana_reads() == shown
     assert (await refused(deleted, player=True))["reason"] == "not permitted"
     assert (await ask(deleted))["status"] == "applied"
     assert _entries(saga_path) == {}
-    await send_json(ana_ch, {"type": "get_view", "request_id": "v"})
-    last = await recv_json(ana_ch)
-    assert (last["type"], shown(last["view"])) == ("view", set())
+    assert await ana_reads() == ()
     for pipe in (sg_pipe, ana_pipe):
         pipe.close_peer()
