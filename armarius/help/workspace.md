@@ -530,7 +530,7 @@ The character's player and their storyguide make these changes. Right-click a ro
 - **Carried**: with them, but not in use.
 - **Left behind**: anywhere else, such as in their room or on their horse. It has no Load.
 
-**Armor** is worn as **partial**, over the vital areas only, or as **full**, with gauntlets, leggings and a closed helm (DE p. 399). Each has its own Protection and Load, and some kinds are only ever partial.
+**Armor** is worn as **partial**, over the vital areas only, or as **full**, with gauntlets, leggings and a closed helm (DE p. 399). Each has its own Protection and Load, and some kinds are only ever partial. **Armor Protection** is what the armor they have on adds to their Soak. With the Primitive Equipment Flaw it is 1 less than the armor's own figure, unless the armor is Inexpensive (DE p. 141), and the page says so.
 
 ### How Encumbrance is worked out
 <!-- help: encumbrance -->

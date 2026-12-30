@@ -155,13 +155,19 @@ def test_encumbrance_is_worked_out_piece_by_piece(path: Path):
     ]
 
 
-def test_a_burden_a_flaw_makes_higher_is_not_said_to_be_the_loads(tmp_path: Path):
+def test_what_a_flaw_changes_of_armor_is_said(tmp_path: Path):
     """DE p. 141: Primitive Equipment and armor that isn't Inexpensive."""
     flaw = TakenEntry(id="vf_primitive_equipment", copy_id="p")
     who = replace(GUNNAR, gear=(LEATHER,), virtues_and_flaws=(flaw,))
-    entries = _section(_sheet(new_saga(tmp_path, who)), "personal_gear").entries
-    assert entries[1].cells == ("Burden", "3")
-    assert _facts(entries[2]) == {"Load": "4", "Burden": "3"}
+    sheet = _sheet(new_saga(tmp_path, who))
+    gear = _section(sheet, "personal_gear")
+    assert gear.entries[1].cells == ("Burden", "3")
+    assert _facts(gear.entries[2]) == {"Load": "4", "Burden": "3"}
+    assert gear.entries[3].cells == ("Armor Protection", "3")
+    assert gear.notes == ("Armor Protection includes -1 from Primitive Equipment.",)
+    # The armor's own row has the book's figure.
+    armor = _section(sheet, "armor")
+    assert armor.entries[0].cells[armor.columns.index("Prot")] == "+4"
 
 
 def test_a_second_suit_put_on_takes_the_place_of_the_first(

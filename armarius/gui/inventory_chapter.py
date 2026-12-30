@@ -42,7 +42,8 @@ def inventory_parts(sections: Sections, on: On) -> list[QWidget]:
         for label in lists[0].entry_acts
     ]
     shown: list[QWidget] = [
-        facts_of(gear.entries, p, 4, choose=picks.chooser(gear.key))
+        facts_of(gear.entries, p, 4, choose=picks.chooser(gear.key)),
+        *(dim_line(note, p) for note in gear.notes),
     ]
     for each in lists:
         if each.entries:

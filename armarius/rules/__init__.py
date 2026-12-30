@@ -134,6 +134,7 @@ from .gear import (
     handed_over,
     held_gear,
     load_total,
+    protection_total,
     with_gear_ids,
     worn_armor,
 )
@@ -509,6 +510,7 @@ __all__ = [
     "picks_apart",
     "points_held",
     "prorated_rate",
+    "protection_total",
     "raise_confidence_score",
     "refund_xp",
     "regain_fatigue",

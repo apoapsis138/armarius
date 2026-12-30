@@ -32,6 +32,7 @@ from ..rules import (
     encumbrance_total,
     held_gear,
     load_total,
+    protection_total,
     worn_armor,
 )
 from ..seats import Viewer, can_read
@@ -291,14 +292,24 @@ def encumbrance(context: SeenContext) -> tuple[Entry, ...]:
             ),
         )
 
-    worn = worn_armor(rules)
-    protection = worn.covers.protection if worn and worn.covers else 0
+    protection = str(protection_total(rules).total)
     return (
         worked("Load", load, (), by_line=False),
         worked("Burden", burden, (loads,)),
         worked("Encumbrance", encumbrance_total(rules), (loads, burdens)),
-        Entry(key="Armor Protection", cells=("Armor Protection", str(protection))),
+        Entry(key="Armor Protection", cells=("Armor Protection", protection)),
     )
+
+
+def _protection_notes(context: RuleContext) -> tuple[str, ...]:
+    """Why their Armor Protection isn't what their armor's own row says."""
+    worn = worn_armor(context)
+    changes = ", ".join(
+        f"{signed(line.amount)} from {line.label}"
+        for line in protection_total(context).lines
+        if not worn or line.source_id != worn.piece.entry
+    )
+    return (f"Armor Protection includes {changes}.",) if changes else ()
 
 
 def _weighed(context: RuleContext, load: Breakdown) -> tuple[Passage, ...]:
@@ -374,6 +385,7 @@ def with_gear_acts(
 
 
 def with_add_gear(found: Subject, listed: SectionView) -> SectionView:
+    listed = replace(listed, notes=_protection_notes(found.context))
     if found.standing == "anyone":
         return listed
     form = AddGearForm(character_id=found.character.id)

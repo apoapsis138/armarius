@@ -301,7 +301,9 @@ def test_gear_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path
 def test_a_player_changes_only_their_own_gear(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    path = saga(sagas, records=(GUNNAR, replace(GUNNAR, id="ch-other", owner="ben")))
+    flaw = TakenEntry(id="vf_primitive_equipment", copy_id="p")
+    other = replace(GUNNAR, id="ch-other", owner="ben", virtues_and_flaws=(flaw,))
+    path = saga(sagas, records=(GUNNAR, other))
     window.open_saga(path)
     assert window.saga is not None
     window.saga.writer.admit("ana", "player")
@@ -309,8 +311,11 @@ def test_a_player_changes_only_their_own_gear(
     window.open_character(GUNNAR.id)
     open_chapter(window, "Inventory")
     assert list(buttons_of(_shown(window))) == ["Add", *OWN_ACTS]
+    note = "Armor Protection includes -1 from Primitive Equipment."
+    assert note not in words(_shown(window))
     window.open_character("ch-other")
     open_chapter(window, "Inventory")
+    assert note in words(_shown(window))
     assert "Warhammer ✘" in words(_shown(window))
     assert not buttons_of(_shown(window))
     assert not _shown(window).findChildren(QComboBox)

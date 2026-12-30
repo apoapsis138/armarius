@@ -53,6 +53,7 @@ from armarius.rules import (
     handed_over,
     held_gear,
     load_total,
+    protection_total,
     soak_total,
 )
 from armarius.store import SagaReader
@@ -161,7 +162,7 @@ def test_primitive_equipment_counts_what_is_not_inexpensive(
     flaw = TakenEntry(id="vf_primitive_equipment", copy_id="f")
     context = _context(*gear, virtues_and_flaws=(flaw,))
     assert burden_total(context).total == burden
-    assert soak_total(context).total == soak
+    assert soak_total(context).total == protection_total(context).total == soak
 
 
 @pytest.mark.parametrize(

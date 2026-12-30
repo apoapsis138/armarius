@@ -211,6 +211,31 @@ def worn_armor(context: RuleContext) -> HeldGear | None:
     )
 
 
+def protection_total(context: RuleContext) -> Breakdown:
+    """The Protection of the armor they wear, and what they hold that changes
+    it: what armor adds to Soak (DE p. 394)."""
+    worn = worn_armor(context)
+    base: tuple[Line, ...] = ()
+    notes: tuple[str, ...] = ()
+    lacking: tuple[str, ...] = ()
+    if worn and worn.uncounted:
+        notes = (f"{worn.label}: {worn.uncounted}",)
+        lacking = tuple(
+            each
+            for each in (worn.piece.entry,)
+            if each and not context.catalog.known(each)
+        )
+    elif worn and worn.entry and worn.covers and worn.covers.protection:
+        base = (entry_line(worn.entry, worn.label, worn.covers.protection),)
+    changes, unknown = collect_modifiers(context, "protection")
+    return Breakdown(
+        total_kind="protection",
+        lines=(*base, *changes),
+        unknown=tuple(dict.fromkeys((*unknown, *lacking))),
+        notes=notes,
+    )
+
+
 def check_starting_gear(context: RuleContext) -> tuple[Check, ...]:
     """What gear each Virtue or Flaw says they may start with, such as a
     Knight's arms and horse (DE p. 88). It is only advice: no points are spent
