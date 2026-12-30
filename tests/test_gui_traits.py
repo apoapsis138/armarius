@@ -163,10 +163,12 @@ def _as_their_player(
     monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(PIA.id)
     assert list(buttons_of(_shown(window), REPUTATIONS)) == ["Roll"]
-    die = pictures.icon("d10", window.palette_["label"], 14).pixmap(14, 14)
+    die = pictures.icon("d10", window.palette_["label"], 14).pixmap(14, 14).toImage()
+    across, down = range(die.width()), range(die.height())
+    assert any(die.pixelColor(x, y).alpha() for x in across for y in down)
     for section in (TRAITS, REPUTATIONS):
         roll = button_of(_shown(window), "Roll", section)
-        assert roll.icon().pixmap(14, 14).toImage() == die.toImage()
+        assert roll.icon().pixmap(14, 14).toImage() == die
     _choose(window, "Brave")
     _press(window, "Edit", TRAITS, _write(Score="2"))
     brave = PersonalityTrait(name="Brave", score=2)
