@@ -44,15 +44,15 @@ class RevealForm:
         if self.reveal:
             title, confirm = "Reveal to the Players", "Reveal"
             says = (
-                f"Reveal {name} to the players? They will see it in lists, and its "
-                "name on the pages that name it."
+                f"Reveal {name} to the players? They will see it in lists, and "
+                "their name on the pages that name them."
             )
             told = f"The players now know of {name}."
         else:
             title, confirm = "Hide from the Players", "Hide"
             says = (
-                f"Hide {name} from the players? It is left out of everything they "
-                "read until you reveal it."
+                f"Hide {name} from the players? They are left out of everything "
+                "they read until you reveal it."
             )
             told = f"{name} is hidden from the players."
 

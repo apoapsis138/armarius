@@ -29,9 +29,9 @@ class Seal(QAbstractButton):
         self.setAccessibleName("Known" if known else "Hidden")
         set_plain_tooltip(
             self,
-            "Known to the players. Click to hide it from them"
+            "Known to the players. Click to hide from them"
             if known
-            else "Hidden from the players. Click to reveal it to them",
+            else "Hidden from the players. Click to reveal it",
         )
         self.clicked.connect(lambda _checked=False: act())
 

@@ -209,13 +209,28 @@ def seal(window: MainWindow) -> Seal:
     return found
 
 
+REVEALS = (
+    "Reveal Villain to the players? They will see it in lists, and their name on "
+    "the pages that name them."
+)
+HIDES = (
+    "Hide Villain from the players? They are left out of everything they read until "
+    "you reveal it."
+)
+TOOLTIPS = {
+    "Hidden": "Hidden from the players. Click to reveal it",
+    "Known": "Known to the players. Click to hide from them",
+}
+
+
 @pytest.mark.shows("page/saga | Hidden or Known seal under the ribbon")
 def test_the_seal_reveals_someone_to_the_players_and_hides_them_again(
     window: MainWindow, opened: Path
 ):
     def with_button(name: str) -> Callable[[QDialog], None]:
         def drive(box: QDialog) -> None:
-            assert isinstance(box, FormWindow) and "Villain" in "".join(words(box))
+            assert isinstance(box, FormWindow)
+            assert (HIDES if name == "Hide" else REVEALS) in words(box)
             press(box, name)
             # The box was only shown here, so nothing gives the window back the
             # focus that the end of its `exec` would.
@@ -231,6 +246,7 @@ def test_the_seal_reveals_someone_to_the_players_and_hides_them_again(
         ("Known", "Hidden"),
     ):
         assert seal(window).accessibleName() == before
+        assert seal(window).toolTip() == TOOLTIPS[before]
         seal(window).setFocus(Qt.FocusReason.TabFocusReason)
         QTest.keyClick(seal(window), Qt.Key.Key_Space)
         QApplication.processEvents()
