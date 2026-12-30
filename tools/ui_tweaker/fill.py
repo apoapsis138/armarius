@@ -18,8 +18,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.gui.widgets.layouts import FlowLayout
-
 type Holds = QWidget | QLayout | QSpacerItem
 _FILLS_ITS_CELL = Qt.AlignmentFlag(0)
 
@@ -149,7 +147,6 @@ def _add(layout: QLayout, cell: Cell) -> None:
     elif isinstance(held, QLayout) and isinstance(layout, QBoxLayout):
         layout.addLayout(held)
     elif isinstance(held, QLayout):
-        assert isinstance(layout, FlowLayout)
         layout.addChildLayout(held)
         layout.addItem(held)
     else:

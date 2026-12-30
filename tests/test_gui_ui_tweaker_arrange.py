@@ -158,6 +158,7 @@ def test_sections_one_under_another_do_not_move_sideways(
 
     said = tweaker.panel.said.text()
     assert said == "Can't move right: these are one under another."
+    assert tweaker.panel.count.text() == "0 changes"
 
 
 def test_columns_are_counted_and_changed_one_at_a_time(
@@ -178,6 +179,7 @@ def test_columns_are_counted_and_changed_one_at_a_time(
         click(panel.fewer)
     assert panel.columns.text() == "1"
     assert panel.said.text() == "Can't take a column away: there is only one."
+    assert panel.count.text() == "4 changes"
     settle()
     assert len({spot(window, name)[1] for name in BACKGROUND}) == 1
 
@@ -279,6 +281,8 @@ def test_move_to_frames_the_section_pointed_at_and_puts_it_last_there(
     assert frame.geometry().contains(
         section.rect().translated(section.mapTo(window, QPoint(0, 0)))
     )
+    QApplication.sendEvent(window, QEvent(QEvent.Type.Leave))
+    assert frames() == []
 
     click(age)
 
@@ -341,6 +345,84 @@ def test_a_hidden_field_stays_selected_until_something_else_is(
     select(tweaker, label(window, "House"))
     assert panel.hide_it.text() == "Hide"
     click(panel.undo)
+    assert drawn(window.page()) == before
+
+
+def test_a_hidden_thing_is_still_hidden_when_its_screen_is_opened_again(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    select(tweaker, label(window, "Prima"))
+    click(tweaker.panel.hide_it)
+
+    window.open_worksheet("mag1")
+    settle()
+    window.open_character("mag1")
+    settle()
+
+    shown = [w.text() for w in window.findChildren(QLabel) if w.isVisible()]
+    assert "House" in shown
+    assert not {"Prima", "Muscaria"} & set(shown)
+
+
+def test_showing_a_thing_leaves_the_one_beside_it_hidden(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    house = label(window, "House")
+    select(tweaker, label(window, "Prima"))
+    click(panel.beside)
+    click(house)
+    select(tweaker, house)
+    click(panel.hide_it)
+
+    select(tweaker, label(window, "Prima"))
+    click(panel.hide_it)
+    click(panel.hide_it)
+
+    assert label(window, "Prima").isVisible()
+    assert not house.isVisible()
+
+
+def test_a_click_just_after_a_redraw_is_for_the_thing_drawn_anew(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    def redrawn() -> None:
+        window.redraw_in_place()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    redrawn()
+    click(panel.more)
+    assert panel.columns.text() == "4"
+    click(panel.undo)
+
+    click(panel.beside)
+    redrawn()
+    click(label(window, "Age"))
+    assert in_order(window, "Age", "House", "Size") == ["Age", "House", "Size"]
+
+
+@pytest.mark.parametrize(
+    ("onto", "words", "why"),
+    [
+        ("beside", "Age", "Can't place it there: that is the thing itself."),
+        ("room", "Age", "Can't move it there: that is the thing itself."),
+        ("room", "Leandro", "Can't move it there: that is not in a card or section."),
+    ],
+)
+def test_a_place_it_cannot_go_is_refused_and_said(
+    tweaker: Tweaker, window: MainWindow, onto: str, words: str, why: str
+) -> None:
+    panel = tweaker.panel
+    before = drawn(window.page())
+    select_section(tweaker, "At a Glance")
+
+    click(panel.beside if onto == "beside" else panel.move_to)
+    click(label(window, words))
+
+    assert panel.said.text() == why
+    assert panel.count.text() == "0 changes"
     assert drawn(window.page()) == before
 
 

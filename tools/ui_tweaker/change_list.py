@@ -108,7 +108,8 @@ class Arrangement(Change):
     that one alone."""
 
     def __post_init__(self) -> None:
-        assert self.target.only
+        if not self.target.only:
+            raise ValueError("an arrangement is for one thing alone")
 
     @property
     @abstractmethod
