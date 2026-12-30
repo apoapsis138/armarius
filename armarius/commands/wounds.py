@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from ..catalog import Catalog
 from ..records import (
     MOST_DAMAGE,
     MOST_WOUNDS,
@@ -29,6 +30,7 @@ from ..rules import (
     wound_dealt,
     wounded,
 )
+from ..store import SagaReads
 from .character_command import CharacterCommand
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 
@@ -104,9 +106,13 @@ class AggravateLingeringInjury(CharacterCommand):
 
     called = "A change to wounds or death"
 
-    def changed(self, context: RuleContext) -> Character:
+    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        context = super().subject(saga, catalog)
         _refuse_in_creation(context.character)
         _refuse_dead(context.character)
+        return context
+
+    def changed(self, context: RuleContext) -> Character:
         return aggravated(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:

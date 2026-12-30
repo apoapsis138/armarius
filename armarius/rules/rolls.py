@@ -244,7 +244,8 @@ def with_every_roll(
 
 
 def _reserves_drawn(context: RuleContext) -> tuple[Line, ...]:
-    if not context.character.reserves_on:
+    character = context.character
+    if not character.reserves_on or character.play_state == "In Creation":
         return ()
     return tuple(
         entry_line(entry, context.catalog.label(taken), fact.amount)

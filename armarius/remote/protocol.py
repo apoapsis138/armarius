@@ -112,7 +112,7 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
-    MOST_WOUNDS,
+    MOST_TENDED,
     Characteristic,
     CharacterType,
     Chosen,
@@ -742,7 +742,7 @@ class SetMedicsMsg(_CharacterMsg):
     chirurgeon: Medic | Literal["keep"] | None = "keep"
     physician: Medic | Literal["keep"] | None = "keep"
     specialization_fits: list[PlainId] | None = Field(
-        default=None, max_length=MOST_WOUNDS
+        default=None, max_length=MOST_TENDED
     )
 
 

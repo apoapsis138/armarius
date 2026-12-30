@@ -501,7 +501,9 @@ def _aggravated[M: AmountModifier](
 ) -> M:
     """`modifier`, as much as the entry says it is while it is aggravated (DE p.
     135)."""
-    if context.character.lingering_injury_aggravated is None:
+    character = context.character
+    injury = character.lingering_injury_aggravated
+    if injury is None or character.play_state == "In Creation":
         return modifier
     for fact in entry.facts_of(AggravatedByBotch):
         if modifier.circumstance == fact.circumstance:

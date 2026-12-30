@@ -243,8 +243,12 @@ class SetMagicalAid(CharacterCommand):
     #: so that it lasts for the whole of it.
     restart_interval: bool = False
 
-    def changed(self, context: RuleContext) -> Character:
+    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        context = super().subject(saga, catalog)
         _refuse_untendable(context.character)
+        return context
+
+    def changed(self, context: RuleContext) -> Character:
         aided = replace(context.character, magical_aid=self.aid)
         if not self.restart_interval:
             return aided

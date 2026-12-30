@@ -1084,6 +1084,8 @@ WoundCause = Literal["injury", "disease", "poison"]
 Sleep = Literal["sound", "bad"]
 #: The book limits none of these; they keep a hostile message small.
 MOST_WOUNDS: Final = 100
+#: The most a medic tends: every wound, and an aggravated Lingering Injury.
+MOST_TENDED: Final = MOST_WOUNDS + 1
 MOST_DAMAGE: Final = 1000
 MOST_EPITAPH: Final = 500
 MOST_MEDIC_SCORE: Final = 100
@@ -1142,8 +1144,8 @@ class Medic(Kept):
     specialization_fits: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        if len(self.specialization_fits) > MOST_WOUNDS:
-            raise ValueError(f"A specialization fits at most {MOST_WOUNDS} wounds.")
+        if len(self.specialization_fits) > MOST_TENDED:
+            raise ValueError(f"A specialization fits at most {MOST_TENDED} wounds.")
         for wound_id in self.specialization_fits:
             check_plain_id(wound_id, "wound id")
         _check_distinct(self.specialization_fits, "wounds a specialization fits")

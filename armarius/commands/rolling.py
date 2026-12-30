@@ -379,7 +379,6 @@ class RollCommand(Command):
             )
         )
         told = self.settle(change, character, made)
-        # Read again, as they are once the roll itself has cost them.
         after = change.saga.get(Character, character.id).record
         context = replace(ready.context, character=after)
         if not is_aggravated_by(context, botched=made.botched):
