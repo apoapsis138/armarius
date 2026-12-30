@@ -13,6 +13,7 @@ from ..rules import (
     spend_confidence,
 )
 from .command import Change, Command, RecordsRead, Refusal
+from .fatigue import eased_by_confidence
 
 #: The longest account of a story event, so the Diary entry stays a line.
 MOST_NOTE = 500
@@ -40,7 +41,8 @@ class SpendConfidence(Command):
             shown = replace(held.shown, confidence_points=amended.confidence_points)
         except ValueError as error:
             raise Refusal(str(error)) from error
-        change.write.put(after)
+        now = change.saga.info().date
+        change.write.put(eased_by_confidence(after, now, held.roll, amended))
         change.rolls.append(replace(held, roll=amended, shown=shown))
         return f"{after.name} spent {_points(self.points)} on a roll."
 

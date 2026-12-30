@@ -75,6 +75,7 @@ from armarius.catalog.reading import citations_in
 from armarius.commands import (
     CastSpell,
     Desk,
+    FatigueRoll,
     RecordsRead,
     RollAbility,
     RollPersonality,
@@ -105,6 +106,8 @@ CLAIMABLE: set[TotalKind] = {
     "every_roll",
     "stress_roll",
     "personality",
+    "fatigue_roll",
+    "fatigue_penalty",
 }
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
@@ -321,6 +324,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         spells=(TakenEntry(id="spell_pilum_of_fire"),),
         virtues_and_flaws=(TakenEntry(id="vf_everywhere"), *MAY_CAST),
         personality_traits=(PersonalityTrait(name="Brave", score=3),),
+        long_term_fatigue=2,
     )
     place = Place(realm="mundane", aura=0)
     context = RuleContext(
@@ -338,7 +342,8 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     look = RollAbility(**placed, ability_id="ab_awareness", characteristic="stamina")
     cast = CastSpell(**placed, spell_id="spell_pilum_of_fire", within_focus=False)
     decide = RollPersonality(**asker, trait="Brave", ease_factor=3)
-    rolls = (look, cast, decide)
+    tire = FatigueRoll(**asker)
+    rolls = (look, cast, decide, tire)
     assert set().union(*(roll.claimable(context) for roll in rolls)) == CLAIMABLE
     assert not CLAIMABLE & AWAITING_A_ROLL
     assert circumstances_no_roll_can_claim(pack) == [
@@ -385,9 +390,11 @@ AWAITING_A_RULE: dict[FactName, str] = {}
 ONE_SO_FAR: dict[FactName, str] = {
     "barred_from": "Stockade Parma Magica (DE p. 145) stops its holder suppressing their Parma",
     "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
+    "weakened_by_circumstances": "Baneful Circumstances (DE p. 119) names its own",
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
+    "sick_unless_on_foot": "Motion Sickness alone doubles what travel costs (DE p. 138)",
     "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
     "attuned_to": "Faerie Magic alone attunes to a second realm (DE p. 236)",
     "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",

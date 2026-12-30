@@ -11,7 +11,7 @@ Pattern: Strategy, reduced to plain functions while there is one reckoning.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal, get_args
 
 from .records import (
@@ -93,6 +93,27 @@ def days_later(date: SagaDate, days: int) -> SagaDate:
     while left >= (length := days_in_month(year, month)):
         month, left = month + 1, left - length
     return SagaDate(year=year, month=month, day=left + 1, night=date.night)
+
+
+def moment_before(date: SagaDate) -> SagaDate:
+    """The day before a night, and the night before a day. ValueError before the
+    first morning of all."""
+    return replace(date if date.night else days_later(date, -1), night=not date.night)
+
+
+def next_morning(after: SagaDate) -> SagaDate | None:
+    """The first morning later than `after`; None once the calendar has ended."""
+    return _tomorrow(replace(after, night=False))
+
+
+def next_night(after: SagaDate) -> SagaDate | None:
+    """The first night later than `after`; None once the calendar has ended."""
+    return _tomorrow(after) if after.night else replace(after, night=True)
+
+
+def _tomorrow(date: SagaDate) -> SagaDate | None:
+    ends = (date.year, date.month, date.day) == (LAST_YEAR, 12, 31)
+    return None if ends else days_later(date, 1)
 
 
 def later(date: SagaDate, interval: Interval) -> SagaDate:

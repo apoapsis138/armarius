@@ -31,7 +31,8 @@ from armarius.commands import (
     WholeSaga,
     WorkedOut,
 )
-from armarius.commands.dates import Due, DueSource, Outcome, SeasonWork, Working
+from armarius.commands.dates import SeasonWork
+from armarius.commands.due import Due, DueSource, Outcome, Working
 from armarius.records import Character, SagaDate, SagaInfo
 from armarius.remote.protocol import WireProtocolError, decode_client_message
 from armarius.rules.dice import SeededDice

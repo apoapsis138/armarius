@@ -32,6 +32,7 @@ class RollReputation(StressRoll):
     have if the roll meets its target, the more so by how much."""
 
     action: ClassVar[str] = "the Reputation was rolled"
+    is_action: ClassVar[bool] = False
 
     content: str
     #: The catalog id of the Reputation's type.

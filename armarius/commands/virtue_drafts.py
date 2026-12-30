@@ -68,11 +68,15 @@ AuthoredBlankKind = Literal[
 ]
 AUTHORED_BLANK_KINDS: Final[tuple[AuthoredBlankKind, ...]] = get_args(AuthoredBlankKind)
 HermeticFact = Literal["", "trained", "barred"]
+#: Totals the Virtue/Flaw form can't add to; an entry that does keeps it unseen.
+_UNOFFERED: Final[frozenset[TotalKind]] = (
+    STAGE_TOTALS
+    | RATIO_ONLY
+    | frozenset[TotalKind]({"fatigue_roll", "fatigue_penalty"})
+)
 #: Totals editable as flat modifiers in the Virtue/Flaw form.
 EDITABLE_TOTALS: Final[tuple[TotalKind, ...]] = tuple(
-    total
-    for total in get_args(TotalKind)
-    if total not in STAGE_TOTALS and total not in RATIO_ONLY
+    total for total in get_args(TotalKind) if total not in _UNOFFERED
 )
 
 

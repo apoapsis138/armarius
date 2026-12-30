@@ -50,6 +50,13 @@ from .experience import (
     TakeStartingSpells,
     XpSpend,
 )
+from .fatigue import (
+    FatigueLost,
+    FatigueRoll,
+    Rest,
+    RestEveryone,
+    SetFatigueMarks,
+)
 from .gear_drafts import (
     ARMOR_FIELDS,
     WEAPON_FIELDS,
@@ -207,6 +214,8 @@ __all__ = [
     "EditSaga",
     "EditSource",
     "EnteredRollProbe",
+    "FatigueLost",
+    "FatigueRoll",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
@@ -232,6 +241,8 @@ __all__ = [
     "RemoveSource",
     "RenameAbility",
     "ReplaceSource",
+    "Rest",
+    "RestEveryone",
     "Result",
     "RollAbility",
     "RollEvent",
@@ -248,6 +259,7 @@ __all__ = [
     "SeenEntry",
     "SetCreationXp",
     "SetDate",
+    "SetFatigueMarks",
     "SetMedallionStyle",
     "SetPortrait",
     "SetWhoRolls",

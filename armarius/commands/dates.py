@@ -22,11 +22,8 @@ from ..calendarium import (
     next_season,
     season_of,
 )
-from ..catalog import Catalog
 from ..records import LAST_YEAR, Record, SagaDate
-from ..rules import DieSource
 from ..seats import runs_all
-from ..store import SagaReads
 from .command import (
     Change,
     Command,
@@ -37,61 +34,12 @@ from .command import (
     WholeSaga,
     WorkedOut,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class Working:
-    """What is worked out as the date moves has this to work with. It isn't
-    told who asked for the move, and has no way to send them a roll: they may
-    not be able to read whom it is about, so its words say what was thrown."""
-
-    #: The saga, dated to the moment being worked out.
-    saga: SagaReads
-    #: Changes a character or covenant the saga has. What a move works out
-    #: changes nothing else, and adds none.
-    put: Callable[[Record], None]
-    dice: DieSource
-    catalog: Catalog
-
-
-@dataclass(frozen=True, slots=True)
-class Outcome:
-    """What came of something that fell due. Its words are only about the record
-    it fell due on and those it changed, since who may read them is settled by
-    those."""
-
-    words: str
-    #: Whether the storyguide is needed before the date moves any further.
-    stops: bool = False
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Due:
-    """Something that falls due: at sunrise if `when` is a day, at sunset if it
-    is a night."""
-
-    when: SagaDate
-    record_id: str
-    #: Tells apart what falls due on one record at one moment.
-    thing: str = ""
-    #: Works it out, so that it is due no longer.
-    work: Callable[[Working], Outcome]
-
-    @property
-    def order(self) -> tuple[SagaDate, str, str]:
-        """What a due source with several gives the first of."""
-        return self.when, self.record_id, self.thing
-
-
-#: The first thing due by the end of a span of time, given the saga, whose date
-#: the span begins at, and its last moment. What is due at the saga's own date
-#: or earlier counts, since a move can stop before all of one moment is worked
-#: out, and a season begins with its first morning still to be.
-DueSource = Callable[[SagaReads, SagaDate], Due | None]
+from .due import Due, DueSource, Working
+from .fatigue import fatigue_due, fatigue_once_date_set
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record.
-DUE_SOURCES: tuple[DueSource, ...] = ()
+DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due,)
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,7 +206,8 @@ class AdvanceSeason(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetDate(Command):
-    """Put the saga on another day, earlier or later, with nothing worked out."""
+    """Put the saga on another day, earlier or later, with nothing worked out.
+    Short-Term Fatigue passes, and what counts days counts from the new date."""
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
@@ -269,6 +218,7 @@ class SetDate(Command):
         if self.target == mover.now:
             raise Refusal(f"The saga is already on {in_words(self.target)}.")
         mover.rest_on(self.target)
+        fatigue_once_date_set(change)
         mover.end("target", "The date was set, with nothing worked out.")
         return f"The date was set by hand to {in_words(self.target)}."
 

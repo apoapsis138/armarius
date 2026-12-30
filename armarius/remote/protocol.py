@@ -48,6 +48,8 @@ from ..commands import (
     DeclareLabSeasons,
     Delete,
     DropVirtueOrFlaw,
+    FatigueLost,
+    FatigueRoll,
     FinishCreation,
     LatestRoll,
     Move,
@@ -57,12 +59,15 @@ from ..commands import (
     RefundCreationXp,
     RefusedFor,
     RenameAbility,
+    Rest,
+    RestEveryone,
     RollAbility,
     RollPersonality,
     RollReputation,
     Seat,
     SetCreationXp,
     SetDate,
+    SetFatigueMarks,
     SpendConfidence,
     SpendCreationXp,
     Stopped,
@@ -78,6 +83,7 @@ from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
+    MOST_FATIGUE,
     Characteristic,
     CharacterType,
     Chosen,
@@ -436,7 +442,17 @@ class ReputationChoices(_RollChoices):
     step: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
 
 
-AnyRollChoices = CastChoices | AbilityChoices | PersonalityChoices | ReputationChoices
+class FatigueChoices(_RollChoices):
+    type: Literal["fatigue_roll"]
+
+
+AnyRollChoices = (
+    CastChoices
+    | AbilityChoices
+    | PersonalityChoices
+    | ReputationChoices
+    | FatigueChoices
+)
 
 
 class CastSpellMsg(CastChoices):
@@ -455,6 +471,11 @@ class RollPersonalityMsg(PersonalityChoices):
 
 
 class RollReputationMsg(ReputationChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class FatigueRollMsg(FatigueChoices):
     request_id: PlainId
     as_role: Role
 
@@ -501,6 +522,40 @@ class AwardConfidenceMsg(_ConfidenceMsg):
 class RaiseConfidenceScoreMsg(_ConfidenceMsg):
     type: Literal["raise_confidence_score"]
     note: str = Field(min_length=1, max_length=MOST_NOTE)
+
+
+class _FatigueLostMsg(_WireModel):
+    short_term: int = Field(ge=0, le=MOST_FATIGUE)
+    long_term: int = Field(ge=0, le=MOST_FATIGUE)
+
+
+class RestMsg(_WireModel):
+    type: Literal["rest"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: How much Short-Term Fatigue to give back, or how much of each kind they
+    #: are to have lost.
+    to: Literal["one", "all"] | _FatigueLostMsg
+    as_role: Role
+
+
+class RestEveryoneMsg(_WireModel):
+    type: Literal["rest_everyone"]
+    request_id: PlainId
+    as_role: Role
+
+
+class SetFatigueMarksMsg(_WireModel):
+    type: Literal["set_fatigue_marks"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    not_resting: bool
+    travelling_hard: bool
+    travelling_on_foot: bool
+    baneful_circumstances: bool
+    as_role: Role
 
 
 class BaseBotchDiceMsg(_WireModel):
@@ -842,6 +897,10 @@ CommandMessage = (
     | RollAbilityMsg
     | RollPersonalityMsg
     | RollReputationMsg
+    | FatigueRollMsg
+    | RestMsg
+    | RestEveryoneMsg
+    | SetFatigueMarksMsg
     | BuyCharacteristicsMsg
     | ChooseHouseMsg
     | ChooseMythicKindMsg
@@ -963,6 +1022,14 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             reputation_type=choices.reputation_type,
             given_by=given_by,
             step=choices.step,
+        )
+    if isinstance(choices, FatigueChoices):
+        return FatigueRoll(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
         )
     try:
         place = Place(realm=choices.realm, aura=choices.aura)
@@ -1207,6 +1274,35 @@ def _creation_command(
             )
 
 
+def _fatigue_command(
+    message: RestMsg | RestEveryoneMsg | SetFatigueMarksMsg, actor: Seat
+) -> Rest | RestEveryone | SetFatigueMarks:
+    match message:
+        case RestMsg(to=to):
+            return Rest(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                to=(
+                    FatigueLost(to.short_term, to.long_term)
+                    if isinstance(to, _FatigueLostMsg)
+                    else to
+                ),
+            )
+        case RestEveryoneMsg():
+            return RestEveryone(actor=actor)
+        case SetFatigueMarksMsg():
+            return SetFatigueMarks(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                not_resting=message.not_resting,
+                travelling_hard=message.travelling_hard,
+                travelling_on_foot=message.travelling_on_foot,
+                baneful_circumstances=message.baneful_circumstances,
+            )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -1268,8 +1364,11 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | RollAbilityMsg()
             | RollPersonalityMsg()
             | RollReputationMsg()
+            | FatigueRollMsg()
         ):
             return replace(build_roll(message, seat_id), request_id=message.request_id)
+        case RestMsg() | RestEveryoneMsg() | SetFatigueMarksMsg():
+            return _fatigue_command(message, actor)
         case GetLatestRollMsg():
             return LatestRoll(
                 actor=actor,

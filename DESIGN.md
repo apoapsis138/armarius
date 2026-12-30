@@ -156,9 +156,11 @@ open transaction and a revoked seat's queued Command never applies.
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
 - **Rolls are Commands too.** The host throws the die once the roll has
-  passed the same checks, and the roll goes on the Command's answer. It
-  changes nothing in the saga, so it never waits for the file to be free to
-  write.
+  passed the same checks, and the roll goes on the Command's answer. Most
+  change nothing in the saga, so they never wait for the file to be free to
+  write. One that costs something as it is thrown, such as a Fatigue roll, says
+  it `writes`, and saves the cost in the transaction it is thrown in: a roll
+  whose cost can't be saved is never told to anyone.
   Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
   the character as they were and who asked. A Command that depends on a rule
   carries the person's choices, never a figure worked out before, and is

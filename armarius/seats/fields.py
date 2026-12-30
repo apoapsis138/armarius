@@ -265,6 +265,18 @@ FIELDS: Table = {
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),
             "confidence_raises": Field("anyone", change=None),
+            **{
+                name: Field("anyone", change=None)
+                for name in (
+                    "short_term_fatigue",
+                    "long_term_fatigue",
+                    "not_resting",
+                    "travelling_hard",
+                    "travelling_on_foot",
+                    "baneful_circumstances",
+                    "fatigue_counts_from",
+                )
+            },
             "personality_traits": Field("anyone", change="player"),
             "reputations": Field("anyone", closed=_always),
             "states": Field("anyone", change="player"),

@@ -1,0 +1,267 @@
+"""Fatigue, as Commands: the roll that costs it, rest, the marks a passing day
+goes by, and what falls due (DE pp. 403-404, 408)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from typing import ClassVar, Literal
+
+from ..calendarium import in_words
+from ..catalog import Catalog
+from ..records import Character, SagaDate
+from ..rules import (
+    NO_AURA,
+    Breakdown,
+    Line,
+    Passing,
+    Roll,
+    RuleContext,
+    after_passing,
+    counting_from,
+    fatigue_cost,
+    fatigue_level,
+    fatigue_roll,
+    is_sick_unless_on_foot,
+    is_unconscious,
+    is_weakened_by_circumstances,
+    lose_fatigue,
+    next_fatigue,
+    regain_fatigue,
+    rested,
+    set_fatigue,
+    still_counting,
+)
+from ..store import SagaReads
+from .command import Change, Command, RecordsRead, Refusal
+from .due import Due, Outcome, Working
+from .rolling import StressRoll
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FatigueRoll(StressRoll):
+    """Roll to keep from tiring, and lose what a failure or a botch costs in
+    the same transaction (DE p. 403)."""
+
+    writes: ClassVar[bool] = True
+    action: ClassVar[str] = "the Fatigue roll was made"
+
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
+        _refuse_in_creation(context.character)
+        return fatigue_roll(context)
+
+    def settle(self, change: Change, character: Character, made: Roll) -> str:
+        lost = _cost(made)
+        if not lost:
+            # Nothing is saved, so whoever asked alone is told of it.
+            return super().settle(change, character, made)
+        after = lose_fatigue(character, change.saga.info().date, short_term=lost)
+        change.write.put(after)
+        return (
+            f"{after.name} made a Fatigue roll and lost {_levels(lost)}. {_at(after)}"
+        )
+
+
+def _cost(made: Roll) -> int:
+    outcome = made.outcome
+    return fatigue_cost(met=outcome is None or outcome.met, botched=made.botched)
+
+
+def eased_by_confidence(
+    character: Character, now: SagaDate, before: Roll, after: Roll
+) -> Character:
+    """The character once Confidence made `before` into `after`: a Fatigue roll
+    that succeeds after all gives back what it cost."""
+    if before.breakdown.total_kind != "fatigue_roll":
+        return character
+    return regain_fatigue(character, now, short_term=_cost(before) - _cost(after))
+
+
+@dataclass(frozen=True, slots=True)
+class FatigueLost:
+    """How many levels of each kind are lost, as set by hand."""
+
+    short_term: int
+    long_term: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Rest(Command):
+    """Give a character one Short-Term level back, or all of them, or set by
+    hand how many of each kind they have lost."""
+
+    read: RecordsRead
+    character_id: str
+    to: Literal["one", "all"] | FatigueLost
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        now = change.saga.info().date
+        try:
+            if isinstance(self.to, FatigueLost):
+                after = set_fatigue(
+                    character,
+                    now,
+                    short_term=self.to.short_term,
+                    long_term=self.to.long_term,
+                )
+                done = "'s Fatigue was set by hand"
+            else:
+                after = rested(character, now, all_of_it=self.to == "all")
+                done = " rested"
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(after)
+        return f"{after.name}{done}. {_at(after)}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RestEveryone(Command):
+    """Give every character In Play all their Short-Term levels back. It names
+    none of them, so it passes over whoever rest gives nothing."""
+
+    read: RecordsRead = field(init=False, default=RecordsRead({}))
+
+    def apply(self, change: Change) -> str:
+        now = change.saga.info().date
+        for stored in change.saga.find(Character):
+            character = stored.record
+            if (
+                character.play_state == "In Creation"
+                or character.baneful_circumstances
+                or not character.short_term_fatigue
+            ):
+                continue
+            after = rested(character, now, all_of_it=True)
+            change.write.put(after)
+            # Each has an entry of their own, so whoever runs one reads it.
+            change.enter(f"{after.name} rested. {_at(after)}", ())
+        return "Everyone rested."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetFatigueMarks(Command):
+    """Set what a passing day does to a character's Fatigue, all of it at once.
+    Each mark stays until it is set otherwise."""
+
+    read: RecordsRead
+    character_id: str
+    not_resting: bool
+    travelling_hard: bool
+    travelling_on_foot: bool
+    baneful_circumstances: bool
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        context = _context(change.saga, change.catalog, character)
+        # A mark can always be taken off, whatever they hold by then.
+        if (
+            self.baneful_circumstances
+            and not character.baneful_circumstances
+            and not is_weakened_by_circumstances(context)
+        ):
+            raise Refusal(f"{character.name} has no Baneful Circumstances.")
+        if (
+            self.travelling_on_foot
+            and not character.travelling_on_foot
+            and not is_sick_unless_on_foot(context)
+        ):
+            raise Refusal(f"Travelling on foot changes nothing for {character.name}.")
+        try:
+            marked = replace(
+                character,
+                not_resting=self.not_resting,
+                travelling_hard=self.travelling_hard,
+                travelling_on_foot=self.travelling_on_foot,
+                baneful_circumstances=self.baneful_circumstances,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(still_counting(character, marked, change.saga.info().date))
+        return f"How {character.name}'s days pass was changed: {_marks(marked)}."
+
+
+def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
+    """The first thing time does to anyone's Fatigue by `last`."""
+    now = saga.info().date
+    found: list[tuple[SagaDate, str, Passing]] = [
+        (due.when, stored.record.id, due.passing)
+        for stored in saga.find(Character)
+        if (due := next_fatigue(stored.record, now)) is not None and due.when <= last
+    ]
+    if not found:
+        return None
+    when, character_id, passing = min(found)
+
+    def pass_time(working: Working) -> Outcome:
+        before = working.saga.get(Character, character_id).record
+        context = _context(working.saga, working.catalog, before)
+        after = after_passing(context, passing, when)
+        working.put(after)
+        fell = is_unconscious(after) and not is_unconscious(before)
+        match passing:
+            case "short-term":
+                words = f"{after.name}'s Short-Term Fatigue passed."
+            case "rest":
+                words = f"{after.name} rested for the night."
+            case "travel":
+                words = f"{after.name} travelled hard all day."
+        return Outcome(f"{words} {_at(after)}", stops=fell)
+
+    return Due(when=when, record_id=character_id, thing=passing, work=pass_time)
+
+
+def fatigue_once_date_set(change: Change) -> None:
+    """What a date set by hand, earlier or later, does to everyone's Fatigue:
+    it clears what is Short-Term and begins their nights and days again from
+    the new date. Nothing in between is worked out."""
+    now = change.saga.info().date
+    for stored in change.saga.find(Character):
+        before = stored.record
+        after = before
+        if before.fatigue_counts_from is not None:
+            after = counting_from(after, now)
+        words = f"{after.name}'s rest and travel count again from {in_words(now)}."
+        due = next_fatigue(before, now)
+        if due is not None and due.passing == "short-term":
+            after = replace(after, short_term_fatigue=0)
+            words = f"{after.name}'s Short-Term Fatigue passed. {_at(after)}"
+        if after != before:
+            change.write.put(after)
+            change.enter(words, ())
+
+
+def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
+    if character_id not in read.versions:
+        raise Refusal(f"{character_id!r} wasn't read before its Fatigue changed.")
+    character = change.saga.get(Character, character_id).record
+    _refuse_in_creation(character)
+    return character
+
+
+def _refuse_in_creation(character: Character) -> None:
+    if character.play_state == "In Creation":
+        raise Refusal(f"{character.name} is still In Creation and can't tire.")
+
+
+def _levels(count: int) -> str:
+    return f"{count} Fatigue level{'' if count == 1 else 's'}"
+
+
+def _at(character: Character) -> str:
+    return f"They are {fatigue_level(character).name}."
+
+
+def _marks(character: Character) -> str:
+    said = {
+        "not resting": character.not_resting,
+        "travelling hard": character.travelling_hard,
+        "on foot": character.travelling_on_foot,
+        "Baneful Circumstances apply": character.baneful_circumstances,
+    }
+    return ", ".join(words for words, so in said.items() if so) or "nothing marked"
+
+
+def _context(saga: SagaReads, catalog: Catalog, character: Character) -> RuleContext:
+    return RuleContext(
+        saga=saga.info(), character=character, place=NO_AURA, catalog=catalog
+    )

@@ -69,6 +69,8 @@ FactName = Literal[
     "ignores_the_gift",
     "attuned_to",
     "created_as_another_house",
+    "sick_unless_on_foot",
+    "weakened_by_circumstances",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -206,6 +208,20 @@ class IgnoresTheGift(AnyFact):
     """The Gift in others doesn't affect them."""
 
     name: ClassVar[Literal["ignores_the_gift"]] = "ignores_the_gift"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SickUnlessOnFoot(AnyFact):
+    """A long journey costs them twice the Fatigue unless they walk it."""
+
+    name: ClassVar[Literal["sick_unless_on_foot"]] = "sick_unless_on_foot"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WeakenedByCircumstances(AnyFact):
+    """While certain circumstances last, they recover nothing."""
+
+    name: ClassVar[Literal["weakened_by_circumstances"]] = "weakened_by_circumstances"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -365,6 +381,8 @@ Fact = (
     | IgnoresTheGift
     | AttunedTo
     | CreatedAsAnotherHouse
+    | SickUnlessOnFoot
+    | WeakenedByCircumstances
 )
 
 

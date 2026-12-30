@@ -2203,11 +2203,15 @@
             "kind": "circumstance",
             "circumstance": "resisting_pain"
           }
+        },
+        {
+          "total": "fatigue_penalty",
+          "amount": -1
         }
       ],
       "not_applied": [
         {
-          "effect": "Penalties for lost Fatigue levels and for wounds each 1 greater",
+          "effect": "Penalty for wounds 1 greater",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         }
@@ -2488,11 +2492,9 @@
       "page": 138,
       "verified": true,
       "text": "Riding a horse, in a cart, or sailing on a ship makes you violently ill. When not traveling on foot, you suffer double the fatigue loss on long journeys, with a minimum loss of two Fatigue levels. Violent jostling over a period of a few hours could conceivably lead to unconsciousness.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Twice the Fatigue lost on a long journey not made on foot, and two levels at least",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "name": "sick_unless_on_foot"
         }
       ]
     },
@@ -2792,13 +2794,10 @@
             "kind": "circumstance",
             "circumstance": "moving_quickly_or_gracefully"
           }
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "–3 to Fatigue rolls",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "total": "fatigue_roll",
+          "amount": -3
         }
       ]
     },
@@ -3578,12 +3577,13 @@
       "page": 144,
       "verified": true,
       "text": "The character cannot last as long as others when exerting himself and quickly tires during extended physical activity. He receives a –3 penalty to all Stamina rolls to avoid fatigue, including rolls to maintain Concentration.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "–3 to Stamina rolls to avoid Fatigue",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
+          "total": "fatigue_roll",
+          "amount": -3
+        }
+      ],
+      "not_applied": [
         {
           "effect": "–3 to rolls to maintain Concentration",
           "moment": "Roll at the table",
