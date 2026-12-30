@@ -41,15 +41,22 @@ class HeldGear:
     entry: Weapon | Armor | None = None
     #: What armor gives, covering as much as this suit does.
     covers: Coverage | None = None
-    #: Why they aren't strong enough to use it; empty if they are.
-    too_weak: str = ""
+    #: The least Strength it needs, where theirs is below that.
+    needs: int | None = None
     #: Why it counts for nothing; empty if it does count.
     uncounted: str = ""
 
+    @property
+    def several(self) -> str:
+        """Its label, and how many it is of if more than one."""
+        many = self.piece.quantity
+        return self.label if many == 1 else f"{self.label} ({many})"
+
 
 def gear_name(catalog: Catalog, piece: GearItem) -> str:
-    """What a piece is called, the catalog having it or not."""
-    if piece.entry is None:
+    """What a piece is called, the catalog having it or not: its own name, or
+    else its entry's."""
+    if piece.name or piece.entry is None:
         return piece.name
     entry = catalog.known(piece.entry)
     return piece.entry if entry is None else entry.name
@@ -106,13 +113,12 @@ def _held(context: RuleContext, piece: GearItem, strength: int) -> HeldGear:
         case Weapon(min_strength=least) if least is not None and entry.is_made_as(
             piece
         ):
-            weak = f"Needs Strength {least:+}." if strength < least else ""
             return HeldGear(
                 piece=piece,
                 label=label,
                 load=entry.load * piece.quantity,
                 entry=entry,
-                too_weak=weak,
+                needs=least if strength < least else None,
             )
         case Armor() if covers := entry.covering(piece):
             return HeldGear(
@@ -142,11 +148,11 @@ def load_total(context: RuleContext) -> Breakdown:
     return Breakdown(
         total_kind="load",
         lines=tuple(
-            entry_line(each.entry, _many(each), each.load)
+            entry_line(each.entry, each.several, each.load)
             if each.entry
             else Line(
                 source_id="gear",
-                label=_many(each),
+                label=each.several,
                 amount=each.load,
                 citation=BURDEN_CITATION,
             )
@@ -160,11 +166,6 @@ def load_total(context: RuleContext) -> Breakdown:
     )
 
 
-def _many(each: HeldGear) -> str:
-    many = each.piece.quantity
-    return each.label if many == 1 else f"{each.label} ({many})"
-
-
 def burden_total(context: RuleContext) -> Breakdown:
     """The Burden of that Load, and what they hold that changes it."""
     load = load_total(context)
@@ -172,7 +173,7 @@ def burden_total(context: RuleContext) -> Breakdown:
     changes, unknown = collect_modifiers(context, "burden")
     base = Line(
         source_id="load",
-        label=f"Load {load.total}",
+        label=f"Burden of Load {load.total}",
         amount=burden,
         citation=BURDEN_CITATION,
     )
@@ -217,9 +218,9 @@ def check_starting_gear(context: RuleContext) -> tuple[Check, ...]:
     acquired (DE p. 52)."""
     return tuple(
         Check(
-            step="Equipment",
+            step=context.catalog.label(taken),
             mark="☞",
-            words=f"{context.catalog.label(taken)}: {fact.words}",
+            words=fact.words,
             citation=entry.citation,
             about=(Concern(taken.copy_id, fact.words),),
         )

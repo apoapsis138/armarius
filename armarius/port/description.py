@@ -46,6 +46,8 @@ NONE = "None recorded."
 ORIGIN: Final = "House of Origin"
 #: What is said beside an entry of a source that is out of play.
 OUT_OF_PLAY = "Out of play"
+#: What an entry says when the saga holds an id the catalog has nothing for.
+UNKNOWN = "Not in the catalog"
 #: How many letters of its own words an untitled Secret is called by.
 MOST_WORDS = 34
 

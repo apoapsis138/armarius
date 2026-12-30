@@ -236,7 +236,7 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     assert window.crumb_names() == ["Sagas", "Durenmar", "Nova", "Creation Worksheet"]
     page = _worksheet(window)
     header = page.header.findChildren(QLabel)[-1].text()
-    assert header.startswith("Creation Worksheet · In Creation · 1 of 6 steps done")
+    assert header.startswith("Creation Worksheet · In Creation · 1 of 7 steps done")
     assert not any(page.codex.rail.item(row).icon().isNull() for row in range(6))
     assert "Virtues and Flaws" in words(page.codex.inspector)[1]  # the next step
 

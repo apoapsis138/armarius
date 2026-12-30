@@ -104,6 +104,7 @@ from .experience import (
     spend_xp,
 )
 from .gear import (
+    BURDEN_CITATION,
     BURDENS,
     HeldGear,
     burden_total,
@@ -114,6 +115,7 @@ from .gear import (
     held_gear,
     load_total,
     with_gear_ids,
+    worn_armor,
 )
 from .grants import (
     Pick,
@@ -279,6 +281,7 @@ __all__ = [
     "ABILITY_STEP",
     "ART_STEP",
     "BURDENS",
+    "BURDEN_CITATION",
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
@@ -522,6 +525,7 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "with_type_gifts",
+    "worn_armor",
     "worst",
     "wound_ranges",
     "xp_for_score",

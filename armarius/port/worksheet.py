@@ -58,6 +58,7 @@ from .description import (
 from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
+from .personal_gear import starting_gear, weights
 from .sheet import (
     Entry,
     Fact,
@@ -248,6 +249,14 @@ def _steps(
         ),
     )
     yield from _experience(found, chosen_years)
+    yield StepView(
+        key="equipment",
+        title="Equipment",
+        checks=checks_of(context, "equipment"),
+        begun=bool(character.gear),
+        facts=weights(context),
+        sections=(starting_gear(found),),
+    )
 
 
 def _experience(
