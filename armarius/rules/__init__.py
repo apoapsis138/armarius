@@ -113,7 +113,6 @@ from .gear import (
     held_gear,
     load_total,
     with_gear_ids,
-    worn_as,
 )
 from .grants import (
     Pick,
@@ -519,7 +518,6 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "with_type_gifts",
-    "worn_as",
     "worst",
     "wound_ranges",
     "xp_for_score",

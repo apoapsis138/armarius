@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from ..records import check_catalog_id, check_int
+from ..records import GearItem, check_catalog_id, check_int
 from .shapes import (
     Authored,
     CatalogEntry,
@@ -115,6 +115,10 @@ class Weapon(CatalogEntry):
         """Whether it is a way to fight rather than a thing someone may have."""
         return self.cost is None
 
+    def is_made_as(self, piece: GearItem) -> bool:
+        """Whether someone may have it in the form `piece` is of."""
+        return not self.is_unarmed and piece.coverage is None
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Coverage(Authored):
@@ -149,3 +153,12 @@ class Armor(CatalogEntry):
             raise ValueError("armor needs partial, full or both")
         check_texts(self, "text", "summary")
         check_summary(self.text, self.summary)
+
+    def covering(self, piece: GearItem) -> Coverage | None:
+        """What it gives and weighs in the form `piece` is of; None if it isn't
+        made so."""
+        return {"partial": self.partial, "full": self.full, None: None}[piece.coverage]
+
+    def is_made_as(self, piece: GearItem) -> bool:
+        """Whether someone may have it in the form `piece` is of."""
+        return self.covering(piece) is not None

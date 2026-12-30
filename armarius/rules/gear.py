@@ -99,7 +99,9 @@ def _held(context: RuleContext, piece: GearItem, strength: int) -> HeldGear:
     if piece.entry is None:
         return HeldGear(piece=piece, label=label, load=piece.load * piece.quantity)
     match entry := context.catalog.get(piece.entry):
-        case Weapon(min_strength=least) if least is not None and not piece.coverage:
+        case Weapon(min_strength=least) if least is not None and entry.is_made_as(
+            piece
+        ):
             weak = f"Needs Strength {least:+}." if strength < least else ""
             return HeldGear(
                 piece=piece,
@@ -108,7 +110,7 @@ def _held(context: RuleContext, piece: GearItem, strength: int) -> HeldGear:
                 entry=entry,
                 too_weak=weak,
             )
-        case Armor() if covers := worn_as(entry, piece):
+        case Armor() if covers := entry.covering(piece):
             return HeldGear(
                 piece=piece,
                 label=label,
@@ -123,16 +125,6 @@ def _held(context: RuleContext, piece: GearItem, strength: int) -> HeldGear:
         case _:
             why = "The catalog doesn't have it."
     return HeldGear(piece=piece, label=label, load=0, uncounted=why)
-
-
-def worn_as(armor: Armor, piece: GearItem) -> Coverage | None:
-    """What `armor` gives and weighs in the form that `piece` is of; None if it
-    isn't made so."""
-    return (
-        armor.partial
-        if piece.coverage == "partial"
-        else (armor.full if piece.coverage == "full" else None)
-    )
 
 
 def load_total(context: RuleContext) -> Breakdown:

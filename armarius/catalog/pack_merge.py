@@ -13,9 +13,10 @@ from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Final, Literal, cast, get_args
 
-from ..records import SagaSource, SourceEntry, TakenEntry
+from ..records import GearItem, SagaSource, SourceEntry, TakenEntry
 from .blanks import Blank
 from .entries import MagicalTradition
+from .gear import Armor, Weapon
 from .grants import Choice, Grants, OpenSlot, PickOne, RequiredFlaw
 from .reading import CatalogError, parse_entry
 from .references import given_by
@@ -31,8 +32,9 @@ HOUSE_RULE_KINDS: Final = frozenset(
 ConflictChoice = Literal["saga", "pack"]
 CONFLICT_CHOICES: Final[tuple[ConflictChoice, ...]] = get_args(ConflictChoice)
 
-#: One character's copies of an entry, none for one that isn't taken as a copy.
-Copies = tuple[TakenEntry, ...]
+#: One character's copies of an entry, or their pieces of a weapon or armor. None
+#: for an entry that is neither.
+Copies = tuple[TakenEntry | GearItem, ...]
 
 #: Human-readable names for catalog entry JSON keys shown in a conflict diff.
 _FIELD_LABELS: Final[Mapping[str, str]] = {
@@ -578,6 +580,8 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
         )
     ):
         return False
+    if loses_form(before, after, held):
+        return False
     if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):
         blanks = (set(NAME_BLANK.findall(each.name)) for each in (before, after))
         return next(blanks) == next(blanks)
@@ -603,9 +607,19 @@ def _may_be_supernatural(entry: VirtueOrFlaw) -> bool:
     return "supernatural" in entry.all_categories
 
 
+def loses_form(was: CatalogEntry, now: CatalogEntry, held: Collection[Copies]) -> bool:
+    """Whether someone has `was` in a form that `now` isn't made in, as when a
+    weapon becomes a way to fight unarmed."""
+    if not (isinstance(was, Weapon | Armor) and isinstance(now, Weapon | Armor)):
+        return False
+    pieces = (each for copies in held for each in copies if isinstance(each, GearItem))
+    return any(was.is_made_as(each) and not now.is_made_as(each) for each in pieces)
+
+
 def _too_many(entry: VirtueOrFlaw, copies: Copies) -> bool:
     """Whether one character can't have all of `copies` of `entry`."""
-    return any(not entry.has_room(copy, copies[:at]) for at, copy in enumerate(copies))
+    taken = [copy for copy in copies if isinstance(copy, TakenEntry)]
+    return any(not entry.has_room(copy, taken[:at]) for at, copy in enumerate(taken))
 
 
 def _still_gives(now: CatalogEntry, was: CatalogEntry) -> bool:

@@ -12,7 +12,7 @@ from ..records import (
     Character,
     GearItem,
 )
-from ..rules import gear_name, handed_over, with_gear_ids, worn_as
+from ..rules import gear_name, handed_over, with_gear_ids
 from ..seats import seen
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
@@ -41,7 +41,7 @@ def _refuse_wrong_form(piece: GearItem, catalog: Catalog) -> None:
             )
         case Armor() if piece.coverage is None:
             raise Refusal(f"Say whether the {entry.name} is partial or full.")
-        case Armor() if worn_as(entry, piece) is None:
+        case Armor() if not entry.is_made_as(piece):
             raise Refusal(f"There is no {piece.coverage} {entry.name}.")
         case _:
             pass

@@ -5,6 +5,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Armor: p. 400
 - Weapons and shields: pp. 400-401
 - Load, Burden and Encumbrance: p. 403
+- Primitive Equipment: p. 141
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from armarius.records import (
     MOST_GEAR_WORDS,
     Character,
     GearItem,
+    TakenEntry,
 )
 from armarius.rules import (
     RuleContext,
@@ -132,6 +134,30 @@ def test_a_weapon_too_heavy_for_them_is_flagged_and_still_carried():
     assert weak(1) == ["", "Needs Strength +2.", ""]
     assert weak(2) == ["", "", ""]
     assert load_total(_context(*gear)).total == 5
+
+
+@pytest.mark.parametrize(
+    ("gear", "burden", "soak"),
+    [
+        ((replace(AXE, entry="weapon_club"),), 1, 0),
+        ((worn("armor_quilted_fur", "partial"),), 1, 1),
+        ((AXE,), 2, 0),
+        ((replace(AXE, place="carried"),), 1, 0),
+        ((AXE, GearItem(entry="weapon_mace", place="in_hand")), 3, 0),
+        ((worn("armor_metal_scale"),), 4, 6),
+        ((replace(worn("armor_metal_scale"), place="carried"),), 3, 0),
+        ((AXE, worn("armor_metal_scale")), 5, 6),
+    ],
+)
+def test_primitive_equipment_counts_what_is_not_inexpensive(
+    gear: tuple[GearItem, ...], burden: int, soak: int
+):
+    """DE p. 141: 1 more Burden for the weapons in use and 1 for the armor worn,
+    and that armor gives 1 less Protection."""
+    flaw = TakenEntry(id="vf_primitive_equipment", copy_id="f")
+    context = _context(*gear, virtues_and_flaws=(flaw,))
+    assert burden_total(context).total == burden
+    assert soak_total(context).total == soak
 
 
 @pytest.mark.parametrize(
