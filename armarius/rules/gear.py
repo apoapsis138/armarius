@@ -10,7 +10,7 @@ ENCUMBRANCE_CITATION = Citation(book=DE_BOOK, page=403, verified=True)
 
 
 def encumbrance_total(context: RuleContext) -> Breakdown:
-    """How much what they carry hinders them, never below 0 (DE p. 403)."""
+    """How much what they carry hinders them (DE p. 403)."""
     carried = Line(
         source_id="encumbrance",
         label="Encumbrance",

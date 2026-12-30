@@ -13,6 +13,7 @@ from .auras import aura_on_magic
 from .breakdown import Breakdown, Line, RatioLine
 from .characteristics import characteristic_total
 from .context import RuleContext
+from .gear import encumbrance_total
 from .modifiers import collect_modifiers, collect_ratios, declared_circumstances
 from .scores import round_up
 from .structural import magical_focus
@@ -93,13 +94,11 @@ def halved_arts(context: RuleContext) -> dict[Art, tuple[RatioLine, ...]]:
 def _casting(
     context: RuleContext, arts: tuple[Breakdown, ...], *, within_focus: bool
 ) -> Breakdown:
-    character = context.character
+    burdened = encumbrance_total(context)
     stamina = characteristic_total(context, "stamina", CASTING_CITATION)
     lines = [*(line for art in arts for line in art.lines), *stamina.lines]
-    if character.encumbrance:
-        lines.append(
-            _casting_line("encumbrance", "Encumbrance", -character.encumbrance)
-        )
+    if burdened.total:
+        lines.append(_casting_line("encumbrance", "Encumbrance", -burdened.total))
     aura, botch_dice = aura_on_magic(context)
     lines += aura
     if within_focus:

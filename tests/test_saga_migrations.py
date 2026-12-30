@@ -55,7 +55,7 @@ def _user_version(path: Path) -> int:
 
 def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
-    if 0 < version < 18:
+    if 0 < version < 17:
         raw.execute("ALTER TABLE saga DROP COLUMN undoable_at")
     # A saga before version 16 has a season column and no Saga date.
     for table in ("saga", "diary") if 0 < version < 16 else ():
