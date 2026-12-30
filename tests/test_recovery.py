@@ -34,10 +34,12 @@ from armarius.commands import (
     Desk,
     Move,
     OverdidIt,
+    Put,
     RecordsRead,
     RecoveryRoll,
     RemoveWound,
     RollEvent,
+    Seat,
     SetDate,
     SetFatigueMarks,
     SetMagicalAid,
@@ -617,28 +619,63 @@ def test_confidence_settles_the_wound_again_from_the_new_total(
     )
 
 
-@pytest.mark.parametrize("since", ["botched", "removed", "date", "brought back"])
+@pytest.mark.parametrize(
+    "since",
+    [
+        "botched",
+        "removed",
+        "date",
+        "healed, then the date",
+        "date set",
+        "In Creation",
+        "brought back",
+        "dead of a later roll",
+        "dead of another's roll",
+    ],
+)
 def test_no_confidence_once_what_the_roll_did_no_longer_stands(
     tmp_path: Path, since: str
 ) -> None:
-    patient = DYING if since == "brought back" else hurt(wound("Light"), **BOLD)
+    """A roll that did the same harm since is no reason to undo it."""
+    dying = since.startswith(("brought", "dead"))
+    patient = replace(
+        DYING if dying else hurt(wound("Light"), **BOLD), owner="ann-plays"
+    )
     path = saga_on(tmp_path, WEEK_ON, patient)
-    dice = Falls(0, 0) if since == "botched" else Falls(2)
-    with writer_on(path, dice=dice) as writer:
-        made = done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+    first = {"botched": (0, 0), "healed, then the date": (9,)}.get(since, (2,))
+    player = Seat("ann-plays") if since == "dead of another's roll" else Desk()
+    with writer_on(path, dice=Falls(*first, 2)) as writer:
+        writer.admit("ann-plays", "player")
+        asking: dict[str, Any] = asked(path) | {"actor": player}
+        made = done(writer, RecoveryRoll(**asking, wound_id="w-1"))
         if since == "removed":
             done(writer, RemoveWound(**asked(path), wound_id="w-1"))
-        elif since == "date":
+        elif since in ("date", "healed, then the date"):
             advance(writer, path, days_later(WEEK_ON, 1))
-        elif since == "brought back":
+        elif since == "date set":
+            to = days_later(WEEK_ON, 30)
+            done(writer, SetDate(actor=Desk(), read=whole(path), target=to))
+        elif since == "In Creation":
+            back = replace(saved(path), play_state="In Creation")
+            done(
+                writer,
+                Put(actor=Desk(), read=asked(path)["read"], record=back, words="Back."),
+            )
+        elif dying:
             done(writer, TakeBackDeath(**asked(path)))
-        spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+            if since == "dead of a later roll":
+                advance(writer, path, replace(WEEK_ON, night=True))
+            elif since == "dead of another's roll":
+                done(writer, OverdidIt(**asked(path)))
+            assert bool(saved(path).dead_on) == (since != "brought back")
+        asking = asked(path) | {"actor": player}
+        spend = SpendConfidence(**asking, roll_id=made.roll_ids[0], points=1)
         said = assert_refused_unchanged(writer, path, spend).words
-    assert said == (
-        "Confidence can't be spent on a roll that botched."
-        if since == "botched"
-        else "That roll can no longer have Confidence spent on it."
-    )
+    assert said == {
+        "botched": "Confidence can't be spent on a roll that botched.",
+        "dead of a later roll": "Ann is dead.",
+        "dead of another's roll": "Ann is dead.",
+    }.get(since, "That roll can no longer have Confidence spent on it.")
 
 
 def test_a_date_set_by_hand_begins_each_interval_again(tmp_path: Path) -> None:

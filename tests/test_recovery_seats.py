@@ -201,10 +201,10 @@ def test_the_desktop_waits_only_for_dice_it_may_enter(
         assert isinstance(done, Applied) and done.move is not None
         return done.move
 
-    with writer_on(path, dice=Falls(*[4] * 3)) as writer:
+    with writer_on(path, dice=Falls(4, 4)) as writer:
         assert (move().stopped, _date(path)) == ("dice due", WEEK_ON)
         for who in ("anas", "cyrs"):
-            # Refused whole, whatever would have been thrown for others first.
+            # Refused before anyone else's roll is thrown.
             said = assert_refused_unchanged(writer, path, advance()).words
             assert said == "A roll already waits for its dice, so the date rests here."
             thrown = RecoveryRoll(

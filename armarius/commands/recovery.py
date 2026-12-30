@@ -3,6 +3,7 @@ too much, and who and what helps (DE pp. 405-406)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from typing import ClassVar, Final, Literal
 
@@ -101,22 +102,13 @@ class _WoundRoll(StressRoll):
     def reconsidered(
         self, change: Change, character: Character, held: RollEvent, amended: Roll
     ) -> tuple[Character, str]:
-        """Settles the wound again from the new total, as long as all the roll
-        did to them still stands."""
+        """Settles the wound again from the new total. A roll is held only while
+        the date and their wounds stay as it left them."""
         now, rolled = change.saga.info().date, held.character
         context = _context(change.saga, change.catalog, rolled)
-        too_late = "That roll can no longer have Confidence spent on it."
-        try:
-            wound = self._wound(rolled, now)
-        except Refusal as error:
-            raise Refusal(too_late) from error
-        did = self._after(context, wound, held.roll.total)
-        if _harm(character) != _harm(did):
-            raise Refusal(too_late)
+        wound = self._wound(rolled, now)
         does = self._after(context, wound, amended.total)
         told = _told(rolled, does, wound, amended.total)
-        if _harm(does) == _harm(did):
-            return character, told
         return (
             replace(
                 character,
@@ -129,17 +121,6 @@ class _WoundRoll(StressRoll):
             ),
             told,
         )
-
-
-def _harm(character: Character) -> tuple[object, ...]:
-    """All that a roll for a wound can change."""
-    return (
-        character.wounds,
-        character.incapacitated_penalty,
-        character.dead_on,
-        character.death_cause,
-        character.death_past_soak,
-    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -316,6 +297,14 @@ def recovery_due(saga: SagaReads, last: SagaDate) -> Due | None:
     return Due(
         when=when, record_id=character_id, thing=wound.id, work=recover, rolls=True
     )
+
+
+def waiting_to_recover(saga: SagaReads) -> Iterator[str]:
+    """The id of everyone a Recovery roll already waits for."""
+    now = saga.info().date
+    for stored in saga.find(Character):
+        if any(when <= now for when, _ in recoveries_due(stored.record)):
+            yield stored.record.id
 
 
 def recovery_once_date_set(change: Change) -> None:

@@ -37,7 +37,7 @@ from .command import (
 from .conditions import conditions_due
 from .due import Due, DueSource, Working
 from .fatigue import fatigue_due, fatigue_once_date_set
-from .recovery import recovery_due, recovery_once_date_set
+from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
 
 #: Every due source. Things due at one moment are worked out in this order,
@@ -71,7 +71,6 @@ class _Mover:
         self._change = change
         #: Whether each die that falls due is left for the host to throw.
         self._own_dice = own_dice
-        self._began = self.now
         self._working = Working(change.saga, self._put, change.dice, change.catalog)
         #: Whether anything was put since the last Diary entry.
         self._untold = False
@@ -91,23 +90,27 @@ class _Mover:
     def rest_on(self, date: SagaDate) -> None:
         self._change.write.set_info(replace(self._change.saga.info(), date=date))
 
-    def _host_throws(self, due: Due) -> bool:
-        """Whether `due` waits for the host's own dice. Not for a character they
-        neither run nor play: they couldn't make the roll, and may not know that
-        there is anyone to make it for."""
-        if not (due.rolls and self._own_dice):
+    def _host_throws_for(self, record_id: str) -> bool:
+        """Whether a roll due for them waits for the host's own dice. Not for a
+        character they neither run nor play: they couldn't make the roll, and may
+        not know that there is anyone to make it for."""
+        if not self._own_dice:
             return False
-        found = self._change.saga.look_up(due.record_id)
+        found = self._change.saga.look_up(record_id)
         viewer = self._change.viewer
         return found is not None and viewer.standing(found.record) != "anyone"
+
+    def refuse_waiting(self) -> None:
+        """Refusal if a roll for the host's own dice waits before the move."""
+        waiting = waiting_to_recover(self._change.saga)
+        if any(self._host_throws_for(each) for each in waiting):
+            raise Refusal("A roll already waits for its dice, so the date rests here.")
 
     def pass_until(
         self, last: SagaDate, sources: tuple[DueSource, ...]
     ) -> Stopped | None:
         """Work out all that falls due by `last` in order of time, then rest
-        there. Gives what stopped the move on the way, if anything did. Refusal,
-        with nothing worked out, if a roll for the host's own dice waited where
-        the move began."""
+        there. Gives what stopped the move on the way, if anything did."""
         with self._change.saga.rereading():
             return self._pass_until(last, sources)
 
@@ -121,11 +124,7 @@ class _Mover:
                 raise RuntimeError(f"{due.order} is still due once worked out.")
             done.add((number, due.order))
             self.rest_on(max(self.now, due.when))
-            if self._host_throws(due):
-                if self.now == self._began:
-                    raise Refusal(
-                        "A roll already waits for its dice, so the date rests here."
-                    )
+            if due.rolls and self._host_throws_for(due.record_id):
                 return "dice due"
             outcome = due.work(self._working)
             self._enter(outcome.words, {due.record_id})
@@ -222,6 +221,7 @@ class Advance(Command):
         end = last_night(season)
         if mover.now == end:
             raise Refusal(_ends(season))
+        mover.refuse_waiting()
         if stopped := mover.pass_until(min(self.target, end), self.sources):
             mover.end(stopped, _WHY[stopped])
         elif self.target > end:
@@ -250,6 +250,7 @@ class AdvanceSeason(Command):
         season = next_season(ending)
         if season.year > LAST_YEAR:
             raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
+        mover.refuse_waiting()
         if stopped := mover.pass_until(last_night(ending), self.sources):
             mover.end(stopped, _WHY[stopped])
             return _rested(mover)

@@ -319,6 +319,7 @@ from .virtue_points import (
 from .wounds import (
     brought_back,
     cant_die,
+    harm_of,
     has_death_prophecy,
     killed,
     with_wounds,
@@ -489,6 +490,7 @@ __all__ = [
     "halved_arts",
     "halvings",
     "handed_over",
+    "harm_of",
     "has_apprenticeship",
     "has_days",
     "has_death_prophecy",

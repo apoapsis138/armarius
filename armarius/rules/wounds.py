@@ -77,6 +77,17 @@ def wounded(
     return _with(character, level, cause, taken=now, counted=now)
 
 
+def harm_of(character: Character) -> tuple[object, ...]:
+    """All that a roll for one of their wounds can change."""
+    return (
+        character.wounds,
+        character.incapacitated_penalty,
+        character.dead_on,
+        character.death_cause,
+        character.death_past_soak,
+    )
+
+
 def with_wounds(character: Character, wounds: tuple[Wound, ...]) -> Character:
     """The character with those wounds alone. What a time Incapacitated takes
     from its rolls ends with it."""
