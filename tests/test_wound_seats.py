@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from conftest import (
@@ -35,6 +35,7 @@ from armarius.commands import (
     Put,
     RecordsRead,
     RecordWound,
+    RefusedFor,
     RemoveWound,
     Seat,
     SetDeathProphecyMet,
@@ -56,6 +57,8 @@ DEATH: dict[str, Any] = {
     "death_cause": "injury",
     "death_past_soak": 30,
 }
+Answer = Literal["applied"] | RefusedFor
+ALIVE = Character(id="", name="")
 #: What only a Command or the date changes, with a value to try.
 CLOSED: dict[str, dict[str, Any]] = {
     "wounds": {"wounds": ()},
@@ -94,7 +97,7 @@ def admit(writer: SingleWriter) -> None:
     ],
 )
 def test_who_may_wound_kill_and_bring_back_which_character(
-    tmp_path: Path, actor: Actor, who: str, acts: str, runs: str
+    tmp_path: Path, actor: Actor, who: str, acts: Answer, runs: Answer
 ) -> None:
     alive = [hurt(each) for each in (SEEN, BENS, UNSEEN)]
     living = new_saga(tmp_path, *alive)
@@ -108,7 +111,7 @@ def test_who_may_wound_kill_and_bring_back_which_character(
         "read": RecordsRead({who: 1}),
         "character_id": who,
     }
-    tries: list[tuple[Path, Command, str]] = [
+    tries: list[tuple[Path, Command, Answer]] = [
         (living, RecordWound(**asked, cause="injury", harm="Light"), acts),
         (dead, SetEpitaph(**asked, text="Brave."), acts),
         (living, RemoveWound(**asked, wound_id="w-1"), runs),
@@ -125,21 +128,39 @@ def test_who_may_wound_kill_and_bring_back_which_character(
             if expected == "applied":
                 assert outcome(writer.submit(command).result(10)) == "applied"
             else:
-                assert_refused_unchanged(writer, path, command, reason=expected)  # type: ignore[arg-type]
+                refused = assert_refused_unchanged(
+                    writer, path, command, reason=expected
+                )
+                absent = replace(
+                    command, character_id="absent", read=RecordsRead({"absent": 1})
+                )
+                if who in ("unseen", "nobody"):
+                    assert refused == assert_refused_unchanged(writer, path, absent)
     seat_id = actor.id if isinstance(actor, Seat) else ""
     for path in (living, dead):
         with SagaReader.open(path) as saga:
-            assert {entry.actor for entry in saga.diary()} <= {seat_id}
+            told = [entry.actor for entry in saga.diary()]
+        applied = [each for each in tries if each[0] == path and each[2] == "applied"]
+        assert told == [seat_id] * len(applied)
 
 
+@pytest.mark.parametrize("dead", [False, True])
 @pytest.mark.parametrize("name", list(CLOSED))
 @pytest.mark.parametrize("actor", [ANA, SG, Desk()])
 def test_no_edit_wounds_heals_or_kills_and_no_new_character_is_hurt(
-    tmp_path: Path, name: str, actor: Actor
+    tmp_path: Path, name: str, actor: Actor, dead: bool
 ) -> None:
     kept = hurt(SEEN)
+    if dead:
+        kept = replace(kept, **DEATH, epitaph="Kind.", death_prophecy_met=True)
     path = new_saga(tmp_path, kept)
-    edited = replace(kept, name="Tytalus the Elder", **CLOSED[name])
+    tried = {field: getattr(ALIVE, field) for field in CLOSED[name]}
+    if not dead or name == "wounds":
+        tried = CLOSED[name]
+    # The living have no epitaph.
+    if dead and "dead_on" in tried:
+        tried["epitaph"] = ""
+    edited = replace(kept, name="Tytalus the Elder", **tried)
     changed = {"wounds": (HURT,)} if name == "wounds" else CLOSED[name]
     new = Character(id="", name="New", owner="ana", play_state="In Creation", **changed)
     with writer_on(path) as writer:
@@ -183,22 +204,24 @@ async def test_wound_and_death_commands_over_wire(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
 
     def ana() -> tuple[Character, int]:
         with SagaReader.open(saga_path) as saga:
             stored = saga.get(Character, "ch-ana")
             return stored.record, stored.version
 
-    async def ask(kind: str, **sent: Any) -> dict[str, Any]:
+    async def ask(kind: str, role: str = "player", **sent: Any) -> dict[str, Any]:
+        channel = ana_ch if role == "player" else sg_ch
         whole = {
             "type": kind,
             "request_id": "r1",
-            "as_role": "player",
+            "as_role": role,
             "character_id": "ch-ana",
             "read": {"ch-ana": ana()[1]},
         }
-        await send_json(ana_ch, {**whole, **sent})
-        while (answer := await recv_json(ana_ch))["type"] == "view_update":
+        await send_json(channel, {**whole, **sent})
+        while (answer := await recv_json(channel))["type"] == "view_update":
             pass
         return answer
 
@@ -207,16 +230,28 @@ async def test_wound_and_death_commands_over_wire(
     assert (await ask("record_wound", cause="injury", harm=6))["status"] == "applied"
     first, second = ana()[0].wounds
     assert (first.cause, second.level) == ("disease", "Medium")
+    before = saga_snapshot(saga_path)
+    twice = {"cause": "injury", "harm": 6, "read": {"ch-ana": ana()[1] - 1}}
+    assert (await ask("record_wound", **twice))["reason"] == "stale"
     for kind, sent in (
         ("remove_wound", {"wound_id": first.id}),
         ("take_back_death", {}),
         ("set_death_prophecy_met", {"met": True}),
     ):
         assert (await ask(kind, **sent))["reason"] == "not permitted"
+    assert saga_snapshot(saga_path) == before
     killed = await ask("record_wound", cause="injury", harm=MOST_DAMAGE)
     assert killed["status"] == "applied"
     assert (await ask("set_epitaph", text="Brave."))["status"] == "applied"
     assert ana()[0].epitaph == "Brave."
+    for kind, sent in (
+        ("take_back_death", {}),
+        ("remove_wound", {"wound_id": first.id}),
+        ("set_death_prophecy_met", {"met": False}),
+    ):
+        assert (await ask(kind, "storyguide", **sent))["status"] == "applied"
+    assert ana()[0].dead_on is None
+    assert first not in ana()[0].wounds
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     before = saga_snapshot(saga_path)
@@ -235,3 +270,4 @@ async def test_wound_and_death_commands_over_wire(
         assert (await ask(kind, **bad))["code"] == "malformed"
     assert saga_snapshot(saga_path) == before
     ana_pipe.close_peer()
+    sg_pipe.close_peer()

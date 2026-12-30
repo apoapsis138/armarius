@@ -217,8 +217,14 @@ def test_a_wound_is_kept_with_its_cause_and_day_and_its_storyguide_removes_it(
     )
     assert (second.level, second.cause) == ("Medium", "injury")
     assert first.id != second.id
-    done(writer, RemoveWound(**asked(path), wound_id=first.id))
+    remove = RemoveWound(**asked(path), wound_id=first.id)
+    done(writer, remove)
     assert saved(path).wounds == (second,)
+    assert_refused_unchanged(writer, path, remove, reason="stale")
+    again = replace(remove, **asked(path))
+    assert_refused_unchanged(
+        writer, path, again, reason="invalid", match="has no such wound"
+    )
     assert words(path) == [
         "Ann took an Incapacitating Wound from disease.",
         "Ann took a Medium Wound from injury: 7 less Soak 1 is 6.",
@@ -376,6 +382,10 @@ def test_a_guardian_angel_adds_to_soak_while_they_do_gods_will(tmp_path: Path) -
     with writer_on(path) as writer:
         hurt = RecordWound(**asked(path), cause="injury", harm=6)
         assert done(writer, hurt).event is None
+        done(writer, replace(hurt, harm=7))
+        assert words(path) == [
+            "Ann took a Light Wound from injury: 7 less Soak 6 is 1."
+        ]
         alone = replace(saved(path), states=())
     catalog = load_definitive_edition()
     context = RuleContext(saga=INFO, character=alone, place=MUNDANE, catalog=catalog)
@@ -410,6 +420,10 @@ def test_the_days_do_nothing_to_the_dead_and_a_death_taken_back_counts_from_then
 
         done(writer, TakeBackDeath(**asked(path)))
         back = saved(path)
+        again = TakeBackDeath(**asked(path))
+        assert_refused_unchanged(
+            writer, path, again, reason="invalid", match="isn't dead"
+        )
         killing = back.wounds[-1]
         assert killing == Wound(
             id=killing.id,
@@ -453,7 +467,20 @@ def test_a_death_taken_back_leaves_out_only_the_days_they_were_dead(
     assert back.fatigue_counts_from == days_later(TODAY, rests_from)
 
 
-def test_damage_that_deals_no_wound_is_told_to_someone_with_the_most_kept(
+def test_a_wound_counts_from_no_later_than_a_death_taken_back_by_morning() -> None:
+    night, morning = replace(TODAY, night=True), days_later(TODAY, 9)
+    dead = replace(
+        ANN,
+        **{**DEAD, "dead_on": night},
+        wounds=(replace(wound("Light"), interval_from=night),),
+    )
+    assert [each.interval_from for each in brought_back(dead, morning).wounds] == [
+        morning,
+        morning,
+    ]
+
+
+def test_damage_that_deals_no_wound_is_taken_by_someone_with_the_most_kept(
     tmp_path: Path,
 ) -> None:
     path = new_saga(tmp_path, replace(ANN, wounds=wounds(*["Light"] * MOST_WOUNDS)))

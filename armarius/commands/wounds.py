@@ -56,7 +56,7 @@ class RecordWound(Command):
         sum_ = f"{self.harm} less Soak {soak} is {past}."
         dealt = wound_dealt(past, size_total(context).total)
         if dealt is None:
-            return f"{_name(character)} wasn't wounded: {sum_}"
+            return f"{_name(character)} wasn't wounded."
         # Death included, so that it can always be taken back as one more wound.
         _refuse_one_too_many(character)
         if dealt != "Dead":

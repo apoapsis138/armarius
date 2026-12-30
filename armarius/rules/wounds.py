@@ -1,8 +1,5 @@
 """Wounds: what a Damage Total does past someone's Soak, what their wounds take
-from a roll, and death (DE pp. 75, 78, 135, 404-405).
-
-What wounds someone calls `wounded`, or `killed` where the Damage Table says so.
-"""
+from a roll, and death (DE pp. 75, 78, 135, 404-405)."""
 
 from __future__ import annotations
 
@@ -121,7 +118,9 @@ def _without_days_dead(wound: Wound, died: SagaDate, now: SagaDate) -> SagaDate:
     still count. A date set back to before they died starts it again."""
     if now < died:
         return now
-    return days_later(min(wound.interval_from, died), days_between(died, now))
+    counted = days_later(min(wound.interval_from, died), days_between(died, now))
+    # From a night to a morning is less than the days between them.
+    return min(counted, now)
 
 
 def _with(
