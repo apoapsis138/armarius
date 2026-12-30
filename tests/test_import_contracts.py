@@ -20,6 +20,8 @@ including imports inside functions and under TYPE_CHECKING):
 - The ported desktop (gui/ outside QUARANTINED) imports no module that isn't
   in the package or isn't ported yet, so it starts without the 5.x core. It
   is started once in a process of its own, where a loop among them shows.
+- A ported page takes nothing from store/, catalog/ or rules/ but
+  DRAWN_WITH, so it draws the same from a host's data as from a saga here.
 - pyproject.toml [tool.pyright] checks everything it includes in strict mode,
   leaves out exactly QUARANTINED, and turns no rule down; no file does either.
 - ruff takes in every tracked Python file.
@@ -45,6 +47,7 @@ from urllib.parse import parse_qs, urlparse
 from any_kit import ANY_CAPS, any_violations
 from ast_kit import (
     REPO,
+    imported,
     module_name,
     parsed,
     resolve_import_from,
@@ -65,7 +68,7 @@ _UNPORTED_GUI = """
     diary_list direct_edits drawn_die editing familiar figures finder form_tiles
     forms/cards_dialog forms/choose_dialog forms/fields forms/fields_dialog
     forms/menu_drop forms/steps forms/window hall heraldry
-    laboratory ledger_rows manage menus mystery_cults note overview pages
+    laboratory ledger_rows manage menus mystery_cults overview pages
     polemic record_sections region research ruled_entry
     saga_content season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner
@@ -79,6 +82,17 @@ QUARANTINED = frozenset(
         *(f"armarius/gui/{name}.py" for name in _UNPORTED_GUI.split()),
     }
 )
+
+#: Where a ported page would find a saga, its entries or its rules.
+SAGA_PACKAGES = frozenset({"store", "catalog", "rules"})
+
+#: The plain data of theirs a page may draw with.
+_DRAWN = "Citation BookCodes SHIPPED_CODES Check Mark Breakdown as_art"
+DRAWN_WITH = frozenset(_DRAWN.split())
+
+#: The desktop's modules that open or read the saga on this computer.
+_READERS = "eval_seam hosting_session open_saga pack_files print_record source window"
+READS_A_SAGA = frozenset(f"{PACKAGE}.gui.{name}" for name in _READERS.split())
 
 #: What pyright checks: everything here not in QUARANTINED is checked strictly.
 PYRIGHT_INCLUDE = frozenset({PACKAGE, "tools"})
@@ -173,17 +187,7 @@ def _resolve(path: Path, node: ast.ImportFrom, root: Path) -> str:
 
 
 def _imports(path: Path, root: Path = ROOT) -> list[str]:
-    found: list[str] = []
-    tree = parsed(path)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            found.extend(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            module = _resolve(path, node, root)
-            if module:
-                found.append(module)
-                found.extend(f"{module}.{alias.name}" for alias in node.names)
-    return found
+    return imported(path, root.parent)
 
 
 def _subpackage(module: str) -> str:
@@ -426,6 +430,24 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
             else:
                 continue
             bad += [f"{mod} imports {name}" for name in wanted if gone(name)]
+    return bad
+
+
+def saga_reading_violations(root: Path = ROOT) -> list[str]:
+    """Ported pages that take more than DRAWN_WITH from where a saga is read."""
+    bad: list[str] = []
+    for path in sorted((root / "gui").rglob("*.py")):
+        mod, name = _module_name(path, root), path.relative_to(root.parent).as_posix()
+        if mod in READS_A_SAGA or name in QUARANTINED:
+            continue
+        found = [imp for imp in _imports(path, root) if _subpackage(imp)]
+        bad += [
+            f"{mod} imports {imp}"
+            for imp in found
+            if _subpackage(imp) in SAGA_PACKAGES
+            and imp.rsplit(".", 1)[1] not in DRAWN_WITH
+            and not any(other.startswith(f"{imp}.") for other in found)
+        ]
     return bad
 
 
@@ -721,6 +743,23 @@ def test_guard_catches_aiohttp_outside_remote(tmp_path: Path):
         encoding="utf-8",
     )
     assert aiohttp_violations(pkg) == [f"{PACKAGE}.rules.bad_net imports aiohttp"]
+
+
+def test_a_page_reads_no_saga_of_its_own(tmp_path: Path):
+    bad = saga_reading_violations()
+    assert not bad, "A page draws what its source gives it:\n" + "\n".join(bad)
+
+    gui = tmp_path / PACKAGE / "gui"
+    gui.mkdir(parents=True)
+    (gui / "peeks.py").write_text(
+        "from ..catalog import Citation\nfrom ..store import SagaReader\n"
+        "def late():\n    from ..rules.dice import roll\n",
+        encoding="utf-8",
+    )
+    assert saga_reading_violations(tmp_path / PACKAGE) == [
+        f"{PACKAGE}.gui.peeks imports {PACKAGE}.store.SagaReader",
+        f"{PACKAGE}.gui.peeks imports {PACKAGE}.rules.dice.roll",
+    ]
 
 
 def test_guard_catches_sqlite3_outside_store(tmp_path: Path):

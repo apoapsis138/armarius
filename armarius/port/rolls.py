@@ -31,13 +31,11 @@ def _botch_dice(roll: Roll) -> str:
     return f"; {len(faces)} botch {dice} {', '.join(map(str, faces))}: {came}"
 
 
-def dice_line(roll: Roll, added: str) -> str:
-    """`added` is what was added to the die, in a few words."""
+def _came_to(roll: Roll) -> str:
     most = roll.breakdown.most
-    total = f"{roll.total}"
+    line = f"{roll.total}"
     if most is not None and not roll.botched and roll.uncapped > roll.total:
-        total = f"{roll.uncapped}, counted as {roll.total} ({most.label})"
-    line = f"{_die(roll.die)}, {added} = {total}"
+        line = f"{roll.uncapped}, counted as {roll.total} ({most.label})"
     if (outcome := roll.outcome) is not None and roll.target is not None:
         line += f" vs {roll.target.amount}"
         if not roll.botched:  # a botch fails, even one that reaches 0
@@ -45,3 +43,23 @@ def dice_line(roll: Roll, added: str) -> str:
             line += f": {did} by {abs(outcome.margin)}"
     mark = " (entered by the storyguide)" if roll.die.entered else ""
     return line + _botch_dice(roll) + mark
+
+
+def dice_line(roll: Roll, added: str) -> str:
+    """`added` is what was added to the die, in a few words."""
+    return f"{_die(roll.die)}, {added} = {_came_to(roll)}"
+
+
+def summed(roll: Roll) -> str:
+    """What was added to the die by name, then the sum itself."""
+    named = (
+        "Confidence" if line.source_id == "confidence" else line.label
+        for line in roll.lines
+    )
+    names = " + ".join(named) or "Nothing added"
+    die = _die(roll.die)
+    added = "".join(
+        f" {'-' if line.amount < 0 else '+'} {abs(line.amount)}" for line in roll.lines
+    )
+    comma = "," if "=" in die and added else ""
+    return f"{names}: {die[0].lower()}{die[1:]}{comma}{added} = {_came_to(roll)}"

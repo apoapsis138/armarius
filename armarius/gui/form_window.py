@@ -137,6 +137,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
     def _add_buttons(self, *, confirming: bool) -> None:
         self._buttons, self.aside, self.cancel, self.confirm = form_fields.button_bar(
             self.request.confirm,
+            self.request.cancel,
             confirming=confirming,
             on_aside=self._run_aside,
             on_cancel=self.reject,
@@ -204,20 +205,17 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if asked is None:
             self._eval_failed = True
             self.confirm.setEnabled(False)
-            self._refused("Could not check these answers.")
+            self._refused(eval_seam.unchecked(self._evaluator))
             return
         self._draw_asked(asked)
 
     def _sync_confirm(self) -> None:
-        if not self._closed:
-            self.confirm.setEnabled(
-                not (
-                    self._baseline.over
-                    or self._eval_failed
-                    or self._waits
-                    or self._busy()
-                )
-            )
+        if self._closed:
+            return
+        if eval_seam.is_over(self._evaluator):
+            return self._on_eval(None)
+        over = self._baseline.over or self._eval_failed
+        self.confirm.setEnabled(not (over or self._waits or self._busy()))
 
     def _draw_asked(self, asked: Asked) -> None:
         """Draw what the form asks of someone who has answered so far. A
@@ -386,15 +384,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         request: FormRequest[Picked],
         evaluator: eval_seam.FormEvaluator | None = None,
     ) -> Picked | None:
-        """What a box over this one answers with; None if it was cancelled."""
-        p, ask = self.p, self.ask
+        """What a box over this one answers with; None if it was cancelled, or
+        if this one is over."""
+        if eval_seam.is_over(self._evaluator):
+            return self._on_eval(None)
         box = FormWindow[Picked, Picked](
             request,
-            lambda: request,
+            lambda: request if evaluator is None or evaluator.is_open() else None,
             lambda x: x,
-            p,
-            self,
-            ask,
+            *(self.p, self, self.ask),
             evaluator=evaluator,
             run_aside=self._run_aside_act,
         )
@@ -466,6 +464,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._eval.request(dict(self._draft))
 
     def _agree(self) -> None:
+        if eval_seam.is_over(self._evaluator):
+            return self._on_eval(None)
         # Settling a drop-down or pending search may change rows or the pick.
         for row in tuple(self._rows.values()):
             field = row.field.widget

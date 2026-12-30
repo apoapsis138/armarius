@@ -58,7 +58,6 @@ from armarius.commands import (
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
-from armarius.gui.open_saga import open_new
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.style.few_lines import FewLines
 from armarius.gui.style.pieces import Card, EndLine, serif
@@ -626,7 +625,7 @@ def test_someone_made_and_gone_leaves_the_saga_open_and_a_damaged_one_closes(
         with closing(sqlite3.connect(path)) as harm:
             harm.execute("DROP TABLE record")
     assert window.saga is not None
-    open_new(window, window.saga, "gone")
+    window.changes.open_new("gone")
     assert window.character_id is None
     assert len(told) == damaged
     assert (window.saga is None) == damaged

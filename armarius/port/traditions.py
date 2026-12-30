@@ -20,7 +20,7 @@ from ..rules import (
     entries_of_tradition,
     has_tradition_house,
 )
-from ..seats import Viewer
+from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 from .creation import Subject, how_they_stand, subject
 from .description import tradition_fact
@@ -141,7 +141,7 @@ class ChooseTraditionForm:
                         house_picks=theirs.house_picks,
                     ),
                 )
-                if viewer.role == "storyguide" and theirs.own
+                if viewer == DESKTOP and theirs.own
                 else None
             )
             return replace(asked_with(asking, says), aside=aside)

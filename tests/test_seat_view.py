@@ -79,8 +79,8 @@ def _known_for(content: str) -> Reputation:
     )
 
 
-@pytest.fixture
-def path(tmp_path: Path) -> Path:
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
     path = tmp_path / "Durenmar.armarius"
     info = SagaInfo(name="Durenmar", date=NIGHT)
     with SagaStore.create(path, info) as saga, saga.write() as tx:

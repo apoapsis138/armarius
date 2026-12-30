@@ -52,8 +52,8 @@ from armarius.port import (
     XpRow,
     XpRows,
     XpTableView,
-    character_worksheet,
 )
+from armarius.port.pages import PageAsk, read_page
 from armarius.records import CreationSpend, TakenEntry
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, StoreError
@@ -192,6 +192,18 @@ def test_a_list_beside_other_questions_may_be_left_with_nothing_ticked(
     assert opener is not None
     opener.click()
     assert both.given["items"] == ()
+
+    # A form that is over opens no list, and says why.
+    why = FormEvaluator(ask=sync_eval(beside), initial=beside({}), why_over=lambda: "x")
+    boxes: list[QDialog] = []
+    ask, p = boxes.append, window.palette_
+    over = FormWindow[dict[str, Answer], dict[str, Answer]](
+        beside_req, lambda: None, dict, p, window, ask, evaluator=why
+    )
+    opener = over.findChild(PickerButton)
+    assert opener is not None
+    opener.click()
+    assert not boxes and over.error.text() == "x" and not over.confirm.isEnabled()
 
 
 def _check_async_tick_and_pick_list(window: MainWindow) -> None:
@@ -559,6 +571,37 @@ def _check_followup_and_stale_retry(window: MainWindow) -> None:
     press(fbox, "Save")  # v2 succeeds with follow-up answer
     assert fbox.outcome == (2, {"p": "a", "k": "x"}) and attempts == [0, 1, 2]
 
+    # A form that is over keeps the box over it open, with what was picked there.
+    over, boxes = [""], list[FormWindow]()
+
+    def lose_followup(dialog: QDialog) -> int:
+        assert isinstance(dialog, FormWindow)
+        boxes.append(dialog)
+        over[0] = "Gone."
+        pick_followup(dialog)
+        assert dialog.outcome is None and dialog.error.text() == "Gone."
+        assert not dialog.confirm.isEnabled()
+        return 0
+
+    gone = FormWindow[tuple[int, dict[str, Answer]], tuple[int, dict[str, Answer]]](
+        make_req(2),
+        lambda: None,
+        send_ver,
+        window.palette_,
+        window,
+        lose_followup,
+        evaluator=FormEvaluator(
+            ask=sync_eval(follow_asks),
+            initial=follow_asks({}),
+            why_over=lambda: over[0],
+        ),
+    )
+    for _ in range(2):  # Nothing more is asked over it once it is over.
+        press(gone, "Save")
+        assert gone.outcome is None and len(boxes) == 1
+    assert gone.error.text() == "Gone." and not gone.confirm.isEnabled()
+    assert attempts == [0, 1, 2]
+
 
 def _check_table_timeout(
     window: MainWindow, step: StepView, table_view: XpTableView
@@ -623,9 +666,8 @@ def _check_closed_stage_and_store_error(
     ).result(timeout=10)
     assert isinstance(res, Applied)
     with SagaReader.open(path) as reader:
-        made = character_worksheet(reader, DESKTOP, "ch-prune", catalog)
-        assert made is not None
-        tables = window.changes.evaluate_tables(made, reader, catalog, transient)
+        ask = PageAsk(kind="worksheet", character_id="ch-prune", typed=transient)
+        tables = read_page(reader, DESKTOP, catalog, ask).tables
     assert "stage_educated" not in tables
     assert "stage_later_life" in tables
     assert tables["stage_later_life"].typed.xp["ab_awareness"].now == 15

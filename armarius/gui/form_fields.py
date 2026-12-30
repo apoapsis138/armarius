@@ -322,6 +322,9 @@ def _part(passage: Passage, p: Palette) -> str:
     advice, all of it is in that colour, each line in line with the title's
     words."""
     title = passage.title.removeprefix("☞ ")
+    if passage.figure:
+        lines = (f"[i $label]{marked(each)}[/]" for each in passage.lines)
+        return _block("\n".join((f"[b $heading]{escape(title)}[/]", *lines)), p)
     opening = f"[b]{escape(title)}[/]{escape(passage.lead)}"
     words = "\n".join((opening, *map(marked, passage.lines)))
     if title == passage.title:
@@ -349,6 +352,7 @@ def form_said_html(words: str, passages: tuple[Passage, ...], p: Palette) -> str
 
 def button_bar(
     confirm_label: str,
+    cancel_label: str,
     *,
     confirming: bool,
     on_aside: Callable[[], None],
@@ -359,7 +363,7 @@ def button_bar(
     aside.setAutoDefault(False)
     aside.clicked.connect(on_aside)
     aside.hide()
-    cancel = QPushButton("Cancel")
+    cancel = QPushButton(cancel_label)
     cancel.clicked.connect(on_cancel)
     confirm = QPushButton(confirm_label)
     # A yes or no may undo work, so a stray Enter answers no.

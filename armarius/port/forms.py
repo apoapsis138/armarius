@@ -52,6 +52,9 @@ class Ticked:
 
 Answer = str | int | bool | tuple[Ticked, ...]
 
+#: What a form has been answered so far, by question.
+type Given = Mapping[str, Answer]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AlsoAsked:
@@ -240,6 +243,8 @@ class FormRequest[Built = Command]:
     ) = None
     #: What agreeing to it is called.
     confirm: str = "OK"
+    #: What leaving it is called.
+    cancel: str = "Cancel"
     #: What to say of a refusal in place of its own words; None to leave them.
     refused: Callable[[Refused], Told | None] = _nothing_more
     #: What to say once a Command built from the answers is applied, such as

@@ -384,7 +384,15 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
         pl_trad = ChooseTraditionForm(character_id="ch-ana").request(
             saga, Viewer("ana", "player"), catalog
         )
-    assert sg_house and pl_house and sg_trad and pl_trad
+        # A seat can't write one, its storyguide's included.
+        seat_house, seat_trad = (
+            form.request(saga, Viewer("sg", "storyguide"), catalog)
+            for form in (
+                EditHouseForm(character_id="ch-ana"),
+                ChooseTraditionForm(character_id="ch-ana"),
+            )
+        )
+    assert sg_house and pl_house and sg_trad and pl_trad and seat_house and seat_trad
 
     given_house: dict[str, port.Answer] = {
         "house": "house_ex_miscellanea",
@@ -398,6 +406,7 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
     sg_asked = sg_house.asked(given_house)
     assert sg_asked.aside is not None and sg_asked.aside.label == "Write it in full"
     assert pl_house.asked(given_house).aside is None
+    assert seat_house.asked(given_house).aside is None
     assert (
         sg_house.asked({"house": "house_ex_miscellanea", "tradition": "(none)"}).aside
         is None
@@ -409,6 +418,7 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
     }
     assert sg_trad.asked(given_trad).aside is not None
     assert pl_trad.asked(given_trad).aside is None
+    assert seat_trad.asked(given_trad).aside is None
 
     with SagaReader.open(path) as saga:
         assert (
