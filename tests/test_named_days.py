@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 from catalog_kit import HEAD
-from conftest import write_content_pack, writer_on
+from conftest import assert_refused_unchanged, write_content_pack, writer_on
 from sources_kit import bring_in
 
 from armarius.calendarium import kinds_of_day
@@ -18,8 +19,9 @@ from armarius.catalog import (
     load_definitive_edition,
     load_pack,
 )
+from armarius.commands import AddSource, Desk, SingleWriter
 from armarius.port import saga_content_view
-from armarius.records import SagaDate
+from armarius.records import SagaDate, SourceEntry
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -31,7 +33,6 @@ FIXED: dict[str, Any] = {
     "day": 24,
     "day_kind": "neither",
 }
-#: Counted from Easter instead, as no fixed day can be.
 MOVING: dict[str, Any] = {
     **HEAD,
     "id": "practice:procession",
@@ -100,6 +101,23 @@ def test_a_pack_with_a_bad_named_day_is_refused_whole_at_the_field_its_author_wr
 def test_a_named_day_without_its_packs_prefix_is_refused(tmp_path: Path) -> None:
     with pytest.raises(CatalogError, match="must use pack prefix 'practice:'"):
         with_days(tmp_path, {**FIXED, "id": "fair"})
+
+
+def test_the_saga_keeps_nothing_of_a_source_with_a_bad_named_day(
+    path: Path, writer: SingleWriter
+) -> None:
+    bad = {**MOVING, "easter_offset": 251}
+    entries = tuple(
+        SourceEntry(id=each["id"], entry=json.dumps(each)) for each in (FIXED, bad)
+    )
+    added = AddSource(
+        actor=Desk(),
+        prefix="practice",
+        abbreviation="PP",
+        title="Practice Pack",
+        entries=entries,
+    )
+    assert_refused_unchanged(writer, path, added, match="easter_offset")
 
 
 def test_armarius_ships_no_named_days() -> None:

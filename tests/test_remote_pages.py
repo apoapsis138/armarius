@@ -57,7 +57,7 @@ from armarius.port.identity import SetScoreForm
 from armarius.port.pages import Page, PageAsk, PageKind, read_page
 from armarius.port.saga_settings import MedallionStyleForm
 from armarius.port.table_asks import SaveRow
-from armarius.records import Character, PlayState
+from armarius.records import Character, PlayState, SagaSource, SourceEntry
 from armarius.remote import identity as ident
 from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
@@ -92,7 +92,7 @@ from armarius.remote.secure import SecureChannel
 from armarius.remote.view_codec import CodecError, HeldForm, decode
 from armarius.seats import DESKTOP, Role, Viewer
 from armarius.settings import SavedSagaSettings
-from armarius.store import SagaReader, Stored, StoreError
+from armarius.store import SagaReader, SagaStore, Stored, StoreError
 
 SEATS = (ANA, BEN, SG, OTHER_SG, OTHER_PLAYING)
 A_ROW: dict[str, object] = {
@@ -201,6 +201,46 @@ def test_no_page_or_form_shows_a_seat_what_it_may_not_read(path: Path) -> None:
     assert leaked == set()
     # The pages do show the marked words to someone.
     assert "UNKNOWN-CHARACTER" in sent[SG] and "ANA-TRAIT" in sent[BEN]
+
+
+def test_a_seat_is_told_what_a_source_holds_and_not_what_its_pack_delivered(
+    path: Path,
+) -> None:
+    def named(name: str) -> str:
+        return json.dumps(
+            {
+                "id": "practice:fair",
+                "kind": "named_day",
+                "name": name,
+                "month": 6,
+                "day": 24,
+                "day_kind": "neither",
+                "book": "Practice Pack",
+                "page": 1,
+                "verified": False,
+            }
+        )
+
+    fair = SourceEntry(
+        id="practice:fair", entry=named("KEPT-FAIR"), delivered=named("DELIVERED-FAIR")
+    )
+    with SagaStore.open(path) as store, store.write() as tx:
+        tx.keep_source(
+            SagaSource(
+                id="",
+                prefix="practice",
+                title="Practice Pack",
+                abbreviation="PP",
+                in_play=True,
+                entries=(fair,),
+                deleted_ids=("practice:deleted_fair",),
+            )
+        )
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        for seat in (ANA, SG):
+            sent = everything_sent(saga, writer, seat)
+            assert "Named Day: KEPT-FAIR" in sent
+            assert "DELIVERED-FAIR" not in sent and "deleted_fair" not in sent
 
 
 def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:

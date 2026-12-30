@@ -222,7 +222,9 @@ def replacement(
     `"saga"`). `same_source` says that what is delivered has this source's
     lasting id, so an entry written here is taken for the one of the same id
     there: it is a conflict if they differ, and stays the saga's own whichever
-    is kept."""
+    is kept. Without it, the saga's own entry is a collision, unless no form
+    writes its kind: that one a pack once delivered, and takes what it delivers
+    again."""
     picked = choices or {}
     normalized = tuple(replace(entry, delivered=entry.entry) for entry in delivered)
     incoming = {entry.id: entry for entry in normalized}
@@ -240,6 +242,8 @@ def replacement(
     for current in source.entries:
         seen.add(current.id)
         inc = incoming.get(current.id)
+        if inc is not None and not same_source and _came_from_a_pack(current):
+            current = replace(current, delivered=current.entry)
         if current.delivered is None and (inc is None or not same_source):
             if inc is not None:
                 collisions.append(current)
@@ -287,6 +291,11 @@ def replacement(
         unfit=tuple(unfit),
         entries=tuple(merged),
     )
+
+
+def _came_from_a_pack(entry: SourceEntry) -> bool:
+    """Whether a saga's own `entry` can only be one its pack let go of."""
+    return entry.delivered is None and not is_house_rule(entry)
 
 
 @dataclass(frozen=True, slots=True)

@@ -57,6 +57,17 @@ BOG_LORE: dict[str, Any] = {
     "name": "Bog Lore",
     "text": "Paths across deep bogs.",
 }
+TURNIP_FAIR: dict[str, Any] = {
+    "id": "practice:turnip_fair",
+    "kind": "named_day",
+    "name": "Turnip Fair",
+    "month": 6,
+    "day": 24,
+    "day_kind": "holy_day",
+    "book": "Practice Pack",
+    "page": 1,
+    "verified": False,
+}
 REED_WALKER: dict[str, Any] = {
     **MARSH_BORN,
     "id": "practice:reed_walker",
@@ -728,3 +739,45 @@ def test_replace_refuses_stale_abbreviation_and_invalid_conflict_choices(
                     choices=bad_choices,
                 ),
             )
+
+
+def test_a_folder_brings_back_what_it_dropped_only_if_no_form_writes_its_kind(
+    tmp_path: Path, path: Path
+) -> None:
+    """A named day has no form to move or delete the saga's copy with, as an
+    Ability has."""
+    evil = {**TURNIP_FAIR, "day_kind": "evil_day"}
+
+    with writer_on(path) as writer:
+        src_id = bring_in(writer, pack(tmp_path, TURNIP_FAIR, FEN_LORE))
+
+        def newer(folder: str, *entries: dict[str, Any]) -> ReplaceSource:
+            return ReplaceSource(
+                actor=Desk(),
+                source_id=src_id,
+                instead_of=SourceSnapshot.of(_sources(path)["Practice Pack"]),
+                entries=source_entries(read_pack(pack(tmp_path / folder, *entries))),
+            )
+
+        def fair() -> SourceEntry:
+            return _entry(_sources(path)["Practice Pack"], TURNIP_FAIR["id"])
+
+        first = fair()
+        for turn, back in enumerate((TURNIP_FAIR, evil)):
+            gone = newer(f"gone{turn}", MARSH_BORN, FEN_LORE)
+            assert isinstance(answer(writer, gone), Applied)
+            assert fair() == replace(first, delivered=None)
+            assert [day.day_kind for day in played(writer, path).named_days] == [
+                "holy_day"
+            ]
+            restored = newer(f"back{turn}", MARSH_BORN, FEN_LORE, back)
+            assert isinstance(answer(writer, restored), Applied)
+            assert fair().delivered == fair().entry and _json(fair()) == back
+
+        assert isinstance(answer(writer, newer("no_fen", evil)), Applied)
+        assert_refused_unchanged(
+            writer,
+            path,
+            newer("fen_back", evil, FEN_LORE),
+            match="Fen Lore (practice:fen_lore), which is already a House rule",
+        )
