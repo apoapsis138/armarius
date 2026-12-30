@@ -11,13 +11,16 @@ Pattern: Strategy, reduced to plain functions while there is one reckoning.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from typing import Final, Literal, get_args
+from itertools import chain
+from typing import Final, Literal, Protocol, get_args
 
 from .records import (
     FIRST_YEAR,
     LAST_YEAR,
     SEASONS,
+    DayMark,
     SagaDate,
     Season,
     days_in_month,
@@ -44,6 +47,9 @@ _MONTHS: Final = (
 )
 
 Interval = Literal["week", "month", "season"]
+
+#: What a rule may ask of a day (DE pp. 415, 418).
+DayKind = Literal["sunday", "holy_day", "evil_day", "easter_saturday", "night"]
 
 _DAYS_IN_FOUR_YEARS: Final = 4 * 365 + 1
 
@@ -134,6 +140,40 @@ def easter(year: int) -> SagaDate:
     sunday = (2 * (year % 4) + 4 * (year % 7) - moon + 34) % 7
     month, day = divmod(moon + sunday + 114, 31)
     return SagaDate(year=year, month=month, day=day + 1)
+
+
+class MarkedDay(Protocol):
+    """A day someone has marked, such as a catalog's named day."""
+
+    @property
+    def day_kind(self) -> DayMark: ...
+
+    def in_year(self, year: int) -> SagaDate | None:
+        """None in a year without it."""
+        ...
+
+
+def kinds_of_day(
+    date: SagaDate,
+    named_days: Iterable[MarkedDay],
+    calendar_entries: Iterable[MarkedDay] = (),
+) -> frozenset[DayKind]:
+    """Every kind of day `date` is, which may be several or none. `named_days`
+    are the catalog's and `calendar_entries` the saga's own."""
+    kinds: set[DayKind] = set()
+    if date.night:
+        kinds.add("night")
+    if weekday(date) == "Sunday":
+        kinds.add("sunday")
+    if days_between(date, easter(date.year)) == 1:
+        kinds.add("easter_saturday")
+    for marked in chain(named_days, calendar_entries):
+        if marked.day_kind == "neither":
+            continue
+        falls = marked.in_year(date.year)
+        if falls is not None and days_between(date, falls) == 0:
+            kinds.add(marked.day_kind)
+    return frozenset(kinds)
 
 
 @dataclass(frozen=True, slots=True)

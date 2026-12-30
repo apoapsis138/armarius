@@ -65,7 +65,7 @@ strictly from the start.
 | --- | --- |
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
-| `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter) and the reckoning, which alone knows which days make a season |
+| `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter), which kinds of day a date is, and the reckoning, which alone knows which days make a season |
 | `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; moving the date, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |

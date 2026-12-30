@@ -72,6 +72,7 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
+from .days import NamedDay
 from .effects import (
     AIMED_BY,
     TARGETS,
@@ -387,6 +388,7 @@ __all__ = [
     "ModifierAim",
     "MustSpend",
     "MythicCompanionKind",
+    "NamedDay",
     "NeededSource",
     "NewerPack",
     "NoUntrainedUse",
