@@ -318,9 +318,10 @@ def test_someone_in_creation_has_a_step_for_what_they_start_with(tmp_path: Path)
     """One list of every kind, with the advice of their Social Status and
     nobody to give anything to."""
     knight = TakenEntry(id="vf_knight", copy_id="s")
+    simple = TakenEntry(id="vf_primitive_equipment", copy_id="p")
     path = new_saga(
         tmp_path,
-        replace(GUNNAR, play_state="In Creation", virtues_and_flaws=(knight,)),
+        replace(GUNNAR, play_state="In Creation", virtues_and_flaws=(knight, simple)),
         replace(OPEN, owner="ana", play_state="In Creation"),
     )
     with SagaReader.open(path) as saga:
@@ -332,10 +333,12 @@ def test_someone_in_creation_has_a_step_for_what_they_start_with(tmp_path: Path)
     assert (step.mark, step.checks[0].step) == ("☞", "Knight")
     assert [(each.label, each.value) for each in step.facts] == [
         ("Load", "11"),
-        ("Burden", "4"),
-        ("Encumbrance", "3"),
+        ("Burden", "5"),
+        ("Encumbrance", "4"),
     ]
     [listed] = step.sections
+    # The step has no Armor Protection for a note to explain.
+    assert listed.notes == ()
     assert [each.cells[0] for each in listed.entries] == [
         "Warhammer",
         "Spear, Long",

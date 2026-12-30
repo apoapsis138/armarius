@@ -388,8 +388,13 @@ def with_gear_acts(
     )
 
 
-def with_add_gear(found: Subject, listed: SectionView) -> SectionView:
-    listed = replace(listed, notes=_protection_notes(found.context))
+def with_gear_notes(found: Subject, listed: SectionView) -> SectionView:
+    """Personal Gear on a sheet, with what its Armor Protection includes."""
+    noted = replace(listed, notes=_protection_notes(found.context))
+    return _with_add(found, noted)
+
+
+def _with_add(found: Subject, listed: SectionView) -> SectionView:
     if found.standing == "anyone":
         return listed
     form = AddGearForm(character_id=found.character.id)
@@ -408,7 +413,7 @@ def starting_gear(found: Subject) -> SectionView:
         entries=entries,
         empty="No gear yet.",
     )
-    return with_add_gear(found, with_gear_acts(found, listed, gives=False))
+    return _with_add(found, with_gear_acts(found, listed, gives=False))
 
 
 def weights(context: RuleContext) -> tuple[Fact, ...]:

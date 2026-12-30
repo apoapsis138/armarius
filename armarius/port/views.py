@@ -113,8 +113,8 @@ from .personal_gear import (
     figures_among,
     other_items,
     weapons,
-    with_add_gear,
     with_gear_acts,
+    with_gear_notes,
 )
 from .portrait import portrait_edits
 from .secret_forms import with_secret_acts
@@ -734,7 +734,7 @@ _ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "tradition": as_chapter,
     "notes": with_notes_act,
     "biographical_detail": with_biography_act,
-    "personal_gear": with_add_gear,
+    "personal_gear": with_gear_notes,
     "weapons": with_gear_acts,
     "armor": with_gear_acts,
     "other_items": with_gear_acts,
