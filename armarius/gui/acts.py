@@ -9,6 +9,7 @@ from functools import partial
 from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QComboBox,
     QHBoxLayout,
@@ -254,13 +255,32 @@ def _run_callback(callback: Callable[[], object], _checked: bool = False) -> Non
     callback()
 
 
+def _asks_for_menu(event: QKeyEvent) -> bool:
+    return event.key() == Qt.Key.Key_Menu or (
+        event.key() == Qt.Key.Key_F10
+        and bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+    )
+
+
+def _delete_asked(event: QKeyEvent, own: Sequence[Act]) -> Act | None:
+    """The act of `own` that `event` asks for, if it is the `Delete` key
+    pressed outside a text or number field."""
+    if (
+        event.key() != Qt.Key.Key_Delete
+        or event.modifiers() != Qt.KeyboardModifier.NoModifier
+        or typing_in_a_field()
+    ):
+        return None
+    return next((act for act in own if act.intent == "take_off"), None)
+
+
 class _RowActions(QObject):
     """Row context menu (right-click, Menu, Shift+F10) and Delete key on a
-    table, driven by each row's `Act`s and the table's Add acts."""
+    table or tree, driven by each row's `Act`s and the table's Add acts."""
 
     def __init__(
         self,
-        view: QTableView,
+        view: QAbstractItemView,
         row_acts: Mapping[str, Sequence[Act]],
         add_acts: Sequence[tuple[str, Callable[[], object]]],
         ask: Callable[[Act], object],
@@ -308,9 +328,10 @@ class _RowActions(QObject):
     def _on_table_menu(self, pos: QPoint) -> None:
         index = self._view.indexAt(pos)
         if index.isValid():
-            self._view.setCurrentIndex(index)
             key = str(index.siblingAtColumn(0).data(KEY) or "")
+            # A heading over rows is not one of them.
             if key:
+                self._view.setCurrentIndex(index)
                 self._choose(key)
             self._popup(key, self._view.viewport().mapToGlobal(pos))
             return
@@ -338,28 +359,92 @@ class _RowActions(QObject):
             or event.type() != QEvent.Type.KeyPress
         ):
             return super().eventFilter(watched, event)
-        key, mods = event.key(), event.modifiers()
-        if key == Qt.Key.Key_Menu or (
-            key == Qt.Key.Key_F10 and bool(mods & Qt.KeyboardModifier.ShiftModifier)
-        ):
+        if _asks_for_menu(event):
             self._open_for_current()
             return True
-        if key == Qt.Key.Key_Delete and mods == Qt.KeyboardModifier.NoModifier:
-            if typing_in_a_field():
-                return False
-            chosen = self._current_key()
-            delete = next(
-                (a for a in self._row_acts.get(chosen, ()) if a.intent == "take_off"),
-                None,
-            )
+        delete = _delete_asked(event, self._row_acts.get(self._current_key(), ()))
+        if delete is not None:
+            self._ask(delete)
+            return True
+        return super().eventFilter(watched, event)
+
+
+class _WidgetActions(QObject):
+    """The same menu and keys on a row that is a widget of its own, such as a
+    card or a bar."""
+
+    def __init__(
+        self,
+        widget: QWidget,
+        own: Sequence[Act],
+        adds: Sequence[tuple[str, Callable[[], object]]],
+        ask: Callable[[Act], object],
+        choose: Callable[[], None],
+    ) -> None:
+        super().__init__(widget)
+        self._widget, self._own, self._adds = widget, tuple(own), tuple(adds)
+        self._ask, self._choose = ask, choose
+        widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        widget.customContextMenuRequested.connect(self._popup)
+        widget.installEventFilter(self)
+
+    def _popup(self, pos: QPoint) -> None:
+        self._choose()
+        menu = build_row_menu(self._widget, self._own, self._adds, self._ask)
+        if menu is not None:
+            menu.popup(self._widget.mapToGlobal(pos))
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+            if _asks_for_menu(event):
+                self._popup(self._widget.rect().center())
+                return True
+            delete = _delete_asked(event, self._own)
             if delete is not None:
+                self._choose()
                 self._ask(delete)
                 return True
         return super().eventFilter(watched, event)
 
 
+def _adds(
+    listed: SectionView, ask: Callable[[Act], object]
+) -> list[tuple[str, Callable[[], object]]]:
+    return [(act.label, partial(ask, act)) for act in listed.acts]
+
+
+def wire_listed_view(
+    view: QAbstractItemView,
+    listed: SectionView,
+    picks: Picks,
+    ask: Callable[[Act], object],
+) -> None:
+    """`wire_row_actions` for a table or tree that lists `listed`."""
+    wire_row_actions(
+        view,
+        {entry.key: entry.acts for entry in listed.entries},
+        _adds(listed, ask),
+        ask,
+        picks.chooser(listed.key),
+    )
+
+
+def wire_listed_widgets(
+    widgets: Mapping[str, QWidget],
+    listed: SectionView,
+    picks: Picks,
+    ask: Callable[[Act], object],
+) -> None:
+    """The row menu and `Delete` key on each of `widgets`, by the key of the
+    entry of `listed` it shows."""
+    adds, choose = _adds(listed, ask), picks.chooser(listed.key)
+    for entry in listed.entries:
+        widget = widgets[entry.key]
+        _WidgetActions(widget, entry.acts, adds, ask, partial(choose, entry.key))
+
+
 def wire_row_actions(
-    view: QTableView,
+    view: QAbstractItemView,
     row_acts: Mapping[str, Sequence[Act]],
     add_acts: Sequence[tuple[str, Callable[[], object]]],
     ask: Callable[[Act], object],

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..markup import markdown_text, plain
 from ..port import Act, Entry, Group, SectionView, Summary
-from .acts import list_buttons
+from .acts import list_buttons, wire_listed_widgets
 from .cards import ClickableCard
 from .picks import Picks, mark_among
 from .places import at
@@ -80,6 +80,7 @@ def virtue_parts(
         buttons = list_buttons(
             own, p, picks, ask, labels=group.entry_acts, within=column
         )
+        wire_listed_widgets(cards, own, picks, ask)
         stack.addWidget(
             section(
                 group.title,
@@ -93,7 +94,10 @@ def virtue_parts(
         return column
 
     parts = [side_by_side(*map(side, listed.groups), spacing=L)]
-    parts += [cards[entry.key] for entry in listed.entries if not entry.group]
+    neither = tuple(entry for entry in listed.entries if not entry.group)
+    others = replace(listed, entries=neither, acts=())
+    wire_listed_widgets(cards, others, picks, ask)
+    parts += [cards[entry.key] for entry in neither]
     picks.listed(listed.key, mark_among(cards))
     if listed.acts:
         during = list_buttons(replace(listed, entries=()), p, picks, ask)

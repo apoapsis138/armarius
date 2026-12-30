@@ -20,6 +20,8 @@ from .acts import (
     list_buttons,
     table_section,
     waiting_button,
+    wire_listed_view,
+    wire_listed_widgets,
 )
 from .cards import ClickableCard, PageHeader
 from .open_saga import SAGA_CONTENT
@@ -115,6 +117,7 @@ class SagaContentPage(QWidget):
         p, listed = self.p, self.view.listed
         cards = {source.entry.key: self._card(source) for source in self.view.sources}
         self.picks.listed(listed.key, mark_among(cards))
+        wire_listed_widgets(cards, listed, self.picks, self.ask)
         buttons = list_buttons(
             listed, p, self.picks, self.ask, labels=listed.entry_acts
         )
@@ -178,6 +181,7 @@ class SagaContentPage(QWidget):
         p, listed = self.p, self.view.listed_rules
         cards = {rule.entry.key: self._rule(rule) for rule in self.view.rules}
         self.picks.listed(listed.key, mark_among(cards))
+        wire_listed_widgets(cards, listed, self.picks, self.ask)
         buttons = list_buttons(
             listed, p, self.picks, self.ask, labels=listed.entry_acts
         )
@@ -225,6 +229,7 @@ class SagaContentPage(QWidget):
             kept_as="saga_content_spells",
             fit_to_shown=True,
         )
+        wire_listed_view(table.view, listed, self.picks, self.ask)
         return scrolling_page(p, table_section(listed, p, self.picks, self.ask, table))
 
     def _switch(self, source: SourceView, state: str) -> StateSwitch:

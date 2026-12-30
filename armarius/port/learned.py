@@ -535,7 +535,7 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
             gone = DeleteAbilityForm(
                 character_id=who.id, ability_id=held.id, detail=held.detail
             )
-            yield Act(label="Delete", form=gone)
+            yield Act(label="Delete", form=gone, intent="take_off")
 
     # The page lists them by type, and each goes by its id and detail.
     of = {row_key(held): tuple(acts(held)) for held in who.abilities}
@@ -561,7 +561,9 @@ def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
         yield from edit_spell_act(found, spell, "Edit")
         if learns and not spell.grant:
             yield Act(
-                label="Delete", form=DeleteSpellForm(character_id=id, spell=spell)
+                label="Delete",
+                form=DeleteSpellForm(character_id=id, spell=spell),
+                intent="take_off",
             )
 
     entries = tuple(

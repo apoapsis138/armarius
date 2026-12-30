@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPushButton,
     QTableView,
     QTreeView,
@@ -152,6 +153,51 @@ def click_row(widget: QWidget | None, name: str) -> None:
                 QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=place)
                 return
     raise AssertionError(f"no row says {name!r}")
+
+
+def row_menu(within: QWidget | None, name: str) -> QMenu | None:
+    """Right-click the row saying `name`, or whose card or bar is called it:
+    the menu that opens, if any. Close it when done."""
+    assert within is not None
+    for view in tables(within):
+        for cell in _cells(view.model(), QModelIndex()):
+            if cell.data() == name:
+                view.customContextMenuRequested.emit(view.visualRect(cell).center())
+                return _popup()
+    custom = Qt.ContextMenuPolicy.CustomContextMenu
+    for widget in within.findChildren(QWidget):
+        said = widget.accessibleName()
+        if widget.contextMenuPolicy() == custom and (
+            said == name or said.startswith((f"{name}:", f"{name}."))
+        ):
+            widget.customContextMenuRequested.emit(widget.rect().center())
+            return _popup()
+    raise AssertionError(f"no row is called {name!r} or has a menu")
+
+
+def _popup() -> QMenu | None:
+    menu = QApplication.activePopupWidget()
+    assert menu is None or isinstance(menu, QMenu)
+    return menu
+
+
+def menu_of(within: QWidget | None, name: str) -> list[str]:
+    """What the row's menu lists, "---" for a line; none if none opens."""
+    menu = row_menu(within, name)
+    if menu is None:
+        return []
+    listed = ["---" if a.isSeparator() else a.text() for a in menu.actions()]
+    menu.close()
+    return listed
+
+
+def pick_in_menu(within: QWidget | None, name: str, choice: str) -> None:
+    menu = row_menu(within, name)
+    assert menu is not None
+    (action,) = [a for a in menu.actions() if a.text() == choice]
+    menu.close()
+    action.trigger()
+    QApplication.processEvents()
 
 
 def click_rail(codex: Codex, name: str) -> None:

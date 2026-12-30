@@ -567,10 +567,12 @@ checked by screenshots until their checks are ported with the pages.
   go through `armarius/gui/plain_text.py` (`plain_label`, `rich_label` for
   trusted markup, `PlainLabel`/`RichLabel`, and `set_plain_tooltip`) so text
   with angle brackets renders literally (`tests/test_gui_plain_text.py`).
-- **Row menus follow the row's `Act`s.** On creation-step tables, right-clicking
-  a row (or pressing `Menu` or `Shift+F10`) selects it and opens a `QMenu`
-  built from that row's own `Act`s in port order, a separator when both sides
-  are non-empty, and the table's Add action(s), while text inputs keep their
-  standard editing menu. Section headings carry **Delete** (disabled until an
-  eligible row is chosen), and the `Delete` key invokes the chosen row's
-  delete `Act` whenever focus is not in a text or number field.
+- **Row menus follow the row's `Act`s.** On every list of rows (table, cards
+  or score bars), right-clicking a row (or pressing `Menu` or `Shift+F10`)
+  selects it and opens a `QMenu` built from that row's own `Act`s in port
+  order, a separator when both sides are non-empty, and the list's Add
+  action(s), while text inputs keep their standard editing menu. Section
+  headings carry **Delete** (disabled until an eligible row is chosen), and the
+  `Delete` key invokes the chosen row's `take_off` `Act` whenever focus is not
+  in a text or number field. `gui/acts.py` has one wiring call for a table or
+  tree and one for rows that are widgets.

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..port import Act, Entry, SagaContentView, TraditionView
-from .acts import act_switch, list_buttons
+from .acts import act_switch, list_buttons, wire_listed_widgets
 from .cards import ClickableCard
 from .picks import Picks, Shown, mark_among
 from .places import at
@@ -46,6 +46,7 @@ class TraditionCards:
         p, listed = self.p, self.listed
         cards = {key: self._card(view, picks) for key, view in self.views.items()}
         picks.listed(listed.key, mark_among(cards))
+        wire_listed_widgets(cards, listed, picks, self.ask)
         shown = self._grid(cards) if cards else dim_line(listed.empty, p)
         buttons = list_buttons(listed, p, picks, self.ask, labels=listed.entry_acts)
         return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))

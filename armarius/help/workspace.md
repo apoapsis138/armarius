@@ -185,7 +185,7 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **The switch** puts a source in play or disables it. Click it or its state word, or use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
-**Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
+**Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **New Source**, and the `Delete` key asks to remove it.
 
 **✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong. You can also delete the House rule it can't read, on [House Rules](help:tab-content-house-rules).
 
@@ -202,7 +202,7 @@ Click a card to read in the Inspector what the tradition gives and requires, who
 
 **Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three, Required entries or Required Abilities while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
 
-**Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted.
+**Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **Add**, and the `Delete` key asks to delete it.
 
 A tradition is also out of play while its Saga source is. Its switch then does nothing until the source is in play on [Books](help:tab-content-books). **✘ Doesn't pass this version's checks** marks one whose source the app can't use, and Books says why.
 
@@ -257,7 +257,7 @@ Write Virtues, Flaws, Abilities, spells, weapons and armor of your own here. A n
 
 When characters hold a House rule, the box warns who has it. Wording, name, summary and page edits save straight away; rule changes ask for confirmation before applying updated rules across the saga (new grants apply when taken again). Character sheets are never rewritten: unfitting choices show **✘** In Creation, and In Play keeps what they have.
 
-**Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
+**Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **Add**, and the `Delete` key asks to delete it.
 
 **Move to Source** appears once the saga has at least two sources and at least one House rule. Choose the source to move into, pick one or more House rules from the searchable list, and click **Move**. Each moved rule becomes the destination source's own; a Content pack that updates the old source doesn't bring it back there. Rules held by a character, used by another entry, or colliding with an id already in the destination can't be moved.
 
@@ -268,7 +268,7 @@ Every spell available in this saga: the shipped catalog's spells and the saga's 
 
 Click any spell to read its Arts, level, Range, Duration, Target, requisites, source and description in the Inspector. A description past 750 characters shows its summary first, with **More** for the full text.
 
-**Add** writes a new spell into a Saga source, creating **House Rules (HR)** if the saga has no sources yet. **Edit** and **Delete** act on the saga's own spells through the same forms as [House Rules](help:tab-content-house-rules). Catalog spells are read-only, and a spell a character knows can't be deleted.
+**Add** writes a new spell into a Saga source, creating **House Rules (HR)** if the saga has no sources yet. **Edit** and **Delete** act on the saga's own spells through the same forms as [House Rules](help:tab-content-house-rules). Catalog spells are read-only, and a spell a character knows can't be deleted. Right-clicking one (or pressing `Menu` or `Shift+F10`) opens a menu of these, then **Add**, and the `Delete` key asks to delete it.
 
 ### The spells
 <!-- help: section-spells -->
@@ -332,7 +332,7 @@ A new character's Traits run from -3 to +3. A Personality Flaw should have a Tra
 
 A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goes when the Virtue or Flaw does. Some may be further from 0 than the score given. To raise one, **Add** a Trait of the same name with the score you want. The sheet then shows one row, at your score, and **Edit** and **Delete** change only what you added. Where the book gives a fixed score, that score stands whatever you add. Choose a Trait to read what gives it in the Inspector.
 
-**Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
+**Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28). Right-clicking a Trait (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
 
 **Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. While the saga allows entered dice, the host can choose **I'll roll it** to enter real d10 faces (see [Who rolls the dice](help:entered-dice)). It adds the Trait, and what a Virtue or Flaw adds to the roll, such as Strong-Willed's +3 where strength of will is called for (DE p. 110). It says whether the Trait holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
@@ -343,7 +343,7 @@ What the character is known for, each with its score. A bad Reputation says **(b
 
 One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives. Where the book says who knows of it, so does its name, such as "Templar Prestige, among the Templars" (DE p. 112). It can't be edited or deleted here: it goes when the Virtue or Flaw does.
 
-**Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector.
+**Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector. Right-clicking a Reputation (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, and the storyguide's `Delete` key asks to delete it.
 
 **Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 
@@ -374,6 +374,8 @@ Every Ability the character has, by category, with its Specialty, its score and 
 
 Experience a House, a Virtue or a Flaw gave for free can't be taken below what it gave, and such an Ability can't be deleted.
 
+Right-clicking an Ability (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
+
 Parma Magica and Penetration are never rolled (DE p. 87), so a roll with either is refused.
 
 **While a character is In Creation**, their player buys Abilities on the [Worksheet](help:creation-worksheet-abilities), and changes only a Specialty here. Their storyguide can change everything here, but should take back what was bought on the Worksheet there.
@@ -385,7 +387,7 @@ What marks a character out: their Virtues and Flaws, each with its points. A car
 
 On a card, **✘** says which rule of creation it breaks, such as "Magic Items is only for a Redcap." **☞** says what the book advises, such as another Virtue to take with it. Advice that only the troupe can judge stays until the character is In Play. Neither takes the Virtue or Flaw away. One gained in play isn't held to the rules of creation.
 
-**Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
+**Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does. Right-clicking a card (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
 
 A player changes their own character's Virtues and Flaws only while the character is In Creation. Once they are In Play, their storyguide does.
 
@@ -476,7 +478,7 @@ The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual
 - **Later.** Choose a known spell and **Edit** to change **Within my Focus**. The window says the Casting Score both ways. Their player can do this at any time, even for a spell something else gave them.
 - **†** after a Casting Score or a limit means the focus is counted in it. A printed sheet marks a Casting Total the same way. A character who loses the focus keeps the marks, and they count for nothing.
 
-Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
+Choose a known spell for **Delete**, which is their storyguide's, and their player's too once they are In Play. A spell something else gave them stays. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps. Right-clicking a spell (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -573,6 +575,8 @@ Every Secret by its title, or by its first words if it has none, and whether it 
 - **Delete** takes one off.
 - **Reveal** lets the players read it, marked with the current season and year. They find it under Known. If they don't know of the character yet, it shows only once [they do](help:player-view-seal). **Hide Again** takes it back.
 - **Split** is for a Secret of several paragraphs. It shows them first, then makes each a Secret of its own. The first keeps the title, and each counts as revealed if the whole did.
+
+Right-clicking a Secret (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
 
 ### Known
 <!-- help: section-known-secrets -->

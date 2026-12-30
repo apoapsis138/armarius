@@ -78,7 +78,11 @@ def saga_spells(
             ref = {"source_id": source_id, "entry_id": entry.id}
             acts = (
                 Act(label="Edit", form=EditHouseRuleForm(**ref)),
-                Act(label="Delete", form=DeleteHouseRuleForm(**ref)),
+                Act(
+                    label="Delete",
+                    form=DeleteHouseRuleForm(**ref),
+                    intent="take_off",
+                ),
             )
         entries.append(
             Entry(
