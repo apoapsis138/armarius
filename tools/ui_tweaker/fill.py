@@ -4,7 +4,7 @@ layout can be filled another way and then as it was."""
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 import shiboken6
@@ -93,17 +93,16 @@ def widgets_in(holds: Holds) -> Iterator[QWidget]:
 def fill(layout: QLayout, filling: Filling) -> None:
     """Have `layout` hold `filling`, less what has been deleted since. What it
     held and no longer does is left where it was, in no layout."""
-    cells = [
-        cell
-        for cell in filling.cells
-        if isinstance(cell.holds, QSpacerItem) or shiboken6.isValid(cell.holds)
-    ]
+    cells = [cell for cell in filling.cells if shiboken6.isValid(cell.holds)]
     # Qt hides a widget that goes into another holder.
     shown = [w for cell in cells for w in widgets_in(cell.holds) if not w.isHidden()]
     # Held until all are back: a layout or space let go of here is deleted.
     taken: list[QLayoutItem | None] = []
     while layout.count():
-        taken.append(layout.takeAt(0))
+        taken.append(item := layout.takeAt(0))
+        # A row that wraps lets go of a layout, but stays its parent.
+        if item is not None and (inner := item.layout()) is not None:
+            inner.setParent(None)
     for cell in cells:
         _add(layout, cell)
     if isinstance(layout, QGridLayout):
@@ -126,6 +125,9 @@ def merged(was: Filling, put: Filling, now: Filling) -> Filling:
     for turn, cell in enumerate(now.cells):
         if id(cell.holds) in known:
             continue
+        if any(each.at[:2] == cell.at[:2] for each in cells):
+            row = max(each.at[0] for each in cells) + 1
+            cell = replace(cell, at=(row, *cell.at[1:]))
         before = now.cells[turn - 1].holds if turn else None
         turns = [at for at, each in enumerate(cells) if each.holds is before]
         cells.insert(turns[0] + 1 if turns else (len(cells) if turn else 0), cell)

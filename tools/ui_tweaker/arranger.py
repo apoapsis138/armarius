@@ -22,6 +22,7 @@ from .change_list import Arrangement, ChangeList, Target
 from .outline import Outline, outlined
 from .panel import Choosing, TweakerPanel
 
+_GONE = "Can't put it there: that has gone from the screen."
 _NO_ROOM = "Can't move it there: that is not in a card or section."
 
 
@@ -36,8 +37,8 @@ class Holder(Protocol):
         screen can't take it."""
         ...
 
-    def as_built(self, widget: QWidget) -> Target:
-        """`widget`, named by where the app put it."""
+    def as_built(self, widget: QWidget) -> Target | None:
+        """`widget`, named by where the app put it, unless it has gone."""
         ...
 
     @property
@@ -71,6 +72,10 @@ class Arranger:
 
     def _do(self, make: Callable[[Target], Arrangement]) -> None:
         self.said = self._holder.arrange(make) or ""
+        self.show()
+
+    def _refuse(self, why: str) -> None:
+        self.said = why
         self.show()
 
     def _mover(self, way: arrange.Way) -> Callable[[], None]:
@@ -112,11 +117,16 @@ class Arranger:
             return
         if choosing == "beside":
             beside = self._holder.as_built(arrange.beside_of(widget, clicked))
-            self._do(lambda target: BesideChange(target, beside))
+            if beside is None:
+                self._refuse(_GONE)
+            else:
+                self._do(lambda target: BesideChange(target, beside))
         elif (found := arrange.room_of(clicked)) is None:
-            self.said = _NO_ROOM
-            self.show()
+            self._refuse(_NO_ROOM)
         else:
             called = f"“{words}”" if (words := headline(found).strip()) else "a card"
             room = self._holder.as_built(found)
-            self._do(lambda target: RoomChange(target, room, called))
+            if room is None:
+                self._refuse(_GONE)
+            else:
+                self._do(lambda target: RoomChange(target, room, called))

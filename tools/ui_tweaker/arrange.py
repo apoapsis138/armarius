@@ -23,6 +23,7 @@ from armarius.gui.style import tokens
 from armarius.gui.style.ornaments import FleuronRule
 from armarius.gui.style.pieces import Card
 from armarius.gui.widgets.layouts import FlowLayout
+from armarius.gui.window import MainWindow
 
 from .fill import Cell, Filling, filling_of, widgets_in
 from .puts import AnyPut, put_filling, put_hidden
@@ -98,12 +99,20 @@ def _way_to(widget: QWidget, layout: QLayout) -> list[_Spot]:
     return []
 
 
+def _is_alone(spot: _Spot) -> bool:
+    """Whether nothing else shows in the layout of `spot`."""
+    return not any(cell.shown for cell in spot.filling.cells if cell is not spot.cell)
+
+
 def _spot_of(widget: QWidget) -> _Spot | None:
-    """Where `widget` is, or its whole field if it is in one."""
+    """Where `widget` is, or where the field or row it is all of is."""
     holder = widget.parentWidget()
     layout = holder.layout() if holder and not widget.isWindow() else None
+    if holder and holder.objectName().startswith("qt_"):
+        # A part of Qt's own, as a scroll bar is: Qt places and deletes it.
+        return None
     way = [] if layout is None else _way_to(widget, layout)
-    if len(way) > 1 and _is_field(way[-1].layout):
+    while len(way) > 1 and (_is_field(way[-1].layout) or _is_alone(way[-1])):
         way.pop()
     return way[-1] if way else None
 
@@ -241,11 +250,17 @@ def set_columns(widget: QWidget, columns: int) -> tuple[AnyPut, ...]:
     return (put_filling(grid, Filling(cells, shares)),)
 
 
-def _check_can_go(widget: QWidget, to: QWidget, asked: str) -> None:
-    if to.window() is not widget.window():
-        _refuse(asked, "that is in another window.")
-    if to is widget or widget.isAncestorOf(to):
-        _refuse(asked, _ITSELF)
+def _check_can_go(here: _Spot, to: QWidget, asked: str) -> None:
+    window = to.window()
+    page = window.page() if isinstance(window, MainWindow) else None
+    for each in widgets_in(here.cell.holds):
+        if each.window() is not window:
+            _refuse(asked, "that is in another window.")
+        if each is to or each.isAncestorOf(to):
+            _refuse(asked, _ITSELF)
+        # A page is deleted with all it holds once another is drawn.
+        if page and page.isAncestorOf(to) and not page.isAncestorOf(each):
+            _refuse(asked, "only a part of the page can go there.")
 
 
 def beside_of(widget: QWidget, clicked: QWidget) -> QWidget:
@@ -258,6 +273,8 @@ def beside_of(widget: QWidget, clicked: QWidget) -> QWidget:
         for each in around:
             if each.parentWidget() is widget.parentWidget():
                 return each
+        if room_of(widget) is widget and (room := room_of(clicked)):
+            return room
         for each in around:
             if type(each) is type(widget) and is_placed(each):
                 return each
@@ -268,23 +285,26 @@ def place_beside(widget: QWidget, other: QWidget) -> tuple[AnyPut, ...]:
     """Put `widget` to the right of `other`, in a row of the two where they
     are not in one already."""
     asked = "place it there"
-    _check_can_go(widget, other, asked)
-    if other.isAncestorOf(widget):
-        _refuse(asked, "that holds it.")
     here, there = _arrangeable(widget, asked), _arrangeable(other, asked)
+    _check_can_go(here, other, asked)
     if here.cell.holds is there.cell.holds:
         _refuse(asked, _ITSELF)
+    if any(each.isAncestorOf(widget) for each in widgets_in(there.cell.holds)):
+        _refuse(asked, "that holds it.")
     puts = [put_filling(here.layout, _without(here))]
-    there = _arrangeable(other, asked)
-    cells = list(there.filling.cells)
+    # Both may be in the one layout, which has just changed.
+    filling = filling_of(there.layout)
+    held = [cell.holds for cell in filling.cells]
+    there = _Spot(there.layout, held.index(there.cell.holds), filling)
+    cells = list(filling.cells)
     if _is_across(there.layout):
         cells.insert(there.index + 1, Cell(here.cell.holds, align=there.cell.align))
-        filled = replace(there.filling, cells=tuple(cells))
+        filled = replace(filling, cells=tuple(cells))
         return (*puts, put_filling(there.layout, filled))
     row = QHBoxLayout()
     row.setSpacing(tokens.S)
     cells[there.index] = Cell(row, there.cell.at, there.cell.stretch)
-    puts.append(put_filling(there.layout, replace(there.filling, cells=tuple(cells))))
+    puts.append(put_filling(there.layout, replace(filling, cells=tuple(cells))))
     pair = (Cell(there.cell.holds, stretch=1), Cell(here.cell.holds, stretch=1))
     return (*puts, put_filling(row, Filling(pair)))
 
@@ -326,8 +346,8 @@ def move_to(widget: QWidget, room: QWidget) -> tuple[AnyPut, ...]:
     """Put `widget` last in `room`, a card or section: a field goes among the
     fields there, if it ends with some."""
     asked = "move it there"
-    _check_can_go(widget, room, asked)
     here, into = _arrangeable(widget, asked), room.layout()
+    _check_can_go(here, room, asked)
     if into is None:
         _refuse(asked, _OWN_WAY)
     moved = here.cell.holds

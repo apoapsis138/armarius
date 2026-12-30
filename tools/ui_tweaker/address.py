@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import shiboken6
 from PySide6.QtGui import QFont, Qt, QTextDocumentFragment
 from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
 
@@ -77,6 +78,10 @@ def headline(widget: QWidget) -> str:
     return built(widget).words or next(
         (words for child in shown_in(widget) if (words := headline(child))), ""
     )
+
+
+def on_screen(widget: QWidget) -> bool:
+    return shiboken6.isValid(widget) and widget.isVisible()
 
 
 def shown_in(widget: QWidget) -> list[QWidget]:

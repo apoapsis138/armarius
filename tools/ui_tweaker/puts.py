@@ -34,7 +34,7 @@ from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import Built, built, is_rich, text_of
 from .describe import drawn_as_one_piece, run_formats, spaced_by
-from .fill import Filling, drawn_in, fill, filling_of, merged, restack
+from .fill import Filling, drawn_in, fill, filling_of, merged, restack, widgets_in
 
 #: The property a widget's own rules are given by. Each widget's is a number of
 #: its own, so the rules reach nothing it holds.
@@ -212,12 +212,24 @@ def put_filling(layout: QLayout, filling: Filling) -> Put[Filling]:
     holder = layout.parentWidget()
     order = drawn_in(holder) if holder else []
     before = filling_of(layout)
+    kept = {id(cell.holds) for cell in filling.cells}
+    # In a holder of another style, a label takes that style's margins for good.
+    margins = {
+        label: label.contentsMargins()
+        for cell in before.cells
+        if id(cell.holds) not in kept
+        for widget in widgets_in(cell.holds)
+        for label in (widget, *widget.findChildren(QLabel))
+    }
     fill(layout, filling)
     after = filling_of(layout)
 
     def back(was: Filling) -> None:
         fill(layout, merged(was, after, filling_of(layout)))
-        if holder is not None:
+        for label, had in margins.items():
+            if shiboken6.isValid(label) and label.contentsMargins() != had:
+                label.setContentsMargins(had)
+        if holder is not None and shiboken6.isValid(holder):
             restack(holder, order)
 
     return Put(layout, "cells", before, after, lambda: filling_of(layout), back)

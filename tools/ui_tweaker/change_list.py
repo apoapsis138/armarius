@@ -12,9 +12,11 @@ from dataclasses import dataclass, replace
 from typing import ClassVar, override
 
 import shiboken6
-from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
+from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtWidgets import QAbstractButton, QLabel, QLayout, QWidget
 
 from armarius.gui.themes import Palette
+from armarius.gui.window import MainWindow
 
 from . import puts
 from .address import Address, built, hold_built, let_built_go, screen_of, text_of
@@ -33,6 +35,11 @@ from .describe import (
 )
 from .fill import Filling, widgets_in
 from .puts import AnyPut
+
+#: More holders, one in another, than any window has.
+_HOLDERS = 20
+_GROWS = QLayout.SizeConstraint.SetDefaultConstraint
+_STAYS = QLayout.SizeConstraint.SetNoConstraint
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +106,9 @@ class Look(Change):
 class Arrangement(Change):
     """A change to where one thing is or whether it shows: its target is for
     that one alone."""
+
+    def __post_init__(self) -> None:
+        assert self.target.only
 
     @property
     @abstractmethod
@@ -219,6 +229,27 @@ def _first(target: Target | None, tops: Sequence[QWidget]) -> QWidget | None:
     return next((widget for widget in found if widget is not None), None)
 
 
+def _hold_size(tops: Sequence[QWidget]) -> None:
+    """Have the app's own window keep its size, whatever the changes to what it
+    holds: one that grew to fit would not be the size asked for, nor shrink
+    again. A dialog is as large as what it holds."""
+    for top in tops:
+        if isinstance(top, MainWindow) and (layout := top.layout()) is not None:
+            layout.setSizeConstraint(_STAYS)
+
+
+def _let_size_go(tops: Sequence[QWidget]) -> None:
+    for top in tops:
+        layout = top.layout() if isinstance(top, MainWindow) else None
+        if layout is None or layout.sizeConstraint() != _STAYS:
+            continue
+        # Its layouts tell one another by events, a holder at a time, how much
+        # room they need.
+        for _ in range(_HOLDERS):
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
+        layout.setSizeConstraint(_GROWS)
+
+
 class ChangeList:
     """The changes in the order they were made, and what they stand on now.
 
@@ -327,18 +358,26 @@ class ChangeList:
         """Make the screens show the changes in the theme `p`. `as_built` is
         called while they show none: only then is a thing where, and as, the
         app put it."""
+        tops = self._tops()
+        on = bool(self._changes) and not self.original
+        if on:
+            _hold_size(tops)
         self._put_back()
         self._palette = p
-        tops = self._tops()
         found = [self._find(turn, tops) for turn in range(len(self._changes))]
-        others = [_first(change.other, tops) for change in self._changes]
+        others = {
+            (turn, top): _first(change.other, [top])
+            for turn, change in enumerate(self._changes)
+            for top in tops
+        }
         self._made = {
             turn: widget
             for turn, change in enumerate(self._changes)
             if (widget := _first(change.target, tops)) is not None
         }
         as_built()
-        if self.original:
+        if not on:
+            _let_size_go(tops)
             return
         for widgets in found:
             for widget in widgets:
@@ -350,12 +389,12 @@ class ChangeList:
             for widget in found[turn]:
                 if isinstance(change, Look):
                     put = change.put_on(widget, p)
-                elif change.other is not None and others[turn] is None:
+                elif change.other and others[turn, widget.window()] is None:
                     self._refused[turn] = f"{change.other.title} is not here."
                     continue
                 else:
                     try:
-                        put = change.arrange(widget, others[turn])
+                        put = change.arrange(widget, others[turn, widget.window()])
                     except RefusedError as refused:
                         self._refused[turn] = str(refused)
                         continue
@@ -395,7 +434,7 @@ class ChangeList:
         """Take off the screen what was moved out of a layout the app has since
         deleted: with nowhere to go back to, it is of the last drawing."""
         for put in self._puts:
-            if not isinstance(put.before, Filling):
+            if not isinstance(put.before, Filling) or shiboken6.isValid(put.thing):
                 continue
             for cell in put.before.cells:
                 for widget in widgets_in(cell.holds):

@@ -8,7 +8,7 @@ import gc
 import pytest
 from gui_kit import app_fixture  # noqa: F401
 from PySide6.QtCore import QEvent, QPoint
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QScrollBar, QWidget
 from test_gui_ui_tweaker import (
     click,
     label,
@@ -112,13 +112,9 @@ def test_a_section_moves_down_the_page_and_back(
 def test_a_button_moves_along_its_row(tweaker: Tweaker, window: MainWindow) -> None:
     def left_of(words: str) -> int:
         settle()
-        button = next(
-            found
-            for found in window.findChildren(QPushButton)
-            if found.isVisible() and words_of(found).strip() == words
-        )
-        select(tweaker, button)
-        return button.mapTo(window, QPoint(0, 0)).x()
+        found = button(window, words)
+        select(tweaker, found)
+        return found.mapTo(window, QPoint(0, 0)).x()
 
     assert left_of("In Play") < left_of("Edit")
 
@@ -410,6 +406,9 @@ def test_what_the_app_adds_beside_a_moved_thing_is_kept(
 def test_the_screen_comes_to_rest_with_things_moved(
     tweaker: Tweaker, window: MainWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Short enough that what is moved brings scroll bars and takes them away.
+    window.resize(1000, 600)
+    settle()
     select(tweaker, label(window, "Prima"))
     click(tweaker.panel.beside)
     click(label(window, "Age"))
@@ -425,6 +424,76 @@ def test_the_screen_comes_to_rest_with_things_moved(
             settle()
 
     assert refreshed == []
+
+
+def button(window: MainWindow, words: str) -> QPushButton:
+    return next(
+        found
+        for found in window.page().findChildren(QPushButton)
+        if found.isVisible() and words_of(found).strip() == words
+    )
+
+
+@pytest.mark.parametrize(
+    ("words", "levels", "beside"),
+    [
+        # The page's own two parts: side by side they need a wider window.
+        ("Stamina", 3, "House"),
+        # Into a card, whose style takes the margins off a label.
+        ("Biographical Detail", 2, "0"),
+        # Next to a label it is already in one layout with.
+        ("Hermetic Background", 2, "Age"),
+    ],
+)
+def test_a_large_part_placed_elsewhere_goes_back_exactly(
+    tweaker: Tweaker, window: MainWindow, words: str, levels: int, beside: str
+) -> None:
+    size, before = window.size(), drawn(window.page())
+    select(tweaker, label(window, words))
+    for _ in range(levels):
+        click(tweaker.panel.up)
+
+    click(tweaker.panel.beside)
+    click(label(window, beside))
+    settle()
+    assert tweaker.panel.count.text() == "1 change"
+    assert window.size() == size
+
+    click(tweaker.panel.undo)
+    assert drawn(window.page()) == before
+
+
+def test_a_field_placed_in_a_row_that_wraps_goes_back(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    before = drawn(window.page())
+    select(tweaker, label(window, "Prima"))
+
+    click(tweaker.panel.beside)
+    click(button(window, "Edit"))
+    settle()
+    assert spot(window, "Prima")[0] < spot(window, "At a Glance")[0]
+
+    click(tweaker.panel.undo)
+    assert drawn(window.page()) == before
+
+
+def test_what_would_be_lost_with_the_page_or_is_qts_own_is_refused(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "›"))
+    click(panel.move_to)
+    click(label(window, "Age"))
+    said = panel.said.text()
+    assert said == "Can't move it there: only a part of the page can go there."
+
+    window.resize(1000, 600)
+    settle()
+    select(tweaker, label(window, "Prima"))
+    click(panel.beside)
+    click(next(b for b in window.page().findChildren(QScrollBar) if b.isVisible()))
+    assert panel.count.text() == "0 changes"
 
 
 def test_closing_leaves_the_page_as_the_app_built_it(
