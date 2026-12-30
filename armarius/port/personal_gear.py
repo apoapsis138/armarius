@@ -193,7 +193,8 @@ def _made_of(held: HeldGear, catalog: Catalog) -> tuple[Fact, ...]:
         case Armor() as armor if held.piece.name:
             return (Fact(label="Armor", value=armor.name),)
         case _:
-            return ()
+            pass
+    return ()
 
 
 def _details(context: RuleContext, held: HeldGear) -> Summary:
