@@ -158,8 +158,8 @@ def as_seen[R: Record](
 def _reads_entry(
     entry: DiaryEntry, viewer: Viewer, run: frozenset[str], played: frozenset[str]
 ) -> bool:
-    """Whether `viewer` may read `entry`: anyone, if the Command that wrote it
-    says so; a storyguide, if they run every record it is about; or the player
+    """Whether `viewer` may read `entry`: anyone, if it is marked for every
+    seat; a storyguide, if they run every record it is about; or the player
     who asked for the change as a player, if they play every one. Being able to
     read a record isn't enough, since its entries are in its storyguide's words."""
     if entry.read_by_all:
@@ -174,7 +174,7 @@ def _reads_entry(
 def _asked_as_player(entry: DiaryEntry, viewer: Viewer) -> bool:
     """Whether `viewer` asked for the change as a player. The id alone doesn't
     say: the table's is the host's, and a storyguide may since play."""
-    return entry.as_player and entry.actor == viewer.id
+    return entry.as_player and viewer.id != "" and entry.actor == viewer.id
 
 
 def _seen_entry(entry: DiaryEntry, viewer: Viewer) -> SeenEntry:

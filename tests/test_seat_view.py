@@ -339,7 +339,16 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
             as_player = actor == "ana" and words != asked_as_storyguide
             tx.keep_diary(NIGHT, actor, words, about, as_player=as_player)
         for actor, about in (("", {"unknown-id"}), ("other", None)):
-            tx.keep_diary(NIGHT, actor, "for everyone", about, read_by_all=True)
+            # An import may say a player asked and name none.
+            nameless = actor == ""
+            tx.keep_diary(
+                NIGHT,
+                actor,
+                "for everyone",
+                about,
+                as_player=nameless,
+                read_by_all=True,
+            )
     with SagaReader.open(path) as saga:
         assert {e.date for v in VIEWERS for e in seat_view(saga, v).diary} == {NIGHT}
         for viewer in VIEWERS:

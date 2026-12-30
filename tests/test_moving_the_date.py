@@ -315,6 +315,7 @@ def test_every_seat_reads_that_the_date_was_set_and_no_other_line_of_a_move(
         advance(writer, path, day(9, 9), Wounds("cut", {"ann": day(9, 2)}))
         moved(writer, SetDate(actor=Seat("sg1"), read=read(path), target=day(10, 1)))
         assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+        moved(writer, AdvanceSeason(actor=Desk(), read=read(path)))
 
     with SagaReader.open(path) as saga:
         assert any("Hidden" in entry.words for entry in saga.diary())

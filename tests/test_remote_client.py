@@ -411,6 +411,7 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         {**valid_view, "info": {"name": "Durenmar", "date": never}},
         {**valid_view, "diary": [{"actor": "", "words": "Hail.", "date": never}]},
         {**valid_view, "diary": [{"actor": 1, "words": "Hail.", "date": day}]},
+        {**valid_view, "diary": [{"words": "Hail.", "date": day}]},
         {
             **valid_view,
             "records": [{"kind": "evil", "version": 1, "fields": {"id": "x"}}],

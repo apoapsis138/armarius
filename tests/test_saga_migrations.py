@@ -519,6 +519,30 @@ def test_an_older_diary_entry_says_its_records_are_unknown_and_isnt_for_everyone
         ]
 
 
+def test_a_date_set_before_every_seat_read_of_it_keeps_the_readers_it_had(
+    tmp_path: Path,
+):
+    path = tmp_path / "Durenmar.armarius"
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, month, day, night, change_counter, body, "
+            "saga_id) VALUES (1, 1220, 3, 1, 0, 1, '{\"name\": \"Durenmar\"}', 'v22')"
+        )
+        connection.execute(
+            "INSERT INTO diary (change_counter, year, month, day, night, actor, words, "
+            "about) VALUES (1, 1220, 3, 1, 0, '', "
+            "'The date was set by hand to the morning of 1 March 1220.', '[]')"
+        )
+
+    writer.create(path, seed, MIGRATIONS[:22]).close()
+
+    with SagaStore.open(path) as saga:
+        assert [(e.about, e.read_by_all) for e in saga.diary()] == [
+            (frozenset(), False)
+        ]
+
+
 def test_a_saga_from_before_voting_sigils_opens_with_every_holder_empty(
     tmp_path: Path,
 ):
