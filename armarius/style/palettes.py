@@ -61,12 +61,6 @@ def contrast(a: str, b: str) -> float:
     return (light + 0.05) / (dark + 0.05)
 
 
-def hue(colour: str) -> float:
-    """`colour`'s hue, 0 to 1 round the colour wheel."""
-    rgb = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    return colorsys.rgb_to_hls(*rgb)[0]
-
-
 def _hls(colour: str) -> tuple[float, float, float]:
     rgb = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
     return colorsys.rgb_to_hls(*rgb)

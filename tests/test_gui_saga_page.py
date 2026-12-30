@@ -52,6 +52,7 @@ from armarius.commands import (
     Put,
     RecordsRead,
     Result,
+    SwitchRule,
     UndoAdvance,
     WholeSaga,
 )
@@ -66,7 +67,7 @@ from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
-from armarius.port import FormRequest, saga_view, switch_rule
+from armarius.port import Asked, FormRequest, Question, saga_view
 from armarius.port.biography import AgeForm
 from armarius.records import Character, Covenant, SagaDate
 from armarius.seats import DESKTOP, Viewer
@@ -377,7 +378,12 @@ def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
 
 
 def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindow):
-    request = switch_rule(INFO, "magical_focus", Desk())
+    focus = Question(key="on", label="Use Magical Focus", kind="yes_no", now=True)
+    request = FormRequest(
+        title="Magical Focus",
+        asks=lambda _: Asked(questions=(focus,)),
+        build=lambda _: SwitchRule(actor=Desk(), key="magical_focus", on=True),
+    )
     box = FormWindow(
         request,
         lambda: request,
