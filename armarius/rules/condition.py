@@ -60,8 +60,8 @@ def wound_ranges(size: int) -> tuple[WoundRange, ...]:
 
 
 def is_dead(character: Character) -> bool:
-    """One In Creation is alive whatever is saved."""
-    return character.dead_on is not None and character.play_state != "In Creation"
+    """Moving someone dead back In Creation doesn't bring them back."""
+    return character.dead_on is not None
 
 
 def is_incapacitated(character: Character) -> bool:

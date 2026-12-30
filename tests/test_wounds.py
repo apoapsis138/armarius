@@ -24,7 +24,7 @@ from conftest import (
 )
 from rules_kit import MUNDANE, cited_line, wound
 
-from armarius.calendarium import first_morning, season_of
+from armarius.calendarium import days_later, first_morning, season_of
 from armarius.catalog import Spell, load_definitive_edition
 from armarius.commands import (
     Advance,
@@ -46,6 +46,7 @@ from armarius.commands import (
     SetDeathProphecyMet,
     SetEpitaph,
     SingleWriter,
+    SpendConfidence,
     TakeBackDeath,
     WholeSaga,
 )
@@ -62,7 +63,14 @@ from armarius.records import (
     Wound,
     WoundLevel,
 )
-from armarius.rules import RuleContext, learning_limit, soak_total, wound_penalty
+from armarius.rules import (
+    RuleContext,
+    brought_back,
+    is_dead,
+    learning_limit,
+    soak_total,
+    wound_penalty,
+)
 from armarius.store import SagaReader
 
 ANN = Character(id="ann", name="Ann", stamina=1)
@@ -424,6 +432,45 @@ def test_the_days_do_nothing_to_the_dead_and_a_death_taken_back_counts_from_then
     assert "Ann's death was taken back. They are Incapacitated." in words(path)
 
 
+@pytest.mark.parametrize(
+    ("days", "counts_from", "rests_from"),
+    [(0, -6, -1), (9, 3, 9), (-3, -3, -3)],
+    ids=["the same day", "later", "a date set back"],
+)
+def test_a_death_taken_back_leaves_out_only_the_days_they_were_dead(
+    days: int, counts_from: int, rests_from: int
+) -> None:
+    dead = replace(
+        ANN,
+        **DEAD,
+        wounds=(replace(wound("Heavy"), interval_from=days_later(TODAY, -6)),),
+        long_term_fatigue=1,
+        fatigue_counts_from=days_later(TODAY, -1),
+    )
+    back = brought_back(dead, days_later(TODAY, days))
+    assert back.wounds[0].interval_from == days_later(TODAY, counts_from)
+    assert back.wounds[1].interval_from == days_later(TODAY, days)
+    assert back.fatigue_counts_from == days_later(TODAY, rests_from)
+
+
+def test_damage_that_deals_no_wound_is_told_to_someone_with_the_most_kept(
+    tmp_path: Path,
+) -> None:
+    path = new_saga(tmp_path, replace(ANN, wounds=wounds(*["Light"] * MOST_WOUNDS)))
+    with writer_on(path) as writer:
+        done(writer, RecordWound(**asked(path), cause="injury", harm=1))
+        assert len(saved(path).wounds) == MOST_WOUNDS
+
+
+def test_no_confidence_goes_on_a_dead_characters_last_roll(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, replace(ANN, type="companion"))
+    with writer_on(path, dice=Falls(2)) as writer:
+        made = done(writer, FatigueRoll(**asked(path)))
+        done(writer, RecordWound(**asked(path), cause="injury", harm=30))
+        spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+        assert_refused_unchanged(writer, path, spend, reason="invalid", match="is dead")
+
+
 def test_the_dead_take_no_part_in_a_season(tmp_path: Path) -> None:
     tired = replace(ANN, long_term_fatigue=4, travelling_hard=True, **DEAD)
     path = new_saga(tmp_path, replace(tired, fatigue_counts_from=TODAY))
@@ -453,6 +500,8 @@ def test_the_dead_take_no_part_in_a_season(tmp_path: Path) -> None:
         ({}, TakeBackDeath, {}, "Ann isn't dead."),
         ({}, SetDeathProphecyMet, {"met": True}, "has no Death Prophecy"),
         ({}, SetEpitaph, {"text": "Brave."}, "Only the dead have an epitaph."),
+        ({}, SetEpitaph, {"text": " "}, "Only the dead have an epitaph."),
+        ({**DEAD, "play_state": "In Creation"}, TakeBackDeath, {}, "In Creation"),
         (DEAD, SetEpitaph, {"text": "x" * (MOST_EPITAPH + 1)}, "at most"),
     ],
 )
@@ -486,8 +535,14 @@ def test_what_cant_be_done_is_refused(
 
 
 def test_a_character_is_dead_wholly_or_not_at_all() -> None:
-    for missing in DEAD:
+    for missing in ("dead_on", "death_cause"):
         with pytest.raises(ValueError, match="A death has"):
             replace(ANN, **{**DEAD, missing: None})
+    with pytest.raises(ValueError, match="Only the dead"):
+        replace(ANN, death_past_soak=1)
+    # Someone can die of a wound they already had, with no damage past Soak.
+    assert is_dead(replace(ANN, **{**DEAD, "death_past_soak": None}))
+    # Going back In Creation is no way back from death.
+    assert is_dead(replace(ANN, **DEAD, play_state="In Creation"))
     with pytest.raises(ValueError, match="at most"):
         replace(ANN, wounds=wounds(*["Light"] * (MOST_WOUNDS + 1)))

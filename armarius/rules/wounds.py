@@ -10,6 +10,7 @@ import secrets
 from collections import Counter
 from dataclasses import replace
 
+from ..calendarium import days_between, days_later
 from ..catalog import DE_BOOK, CantDieUntilMet, Citation
 from ..records import (
     UNNAMED,
@@ -91,7 +92,8 @@ def brought_back(character: Character, now: SagaDate) -> Character:
     """The character with their death taken back: Incapacitated by the wound that
     killed them, and with nothing counted of the days they were dead. ValueError
     for someone alive."""
-    if character.dead_on is None or character.death_cause is None:
+    died = character.dead_on
+    if died is None or character.death_cause is None:
         raise ValueError(f"{character.name or UNNAMED} isn't dead.")
     alive = replace(
         character,
@@ -99,16 +101,27 @@ def brought_back(character: Character, now: SagaDate) -> Character:
         death_cause=None,
         death_past_soak=None,
         epitaph="",
-        wounds=tuple(replace(wound, interval_from=now) for wound in character.wounds),
+        wounds=tuple(
+            replace(wound, interval_from=_without_days_dead(wound, died, now))
+            for wound in character.wounds
+        ),
     )
     hurt = _with(
         alive,
         "Incapacitating",
         character.death_cause,
-        taken=character.dead_on,
+        taken=died,
         counted=now,
     )
-    return counting_from(hurt, now)
+    return hurt if now == died else counting_from(hurt, now)
+
+
+def _without_days_dead(wound: Wound, died: SagaDate, now: SagaDate) -> SagaDate:
+    """When a wound counts from, so that the days it had counted before they died
+    still count. A date set back to before they died starts it again."""
+    if now < died:
+        return now
+    return days_later(min(wound.interval_from, died), days_between(died, now))
 
 
 def _with(

@@ -43,14 +43,9 @@ class RecordWound(Command):
     def apply(self, change: Change) -> str:
         character = _read(change, self.read, self.character_id)
         _refuse_dead(character)
-        # Before the damage is worked out, so one more can always be added if
-        # their death is taken back.
-        if len(character.wounds) >= MOST_WOUNDS:
-            raise Refusal(
-                f"{_name(character)} has {MOST_WOUNDS} wounds, the most kept."
-            )
         now = change.saga.info().date
         if isinstance(self.harm, str):
+            _refuse_one_too_many(character)
             change.write.put(wounded(character, now, self.harm, self.cause))
             return f"{_took(character, self.harm, self.cause)}."
         if not is_whole_number(self.harm) or not 0 <= self.harm <= MOST_DAMAGE:
@@ -62,6 +57,8 @@ class RecordWound(Command):
         dealt = wound_dealt(past, size_total(context).total)
         if dealt is None:
             return f"{_name(character)} wasn't wounded: {sum_}"
+        # Death included, so that it can always be taken back as one more wound.
+        _refuse_one_too_many(character)
         if dealt != "Dead":
             change.write.put(wounded(character, now, dealt, self.cause))
             return f"{_took(character, dealt, self.cause)}: {sum_}"
@@ -139,6 +136,8 @@ class SetEpitaph(Command):
 
     def apply(self, change: Change) -> str:
         character = _read(change, self.read, self.character_id)
+        if not is_dead(character):
+            raise Refusal("Only the dead have an epitaph.")
         try:
             after = replace(character, epitaph=self.text.strip())
         except ValueError as error:
@@ -164,6 +163,11 @@ def _name(character: Character) -> str:
 def _refuse_dead(character: Character) -> None:
     if is_dead(character):
         raise Refusal(f"{_name(character)} is dead.")
+
+
+def _refuse_one_too_many(character: Character) -> None:
+    if len(character.wounds) >= MOST_WOUNDS:
+        raise Refusal(f"{_name(character)} has {MOST_WOUNDS} wounds, the most kept.")
 
 
 def _took(character: Character, level: WoundLevel, cause: WoundCause) -> str:

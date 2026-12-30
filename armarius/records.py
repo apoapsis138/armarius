@@ -1255,9 +1255,10 @@ class Character(Record):
         if len(self.wounds) > MOST_WOUNDS:
             raise ValueError(f"A character has at most {MOST_WOUNDS} wounds.")
         _check_distinct([wound.id for wound in self.wounds], "wounds")
-        said = [self.dead_on, self.death_cause, self.death_past_soak]
-        if None in said and any(each is not None for each in said):
-            raise ValueError("A death has a day, a cause and the damage past Soak.")
+        if (self.dead_on is None) != (self.death_cause is None):
+            raise ValueError("A death has both a day and a cause.")
+        if self.death_past_soak is not None and self.dead_on is None:
+            raise ValueError("Only the dead have the damage that killed them.")
         if self.death_past_soak is not None:
             check_int(self.death_past_soak, "death_past_soak", minimum=1)
         _check_trimmed(self.epitaph, "An epitaph")
