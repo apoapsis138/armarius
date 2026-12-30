@@ -57,10 +57,12 @@ from ..commands import (
     GiveGear,
     LatestRoll,
     Move,
+    OverdidIt,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
     RecordWound,
+    RecoveryRoll,
     RefundCreationXp,
     RefusedFor,
     RemoveWound,
@@ -76,6 +78,8 @@ from ..commands import (
     SetDeathProphecyMet,
     SetEpitaph,
     SetFatigueMarks,
+    SetMagicalAid,
+    SetMedics,
     SpendConfidence,
     SpendCreationXp,
     Stopped,
@@ -98,9 +102,12 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
+    MOST_WOUNDS,
     Characteristic,
     CharacterType,
     Chosen,
+    MagicalAid,
+    Medic,
     NonBlankText,
     Realm,
     Record,
@@ -355,6 +362,8 @@ class BaseDateMsg(_WireModel):
 
 class AdvanceMsg(BaseDateMsg):
     type: Literal["advance"]
+    #: Only the host's own desktop throws its own dice as the date moves.
+    own_dice: bool = False
 
 
 class SetDateMsg(BaseDateMsg):
@@ -365,6 +374,7 @@ class AdvanceSeasonMsg(_WireModel):
     type: Literal["advance_season"]
     request_id: PlainId
     change_counter: int = Field(ge=0)
+    own_dice: bool = False
     as_role: Role
 
 
@@ -462,12 +472,23 @@ class FatigueChoices(_RollChoices):
     type: Literal["fatigue_roll"]
 
 
+class RecoveryChoices(_RollChoices):
+    type: Literal["recovery_roll"]
+    wound_id: PlainId
+
+
+class OverdidItChoices(_RollChoices):
+    type: Literal["overdid_it"]
+
+
 AnyRollChoices = (
     CastChoices
     | AbilityChoices
     | PersonalityChoices
     | ReputationChoices
     | FatigueChoices
+    | RecoveryChoices
+    | OverdidItChoices
 )
 
 
@@ -492,6 +513,16 @@ class RollReputationMsg(ReputationChoices):
 
 
 class FatigueRollMsg(FatigueChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RecoveryRollMsg(RecoveryChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class OverdidItMsg(OverdidItChoices):
     request_id: PlainId
     as_role: Role
 
@@ -606,6 +637,24 @@ class RecordWoundMsg(_CharacterMsg):
 class RemoveWoundMsg(_CharacterMsg):
     type: Literal["remove_wound"]
     wound_id: PlainId
+
+
+class SetMedicsMsg(_CharacterMsg):
+    """What it leaves out stays as it is. A medic the seat can't read was shown
+    to it as nobody."""
+
+    type: Literal["set_medics"]
+    chirurgeon: Medic | Literal["keep"] | None = "keep"
+    physician: Medic | Literal["keep"] | None = "keep"
+    specialization_fits: list[PlainId] | None = Field(
+        default=None, max_length=MOST_WOUNDS
+    )
+
+
+class SetMagicalAidMsg(_CharacterMsg):
+    type: Literal["set_magical_aid"]
+    aid: MagicalAid | None
+    restart_interval: bool = False
 
 
 class TakeBackDeathMsg(_CharacterMsg):
@@ -974,6 +1023,8 @@ CommandMessage = (
     | RollPersonalityMsg
     | RollReputationMsg
     | FatigueRollMsg
+    | RecoveryRollMsg
+    | OverdidItMsg
     | RestMsg
     | RestEveryoneMsg
     | SetFatigueMarksMsg
@@ -1003,6 +1054,8 @@ CommandMessage = (
     | TakeBackDeathMsg
     | SetDeathProphecyMetMsg
     | SetEpitaphMsg
+    | SetMedicsMsg
+    | SetMagicalAidMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1108,8 +1161,18 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             given_by=given_by,
             step=choices.step,
         )
-    if isinstance(choices, FatigueChoices):
-        return FatigueRoll(
+    if isinstance(choices, RecoveryChoices):
+        return RecoveryRoll(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            wound_id=choices.wound_id,
+        )
+    if isinstance(choices, FatigueChoices | OverdidItChoices):
+        kind = FatigueRoll if isinstance(choices, FatigueChoices) else OverdidIt
+        return kind(
             actor=actor,
             read=read,
             character_id=choices.character_id,
@@ -1417,7 +1480,9 @@ def _wound_command(
     | RemoveWoundMsg
     | TakeBackDeathMsg
     | SetDeathProphecyMetMsg
-    | SetEpitaphMsg,
+    | SetEpitaphMsg
+    | SetMedicsMsg
+    | SetMagicalAidMsg,
     actor: Seat,
 ) -> Request:
     read, who = RecordsRead(message.read), message.character_id
@@ -1439,6 +1504,23 @@ def _wound_command(
             )
         case SetEpitaphMsg(text=text):
             command = SetEpitaph(actor=actor, read=read, character_id=who, text=text)
+        case SetMedicsMsg(specialization_fits=fits):
+            command = SetMedics(
+                actor=actor,
+                read=read,
+                character_id=who,
+                chirurgeon=message.chirurgeon,
+                physician=message.physician,
+                specialization_fits=None if fits is None else tuple(fits),
+            )
+        case SetMagicalAidMsg(aid=aid, restart_interval=restart):
+            command = SetMagicalAid(
+                actor=actor,
+                read=read,
+                character_id=who,
+                aid=aid,
+                restart_interval=restart,
+            )
     return command
 
 
@@ -1519,12 +1601,18 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return Delete(
                 actor=actor, read=RecordsRead(message.read), character_id=message.id
             )
-        case AdvanceMsg(change_counter=counter, target=target):
-            return Advance(actor=actor, read=WholeSaga(counter), target=target)
+        case AdvanceMsg(change_counter=counter, target=target, own_dice=own):
+            return Advance(
+                actor=actor, read=WholeSaga(counter), target=target, own_dice=own
+            )
         case SetDateMsg(change_counter=counter, target=target):
             return SetDate(actor=actor, read=WholeSaga(counter), target=target)
         case AdvanceSeasonMsg():
-            return AdvanceSeason(actor=actor, read=WholeSaga(message.change_counter))
+            return AdvanceSeason(
+                actor=actor,
+                read=WholeSaga(message.change_counter),
+                own_dice=message.own_dice,
+            )
         case UndoAdvanceMsg():
             return UndoAdvance(actor=actor, confirm_at=message.confirm_at)
         case SwitchRuleMsg():
@@ -1537,6 +1625,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | RollPersonalityMsg()
             | RollReputationMsg()
             | FatigueRollMsg()
+            | RecoveryRollMsg()
+            | OverdidItMsg()
         ):
             return replace(build_roll(message, seat_id), request_id=message.request_id)
         case RestMsg() | RestEveryoneMsg() | SetFatigueMarksMsg():
@@ -1547,6 +1637,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | TakeBackDeathMsg()
             | SetDeathProphecyMetMsg()
             | SetEpitaphMsg()
+            | SetMedicsMsg()
+            | SetMagicalAidMsg()
         ):
             return _wound_command(message, actor)
         case GetLatestRollMsg():

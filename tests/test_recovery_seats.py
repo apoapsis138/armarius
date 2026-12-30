@@ -1,0 +1,317 @@
+"""Who may roll for a character's wounds and say who and what helps them heal,
+what is told of a medic nobody showed, and those Commands over the Remote seat
+Wire seam (docs/threat-model-remote-seats.md)."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, Literal
+
+import pytest
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
+from rules_kit import wound
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    join_and_sign_in,
+    recv_json,
+    saga_path_fixture,  # noqa: F401
+    send_json,
+    writer_fixture,  # noqa: F401
+)
+from seat_permissions_kit import ANA, BENS, OTHER_SG, SEEN, SG, UNSEEN, outcome
+
+from armarius.calendarium import days_later
+from armarius.commands import (
+    Actor,
+    Advance,
+    Applied,
+    Command,
+    Create,
+    Desk,
+    OverdidIt,
+    Put,
+    RecordsRead,
+    RecoveryRoll,
+    RefusedFor,
+    RollEvent,
+    Seat,
+    SetMagicalAid,
+    SetMedics,
+    SingleWriter,
+    WholeSaga,
+)
+from armarius.records import (
+    MOST_AID,
+    MOST_MEDIC_SCORE,
+    AbilityXp,
+    Character,
+    MagicalAid,
+    Medic,
+)
+from armarius.remote import identity as ident
+from armarius.remote.host import RemoteHost
+from armarius.remote.limits import Limits
+from armarius.seats import Viewer, seat_view
+from armarius.store import SagaReader
+
+TODAY = INFO.date
+Answer = Literal["applied"] | RefusedFor
+WEEK_ON = days_later(TODAY, 7)
+DUE = replace(INFO, date=WEEK_ON)
+AID = MagicalAid(name="Balm", bonus=3, first_day=TODAY, last_day=WEEK_ON)
+CHIRURGEON = AbilityXp(id="ab_chirurgy", xp=30)
+#: What only a Recovery Command or the date changes, with a value to try.
+CLOSED: dict[str, Any] = {
+    "chirurgeon": Medic(name="Hugo", score=9),
+    "physician": Medic(name="Hugo", score=9),
+    "magical_aid": AID,
+    "incapacitated_penalty": 2,
+}
+
+
+def hurt(who: Character, **changed: Any) -> Character:
+    return replace(who, wounds=(wound("Light"),), **changed)
+
+
+def admit(writer: SingleWriter) -> None:
+    for player in ("ana", "ben"):
+        writer.admit(player, "player")
+    for storyguide in ("sg", "other"):
+        writer.admit(storyguide, "storyguide")
+
+
+def saved(path: Path, who: str) -> Character:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, who).record
+
+
+@pytest.mark.parametrize(
+    ("actor", "who", "expected"),
+    [
+        (ANA, "anas", "applied"),
+        (SG, "bens", "applied"),
+        (Desk(), "anas", "applied"),
+        (ANA, "bens", "not permitted"),
+        (OTHER_SG, "bens", "not permitted"),
+        (Desk(), "bens", "not permitted"),
+        # Hidden and absent, answered alike.
+        (ANA, "unseen", "not permitted"),
+        (ANA, "nobody", "not permitted"),
+        (Seat("stranger"), "anas", "revoked"),
+    ],
+)
+def test_who_may_roll_for_and_tend_which_character(
+    tmp_path: Path, actor: Actor, who: str, expected: Answer
+) -> None:
+    path = new_saga(tmp_path, *map(hurt, (SEEN, BENS, UNSEEN)), info=DUE)
+    dice = Falls(4, 4)
+    heard: list[RollEvent] = []
+    asked: dict[str, Any] = {"actor": actor, "character_id": who}
+    tries: list[Command] = [
+        SetMedics(**asked, read=RecordsRead({who: 1}), chirurgeon=None),
+        SetMagicalAid(**asked, read=RecordsRead({who: 2}), aid=AID),
+        OverdidIt(**asked, read=RecordsRead({who: 3})),
+        RecoveryRoll(**asked, read=RecordsRead({who: 4}), wound_id="w-1"),
+    ]
+    with writer_on(path, dice=dice) as writer:
+        admit(writer)
+        writer.on_roll(heard.append)
+        for command in tries:
+            if expected == "applied":
+                assert outcome(writer.submit(command).result(10)) == "applied"
+                continue
+            command = replace(command, read=RecordsRead({who: 1}))
+            refused = assert_refused_unchanged(
+                writer, path, command, reason=expected, dice=dice
+            )
+            absent = replace(
+                command, character_id="absent", read=RecordsRead({"absent": 1})
+            )
+            if who in ("unseen", "nobody"):
+                assert refused == assert_refused_unchanged(writer, path, absent)
+    assert len(heard) == (2 if expected == "applied" else 0)
+    seat_id = actor.id if isinstance(actor, Seat) else ""
+    with SagaReader.open(path) as saga:
+        told = [entry.actor for entry in saga.diary()]
+    assert told == [seat_id] * (4 if expected == "applied" else 0)
+
+
+def test_a_hidden_medic_is_refused_as_absent_and_shown_to_nobody_new(
+    tmp_path: Path,
+) -> None:
+    """The bonus they give shows in the roll; who gives it doesn't."""
+    medic = replace(UNSEEN, name="Mercere", abilities=(CHIRURGEON,))
+    patient = hurt(SEEN, chirurgeon=Medic(character_id="unseen"))
+    path = new_saga(tmp_path, patient, medic, info=DUE)
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(4)) as writer:
+        admit(writer)
+        writer.on_roll(heard.append)
+
+        def tended(**by: Any) -> SetMedics:
+            read = RecordsRead({"anas": 1})
+            return SetMedics(actor=ANA, read=read, character_id="anas", **by)
+
+        refusals = [
+            assert_refused_unchanged(
+                writer, path, tended(physician=Medic(character_id=who))
+            )
+            for who in ("unseen", "nobody")
+        ]
+        assert refusals[0] == refusals[1]
+        # Whoever can't see the medic changes the rest and leaves them be.
+        kept = tended(physician=Medic(name="Hugo", score=2))
+        assert outcome(writer.submit(kept).result(10)) == "applied"
+        assert saved(path, "anas").chirurgeon == Medic(character_id="unseen")
+
+        with SagaReader.open(path) as saga:
+            shown = seat_view(saga, Viewer("ana", "player"))
+            whole = seat_view(saga, Viewer("sg", "storyguide"))
+        sheet = next(each for each in shown.records if each.fields["id"] == "anas")
+        assert sheet.fields["chirurgeon"] is None
+        assert sheet.fields["physician"] is not None
+        theirs = next(each for each in whole.records if each.fields["id"] == "anas")
+        assert theirs.fields["chirurgeon"] is not None
+        assert "Mercere" not in repr(shown) and "unseen" not in repr(shown)
+
+        asked = RecoveryRoll(
+            actor=ANA,
+            read=RecordsRead({"anas": 2}),
+            character_id="anas",
+            wound_id="w-1",
+        )
+        done = writer.submit(asked).result(10)
+    assert isinstance(done, Applied)
+    (event,) = heard
+    lines = {line.label: line.amount for line in event.shown.lines}
+    assert lines["Medic's Chirurgy"] == 3
+    told = f"{event.shown!r} {done.event!r}"
+    assert "Mercere" not in told and "unseen" not in told
+
+
+@pytest.mark.parametrize("name", list(CLOSED))
+@pytest.mark.parametrize("actor", [ANA, SG, Desk()])
+def test_no_edit_changes_what_helps_them_heal(
+    tmp_path: Path, name: str, actor: Actor
+) -> None:
+    changed = {name: CLOSED[name]}
+    path = new_saga(tmp_path, SEEN)
+    edited = replace(SEEN, name="Tytalus the Elder", **changed)
+    new = Character(id="", name="New", owner="ana", play_state="In Creation", **changed)
+    with writer_on(path) as writer:
+        admit(writer)
+        put = Put(
+            actor=actor, read=RecordsRead({"anas": 1}), record=edited, words="Edited."
+        )
+        create = Create(actor=actor, record=new, words="Created.")
+        for asked in (put, create):
+            assert outcome(writer.submit(asked).result(10)) in ("applied", "invalid")
+    with SagaReader.open(path) as saga:
+        for stored in saga.find(Character):
+            assert getattr(stored.record, name) == getattr(SEEN, name)
+
+
+def test_the_host_throws_all_of_a_seats_move_whatever_it_asks(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, hurt(SEEN))
+    with SagaReader.open(path) as saga:
+        read = WholeSaga(saga.change_counter)
+    with writer_on(path, dice=Falls(4)) as writer:
+        admit(writer)
+        asked = Advance(actor=SG, read=read, target=days_later(TODAY, 8), own_dice=True)
+        done = writer.submit(asked).result(10)
+    assert isinstance(done, Applied) and done.move is not None
+    assert done.move.stopped == "target"
+    assert saved(path, "anas").wounds[0].bonus == 3
+
+
+async def test_recovery_commands_over_wire(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    writer: SingleWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+
+    def ana() -> tuple[Character, int]:
+        with SagaReader.open(saga_path) as saga:
+            stored = saga.get(Character, "ch-ana")
+            return stored.record, stored.version
+
+    async def ask(kind: str, **sent: Any) -> dict[str, Any]:
+        whole = {
+            "type": kind,
+            "request_id": "r1",
+            "as_role": "player",
+            "character_id": "ch-ana",
+            "read": {"ch-ana": ana()[1]},
+        }
+        await send_json(ana_ch, {**whole, **sent})
+        while (answer := await recv_json(ana_ch))["type"] == "view_update":
+            pass
+        return answer
+
+    with SagaReader.open(saga_path) as saga:
+        today = saga.info().date
+    one_day = {"year": today.year, "month": today.month, "day": today.day}
+    outsider = {"name": "Hugo", "score": 4}
+    aid = {"name": "Balm", "bonus": 3, "first_day": one_day, "last_day": one_day}
+
+    taken = await ask("record_wound", cause="injury", harm="Light")
+    assert taken["status"] == "applied"
+    (light,) = ana()[0].wounds
+    fits = {"chirurgeon": outsider, "specialization_fits": [light.id]}
+    assert (await ask("set_medics", **fits))["status"] == "applied"
+    assert ana()[0].chirurgeon == Medic(name="Hugo", score=4)
+    assert ana()[0].wounds[0].specialization_fits
+    assert (await ask("set_medics", chirurgeon=None))["status"] == "applied"
+    assert ana()[0].chirurgeon is None
+    helped = await ask("set_magical_aid", aid=aid, restart_interval=True)
+    assert helped["status"] == "applied"
+    assert ana()[0].magical_aid == MagicalAid(
+        name="Balm", bonus=3, first_day=today, last_day=today
+    )
+    # No roll is made before its time, nor twice from one reading.
+    early = await ask("recovery_roll", wound_id=light.id)
+    assert (early["reason"], early["words"]) == (
+        "invalid",
+        "No Recovery roll waits for that wound.",
+    )
+    read = {"ch-ana": ana()[1]}
+    overdid = await ask("overdid_it", read=read)
+    assert (overdid["status"], len(overdid["rolls"])) == ("applied", 1)
+    before = saga_snapshot(saga_path)
+    assert (await ask("overdid_it", read=read))["reason"] == "stale"
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+    for kind, bad in (
+        ("recovery_roll", {}),
+        ("recovery_roll", {"wound_id": "../w"}),
+        ("recovery_roll", {"wound_id": light.id, "total": 20}),
+        ("overdid_it", {"wound_id": light.id}),
+        ("overdid_it", {"entered": [1]}),
+        ("set_medics", {"chirurgeon": {**outsider, "score": MOST_MEDIC_SCORE + 1}}),
+        ("set_medics", {"chirurgeon": {**outsider, "character_id": "ch-ana"}}),
+        ("set_medics", {"physician": {"name": "", "score": 1}}),
+        ("set_medics", {"physician": "someone"}),
+        ("set_medics", {"specialization_fits": ["../w"]}),
+        ("set_magical_aid", {}),
+        ("set_magical_aid", {"aid": {**aid, "bonus": MOST_AID + 1}}),
+        ("set_magical_aid", {"aid": {**aid, "bonus": 0}}),
+        ("set_magical_aid", {"aid": {**aid, "last_day": {**one_day, "day": 99}}}),
+        ("set_magical_aid", {"aid": {**aid, "last_day": {**one_day, "year": 1}}}),
+    ):
+        assert (await ask(kind, **bad)).get("code") == "malformed", (kind, bad)
+    assert (saga_snapshot(saga_path), heard) == (before, [])
+    ana_pipe.close_peer()

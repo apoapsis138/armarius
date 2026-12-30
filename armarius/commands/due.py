@@ -48,6 +48,9 @@ class Due:
     thing: str = ""
     #: Works it out, so that it is due no longer.
     work: Callable[[Working], Outcome]
+    #: Whether working it out throws a die, which whoever moves the date may
+    #: want to throw themself.
+    rolls: bool = False
 
     @property
     def order(self) -> tuple[SagaDate, str, str]:

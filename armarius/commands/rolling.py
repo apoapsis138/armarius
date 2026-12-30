@@ -119,6 +119,10 @@ class RollCommand(Command):
         """What is added to the die, and what the total has to reach, if
         anything. ValueError or Refusal if there is no such roll."""
 
+    def prepared(self, context: RuleContext, saga: SagaReads) -> RuleContext:
+        """`context` with what else this kind of roll reads of the saga."""
+        return context
+
     def _all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """`terms`, with what is added to any roll."""
         breakdown, target = self.terms(context)
@@ -210,6 +214,7 @@ class RollCommand(Command):
             claimed_circumstances=claimed,
             picked_amounts=self.picked_amounts,
         )
+        context = self.prepared(context, saga)
         other = self._other(context, saga, viewer)
         whole = other and replace(other, as_read=None)
         # A refusal is an answer too, so a claim is judged by what the asker may

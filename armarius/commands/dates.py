@@ -10,7 +10,7 @@ order matters and any of them may stop the move.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
@@ -23,7 +23,7 @@ from ..calendarium import (
     season_of,
 )
 from ..records import LAST_YEAR, Record, SagaDate
-from ..seats import runs_all
+from ..seats import DESKTOP, runs_all
 from .command import (
     Change,
     Command,
@@ -37,10 +37,12 @@ from .command import (
 from .conditions import conditions_due
 from .due import Due, DueSource, Working
 from .fatigue import fatigue_due, fatigue_once_date_set
+from .recovery import recovery_due, recovery_once_date_set
+from .rolling import require_entered_allowed
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record.
-DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due, conditions_due)
+DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due, recovery_due, conditions_due)
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,8 +67,10 @@ SEASON_STEPS: tuple[SeasonStep, ...] = ()
 class _Mover:
     """One move of the date, while it is made."""
 
-    def __init__(self, change: Change) -> None:
+    def __init__(self, change: Change, *, own_dice: bool = False) -> None:
         self._change = change
+        #: Whether each die that falls due is left for the host to throw.
+        self._own_dice = own_dice
         self._working = Working(change.saga, self._put, change.dice, change.catalog)
         #: Whether anything was put since the last Diary entry.
         self._untold = False
@@ -86,9 +90,19 @@ class _Mover:
     def rest_on(self, date: SagaDate) -> None:
         self._change.write.set_info(replace(self._change.saga.info(), date=date))
 
-    def pass_until(self, last: SagaDate, sources: tuple[DueSource, ...]) -> bool:
+    def refuse_waiting(self, sources: tuple[DueSource, ...]) -> None:
+        """Refuse a move while a roll left for the host still waits."""
+        if not self._own_dice:
+            return
+        waiting = (source(self._change.saga, self.now) for source in sources)
+        if any(due.rolls and due.when <= self.now for due in waiting if due):
+            raise Refusal("A roll already waits for its dice, so the date rests here.")
+
+    def pass_until(
+        self, last: SagaDate, sources: tuple[DueSource, ...]
+    ) -> Stopped | None:
         """Work out all that falls due by `last` in order of time, then rest
-        there. False if something stopped the move on the way."""
+        there. Gives what stopped the move on the way, if anything did."""
         done: set[tuple[int, tuple[SagaDate, str, str]]] = set()
         while (first := self._first_due(last, sources)) is not None:
             number, due = first
@@ -96,12 +110,14 @@ class _Mover:
                 raise RuntimeError(f"{due.order} is still due once worked out.")
             done.add((number, due.order))
             self.rest_on(max(self.now, due.when))
+            if due.rolls and self._own_dice:
+                return "dice due"
             outcome = due.work(self._working)
             self._enter(outcome.words, {due.record_id})
             if outcome.stops:
-                return False
+                return "something due"
         self.rest_on(last)
-        return True
+        return None
 
     def _first_due(
         self, last: SagaDate, sources: tuple[DueSource, ...]
@@ -148,7 +164,23 @@ def _rested(mover: _Mover) -> str:
     return f"The saga came to rest on {in_words(mover.now)}."
 
 
-_SOMETHING_DUE = "Something fell due that needs a storyguide, so the date rests there."
+#: Why a move rests short of where it was aimed. They name nobody.
+_WHY: Mapping[Stopped, str] = {
+    "something due": "Something fell due that needs a storyguide, "
+    "so the date rests there.",
+    "dice due": "A roll fell due and waits for its dice, so the date rests there.",
+}
+
+
+def _own_dice(change: Change, asked: bool) -> bool:
+    """Whether the host throws what falls due by hand. The host app throws all
+    of a move a seat asks for."""
+    if change.viewer != DESKTOP:
+        return False
+    info = change.saga.info()
+    if asked:
+        require_entered_allowed(info)
+    return asked or info.who_rolls == "every"
 
 
 def _ends(season: SeasonYear) -> str:
@@ -158,23 +190,26 @@ def _ends(season: SeasonYear) -> str:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Advance(Command):
     """Move the date on to `target`, or to the last night of the season if that
-    comes first, working out all that falls due on the way."""
+    comes first, working out all that falls due on the way. With `own_dice`, or
+    in a saga where every die is entered, it stops at each roll."""
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
     target: SagaDate
+    own_dice: bool = False
     sources: tuple[DueSource, ...] = DUE_SOURCES
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change)
+        mover = _Mover(change, own_dice=_own_dice(change, self.own_dice))
         if self.target <= mover.now:
             raise Refusal(f"The saga has already reached {in_words(self.target)}.")
         season = season_of(mover.now)
         end = last_night(season)
         if mover.now == end:
             raise Refusal(_ends(season))
-        if not mover.pass_until(min(self.target, end), self.sources):
-            mover.end("something due", _SOMETHING_DUE)
+        mover.refuse_waiting(self.sources)
+        if stopped := mover.pass_until(min(self.target, end), self.sources):
+            mover.end(stopped, _WHY[stopped])
         elif self.target > end:
             mover.end("season's end", _ends(season))
         else:
@@ -191,17 +226,19 @@ class AdvanceSeason(Command):
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
+    own_dice: bool = False
     sources: tuple[DueSource, ...] = DUE_SOURCES
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change)
+        mover = _Mover(change, own_dice=_own_dice(change, self.own_dice))
         ending = season_of(mover.now)
         season = next_season(ending)
         if season.year > LAST_YEAR:
             raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
-        if not mover.pass_until(last_night(ending), self.sources):
-            mover.end("something due", _SOMETHING_DUE)
+        mover.refuse_waiting(self.sources)
+        if stopped := mover.pass_until(last_night(ending), self.sources):
+            mover.end(stopped, _WHY[stopped])
             return _rested(mover)
         mover.work_season(self.steps)
         # The new season has begun before anything due by its first morning is
@@ -209,10 +246,10 @@ class AdvanceSeason(Command):
         # again.
         begins = first_morning(season)
         mover.rest_on(begins)
-        if mover.pass_until(begins, self.sources):
-            mover.end("target", f"{season} has begun.")
+        if stopped := mover.pass_until(begins, self.sources):
+            mover.end(stopped, _WHY[stopped])
         else:
-            mover.end("something due", _SOMETHING_DUE)
+            mover.end("target", f"{season} has begun.")
         return f"The saga moved on to {season}."
 
 
@@ -231,6 +268,7 @@ class SetDate(Command):
             raise Refusal(f"The saga is already on {in_words(self.target)}.")
         mover.rest_on(self.target)
         fatigue_once_date_set(change)
+        recovery_once_date_set(change)
         mover.end("target", "The date was set, with nothing worked out.")
         return f"The date was set by hand to {in_words(self.target)}."
 

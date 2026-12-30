@@ -111,6 +111,7 @@ CLAIMABLE: set[TotalKind] = {
     "fatigue_roll",
     "fatigue_penalty",
     "wound_penalty",
+    "recovery",
 }
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
@@ -405,6 +406,7 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",
+    "halved_outside_specialty": "Surgical Empiricus alone halves one (DE p. 146)",
     "zero_always_botches": "Careless with alone makes any zero a botch (DE p. 122)",
     "ignores_specialties": "Unspecialized alone takes them away (DE p. 149)",
     "ignores_the_gift": "Unaffected by The Gift alone says it of its holder (DE p. 114)",

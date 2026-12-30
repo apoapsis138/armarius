@@ -69,6 +69,7 @@ FactName = Literal[
     "created_as_another_house",
     "sick_unless_on_foot",
     "weakened_by_circumstances",
+    "halved_outside_specialty",
     "cant_die_until_met",
     "may_start_with",
 ]
@@ -386,6 +387,14 @@ class ZeroAlwaysBotches(FactOfBlank):
     name: ClassVar[Literal["zero_always_botches"]] = "zero_always_botches"
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HalvedOutsideSpecialty(FactOfBlank):
+    """Their score in the Ability it names is halved wherever their specialty in
+    it doesn't apply."""
+
+    name: ClassVar[Literal["halved_outside_specialty"]] = "halved_outside_specialty"
+
+
 Fact = (
     RemovesConfidence
     | Opens
@@ -398,6 +407,7 @@ Fact = (
     | UsesUntrained
     | NoUntrainedUse
     | ZeroAlwaysBotches
+    | HalvedOutsideSpecialty
     | IgnoresSpecialties
     | FeltAs
     | IgnoresTheGift

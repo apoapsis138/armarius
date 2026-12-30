@@ -23,6 +23,7 @@ from ..rules import (
     killed,
     size_total,
     soak_total,
+    with_wounds,
     wound_dealt,
     wounded,
 )
@@ -86,7 +87,7 @@ class RemoveWound(Command):
         if gone is None:
             raise Refusal(f"{_name(character)} has no such wound.")
         left = tuple(each for each in character.wounds if each is not gone)
-        change.write.put(replace(character, wounds=left))
+        change.write.put(with_wounds(character, left))
         return f"{_name(character)}'s {gone.level} Wound was removed."
 
 

@@ -1034,6 +1034,8 @@ WoundCause = Literal["injury", "disease", "poison"]
 MOST_WOUNDS: Final = 100
 MOST_DAMAGE: Final = 1000
 MOST_EPITAPH: Final = 500
+MOST_MEDIC_SCORE: Final = 100
+MOST_AID: Final = 100
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1052,10 +1054,69 @@ class Wound(Kept):
     interval_from: SagaDate
     #: What its Recovery rolls so far have added to the next (DE p. 405).
     bonus: int = 0
+    #: Whether the medic's specialization is in this kind of wound.
+    specialization_fits: bool = False
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "wound id")
         check_int(self.bonus, "bonus", minimum=0)
+        _check_flag(self.specialization_fits, "specialization_fits")
+
+
+def _check_up_to(value: object, what: str, least: int, most: int) -> None:
+    if not least <= check_int(value, what) <= most:
+        raise ValueError(f"{what} is from {least} to {most}.")
+
+
+def _check_short_name(value: str, what: str) -> None:
+    _check_trimmed(value, what)
+    if not value:
+        raise ValueError(f"{what} needs a name.")
+    if len(value) > MAX_CHOICE_LENGTH:
+        raise ValueError(f"{what}'s name is too long.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Medic(Kept):
+    """Who tends someone's wounds: a character of the saga, the patient
+    included, or an outsider by name and score.
+
+    Pattern: Value Object. A character's score is worked out on the day of the
+    roll and never saved."""
+
+    character_id: str | None = None
+    name: str = ""
+    #: An outsider's score in the Ability they tend with.
+    score: int = 0
+
+    def __post_init__(self) -> None:
+        if self.character_id is None:
+            _check_short_name(self.name, "A medic")
+            _check_up_to(self.score, "A medic's score", 0, MOST_MEDIC_SCORE)
+            return
+        check_plain_id(self.character_id, "medic's id")
+        if self.name or self.score:
+            raise ValueError("A medic is a character or an outsider, not both.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MagicalAid(Kept):
+    """Magic that helps someone recover (DE p. 406).
+
+    Pattern: Value Object."""
+
+    name: str
+    bonus: int
+    first_day: SagaDate
+    last_day: SagaDate
+
+    def __post_init__(self) -> None:
+        _check_short_name(self.name, "Magical aid")
+        _check_up_to(self.bonus, "Magical aid's bonus", 1, MOST_AID)
+        if self.first_day.night or self.last_day.night:
+            raise ValueError("Magical aid runs from one day to another.")
+        if self.last_day < self.first_day:
+            raise ValueError("Magical aid ends no earlier than it begins.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1134,6 +1195,14 @@ class Character(Record):
     fatigue_counts_from: SagaDate | None = None
     #: In the order they were taken.
     wounds: tuple[Wound, ...] = ()
+    #: Who tends their injuries, and who their diseases and poisonings; None for
+    #: nobody.
+    chirurgeon: Medic | None = None
+    physician: Medic | None = None
+    magical_aid: MagicalAid | None = None
+    #: What their Recovery rolls so far take from the next while Incapacitated
+    #: (DE p. 405).
+    incapacitated_penalty: int = 0
     #: When they died, of what, and by how much the damage passed their Soak;
     #: all None while they live.
     dead_on: SagaDate | None = None
@@ -1258,6 +1327,7 @@ class Character(Record):
         if len(self.wounds) > MOST_WOUNDS:
             raise ValueError(f"A character has at most {MOST_WOUNDS} wounds.")
         _check_distinct([wound.id for wound in self.wounds], "wounds")
+        check_int(self.incapacitated_penalty, "incapacitated_penalty", minimum=0)
         if (self.dead_on is None) != (self.death_cause is None):
             raise ValueError("A death has both a day and a cause.")
         if self.death_past_soak is not None and self.dead_on is None:

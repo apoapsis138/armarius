@@ -1,0 +1,582 @@
+"""Recovery from wounds at the Command seam: what falls due and when, what is
+added to the die, what the roll does, and whose dice are thrown.
+
+Book cited: Ars Magica Fifth Edition: Definitive Edition, pp. 75, 105, 119, 131,
+146, 404-406
+"""
+
+from __future__ import annotations
+
+import tempfile
+from collections.abc import Mapping
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    writer_on,
+)
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from rules_kit import cited_line, wound
+
+from armarius.calendarium import days_later, last_night, season_of
+from armarius.commands import (
+    Advance,
+    AdvanceSeason,
+    Applied,
+    Command,
+    Desk,
+    Move,
+    OverdidIt,
+    RecordsRead,
+    RecoveryRoll,
+    RemoveWound,
+    RollEvent,
+    SetDate,
+    SetFatigueMarks,
+    SetMagicalAid,
+    SetMedics,
+    SingleWriter,
+    SpendConfidence,
+    TakeBackDeath,
+    UndoAdvance,
+    WholeSaga,
+)
+from armarius.records import (
+    WOUND_LEVELS,
+    AbilityXp,
+    Character,
+    MagicalAid,
+    Medic,
+    SagaDate,
+    TakenEntry,
+    Wound,
+    WoundLevel,
+)
+from armarius.rules import EnteredFaces
+from armarius.rules.dice import SeededDice
+from armarius.store import SagaReader
+
+TODAY = INFO.date
+TONIGHT = replace(TODAY, night=True)
+WEEK_ON = days_later(TODAY, 7)
+ANN = Character(id="ann", name="Ann", stamina=1)
+#: When the first roll for a wound taken as a test's saga begins falls due.
+FIRST_DUE: Mapping[WoundLevel, SagaDate] = {
+    "Light": WEEK_ON,
+    "Medium": replace(TODAY, month=4),
+    "Heavy": replace(TODAY, month=6),
+    "Incapacitating": TONIGHT,
+}
+
+
+def hurt(*wounds: Wound, held: tuple[str, ...] = (), **changed: Any) -> Character:
+    entries = tuple(TakenEntry(id=each, copy_id=each) for each in held)
+    return replace(ANN, wounds=wounds, virtues_and_flaws=entries, **changed)
+
+
+def totalling(total: int) -> dict[str, Any]:
+    """What makes a die of 2 come to `total`."""
+    helper = Medic(name="Hugo", score=max(total - 2, 0))
+    return {"stamina": min(total - 2, 0), "chirurgeon": helper}
+
+
+def saga_on(folder: Path, date: SagaDate, *people: Character, **info: Any) -> Path:
+    return new_saga(folder, *people, info=replace(INFO, date=date, **info))
+
+
+def saved(path: Path, who: str = "ann") -> Character:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, who).record
+
+
+def words(path: Path) -> list[str]:
+    with SagaReader.open(path) as saga:
+        return [entry.words for entry in saga.diary()]
+
+
+def asked(path: Path, who: str = "ann") -> dict[str, Any]:
+    with SagaReader.open(path) as saga:
+        read = RecordsRead({who: saga.get(Character, who).version})
+    return {"actor": Desk(), "read": read, "character_id": who}
+
+
+def whole(path: Path) -> WholeSaga:
+    with SagaReader.open(path) as saga:
+        return WholeSaga(saga.change_counter)
+
+
+def done(writer: SingleWriter, command: Command | UndoAdvance) -> Applied:
+    result = writer.submit(command).result(10)
+    assert isinstance(result, Applied), result
+    return result
+
+
+def advance(
+    writer: SingleWriter, path: Path, target: SagaDate, *, own_dice: bool = False
+) -> Move:
+    move = done(
+        writer,
+        Advance(actor=Desk(), read=whole(path), target=target, own_dice=own_dice),
+    ).move
+    assert move is not None
+    return move
+
+
+def rolled(folder: Path, patient: Character, *others: Character) -> dict[str, int]:
+    """What each line of a Light Wound's first Recovery roll adds."""
+    path = saga_on(folder, WEEK_ON, patient, *others)
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(5)) as writer:
+        writer.on_roll(heard.append)
+        done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+    return {line.source_id: line.amount for line in heard[0].roll.lines}
+
+
+@pytest.mark.parametrize(
+    ("level", "total", "now_at", "bonus"),
+    [
+        ("Light", 3, "Medium", 0),
+        ("Light", 4, "Light", 3),
+        ("Light", 9, "Light", 3),
+        ("Light", 10, None, 0),
+        ("Medium", 5, "Heavy", 0),
+        ("Medium", 6, "Medium", 3),
+        ("Medium", 11, "Medium", 3),
+        ("Medium", 12, "Light", 0),
+        ("Heavy", 8, "Incapacitating", 0),
+        ("Heavy", 9, "Heavy", 3),
+        ("Heavy", 14, "Heavy", 3),
+        ("Heavy", 15, "Medium", 0),
+        ("Incapacitating", 0, "dead", 0),
+        ("Incapacitating", 1, "Incapacitating", 0),
+        ("Incapacitating", 8, "Incapacitating", 0),
+        ("Incapacitating", 9, "Heavy", 0),
+    ],
+)
+def test_a_roll_falls_due_on_its_day_and_does_what_the_table_says(
+    tmp_path: Path, level: WoundLevel, total: int, now_at: str | None, bonus: int
+) -> None:
+    path = new_saga(tmp_path, hurt(wound(level), **totalling(total)))
+    due = FIRST_DUE[level]
+    by: Command = Advance(actor=Desk(), read=whole(path), target=due)
+    if season_of(due) != season_of(TODAY):
+        by = AdvanceSeason(actor=Desk(), read=whole(path))
+    with writer_on(path, dice=Falls(2)) as writer:
+        move = done(writer, by).move
+    assert move is not None
+    assert (move.reached, [each.date for each in move.worked]) == (due, [due])
+    fell = now_at == "dead" or (now_at == "Incapacitating" and level == "Heavy")
+    assert move.stopped == ("something due" if fell else "target")
+    after = saved(path)
+    if now_at == "dead":
+        assert (after.dead_on, after.death_cause) == (due, "injury")
+        assert [each.level for each in after.wounds] == [level]
+        return
+    assert after.dead_on is None
+    lives = level == now_at == "Incapacitating"
+    assert after.incapacitated_penalty == (1 if lives else 0)
+    assert [
+        (each.level, each.bonus, each.interval_from, each.day_taken)
+        for each in after.wounds
+    ] == ([(now_at, bonus, due, TODAY)] if now_at else [])
+
+
+def test_each_stable_roll_adds_to_the_next_until_the_level_changes(
+    tmp_path: Path,
+) -> None:
+    path = new_saga(tmp_path, hurt(wound("Light"), stamina=0))
+    # 4, then 4 + 3, then 2 + 6 are stable; 2 + 9 heals it.
+    with writer_on(path, dice=Falls(4, 4, 2, 2)) as writer:
+        for week, bonus in ((1, 3), (2, 6), (3, 9)):
+            advance(writer, path, days_later(TODAY, 7 * week))
+            assert saved(path).wounds[0].bonus == bonus
+        advance(writer, path, days_later(TODAY, 28))
+    assert saved(path).wounds == ()
+    assert words(path)[-2] == "A Recovery roll of 11 for Ann's Light Wound: it healed."
+
+
+def test_the_die_takes_every_term_and_no_wound_penalty(tmp_path: Path) -> None:
+    aid = MagicalAid(name="Balm", bonus=4, first_day=TODAY, last_day=WEEK_ON)
+    light = replace(wound("Light"), bonus=3)
+    patient = hurt(
+        light,
+        wound("Heavy", "w-2"),
+        held=("vf_rapid_convalescence", "vf_fragile_constitution"),
+        chirurgeon=Medic(name="Hugo", score=5),
+        magical_aid=aid,
+        long_term_fatigue=2,
+        not_resting=True,
+    )
+    path = saga_on(tmp_path, WEEK_ON, patient)
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(5)) as writer:
+        writer.on_roll(heard.append)
+        done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+    (event,) = heard
+    lines = event.roll.lines
+    assert cited_line("medic", "Medic's Chirurgy", 5, 405) in lines
+    assert cited_line("magical_aid", "Magical aid", 4, 406) in lines
+    assert cited_line("recovery_so_far", "Recovery rolls so far", 3, 405) in lines
+    assert event.roll.target == cited_line("ease_factor", "Stable Ease Factor", 4, 405)
+    # Stamina 1, medic 5, aid 4, so far 3, +3 and -3, Weary -1, and the die.
+    assert event.roll.total == 1 + 5 + 4 + 3 + 3 - 3 - 1 + 5
+    assert not any("ound" in line.label for line in lines)
+
+
+CHIRURGY = AbilityXp(id="ab_chirurgy", specialty="cuts", xp=75)
+EMPIRICUS = (TakenEntry(id="vf_surgical_empiricus", copy_id="e"),)
+SKILLED = Character(id="med", name="Hugo", abilities=(CHIRURGY,))
+
+
+@pytest.mark.parametrize(
+    ("medic", "fits", "gives"),
+    [
+        (SKILLED, False, 5),
+        (SKILLED, True, 6),
+        (replace(SKILLED, virtues_and_flaws=EMPIRICUS), False, 2),
+        (replace(SKILLED, virtues_and_flaws=EMPIRICUS), True, 6),
+        (replace(SKILLED, abilities=()), False, 0),
+        (replace(SKILLED, wounds=(wound("Incapacitating"),)), True, 0),
+        (replace(SKILLED, dead_on=TODAY, death_cause="injury"), True, 0),
+        (replace(SKILLED, play_state="In Creation"), True, 0),
+        (Character(id="someone", name="Not Hugo"), False, 0),
+    ],
+    ids=[
+        "score",
+        "specialization",
+        "Empiricus outside it",
+        "Empiricus within it",
+        "unskilled",
+        "Incapacitated",
+        "dead",
+        "In Creation",
+        "gone",
+    ],
+)
+def test_a_medic_gives_their_score_as_it_is_on_the_day(
+    tmp_path: Path, medic: Character, fits: bool, gives: int
+) -> None:
+    light = replace(wound("Light"), specialization_fits=fits)
+    patient = hurt(light, chirurgeon=Medic(character_id="med"))
+    assert rolled(tmp_path, patient, medic).get("medic", 0) == gives
+
+
+def test_an_illness_is_tended_with_medicine_and_someone_may_tend_themself(
+    tmp_path: Path,
+) -> None:
+    patient = hurt(
+        replace(wound("Light"), cause="disease"),
+        chirurgeon=Medic(name="Hugo", score=9),
+        physician=Medic(character_id="ann"),
+        abilities=(AbilityXp(id="ab_medicine", xp=15),),
+    )
+    assert rolled(tmp_path, patient)["medic"] == 2
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "gives"), [(0, 7, 4), (1, 7, 0), (0, 6, 0), (-3, 90, 4)]
+)
+def test_magical_aid_counts_only_if_it_lasts_the_whole_interval(
+    tmp_path: Path, first: int, last: int, gives: int
+) -> None:
+    aid = MagicalAid(
+        name="Balm",
+        bonus=4,
+        first_day=days_later(TODAY, first),
+        last_day=days_later(TODAY, last),
+    )
+    lines = rolled(tmp_path, hurt(wound("Light"), magical_aid=aid))
+    assert lines.get("magical_aid", 0) == gives
+
+
+def test_aid_may_begin_each_interval_again_but_for_a_roll_that_waits(
+    tmp_path: Path,
+) -> None:
+    patient = hurt(wound("Light"), wound("Medium", "w-2"))
+    path = saga_on(tmp_path, WEEK_ON, patient)
+    aid = MagicalAid(
+        name="Balm", bonus=4, first_day=WEEK_ON, last_day=days_later(WEEK_ON, 60)
+    )
+    later_on = replace(aid, first_day=days_later(WEEK_ON, 1))
+    with writer_on(path) as writer:
+        for aided, said in (
+            (later_on, "An interval begins again only once the aid has begun."),
+            (None, "There is no magical aid to begin again with."),
+        ):
+            command = SetMagicalAid(**asked(path), aid=aided, restart_interval=True)
+            assert assert_refused_unchanged(writer, path, command).words == said
+        done(writer, SetMagicalAid(**asked(path), aid=aid, restart_interval=True))
+        light, medium = saved(path).wounds
+        assert (light.interval_from, medium.interval_from) == (TODAY, WEEK_ON)
+        done(writer, SetMagicalAid(**asked(path), aid=None))
+    assert saved(path).magical_aid is None
+
+
+def test_a_month_from_the_31st_ends_on_the_last_day_the_next_has(
+    tmp_path: Path,
+) -> None:
+    taken = SagaDate(year=1221, month=1, day=31)
+    medium = replace(wound("Medium"), day_taken=taken, interval_from=taken)
+    path = saga_on(tmp_path, taken, hurt(medium, **totalling(6)))
+    with writer_on(path, dice=Falls(2)) as writer:
+        move = advance(writer, path, SagaDate(year=1221, month=2, day=28))
+    assert [(each.date.month, each.date.day) for each in move.worked] == [(2, 28)]
+
+
+def test_the_more_serious_wound_goes_first_and_a_worse_one_rolls_again(
+    tmp_path: Path,
+) -> None:
+    """Once Incapacitated, the move stops there; one roll at each sunrise and
+    sunset is for every Incapacitating Wound."""
+    elder = replace(wound("Light", "old"), day_taken=days_later(TODAY, -1))
+    light, heavy = wound("Light", "new"), wound("Heavy", "deep")
+    heavy = replace(heavy, interval_from=replace(WEEK_ON, year=1219, month=12))
+    ben = replace(hurt(wound("Light")), id="ben", name="Ben")
+    path = new_saga(tmp_path, hurt(light, elder, heavy, stamina=0), ben)
+    # Heavy 9, old 2, new 4 and Ben's 3 + 1 on the 8th, then "old" on 8 April.
+    with writer_on(path, dice=Falls(9, 2, 4, 3, *[4] * 8)) as writer:
+        advance(writer, path, WEEK_ON)
+        worked = [each for each in words(path) if "roll" in each]
+        assert worked == [
+            "A Recovery roll of 9 for Ann's Heavy Wound: it got no worse.",
+            "A Recovery roll of 2 for Ann's Light Wound: it worsened and is now "
+            "Medium.",
+            "A Recovery roll of 4 for Ann's Light Wound: it got no worse.",
+            "A Recovery roll of 4 for Ben's Light Wound: it got no worse.",
+        ]
+    medium = next(each for each in saved(path).wounds if each.id == "old")
+    assert (medium.level, medium.interval_from) == ("Medium", WEEK_ON)
+
+    dying = hurt(wound("Incapacitating"), wound("Incapacitating", "w-2"))
+    path = new_saga(tmp_path, dying, info=replace(INFO, name="Dying"))
+    # Sunset 5 + 1, sunrise 5 + 1 - 1, then 2 + 1 - 2 and 2 + 1 - 3.
+    with writer_on(path, dice=Falls(5, 5, 2, 2)) as writer:
+        move = advance(writer, path, WEEK_ON)
+    assert [(each.date.day, each.date.night) for each in move.worked] == [
+        (1, True),
+        (2, False),
+        (2, True),
+        (3, False),
+    ]
+    assert (move.stopped, saved(path).dead_on) == ("something due", move.reached)
+
+
+def test_wounds_wait_while_circumstances_are_baneful_and_roll_once_after(
+    tmp_path: Path,
+) -> None:
+    kept = hurt(
+        wound("Light"),
+        held=("vf_baneful_circumstances",),
+        baneful_circumstances=True,
+        fatigue_counts_from=TODAY,
+    )
+    path = new_saga(tmp_path, kept)
+    after = days_later(TODAY, 30)
+    with writer_on(path, dice=Falls(4)) as writer:
+        assert advance(writer, path, after).worked == ()
+        waits = RecoveryRoll(**asked(path), wound_id="w-1")
+        said = assert_refused_unchanged(writer, path, waits).words
+        assert said == "No Recovery roll waits for that wound."
+        marks: dict[str, Any] = {
+            "not_resting": False,
+            "travelling_hard": False,
+            "travelling_on_foot": False,
+            "baneful_circumstances": False,
+        }
+        done(writer, SetFatigueMarks(**asked(path), **marks))
+        move = advance(writer, path, days_later(after, 1))
+    assert len(move.worked) == 1
+    assert saved(path).wounds[0].interval_from == after
+
+
+def test_doing_too_much_only_worsens_the_most_serious_wound(tmp_path: Path) -> None:
+    path = new_saga(
+        tmp_path,
+        hurt(wound("Light"), wound("Medium", "w-2"), stamina=0),
+        replace(ANN, id="ben"),
+    )
+    with writer_on(path, dice=Falls(9, 5)) as writer:
+        before = saved(path)
+        done(writer, OverdidIt(**asked(path)))
+        assert saved(path) == before
+        done(writer, OverdidIt(**asked(path)))
+        light, worse = saved(path).wounds
+        assert (light, worse.level) == (before.wounds[0], "Heavy")
+        said = assert_refused_unchanged(writer, path, OverdidIt(**asked(path, "ben")))
+    assert said.words == "Ann has no wound to make worse."
+
+
+def test_a_death_foretold_waits_and_one_taken_back_adds_no_wound(
+    tmp_path: Path,
+) -> None:
+    dying = hurt(wound("Incapacitating"), stamina=-3, incapacitated_penalty=2)
+    fated = replace(
+        dying,
+        id="ben",
+        virtues_and_flaws=(TakenEntry(id="vf_death_prophecy", copy_id="fate"),),
+    )
+    path = saga_on(tmp_path, TONIGHT, dying, fated)
+    with writer_on(path, dice=Falls(2, 2, 2)) as writer:
+        for who in ("ann", "ben"):
+            done(writer, RecoveryRoll(**asked(path, who), wound_id="w-1"))
+        assert saved(path, "ben").dead_on is None
+        assert saved(path, "ben").incapacitated_penalty == 3
+        done(writer, OverdidIt(**asked(path, "ben")))
+        assert saved(path, "ben").incapacitated_penalty == 3
+        assert saved(path).dead_on == TONIGHT
+        done(writer, TakeBackDeath(**asked(path)))
+        assert saved(path).dead_on is None
+        assert [each.id for each in saved(path).wounds] == ["w-1"]
+        # What they lost to it ends with it.
+        done(writer, RemoveWound(**asked(path), wound_id="w-1"))
+    assert saved(path).incapacitated_penalty == 0
+
+
+def test_who_and_what_helps_is_only_for_the_living_in_play(tmp_path: Path) -> None:
+    dead = hurt(wound("Light"), dead_on=TODAY, death_cause="injury")
+    making = replace(ANN, id="new", name="Bea", play_state="In Creation")
+    path = new_saga(tmp_path, dead, making, hurt(wound("Light"), id="ben"))
+    aid = MagicalAid(name="Balm", bonus=4, first_day=TODAY, last_day=WEEK_ON)
+    with writer_on(path) as writer:
+        for who, said in (
+            ("ann", "Ann is dead."),
+            ("new", "Bea is still In Creation and can't be hurt."),
+        ):
+            for command in (
+                SetMedics(**asked(path, who), chirurgeon=None),
+                SetMagicalAid(**asked(path, who), aid=aid),
+            ):
+                assert assert_refused_unchanged(writer, path, command).words == said
+        unknown = SetMedics(**asked(path, "ben"), specialization_fits=("w-9",))
+        assert assert_refused_unchanged(writer, path, unknown).words == (
+            "Ann has no such wound."
+        )
+        read = replace(unknown, read=RecordsRead({}), specialization_fits=("w-1",))
+        assert_refused_unchanged(writer, path, read)
+        done(writer, replace(unknown, specialization_fits=("w-1",)))
+        assert saved(path, "ben").wounds[0].specialization_fits
+
+
+def test_a_recovery_roll_takes_no_confidence(tmp_path: Path) -> None:
+    patient = hurt(wound("Light"), type="companion")
+    path = saga_on(tmp_path, WEEK_ON, patient)
+    with writer_on(path, dice=Falls(2)) as writer:
+        made = done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+        spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+        said = assert_refused_unchanged(writer, path, spend).words
+    assert said == (
+        "A Recovery roll does its work as it is made, "
+        "so no Confidence can be spent on it."
+    )
+
+
+def test_a_date_set_by_hand_begins_each_interval_again(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, hurt(wound("Light"), wound("Incapacitating", "w-2")))
+    target = days_later(TODAY, 40)
+    with writer_on(path, dice=Falls()) as writer:
+        done(writer, SetDate(actor=Desk(), read=whole(path), target=target))
+    assert {each.interval_from for each in saved(path).wounds} == {target}
+    assert {each.day_taken for each in saved(path).wounds} == {TODAY}
+
+
+@pytest.mark.parametrize("season", [False, True])
+@pytest.mark.parametrize("who_rolls", ["allowed", "every"])
+def test_with_their_own_dice_a_move_rests_at_each_roll_until_it_is_thrown(
+    tmp_path: Path, season: bool, who_rolls: Any
+) -> None:
+    """Every roll that waits on a morning is thrown without moving the date, the
+    first morning of a season's included."""
+    morning = SagaDate(year=1220, month=6, day=1 if season else 10)
+    since = days_later(morning, -7)
+    wounds = tuple(
+        replace(wound("Light", name), interval_from=since) for name in ("a", "b")
+    )
+    path = saga_on(tmp_path, since, hurt(*wounds), who_rolls=who_rolls)
+    own = who_rolls == "allowed"
+    with writer_on(path, dice=Falls()) as writer:
+        moves: dict[str, Any] = {"actor": Desk(), "own_dice": own}
+        moves["read"] = whole(path)
+        onward = Advance(**moves, target=days_later(morning, 5))
+        move = done(writer, AdvanceSeason(**moves) if season else onward).move
+        assert move is not None
+        assert (move.reached, move.stopped, move.worked) == (morning, "dice due", ())
+        for name in ("a", "b"):
+            again = Advance(
+                actor=Desk(),
+                read=whole(path),
+                target=days_later(morning, 1),
+                own_dice=own,
+            )
+            said = assert_refused_unchanged(writer, path, again).words
+            assert said == "A roll already waits for its dice, so the date rests here."
+            thrown = EnteredFaces(faces=(4,), mode="stress")
+            done(writer, RecoveryRoll(**asked(path), wound_id=name, entered=thrown))
+        assert {each.bonus for each in saved(path).wounds} == {3}
+        assert advance(writer, path, days_later(morning, 1), own_dice=own).stopped == (
+            "target"
+        )
+
+
+_WOUNDED = st.lists(
+    st.tuples(st.sampled_from(WOUND_LEVELS), st.integers(0, 60)), max_size=4
+)
+
+
+@settings(max_examples=25)
+@given(
+    ann=_WOUNDED,
+    ben=_WOUNDED,
+    seed=st.integers(0, 1000),
+    rests=st.sets(st.integers(1, 90), max_size=6),
+)
+def test_a_season_in_one_move_is_the_same_as_in_many_and_undo_gives_it_back(
+    ann: list[tuple[WoundLevel, int]],
+    ben: list[tuple[WoundLevel, int]],
+    seed: int,
+    rests: set[int],
+) -> None:
+    def person(who: str, taken: list[tuple[WoundLevel, int]]) -> Character:
+        return replace(
+            hurt(
+                *(
+                    replace(
+                        wound(level, f"w-{n}"),
+                        day_taken=days_later(TODAY, -ago),
+                        interval_from=days_later(TODAY, -ago),
+                    )
+                    for n, (level, ago) in enumerate(taken)
+                )
+            ),
+            id=who,
+        )
+
+    def both(path: Path) -> tuple[SagaDate, Character, Character]:
+        with SagaReader.open(path) as saga:
+            return saga.info().date, saved(path), saved(path, "ben")
+
+    people = (person("ann", ann), person("ben", ben))
+    ends = last_night(season_of(TODAY))
+    rested = [days_later(TODAY, each) for each in sorted(rests)]
+    left: list[object] = []
+    with tempfile.TemporaryDirectory() as folder:
+        for name, targets in (("One", [ends]), ("Many", [*rested, ends])):
+            info = replace(INFO, name=name)
+            path = new_saga(Path(folder), *people, info=info)
+            with writer_on(path, dice=SeededDice(seed)) as writer:
+                for target in targets:
+                    # A move stopped on the way is asked for again.
+                    while both(path)[0] < target:
+                        advance(writer, path, target)
+                left.append(both(path))
+                before = both(path)
+                done(writer, AdvanceSeason(actor=Desk(), read=whole(path)))
+                done(writer, UndoAdvance(actor=Desk()))
+                assert both(path) == before
+    assert left[0] == left[1]

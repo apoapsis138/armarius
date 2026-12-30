@@ -634,6 +634,11 @@ _V20: tuple[str, ...] = ()
 #: from fields it can't read.
 _V21: tuple[str, ...] = ()
 
+#: A character's wounds may have a medic or magical aid. One kept without any
+#: reads as having none, so nothing is rewritten: the version alone keeps an
+#: older Armarius from fields it can't read.
+_V22: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -657,4 +662,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V19),
     _statements(_V20),
     _statements(_V21),
+    _statements(_V22),
 )

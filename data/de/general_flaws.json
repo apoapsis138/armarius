@@ -1483,9 +1483,15 @@
       "page": 131,
       "verified": true,
       "text": "You are sickly and weak. You suffer a –3 penalty on all rolls to recover from wounds and diseases.",
+      "modifiers": [
+        {
+          "total": "recovery",
+          "amount": -3
+        }
+      ],
       "not_applied": [
         {
-          "effect": "–3 to rolls to recover from wounds and diseases",
+          "effect": "–3 to rolls to recover from diseases",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         }

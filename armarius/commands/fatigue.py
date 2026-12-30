@@ -173,10 +173,7 @@ class SetFatigueMarks(Command):
         ):
             raise Refusal(f"Travelling on foot changes nothing for {character.name}.")
         now = change.saga.info().date
-        for due, after in settled(context, now):
-            change.write.put(after)
-            change.enter(_passed(after, due.passing), ())
-            character = after
+        character = pass_waiting_days(change, character)
         try:
             marked = replace(
                 character,
@@ -189,6 +186,17 @@ class SetFatigueMarks(Command):
             raise Refusal(str(error)) from error
         change.write.put(counting_from(marked, now))
         return f"How {character.name}'s days pass was changed: {_marks(marked)}."
+
+
+def pass_waiting_days(change: Change, character: Character) -> Character:
+    """Save what each night and day of travel that already passed did to the
+    character's Fatigue, with a Diary entry for each; the character after."""
+    context = _context(change.saga, change.catalog, character)
+    for due, after in settled(context, change.saga.info().date):
+        change.write.put(after)
+        change.enter(_passed(after, due.passing), ())
+        character = after
+    return character
 
 
 def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:

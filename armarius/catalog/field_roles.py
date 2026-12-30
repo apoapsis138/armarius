@@ -18,6 +18,7 @@ from .conditions import (
     Closes,
     CreatedAsAnotherHouse,
     FeltAs,
+    HalvedOutsideSpecialty,
     HasCharacteristic,
     HasFact,
     HasScore,
@@ -183,8 +184,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "entry", plain="id name load quantity description place coverage"
             ),
             records.Wound: _f(
-                nested="day_taken interval_from", plain="id level cause bonus"
+                nested="day_taken interval_from",
+                plain="id level cause bonus specialization_fits",
             ),
+            records.Medic: _f(plain="character_id name score"),
+            records.MagicalAid: _f(nested="first_day last_day", plain="name bonus"),
             records.PersonalityTrait: _f(plain="name score"),
             records.Reputation: _f(
                 "type replaces_type", plain="content bad xp reach replaces"
@@ -194,7 +198,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations conditions secrets fatigue_counts_from "
-                "wounds dead_on",
+                "wounds chirurgeon physician magical_aid dead_on",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
@@ -202,7 +206,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "confidence_gained "
                 "confidence_spent confidence_raises short_term_fatigue "
                 "long_term_fatigue not_resting travelling_hard travelling_on_foot "
-                "baneful_circumstances death_cause death_past_soak epitaph "
+                "baneful_circumstances incapacitated_penalty death_cause death_past_soak epitaph "
                 "death_prophecy_met states known storyguide_id "
                 "private_notes player_name birth_name race_nationality "
                 "place_of_origin religion title_profession height weight hair "
@@ -287,7 +291,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Closes: _f(
                 "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"
             ),
-            ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),
+            **dict.fromkeys(
+                (ZeroAlwaysBotches, HalvedOutsideSpecialty),
+                _f("target", _FACT, "detail chosen"),
+            ),
             IsOfType: _f(plain="type"),
             HasFact: _f(nested="fact"),
             Holds: _f(

@@ -141,6 +141,8 @@ class RuleContext:
     )
     #: Whom the character deals with, if the total is based on social interaction.
     other: OtherPerson | None = None
+    #: The character who tends the wound a Recovery roll is for, if one does.
+    medic: Character | None = None
 
     @property
     def year(self) -> int:

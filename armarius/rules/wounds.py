@@ -19,7 +19,7 @@ from ..records import (
     WoundLevel,
 )
 from .breakdown import Breakdown, Line
-from .condition import WOUND_PENALTIES, Severity, wound_ranges
+from .condition import WOUND_PENALTIES, Severity, is_incapacitated, wound_ranges
 from .context import RuleContext
 from .fatigue import counting_from
 from .modifiers import facts_in_force, penalty_total
@@ -77,18 +77,26 @@ def wounded(
     return _with(character, level, cause, taken=now, counted=now)
 
 
+def with_wounds(character: Character, wounds: tuple[Wound, ...]) -> Character:
+    """The character with those wounds alone. What a time Incapacitated takes
+    from its rolls ends with it."""
+    dying = any(each.level == "Incapacitating" for each in wounds)
+    penalty = character.incapacitated_penalty if dying else 0
+    return replace(character, wounds=wounds, incapacitated_penalty=penalty)
+
+
 def killed(
-    character: Character, now: SagaDate, cause: WoundCause, past_soak: int
+    character: Character, now: SagaDate, cause: WoundCause, past_soak: int | None
 ) -> Character:
-    """The character, dead. The wound that killed them isn't among the ones they
-    had."""
+    """The character, dead: of damage that passed their Soak by so much, whose
+    wound isn't among the ones they had, or of a wound that is, with None."""
     return replace(character, dead_on=now, death_cause=cause, death_past_soak=past_soak)
 
 
 def brought_back(character: Character, now: SagaDate) -> Character:
     """The character with their death taken back: Incapacitated by the wound that
-    killed them, and with nothing counted of the days they were dead. ValueError
-    for someone alive."""
+    killed them, one they had or one more, and with nothing counted of the days
+    they were dead. ValueError for someone alive."""
     died = character.dead_on
     if died is None or character.death_cause is None:
         raise ValueError(f"{character.name or UNNAMED} isn't dead.")
@@ -103,13 +111,15 @@ def brought_back(character: Character, now: SagaDate) -> Character:
             for wound in character.wounds
         ),
     )
-    hurt = _with(
-        alive,
-        "Incapacitating",
-        character.death_cause,
-        taken=died,
-        counted=now,
-    )
+    hurt = alive
+    if character.death_past_soak is not None or not is_incapacitated(alive):
+        hurt = _with(
+            alive,
+            "Incapacitating",
+            character.death_cause,
+            taken=died,
+            counted=now,
+        )
     return hurt if now == died else counting_from(hurt, now)
 
 

@@ -39,6 +39,11 @@ class SpendConfidence(Command):
         # A roll someone else asked for is answered as one never made.
         if held is None or held.id != self.roll_id:
             raise Refusal("That roll can no longer have Confidence spent on it.")
+        if held.roll.breakdown.total_kind == "recovery":
+            raise Refusal(
+                "A Recovery roll does its work as it is made, "
+                "so no Confidence can be spent on it."
+            )
         try:
             after, amended = spend_confidence(context, held.roll, self.points)
             shown = replace(held.shown, confidence_points=amended.confidence_points)

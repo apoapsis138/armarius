@@ -25,6 +25,8 @@ from ..records import (
     Grant,
     Kept,
     LabSeasons,
+    MagicalAid,
+    Medic,
     PersonalityTrait,
     Record,
     Reputation,
@@ -52,8 +54,8 @@ class Field:
     #: by an edit; None if no edit may, only a Command of its own.
     read: Standing
     change: Standing | None = "storyguide"
-    #: Whether it holds another record's id (or None), read as None by who
-    #: can't read that record.
+    #: Whether it holds another record's id, by itself or as who a `Medic` is, or
+    #: None. It is read as None by who can't read that record.
     link: bool = False
     #: Whether it names a kept Picture (or None), which only someone whose
     #: view already shows that Picture may choose.
@@ -238,7 +240,17 @@ FIELDS: Table = {
         "place",
         "coverage",
     ),
-    Wound: _open("id", "level", "cause", "day_taken", "interval_from", "bonus"),
+    Wound: _open(
+        "id",
+        "level",
+        "cause",
+        "day_taken",
+        "interval_from",
+        "bonus",
+        "specialization_fits",
+    ),
+    Medic: _open("character_id", "name", "score"),
+    MagicalAid: _open("name", "bonus", "first_day", "last_day"),
     PersonalityTrait: _open("name", "score"),
     Condition: _open("id", "name", "note", "last_day"),
     Reputation: _open(
@@ -290,12 +302,17 @@ FIELDS: Table = {
                     "baneful_circumstances",
                     "fatigue_counts_from",
                     "wounds",
+                    "magical_aid",
+                    "incapacitated_penalty",
                     "dead_on",
                     "death_cause",
                     "death_past_soak",
                     "epitaph",
                 )
             },
+            # A medic the reader doesn't know of is as nobody.
+            "chirurgeon": Field("anyone", change=None, link=True),
+            "physician": Field("anyone", change=None, link=True),
             # Whether they can now be killed is the storyguide's to let be seen.
             "death_prophecy_met": Field("storyguide", change=None),
             "personality_traits": Field("anyone", change="player"),
