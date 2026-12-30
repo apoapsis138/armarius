@@ -103,6 +103,12 @@ class _Mover:
     ) -> Stopped | None:
         """Work out all that falls due by `last` in order of time, then rest
         there. Gives what stopped the move on the way, if anything did."""
+        with self._change.saga.rereading():
+            return self._pass_until(last, sources)
+
+    def _pass_until(
+        self, last: SagaDate, sources: tuple[DueSource, ...]
+    ) -> Stopped | None:
         done: set[tuple[int, tuple[SagaDate, str, str]]] = set()
         while (first := self._first_due(last, sources)) is not None:
             number, due = first
