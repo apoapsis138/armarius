@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from ..records import ROLES, Kept, Role, SagaDate, choices_text
+from ..records import ROLES, Kept, Role, SagaDate, choices_text, is_whole_number
 from .errors import InvalidRecord
 from .kinds import Kind
 
@@ -82,14 +82,15 @@ def format_version(text: str, format: str) -> int | None:
 
 
 def date_columns(date: SagaDate) -> Columns:
-    """The columns a table keeps a Saga date in."""
+    """The columns a table keeps a Saga date in: year, month, day and night,
+    in that order, which a statement may count on."""
     return asdict(date)
 
 
 def date_of(year: int, month: int, day: int, night: int) -> SagaDate:
     """The Saga date in a row's columns. InvalidRecord if they don't make one."""
     try:
-        if night not in (0, 1):
+        if not is_whole_number(night) or night not in (0, 1):
             raise ValueError("It is neither by day nor by night.")
         return SagaDate(year=year, month=month, day=day, night=bool(night))
     except ValueError as error:

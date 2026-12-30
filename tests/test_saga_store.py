@@ -969,9 +969,12 @@ def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
         saga.info()
     raw.execute("UPDATE saga SET body = json_remove(body, '$.date')")
     assert saga.info() == INFO
-    raw.execute("ALTER TABLE saga DROP COLUMN year")
-    raw.execute("ALTER TABLE saga ADD COLUMN year ANY")
-    raw.execute("UPDATE saga SET year = 1220.0")
+    for column, whole, damaged in (("night", "0", "0.0"), ("year", "1220", "1220.0")):
+        raw.execute(f"ALTER TABLE saga DROP COLUMN {column}")
+        raw.execute(f"ALTER TABLE saga ADD COLUMN {column} ANY")
+        raw.execute(f"UPDATE saga SET {column} = {damaged}")
+        with pytest.raises(InvalidRecord, match="damaged"):
+            saga.info()
+        raw.execute(f"UPDATE saga SET {column} = {whole}")
+        assert saga.info() == INFO
     raw.close()
-    with pytest.raises(InvalidRecord, match="damaged"):
-        saga.info()
