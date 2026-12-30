@@ -48,7 +48,7 @@ def row_table(
     view.setAccessibleName(listed.title)
     picks.listed(listed.key, partial(mark_key, view))
     boxes = {
-        entry.key: _pick_in(view, place, entry, entry.pick, listed, p, choose, ask)
+        entry.key: _pick_in(view, place, entry, entry.pick, listed, choose, ask)
         for place, entry in enumerate(listed.entries)
         if entry.pick is not None
     }
@@ -83,7 +83,6 @@ def _pick_in(
     entry: Entry,
     pick: CellPick,
     listed: SectionView,
-    p: Palette,
     choose: Callable[[str], None],
     ask: Callable[[Act], object],
 ) -> BoxedPick:
@@ -102,7 +101,7 @@ def _pick_in(
         if place != now:
             ask(pick.choices[place])
 
-    box = BoxedPick(p, come_to)
+    box = BoxedPick(come_to)
     box.addItems(labels)
     box.setCurrentIndex(now)
     box.setAccessibleName(f"{pick.column}: {entry.cells[0]}")

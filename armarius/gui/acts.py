@@ -276,6 +276,9 @@ class _RowActions(QObject):
         view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         view.customContextMenuRequested.connect(self._on_table_menu)
         view.installEventFilter(self)
+        self._picks = [box for box in boxes.values() if isinstance(box, QComboBox)]
+        for pick in self._picks:
+            pick.installEventFilter(self)
         for key, box in boxes.items():
             typed = [box.lineEdit()] if isinstance(box, QSpinBox) else []
             for widget in (box, *typed):
@@ -330,7 +333,7 @@ class _RowActions(QObject):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if (
-            watched is not self._view
+            not (watched is self._view or watched in self._picks)
             or not isinstance(event, QKeyEvent)
             or event.type() != QEvent.Type.KeyPress
         ):

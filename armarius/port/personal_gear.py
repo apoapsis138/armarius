@@ -75,7 +75,6 @@ _MOVED: Final[Mapping[GearPlace, str]] = MappingProxyType(
         "left_behind": "left {} behind",
     }
 )
-#: Where a piece of each kind may be.
 _PLACES_OF: Final[Mapping[Kind, tuple[GearPlace, ...]]] = MappingProxyType(
     {
         "weapon": ("in_hand", "carried", "left_behind"),
@@ -100,8 +99,18 @@ ARMOR_COLUMNS: Final = ("Name", _WHERE, "Cost", "Qty", "Prot", "Load")
 ITEM_COLUMNS: Final = ("Name", _WHERE, "Qty", "Load")
 #: What the Creation Worksheet has, of every kind in one list.
 _STARTING_COLUMNS: Final = ("Item", _WHERE, "Cost", "Qty", "Load")
+#: What a piece's details call each figure of its entry's, by its column.
+_WORTH: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "Init": "Init",
+        "Atk": "Attack",
+        "Dfn": "Defense",
+        "Dam": "Damage",
+        "Prot": "Protection",
+    }
+)
 #: The columns of figures, which each list has some of.
-_FIGURES: Final = ("Qty", "Init", "Atk", "Dfn", "Dam", "Prot", "Load")
+_FIGURES: Final = ("Qty", *_WORTH, "Load")
 
 
 def figures_among(columns: tuple[str, ...]) -> tuple[str, ...]:
@@ -156,6 +165,13 @@ def _cost(held: HeldGear) -> str:
     return COSTS[entry.cost] if entry and entry.cost else ""
 
 
+def _missing(catalog: Catalog, piece: GearItem) -> str:
+    """Why the catalog has nothing to say of it; empty if it has."""
+    if piece.entry is None or catalog.get(piece.entry):
+        return ""
+    return OUT_OF_PLAY if catalog.known(piece.entry) else UNKNOWN
+
+
 def _made_of(held: HeldGear, catalog: Catalog) -> tuple[Fact, ...]:
     """The weapon it is with what it takes to use, or the armor it is if it
     goes by a name of its own."""
@@ -176,24 +192,8 @@ def _made_of(held: HeldGear, catalog: Catalog) -> tuple[Fact, ...]:
             return ()
 
 
-def _worth(held: HeldGear) -> tuple[Fact, ...]:
-    match held.entry:
-        case Weapon() as weapon:
-            return (
-                Fact(label="Init", value=signed(weapon.initiative)),
-                Fact(label="Attack", value=signed(weapon.attack or 0)),
-                Fact(label="Defense", value=signed(weapon.defense)),
-                Fact(label="Damage", value=signed(weapon.damage or 0)),
-            )
-        case _ if held.covers:
-            said = signed(held.covers.protection)
-            return (Fact(label="Protection", value=said),)
-        case _:
-            return ()
-
-
 def _details(context: RuleContext, held: HeldGear) -> Summary:
-    piece, cost = held.piece, _cost(held)
+    piece, cost, figures = held.piece, _cost(held), _figures(held)
     weak = _too_weak(context, held)
     broken = Remark(mark="✘", words=f"{weak}, so it can't be used.")
     said = Summary(
@@ -203,7 +203,11 @@ def _details(context: RuleContext, held: HeldGear) -> Summary:
             Fact(label=_WHERE, value=PLACES[piece.place]),
             *((Fact(label="Cost", value=cost),) if cost else ()),
             Fact(label="Quantity", value=str(piece.quantity)),
-            *_worth(held),
+            *(
+                Fact(label=label, value=figures[column])
+                for column, label in _WORTH.items()
+                if column in figures
+            ),
             *(() if held.uncounted else (Fact(label="Load", value=str(held.load)),)),
             *(
                 (Fact(label="Description", value=piece.description),)
@@ -223,8 +227,7 @@ def _entry(
     """Its row under `columns`: its name, then what each of the rest asks."""
     said = {_WHERE: PLACES[held.piece.place], "Cost": _cost(held)} | _figures(held)
     if held.uncounted:
-        out = context.catalog.set_aside(held.piece.entry or "")
-        said |= {"Cost": OUT_OF_PLAY if out else UNKNOWN, "Load": ""}
+        said |= {"Cost": _missing(context.catalog, held.piece), "Load": ""}
     return Entry(
         key=key,
         cells=(_named(held), *(said.get(each, "") for each in columns[1:])),
@@ -266,9 +269,11 @@ def encumbrance(context: SeenContext) -> tuple[Entry, ...]:
     load, burden = load_total(rules), burden_total(rules)
     least = max(each for each in BURDENS if load.total >= each)
     loads = Fact(label="Load", value=str(load.total))
+    # A Burden that a Flaw makes higher isn't what the table has for a Load.
+    of_load = f", from a Load of {least}" if least else ""
     burdens = Fact(
         label="Burden",
-        value=f"{burden.total}, from a Load of {least}" if least else str(burden.total),
+        value=f"{burden.total}{of_load if burden.total == BURDENS[least] else ''}",
     )
     weighed = _weighed(rules, load)
 
@@ -279,7 +284,7 @@ def encumbrance(context: SeenContext) -> tuple[Entry, ...]:
             key=name,
             cells=(name, str(total.total)),
             citation=BURDEN_CITATION,
-            # What isn't counted is a passage of its own.
+            # Its notes name what isn't counted, which `weighed` already does.
             breakdown=replace(total, notes=()) if by_line else None,
             details=Summary(
                 title=name, subtitle=str(total.total), facts=facts, passages=weighed
@@ -589,6 +594,8 @@ class AddGearForm:
                 "Kind",
                 asking.pick("kind", "Kind", {k: _KINDS[k] for k in _KINDS}, "weapon"),
             )
+            if kind not in _KINDS:
+                return None
             if kind == "item":
                 return _asked(asking, kind, (None, None))
             suits = (e for e in catalog.entries.values() if isinstance(e, Armor))

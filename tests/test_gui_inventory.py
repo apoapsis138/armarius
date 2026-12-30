@@ -9,6 +9,7 @@ from html import unescape
 from pathlib import Path
 
 import pytest
+from conftest import saga_snapshot
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -69,7 +70,6 @@ GUNNAR = Character(
     ),
 )
 WREN = Character(id="ch-wren", name="Wren", known=True)
-TYBALT = Character(id="ch-tybalt", name="Tybalt", known=False, owner="ben")
 KNIGHT = replace(
     GUNNAR,
     id="ch-knight",
@@ -79,6 +79,7 @@ KNIGHT = replace(
 )
 LEATHER = "Metal Reinforced Leather, full"
 OWN_ACTS = ["Edit", "Delete", "Give to…"]
+LEFT = Qt.MouseButton.LeftButton
 
 
 def _codex(window: MainWindow) -> Codex:
@@ -112,12 +113,16 @@ def _where(window: MainWindow, name: str) -> QComboBox:
 
 
 def _move(window: MainWindow, name: str, place: str) -> None:
-    """Choose `place` in its row's drop-down, as a click on it does."""
+    """Open its row's drop-down and click `place` in it."""
     box = _where(window, name)
     at = box.findText(place)
     assert at >= 0, place
-    box.setCurrentIndex(at)
-    box.activated.emit(at)
+    box.showPopup()
+    offered = box.view()
+    row = offered.visualRect(offered.model().index(at, 0))
+    QTest.mouseClick(offered.viewport(), LEFT, pos=row.center())
+    # Offscreen, no window is active once the list closes.
+    window.activateWindow()
     QApplication.processEvents()
 
 
@@ -206,12 +211,13 @@ def test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row(
     _move(window, "Torches", "Left behind")
     assert _gear(path)["torches"].place == "left_behind"
 
-    links = [
+    [link] = [
         label
         for label in _shown(window).findChildren(QLabel)
         if 'href="Encumbrance"' in label.text()
     ]
-    links[0].linkActivated.emit("Encumbrance")
+    QTest.mouseClick(link, LEFT, pos=QPoint(5, link.height() // 2))
+    QApplication.processEvents()
     worked = _inspected(window)
     for part in ("Load carried:", "Not counted:", "Burden of Load", "Torches (6)"):
         assert part in worked, part
@@ -221,7 +227,7 @@ def test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row(
 @pytest.mark.shows("tab/character/Inventory | Inventory > Personal Gear")
 @pytest.mark.shows("tab/character/Inventory | Inventory: Give (gear)")
 def test_gear_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path):
-    path = saga(sagas, records=(GUNNAR, WREN, TYBALT))
+    path = saga(sagas, records=(GUNNAR, WREN))
     _inventory(window, path)
 
     def add(box: QDialog) -> None:
@@ -255,9 +261,9 @@ def test_gear_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path
     )
     press_on(_shown(window), "Add")
     assert [each.name for each in _gear(path).values()][-1] == "Rope"
-    before = _gear(path)
+    before = saga_snapshot(path)
     press_on(_shown(window), "Add")
-    assert _gear(path) == before
+    assert saga_snapshot(path) == before
 
     click_row(_shown(window), "Warhammer ✘")
     press_on(_shown(window), "Edit")
@@ -274,12 +280,14 @@ def test_gear_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path
     view = _table_of(window, "Armor")
     menu = _menu_at(view, "Chain Mail")
     assert _items(menu) == [*OWN_ACTS, "---", "Add"]
+    before = saga_snapshot(path)
     menu.actions()[1].trigger()
     menu.close()
-    assert "chain" in _gear(path)
-    view = _table_of(window, "Armor")
-    view.setFocus()
-    QTest.keyClick(view, Qt.Key.Key_Delete)
+    assert saga_snapshot(path) == before
+    # The Delete key asks from the row's own drop-down too.
+    box = _where(window, "Chain Mail, partial")
+    box.setFocus()
+    QTest.keyClick(box, Qt.Key.Key_Delete)
     QApplication.processEvents()
     assert "chain" not in _gear(path)
     assert titles[:4] == [
@@ -302,11 +310,10 @@ def test_a_player_changes_only_their_own_gear(
     open_chapter(window, "Inventory")
     assert list(buttons_of(_shown(window))) == ["Add", *OWN_ACTS]
     window.open_character("ch-other")
-    codex = _codex(window)
-    if "Inventory" in codex.chapters():
-        click_rail(codex, "Inventory")
-        assert not buttons_of(_shown(window))
-        assert not _shown(window).findChildren(QComboBox)
+    open_chapter(window, "Inventory")
+    assert "Warhammer ✘" in words(_shown(window))
+    assert not buttons_of(_shown(window))
+    assert not _shown(window).findChildren(QComboBox)
 
 
 @pytest.mark.shows("tab/worksheet/Equipment")

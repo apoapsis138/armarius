@@ -155,6 +155,15 @@ def test_encumbrance_is_worked_out_piece_by_piece(path: Path):
     ]
 
 
+def test_a_burden_a_flaw_makes_higher_is_not_said_to_be_the_loads(tmp_path: Path):
+    """DE p. 141: Primitive Equipment and armor that isn't Inexpensive."""
+    flaw = TakenEntry(id="vf_primitive_equipment", copy_id="p")
+    who = replace(GUNNAR, gear=(LEATHER,), virtues_and_flaws=(flaw,))
+    entries = _section(_sheet(new_saga(tmp_path, who)), "personal_gear").entries
+    assert entries[1].cells == ("Burden", "3")
+    assert _facts(entries[2]) == {"Load": "4", "Burden": "3"}
+
+
 def test_a_second_suit_put_on_takes_the_place_of_the_first(
     path: Path, writer: SingleWriter
 ):
@@ -168,8 +177,8 @@ def test_a_second_suit_put_on_takes_the_place_of_the_first(
     assert (now["chain"].place, now["leather"].place) == ("worn", "carried")
     # The row they were chosen in is out of date by now.
     assert _asked(path, put_on) is None
-    assert _done(writer, path, pick.choices[2].form) == "stale"
-    assert _gear(path) == now
+    late = _asked(path, pick.choices[2].form).command({})
+    assert_refused_unchanged(writer, path, late, reason="stale")
 
 
 def test_none_of_several_suits_is_worn(path: Path, writer: SingleWriter):
@@ -216,6 +225,8 @@ def test_what_is_added_is_checked_as_it_is_asked(path: Path):
         "",
         "☞ Needs Strength +2 and Gunnar has +1. It can still be carried.",
     )
+    unknown = form.asked({"kind": "obsolete"})
+    assert unknown.problem and [each.key for each in unknown.questions] == ["kind"]
     assert form.asked({"kind": "item"}).problem == "Say what it is."
     heavy = form.asked({"kind": "item", "name": "Anvil", "load": 101})
     assert heavy.problem == "Load must be at most 100."
@@ -268,7 +279,10 @@ def test_only_who_has_or_runs_someone_changes_their_gear(path: Path):
 def test_gear_the_catalog_lacks_is_listed_and_may_be_moved(tmp_path: Path):
     gone = GearItem(id="gone", entry="weapon_gone", place="in_hand")
     mail = replace(worn(MAIL["id"]), id="mail")
-    path = new_saga(tmp_path, replace(GUNNAR, gear=(gone, mail)))
+    cut = GearItem(id="cut", entry="practice:cut", coverage="full")
+    # The book has this one as partial only.
+    unmade = GearItem(id="unmade", entry="armor_heavy_leather", coverage="full")
+    path = new_saga(tmp_path, replace(GUNNAR, gear=(gone, mail, cut, unmade)))
     practice(path, tmp_path / "packs", MAIL)
     with writer_on(path) as writer:
         writer.admit("ana", "player")
@@ -277,7 +291,7 @@ def test_gear_the_catalog_lacks_is_listed_and_may_be_moved(tmp_path: Path):
         off = SwitchSource(actor=Desk(), source_id=source.id, in_play=False)
         assert outcome(answer(writer, off)) == "applied"
         sheet = _sheet(path, catalog=played(writer, path))
-        [lost], [out] = _rows(sheet, "weapons"), _rows(sheet, "armor")
+        [lost], suits = _rows(sheet, "weapons"), _rows(sheet, "armor")
         assert lost == (
             "weapon_gone",
             "In hand",
@@ -285,7 +299,7 @@ def test_gear_the_catalog_lacks_is_listed_and_may_be_moved(tmp_path: Path):
             "1",
             *("",) * 5,
         )
-        assert out[2] == "Out of play"
+        assert [suit[2] for suit in suits] == ["Out of play", "Not in the catalog", ""]
         details = _entry(sheet, "weapons", "gone").details
         assert details and details.note == "The catalog doesn't have it."
         assert _section(sheet, "personal_gear").entries[0].cells == ("Load", "0")

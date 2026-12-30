@@ -118,12 +118,11 @@ class OwnRows(QComboBox):
 
 class BoxedPick(QComboBox):
     """A drop-down in a table's cell, boxed so it is told from the plain words
-    beside it, in the ink of the page `p` it is on. It calls `come_to` as the
-    keyboard comes to it."""
+    beside it. It calls `come_to` as the keyboard comes to it."""
 
-    def __init__(self, p: Palette, come_to: Callable[[], None]) -> None:
+    def __init__(self, come_to: Callable[[], None]) -> None:
         super().__init__()
-        self.p, self._come_to = p, come_to
+        self._come_to = come_to
         self.setFont(serif(VALUE))
 
     def focusInEvent(self, event: QFocusEvent) -> None:
@@ -131,9 +130,8 @@ class BoxedPick(QComboBox):
         self._come_to()
 
 
-def paint_boxed(painter: QPainter, widget: BoxedPick) -> None:
+def paint_boxed(painter: QPainter, widget: BoxedPick, p: Palette) -> None:
     """The box with its choice in it and a small arrow at its right."""
-    p = widget.p
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     box = QRectF(widget.rect()).adjusted(0.5, 1.5, -0.5, -1.5)
     painter.setPen(QPen(QColor(murex(p) if _lively(widget) else p["rule-strong"]), 1))
@@ -312,7 +310,7 @@ class InkedChoices(QObject):
         if kind == QEvent.Type.Paint:
             painter = QPainter(widget)
             if isinstance(widget, BoxedPick):
-                paint_boxed(painter, widget)
+                paint_boxed(painter, widget, self.p)
             elif isinstance(widget, (QComboBox, PickerButton)):
                 paint_choice(painter, widget, self.p)
             else:
