@@ -251,8 +251,11 @@ def test_no_edit_of_the_character_changes_a_condition(tmp_path: Path):
         assert_refused_unchanged(
             writer, path, asked, reason="invalid", match="conditions"
         )
-        by_player = Create(actor=ANA, record=new, words="Made.")
-        assert_refused_unchanged(writer, path, by_player, reason="not permitted")
+        own = replace(new, owner="ana", play_state="In Creation")
+        by_player = Create(actor=ANA, record=own, words="Made.")
+        assert_refused_unchanged(
+            writer, path, by_player, reason="invalid", match="conditions"
+        )
         assert outcome(put(writer, SG, ANAS, SEEDED)) == "applied"
         assert of(path, "anas").conditions == held.conditions
         made = Create(actor=Desk(), record=new, words="Made.")
