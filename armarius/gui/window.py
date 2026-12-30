@@ -465,6 +465,13 @@ class MainWindow(QMainWindow):
 
             self.tell("This Theme Wasn't Saved", reason(error, paths.settings_file()))
 
+    def dress_again(self) -> None:
+        """Draw all of the desktop again in the theme in use, once its scale
+        (`style.tokens`) is another."""
+        self._apply_theme()
+        self._top.space_out()
+        self.redraw_in_place()
+
     def set_drafting(self, drafting: bool) -> None:
         """Put the window on drafting vellum, or take it off."""
         if drafting != self._drafting:
