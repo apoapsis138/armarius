@@ -1,0 +1,1 @@
+**Running from the source now needs Python 3.14.5, so update uv before you update Armarius.** Before, an older Python 3.14 could close Armarius without warning while you hosted or joined a saga. Now uv fetches a newer one. Run `uv self update`, or `winget upgrade --id=astral-sh.uv -e` if you installed uv with winget.
