@@ -9,12 +9,19 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QWidget
 
 from armarius.gui.style import liveries
-from armarius.gui.themes import Palette
 from armarius.style import fonts
 
 from .address import built, shown_in
 
-_STYLES = ("main", "chosen", "short")
+#: The properties the style sheet draws a widget by.
+STYLES = ("main", "chosen", "short")
+#: Every family a theme sets the book's words in.
+_BOOK_FACES = {fonts.SERIF} | {
+    family
+    for theme in liveries.THEMES
+    for look in [liveries.look(theme.palette_for(False, False))]
+    for family in (look.heading_family, look.title_family)
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,24 +36,22 @@ class Likeness:
     holder: str
 
 
-def _type(font: QFont, p: Palette) -> tuple[object, ...]:
+def _type(font: QFont) -> tuple[object, ...]:
     """`font`, said so that it is the same in every theme: each sets its
     headings in its own family, some in small capitals."""
-    look = liveries.look(p)
-    of_the_book = (fonts.SERIF, look.heading_family, look.title_family)
-    family = fonts.SERIF if font.family() in of_the_book else font.family()
+    family = fonts.SERIF if font.family() in _BOOK_FACES else font.family()
     capitals = None if font.bold() else font.capitalization()
     size = font.pointSizeF()
     return family, size, font.bold(), font.italic(), font.underline(), capitals
 
 
-def likeness(widget: QWidget, p: Palette) -> Likeness:
+def likeness(widget: QWidget) -> Likeness:
     holder = widget.parentWidget()
     return Likeness(
         type(widget).__qualname__,
         widget.objectName(),
-        tuple(widget.property(style) for style in _STYLES),
-        _type(built(widget).font, p),
+        tuple(widget.property(style) for style in STYLES),
+        _type(built(widget).font),
         "" if widget.isWindow() or holder is None else type(holder).__qualname__,
     )
 
@@ -58,10 +63,10 @@ def shown_under(top: QWidget) -> Iterator[QWidget]:
         yield from shown_under(child)
 
 
-def alike(top: QWidget, like: Likeness, p: Palette) -> list[QWidget]:
+def alike(top: QWidget, like: Likeness) -> list[QWidget]:
     """What is on screen in `top` and built as `like`."""
     return [
         widget
         for widget in shown_under(top)
-        if type(widget).__qualname__ == like.kind and likeness(widget, p) == like
+        if type(widget).__qualname__ == like.kind and likeness(widget) == like
     ]

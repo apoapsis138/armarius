@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import override
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QDynamicPropertyChangeEvent, QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
@@ -20,6 +20,7 @@ from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
 from . import address
+from .alike import STYLES
 from .change_list import Change, ChangeList
 from .describe import describe
 from .outline import Outline
@@ -80,6 +81,9 @@ class Tweaker(QObject):
         self._timer.stop()
         assert self._app is not None
         self._app.removeEventFilter(self)
+        self._stale = False
+        self.changes.reset()
+        self._refresh()
         self._select(None)
         self.window.choose_file, joined.join_saga = self._choose_file, self._join
         self.panel.close()
@@ -92,12 +96,7 @@ class Tweaker(QObject):
             return False
         if event.type() == QEvent.Type.Show and isinstance(watched, QDialog):
             _let_the_panel_be(watched)
-        if (
-            event.type() == QEvent.Type.Show
-            and self.changes.changes
-            and isinstance(watched, QWidget)
-            and watched.window() is not self.panel
-        ):
+        if self.changes.changes and self._redraws(watched, event):
             self._go_stale()
         if not (
             self.inspecting
@@ -122,6 +121,20 @@ class Tweaker(QObject):
         self.changes.undo()
         self._refresh()
 
+    def _redraws(self, watched: QObject, event: QEvent) -> bool:
+        """Whether `event` brings a thing of the app's onto the screen, takes
+        one off it or styles one anew."""
+        if isinstance(event, QDynamicPropertyChangeEvent):
+            if event.propertyName().toStdString() not in STYLES:
+                return False
+        elif event.type() not in (QEvent.Type.Show, QEvent.Type.Hide):
+            return False
+        return (
+            isinstance(watched, QWidget)
+            and not isinstance(watched, Outline)
+            and not self._in_panel(watched)
+        )
+
     def _go_stale(self) -> None:
         """Have the changes put on again once the app has drawn all it is
         drawing, and before any of it is painted: Qt paints last."""
@@ -132,14 +145,14 @@ class Tweaker(QObject):
     @override
     def event(self, event: QEvent) -> bool:
         if event.type() == _REFRESH:
-            self._refresh()
+            if self._stale:
+                self.look_again()
             return True
         return super().event(event)
 
     def _refresh(self) -> None:
         self._stale = False
-        if not self._closed:
-            self.changes.refresh(self.window.palette_)
+        self.changes.refresh(self.window.palette_)
 
     def _screens(self) -> list[QWidget]:
         """The app's windows on screen, a menu or a tooltip not among them."""
@@ -153,7 +166,7 @@ class Tweaker(QObject):
     def look_again(self) -> None:
         """Keep hold of the selected thing through a redraw, or let it go
         once its screen no longer shows it, and say what it is now."""
-        if self.changes.slipped():
+        if self._stale or self.changes.slipped(self.window.palette_):
             self._refresh()
         selected, where = self.selected, self._where
         if selected is not None and where is not None:

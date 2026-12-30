@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from itertools import count
 
 import shiboken6
 from PySide6.QtCore import QObject, Qt
@@ -25,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from armarius.gui.plain_text import plain_tooltip
 from armarius.gui.style.titles import EndLine
 from armarius.gui.style.typography import own_sheet
 from armarius.gui.widgets.layouts import FlowLayout
@@ -32,8 +34,10 @@ from armarius.gui.widgets.layouts import FlowLayout
 from .address import Built, built, is_rich, text_of
 from .describe import drawn_as_one_piece, spaced_by
 
-#: The property a widget's own rules are given by, so what it holds has none.
+#: The property a widget's own rules are given by. Each widget's is a number of
+#: its own, so the rules reach nothing it holds.
 _MARK = "tweaked"
+_marks = count(1)
 _STYLED = (
     QAbstractButton,
     QAbstractSpinBox,
@@ -63,8 +67,7 @@ class Put[T]:
         return shiboken6.isValid(self.thing) and self.read() == self.after
 
     def back(self) -> None:
-        if self.stands():
-            self.write(self.before)
+        self.write(self.before)
 
 
 def _put[T](
@@ -99,15 +102,15 @@ def takes_type(widget: QWidget) -> bool:
     if not isinstance(widget, _STYLED) or drawn_as_one_piece(widget):
         return False
     sizes = (QTextFormat.Property.FontPointSize, QTextFormat.Property.FontPixelSize)
-    return not (isinstance(widget, QLabel) and is_rich(widget)) or not any(
-        form.hasProperty(size) for form in _formats(widget) for size in sizes
-    )
+    return not (
+        isinstance(widget, QLabel) and is_rich(widget, widget.text())
+    ) or not any(form.hasProperty(size) for form in _formats(widget) for size in sizes)
 
 
 def takes_ink(widget: QWidget) -> bool:
     if not isinstance(widget, _STYLED) or drawn_as_one_piece(widget):
         return False
-    return not (isinstance(widget, QLabel) and is_rich(widget)) or all(
+    return not (isinstance(widget, QLabel) and is_rich(widget, widget.text())) or all(
         form.foreground().style() == Qt.BrushStyle.NoBrush for form in _formats(widget)
     )
 
@@ -128,8 +131,13 @@ def takes_words(widget: QWidget) -> bool:
     if not isinstance(widget, QLabel | QAbstractButton) or drawn_as_one_piece(widget):
         return False
     made = built(widget)
-    rich = isinstance(widget, QLabel) and is_rich(widget)
+    rich = isinstance(widget, QLabel) and is_rich(widget, made.text)
     return bool(made.words.strip()) and not (rich and _escaped(made) is None)
+
+
+def _as_written(label: QLabel, words: str) -> str:
+    """`words` as text that `label` shows as written."""
+    return plain_tooltip(words) if is_rich(label, words) else words
 
 
 def put_words(widget: QLabel | QAbstractButton, words: str) -> Put[str]:
@@ -137,10 +145,10 @@ def put_words(widget: QLabel | QAbstractButton, words: str) -> Put[str]:
     made = built(widget)
     if isinstance(widget, QAbstractButton):
         text = made.text.replace(made.text.strip(), words.replace("&", "&&"))
-    elif is_rich(widget):
+    elif is_rich(widget, made.text):
         text = made.text.replace(_escaped(made) or made.text, html.escape(words))
     else:
-        text = words
+        text = _as_written(widget, words)
 
     def write(text: str) -> None:
         if isinstance(widget, EndLine):
@@ -159,8 +167,10 @@ def put_rules(widget: QWidget, rules: str) -> Put[str]:
     own = widget.styleSheet()
     if own and "{" not in own:
         own = own_sheet(own)
-    widget.setProperty(_MARK, True)
-    sheet = f'{own}\n*[{_MARK}="true"] {{ {rules} }}'
+    if (mark := widget.property(_MARK)) is None:
+        mark = str(next(_marks))
+        widget.setProperty(_MARK, mark)
+    sheet = f'{own}\n*[{_MARK}="{mark}"] {{ {rules} }}'
     return _put(widget, "sheet", sheet, widget.styleSheet, widget.setStyleSheet)
 
 

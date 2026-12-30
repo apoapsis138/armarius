@@ -17,10 +17,10 @@ from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
 from armarius.gui.themes import Palette
 
 from . import puts
-from .address import Address, built, hold_built, let_built_go, screen_of
+from .address import Address, built, hold_built, let_built_go, screen_of, text_of
 from .address import of as address_of
 from .alike import Likeness, alike, likeness
-from .describe import ROLES, SPACING_STEPS, colour_name, face_of, spaced_by, title_of
+from .describe import ROLES, STEPS, colour_name, face_of, spaced_by, title_of
 from .puts import Put
 
 type AnyPut = Put[str] | Put[tuple[int, int]]
@@ -37,9 +37,9 @@ class Target:
     like: Likeness
     only: bool = False
 
-    def find(self, top: QWidget, p: Palette) -> list[QWidget]:
+    def find(self, top: QWidget) -> list[QWidget]:
         if not self.only:
-            return alike(top, self.like, p)
+            return alike(top, self.like)
         found = self.chosen.find(top)
         return [] if found is None else [found]
 
@@ -92,13 +92,13 @@ class TypeChange(Change):
 
 @dataclass(frozen=True, slots=True)
 class GapChange(Change):
-    gap: int
+    step: str
     what = "Spacing"
 
     @property
     @override
     def now(self) -> str:
-        return gap_words(self.gap)
+        return step_words(self.step)
 
     @override
     def takes(self, widget: QWidget) -> bool:
@@ -108,7 +108,7 @@ class GapChange(Change):
     def put_on(self, widget: QWidget, p: Palette) -> AnyPut:
         layout = spaced_by(widget)
         assert layout is not None
-        return puts.put_gap(layout, self.gap)
+        return puts.put_gap(layout, STEPS[self.step])
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,14 +158,16 @@ def role_words(role: str) -> str:
     return f"{role} · {ROLES[role].size:g}"
 
 
-def gap_words(gap: int) -> str:
-    return f"{SPACING_STEPS[gap]} · {gap}"
+def step_words(step: str) -> str:
+    return f"{step} · {STEPS[step]}"
 
 
-def target_of(widget: QWidget, p: Palette) -> Target:
+def target_of(widget: QWidget) -> Target:
     """`widget`, which is on screen, and all built alike."""
     made = built(widget)
-    return Target(address_of(widget), title_of(widget), made.words, likeness(widget, p))
+    return Target(
+        address_of(widget), title_of(widget, made.words), made.words, likeness(widget)
+    )
 
 
 class ChangeList:
@@ -179,7 +181,7 @@ class ChangeList:
     def __init__(self, tops: Callable[[], Sequence[QWidget]]) -> None:
         #: The app's windows on screen now.
         self._tops = tops
-        self.changes: list[Change] = []
+        self._changes: list[Change] = []
         #: Which changes, by their turn, had nothing to go on when their
         #: screen was last on show.
         self._lost: set[int] = set()
@@ -187,42 +189,48 @@ class ChangeList:
         self._held: list[QWidget] = []
         #: Show the screens without the changes, and keep them.
         self.original = False
+        self._palette: Palette | None = None
+
+    @property
+    def changes(self) -> tuple[Change, ...]:
+        return tuple(self._changes)
 
     @property
     def lost(self) -> list[Change]:
-        return [self.changes[turn] for turn in sorted(self._lost)]
+        return [self._changes[turn] for turn in sorted(self._lost)]
 
     def add(self, change: Change) -> None:
-        self.changes.append(change)
+        self._changes.append(change)
 
     def undo(self) -> None:
-        self.changes.pop()
-        self._lost.discard(len(self.changes))
+        self._changes.pop()
+        self._lost.discard(len(self._changes))
 
     def reset(self) -> None:
-        self.changes.clear()
+        self._changes.clear()
         self._lost.clear()
 
     def refresh(self, p: Palette) -> None:
         """Make the screens show the changes in the theme `p`."""
         self._put_back()
+        self._palette = p
         tops = self._tops()
-        found = [self._find(turn, tops, p) for turn in range(len(self.changes))]
+        found = [self._find(turn, tops) for turn in range(len(self._changes))]
         if self.original:
             return
         for widgets in found:
             for widget in widgets:
                 hold_built(widget)
                 self._held.append(widget)
-        for change, widgets in zip(self.changes, found, strict=True):
+        for change, widgets in zip(self._changes, found, strict=True):
             self._puts.extend(change.put_on(widget, p) for widget in widgets)
 
-    def _find(self, turn: int, tops: Sequence[QWidget], p: Palette) -> list[QWidget]:
-        change = self.changes[turn]
+    def _find(self, turn: int, tops: Sequence[QWidget]) -> list[QWidget]:
+        change = self._changes[turn]
         found = [
             widget
             for top in tops
-            for widget in change.target.find(top, p)
+            for widget in change.target.find(top)
             if change.takes(widget)
         ]
         if found:
@@ -232,17 +240,37 @@ class ChangeList:
         return found
 
     def _put_back(self) -> None:
+        # Once the app has set a value of its own, none under it goes back.
+        ours = {turn for turn, put in self._latest().items() if put.stands()}
         for put in reversed(self._puts):
-            put.back()
+            if (id(put.thing), put.what) in ours:
+                put.back()
         for widget in self._held:
             if shiboken6.isValid(widget):
                 let_built_go(widget)
         self._puts.clear()
         self._held.clear()
 
-    def slipped(self) -> bool:
-        """Whether the app has since given a changed thing a value of its own."""
-        last = {(id(put.thing), put.what): put for put in self._puts}
-        return any(
-            shiboken6.isValid(put.thing) and not put.stands() for put in last.values()
+    def _latest(self) -> dict[tuple[int, str], AnyPut]:
+        """The last put of each kind on each thing."""
+        return {(id(put.thing), put.what): put for put in self._puts}
+
+    def slipped(self, p: Palette) -> bool:
+        """Whether the theme `p` is another, or the app has since given a
+        changed thing a value or words of its own."""
+        if not self._changes:
+            return False
+        ours = self._latest()
+        return (
+            p != self._palette
+            or any(
+                shiboken6.isValid(put.thing) and not put.stands()
+                for put in ours.values()
+            )
+            or any(
+                shiboken6.isValid(widget)
+                and (id(widget), "words") not in ours
+                and text_of(widget) != built(widget).text
+                for widget in self._held
+            )
         )

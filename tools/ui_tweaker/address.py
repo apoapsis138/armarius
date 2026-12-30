@@ -45,11 +45,11 @@ def let_built_go(widget: QWidget) -> None:
     widget.setProperty(_BUILT, None)
 
 
-def is_rich(widget: QLabel) -> bool:
-    """Whether `widget` reads its text as markup."""
+def is_rich(widget: QLabel, text: str) -> bool:
+    """Whether `widget` reads `text` as markup."""
     form = widget.textFormat()
     return form == Qt.TextFormat.RichText or (
-        form == Qt.TextFormat.AutoText and Qt.mightBeRichText(widget.text())
+        form == Qt.TextFormat.AutoText and Qt.mightBeRichText(text)
     )
 
 
@@ -65,7 +65,7 @@ def words_of(widget: QWidget) -> str:
     """What `widget` reads, if it is a label or a button, without any markup:
     that holds the theme's colours."""
     text = text_of(widget)
-    if isinstance(widget, QLabel) and is_rich(widget):
+    if isinstance(widget, QLabel) and is_rich(widget, text):
         return QTextDocumentFragment.fromHtml(text).toPlainText()
     # A button draws "&&" as "&".
     return text.replace("&&", "&") if isinstance(widget, QAbstractButton) else text

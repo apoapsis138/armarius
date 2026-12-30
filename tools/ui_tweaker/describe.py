@@ -28,8 +28,8 @@ from .address import is_rich, words_of
 
 #: The palette's names a colour is said by, before any other that matches it.
 _INKS = ("foreground", "heading", "label", "dim", "accent", "text-accent")
-SPACING_STEPS: dict[int, str] = dict(
-    zip(tokens.SPACING, ("XS", "S", "M", "L", "XL"), strict=True)
+STEPS: dict[str, int] = dict(
+    zip(("XS", "S", "M", "L", "XL"), tokens.SPACING, strict=True)
 )
 ROLES = {
     "Page title": tokens.PAGE_TITLE,
@@ -80,7 +80,7 @@ def _kind(widget: QWidget) -> str:
 
 
 def _px(value: int) -> str:
-    step = SPACING_STEPS.get(value)
+    step = next((name for name, gap in STEPS.items() if gap == value), None)
     return f"{value} px · {step}" if step else f"{value} px"
 
 
@@ -117,7 +117,7 @@ def spacing_of(widget: QWidget) -> str:
 def _inks(widget: QWidget) -> set[str]:
     """The colours `widget`'s words are drawn in."""
     base = widget.palette().color(widget.foregroundRole()).name()
-    if not (isinstance(widget, QLabel) and is_rich(widget)):
+    if not (isinstance(widget, QLabel) and is_rich(widget, widget.text())):
         return {base}
     document = QTextDocument()
     document.setHtml(widget.text())
@@ -184,9 +184,9 @@ def _text_style(widget: QWidget, p: Palette) -> str:
     return f"{style} · {font.family()} · {font.pointSizeF():g} pt"
 
 
-def title_of(widget: QWidget) -> str:
-    """What the panel calls `widget`."""
-    words = words_of(widget).strip()
+def title_of(widget: QWidget, words: str) -> str:
+    """What the panel calls `widget`, which reads `words`."""
+    words = words.strip()
     if not words:
         return _kind(widget)
     shown = words if len(words) <= 30 else f"{words[:29]}…"
@@ -195,7 +195,7 @@ def title_of(widget: QWidget) -> str:
 
 def describe(widget: QWidget, p: Palette) -> Readout:
     """What `widget` is made of, its colour named from the theme `p`."""
-    title = title_of(widget)
+    title = title_of(widget, words_of(widget))
     size = f"{widget.width()} × {widget.height()} px"
     spaced = f"Margins {_margins(widget)} · spacing {spacing_of(widget)}"
     if drawn_as_one_piece(widget):
