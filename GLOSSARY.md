@@ -530,6 +530,16 @@ _Avoid_: Target, opponent
 
 ### Seasons and time
 
+**Saga date**:
+The day the saga has reached, in the Julian calendar, and whether it is day or
+night. Whatever happened in the saga is dated by one.
+_Avoid_: Current date, timestamp, today
+
+**Reckoning**:
+How a date is read as a season and a year. Seasons are whole months, Spring
+beginning in March, and a Winter keeps the year it began in.
+_Avoid_: Calendar system, season rules
+
 **Season plan**:
 What one character is to do with one season, locked in ahead of time and
 applied only when the saga advances.
@@ -559,7 +569,7 @@ _Avoid_: World update, world tick
 
 **Diary**:
 The saga's dated account of what happened, in plain words: one entry for
-each change, in the order made, with the season it was made in and the
+each change, in the order made, with the Saga date it was made on and the
 Remote seat that asked for it.
 _Avoid_: Log, journal, history
 

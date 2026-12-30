@@ -234,6 +234,14 @@ Device credential hashes, Invites and requests) is segregated on
 `armarius/store/seats.py`), imported only by `store/`, `commands/` and
 `remote/` (`tests/test_import_contracts.py`, `tests/test_disclosure_guard.py`).
 
+Game time is saved as a Saga date (`SagaDate`, ADR 0054): a Julian year, month
+and day, by day or by night. The saga has one, and so do each Diary entry and
+each revealed Secret. No season is saved. `season_of` in
+`armarius/calendarium.py` works out a date's season and that season's year, and
+no other module decides which days make a season. `store/season_stamps.py` dates
+what an older Armarius saved by year and season, in a saga file, an export or a
+season snapshot.
+
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to
 `migrated/`. Every field a 5.x save can hold gets a home, an overflow entry
