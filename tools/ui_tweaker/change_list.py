@@ -20,7 +20,16 @@ from . import puts
 from .address import Address, built, hold_built, let_built_go, screen_of, text_of
 from .address import of as address_of
 from .alike import Likeness, alike, likeness
-from .describe import ROLES, STEPS, colour_name, face_of, spaced_by, title_of
+from .describe import (
+    ROLES,
+    STEPS,
+    colour_name,
+    face_of,
+    role_words,
+    spaced_by,
+    step_words,
+    title_of,
+)
 from .puts import Put
 
 type AnyPut = Put[str] | Put[tuple[int, int]]
@@ -154,14 +163,6 @@ class WordsChange(Change):
         return puts.put_words(widget, self.words)
 
 
-def role_words(role: str) -> str:
-    return f"{role} · {ROLES[role].size:g}"
-
-
-def step_words(step: str) -> str:
-    return f"{step} · {STEPS[step]}"
-
-
 def target_of(widget: QWidget) -> Target:
     """`widget`, which is on screen, and all built alike."""
     made = built(widget)
@@ -187,6 +188,7 @@ class ChangeList:
         self._lost: set[int] = set()
         self._puts: list[AnyPut] = []
         self._held: list[QWidget] = []
+        self._on: dict[tuple[int, type[Change]], Change] = {}
         #: Show the screens without the changes, and keep them.
         self.original = False
         self._palette: Palette | None = None
@@ -201,6 +203,20 @@ class ChangeList:
 
     def add(self, change: Change) -> None:
         self._changes.append(change)
+
+    def rewrite(self, change: WordsChange) -> None:
+        """Add `change`, or have it stand for the last one if that rewrote the
+        same thing: typing is one change, and none once it reads as it did."""
+        last = self._changes[-1] if self._changes else None
+        if isinstance(last, WordsChange) and last.target == change.target:
+            self.undo()
+        if change.words != change.target.words:
+            self.add(change)
+
+    def on[C: Change](self, widget: QWidget, kind: type[C]) -> C | None:
+        """The last change of `kind` that `widget` shows."""
+        put = self._on.get((id(widget), kind))
+        return put if isinstance(put, kind) else None
 
     def undo(self) -> None:
         self._changes.pop()
@@ -223,7 +239,9 @@ class ChangeList:
                 hold_built(widget)
                 self._held.append(widget)
         for change, widgets in zip(self._changes, found, strict=True):
-            self._puts.extend(change.put_on(widget, p) for widget in widgets)
+            for widget in widgets:
+                self._puts.append(change.put_on(widget, p))
+                self._on[id(widget), type(change)] = change
 
     def _find(self, turn: int, tops: Sequence[QWidget]) -> list[QWidget]:
         change = self._changes[turn]
@@ -250,6 +268,7 @@ class ChangeList:
                 let_built_go(widget)
         self._puts.clear()
         self._held.clear()
+        self._on.clear()
 
     def _latest(self) -> dict[tuple[int, str], AnyPut]:
         """The last put of each kind on each thing."""

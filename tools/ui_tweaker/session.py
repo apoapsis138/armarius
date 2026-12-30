@@ -7,6 +7,8 @@ walk Qt's one tree of widgets.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import replace
 from typing import override
 
 import shiboken6
@@ -19,12 +21,30 @@ from armarius.gui.player_view import show_as
 from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
-from . import address
-from .alike import STYLES
-from .change_list import Change, ChangeList
-from .describe import describe
+from . import address, puts
+from .address import words_of
+from .alike import STYLES, alike, likeness
+from .change_list import (
+    Change,
+    ChangeList,
+    ColourChange,
+    GapChange,
+    Target,
+    TypeChange,
+    WordsChange,
+    target_of,
+)
+from .describe import (
+    colour_key,
+    colour_of,
+    describe,
+    role_of,
+    spacing_of,
+    step_of,
+    type_words,
+)
 from .outline import Outline
-from .panel import MODES, WIDTH, TweakerPanel
+from .panel import MODES, WIDTH, Held, TweakerPanel
 
 #: How often, in ms, the selection is looked for again after a redraw.
 _LOOK = 100
@@ -50,6 +70,10 @@ class Tweaker(QObject):
         self._closed = False
         self.inspecting = False
         self.changes = ChangeList(self._screens)
+        #: What the panel shows of the selected thing, and whether the next
+        #: change is for it alone.
+        self._held = Held()
+        self._only = False
         self._stale = False
         self.panel = panel = TweakerPanel(window.palette_)
         panel.resize(WIDTH, window.height())
@@ -60,6 +84,14 @@ class Tweaker(QObject):
         panel.player.clicked.connect(lambda: self._view_as(player=True))
         panel.inspect.clicked.connect(self._inspect)
         panel.up.clicked.connect(self._go_up)
+        panel.role.activated.connect(self._choose_role)
+        panel.step.activated.connect(self._choose_step)
+        panel.colour.activated.connect(self._choose_colour)
+        panel.words.textEdited.connect(self._rewrite)
+        panel.all_alike.clicked.connect(lambda: self._aim(only=False))
+        panel.only.clicked.connect(lambda: self._aim(only=True))
+        panel.undo.clicked.connect(self._undo)
+        panel.reset.clicked.connect(self._reset)
         self._choose_file, self._join = window.choose_file, joined.join_saga
         window.choose_file = self._refuse_saga
         joined.join_saga = lambda window: self._refuse_saga()
@@ -113,13 +145,73 @@ class Tweaker(QObject):
             self._select(watched)
         return True
 
-    def change(self, change: Change) -> None:
-        self.changes.add(change)
-        self._refresh()
+    def _change(self, make: Callable[[Target, QWidget], Change]) -> None:
+        """Add the change `make` gives for the selected thing."""
+        self.look_again()
+        if (held := self.selected) is None:
+            return
+        self.changes.add(make(self._target(held), held))
+        self._put_on()
 
-    def undo(self) -> None:
+    def _target(self, held: QWidget) -> Target:
+        return replace(target_of(held), only=self._only)
+
+    def _choose_role(self, index: int) -> None:
+        role, p = self.panel.role.itemData(index), self.window.palette_
+        if role != self._held.role:
+            self._change(lambda to, held: TypeChange(to, type_words(held, p), role))
+
+    def _choose_step(self, index: int) -> None:
+        step = self.panel.step.itemData(index)
+        if step != self._held.step:
+            self._change(lambda to, held: GapChange(to, spacing_of(held), step))
+
+    def _choose_colour(self, index: int) -> None:
+        key, p = self.panel.colour.itemData(index), self.window.palette_
+        if key != self._held.colour:
+            self._change(lambda to, held: ColourChange(to, colour_of(held, p), key))
+
+    def _rewrite(self, words: str) -> None:
+        self.look_again()
+        if self.selected is not None:
+            target = self._target(self.selected)
+            was = f"“{target.words.strip()}”"
+            self.changes.rewrite(WordsChange(target, was, words))
+            self._put_on()
+
+    def _aim(self, *, only: bool) -> None:
+        self._only = only
+        self._show()
+
+    def _undo(self) -> None:
         self.changes.undo()
-        self._refresh()
+        self._put_on()
+
+    def _reset(self) -> None:
+        self.changes.reset()
+        self._put_on()
+
+    def _put_on(self) -> None:
+        """Have the screens and the panel show the changes as they are now."""
+        self._stale = True
+        self.look_again()
+
+    def _held_by(self, widget: QWidget) -> Held:
+        """What the panel offers to change of `widget`."""
+        p, on = self.window.palette_, self.changes.on
+        role = step = colour = words = None
+        if puts.takes_type(widget):
+            put = on(widget, TypeChange)
+            role = put.role if put else role_of(widget, p) or ""
+        if puts.takes_gap(widget):
+            step = step_of(widget)
+        if puts.takes_ink(widget):
+            put = on(widget, ColourChange)
+            colour = put.key if put else colour_key(widget, p) or ""
+        if puts.takes_words(widget):
+            words = words_of(widget)
+        count = len(alike(widget.window(), likeness(widget)))
+        return Held(role, step, colour, words, count, self._only)
 
     def _redraws(self, watched: QObject, event: QEvent) -> bool:
         """Whether `event` brings a thing of the app's onto the screen, takes
@@ -191,6 +283,7 @@ class Tweaker(QObject):
         if widget is not None and widget.objectName() == "qt_scrollarea_viewport":
             widget = widget.parentWidget()
         self.selected = widget
+        self._only = False
         self._where = None if widget is None else address.of(widget)
         if widget is not None:
             self._top = widget.window()
@@ -207,6 +300,9 @@ class Tweaker(QObject):
         can_go_up = selected is not None and not selected.isWindow()
         self.panel.show_inspecting(self.inspecting, can_go_up)
         self.panel.show_readout(None if selected is None else describe(selected, p), p)
+        self._held = Held() if selected is None else self._held_by(selected)
+        self.panel.show_held(self._held)
+        self.panel.show_count(len(self.changes.changes))
         outline = self._outline
         if outline is not None and not shiboken6.isValid(outline):
             outline = None

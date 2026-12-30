@@ -102,6 +102,12 @@ def spaced_by(widget: QWidget) -> QLayout | None:
     return parent.layout() if parent else None
 
 
+def step_of(widget: QWidget) -> str:
+    """The step `widget`'s one gap is, or ""."""
+    said = spacing_of(widget)
+    return next((step for step in STEPS if said == _px(STEPS[step])), "")
+
+
 def spacing_of(widget: QWidget) -> str:
     layout = spaced_by(widget)
     if layout is None:
@@ -147,14 +153,18 @@ def palette_keys(p: Palette) -> list[str]:
     )
 
 
+def colour_key(widget: QWidget, p: Palette) -> str | None:
+    """The colour of `p` that all `widget`'s words are in, or None."""
+    inks = _inks(widget)
+    return next((key for key in palette_keys(p) if {p[key].lower()} == inks), None)
+
+
 def colour_of(widget: QWidget, p: Palette) -> str:
     """The colour `widget`'s words are in: its name in `p`, or its hex."""
+    if key := colour_key(widget, p):
+        return colour_name(key)
     inks = _inks(widget)
-    if len(inks) > 1:
-        return "Several colours"
-    drawn = inks.pop()
-    named = (key for key in palette_keys(p) if p[key].lower() == drawn)
-    return next((colour_name(key) for key in named), drawn)
+    return "Several colours" if len(inks) > 1 else inks.pop()
 
 
 def face_of(role: str, p: Palette) -> str:
@@ -176,6 +186,21 @@ def role_of(widget: QWidget, p: Palette) -> str | None:
         ),
         None,
     )
+
+
+def role_words(role: str) -> str:
+    return f"{role} · {ROLES[role].size:g}"
+
+
+def type_words(widget: QWidget, p: Palette) -> str:
+    """The text style of `widget`'s words, as the panel's choices say it."""
+    if role := role_of(widget, p):
+        return role_words(role)
+    return f"{widget.font().family()} · {widget.font().pointSizeF():g}"
+
+
+def step_words(step: str) -> str:
+    return f"{step} · {STEPS[step]}"
 
 
 def _text_style(widget: QWidget, p: Palette) -> str:
