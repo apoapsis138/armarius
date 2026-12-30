@@ -39,6 +39,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import NamedTuple
 
 from ..calendarium import in_words
 from ..catalog import (
@@ -48,7 +49,7 @@ from ..catalog import (
     load_definitive_edition,
     saga_catalog,
 )
-from ..records import Character, Record
+from ..records import Character, Record, SagaDate
 from ..rules import Check
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, Role, Viewer, seen
@@ -432,12 +433,7 @@ class SingleWriter:
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
                 self._play_by(catalog, tx.change_counter)
-                # Confidence gives levels back too, for the roll it amends.
-                rested = (
-                    frozenset[str]()
-                    if rolls
-                    else _less_tired(tired, self._tired_by_rolls(store))
-                )
+                rested = _rested(tired, self._tired_by_rolls(store), rolls)
         except (_Refuse, StoreError) as error:
             _unlink_best_effort(staged_snapshot)
             refusing = isinstance(error, _Refuse)
@@ -473,22 +469,23 @@ class SingleWriter:
             if not dropped(*held)
         }
 
-    def _tired_by_rolls(self, store: SagaStore) -> dict[str, int]:
-        """The Short-Term levels lost by each character out of creation that a
-        Fatigue roll is held for."""
-        lost: dict[str, int] = {}
+    def _tired_by_rolls(self, store: SagaStore) -> dict[str, _Tired]:
+        """The date and the Short-Term levels lost, for each character out of
+        creation that a Fatigue roll is held for."""
+        lost: dict[str, _Tired] = {}
         for (character_id, _), made in self._latest_rolls.items():
             if made.roll.breakdown.total_kind == "fatigue_roll":
                 found = store.look_up(character_id)
                 if found is None or not isinstance(who := found.record, Character):
                     continue
                 if who.play_state != "In Creation":
-                    lost[character_id] = who.short_term_fatigue
+                    now = store.info().date
+                    lost[character_id] = _Tired(now, who.short_term_fatigue)
         return lost
 
     def _drop_fatigue_rolls(self, rested: Collection[str]) -> None:
-        """Let nobody spend Confidence on a Fatigue roll whose cost has been
-        rested off: it would give back a level lost since."""
+        """Let nobody spend Confidence on a Fatigue roll from before a
+        rest or a new date: it would give back a level lost since."""
         self._latest_rolls = {
             held: made
             for held, made in self._latest_rolls.items()
@@ -735,11 +732,25 @@ def _found(command: Command) -> set[str]:
     return {i for i, version in command.read.versions.items() if version}
 
 
-def _less_tired(before: Mapping[str, int], after: Mapping[str, int]) -> frozenset[str]:
+class _Tired(NamedTuple):
+    date: SagaDate
+    lost: int
+
+
+def _rested(
+    before: Mapping[str, _Tired],
+    after: Mapping[str, _Tired],
+    rolls: Collection[RollEvent],
+) -> frozenset[str]:
+    """Who has rested, gone back In Creation, or reached another date. A
+    Command that made `rolls` rests nobody: Confidence gives levels back too,
+    for the roll it amends."""
     return frozenset(
         character_id
-        for character_id, lost in before.items()
-        if after.get(character_id, -1) < lost
+        for character_id, was in before.items()
+        if (now := after.get(character_id)) is None
+        or now.date != was.date
+        or (now.lost < was.lost and not rolls)
     )
 
 

@@ -18,14 +18,17 @@ from conftest import (
     MAY_CAST,
     Falls,
     assert_refused_unchanged,
+    made_up_pack,
     new_saga,
     writer_on,
 )
 from rules_kit import MUNDANE, cited_line
 
-from armarius.catalog import load_definitive_edition
+from armarius.calendarium import last_night, season_of
+from armarius.catalog import Spell, load_definitive_edition
 from armarius.commands import (
     Advance,
+    AdvanceSeason,
     Applied,
     CastSpell,
     Command,
@@ -56,7 +59,14 @@ from armarius.records import (
     SagaDate,
     TakenEntry,
 )
-from armarius.rules import RuleContext, counting_from, fatigue_penalty, soak_total
+from armarius.rules import (
+    RuleContext,
+    counting_from,
+    fatigue_penalty,
+    learning_limit,
+    next_fatigue,
+    soak_total,
+)
 from armarius.store import SagaReader
 
 ANN = Character(id="ann", name="Ann", stamina=1)
@@ -112,6 +122,11 @@ def lost(path: Path, who: str = "ann") -> tuple[int, int]:
     """The Short-Term and Long-Term levels they have lost."""
     character = saved(path, who)
     return character.short_term_fatigue, character.long_term_fatigue
+
+
+def date_of(path: Path) -> SagaDate:
+    with SagaReader.open(path) as saga:
+        return saga.info().date
 
 
 def words(path: Path) -> list[str]:
@@ -232,6 +247,31 @@ def test_a_held_entry_changes_a_penalty_only_where_there_is_one(
     # Both kinds count together.
     assert fatigue_penalty(context(1, 2)).total == by_level[3]
     assert soak_total(context(0)) == soak_total(context(4))
+    pilum = catalog.entries["spell_pilum_of_fire"]
+    assert isinstance(pilum, Spell)
+    fresh, tired = (
+        learning_limit(context(level), pilum, within_focus=False) for level in (0, 4)
+    )
+    assert fresh == tired
+
+
+def test_however_much_is_taken_off_a_penalty_it_is_never_a_bonus(
+    tmp_path: Path,
+) -> None:
+    hardy = {
+        "id": "vf_hardy",
+        "name": "Hardy",
+        "kind": "virtue",
+        "category": "general",
+        "size": "minor",
+        "modifiers": [{"total": "fatigue_penalty", "amount": 2}],
+    }
+    catalog = made_up_pack(tmp_path / "pack", hardy, base=load_definitive_edition())
+    who = holding("vf_enduring_constitution", "vf_hardy", long_term_fatigue=2)
+    context = RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+    assert fatigue_penalty(context).total == 0
+    tired = replace(context, character=replace(who, long_term_fatigue=4))
+    assert fatigue_penalty(tired).total == -2
 
 
 @pytest.mark.parametrize("asked", [TIRE, CAST, LOOK, DARE, HEARD_OF])
@@ -281,6 +321,28 @@ def test_confidence_that_saves_a_fatigue_roll_gives_its_level_back(
     assert saved(path).confidence_spent == 1
 
 
+def test_more_confidence_gives_back_a_roll_s_level_only_once(tmp_path: Path) -> None:
+    ann = replace(ANN, type="companion", confidence_raises=1, short_term_fatigue=1)
+    path = new_saga(tmp_path, ann)
+    with writer_on(path, dice=Falls(4)) as writer:
+        made = done(writer, TIRE)
+        assert lost(path) == (2, 0)
+        for version in (2, 3):
+            spend = SpendConfidence(
+                **asked_of_ann(version), roll_id=made.roll_ids[0], points=1
+            )
+            done(writer, spend)
+            assert lost(path) == (1, 0)
+
+
+def _a_day_on(path: Path) -> Command:
+    return Advance(actor=Desk(), read=read_all(path), target=day(3, 2))
+
+
+def _set_back(path: Path) -> Command:
+    return SetDate(actor=Desk(), read=read_all(path), target=day(2, 1))
+
+
 def _back_in_creation(path: Path) -> Command:
     now = replace(saved(path), play_state="In Creation")
     return Put(
@@ -289,22 +351,28 @@ def _back_in_creation(path: Path) -> Command:
 
 
 @pytest.mark.parametrize(
-    "between",
+    ("face", "weakened", "between"),
     [
-        lambda _: rest(2, "one"),
-        lambda _: rest(2, FatigueLost(short_term=0, long_term=1)),
-        lambda _: RestEveryone(actor=Desk()),
-        lambda path: Advance(actor=Desk(), read=read_all(path), target=day(3, 2)),
-        lambda path: SetDate(actor=Desk(), read=read_all(path), target=day(2, 1)),
-        _back_in_creation,
+        (4, False, lambda _: rest(2, "one")),
+        (4, False, lambda _: rest(2, FatigueLost(short_term=0, long_term=1))),
+        (4, False, lambda _: RestEveryone(actor=Desk())),
+        (4, False, _a_day_on),
+        (4, False, _set_back),
+        (4, False, _back_in_creation),
+        # The date moves on, though no level comes back.
+        (4, True, _a_day_on),
+        (4, True, _set_back),
+        (5, False, _a_day_on),
+        (5, False, _set_back),
     ],
 )
-def test_no_confidence_goes_on_a_fatigue_roll_whose_cost_is_rested_off(
-    tmp_path: Path, between: Callable[[Path], Command]
+def test_no_confidence_goes_on_a_fatigue_roll_after_a_rest_or_a_new_date(
+    tmp_path: Path, face: int, weakened: bool, between: Callable[[Path], Command]
 ) -> None:
     """A level is like any other, so it would give back one lost since."""
-    path = new_saga(tmp_path, replace(ANN, type="companion"))
-    with writer_on(path, dice=Falls(4)) as writer:
+    ann = replace(ANN, type="companion", baneful_circumstances=weakened)
+    path = new_saga(tmp_path, ann)
+    with writer_on(path, dice=Falls(face)) as writer:
         made = done(writer, TIRE)
         done(writer, between(path))
         with SagaReader.open(path) as saga:
@@ -407,8 +475,9 @@ def test_someone_in_creation_neither_tires_nor_rests(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("who", "until", "left"),
     [
-        # Any move clears what is Short-Term, one to the evening too.
+        # Any move clears what is Short-Term, one to the evening too (DE p. 404).
         (holding(short_term_fatigue=4), day(3, 1, night=True), (0, 0)),
+        # A night's rest gives back one Long-Term level (DE p. 404).
         (holding(short_term_fatigue=1, long_term_fatigue=3), day(3, 3), (0, 1)),
         (holding(long_term_fatigue=3), day(3, 1, night=True), (0, 3)),
         (holding(long_term_fatigue=3), day(3, 20), (0, 0)),
@@ -418,9 +487,11 @@ def test_someone_in_creation_neither_tires_nor_rests(tmp_path: Path) -> None:
             day(3, 20),
             (0, 3),
         ),
+        # A day of hard travel costs one (DE p. 408).
         (holding(travelling_hard=True, not_resting=True), day(3, 4), (0, 3)),
         # What the day costs, the night gives back.
         (holding(travelling_hard=True), day(3, 4), (0, 0)),
+        # Twice as many, unless they go on foot (DE p. 138).
         (
             holding("vf_motion_sickness", travelling_hard=True, not_resting=True),
             day(3, 3),
@@ -441,7 +512,6 @@ def test_someone_in_creation_neither_tires_nor_rests(tmp_path: Path) -> None:
 def test_what_moving_the_date_does_to_fatigue(
     tmp_path: Path, who: Character, until: SagaDate, left: tuple[int, int]
 ) -> None:
-    # Bob's nights and days are counted beside Ann's, moment by moment.
     people = (counted(who), counted(replace(who, id="bob", name="Bob")))
     whole = saga_named(tmp_path, "Whole", *people)
     with writer_on(whole) as writer:
@@ -498,6 +568,38 @@ def test_a_mark_counts_only_the_days_after_it_is_set(tmp_path: Path) -> None:
         done(writer, marks())
         advance(writer, path, day(3, 11))
         assert lost(path) == (0, 3)
+
+
+def test_a_mark_changes_nothing_of_a_night_or_day_already_passed(
+    tmp_path: Path,
+) -> None:
+    """A season begins with its first night's rest still to be worked out."""
+    ann = counted(replace(ANN, long_term_fatigue=3, not_resting=True))
+    path = new_saga(tmp_path, ann)
+    with writer_on(path) as writer:
+        advance(writer, path, last_night(season_of(INFO.date)))
+        done(writer, marks())
+        done(writer, AdvanceSeason(actor=Desk(), read=read_all(path)))
+        resting, now = saved(path), date_of(path)
+        waiting = next_fatigue(resting, now)
+        assert waiting is not None and waiting.when == now
+        with SagaReader.open(path) as saga:
+            version = saga.get(Character, "ann").version
+        done(writer, marks(version, not_resting=True))
+        assert lost(path) == (0, resting.long_term_fatigue - 1)
+        advance(writer, path, replace(now, day=now.day + 3))
+        assert lost(path) == (0, resting.long_term_fatigue - 1)
+
+
+def test_marks_set_for_each_of_a_party_count_the_same_days(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, ANN, Character(id="bob", name="Bob"))
+    with writer_on(path) as writer:
+        for who in ("ann", "bob"):
+            on = marks(travelling_hard=True, not_resting=True)
+            read = RecordsRead({who: 1})
+            done(writer, replace(on, character_id=who, read=read))
+        advance(writer, path, day(3, 3))
+        assert lost(path) == lost(path, "bob") == (0, 2)
 
 
 @pytest.mark.parametrize("target", [day(6, 1), day(2, 1)])

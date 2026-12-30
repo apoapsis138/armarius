@@ -16,6 +16,7 @@ from ..rules import (
     Passing,
     Roll,
     RuleContext,
+    after_date_set,
     after_passing,
     counting_from,
     fatigue_cost,
@@ -30,7 +31,7 @@ from ..rules import (
     regain_fatigue,
     rested,
     set_fatigue,
-    still_counting,
+    settled,
 )
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal
@@ -120,7 +121,8 @@ class Rest(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RestEveryone(Command):
     """Give every character In Play all their Short-Term levels back. It names
-    none of them, so it passes over whoever rest gives nothing."""
+    none of them, so it passes over whoever rest gives nothing. Its answer says
+    only that everyone rested; each who did has a Diary entry of their own."""
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))
 
@@ -136,7 +138,6 @@ class RestEveryone(Command):
                 continue
             after = rested(character, now, all_of_it=True)
             change.write.put(after)
-            # Each has an entry of their own, so whoever runs one reads it.
             change.enter(f"{after.name} rested. {_at(after)}", ())
         return "Everyone rested."
 
@@ -144,7 +145,8 @@ class RestEveryone(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetFatigueMarks(Command):
     """Set what a passing day does to a character's Fatigue, all of it at once.
-    Each mark stays until it is set otherwise."""
+    Each mark stays until it is set otherwise, and changes nothing of a night or
+    day already passed."""
 
     read: RecordsRead
     character_id: str
@@ -169,6 +171,11 @@ class SetFatigueMarks(Command):
             and not is_sick_unless_on_foot(context)
         ):
             raise Refusal(f"Travelling on foot changes nothing for {character.name}.")
+        now = change.saga.info().date
+        for due, after in settled(context, now):
+            change.write.put(after)
+            change.enter(_passed(after, due.passing), ())
+            character = after
         try:
             marked = replace(
                 character,
@@ -179,7 +186,7 @@ class SetFatigueMarks(Command):
             )
         except ValueError as error:
             raise Refusal(str(error)) from error
-        change.write.put(still_counting(character, marked, change.saga.info().date))
+        change.write.put(counting_from(marked, now))
         return f"How {character.name}'s days pass was changed: {_marks(marked)}."
 
 
@@ -205,14 +212,7 @@ def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
         after = after_passing(context, passing, when)
         working.put(after)
         fell = is_unconscious(after) and not is_unconscious(before)
-        match passing:
-            case "short-term":
-                words = f"{after.name}'s Short-Term Fatigue passed."
-            case "rest":
-                words = f"{after.name} rested for the night."
-            case "travel":
-                words = f"{after.name} travelled hard all day."
-        return Outcome(f"{words} {_at(after)}", stops=fell)
+        return Outcome(_passed(after, passing), stops=fell)
 
     return Due(when=when, record_id=character_id, thing=passing, work=pass_time)
 
@@ -224,18 +224,14 @@ def fatigue_once_date_set(change: Change) -> None:
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         before = stored.record
-        if before.play_state == "In Creation":
+        after = after_date_set(before, now)
+        if after == before:
             continue
-        after = before
-        if before.fatigue_counts_from is not None:
-            after = counting_from(after, now)
         words = f"{after.name}'s rest and travel count again from {in_words(now)}."
-        if passes_with_time(before):
-            after = replace(after, short_term_fatigue=0)
-            words = f"{after.name}'s Short-Term Fatigue passed. {_at(after)}"
-        if after != before:
-            change.write.put(after)
-            change.enter(words, ())
+        if after.short_term_fatigue < before.short_term_fatigue:
+            words = _passed(after, "short-term")
+        change.write.put(after)
+        change.enter(words, ())
 
 
 def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
@@ -249,6 +245,17 @@ def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
 def _refuse_in_creation(character: Character) -> None:
     if character.play_state == "In Creation":
         raise Refusal(f"{character.name} is still In Creation and can't tire.")
+
+
+def _passed(after: Character, passing: Passing) -> str:
+    match passing:
+        case "short-term":
+            words = f"{after.name}'s Short-Term Fatigue passed."
+        case "rest":
+            words = f"{after.name} rested for the night."
+        case "travel":
+            words = f"{after.name} travelled hard all day."
+    return f"{words} {_at(after)}"
 
 
 def _levels(count: int) -> str:

@@ -172,7 +172,8 @@ open transaction and a revoked seat's queued Command never applies.
   for each character, in memory alone (a small Memento), so that
   `SpendConfidence` can add to it and judge it again. The amended roll keeps
   its id and goes where the first one went. A Fatigue roll is let go once
-  its character has rested, since Confidence would give back a later loss.
+  its character has rested or the date has changed, since Confidence would give
+  back a later loss.
   One asker's roll never replaces another's. Confidence changes only by the
   Commands in `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would

@@ -1,12 +1,14 @@
 """Fatigue: the levels lost, what they take from a roll, and what
 a day's rest or hard travel changes (DE pp. 403-404, 408).
 
-Every rule that costs Fatigue calls `lose_fatigue`, and every one that gives it
-back `regain_fatigue`.
+What costs someone levels calls `lose_fatigue`, and what gives some back
+`regain_fatigue`. Moving the date clears what is Short-Term by `after_passing`,
+and setting it by hand by `after_date_set`.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 from typing import Literal, NamedTuple
 
@@ -168,6 +170,27 @@ def after_passing(context: RuleContext, passing: Passing, when: SagaDate) -> Cha
         case "travel":
             after = lose_fatigue(character, when, long_term=travel_loss(context))
     return counting_from(after, when)
+
+
+def settled(
+    context: RuleContext, now: SagaDate
+) -> Iterator[tuple[FatigueDue, Character]]:
+    """Each night and day of travel that has passed by `now` and still waits to
+    be worked out, with the character once it has come about."""
+    while (due := _next_counted(context.character)) and due.when <= now:
+        after = after_passing(context, due.passing, due.when)
+        yield due, after
+        context = replace(context, character=after)
+
+
+def after_date_set(character: Character, now: SagaDate) -> Character:
+    """The character once the date is set to `now` by hand, earlier or later:
+    what is Short-Term has passed, unless Baneful Circumstances keep it, and
+    their nights and days count again from `now`."""
+    if character.play_state == "In Creation":
+        return character
+    left = 0 if passes_with_time(character) else character.short_term_fatigue
+    return counting_from(replace(character, short_term_fatigue=left), now)
 
 
 def still_counting(before: Character, after: Character, now: SagaDate) -> Character:

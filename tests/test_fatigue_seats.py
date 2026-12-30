@@ -8,7 +8,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
@@ -44,8 +50,8 @@ from armarius.store import SagaReader
 
 #: What only a Fatigue Command or the date changes, with a value to try.
 FATIGUE = {
-    "short_term_fatigue": 0,
-    "long_term_fatigue": 0,
+    "short_term_fatigue": 1,
+    "long_term_fatigue": 1,
     "not_resting": True,
     "travelling_hard": True,
     "travelling_on_foot": True,
@@ -160,7 +166,7 @@ def test_only_a_storyguide_rests_everyone_and_hears_of_none_they_cant_read(
 def test_no_edit_changes_fatigue_and_no_new_character_brings_any(
     tmp_path: Path, name: str, actor: Actor
 ) -> None:
-    kept = replace(SEEN, short_term_fatigue=2, long_term_fatigue=1)
+    kept = replace(SEEN, short_term_fatigue=2, long_term_fatigue=2)
     path = new_saga(tmp_path, kept)
     changed: dict[str, Any] = {name: FATIGUE[name]}
     edited = replace(kept, name="Tytalus the Elder", covenant_id=None, **changed)
@@ -183,6 +189,7 @@ async def test_fatigue_commands_over_wire(
     host: RemoteHost,
     identity: ident.HostIdentity,
     saga_path: Path,
+    writer: SingleWriter,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
@@ -233,6 +240,9 @@ async def test_fatigue_commands_over_wire(
 
     # What it costs, and how many levels a saga keeps, aren't the asker's to say.
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+    before = saga_snapshot(saga_path)
     for kind, bad in (
         ("rest", {"to": {"short_term": 101, "long_term": 0}}),
         ("rest", {"to": {"short_term": 0, "long_term": -1}}),
@@ -244,4 +254,5 @@ async def test_fatigue_commands_over_wire(
     ):
         answer = await ask(kind, **bad)
         assert (answer["type"], answer["code"]) == ("error", "malformed")
+    assert (saga_snapshot(saga_path), heard) == (before, [])
     ana_pipe.close_peer()

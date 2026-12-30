@@ -105,6 +105,7 @@ from .experience import (
 )
 from .fatigue import (
     Passing,
+    after_date_set,
     after_passing,
     counting_from,
     fatigue_level,
@@ -118,7 +119,7 @@ from .fatigue import (
     regain_fatigue,
     rested,
     set_fatigue,
-    still_counting,
+    settled,
     travel_loss,
 )
 from .fatigue_roll import fatigue_cost, fatigue_roll
@@ -348,6 +349,7 @@ __all__ = [
     "advice_on",
     "affinity_raises",
     "affinity_with",
+    "after_date_set",
     "after_passing",
     "against",
     "age",
@@ -508,6 +510,7 @@ __all__ = [
     "set_fatigue",
     "set_xp",
     "settle_house",
+    "settled",
     "shared_apprenticeship",
     "shared_art_xp",
     "short_arts",
@@ -523,7 +526,6 @@ __all__ = [
     "starting_spell_limit",
     "status_refusal",
     "steps_emptied",
-    "still_counting",
     "switch_tradition",
     "switched",
     "take_and_settle_house",
