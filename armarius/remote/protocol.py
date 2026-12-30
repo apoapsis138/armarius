@@ -1226,9 +1226,10 @@ def _confidence_command(
     message: SpendConfidenceMsg | AwardConfidenceMsg | RaiseConfidenceScoreMsg,
     actor: Seat,
 ) -> Request:
+    command: Request
     match message:
         case SpendConfidenceMsg():
-            return SpendConfidence(
+            command = SpendConfidence(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
@@ -1236,7 +1237,7 @@ def _confidence_command(
                 points=message.points,
             )
         case AwardConfidenceMsg():
-            return AwardConfidence(
+            command = AwardConfidence(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
@@ -1245,12 +1246,13 @@ def _confidence_command(
                 bonus=message.bonus,
             )
         case RaiseConfidenceScoreMsg():
-            return RaiseConfidenceScore(
+            command = RaiseConfidenceScore(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 note=message.note,
             )
+    return command
 
 
 def build_command(message: CommandMessage, seat_id: str) -> Request:
