@@ -30,6 +30,7 @@ from ..rules import (
     has_days,
     is_dead,
     is_incapacitated,
+    may_spend_confidence,
     medic_for,
     recoveries_due,
     recovery_from,
@@ -45,6 +46,7 @@ from ..seats import seen
 from ..store import SagaReads
 from .character_command import CharacterCommand
 from .command import (
+    Actor,
     Change,
     Command,
     RecordsRead,
@@ -52,7 +54,7 @@ from .command import (
     RollEvent,
     refuse_others_read,
 )
-from .due import Due, Outcome, Working
+from .due import Due, Offered, Outcome, Working
 from .fatigue import pass_waiting_days
 from .rolling import StressRoll
 
@@ -292,7 +294,20 @@ def recovery_due(saga: SagaReads, last: SagaDate) -> Due | None:
         working.put(after)
         fell = is_incapacitated(after) and not is_incapacitated(before)
         words = _told(before, after, wound, made.total)
-        return Outcome(words, stops=fell or is_dead(after))
+        offered = Offered(made, before, by_hand)
+        return Outcome(
+            words,
+            stops=fell or is_dead(after),
+            offered=offered if may_spend_confidence(context, made) else None,
+        )
+
+    def by_hand(actor: Actor) -> RecoveryRoll:
+        return RecoveryRoll(
+            actor=actor,
+            read=RecordsRead({}),
+            character_id=character_id,
+            wound_id=wound.id,
+        )
 
     return Due(
         when=when, record_id=character_id, thing=wound.id, work=recover, rolls=True

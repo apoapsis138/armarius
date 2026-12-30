@@ -69,7 +69,8 @@ from armarius.store import SagaReader
 TODAY = INFO.date
 TONIGHT = replace(TODAY, night=True)
 WEEK_ON = days_later(TODAY, 7)
-ANN = Character(id="ann", name="Ann", stamina=1)
+#: A grog has no Confidence, so no roll of theirs stops a move for it.
+ANN = Character(id="ann", name="Ann", type="grog", stamina=1)
 #: When the first roll for a wound taken as a test's saga begins falls due.
 FIRST_DUE: Mapping[WoundLevel, SagaDate] = {
     "Light": WEEK_ON,
@@ -673,9 +674,121 @@ def test_no_confidence_once_what_the_roll_did_no_longer_stands(
         said = assert_refused_unchanged(writer, path, spend).words
     assert said == {
         "botched": "Confidence can't be spent on a roll that botched.",
-        "dead of a later roll": "Ann is dead.",
         "dead of another's roll": "Ann is dead.",
     }.get(since, "That roll can no longer have Confidence spent on it.")
+
+
+def test_a_move_rests_at_each_roll_its_patient_may_spend_confidence_on(
+    tmp_path: Path,
+) -> None:
+    """They spend or pass before the next roll is thrown (DE p. 29)."""
+    two = (wound("Light", "a"), wound("Light", "b"))
+    bold, plain = hurt(*two, **BOLD), replace(hurt(wound("Light")), id="ben")
+    spent_up = replace(hurt(wound("Light"), **BOLD), id="cy", confidence_spent=3)
+    path = saga_on(tmp_path, TODAY, bold, plain, spent_up)
+    beyond = days_later(WEEK_ON, 1)
+    heard: list[RollEvent] = []
+
+    def moved() -> Applied:
+        return done(writer, Advance(actor=Desk(), read=whole(path), target=beyond))
+
+    def spend(roll_id: str) -> SpendConfidence:
+        return SpendConfidence(**asked(path), roll_id=roll_id, points=1)
+
+    with writer_on(path, dice=Falls(2, 2, 4, 4)) as writer:
+        writer.on_roll(heard.append)
+        first = moved()
+        assert first.move is not None
+        assert (first.move.reached, first.move.stopped) == (WEEK_ON, "confidence")
+        assert "Ann" not in first.move.why
+        assert [each.level for each in saved(path).wounds] == ["Medium", "Light"]
+        done(writer, spend(first.roll_ids[0]))
+        assert [(w.level, w.bonus) for w in saved(path).wounds] == [
+            ("Light", 3),
+            ("Light", 0),
+        ]
+        # To move again is to pass, and nobody else's roll stops it.
+        second = moved()
+        assert second.move is not None
+        assert (second.move.reached, second.move.stopped) == (WEEK_ON, "confidence")
+        for settled in (first, second):
+            if settled is second:
+                last = moved()
+                assert last.move is not None and last.move.stopped == "target"
+                assert last.roll_ids == ()
+            said = assert_refused_unchanged(
+                writer, path, spend(settled.roll_ids[0])
+            ).words
+            assert said == "That roll can no longer have Confidence spent on it."
+    assert [each.id for each in heard] == [*first.roll_ids * 2, *second.roll_ids]
+    assert {saved(path, who).wounds[0].bonus for who in ("ben", "cy")} == {3}
+
+
+@pytest.mark.parametrize(
+    ("faces", "stopped", "spends"),
+    [((2,), "confidence", True), ((0, 0), "something due", False)],
+    ids=["died", "botched"],
+)
+def test_a_point_may_save_someone_a_move_killed_but_for_a_botch(
+    tmp_path: Path, faces: tuple[int, ...], stopped: str, spends: bool
+) -> None:
+    path = saga_on(tmp_path, TODAY, DYING)
+    with writer_on(path, dice=Falls(*faces)) as writer:
+        made = done(
+            writer, Advance(actor=Desk(), read=whole(path), target=days_later(TODAY, 1))
+        )
+        assert made.move is not None and made.move.stopped == stopped
+        assert (saved(path).dead_on, len(made.roll_ids)) == (TONIGHT, int(spends))
+        if spends:
+            spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+            done(writer, spend)
+            assert saved(path).dead_on is None
+
+
+@pytest.mark.parametrize("season", [False, True])
+def test_a_stop_where_the_move_was_to_end_is_passed_by_the_next_one(
+    tmp_path: Path, season: bool
+) -> None:
+    """On the last day asked for, or a new season's first morning, with another's
+    roll still waiting there. Moving on passes on the first roll, though neither
+    the date nor its patient's own wounds have changed since it."""
+    morning = SagaDate(year=1220, month=6, day=1) if season else WEEK_ON
+    since = days_later(morning, -7)
+    ann = hurt(replace(wound("Light"), interval_from=since), **BOLD)
+    path = saga_on(tmp_path, since, ann, replace(ann, id="ben"))
+    with writer_on(path, dice=Falls(4, 4)) as writer:
+        asking: dict[str, Any] = {"actor": Desk(), "read": whole(path)}
+        first = done(
+            writer,
+            AdvanceSeason(**asking) if season else Advance(**asking, target=morning),
+        )
+        assert first.move is not None
+        assert (first.move.reached, first.move.stopped) == (morning, "confidence")
+        assert saved(path, "ben").wounds[0].bonus == 0
+        second = advance(writer, path, days_later(morning, 1))
+        assert (second.reached, second.stopped) == (morning, "confidence")
+        assert saved(path, "ben").wounds[0].bonus == 3
+        spend = SpendConfidence(**asked(path), roll_id=first.roll_ids[0], points=1)
+        said = assert_refused_unchanged(writer, path, spend).words
+        assert said == "That roll can no longer have Confidence spent on it."
+        assert advance(writer, path, days_later(morning, 1)).stopped == "target"
+
+
+@pytest.mark.parametrize("patient", [DYING, hurt(wound("Light"), **BOLD)])
+def test_undo_gives_back_the_point_spent_on_a_moves_roll(
+    tmp_path: Path, patient: Character
+) -> None:
+    path = saga_on(tmp_path, TODAY, patient)
+    before = saved(path)
+    with writer_on(path, dice=Falls(2)) as writer:
+        move = Advance(actor=Desk(), read=whole(path), target=WEEK_ON)
+        made = done(writer, move)
+        assert saved(path).dead_on or saved(path).wounds != before.wounds
+        spend = SpendConfidence(**asked(path), roll_id=made.roll_ids[0], points=1)
+        done(writer, spend)
+        spent = whole(path).change_counter
+        done(writer, UndoAdvance(actor=Desk(), confirm_at=spent))
+    assert saved(path) == before
 
 
 def test_a_date_set_by_hand_begins_each_interval_again(tmp_path: Path) -> None:
@@ -754,7 +867,9 @@ def test_a_season_in_one_move_is_the_same_as_in_many_and_undo_gives_it_back(
     seed: int,
     rests: set[int],
 ) -> None:
-    def person(who: str, taken: list[tuple[WoundLevel, int]]) -> Character:
+    def person(
+        who: str, taken: list[tuple[WoundLevel, int]], **changed: Any
+    ) -> Character:
         return replace(
             hurt(
                 *(
@@ -767,13 +882,14 @@ def test_a_season_in_one_move_is_the_same_as_in_many_and_undo_gives_it_back(
                 )
             ),
             id=who,
+            **changed,
         )
 
     def held(path: Path) -> tuple[SagaInfo, list[Character]]:
         with SagaReader.open(path) as saga:
             return saga.info(), [each.record for each in saga.find(Character)]
 
-    people = (person("ann", ann), person("ben", ben))
+    people = (person("ann", ann), person("ben", ben, **BOLD))
     ends = last_night(season_of(TODAY))
     rested = [days_later(TODAY, each) for each in sorted(rests)]
     left: list[object] = []

@@ -398,6 +398,7 @@ def test_the_days_do_nothing_to_the_dead_and_a_death_taken_back_counts_from_then
     ends = Condition(id="c-1", name="Lamed", last_day=TODAY)
     alive = replace(
         ANN,
+        type="grog",
         wounds=wounds("Light"),
         short_term_fatigue=2,
         long_term_fatigue=3,

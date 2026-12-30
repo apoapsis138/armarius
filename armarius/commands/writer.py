@@ -446,8 +446,8 @@ class SingleWriter:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
-        self._drop_settled(stood, stands, rolls)
         move = moves[0] if moves else None
+        self._drop_settled(stood, stands, rolls, moved=move is not None)
         return _applied(event, rolls, checks, catalog.codes, created_id, move)
 
     def _catalog_with(
@@ -491,12 +491,15 @@ class SingleWriter:
         before: Mapping[str, _Standing],
         after: Mapping[str, _Standing],
         rolls: Collection[RollEvent],
+        *,
+        moved: bool,
     ) -> None:
         """Let nobody spend Confidence on a roll once something else changed what
-        it did: the point would undo that too."""
+        it did: the point would undo that too. To move the date is also to pass
+        on every roll for a wound, even where it comes to rest on the same one."""
         since: dict[BreakdownKind, frozenset[str]] = {
-            "fatigue_roll": _rested(before, after, rolls),
-            "recovery": _harmed(before, after),
+            "fatigue_roll": _rested(before, after, () if moved else rolls),
+            "recovery": frozenset(before) if moved else _harmed(before, after),
         }
         self._latest_rolls = {
             held: made

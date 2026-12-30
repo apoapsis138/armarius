@@ -27,7 +27,7 @@ from seat_kit import (
     send_json,
     writer_fixture,  # noqa: F401
 )
-from seat_permissions_kit import ANA, BENS, OTHER_SG, SEEN, SG, UNSEEN, outcome
+from seat_permissions_kit import ANA, BEN, BENS, OTHER_SG, SEEN, SG, UNSEEN, outcome
 
 from armarius.calendarium import days_later
 from armarius.commands import (
@@ -50,6 +50,7 @@ from armarius.commands import (
     SetMagicalAid,
     SetMedics,
     SingleWriter,
+    SpendConfidence,
     WholeSaga,
 )
 from armarius.records import (
@@ -305,7 +306,7 @@ def test_no_edit_changes_what_helps_them_heal(
 def test_the_host_throws_all_of_a_seats_move_whatever_it_asks(
     tmp_path: Path, season: bool
 ) -> None:
-    path = new_saga(tmp_path, hurt(SEEN))
+    path = new_saga(tmp_path, hurt(SEEN, type="grog"))
     with SagaReader.open(path) as saga:
         read = WholeSaga(saga.change_counter)
     # 9 is stable, and 9 + 3 heals it.
@@ -319,6 +320,44 @@ def test_the_host_throws_all_of_a_seats_move_whatever_it_asks(
     assert done.move.stopped == "target"
     left = [each.bonus for each in saved(path, "anas").wounds]
     assert left == ([] if season else [3])
+
+
+@pytest.mark.parametrize(("actor", "runs"), [(SG, True), (OTHER_SG, False)])
+def test_a_move_offers_a_roll_to_whoever_moved_only_for_someone_they_run(
+    tmp_path: Path, actor: Actor, runs: bool
+) -> None:
+    """Of another storyguide's, the mover isn't told that a roll was made."""
+    path = new_saga(tmp_path, hurt(BENS))
+    with SagaReader.open(path) as saga:
+        read = WholeSaga(saga.change_counter)
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(2)) as writer:
+        admit(writer)
+        writer.on_roll(heard.append)
+        onward = Advance(actor=actor, read=read, target=days_later(WEEK_ON, 1))
+        done = writer.submit(onward).result(10)
+        assert isinstance(done, Applied) and done.move is not None
+        assert saved(path, "bens").wounds[0].level == "Medium"
+        assert done.move.stopped == ("confidence" if runs else "target")
+        assert (len(done.roll_ids), len(done.move.worked), len(heard)) == (
+            (1, 1, 1) if runs else (0, 0, 0)
+        )
+        if runs:
+            with SagaReader.open(path) as saga:
+                version = saga.get(Character, "bens").version
+            (roll_id,) = done.roll_ids
+            spend: dict[str, Any] = {
+                "read": RecordsRead({"bens": version}),
+                "character_id": "bens",
+                "roll_id": roll_id,
+                "points": 1,
+            }
+            for other in (Desk(), OTHER_SG, BEN):
+                refused = writer.submit(SpendConfidence(actor=other, **spend))
+                assert outcome(refused.result(10)) != "applied"
+            spent = writer.submit(SpendConfidence(actor=actor, **spend))
+            assert outcome(spent.result(10)) == "applied"
+            assert saved(path, "bens").wounds[0].level == "Light"
 
 
 async def test_recovery_commands_over_wire(

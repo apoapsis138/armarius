@@ -111,7 +111,7 @@ class RollEvent:
 
 
 #: Why a move of the date came to rest where it did.
-Stopped = Literal["target", "season's end", "something due", "dice due"]
+Stopped = Literal["target", "season's end", "something due", "dice due", "confidence"]
 
 
 @dataclass(frozen=True, slots=True)

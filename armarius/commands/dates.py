@@ -25,17 +25,19 @@ from ..calendarium import (
 from ..records import LAST_YEAR, Record, SagaDate
 from ..seats import DESKTOP, runs_all
 from .command import (
+    Actor,
     Change,
     Command,
     Move,
     Refusal,
+    RollEvent,
     SagaCommand,
     Stopped,
     WholeSaga,
     WorkedOut,
 )
 from .conditions import conditions_due
-from .due import Due, DueSource, Working
+from .due import Due, DueSource, Offered, Working
 from .fatigue import fatigue_due, fatigue_once_date_set
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
@@ -67,8 +69,9 @@ SEASON_STEPS: tuple[SeasonStep, ...] = ()
 class _Mover:
     """One move of the date, while it is made."""
 
-    def __init__(self, change: Change, *, own_dice: bool = False) -> None:
+    def __init__(self, change: Change, actor: Actor, *, own_dice: bool = False) -> None:
         self._change = change
+        self._actor = actor
         #: Whether each die that falls due is left for the host to throw.
         self._own_dice = own_dice
         self._working = Working(change.saga, self._put, change.dice, change.catalog)
@@ -100,6 +103,24 @@ class _Mover:
         viewer = self._change.viewer
         return found is not None and viewer.standing(found.record) != "anyone"
 
+    def _offers(self, offered: Offered) -> bool:
+        """Give the roll to whoever asked for the move, as one they made. Not
+        for a character they don't run: they may not spend for them, nor know
+        of them."""
+        change, character = self._change, offered.character
+        if not change.viewer.runs(character):
+            return False
+        change.rolls.append(
+            RollEvent(
+                change.viewer,
+                character,
+                offered.roll,
+                shown=offered.roll,
+                command=offered.by_hand(self._actor),
+            )
+        )
+        return True
+
     def refuse_waiting(self) -> None:
         """Refusal if a roll for the host's own dice waits before the move."""
         waiting = waiting_to_recover(self._change.saga)
@@ -128,6 +149,8 @@ class _Mover:
                 return "dice due"
             outcome = due.work(self._working)
             self._enter(outcome.words, {due.record_id})
+            if outcome.offered is not None and self._offers(outcome.offered):
+                return "confidence"
             if outcome.stops:
                 return "something due"
         self.rest_on(last)
@@ -183,6 +206,8 @@ _WHY: Mapping[Stopped, str] = {
     "something due": "Something fell due that needs a storyguide, "
     "so the date rests there.",
     "dice due": "A roll fell due and waits for its dice, so the date rests there.",
+    "confidence": "A roll was made for a wound that can take Confidence, "
+    "so the date rests there.",
 }
 
 
@@ -214,7 +239,7 @@ class Advance(Command):
     sources: tuple[DueSource, ...] = DUE_SOURCES
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change, own_dice=_own_dice(change, self.own_dice))
+        mover = _Mover(change, self.actor, own_dice=_own_dice(change, self.own_dice))
         if self.target <= mover.now:
             raise Refusal(f"The saga has already reached {in_words(self.target)}.")
         season = season_of(mover.now)
@@ -245,7 +270,7 @@ class AdvanceSeason(Command):
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change, own_dice=_own_dice(change, self.own_dice))
+        mover = _Mover(change, self.actor, own_dice=_own_dice(change, self.own_dice))
         ending = season_of(mover.now)
         season = next_season(ending)
         if season.year > LAST_YEAR:
@@ -278,7 +303,7 @@ class SetDate(Command):
     target: SagaDate
 
     def apply(self, change: Change) -> str:
-        mover = _Mover(change)
+        mover = _Mover(change, self.actor)
         if self.target == mover.now:
             raise Refusal(f"The saga is already on {in_words(self.target)}.")
         mover.rest_on(self.target)
