@@ -470,14 +470,14 @@ _MOST_XP = 10_000
 _MOST_AGE = 1000
 
 
-class _ConfidenceMsg(_WireModel):
+class _CharacterMsg(_WireModel):
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
     as_role: Role
 
 
-class SpendConfidenceMsg(_ConfidenceMsg):
+class SpendConfidenceMsg(_CharacterMsg):
     type: Literal["spend_confidence"]
     #: The `id` of the roll's summary.
     roll_id: PlainId
@@ -496,26 +496,19 @@ class GetLatestRollMsg(_WireModel):
     as_role: Role
 
 
-class AwardConfidenceMsg(_ConfidenceMsg):
+class AwardConfidenceMsg(_CharacterMsg):
     type: Literal["award_confidence"]
     points: int = Field(ge=1, le=_MOST_POINTS)
     difficult_task: int = Field(default=0, ge=0, le=1)
     bonus: int = Field(default=0, ge=0, le=1)
 
 
-class RaiseConfidenceScoreMsg(_ConfidenceMsg):
+class RaiseConfidenceScoreMsg(_CharacterMsg):
     type: Literal["raise_confidence_score"]
     note: str = Field(min_length=1, max_length=MOST_NOTE)
 
 
-class _ConditionMsg(_WireModel):
-    request_id: PlainId
-    character_id: PlainId
-    read: dict[PlainId, int]
-    as_role: Role
-
-
-class _SaidConditionMsg(_ConditionMsg):
+class _SaidConditionMsg(_CharacterMsg):
     name: str = Field(min_length=1, max_length=MOST_CONDITION_NAME)
     note: str = Field(default="", max_length=MOST_CONDITION_NOTE)
     last_day: SagaDate | None = None
@@ -532,7 +525,7 @@ class EditConditionMsg(_SaidConditionMsg):
     condition_id: PlainId
 
 
-class DeleteConditionMsg(_ConditionMsg):
+class DeleteConditionMsg(_CharacterMsg):
     type: Literal["delete_condition"]
     condition_id: PlainId
 
@@ -1247,7 +1240,6 @@ def _creation_command(
 def _condition_command(
     message: AddConditionMsg | EditConditionMsg | DeleteConditionMsg, actor: Seat
 ) -> Request:
-    """`build_command` for the messages that change a character's Conditions."""
     read = RecordsRead(message.read)
     match message:
         case AddConditionMsg():
