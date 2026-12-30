@@ -553,7 +553,7 @@ _Avoid_: Feast day, saint's day
 
 **Evil day**:
 A day marked as unholy, on which the power of the Dominion wanes, as it does at
-night. (DE pp. 415, 418)
+night. (DE p. 418)
 _Avoid_: Unlucky day, cursed day
 
 **Set date**:
