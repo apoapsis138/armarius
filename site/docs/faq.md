@@ -61,19 +61,14 @@ execution alias* standing in for Python. To turn it off, open **Settings ›
 Apps › Advanced app settings › App execution aliases** and switch off the
 two entries for **python.exe** and **python3.exe**.
 
-### It says the Python version is wrong { #wrong-python }
+### It says "No interpreter found", or the Python version is wrong { #wrong-python }
 
-Armarius needs Python **3.14** or later, and an error mentioning
-`requires-python` or "3.14" means an older one was picked up. Let uv fetch
-the right one. In PowerShell, in the Armarius folder, run:
+Your uv is too old to know the Python that Armarius needs, **3.14.5** or a
+later 3.14. When you start `run-gui.bat`, its window stays open with a line
+beginning `error: No interpreter found for Python`.
 
-```powershell
-uv python install 3.14
-uv sync
-```
-
-Then start Armarius again. This doesn't change any other Python on your
-computer.
+[Update uv](install.md#update-uv), then start Armarius again. uv fetches the
+right Python by itself, and doesn't change any other Python on your computer.
 
 ### "uv" is not recognized { #uv-is-not-recognized }
 
