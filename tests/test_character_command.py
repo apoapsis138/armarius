@@ -173,13 +173,14 @@ def test_a_change_that_leaves_them_as_they_were(
 ):
     """Only Virtues and Flaws taken again have their Diary entry all the
     same. How they stand is told either way: `told_step` is one of the steps,
-    or None where none is theirs."""
+    or None where no check is told."""
     was, read = held(path)
     result = send(writer, path, command, **asked)
     assert isinstance(result, Applied)
     now, read_after = held(path)
     assert now == was
-    assert told_step in {check.step for check in result.checks} | {None}
+    steps = {check.step for check in result.checks}
+    assert told_step in steps if told_step else not steps
     assert (result.event is not None, read_after != read) == (saved, saved)
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()] == (
