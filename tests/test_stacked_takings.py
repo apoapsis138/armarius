@@ -121,3 +121,51 @@ def test_how_a_copy_was_gained_or_saved_does_not_set_it_apart(tmp_path: Path) ->
     path = new_saga(tmp_path, kit)
     (entry,) = _virtues(path, CATALOG).sections[0].entries
     assert entry.cells[0] == "Great (Intelligence) \u00d7 2"
+
+
+def test_realm_and_the_choice_a_gift_fills_set_copies_apart_but_not_order(
+    tmp_path: Path,
+) -> None:
+    slot = {"name": "Gift", "kind": "virtue", "size": "minor"}
+    giver = {"id": "vf_giver", "name": "Giver", "kind": "virtue", "size": "minor"}
+    giver |= {"category": "general", "most_copies": None, "most_alike": None}
+    slots = [slot | {"key": "one"}, slot | {"key": "two"}]
+    gifts = [giver | {"id": f"vf_{name}", "name": name} for name in ("a", "b")]
+    catalog = made_up_pack(
+        tmp_path / "giver",
+        giver | {"grants": {"slots": slots}},
+        *gifts,
+        base=CATALOG,
+    )
+
+    def gift(by: str, choice: str, entry: str, realm: str = "") -> TakenEntry:
+        grant = Grant(
+            by="vf_giver",
+            by_copy=by,
+            choice=choice,
+            reason="Given",
+            book="House Rules",
+            page=9,
+        )
+        return TakenEntry(
+            id=entry, copy_id=f"{by}-{choice}", grant=grant, realm=realm or None
+        )
+
+    def rows(folder: str, *gifts: TakenEntry) -> int:
+        givers = (TakenEntry(id="vf_giver", copy_id=c) for c in ("first", "last"))
+        kit = replace(KIT, virtues_and_flaws=(*givers, *gifts))
+        (tmp_path / folder).mkdir()
+        path = new_saga(tmp_path / folder, kit)
+        entries = _virtues(path, catalog).sections[0].entries
+        return sum(each.cells[0].startswith("Giver") for each in entries)
+
+    first = (gift("first", "one", "vf_a"), gift("first", "two", "vf_b"))
+    swapped = (gift("last", "two", "vf_b"), gift("last", "one", "vf_a"))
+    assert rows("order", *first, *swapped) == 1
+    moved = (gift("last", "two", "vf_a"), gift("last", "one", "vf_b"))
+    assert rows("slot", *first, *moved) == 2
+    of_faerie = (
+        gift("last", "one", "vf_a", "faerie"),
+        gift("last", "two", "vf_b"),
+    )
+    assert rows("realm", *first, *of_faerie) == 2
