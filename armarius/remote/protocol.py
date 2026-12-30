@@ -33,6 +33,7 @@ from pydantic import (
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_WORDS,
+    AddCondition,
     Advance,
     AdvanceSeason,
     AwardConfidence,
@@ -47,7 +48,9 @@ from ..commands import (
     CreateFromTemplate,
     DeclareLabSeasons,
     Delete,
+    DeleteCondition,
     DropVirtueOrFlaw,
+    EditCondition,
     FinishCreation,
     LatestRoll,
     Move,
@@ -78,6 +81,8 @@ from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
+    MOST_CONDITION_NAME,
+    MOST_CONDITION_NOTE,
     Characteristic,
     CharacterType,
     Chosen,
@@ -503,6 +508,35 @@ class RaiseConfidenceScoreMsg(_ConfidenceMsg):
     note: str = Field(min_length=1, max_length=MOST_NOTE)
 
 
+class _ConditionMsg(_WireModel):
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
+class _SaidConditionMsg(_ConditionMsg):
+    name: str = Field(min_length=1, max_length=MOST_CONDITION_NAME)
+    note: str = Field(default="", max_length=MOST_CONDITION_NOTE)
+    last_day: SagaDate | None = None
+
+
+class AddConditionMsg(_SaidConditionMsg):
+    type: Literal["add_condition"]
+
+
+class EditConditionMsg(_SaidConditionMsg):
+    """Carries the whole Condition, so what it leaves out is emptied."""
+
+    type: Literal["edit_condition"]
+    condition_id: PlainId
+
+
+class DeleteConditionMsg(_ConditionMsg):
+    type: Literal["delete_condition"]
+    condition_id: PlainId
+
+
 class BaseBotchDiceMsg(_WireModel):
     """Asks for the botch dice a roll would have before its adjustment."""
 
@@ -859,6 +893,9 @@ CommandMessage = (
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
+    | AddConditionMsg
+    | EditConditionMsg
+    | DeleteConditionMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1207,6 +1244,40 @@ def _creation_command(
             )
 
 
+def _condition_command(
+    message: AddConditionMsg | EditConditionMsg | DeleteConditionMsg, actor: Seat
+) -> Request:
+    """`build_command` for the messages that change a character's Conditions."""
+    read = RecordsRead(message.read)
+    match message:
+        case AddConditionMsg():
+            return AddCondition(
+                actor=actor,
+                read=read,
+                character_id=message.character_id,
+                name=message.name,
+                note=message.note,
+                last_day=message.last_day,
+            )
+        case EditConditionMsg():
+            return EditCondition(
+                actor=actor,
+                read=read,
+                character_id=message.character_id,
+                condition_id=message.condition_id,
+                name=message.name,
+                note=message.note,
+                last_day=message.last_day,
+            )
+        case DeleteConditionMsg():
+            return DeleteCondition(
+                actor=actor,
+                read=read,
+                character_id=message.character_id,
+                condition_id=message.condition_id,
+            )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -1320,6 +1391,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 note=message.note,
             )
+        case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
+            return _condition_command(message, actor)
 
 
 def _json_value(value: object) -> object:

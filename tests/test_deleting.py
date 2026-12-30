@@ -167,7 +167,7 @@ KINDS_NAME_THEM = {
 }
 #: Every field of a character, by what the delete message calls it.
 SAID = {
-    "Their sheet": "id name covenant_id owner type play_state states known "
+    "Their sheet": "id name covenant_id owner type play_state states conditions known "
     "storyguide_id creation_ledger intelligence perception presence "
     "communication strength stamina dexterity quickness armor_protection "
     "encumbrance confidence_gained confidence_spent confidence_raises "
