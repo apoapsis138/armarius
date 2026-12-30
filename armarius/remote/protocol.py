@@ -49,6 +49,7 @@ from ..commands import (
     Delete,
     DropVirtueOrFlaw,
     FinishCreation,
+    GiveGear,
     LatestRoll,
     Move,
     Put,
@@ -78,6 +79,7 @@ from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
+    MOST_GEAR_QUANTITY,
     Characteristic,
     CharacterType,
     Chosen,
@@ -105,7 +107,7 @@ from ..rules import (
 )
 from ..rules.options import RuleKey
 from ..seats import Role, SeatView
-from ..store.boundary import problem, validate
+from ..store.boundary import problem, validate_edit
 from ..store.kinds import BY_NAME
 from .limits import Limits
 from .page_asks import Asking, read_asking
@@ -503,6 +505,18 @@ class RaiseConfidenceScoreMsg(_ConfidenceMsg):
     note: str = Field(min_length=1, max_length=MOST_NOTE)
 
 
+class GiveGearMsg(_WireModel):
+    type: Literal["give_gear"]
+    request_id: PlainId
+    #: Who gives it.
+    character_id: PlainId
+    item_id: PlainId
+    quantity: int = Field(ge=1, le=MOST_GEAR_QUANTITY)
+    receiver_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
 class BaseBotchDiceMsg(_WireModel):
     """Asks for the botch dice a roll would have before its adjustment."""
 
@@ -859,6 +873,7 @@ CommandMessage = (
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
+    | GiveGearMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -914,7 +929,7 @@ def decode_client_message(
 
 def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
     try:
-        return validate(
+        return validate_edit(
             BY_NAME[message.kind],
             {**message.fields, "id": record_id},
             found_in="message",
@@ -1207,6 +1222,39 @@ def _creation_command(
             )
 
 
+def _confidence_command(
+    message: SpendConfidenceMsg | AwardConfidenceMsg | RaiseConfidenceScoreMsg,
+    actor: Seat,
+) -> Request:
+    command: Request
+    match message:
+        case SpendConfidenceMsg():
+            command = SpendConfidence(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                roll_id=message.roll_id,
+                points=message.points,
+            )
+        case AwardConfidenceMsg():
+            command = AwardConfidence(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                points=message.points,
+                difficult_task=message.difficult_task,
+                bonus=message.bonus,
+            )
+        case RaiseConfidenceScoreMsg():
+            command = RaiseConfidenceScore(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                note=message.note,
+            )
+    return command
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -1296,29 +1344,16 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _ledger_command(message, actor)
         case FinishCreationMsg():
             return build_finish(message, seat_id)
-        case SpendConfidenceMsg():
-            return SpendConfidence(
+        case SpendConfidenceMsg() | AwardConfidenceMsg() | RaiseConfidenceScoreMsg():
+            return _confidence_command(message, actor)
+        case GiveGearMsg():
+            return GiveGear(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
-                roll_id=message.roll_id,
-                points=message.points,
-            )
-        case AwardConfidenceMsg():
-            return AwardConfidence(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                points=message.points,
-                difficult_task=message.difficult_task,
-                bonus=message.bonus,
-            )
-        case RaiseConfidenceScoreMsg():
-            return RaiseConfidenceScore(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                note=message.note,
+                item_id=message.item_id,
+                quantity=message.quantity,
+                receiver_id=message.receiver_id,
             )
 
 

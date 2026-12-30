@@ -40,6 +40,7 @@ from .characteristics import characteristic_total
 from .context import RuleContext
 from .counted_xp import counted_art_xp, counted_xp
 from .experience import creation_stages, experience_left, spend_xp
+from .gear import with_gear_ids
 from .grants import Pick
 from .houses import take_and_settle_house
 from .magical_traditions import choose_house_with_tradition
@@ -90,9 +91,10 @@ def made_from_template(
             PersonalityTrait(name=trait.name, score=trait.score)
             for trait in template.traits
         ),
-        private_notes=GEAR_NOTE.format(gear=template.gear),
+        gear=tuple(each.piece() for each in template.gear),
+        private_notes=GEAR_NOTE.format(gear=template.gear_note),
     )
-    context = replace(context, character=character)
+    context = replace(context, character=with_gear_ids(character))
     context = replace(context, character=with_type_gifts(context))
     context = _with_house(context, template, answers)
     for ref in template.virtues_and_flaws:

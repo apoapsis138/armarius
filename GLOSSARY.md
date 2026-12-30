@@ -1550,6 +1550,29 @@ rolls; grogs have none. (DE p. 29)
 Points a character gains each season from what they did, spent to raise
 Arts and Abilities. (DE p. 375)
 
+**Gear**:
+What a character has with them or has left behind: weapons, shields, armor and
+plain items. Each piece is somewhere: in hand, worn, carried or left behind.
+_Avoid_: Possessions
+
+**In hand**:
+Of a weapon or shield: held ready to use. Only what is in hand is in use; one
+that is carried only weighs.
+_Avoid_: Equipped, wielded, drawn
+
+**Load**:
+How heavy or awkward a piece of gear is, and the sum of all a character has but
+what is left behind. (DE p. 403)
+_Avoid_: Weight
+
+**Burden**:
+What a character's Load comes to on the book's table, before Strength.
+(DE p. 403)
+
+**Encumbrance**:
+How much a character's gear hinders them: Burden less a positive Strength, and
+never below 0. (DE p. 403)
+
 ### Books
 
 **Summa**:

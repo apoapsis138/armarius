@@ -13,9 +13,11 @@ from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Final, Literal, cast, get_args
 
-from ..records import SagaSource, SourceEntry, TakenEntry
+from ..records import GearItem, SagaSource, SourceEntry, TakenEntry
 from .blanks import Blank
 from .entries import MagicalTradition
+from .field_diffs import SKIP_DIFF_KEYS, FieldDiff, field_diffs
+from .gear import Armor, Weapon
 from .grants import Choice, Grants, OpenSlot, PickOne, RequiredFlaw
 from .reading import CatalogError, parse_entry
 from .references import given_by
@@ -31,73 +33,9 @@ HOUSE_RULE_KINDS: Final = frozenset(
 ConflictChoice = Literal["saga", "pack"]
 CONFLICT_CHOICES: Final[tuple[ConflictChoice, ...]] = get_args(ConflictChoice)
 
-#: One character's copies of an entry, none for one that isn't taken as a copy.
-Copies = tuple[TakenEntry, ...]
-
-#: Human-readable names for catalog entry JSON keys shown in a conflict diff.
-_FIELD_LABELS: Final[Mapping[str, str]] = {
-    "kind": "Kind",
-    "name": "Name",
-    "size": "Size",
-    "category": "Category",
-    "categories": "Categories",
-    "type": "Type",
-    "realm": "Realm",
-    "needs_experience": "Needs experience",
-    "specialties": "Suggested specialties",
-    "is_language": "Language",
-    "technique": "Technique",
-    "form": "Form",
-    "requisites": "Requisites",
-    "level": "Level",
-    "range": "Range",
-    "duration": "Duration",
-    "target": "Target",
-    "ritual": "Ritual",
-    "ability": "Ability",
-    "initiative": "Initiative",
-    "attack": "Attack",
-    "defense": "Defense",
-    "damage": "Damage",
-    "min_strength": "Minimum Strength",
-    "load": "Load",
-    "cost": "Cost",
-    "partial": "Partial",
-    "full": "Full",
-    "easter_offset": "Days from Easter",
-    "day_kind": "Kind of day",
-    "book": "Book",
-    "page": "Page",
-    "text": "Description",
-    "summary": "Summary",
-    "blanks": "Choices",
-    "modifiers": "Modifiers",
-    "grants": "Grants",
-    "facts": "Facts",
-    "requires": "Requirements",
-    "creation_xp": "Creation XP",
-    "most_copies": "Copy limit",
-    "most_alike": "Same-choice limit",
-    "founder": "Founder",
-    "history": "History",
-    "year_founded": "Year founded",
-    "culture": "Culture",
-    "favored_tribunals": "Favored Tribunals",
-    "house_gifts": "House entries",
-    "required": "Required entries",
-    "suggested": "Suggested entries",
-}
-_SKIP_DIFF_KEYS: Final = frozenset({"id", "verified"})
-_MAX_DIFF_CHARS: Final = 80
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class FieldDiff:
-    """One field where the saga's edited entry and the pack's update differ."""
-
-    field: str
-    saga: str
-    pack: str
+#: One character's copies of an entry, or their pieces of a weapon or armor. None
+#: for an entry that is neither.
+Copies = tuple[TakenEntry | GearItem, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -334,7 +272,7 @@ def _merge_own(
     followed = book_follows(saga_obj, source_title)
     if _same_entry(saga_obj, pack_obj, followed, skip_ignored=True):
         return _TrackedResult(entry=current, bucket="unchanged")
-    diffs = _field_diffs(saga_obj, pack_obj, followed)
+    diffs = field_diffs(saga_obj, pack_obj, followed)
     conflict = Conflict(saga=current, pack=incoming, diffs=diffs)
     if choices.get(current.id, "saga") != "pack":
         return _TrackedResult(entry=current, bucket="conflict", conflict=conflict)
@@ -414,7 +352,7 @@ def _merge_tracked(
         return _TrackedResult(
             entry=replace(current, delivered=incoming.entry), bucket="matched"
         )
-    diffs = _field_diffs(saga_obj, pack_obj, followed)
+    diffs = field_diffs(saga_obj, pack_obj, followed)
     conflict = Conflict(saga=current, pack=incoming, diffs=diffs)
     if choices.get(current.id, "saga") == "pack":
         taken = _with_carried_book(incoming, source_title, followed)
@@ -442,7 +380,7 @@ def _same_json(
 def _stripped(
     obj: Mapping[str, object], *, drop_book: bool, drop_ignored: bool
 ) -> dict[str, object]:
-    skip: set[str] = set(_SKIP_DIFF_KEYS) if drop_ignored else set()
+    skip: set[str] = set(SKIP_DIFF_KEYS) if drop_ignored else set()
     if drop_book:
         skip.add("book")
     return {k: v for k, v in obj.items() if k not in skip}
@@ -472,7 +410,7 @@ def _same_entry(
     skip_ignored: bool = False,
 ) -> bool:
     """Whether `saga_obj` matches `other_obj`, ignoring a `book`-only
-    difference when `followed` is true and optionally ignoring `_SKIP_DIFF_KEYS`."""
+    difference when `followed` is true and optionally ignoring `SKIP_DIFF_KEYS`."""
     if not saga_obj or not other_obj:
         return False
     return _stripped(
@@ -494,91 +432,6 @@ def _with_carried_book(
         {**pack_obj, "book": source_title}, ensure_ascii=False, allow_nan=False
     )
     return SourceEntry(id=incoming.id, entry=carried, delivered=incoming.entry)
-
-
-def _field_diffs(
-    saga_obj: Mapping[str, object],
-    pack_obj: Mapping[str, object],
-    followed: bool,
-) -> tuple[FieldDiff, ...]:
-    """Field-by-field summary of what differs between `saga_obj` and
-    `pack_obj`, ignoring renamed-source `book` parity."""
-    diffs: list[FieldDiff] = []
-    keys = dict.fromkeys((*saga_obj, *pack_obj))
-    for key in keys:
-        if key in _SKIP_DIFF_KEYS:
-            continue
-        if key == "book" and followed:
-            continue
-        left, right = saga_obj.get(key), pack_obj.get(key)
-        if left != right:
-            saga_text, pack_text = _diff_pair(left, right)
-            diffs.append(
-                FieldDiff(
-                    field=_FIELD_LABELS.get(key, key.replace("_", " ").capitalize()),
-                    saga=saga_text,
-                    pack=pack_text,
-                )
-            )
-    return tuple(diffs)
-
-
-def _full_diff_text(value: object) -> tuple[str, bool]:
-    """Return `(rendered, quoted)` for `value` before any length windowing."""
-    if value is None:
-        return "(none)", False
-    if isinstance(value, bool):
-        return ("Yes" if value else "No"), False
-    if isinstance(value, str):
-        return " ".join(value.split()), True
-    if isinstance(value, list):
-        items = cast("list[object]", value)
-        if all(isinstance(x, str) for x in items):
-            joined = ", ".join(cast("list[str]", items))
-            return (joined, True) if items else ("(none)", False)
-    return json.dumps(value, ensure_ascii=False), False
-
-
-def _excerpt_from(text: str, diff_at: int, *, quoted: bool) -> str:
-    if len(text) <= _MAX_DIFF_CHARS:
-        return f'"{text}"' if quoted else text
-    context = 20
-    start = 0 if diff_at <= _MAX_DIFF_CHARS - context else max(0, diff_at - context)
-    if start > 0:
-        space = text.find(" ", start, min(diff_at, start + 12))
-        if space != -1:
-            start = space + 1
-    budget = _MAX_DIFF_CHARS - (1 if start > 0 else 0)
-    end = start + budget
-    if end < len(text):
-        snippet = text[start : end - 1].rstrip() + "…"
-    else:
-        snippet = text[start:]
-    if start > 0:
-        snippet = "…" + snippet
-    return f'"{snippet}"' if quoted else snippet
-
-
-def _diff_pair(left: object, right: object) -> tuple[str, str]:
-    """Format two differing values so long shared prefixes window around their
-    first difference and whitespace-only differences stay visible."""
-    left_raw, left_q = _full_diff_text(left)
-    right_raw, right_q = _full_diff_text(right)
-    if left_raw == right_raw:
-        left_raw, left_q = json.dumps(left, ensure_ascii=False), False
-        right_raw, right_q = json.dumps(right, ensure_ascii=False), False
-    first_diff = next(
-        (
-            i
-            for i, (a, b) in enumerate(zip(left_raw, right_raw, strict=False))
-            if a != b
-        ),
-        min(len(left_raw), len(right_raw)),
-    )
-    return (
-        _excerpt_from(left_raw, first_diff, quoted=left_q),
-        _excerpt_from(right_raw, first_diff, quoted=right_q),
-    )
 
 
 def _required_shape(grants: Grants) -> object:
@@ -628,6 +481,8 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
         )
     ):
         return False
+    if loses_form(before, after, held):
+        return False
     if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):
         blanks = (set(NAME_BLANK.findall(each.name)) for each in (before, after))
         return next(blanks) == next(blanks)
@@ -653,9 +508,19 @@ def _may_be_supernatural(entry: VirtueOrFlaw) -> bool:
     return "supernatural" in entry.all_categories
 
 
+def loses_form(was: CatalogEntry, now: CatalogEntry, held: Collection[Copies]) -> bool:
+    """Whether someone has `was` in a form that `now` isn't made in, as when a
+    weapon becomes a way to fight unarmed."""
+    if not (isinstance(was, Weapon | Armor) and isinstance(now, Weapon | Armor)):
+        return False
+    pieces = (each for copies in held for each in copies if isinstance(each, GearItem))
+    return any(was.is_made_as(each) and not now.is_made_as(each) for each in pieces)
+
+
 def _too_many(entry: VirtueOrFlaw, copies: Copies) -> bool:
     """Whether one character can't have all of `copies` of `entry`."""
-    return any(not entry.has_room(copy, copies[:at]) for at, copy in enumerate(copies))
+    taken = [copy for copy in copies if isinstance(copy, TakenEntry)]
+    return any(not entry.has_room(copy, taken[:at]) for at, copy in enumerate(taken))
 
 
 def _still_gives(now: CatalogEntry, was: CatalogEntry) -> bool:

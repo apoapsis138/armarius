@@ -19,6 +19,7 @@ from ..catalog import (
     AmountModifier,
     AnyModifier,
     AnyOf,
+    Armor,
     Asked,
     Closes,
     Condition,
@@ -47,8 +48,10 @@ from ..catalog import (
     Ratio,
     TotalKind,
     Unstacked,
+    UsesGear,
     VirtueOrFlaw,
     WasAnswered,
+    Weapon,
     check_modifier_aim,
     check_target,
     folded,
@@ -83,6 +86,8 @@ def standing(condition: Condition | Asked | Part, context: RuleContext) -> Stand
         case OtherPersonIs():
             other = context.other
             return "met" if other and _is_for(condition, other) else "lacking"
+        case UsesGear():
+            return "met" if _uses(condition, context) else "lacking"
         case IsOfType(type=wanted):
             return "met" if context.character.type == wanted else "broken"
         case IsOfHouse(house=house):
@@ -103,6 +108,22 @@ def standing(condition: Condition | Asked | Part, context: RuleContext) -> Stand
             return made_of(condition, context, lambda part: standing(part, context))
         case HasScore() | WasAnswered():
             raise ValueError("only what an entry requires asks that")
+
+
+def _uses(asked: UsesGear, context: RuleContext) -> bool:
+    place = "in_hand" if asked.gear == "weapon" else "worn"
+    shape = Weapon if asked.gear == "weapon" else Armor
+    used = (
+        (piece, context.catalog.get(piece.entry))
+        for piece in context.character.gear
+        if piece.place == place and piece.entry
+    )
+    return any(
+        isinstance(entry, shape)
+        and entry.is_made_as(piece)
+        and entry.cost not in (None, asked.cost_other_than)
+        for piece, entry in used
+    )
 
 
 def _is_for(condition: OtherPersonIs, other: OtherPerson) -> bool:

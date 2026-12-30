@@ -40,6 +40,7 @@ from .vocabulary import (
     STAGE_TOTALS,
     BeingKind,
     BlankKind,
+    CostClass,
     ModifierAim,
     RatioChange,
     TotalKind,
@@ -174,8 +175,18 @@ class OtherPersonIs(Authored):
                     raise ValueError("it is for a kind of being or a House, not both")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UsesGear(Authored):
+    """True while they have a weapon or shield in hand, or wear armor, of any
+    cost but one (DE p. 141, Primitive Equipment)."""
+
+    kind: ClassVar[Literal["gear_in_use"]] = "gear_in_use"
+    gear: Literal["weapon", "armor"]
+    cost_other_than: CostClass
+
+
 #: When a `Modifier` counts.
-Condition = HasState | InCircumstance | OtherPersonIs
+Condition = HasState | InCircumstance | OtherPersonIs | UsesGear
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

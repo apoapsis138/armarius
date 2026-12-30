@@ -16,13 +16,17 @@ from test_gear_catalog import MAIL
 from test_house_rule_forms import asked, facts, filled, labels, view
 from test_house_rules import own, written
 
+from armarius.catalog import read_pack, source_entries
 from armarius.commands import (
     Applied,
     ArmorDraft,
     DeleteHouseRule,
     Desk,
+    ReplaceSource,
     Seat,
+    SeenEntry,
     SingleWriter,
+    SourceSnapshot,
     SwitchSource,
     WeaponDraft,
     draft_rules_changed,
@@ -35,8 +39,9 @@ from armarius.port import (
     FormRequest,
 )
 from armarius.port.house_rules import FixedKind, HouseRuleView, house_rules
+from armarius.records import Character, GearItem
 from armarius.seats import Viewer
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaStore
 
 SCYTHE = {
     "name": "War Scythe",
@@ -218,6 +223,74 @@ def test_a_weapon_that_becomes_a_shield_loses_its_range(tmp_path: Path, path: Pa
         saving = filled(_edit(writer, path, SWORD["id"]), {"type": "shield"})
         assert isinstance(answer(writer, saving), Applied)
     assert written(own(path), SWORD["id"]) == {**SWORD, "type": "shield"}
+
+
+def _hers(path: Path, piece: GearItem) -> None:
+    """Give a character of the storyguide's own `piece`."""
+    with SagaStore.open(path) as store, store.write() as tx:
+        tx.put(Character(id="alys", name="Alys", gear=(piece,)))
+
+
+#: The pack's sword as a way to fight unarmed, and its mail only as partial.
+FISTS = {
+    **{key: said for key, said in SWORD.items() if key not in ("cost", "min_strength")},
+    "load": 0,
+}
+PARTIAL = {key: said for key, said in MAIL.items() if key != "full"}
+PIECES = {
+    SWORD["id"]: GearItem(id="p", entry=SWORD["id"], place="left_behind"),
+    MAIL["id"]: GearItem(id="p", entry=MAIL["id"], coverage="full"),
+}
+
+
+@pytest.mark.parametrize(
+    ("stored", "change", "newer", "fits"),
+    [
+        (SWORD, {"unarmed": True}, FISTS, {"load": 9}),
+        (MAIL, {"full": False}, PARTIAL, {"partial": False}),
+    ],
+    ids=["weapon", "armor"],
+)
+def test_gear_someone_has_keeps_the_form_they_have_it_in(
+    tmp_path: Path,
+    path: Path,
+    stored: dict[str, Any],
+    change: dict[str, Answer],
+    newer: dict[str, Any],
+    fits: dict[str, Answer],
+):
+    """Neither an edit nor a newer copy of its pack takes it away, and it isn't
+    deleted, while they have it."""
+    practice(path, tmp_path, stored)
+    with writer_on(path) as writer:
+        saving = filled(_edit(writer, path, stored["id"]), change)
+        kept = filled(_edit(writer, path, stored["id"]), fits)
+    _hers(path, PIECES[stored["id"]])
+    with SagaReader.open(path) as saga:
+        seen = saga.change_counter
+    with writer_on(path) as writer:
+        for confirm_at in (None, seen):
+            assert_refused_unchanged(
+                writer,
+                path,
+                replace(saving, confirm_at=confirm_at),
+                match="in a form that this takes away",
+            )
+        replacing = ReplaceSource(
+            actor=Desk(),
+            source_id=own(path).id,
+            instead_of=SourceSnapshot.of(own(path)),
+            entries=source_entries(read_pack(pack(tmp_path / "newer", newer))),
+        )
+        assert_refused_unchanged(writer, path, replacing, match="Take the entry off")
+        gone = DeleteHouseRule(
+            actor=Desk(),
+            source_id=own(path).id,
+            entry_id=stored["id"],
+            instead_of=SeenEntry.of(own(path).entries[0]),
+        )
+        assert_refused_unchanged(writer, path, gone, match="Alys")
+        assert isinstance(answer(writer, replace(kept, confirm_at=seen)), Applied)
 
 
 def test_a_form_says_what_is_wrong_and_the_command_refuses_it(path: Path):

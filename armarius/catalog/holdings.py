@@ -59,6 +59,9 @@ def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
         yield "Ability", ability.id
         for grant in ability.grants:
             yield from given("Ability", grant)
+    for piece in character.gear:
+        if piece.entry is not None:
+            yield "Weapon or armor", piece.entry
     for reputation in character.reputations:
         yield "Reputation type", reputation.type
 
@@ -94,12 +97,14 @@ def holders(
 
 
 def copies_held(held: Iterable[Holding]) -> Mapping[str, Collection[Copies]]:
-    """Each entry in `held`, with the copies of it every character there has."""
+    """Each entry in `held`, with the copies or pieces of it every character
+    there has."""
     copies: dict[str, list[Copies]] = {}
     for character, entries in held:
         for entry in entries:
             taken = (t for t in character.virtues_and_flaws if t.id == entry.id)
-            copies.setdefault(entry.id, []).append(tuple(taken))
+            pieces = (p for p in character.gear if p.entry == entry.id)
+            copies.setdefault(entry.id, []).append((*taken, *pieces))
     return copies
 
 

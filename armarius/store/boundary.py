@@ -17,7 +17,15 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from ..records import ROLES, Kept, Role, SagaDate, choices_text, is_whole_number
+from ..records import (
+    ROLES,
+    Character,
+    Kept,
+    Role,
+    SagaDate,
+    choices_text,
+    is_whole_number,
+)
 from .errors import InvalidRecord
 from .kinds import Kind
 
@@ -47,7 +55,8 @@ def problem(error: ValidationError, whole: str = "the record") -> str:
 
 def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
     """The record's columns (with `id`) and its JSON body. InvalidRecord if
-    a field holds a value its type doesn't allow, or the id is empty."""
+    a field holds a value its type doesn't allow, or the id of it or of a piece
+    of gear is empty."""
     checker = adapter(kind.record)
     try:
         fields: dict[str, Any] = checker.dump_python(
@@ -57,10 +66,17 @@ def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
         raise InvalidRecord(f"{kind.name} not saved, {problem(error)}") from None
     if fields.get("id") == "":
         raise InvalidRecord(f"{kind.name} not saved, id: it is empty")
+    if _has_gear_without_id(record):
+        raise InvalidRecord(f"{kind.name} not saved, a piece of gear has no id")
     columns = {
         name: fields.pop(name) for name in ("id", *kind.columns) if name in fields
     }
     return columns, json.dumps(fields, ensure_ascii=False, sort_keys=True)
+
+
+def _has_gear_without_id(record: Kept) -> bool:
+    """Whether the character has a piece that no Command could name."""
+    return isinstance(record, Character) and not all(each.id for each in record.gear)
 
 
 class _Header(BaseModel):
@@ -119,7 +135,7 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
         # the last value a body gives one is the value compared below.
         rest = text[1:].lstrip(_JSON_SPACE)
         joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
-        record: K = _parsed(kind, joined, columns, found_in="saga")
+        record = _saved(kind, joined, columns, found_in="saga")
         read = [_as_json(getattr(record, name)) for name in columns]
         # `==` alone would take 1220.0 for 1220.
         if [(type(value), value) for value in read] == [
@@ -141,9 +157,32 @@ def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:
 
 
 def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -> K:
-    """`fields` as a checked record of `kind`. InvalidRecord, naming the
-    record and where it was found, if they don't make one."""
+    """`fields` as a checked record of `kind`, as it was saved. InvalidRecord,
+    naming the record and where it was found, if they don't make one."""
+    return _saved(kind, json.dumps(fields), fields, found_in=found_in)
+
+
+def validate_edit[K: Kept](
+    kind: Kind[K], fields: Mapping[str, object], *, found_in: str
+) -> K:
+    """As `validate`, for a record that someone asks to have saved: a new piece
+    of gear has no id yet, which the writer gives it."""
     return _parsed(kind, json.dumps(fields), fields, found_in=found_in)
+
+
+def _saved[K: Kept](
+    kind: Kind[K], text: str, known: Mapping[str, object], *, found_in: str
+) -> K:
+    record = _parsed(kind, text, known, found_in=found_in)
+    if _has_gear_without_id(record):
+        raise InvalidRecord(
+            f"{_damaged(kind.name, known, found_in)}, a piece of gear has no id"
+        )
+    return record
+
+
+def _damaged(kind_name: str, known: Mapping[str, object], found_in: str) -> str:
+    return f"{kind_name} {known.get('id', '?')!r} in the {found_in} is damaged"
 
 
 def _parsed[K: Kept](
@@ -153,7 +192,6 @@ def _parsed[K: Kept](
     try:
         return adapter(kind.record).validate_json(text)
     except ValidationError as error:
-        record_id = known.get("id", "?")
         raise InvalidRecord(
-            f"{kind.name} {record_id!r} in the {found_in} is damaged, {problem(error)}"
+            f"{_damaged(kind.name, known, found_in)}, {problem(error)}"
         ) from None
