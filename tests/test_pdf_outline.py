@@ -5,8 +5,9 @@ old one, with no UI library."""
 import re
 
 import pytest
+from pdf_kit import outline_titles
 
-from armarius.pdf_outline import add_outline, outline_titles
+from armarius.pdf_outline import add_outline
 
 
 def _pdf(pages: int) -> bytes:

@@ -28,6 +28,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
+from pdf_kit import outline_titles
 from PySide6.QtCore import QBuffer
 from PySide6.QtGui import QPdfWriter
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QFileDialog
@@ -39,7 +40,6 @@ from armarius.gui.form_window import FormWindow
 from armarius.gui.print_sheet import Sheet, print_documents
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.pdf_outline import outline_titles
 from armarius.records import TROUPE, Character, Secret
 
 

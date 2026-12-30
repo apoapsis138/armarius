@@ -302,12 +302,6 @@ class SeatRegistry:
                 invite.player_id, invite.expires_at
             )
 
-    def issue_invite(self, seat_id: str, address: str) -> str:
-        """A single-use Invite for one computer of a Player's."""
-        token, saved = self.prepare_invite(seat_id, address)
-        self.record_invite(saved)
-        return token
-
     def prepare_redeem(
         self, token: str, credential_hash: str, computer: str
     ) -> tuple[str, SavedJoinRequest]:
@@ -357,14 +351,6 @@ class SeatRegistry:
             self._computers[asked.id] = asked
             return _join_status(asked)
 
-    def redeem_invite(
-        self, token: str, credential_hash: str, computer: str
-    ) -> JoinStatus:
-        """Spend an Invite, and hold the computer that sent it for the
-        storyguide. A refusal leaves the Invite unspent."""
-        code_hash, request = self.prepare_redeem(token, credential_hash, computer)
-        return self.commit_redeem(code_hash, request)
-
     def join_status(self, saga_id: str, credential: str) -> JoinStatus:
         """How the request of the computer holding `credential` stands."""
         with self._lock:
@@ -390,13 +376,6 @@ class SeatRegistry:
         with self._lock:
             return self._request(self._waiting(computer_id))
 
-    def approve(self, computer_id: str, admission: int) -> None:
-        """Let a waiting computer sign in, as the Player whom the single
-        writer admitted as `admission`."""
-        with self._lock:
-            asked = self._waiting(computer_id)
-            self._approve_locked(asked, admission)
-
     def commit_approve(self, device: SavedDevice, admission: int) -> None:
         """Commit an approval already persisted by the single writer,
         rebuilding the approved computer from `device` so an intervening
@@ -417,14 +396,6 @@ class SeatRegistry:
                 self._player(device.player_id), admission=admission
             )
 
-    def _approve_locked(self, asked: _Computer, admission: int) -> None:
-        self._computers[asked.id] = replace(
-            asked, state="approved", generation=next(self._generations)
-        )
-        self._players[asked.seat_id] = replace(
-            self._player(asked.seat_id), admission=admission
-        )
-
     def commit_reject(self, computer_id: str, seat_id: str) -> str:
         """Commit a rejection already persisted by the single writer without
         re-sweeping the wall clock."""
@@ -433,13 +404,6 @@ class SeatRegistry:
             if asked is not None and asked.state == "waiting":
                 self._computers[computer_id] = replace(asked, state="rejected")
             return seat_id
-
-    def reject(self, computer_id: str) -> str:
-        """Turn a waiting computer away; returns the seat it asked for."""
-        with self._lock:
-            asked = self._waiting(computer_id)
-            self._computers[computer_id] = replace(asked, state="rejected")
-            return asked.seat_id
 
     def bind_admission(self, seat_id: str, admission: int) -> None:
         with self._lock:
@@ -511,14 +475,6 @@ class SeatRegistry:
     def commit_reset_request(self, seat_id: str) -> None:
         with self._lock:
             self._resets.add(seat_id)
-
-    def request_reset(self, saga_id: str, seat_id: str, credential: str) -> str:
-        """Hold a forgotten passcode for the storyguide to replace; returns
-        the id of the computer that asked. One locked out by wrong passcodes
-        may ask."""
-        computer_id, _ = self.check_reset_request(saga_id, seat_id, credential)
-        self.commit_reset_request(seat_id)
-        return computer_id
 
     def reject_reset(self, seat_id: str) -> None:
         """Drop a pending forgotten-passcode request."""
@@ -594,16 +550,6 @@ class SeatRegistry:
             if on_committed is not None:
                 on_committed(generation)
             return generation
-
-    def change_passcode(
-        self, challenge: Challenge, proof: str, passcode: Passcode
-    ) -> int:
-        """Take a Player's own new passcode if `proof` shows the old one. It
-        ends every sign-in of theirs; the connection it was changed on goes on
-        under the generation returned. A wrong proof counts as one at sign-in
-        does."""
-        _, computer_id, _ = self.verify_passcode_change(challenge, proof, passcode)
-        return self.commit_passcode_change(computer_id, passcode)
 
     def set_role(self, seat_id: str, role: Role) -> None:
         with self._lock:

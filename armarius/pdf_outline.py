@@ -144,9 +144,3 @@ def _append(
         )
     )
     return bytes(out)
-
-
-def outline_titles(data: bytes) -> list[str]:
-    """The titles of the PDF's bookmarks, in order (for a check)."""
-    found = re.findall(rb"/Title\s*<FEFF([0-9A-F]*)>", data)
-    return [bytes.fromhex(h.decode()).decode("utf-16-be") for h in found]

@@ -52,7 +52,6 @@ from armarius.port import (
     character_worksheet,
     saga_content_view,
     saga_view,
-    switch_rule,
 )
 from armarius.port.pages import Page
 from armarius.port.recovered_roll import RecoveredRoll
@@ -424,8 +423,6 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                     _assert_json_roundtrip(asks.asked(), name)
         asked_for: dict[str, Any] = {
             "info": saga.info(),
-            "key": "magical_focus",
-            "actor": Desk(),
             "saga": saga,
             "viewer": DESKTOP,
             "character_id": CREATING.id,
@@ -438,7 +435,6 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "name": "Matrix",
         }
         functions = _form_functions()
-        assert switch_rule in functions
         for made_by in functions:
             needed = inspect.signature(made_by).parameters
             request = made_by(**{name: asked_for[name] for name in needed})

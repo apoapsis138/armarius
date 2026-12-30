@@ -24,7 +24,7 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk
+from armarius.commands import Applied, Desk, SwitchRule
 from armarius.port import (
     SECTIONS,
     Asked,
@@ -41,11 +41,11 @@ from armarius.port import (
     SheetView,
     Summary,
     character_sheet,
-    switch_rule,
 )
 from armarius.port.description import known_secrets
 from armarius.port.entry_choices import listing
 from armarius.port.learned import AbilityForm, AddAbilityForm
+from armarius.port.saga_settings import ToggleRuleForm
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -785,24 +785,30 @@ def test_a_hidden_secret_leaves_no_trace_on_a_players_sheet(tmp_path: Path) -> N
 def test_a_forms_answers_become_one_command_the_writer_applies(
     saga: SagaReader,
 ) -> None:
-    request = switch_rule(saga.info(), "magical_focus", Desk())
-    assert request.asked().questions == (
-        Question(key="on", label="Use Magical Focus", kind="yes_no", now=True),
+    focus = Question(key="on", label="Use Magical Focus", kind="yes_no", now=True)
+    request = FormRequest(
+        title="Magical Focus",
+        asks=lambda _: Asked(questions=(focus,)),
+        build=lambda answers: SwitchRule(
+            actor=Desk(), key="magical_focus", on=answers["on"] is True
+        ),
     )
+    # Saga Settings switches a rule without asking.
+    toggle = ToggleRuleForm(key="magical_focus", on=False).request(
+        saga, DESKTOP, CATALOG
+    )
+    assert toggle is not None
 
     # Nothing is asked of the writer until every answer is in and of its kind.
     for answers in ({}, {"on": "no"}, {"on": False, "more": 1}):
         with pytest.raises(ValueError, match="Magical Focus"):
             request.command(answers)
-    with pytest.raises(ValueError, match="Magical Focus"):
-        request.build({"on": "yes"})
     with writer_on(saga.path) as writer:
-        result = writer.submit(request.command({"on": False})).result(timeout=10)
+        result = writer.submit(toggle.command({})).result(timeout=10)
 
+    assert request.command({"on": False}) == toggle.command({})
     assert isinstance(result, Applied)
     assert not is_on(saga.info(), "magical_focus")
-    (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).asked().questions
-    assert asked.now is False
     # A pick not yet made is a problem, though the form says nothing of it.
     unmade = Question(
         key="who",

@@ -63,7 +63,6 @@ from armarius.settings import (
     listed_joined_sagas,
     load_settings,
     remember_joined_saga,
-    update_joined_address,
 )
 from armarius.store import kinds as store_kinds
 
@@ -581,8 +580,10 @@ def _assert_settings_locking_and_preservation(
             JoinedSaga("other", "Other", "https://other.example.org", "b" * 64)
         )
     assert len(listed_joined_sagas()) == 1
-    updated = update_joined_address(saga_id, pin, "https://new.example.org")
-    assert updated is not None and updated.address == "https://new.example.org"
+    remember_joined_saga(
+        JoinedSaga(saga_id, "Durenmar", "https://new.example.org", pin)
+    )
+    assert [s.address for s in listed_joined_sagas()] == ["https://new.example.org"]
     forget_joined_saga(saga_id, pin)
     assert listed_joined_sagas() == []
 
