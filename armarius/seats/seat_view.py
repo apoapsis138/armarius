@@ -32,8 +32,9 @@ class SeenEntry:
     """A Diary entry the viewer may read."""
 
     date: SagaDate
-    #: The Remote seat that asked for the change; empty for the host.
-    actor: str
+    #: The Remote seat that asked for the change; empty for the host. None for
+    #: a player reading of someone else's change: they aren't told who runs what.
+    actor: str | None
     words: str
 
 
@@ -159,16 +160,28 @@ def as_seen[R: Record](
 def _reads_entry(
     entry: DiaryEntry, viewer: Viewer, run: frozenset[str], played: frozenset[str]
 ) -> bool:
-    """Whether `viewer` may read `entry`: a storyguide, if they run every
-    record it is about, or the player who asked for the change as a player,
-    if they play every one. Being able to read a record isn't enough, since its entries
-    are in its storyguide's words."""
+    """Whether `viewer` may read `entry`: anyone, if it is marked for every
+    seat; a storyguide, if they run every record it is about; or the player
+    who asked for the change as a player, if they play every one. Being able to
+    read a record isn't enough, since its entries are in its storyguide's words."""
+    if entry.read_by_all:
+        return True
     if entry.about is None:
         return False
     if viewer.role == "storyguide":
         return entry.about <= run
-    asked = entry.as_player and entry.actor == viewer.id
-    return asked and entry.about <= played
+    return _asked_as_player(entry, viewer) and entry.about <= played
+
+
+def _asked_as_player(entry: DiaryEntry, viewer: Viewer) -> bool:
+    """Whether `viewer` asked for the change as a player. The id alone doesn't
+    say: the table's is the host's, and a storyguide may since play."""
+    return entry.as_player and viewer.id != "" and entry.actor == viewer.id
+
+
+def _seen_entry(entry: DiaryEntry, viewer: Viewer) -> SeenEntry:
+    told_who = viewer.role == "storyguide" or _asked_as_player(entry, viewer)
+    return SeenEntry(entry.date, entry.actor if told_who else None, entry.words)
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
@@ -234,7 +247,7 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         records=tuple(records),
         pictures=frozenset(pictures),
         diary=tuple(
-            SeenEntry(entry.date, entry.actor, entry.words)
+            _seen_entry(entry, viewer)
             for entry in diary
             if _reads_entry(entry, viewer, run, played)
         ),

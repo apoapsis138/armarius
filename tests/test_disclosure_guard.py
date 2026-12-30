@@ -39,6 +39,7 @@ from armarius.commands import (
     SagaCommand,
     Seat,
     SetCreationXp,
+    SetDate,
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
@@ -138,6 +139,16 @@ def test_commands_default_to_writing_diary_and_none_opts_out_silently() -> None:
         cls.__name__ for cls in AUDITED_NO_DIARY if cls.writes_diary is not False
     )
     assert stale_audit == []
+
+
+def test_only_a_date_set_by_hand_has_a_diary_entry_every_seat_reads() -> None:
+    concrete = {
+        cls
+        for cls in (_concrete_commands() | set(PERMISSIONS))
+        if issubclass(cls, Command)
+    }
+    assert {cls for cls in concrete if cls.read_by_all} == {SetDate}
+    assert all("read_by_all" not in {f.name for f in fields(c)} for c in concrete)
 
 
 def test_a_seen_record_is_only_built_by_as_seen() -> None:

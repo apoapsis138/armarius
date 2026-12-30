@@ -27,7 +27,17 @@ from armarius.records import (
     Secret,
     SourceEntry,
 )
-from armarius.seats import FIELDS, HOST, TROUPE, SeatView, Shape, Viewer, seat_view
+from armarius.seats import (
+    FIELDS,
+    HOST,
+    TABLE,
+    TROUPE,
+    SeatView,
+    SeenEntry,
+    Shape,
+    Viewer,
+    seat_view,
+)
 from armarius.store import KINDS, SagaReader, SagaStore
 
 ANA = Viewer("ana", "player")
@@ -328,13 +338,31 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
         for actor, words, about in entries:
             as_player = actor == "ana" and words != asked_as_storyguide
             tx.keep_diary(NIGHT, actor, words, about, as_player=as_player)
+        for actor, about in (("", {"unknown-id"}), ("other", None)):
+            # An import may say a player asked and name none.
+            nameless = actor == ""
+            tx.keep_diary(
+                NIGHT,
+                actor,
+                "for everyone",
+                about,
+                as_player=nameless,
+                read_by_all=True,
+            )
     with SagaReader.open(path) as saga:
         assert {e.date for v in VIEWERS for e in seat_view(saga, v).diary} == {NIGHT}
         for viewer in VIEWERS:
             assert seat_view(saga, viewer).info["date"] == asdict(NIGHT)
-        read = {v: [e.words for e in seat_view(saga, v).diary] for v in VIEWERS}
+        diaries = {v: seat_view(saga, v).diary for v in VIEWERS}
+        at_the_table = seat_view(saga, TABLE).diary
 
-    assert read == {
+    for viewer, diary in (*diaries.items(), (TABLE, at_the_table)):
+        told_who = ("", "other") if viewer.role == "storyguide" else (None, None)
+        assert [entry.actor for entry in diary[-2:]] == list(told_who)
+        assert {(e.date, e.words) for e in diary[-2:]} == {(NIGHT, "for everyone")}
+    assert at_the_table[:-2] == ()
+    assert diaries[ANA][0] == SeenEntry(NIGHT, "ana", "Ana's own")
+    assert {v: [e.words for e in diary[:-2]] for v, diary in diaries.items()} == {
         ANA: ["Ana's own"],
         BEN: [],
         SG: [

@@ -273,6 +273,7 @@ class SetDate(Command):
     Short-Term Fatigue passes, and what counts days counts from the new date."""
 
     takes_snapshot: ClassVar[bool] = True
+    read_by_all: ClassVar[bool] = True
     read: WholeSaga
     target: SagaDate
 

@@ -72,6 +72,8 @@ class DiaryEntry:
     about: frozenset[str] | None = None
     #: Whether the actor asked in the player role, not the storyguide's.
     as_player: bool = False
+    #: Whether every seat may read it, whatever it is about.
+    read_by_all: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,7 +251,8 @@ class SagaReads:
         """Every Diary entry, oldest first."""
         rows = self._rows(
             "SELECT year, month, day, night, "
-            "change_counter, actor, words, about, as_player FROM diary ORDER BY id"
+            "change_counter, actor, words, about, as_player, read_by_all "
+            "FROM diary ORDER BY id"
         )
         return [
             DiaryEntry(
@@ -259,8 +262,9 @@ class SagaReads:
                 words=words,
                 about=_parse_about(about, self.path),
                 as_player=bool(as_player),
+                read_by_all=bool(read_by_all),
             )
-            for *parts, counter, actor, words, about, as_player in rows
+            for *parts, counter, actor, words, about, as_player, read_by_all in rows
         ]
 
     def kept_pictures(self) -> list[tuple[str, str]]:
@@ -462,6 +466,7 @@ class Transaction:
         about: Iterable[str] | None = None,
         *,
         as_player: bool = False,
+        read_by_all: bool = False,
     ) -> None:
         """A Diary entry for what this write has changed since its last one,
         dated by the saga as it stands, about the records whose ids are in
@@ -478,9 +483,10 @@ class Transaction:
         self._connection.execute(
             "INSERT INTO diary "
             "(change_counter, year, month, day, night, "
-            "actor, words, about, as_player, records, saga_changed) "
-            "SELECT change_counter, year, month, day, night, ?, ?, ?, ?, ?, ? FROM saga",
-            (actor, words, _ids(about), as_player, touched, saga_flag),
+            "actor, words, about, as_player, read_by_all, records, saga_changed) "
+            "SELECT change_counter, year, month, day, night, ?, ?, ?, ?, ?, ?, ? "
+            "FROM saga",
+            (actor, words, _ids(about), as_player, read_by_all, touched, saga_flag),
         )
         self._told |= self.fresh
         self.fresh = set()
@@ -515,6 +521,7 @@ class Transaction:
         about: Iterable[str] | None = None,
         *,
         as_player: bool = False,
+        read_by_all: bool = False,
     ) -> None:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. Its change was made elsewhere,
@@ -528,8 +535,8 @@ class Transaction:
                 self._connection.execute(
                     "INSERT INTO diary "
                     "(year, month, day, night, "
-                    "change_counter, actor, words, about, as_player) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "change_counter, actor, words, about, as_player, read_by_all) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         *boundary.date_columns(date).values(),
                         stamp,
@@ -537,6 +544,7 @@ class Transaction:
                         words,
                         _ids(about),
                         as_player,
+                        read_by_all,
                     ),
                 )
             except sqlite3.IntegrityError:

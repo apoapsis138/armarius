@@ -217,6 +217,10 @@ class Command(SagaCommand):
     #: never sender-chosen; defaults to True so no Command skips the Diary
     #: without opting out explicitly.
     writes_diary: ClassVar[bool] = True
+    #: Whether every seat may read the entry of the words `apply` gives, which
+    #: then tell of no record. Command-declared, never sender-chosen; the
+    #: entries `apply` makes with `Change.enter` keep their own readers.
+    read_by_all: ClassVar[bool] = False
     read: Read
 
     @abstractmethod

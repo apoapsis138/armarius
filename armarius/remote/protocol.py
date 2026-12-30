@@ -1823,7 +1823,7 @@ class WireRecord(TypedDict):
 
 class WireDiaryEntry(TypedDict):
     date: dict[str, object]
-    actor: str
+    actor: str | None
     words: str
 
 
