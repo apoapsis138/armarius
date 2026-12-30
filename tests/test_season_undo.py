@@ -1,4 +1,4 @@
-"""Season Undo at the Command seam: game-state-only Memento snapshot,
+"""Undo Advance at the Command seam: game-state-only Memento snapshot,
 warn-and-confirm with change-counter re-check, LEFT_TO_HOST isolation for
 Remote seat storyguides, monotonic versions/change counter, Diary and
 seat-revocation preservation, and corrupt/missing snapshot handling."""
@@ -38,11 +38,11 @@ from armarius.commands import (
     SetCreationXp,
     SingleWriter,
     SpendCreationXp,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
     XpSpend,
 )
-from armarius.commands.season import SeasonStep
+from armarius.commands.dates import SeasonStep, Working
 from armarius.records import Character, Covenant, Record, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
@@ -142,9 +142,9 @@ _TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
 }
 
 
-def mutate_bonisagus(change: Change) -> str:
-    stored = change.saga.get(Character, "ch-1")
-    change.write.put(replace(stored.record, concept="advanced"))
+def mutate_bonisagus(working: Working) -> str:
+    stored = working.saga.get(Character, "ch-1")
+    working.write.put(replace(stored.record, concept="advanced"))
     return "Bonisagus studied."
 
 
@@ -169,7 +169,7 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
         fields["virtues_and_flaws"] = [{"id": "vf_tough"}]
     kept.write_text(json.dumps(document), "utf-8")
 
-    undone = writer.submit(UndoSeason(actor=Desk())).result(10)
+    undone = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(undone, Applied)
     assert undone.event is not None
@@ -192,9 +192,9 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
         diary = saga.diary()
         assert diary[:-1] == after_advance_diary
         assert diary[-1].change_counter == saga.change_counter
-        assert "Autumn 1220" in diary[-1].words
+        assert "the night of 31 October 1220" in diary[-1].words
 
-    again = writer.submit(UndoSeason(actor=Desk())).result(10)
+    again = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(again, Refused)
     assert again.reason == "invalid"
 
@@ -221,7 +221,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         counter_after_edits = saga.change_counter
         diary_before_undo = saga.diary()
 
-    warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+    warning = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(warning, NeedsConfirmation)
     assert warning.change_counter == counter_after_edits
@@ -232,7 +232,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         assert saga.change_counter == counter_after_edits
 
     confirmed = writer.submit(
-        UndoSeason(actor=Desk(), confirm_at=warning.change_counter)
+        UndoAdvance(actor=Desk(), confirm_at=warning.change_counter)
     ).result(10)
 
     assert isinstance(confirmed, Applied)
@@ -251,7 +251,7 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="First edit"), 1), Applied
     )
-    first_warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+    first_warning = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(first_warning, NeedsConfirmation)
     assert first_warning.changed_records == ("cov-1",)
 
@@ -262,7 +262,7 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     cov2 = late.created_id
 
     relisted = writer.submit(
-        UndoSeason(actor=Desk(), confirm_at=first_warning.change_counter)
+        UndoAdvance(actor=Desk(), confirm_at=first_warning.change_counter)
     ).result(10)
 
     assert isinstance(relisted, NeedsConfirmation)
@@ -273,7 +273,7 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
         assert saga.get(Covenant, cov2).record.name == "Late edit"
 
     confirmed = writer.submit(
-        UndoSeason(actor=Desk(), confirm_at=relisted.change_counter)
+        UndoAdvance(actor=Desk(), confirm_at=relisted.change_counter)
     ).result(10)
     assert isinstance(confirmed, Applied)
     with SagaReader.open(autumn) as saga:
@@ -294,7 +294,7 @@ def test_undo_refused_once_saga_date_moved_past_advanced_season(
     ).result(10)
     assert isinstance(moved, Applied)
 
-    result = writer.submit(UndoSeason(actor=Desk())).result(10)
+    result = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(result, Refused)
     assert result.reason == "invalid"
@@ -322,7 +322,7 @@ def test_stale_commands_from_before_or_after_advance_are_refused_after_undo(
         post_advance_version = saga.get(Covenant, "cov-1").version
         counter = saga.change_counter
 
-    undone = writer.submit(UndoSeason(actor=Desk(), confirm_at=counter)).result(10)
+    undone = writer.submit(UndoAdvance(actor=Desk(), confirm_at=counter)).result(10)
     assert isinstance(undone, Applied)
 
     stale_pre = put(
@@ -343,7 +343,7 @@ def test_seat_revocations_made_after_advance_stay_revoked_after_undo(
     assert isinstance(advance(writer, autumn), Applied)
     writer.revoke("sg1")
 
-    undone = writer.submit(UndoSeason(actor=Desk())).result(10)
+    undone = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(undone, Applied)
 
     with SagaReader.open(autumn) as saga:
@@ -383,7 +383,7 @@ def test_missing_or_corrupt_snapshot_is_refused_without_touching_saga(
         before_counter = saga.change_counter
         before_diary = saga.diary()
 
-    result = writer.submit(UndoSeason(actor=Desk())).result(10)
+    result = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(result, Refused)
     assert result.reason == "invalid"
@@ -416,7 +416,9 @@ def test_a_snapshot_holding_one_thing_twice_in_another_case_is_refused(
 
     with pytest.raises(InvalidRecord, match="must not contain duplicate"):
         snapshot.load_snapshot(autumn)
-    assert_refused_unchanged(writer, autumn, UndoSeason(actor=Desk()), reason="invalid")
+    assert_refused_unchanged(
+        writer, autumn, UndoAdvance(actor=Desk()), reason="invalid"
+    )
 
 
 def test_a_snapshot_dated_by_season_still_undoes(autumn: Path, writer: SingleWriter):
@@ -439,7 +441,7 @@ def test_a_snapshot_dated_by_season_still_undoes(autumn: Path, writer: SingleWri
         snapshot.load_snapshot(autumn)
 
     dated_by((1220, "Autumn"), (1220, "Winter"))
-    assert isinstance(writer.submit(UndoSeason(actor=Desk())).result(10), Applied)
+    assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == SagaDate(year=1220, month=9, day=1)
 
@@ -450,7 +452,7 @@ def test_failed_season_advance_leaves_previous_snapshot_untouched(
     assert isinstance(advance(writer, autumn), Applied)
     prior_bytes = snapshot.snapshot_path(autumn).read_bytes()
 
-    def failing_step(_: Change) -> str:
+    def failing_step(_: Working) -> str:
         raise Refusal("Step refused.")
 
     failed = advance(writer, autumn, steps=(failing_step,))
@@ -470,22 +472,24 @@ def test_seat_storyguide_undo_returns_left_to_host_when_another_storyguide_edite
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="Host secret"), 1), Applied
     )
-    by_sg1 = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+    by_sg1 = writer.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
     assert isinstance(by_sg1, Refused)
     assert by_sg1.reason == LEFT_TO_HOST
     assert "cov-1" not in by_sg1.words
 
     with SagaReader.open(autumn) as saga:
         counter = saga.change_counter
-    forced = writer.submit(UndoSeason(actor=Seat("sg1"), confirm_at=counter)).result(10)
+    forced = writer.submit(UndoAdvance(actor=Seat("sg1"), confirm_at=counter)).result(
+        10
+    )
     assert isinstance(forced, Refused)
     assert forced.reason == LEFT_TO_HOST
 
-    host_warn = writer.submit(UndoSeason(actor=Desk())).result(10)
+    host_warn = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(host_warn, NeedsConfirmation)
     assert isinstance(
         writer.submit(
-            UndoSeason(actor=Desk(), confirm_at=host_warn.change_counter)
+            UndoAdvance(actor=Desk(), confirm_at=host_warn.change_counter)
         ).result(10),
         Applied,
     )
@@ -499,7 +503,7 @@ def test_seat_storyguide_undo_returns_left_to_host_when_another_storyguide_edite
     )
     writer.revoke("sg2")
 
-    after_revoke = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+    after_revoke = writer.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
     assert isinstance(after_revoke, Refused)
     assert after_revoke.reason == LEFT_TO_HOST
 
@@ -511,7 +515,7 @@ def test_seat_storyguide_undo_warns_and_confirms_for_own_or_player_edits(
     writer.admit("ana", "player")
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
 
-    assert writer.submit(UndoSeason(actor=Seat("ana"))).result(10) == Refused(
+    assert writer.submit(UndoAdvance(actor=Seat("ana"))).result(10) == Refused(
         "not permitted", "A player may not make that change."
     )
 
@@ -540,12 +544,12 @@ def test_seat_storyguide_undo_warns_and_confirms_for_own_or_player_edits(
         Applied,
     )
 
-    warning = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+    warning = writer.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
     assert isinstance(warning, NeedsConfirmation)
     assert warning.changed_records == ("ch-1", "cov-1")
 
     confirmed = writer.submit(
-        UndoSeason(actor=Seat("sg1"), confirm_at=warning.change_counter)
+        UndoAdvance(actor=Seat("sg1"), confirm_at=warning.change_counter)
     ).result(10)
     assert isinstance(confirmed, Applied)
     with SagaReader.open(autumn) as saga:
@@ -566,7 +570,7 @@ def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
         return writer.submit(asked).result(10)
 
     def left_to_host(unnamed: str) -> None:
-        by_sg1 = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        by_sg1 = writer.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
         assert isinstance(by_sg1, Refused)
         assert by_sg1.reason == LEFT_TO_HOST
         assert unnamed not in by_sg1.words
@@ -578,7 +582,7 @@ def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
     left_to_host("cov-2")
 
     assert isinstance(
-        writer.submit(UndoSeason(actor=Desk(), confirm_at=4)).result(10), Applied
+        writer.submit(UndoAdvance(actor=Desk(), confirm_at=4)).result(10), Applied
     )
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
     with SagaReader.open(autumn) as saga:
@@ -599,15 +603,15 @@ def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
 
     with writer_on(autumn) as reopened:
         reopened.admit("sg1", "storyguide")
-        by_sg1 = reopened.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        by_sg1 = reopened.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
         assert isinstance(by_sg1, Refused)
         assert by_sg1.reason == LEFT_TO_HOST
 
-        warning = reopened.submit(UndoSeason(actor=Desk())).result(10)
+        warning = reopened.submit(UndoAdvance(actor=Desk())).result(10)
         assert isinstance(warning, NeedsConfirmation)
         assert isinstance(
             reopened.submit(
-                UndoSeason(actor=Desk(), confirm_at=warning.change_counter)
+                UndoAdvance(actor=Desk(), confirm_at=warning.change_counter)
             ).result(10),
             Applied,
         )
@@ -666,7 +670,7 @@ def test_failed_commit_leaves_previous_season_undoable(
     monkeypatch.undo()
     assert not list(autumn.parent.glob("*.part"))
     assert snapshot.snapshot_path(autumn).read_bytes() == prior_bytes
-    assert isinstance(writer.submit(UndoSeason(actor=Desk())).result(10), Applied)
+    assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == AUTUMN
 
@@ -696,7 +700,7 @@ def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
             snapshot.snapshot_path(first_path).read_bytes()
         )
 
-        result = second_writer.submit(UndoSeason(actor=Desk())).result(10)
+        result = second_writer.submit(UndoAdvance(actor=Desk())).result(10)
 
         assert isinstance(result, Refused)
         assert result.reason == "invalid"
@@ -714,7 +718,7 @@ def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(
     )
     snap.write_text(text, encoding="utf-8")
 
-    result = writer.submit(UndoSeason(actor=Desk())).result(10)
+    result = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(result, Refused)
     assert result.reason == "invalid"
@@ -735,7 +739,7 @@ def test_undo_warns_when_saga_info_changed_without_record_edits(
     ).result(10)
     assert isinstance(renamed, Applied)
 
-    warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+    warning = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(warning, NeedsConfirmation)
     assert warning.changed_records == ()
@@ -747,7 +751,7 @@ def test_empty_seat_id_is_refused(writer: SingleWriter):
         writer.admit("", "storyguide")
     with pytest.raises(ValueError, match="seat"):
         writer.admit("   ", "storyguide")
-    assert writer.submit(UndoSeason(actor=Seat(""))).result(10) == Refused(
+    assert writer.submit(UndoAdvance(actor=Seat(""))).result(10) == Refused(
         "revoked", "That seat has been closed."
     )
 
@@ -759,13 +763,13 @@ def test_stale_confirmation_from_earlier_season_never_undoes_newer_season(
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="Winter edit"), 1), Applied
     )
-    winter_warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+    winter_warning = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(winter_warning, NeedsConfirmation)
 
     assert isinstance(advance(writer, autumn), Applied)
 
     stale_confirm = writer.submit(
-        UndoSeason(actor=Desk(), confirm_at=winter_warning.change_counter)
+        UndoAdvance(actor=Desk(), confirm_at=winter_warning.change_counter)
     ).result(10)
 
     assert isinstance(stale_confirm, Refused)
@@ -777,8 +781,8 @@ def test_stale_confirmation_from_earlier_season_never_undoes_newer_season(
 def test_warning_excludes_deletions_made_during_the_advance_itself(
     autumn: Path, writer: SingleWriter
 ):
-    def remove_bonisagus(change: Change) -> str:
-        change.write.delete(Character, "ch-1")
+    def remove_bonisagus(working: Working) -> str:
+        working.write.delete(Character, "ch-1")
         return "Bonisagus departed."
 
     assert isinstance(advance(writer, autumn, steps=(remove_bonisagus,)), Applied)
@@ -787,7 +791,7 @@ def test_warning_excludes_deletions_made_during_the_advance_itself(
         Applied,
     )
 
-    warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+    warning = writer.submit(UndoAdvance(actor=Desk())).result(10)
 
     assert isinstance(warning, NeedsConfirmation)
     assert warning.changed_records == ("cov-1",)
@@ -817,7 +821,7 @@ def test_non_diary_storyguide_creation_spend_triggers_left_to_host_across_restar
     autumn: Path,
 ):
     """A host or second storyguide's non-Diary creation-xp edit after a season
-    advance leaves UndoSeason LEFT_TO_HOST for another storyguide seat even
+    advance leaves UndoAdvance LEFT_TO_HOST for another storyguide seat even
     after a writer restart, while the same seat's own non-Diary edit asks only
     for confirmation and Undo clears the tracking table cleanly."""
     with SagaStore.open(autumn) as store, store.write() as tx:
@@ -873,16 +877,16 @@ def test_non_diary_storyguide_creation_spend_triggers_left_to_host_across_restar
         assert_refused_unchanged(
             w2,
             autumn,
-            lambda: w2.submit(UndoSeason(actor=Seat("sg1"))).result(10),
+            lambda: w2.submit(UndoAdvance(actor=Seat("sg1"))).result(10),
             reason=LEFT_TO_HOST,
             match="leave this undo to the host",
         )
         # Host can still confirm and undo, which clears storyguide_change.
-        warn = w2.submit(UndoSeason(actor=Desk())).result(10)
+        warn = w2.submit(UndoAdvance(actor=Desk())).result(10)
         assert isinstance(warn, NeedsConfirmation)
         assert warn.changed_records == ("ch-make",)
         undone = w2.submit(
-            UndoSeason(actor=Desk(), confirm_at=warn.change_counter)
+            UndoAdvance(actor=Desk(), confirm_at=warn.change_counter)
         ).result(10)
         assert isinstance(undone, Applied)
 
@@ -896,7 +900,7 @@ def test_non_diary_storyguide_creation_spend_triggers_left_to_host_across_restar
         with SagaReader.open(autumn) as saga:
             second_advance = saga.change_counter
         assert isinstance(_set_xp(w3, autumn, Seat("sg1"), "ch-make", 15), Applied)
-        own_warn = w3.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        own_warn = w3.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
         assert isinstance(own_warn, NeedsConfirmation)
         assert own_warn.changed_records == ("ch-make",)
         assert isinstance(_set_xp(w3, autumn, Seat("sg2"), "ch-make", 20), Applied)
@@ -906,14 +910,14 @@ def test_non_diary_storyguide_creation_spend_triggers_left_to_host_across_restar
         assert_refused_unchanged(
             w4,
             autumn,
-            lambda: w4.submit(UndoSeason(actor=Seat("sg1"))).result(10),
+            lambda: w4.submit(UndoAdvance(actor=Seat("sg1"))).result(10),
             reason=LEFT_TO_HOST,
         )
-        host_warn = w4.submit(UndoSeason(actor=Desk())).result(10)
+        host_warn = w4.submit(UndoAdvance(actor=Desk())).result(10)
         assert isinstance(host_warn, NeedsConfirmation)
         assert isinstance(
             w4.submit(
-                UndoSeason(actor=Desk(), confirm_at=host_warn.change_counter)
+                UndoAdvance(actor=Desk(), confirm_at=host_warn.change_counter)
             ).result(10),
             Applied,
         )
@@ -956,12 +960,12 @@ def test_non_diary_player_creation_spend_still_requires_undo_confirmation(
         with SagaReader.open(autumn) as saga:
             assert saga.diary() == diary_after_advance
 
-        warn = w.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        warn = w.submit(UndoAdvance(actor=Seat("sg1"))).result(10)
         assert isinstance(warn, NeedsConfirmation)
         assert warn.changed_records == ("ch-make",)
 
         undone = w.submit(
-            UndoSeason(actor=Seat("sg1"), confirm_at=warn.change_counter)
+            UndoAdvance(actor=Seat("sg1"), confirm_at=warn.change_counter)
         ).result(10)
         assert isinstance(undone, Applied)
         with SagaReader.open(autumn) as saga:

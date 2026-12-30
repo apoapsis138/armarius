@@ -63,7 +63,7 @@ from armarius.commands import (
     SeenEntry,
     SourceSnapshot,
     SwitchSource,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
 )
 from armarius.port import (
@@ -274,9 +274,9 @@ def test_undoing_a_season_puts_the_sources_and_their_entries_back(
         later = {**FEN_LORE, "id": "later:fen_lore"}
         bring_in(writer, pack(tmp_path, later, name="later"), "LP", "Later Pack")
 
-        warned = answer(writer, UndoSeason(actor=Desk()))
+        warned = answer(writer, UndoAdvance(actor=Desk()))
         assert isinstance(warned, NeedsConfirmation)
-        answer(writer, UndoSeason(actor=Desk(), confirm_at=warned.change_counter))
+        answer(writer, UndoAdvance(actor=Desk(), confirm_at=warned.change_counter))
 
         assert "practice:marsh_born" in played(writer, path)
         assert "later:fen_lore" not in played(writer, path)
@@ -525,7 +525,7 @@ def test_a_source_in_use_is_neither_removed_nor_switched_off(
             writer, pack(tmp_path, vale, name="vale"), "HV", "The Hidden Vale"
         )
 
-        def refusal(command: Command | UndoSeason) -> str:
+        def refusal(command: Command | UndoAdvance) -> str:
             done = answer(writer, command)
             assert isinstance(done, Refused)
             return done.words

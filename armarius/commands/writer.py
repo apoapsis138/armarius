@@ -17,8 +17,8 @@ admission, so a Command queued before the revocation is refused; admitting
 a seat already admitted only changes its role, and a Command that would run
 in another role than it was queued in is refused as stale.
 
-A season advance stages its sibling game-state snapshot before committing
-(so a failed SQLite commit never overwrites the previous season's snapshot)
+A move of the date stages its sibling game-state snapshot before committing
+(so a failed SQLite commit never overwrites the last move's snapshot)
 and publishes it after commit; a post-commit publish or cleanup failure is
 logged and never turns a committed change into a failure.
 
@@ -37,9 +37,10 @@ import threading
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
-from ..calendarium import season_of
+from ..calendarium import in_words
 from ..catalog import (
     BookCodes,
     Catalog,
@@ -67,6 +68,7 @@ from .command import (
     Change,
     ChangeEvent,
     Command,
+    Move,
     NeedsConfirmation,
     RecordsRead,
     Refusal,
@@ -78,13 +80,13 @@ from .command import (
     actor_name,
 )
 from .creation import FinishCreation
+from .dates import UndoAdvance
 from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
-from .season import UndoSeason
 from .seats import Admission, SeatWriter
 
-Request = Command | UndoSeason
+Request = Command | UndoAdvance
 
 Listener = Callable[[ChangeEvent], None]
 RollListener = Callable[[RollEvent], None]
@@ -372,10 +374,11 @@ class SingleWriter:
         if isinstance(viewer, Refused):
             return viewer
         rule = self._permissions.get(type(command))
-        if isinstance(command, UndoSeason):
+        if isinstance(command, UndoAdvance):
             return self._execute_undo(store, command, viewer, rule)
         staged_snapshot: Path | None = None
         checks: list[Check] = []
+        moves: list[Move] = []
         try:
             with store.write() if command.writes else store.look() as tx:
                 refused = refusal(rule, viewer, command, store)
@@ -401,6 +404,8 @@ class SingleWriter:
                         for (character_id, asked_by), made in self._latest_rolls.items()
                         if asked_by == viewer
                     },
+                    partial(_enter, tx, command, viewer),
+                    moves,
                 )
                 try:
                     words = command.apply(change)
@@ -408,7 +413,10 @@ class SingleWriter:
                         return _applied(None, rolls, checks, catalog.codes)
                     if tx.sources:
                         catalog = self._catalog_with(tx.sources, store, catalog)
-                    _record_commit(tx, command, viewer, words)
+                    if command.writes_diary:
+                        _enter(tx, command, viewer, words)
+                    elif viewer.role == "storyguide":
+                        tx.record_storyguide_change(actor_name(command.actor))
                 except Refusal as error:
                     raise _Refuse(
                         Refused(error.reason, str(error), tuple(checks), catalog.codes)
@@ -425,23 +433,20 @@ class SingleWriter:
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
                 self._play_by(catalog, tx.change_counter)
-        except _Refuse as error:
+        except BaseException as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
-            return error.refused
-        except StoreError as error:
-            if staged_snapshot is not None:
-                _unlink_best_effort(staged_snapshot)
-            return store_error_refusal(error)
-        except BaseException:
-            if staged_snapshot is not None:
-                _unlink_best_effort(staged_snapshot)
+            if isinstance(error, _Refuse):
+                return error.refused
+            if isinstance(error, StoreError):
+                return store_error_refusal(error)
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
-        return _applied(event, rolls, checks, catalog.codes, created_id)
+        move = moves[0] if moves else None
+        return _applied(event, rolls, checks, catalog.codes, created_id, move)
 
     def _catalog_with(
         self, changed: Collection[str], store: SagaStore, before: Catalog
@@ -466,14 +471,14 @@ class SingleWriter:
     def _execute_undo(
         self,
         store: SagaStore,
-        command: UndoSeason,
+        command: UndoAdvance,
         viewer: Viewer,
         rule: Rule | None,
     ) -> Result:
-        """Restore the pre-advance game-state snapshot in one transaction.
-        Returns `NeedsConfirmation` if changes landed after the advance and
+        """Restore the game state from before the last move of the date in one transaction.
+        Returns `NeedsConfirmation` if changes landed after the move and
         `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
-        for a Remote seat when another storyguide made post-advance changes
+        for a Remote seat when another storyguide made changes after it
         or one of the changed records is one the seat can't read."""
         if rule is None or not permits(rule, viewer, command, store):
             return Refused(
@@ -493,8 +498,8 @@ class SingleWriter:
         if now.date != loaded.advanced_to:
             return Refused(
                 "invalid",
-                f"The saga has moved on from {season_of(loaded.advanced_to)}; "
-                "that season can no longer be undone.",
+                f"The saga has moved on from {in_words(loaded.advanced_to)}; "
+                "the move that reached it can no longer be undone.",
             )
         if (
             loaded.saga_id != saga_id
@@ -520,7 +525,7 @@ class SingleWriter:
         ):
             return Refused(
                 "stale",
-                "That confirmation no longer matches the current season advance.",
+                "That confirmation no longer matches the last move of the date.",
             )
         if current_counter > loaded.advance_change_counter:
             try:
@@ -539,14 +544,15 @@ class SingleWriter:
             if blocked_for_seat:
                 return Refused(
                     LEFT_TO_HOST,
-                    "Changes made after the season advance leave this undo to the host.",
+                    "Changes made after the date was moved leave this undo to the host.",
                 )
             if command.confirm_at != current_counter:
                 return NeedsConfirmation(
                     change_counter=current_counter,
                     changed_records=changed,
                     saga_changed=saga_changed,
-                    words="Changes were made after the season advance; confirm to discard them.",
+                    words="Changes were made after the date was moved; confirm to "
+                    "discard them.",
                 )
         try:
             with store.write() as tx:
@@ -561,8 +567,8 @@ class SingleWriter:
                 assert tx.change_counter is not None
                 tx.write_diary(
                     actor_name(command.actor),
-                    f"Undid the season advance to {season_of(loaded.advanced_to)}, "
-                    f"returning to {season_of(loaded.info.date)}.",
+                    f"Undid the last move of the date, to {in_words(loaded.advanced_to)}, "
+                    f"returning to {in_words(loaded.info.date)}.",
                     affected,
                     as_player=viewer.role == "player",
                 )
@@ -605,6 +611,7 @@ def _applied(
     checks: Sequence[Check],
     book_codes: BookCodes,
     created_id: str | None = None,
+    move: Move | None = None,
 ) -> Applied:
     return Applied(
         event,
@@ -612,6 +619,7 @@ def _applied(
         tuple(made.id for made in rolls),
         created_id=created_id,
         checks=tuple(checks),
+        move=move,
         book_codes=book_codes,
     )
 
@@ -694,17 +702,13 @@ def _found(command: Command) -> set[str]:
     return {i for i, version in command.read.versions.items() if version}
 
 
-def _record_commit(
+def _enter(
     tx: Transaction, command: Command, viewer: Viewer, words: str
-) -> None:
-    """Write the Diary entry for `command`, or record the storyguide actor for
-    a non-Diary creation-ledger commit so Season Undo's `LEFT_TO_HOST` holds."""
-    if command.writes_diary:
-        tx.write_diary(
-            actor_name(command.actor),
-            words,
-            tx.records | _found(command),
-            as_player=viewer.role == "player",
-        )
-    elif viewer.role == "storyguide":
-        tx.record_storyguide_change(actor_name(command.actor))
+) -> frozenset[str]:
+    """Write a Diary entry for what `tx` changed since its last one, in the name
+    of whoever asked for `command`. The ids of the records it is about."""
+    about = frozenset(tx.fresh | _found(command))
+    tx.write_diary(
+        actor_name(command.actor), words, about, as_player=viewer.role == "player"
+    )
+    return about

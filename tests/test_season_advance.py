@@ -13,18 +13,21 @@ from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.commands import (
     Actor,
+    Advance,
     AdvanceSeason,
     Applied,
-    Change,
     ChangeEvent,
     Create,
     Desk,
+    Move,
     Refused,
     Result,
     Seat,
+    SetDate,
     SingleWriter,
     WholeSaga,
 )
+from armarius.commands.dates import Working
 from armarius.records import Character, Covenant, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
@@ -57,11 +60,17 @@ def test_the_desk_advances_the_season_into_the_next_year(
     first = advance(writer, autumn)
     second = advance(writer, autumn)
 
-    assert first == Applied(ChangeEvent(1, frozenset(), saga=True))
-    assert second == Applied(ChangeEvent(2, frozenset(), saga=True))
+    winter = SagaDate(year=1220, month=12, day=1)
+    spring = SagaDate(year=1221, month=3, day=1)
+    assert first == Applied(
+        ChangeEvent(1, frozenset(), saga=True),
+        move=Move((), winter, "target", "Winter 1220 has begun."),
+    )
+    assert second == Applied(
+        ChangeEvent(2, frozenset(), saga=True),
+        move=Move((), spring, "target", "Spring 1221 has begun."),
+    )
     with SagaReader.open(autumn) as saga:
-        winter = SagaDate(year=1220, month=12, day=1)
-        spring = SagaDate(year=1221, month=3, day=1)
         assert saga.info().date == spring
         assert [(e.date, e.words) for e in saga.diary()] == [
             (winter, "The saga moved on to Winter 1220."),
@@ -83,8 +92,8 @@ def test_a_season_ends_from_any_day_in_it_and_the_calendars_last_doesnt(
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == SagaDate(year=1221, month=3, day=1)
 
-    def ages(change: Change) -> str:
-        return f"The die fell {change.dice.face(10)}."
+    def ages(working: Working) -> str:
+        return f"The die fell {working.dice.face(10)}."
 
     stand_at(9999, 12, 31)
     dice = Falls(5)
@@ -111,15 +120,15 @@ def test_a_storyguide_at_a_seat_advances_and_a_player_may_not(
     by_storyguide = advance(writer, autumn, Seat("sg"))
 
     assert by_player == Refused("not permitted", "A player may not make that change.")
-    assert by_storyguide == Applied(ChangeEvent(1, frozenset(), saga=True))
+    assert isinstance(by_storyguide, Applied)
     with SagaReader.open(autumn) as saga:
         assert [(e.actor, e.date.month) for e in saga.diary()] == [("sg", 12)]
 
 
-def test_an_advance_is_refused_once_anything_in_the_saga_changed(
+def test_a_move_is_refused_once_anything_in_the_saga_changed(
     autumn: Path, writer: SingleWriter
 ):
-    asked = AdvanceSeason(actor=Desk(), read=WholeSaga(0))
+    seen, later = WholeSaga(0), SagaDate(year=1220, month=9, day=9)
     writer.submit(
         Create(
             actor=Desk(),
@@ -128,9 +137,13 @@ def test_an_advance_is_refused_once_anything_in_the_saga_changed(
         )
     ).result(10)
 
-    result = writer.submit(asked).result(10)
-
-    assert result == Refused("stale", "The saga has changed since it was read.")
+    for asked in (
+        AdvanceSeason(actor=Desk(), read=seen),
+        Advance(actor=Desk(), read=seen, target=later),
+        SetDate(actor=Desk(), read=seen, target=later),
+    ):
+        result = writer.submit(asked).result(10)
+        assert result == Refused("stale", "The saga has changed since it was read.")
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == SagaDate(year=1220, month=9, day=1)
         assert saga.change_counter == 1
@@ -153,11 +166,11 @@ class Counted:
         return self._dice.face(sides)
 
 
-def throw_for_each_character(change: Change) -> str:
+def throw_for_each_character(working: Working) -> str:
     faces: list[str] = []
-    for stored in change.saga.find(Character):
-        face = change.dice.face(10)
-        change.write.put(replace(stored.record, concept=f"threw {face}"))
+    for stored in working.saga.find(Character):
+        face = working.dice.face(10)
+        working.write.put(replace(stored.record, concept=f"threw {face}"))
         faces.append(f"{stored.record.name} {face}")
     return "Thrown: " + ", ".join(faces) + "."
 
@@ -198,5 +211,5 @@ def test_a_seeded_season_replays_the_same_rolls(tmp_path: Path):
     assert played_season(tmp_path / "other", 1221) != first
     assert thrown == 6
     assert words[1].startswith("Thrown: Bonisagus ")
-    assert words[1].endswith(" The saga moved on to Summer 1220.")
+    assert words[2] == "The saga moved on to Summer 1220."
     assert all(concept.startswith("threw ") for concept in concepts)

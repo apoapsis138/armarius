@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import secrets
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import SHIPPED_CODES, BookCodes, Catalog
-from ..records import Character, Record, SagaInfo, SagaSource
+from ..records import Character, Record, SagaDate, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
@@ -94,6 +94,31 @@ class RollEvent:
     request_id: str = ""
 
 
+#: Why a move of the date came to rest where it did.
+Stopped = Literal["target", "season's end", "something due"]
+
+
+@dataclass(frozen=True, slots=True)
+class WorkedOut:
+    """One thing a move of the date worked out, in its Diary entry's words."""
+
+    date: SagaDate
+    words: str
+
+
+@dataclass(frozen=True, slots=True)
+class Move:
+    """What a move of the date came to, as whoever asked may read it."""
+
+    #: In the order worked out. Leaves out whatever is about a record they
+    #: don't run, as the Diary does.
+    worked: tuple[WorkedOut, ...]
+    reached: SagaDate
+    stopped: Stopped
+    #: Why it came to rest there.
+    why: str
+
+
 class Writes(Protocol):
     """The changes a Command may make. The writer keeps the Diary entry and
     ends the transaction itself."""
@@ -135,6 +160,12 @@ class Change:
     #: The latest roll `viewer` asked for of each character, by the
     #: character's id, as the last Command left it.
     latest_rolls: Mapping[str, RollEvent]
+    #: Writes a Diary entry, dated by the saga as it stands, for what `apply`
+    #: has changed since its last one, and gives the ids of the records it is
+    #: about. The entry for the rest is written once `apply` ends.
+    enter: Callable[[str], frozenset[str]]
+    #: The move `apply` made of the date, for it to add.
+    moves: list[Move]
 
 
 class Refusal(Exception):
@@ -198,6 +229,8 @@ class Applied:
     #: The fresh id assigned by `Create`; None for other Commands.
     created_id: str | None = None
     checks: tuple[Check, ...] = ()
+    #: What a Command that moves the date came to; None for any other.
+    move: Move | None = None
     #: Citation codes active when the Command ran, carried for wire formatting.
     book_codes: BookCodes = field(default=SHIPPED_CODES, compare=False, repr=False)
 
@@ -208,11 +241,11 @@ class Applied:
 
 @dataclass(frozen=True, slots=True)
 class NeedsConfirmation:
-    """Undo found changes made after the season advance; confirm with this
+    """Undo found changes made after the last move of the date; confirm with this
     `change_counter` to discard them."""
 
     change_counter: int
-    #: Sorted ids of records created, changed or removed after the advance.
+    #: Sorted ids of records created, changed or removed after the move.
     changed_records: tuple[str, ...]
     words: str
     #: Whether saga-level state (info, overflow or pictures) also changed.

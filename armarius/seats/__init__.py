@@ -10,6 +10,7 @@ from .seat_view import (
     SeenRecord,
     as_seen,
     readable,
+    runs_all,
     seat_view,
 )
 from .viewer import DESKTOP, HOST, TABLE, TROUPE, Role, Standing, Viewer
@@ -33,6 +34,7 @@ __all__ = [
     "can_read",
     "put_back",
     "readable",
+    "runs_all",
     "seat_view",
     "seen",
 ]

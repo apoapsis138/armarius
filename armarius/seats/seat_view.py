@@ -8,7 +8,7 @@ than hidden when it is drawn, and nothing says that something was left out.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from typing import cast, overload
 
@@ -170,6 +170,13 @@ def _reads_entry(
         return entry.about <= run
     asked = entry.as_player and entry.actor == viewer.id
     return asked and entry.about <= played
+
+
+def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
+    """Whether a storyguide may be told, outside the Diary, what an entry of it
+    about these records says."""
+    stored = (saga.look_up(record_id) for record_id in record_ids)
+    return all(each is not None and viewer.runs(each.record) for each in stored)
 
 
 def readable[R: Record](saga: SagaReads, kind: type[R], viewer: Viewer) -> list[R]:

@@ -24,7 +24,7 @@ and neither is a link: an entry outlives the records it names.
   read and found, as JSON. NULL if unknown (an entry from before it was
   kept) or forgotten (a removed record's id has since been reused), and then
   nobody reads the entry.
-- `records`, with `saga_changed`: what Season Undo would discard. Only what
+- `records`, with `saga_changed`: what Undo Advance would discard. Only what
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
 
@@ -42,7 +42,7 @@ the saga deleted or moved to another source.
 
 `storyguide_change` keeps the change counter and actor of storyguide changes
 that write no Diary entry (creation-ledger spends and Ability renames), so
-Season Undo's `LEFT_TO_HOST` check holds across restarts.
+Undo Advance's `LEFT_TO_HOST` check holds across restarts.
 """
 
 from __future__ import annotations

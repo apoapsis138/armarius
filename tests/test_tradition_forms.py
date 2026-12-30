@@ -54,7 +54,7 @@ from armarius.commands import (
     SwitchTradition,
     TraditionDraft,
     TraditionGiftDraft,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
     draft_of,
     draft_rules_changed,
@@ -545,7 +545,7 @@ def test_move_tradition_reprefixes_carries_unoffered_state_refuses_members_and_u
 ) -> None:
     """Moving an unheld saga tradition via MoveHouseRules re-prefixes its id,
     carries switched-off state in SagaInfo.unoffered_traditions from old id to
-    new id, reverses atomically on Season Undo, and refuses moving a held
+    new id, reverses atomically on Undo Advance, and refuses moving a held
     tradition disclosure-safely."""
     put_magi(path)
     with writer_on(path) as writer:
@@ -597,10 +597,10 @@ def test_move_tradition_reprefixes_carries_unoffered_state_refuses_members_and_u
             assert new_id in saga.info().unoffered_traditions
             assert old_id not in saga.info().unoffered_traditions
 
-        warned = answer(writer, UndoSeason(actor=Desk()))
+        warned = answer(writer, UndoAdvance(actor=Desk()))
         assert isinstance(warned, NeedsConfirmation)
         assert isinstance(
-            answer(writer, UndoSeason(actor=Desk(), confirm_at=warned.change_counter)),
+            answer(writer, UndoAdvance(actor=Desk(), confirm_at=warned.change_counter)),
             Applied,
         )
         with SagaReader.open(path) as saga:

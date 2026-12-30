@@ -3,7 +3,7 @@
 Pattern: Repository. Reads and writes Players, Device credential hashes,
 unused Invite code hashes, join requests and passcode requests through the
 single writer's connection without bumping `saga.change_counter` or writing
-Diary entries, so Season Undo never rolls them back or warns over them.
+Diary entries, so Undo Advance never rolls them back or warns over them.
 """
 
 from __future__ import annotations

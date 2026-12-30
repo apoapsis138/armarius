@@ -36,4 +36,4 @@ class MissingRecord(StoreError, LookupError):
 
 
 class MissingSnapshot(StoreError, FileNotFoundError):
-    """There is no season-undo snapshot beside the saga."""
+    """There is no snapshot to undo a move of the date from."""

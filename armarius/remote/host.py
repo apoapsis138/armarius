@@ -85,6 +85,7 @@ from .protocol import (
     HelloMsg,
     JoinStatusMsg,
     LineMsg,
+    MoveMsg,
     PasscodeChangedMsg,
     PasscodeMessage,
     PictureErrorMsg,
@@ -1435,6 +1436,7 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
                 created_id=result.created_id,
                 rolls=rolls,
                 checks=_check_messages(result.checks, result.book_codes),
+                move=MoveMsg.of(result.move) if result.move is not None else None,
             )
         case NeedsConfirmation():
             return CommandNeedsConfirmationMsg(
