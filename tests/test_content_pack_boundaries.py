@@ -7,12 +7,15 @@ from __future__ import annotations
 import json
 import os
 import stat
+import tempfile
 import tracemalloc
 from pathlib import Path
 from typing import Any, Self
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import JSON_VALUES, new_saga, writer_on
+from hypothesis import given
+from hypothesis import strategies as st
 from pack_kit import pack_entry, write_raw_pack, write_sample_pack
 
 from armarius.catalog import (
@@ -31,6 +34,7 @@ from armarius.catalog import (
     load_definitive_edition,
     load_pack,
     parse_catalog_id,
+    read_pack,
 )
 from armarius.commands import (
     Applied,
@@ -800,3 +804,38 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     with pytest.raises(CatalogError, match="too deeply nested"):
         load_pack(deep, limits=PackLimits(max_depth=2))
     assert "mypack:vf_iron_hide" in load_pack(deep, limits=PackLimits(max_depth=3))
+
+
+def _changed_file(data: st.DataObject, sound: dict[str, Any]) -> bytes:
+    """`sound` with some fields replaced, and perhaps cut through or spoiled."""
+    fields = st.sampled_from([*sound, "surprise"])
+    text = json.dumps(
+        sound | data.draw(st.dictionaries(fields, JSON_VALUES, max_size=2))
+    )
+    raw = text.encode("utf-8")
+    if data.draw(st.booleans()):
+        cut = data.draw(st.integers(0, len(raw)))
+        raw = raw[:cut] + data.draw(st.binary(max_size=5)) + raw[cut:]
+    return raw
+
+
+@given(st.data())
+def test_a_pack_folder_changed_anyhow_is_read_or_refused_and_nothing_else(
+    data: st.DataObject,
+):
+    manifest = {"name": "mypack", "format_version": PACK_FORMAT_VERSION}
+    entry = pack_entry(
+        **data.draw(
+            st.dictionaries(
+                st.sampled_from([*pack_entry(), "surprise"]), JSON_VALUES, max_size=2
+            )
+        )
+    )
+    with tempfile.TemporaryDirectory() as made:
+        folder = Path(made)
+        (folder / "pack.json").write_bytes(_changed_file(data, manifest))
+        (folder / "entries.json").write_bytes(_changed_file(data, {"entries": [entry]}))
+        try:
+            read_pack(folder).entries()
+        except CatalogError as error:
+            assert made not in str(error)

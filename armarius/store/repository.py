@@ -476,7 +476,7 @@ class Transaction:
                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (stamp, year, season, actor, words, _ids(about), as_player),
                 )
-            except sqlite3.IntegrityError:
+            except sqlite3.IntegrityError, OverflowError:
                 raise InvalidRecord(
                     f"Diary entry {words!r} isn't one a saga can keep."
                 ) from None
