@@ -519,6 +519,7 @@ def _template_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 where=f"gear.{index}",
                 target_id=gear.entry,
                 expected_kind=(Weapon, Armor),
+                piece=gear.piece(),
             )
 
 
@@ -609,6 +610,15 @@ def check_references(
                         f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"{found.id!r}, which is no "
                         f"{ref.category.replace('_', ' ').title()}."
+                    )
+                if (
+                    ref.piece
+                    and isinstance(found, Weapon | Armor)
+                    and not found.is_made_as(ref.piece)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} has "
+                        f"{found.id!r} in a form it isn't made in."
                     )
                 if ref.is_rolled and isinstance(found, Ability) and found.never_rolled:
                     raise CatalogError(

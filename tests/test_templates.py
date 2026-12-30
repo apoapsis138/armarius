@@ -321,6 +321,7 @@ def test_a_strict_saga_starts_no_template_in_play_with_a_step_undone(
 
 ASKS_AREA = {"key": "area", "label": "Area", "example": "e.g. Rhine"}
 HELD = {"score": 1, "specialty": "any"}
+WORN_MAIL = {"entry": "armor_chain_mail", "coverage": "full", "place": "worn"}
 
 
 @pytest.mark.parametrize(
@@ -333,6 +334,10 @@ HELD = {"score": 1, "specialty": "any"}
         ({"gear": [{"entry": "weapon_axe", "name": "Axe"}]}, "gear.0"),
         ({"gear": [{"entry": "weapon_nothing"}]}, ""),
         ({"gear": [{"entry": "ab_awareness"}]}, ""),
+        ({"gear": [{"entry": "weapon_fist"}]}, ""),
+        ({"gear": [{"entry": "weapon_axe", "coverage": "full"}]}, ""),
+        ({"gear": [{"entry": "armor_heavy_leather", "coverage": "full"}]}, ""),
+        ({"gear": [WORN_MAIL, WORN_MAIL]}, "gear"),
         ({"spells": ["spell_a", "spell_a"]}, "spells"),
         ({"arts": [{"art": "creo", "score": 0}]}, "arts.0.score"),
         ({"asks": [ASKS_AREA]}, "asks"),

@@ -966,6 +966,15 @@ class GearItem(Kept):
             raise ValueError("Only a weapon, shield or armor is in hand or worn.")
 
 
+def check_gear(gear: Sequence[GearItem]) -> None:
+    """Refuse what no one character can have all of."""
+    if len(gear) > MOST_GEAR_PIECES:
+        raise ValueError(f"A character has at most {MOST_GEAR_PIECES} gear lines.")
+    _check_distinct([piece.id for piece in gear if piece.id], "gear ids")
+    if sum(piece.place == "worn" for piece in gear) > 1:
+        raise ValueError("Only one suit of armor is worn.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Character(Record):
     id: str
@@ -1114,11 +1123,7 @@ class Character(Record):
             raise ValueError("Only a spell is within a Magical Focus.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
-        if len(self.gear) > MOST_GEAR_PIECES:
-            raise ValueError(f"A character has at most {MOST_GEAR_PIECES} gear lines.")
-        _check_distinct([piece.id for piece in self.gear if piece.id], "gear ids")
-        if sum(piece.place == "worn" for piece in self.gear) > 1:
-            raise ValueError("Only one suit of armor is worn.")
+        check_gear(self.gear)
         _check_distinct([held.key for held in self.abilities], "abilities")
         _check_distinct(
             [trait.key for trait in self.personality_traits], "personality_traits"

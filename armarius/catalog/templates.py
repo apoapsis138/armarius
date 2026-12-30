@@ -23,6 +23,7 @@ from ..records import (
     GearPlace,
     NonBlankText,
     check_catalog_id,
+    check_gear,
     check_trait_score,
 )
 from .shapes import (
@@ -164,7 +165,7 @@ class CharacterTemplate(CatalogEntry):
     traits: tuple[TemplateTrait, ...]
     #: All but the ways to fight unarmed that the page lists with it.
     gear: tuple[TemplateGear, ...]
-    #: The gear as the page words it, for Private Notes while no screen shows gear.
+    #: The gear as the page words it, for Private Notes.
     gear_note: str
     #: The page's notes on changing the template, shortened.
     advice: str
@@ -180,6 +181,8 @@ class CharacterTemplate(CatalogEntry):
             with naming(name):
                 check_non_blank(getattr(self, name), name)
         check_texts(self, "gear_note", "advice")
+        with naming("gear"):
+            check_gear([each.piece() for each in self.gear])
         with naming("characteristics"):
             if len(self.characteristics) != len(CHARACTERISTICS):
                 raise ValueError("one score for each Characteristic")
