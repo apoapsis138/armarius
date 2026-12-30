@@ -6,6 +6,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Berserk: p. 72 (+2 Attack/Soak, -2 Defense while berserk)
 - Tough: p. 113 (+3 Soak)
 - Soak Total: p. 394
+- Armor's Protection: p. 400
 - Social Status: pp. 45, 47
 """
 
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, bare, writer_on
+from conftest import INFO, assert_refused_unchanged, bare, worn, writer_on
 from rules_kit import MUNDANE, cited_line, create_record, put_record, seed, virtue_pack
 
 from armarius.catalog import (
@@ -58,14 +59,16 @@ from armarius.store import SagaReader
 def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
     path: Path, writer: SingleWriter
 ) -> None:
-    """DE p. 394 (Stamina + Armor Protection) and DE p. 113 (Tough: +3 Soak)."""
+    """DE p. 394 (Stamina + Armor Protection), DE p. 400 and DE p. 113 (Tough: +3 Soak)."""
     catalog = load_definitive_edition()
-    plain = Character(id="", name="Aldric", stamina=-1, armor_protection=4)
+    plain = Character(
+        id="", name="Aldric", stamina=-1, gear=(worn("armor_metal_scale", "partial"),)
+    )
     tough = Character(
         id="",
         name="Bram",
         stamina=2,
-        armor_protection=5,
+        gear=(worn("armor_leather_scale"),),
         virtues_and_flaws=(TakenEntry(id="vf_tough"),),
     )
 
@@ -84,7 +87,7 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
         total_kind="soak",
         lines=(
             cited_line("stamina", "Stamina", -1, 394),
-            cited_line("armor_protection", "Armor Protection", 4, 394),
+            cited_line("armor_metal_scale", "Metal Scale", 4, 400),
         ),
     )
     assert plain_breakdown.total == 3, "DE p. 394: Stamina (-1) + Armor (4)"
@@ -96,7 +99,7 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
         total_kind="soak",
         lines=(
             cited_line("stamina", "Stamina", 2, 394),
-            cited_line("armor_protection", "Armor Protection", 5, 394),
+            cited_line("armor_leather_scale", "Leather Scale", 5, 400),
             cited_line("vf_tough", "Tough", 3, 113),
         ),
     )
@@ -319,9 +322,6 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
         TakenEntry(id="")
     with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="Bad Id!")
-    for burden in ("armor_protection", "encumbrance"):
-        with pytest.raises(ValueError, match=burden):
-            Character(id="ch-bad", name="Bad", **cast(Any, {burden: -1}))
     with pytest.raises(ValueError, match="duplicate"):
         Character(id="ch-dup-state", name="DupState", states=("berserk", "berserk"))
     with pytest.raises(ValueError, match="plain id"):
@@ -462,7 +462,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         id="ch-warrior",
         name="Ulf",
         stamina=1,
-        armor_protection=3,
+        gear=(worn("armor_leather_scale", "partial"),),
         virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_berserk")),
         states=(),
     )
@@ -470,7 +470,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         id="ch-bystander",
         name="Hilda",
         stamina=1,
-        armor_protection=3,
+        gear=(worn("armor_leather_scale", "partial"),),
         virtues_and_flaws=(TakenEntry(id="vf_tough"),),
         states=("berserk",),
     )
@@ -497,7 +497,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         total_kind="soak",
         lines=(
             cited_line("stamina", "Stamina", 1, 394),
-            cited_line("armor_protection", "Armor Protection", 3, 394),
+            cited_line("armor_leather_scale", "Leather Scale", 3, 400),
             cited_line("vf_tough", "Tough", 3, 113),
         ),
     )
@@ -528,7 +528,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         id=warrior_id,
         name="Ulf",
         stamina=1,
-        armor_protection=3,
+        gear=(worn("armor_leather_scale", "partial"),),
         virtues_and_flaws=warrior_saved.record.virtues_and_flaws,
         states=("berserk",),
     )
@@ -546,7 +546,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         total_kind="soak",
         lines=(
             cited_line("stamina", "Stamina", 1, 394),
-            cited_line("armor_protection", "Armor Protection", 3, 394),
+            cited_line("armor_leather_scale", "Leather Scale", 3, 400),
             cited_line("vf_tough", "Tough", 3, 113),
             cited_line("vf_berserk", "Berserk", 2, 72),
         ),
@@ -567,7 +567,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         id=warrior_id,
         name="Ulf",
         stamina=1,
-        armor_protection=3,
+        gear=(worn("armor_leather_scale", "partial"),),
         virtues_and_flaws=warrior_enraged.record.virtues_and_flaws,
         states=(),
     )
@@ -605,7 +605,7 @@ def test_a_rank_comes_from_the_status_entry_held_and_nothing_else(
             id="ch-knight",
             name="Knight",
             concept="A knight",
-            armor_protection=9,
+            gear=(worn("armor_chain_mail"),),
             abilities=(AbilityXp(id="ab_single_weapon", xp=75),),
             virtues_and_flaws=tuple(TakenEntry(id=key) for key in held),
         )

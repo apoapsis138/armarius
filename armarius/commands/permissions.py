@@ -39,6 +39,7 @@ from .experience import (
     TakeStartingSpells,
 )
 from .fatigue import FatigueRoll, Rest, RestEveryone, SetFatigueMarks
+from .gear import GiveGear
 from .house_rules import (
     DeleteHouseRule,
     MoveHouseRules,
@@ -124,7 +125,8 @@ def _may_act_for(
     | CreationCommand
     | SetPortrait
     | Rest
-    | SetFatigueMarks,
+    | SetFatigueMarks
+    | GiveGear,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
@@ -234,6 +236,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SetFatigueMarks: _may_act_for,
     RestEveryone: _a_storyguide,
     SpendConfidence: _may_act_for,
+    GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,
     RaiseConfidenceScore: _runs_the_character,
 }

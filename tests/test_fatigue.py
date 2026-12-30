@@ -54,6 +54,7 @@ from armarius.commands import (
 from armarius.commands.rolling import RollCommand
 from armarius.records import (
     Character,
+    GearItem,
     PersonalityTrait,
     Reputation,
     SagaDate,
@@ -208,7 +209,7 @@ def test_a_fatigue_roll_saves_what_it_costs_as_it_is_thrown(
     ("who", "total"),
     [
         (holding(), 1),
-        (holding(encumbrance=2), -1),
+        (holding(gear=(GearItem(id="sacks", name="Sacks", load=3),)), -1),
         (holding("vf_obese"), -2),
         (holding("vf_short_of_breath", "vf_obese"), -5),
         (holding("vf_long_winded"), 4),

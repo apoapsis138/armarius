@@ -562,6 +562,18 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "may_start_with",
+          "when": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "They may start with high quality weapons and armor, and a horse."
         }
       ],
       "requires": [
@@ -579,13 +591,6 @@
             "kind": "at_table"
           },
           "words": "Only for a male character, or a female one with Paid Rights."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "High quality weapons, armor and a horse, unless Poor",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
         }
       ]
     },
@@ -2035,6 +2040,10 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "may_start_with",
+          "words": "They start with Standard Armaments."
         }
       ],
       "requires": [
@@ -2069,11 +2078,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "Standard Armaments",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
         {
           "effect": "The Adalil's rank, and the band's support",
           "at_table": "The storyguide judges what they may do."
@@ -2279,6 +2283,18 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "may_start_with",
+          "when": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "They may start with high-quality weapons and armor, and two horses."
         }
       ],
       "requires": [
@@ -2291,11 +2307,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "High-quality weapons, armor and two horses, unless Poor",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
         {
           "effect": "Vows of obedience, poverty and chastity",
           "at_table": "The storyguide judges what they may do."
@@ -2316,6 +2327,18 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "may_start_with",
+          "when": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "They may start with high-quality weapons and armor, and two horses."
         }
       ],
       "requires": [
@@ -2328,11 +2351,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "High-quality weapons, armor and two horses, unless Poor",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
         {
           "effect": "Vows of obedience, poverty and chastity",
           "at_table": "The storyguide judges what they may do."
@@ -2565,6 +2583,18 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "may_start_with",
+          "when": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "They may start with high quality weapons and armor, and a horse."
         }
       ],
       "requires": [
@@ -2590,13 +2620,6 @@
             "kind": "at_table"
           },
           "words": "Only for a male character, or a female one with Paid Rights."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "High quality weapons, armor and a horse, unless Poor",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
         }
       ]
     },
@@ -4323,6 +4346,10 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "may_start_with",
+          "words": "They start with Standard Armaments."
         }
       ],
       "requires": [
@@ -4335,11 +4362,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "Standard Armaments",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
         {
           "effect": "A dozen men, six if Poor and two dozen if Wealthy",
           "moment": "Run the saga's world",
@@ -5009,6 +5031,10 @@
         {
           "name": "opens",
           "target": "ab_theology_islam"
+        },
+        {
+          "name": "may_start_with",
+          "words": "If the storyguide allows it, they start with the arms they trained with: likely lance, bow, shield, chainmail or lamellar armor, and one or two swords."
         }
       ],
       "requires": [
@@ -5082,13 +5108,6 @@
             "kind": "at_table"
           },
           "words": "Only for a male character, or a female one with Paid Rights."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "Whether they own the arms they trained with",
-          "moment": "Play a season",
-          "rules": "Combat and harm"
         }
       ]
     },

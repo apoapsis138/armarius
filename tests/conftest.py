@@ -33,7 +33,16 @@ from armarius.commands import (
     UndoAdvance,
 )
 from armarius.commands.command import RefusedFor
-from armarius.records import Character, Chosen, Record, SagaDate, SagaInfo, TakenEntry
+from armarius.records import (
+    ArmorCoverage,
+    Character,
+    Chosen,
+    GearItem,
+    Record,
+    SagaDate,
+    SagaInfo,
+    TakenEntry,
+)
 from armarius.rules.dice import SeededDice
 from armarius.rules.taking import with_copy_ids, with_realms
 from armarius.store import KINDS, SagaReader, SagaStore, SeatAuthReader
@@ -232,6 +241,11 @@ def path(tmp_path: Path) -> Path:
 def writer(path: Path) -> Iterator[SingleWriter]:
     with writer_on(path) as single:
         yield single
+
+
+def worn(entry: str, coverage: ArmorCoverage = "full") -> GearItem:
+    """A suit of armor they wear, with no id yet."""
+    return GearItem(entry=entry, place="worn", coverage=coverage)
 
 
 class Falls:

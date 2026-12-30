@@ -24,7 +24,6 @@ from .conditions import (
     BY_NAME,
     Fact,
     Opens,
-    Requirement,
     answers_named,
     check_facts,
 )
@@ -35,6 +34,7 @@ from .effects import (
     NumberChange,
 )
 from .grants import GivenReputation, Grants, OpenSlot, TraitLimit, check_chosen
+from .requirements import Requirement
 from .shapes import (
     Authored,
     BadField,

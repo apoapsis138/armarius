@@ -57,6 +57,7 @@ from .fatigue import (
     RestEveryone,
     SetFatigueMarks,
 )
+from .gear import GiveGear
 from .gear_drafts import (
     ARMOR_FIELDS,
     WEAPON_FIELDS,
@@ -219,6 +220,7 @@ __all__ = [
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
+    "GiveGear",
     "GivenAbilityDraft",
     "GivenReputationDraft",
     "HermeticFact",

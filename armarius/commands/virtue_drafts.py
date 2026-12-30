@@ -72,7 +72,7 @@ HermeticFact = Literal["", "trained", "barred"]
 _UNOFFERED: Final[frozenset[TotalKind]] = (
     STAGE_TOTALS
     | RATIO_ONLY
-    | frozenset[TotalKind]({"fatigue_roll", "fatigue_penalty"})
+    | frozenset[TotalKind]({"burden", "fatigue_roll", "fatigue_penalty"})
 )
 #: Totals editable as flat modifiers in the Virtue/Flaw form.
 EDITABLE_TOTALS: Final[tuple[TotalKind, ...]] = tuple(
@@ -224,7 +224,7 @@ def is_editable_blank(blank: Blank) -> bool:
 def is_editable_modifier(mod: AnyModifier) -> bool:
     return (
         isinstance(mod, Modifier)
-        and mod.total not in STAGE_TOTALS
+        and mod.total in EDITABLE_TOTALS
         and mod.when is None
         and mod.if_chosen is None
         and mod.affects == "total"

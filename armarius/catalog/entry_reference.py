@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..records import GearItem
 from .effects import Answer
 from .shapes import CatalogEntry
 from .vocabulary import VirtueCategory, VirtueKind
@@ -44,6 +45,8 @@ class EntryReference:
     #: Whether a creation stage must give no `yearly_xp` (a shared opener
     #: prorates a fixed budget and does not count yearly points).
     no_yearly_xp: bool = False
+    #: The piece of gear that a weapon or armor must be one of.
+    piece: GearItem | None = None
 
     @property
     def expected(self) -> str:

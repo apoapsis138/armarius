@@ -20,6 +20,7 @@ from ..records import (
     Chosen,
     Covenant,
     CreationSpend,
+    GearItem,
     Grant,
     Kept,
     LabSeasons,
@@ -225,6 +226,16 @@ FIELDS: Table = {
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
     CreationSpend: _open("budget", "buys", "target", "detail", "amount", "age", "note"),
     LabSeasons: _open("budget", "age", "seasons"),
+    GearItem: _open(
+        "id",
+        "entry",
+        "name",
+        "load",
+        "quantity",
+        "description",
+        "place",
+        "coverage",
+    ),
     PersonalityTrait: _open("name", "score"),
     Reputation: _open(
         "content", "type", "bad", "xp", "reach", "replaces", "replaces_type"
@@ -253,8 +264,7 @@ FIELDS: Table = {
                 "anyone", change="player", closed=_always, starts=("In Creation",)
             ),
             **{name: Field("anyone", closed=_always) for name in CHARACTERISTICS},
-            "armor_protection": Field("anyone", change="player"),
-            "encumbrance": Field("anyone", change="player"),
+            "gear": Field("anyone", change="player"),
             "arts": Field("anyone", change="player", fixed=_counted_arts),
             "abilities": Field("anyone", change="player", fixed=_counted_xp),
             "creation_ledger": Field("anyone", change=None),

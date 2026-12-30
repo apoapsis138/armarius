@@ -108,7 +108,8 @@ def _casting(
         total_kind="formulaic_casting",
         lines=(*lines, *on_score),
         botch_dice=(*stamina.botch_dice, *botch_dice),
-        unknown=unknown,
+        unknown=tuple(dict.fromkeys((*unknown, *burdened.unknown))),
+        notes=burdened.notes,
         passed_over=tuple(line for art in arts for line in art.passed_over),
     )
 

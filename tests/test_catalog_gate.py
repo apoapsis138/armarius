@@ -101,6 +101,7 @@ RULES_DIR = REPO / "armarius" / "rules"
 CLAIMABLE: set[TotalKind] = {
     "ability",
     "art",
+    "burden",
     "characteristic",
     "formulaic_casting",
     "every_roll",

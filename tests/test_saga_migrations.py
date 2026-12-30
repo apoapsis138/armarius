@@ -78,7 +78,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 18
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 19
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -660,7 +660,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 18
+        assert _user_version(path) == len(MIGRATIONS) == 19
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -714,7 +714,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 18
+        assert _user_version(path) == len(MIGRATIONS) == 19
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         assert saga.get(Covenant, "cov-1").record == Covenant(
@@ -762,7 +762,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 18
+        assert _user_version(path) == len(MIGRATIONS) == 19
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"
@@ -877,6 +877,49 @@ def test_a_v16_sagas_last_season_can_still_be_undone(tmp_path: Path):
         assert isinstance(single.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     with SagaStore.open(path) as saga:
         assert saga.info() == before
+
+
+def test_a_v17_saga_loses_its_typed_armor_and_encumbrance_and_nothing_else(
+    tmp_path: Path,
+):
+    """A failure part way leaves the saga as it was."""
+    typed = {"name": "Hugo", "stamina": 2, "armor_protection": 9, "encumbrance": 3}
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, month, day, night, change_counter, body, "
+            "saga_id) VALUES (1, 1220, 3, 1, 0, 4, '{\"name\": \"Durenmar\"}', 'v17')"
+        )
+        for record_id in ("ch-1", "ch-2"):
+            connection.execute(
+                "INSERT INTO record (id, kind, version, changed_at) "
+                "VALUES (?, 'character', 2, 2)",
+                (record_id,),
+            )
+            connection.execute(
+                "INSERT INTO character (id, owner, body) VALUES (?, 'ana', ?)",
+                (record_id, json.dumps(typed)),
+            )
+
+    def failing(connection: sqlite3.Connection) -> None:
+        MIGRATIONS[17](connection)
+        raise RuntimeError("disk full")
+
+    path = tmp_path / "Durenmar.armarius"
+    writer.create(path, seed, MIGRATIONS[:17]).close()
+    with pytest.raises(RuntimeError, match="disk full"):
+        writer.open_existing(path, (*MIGRATIONS[:17], failing))
+    assert _user_version(path) == 17
+    with sqlite3.connect(path) as raw:
+        bodies = raw.execute("SELECT body FROM character").fetchall()
+    assert [json.loads(body) for (body,) in bodies] == [typed, typed]
+
+    with SagaStore.open(path) as saga:
+        assert saga.change_counter == 4
+        for record_id in ("ch-1", "ch-2"):
+            stored = saga.get(Character, record_id)
+            hugo = Character(id=record_id, name="Hugo", stamina=2, owner="ana")
+            assert (stored.record, stored.version) == (hugo, 2)
 
 
 @pytest.mark.parametrize("filled", [False, True])
