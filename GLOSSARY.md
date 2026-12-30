@@ -609,8 +609,10 @@ covenant: its Diary and the diaries of what lies at its place.
 _Avoid_: Diary (which is one record's own)
 
 **Calendar entry**:
-Something the saga knows is coming on a date (a yearly council, a Hermetic
-year) that belongs to no single record.
+A named day the storyguide marks on the saga's calendar, once or every year,
+that belongs to no other record: a council, a feast, an evil day. It may say
+that the day is a holy or an evil one, and is closed to the players until
+Revealed.
 
 **Needs You**:
 Everything in the saga waiting on the storyguide, gathered afresh from every

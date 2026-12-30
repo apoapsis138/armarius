@@ -16,6 +16,7 @@ from ..records import (
     CHARACTERISTICS,
     AbilityXp,
     ArtXp,
+    CalendarEntry,
     Character,
     Chosen,
     Condition,
@@ -108,8 +109,8 @@ def _always(_: Kept) -> bool:
     return True
 
 
-def _known(covenant: Covenant) -> bool:
-    return covenant.known
+def _known(record: Record) -> bool:
+    return record.known
 
 
 def _known_or_played(character: Character) -> bool:
@@ -205,6 +206,20 @@ FIELDS: Table = {
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),
+        },
+        shown=_known,
+    ),
+    CalendarEntry: Shape(
+        {
+            "id": Field("anyone", None),
+            "name": Field("anyone", None),
+            "month": Field("anyone", None),
+            "day": Field("anyone", None),
+            "year": Field("anyone", None),
+            "repeat": Field("anyone", None),
+            "day_kind": Field("anyone", None),
+            "known": Field("storyguide", None),
+            "storyguide_id": Field("storyguide", None),
         },
         shown=_known,
     ),

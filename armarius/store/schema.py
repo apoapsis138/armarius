@@ -634,6 +634,15 @@ _V20: tuple[str, ...] = ()
 #: from fields it can't read.
 _V21: tuple[str, ...] = ()
 
+_V22 = (
+    """CREATE TABLE calendar_entry (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'calendar_entry' CHECK (kind = 'calendar_entry'),
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -657,4 +666,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V19),
     _statements(_V20),
     _statements(_V21),
+    _statements(_V22),
 )

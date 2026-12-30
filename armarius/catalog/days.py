@@ -7,17 +7,20 @@ from dataclasses import dataclass
 from typing import Final
 
 from ..calendarium import days_later, easter
-from ..records import DayMark, SagaDate, check_int, days_in_month
+from ..records import (
+    LEAP_YEAR,
+    MOST_DAY_NAME,
+    DayMark,
+    SagaDate,
+    check_int,
+    days_in_month,
+)
 from .shapes import CatalogEntry, check_trimmed, naming
-
-MOST_DAY_NAME: Final = 120
 
 #: How far from Easter a named day may be. Easter is from 22 March to 25 April,
 #: so each year has the day exactly once.
 LEAST_EASTER_OFFSET: Final = -80
 MOST_EASTER_OFFSET: Final = 250
-
-_LEAP_YEAR: Final = 4
 
 
 def _check_from(value: int, what: str, least: int, most: int) -> None:
@@ -62,7 +65,7 @@ class NamedDay(CatalogEntry):
             with naming("month" if self.month is None else "day"):
                 raise ValueError("month and day go together")
         _check_from(self.month, "month", 1, 12)
-        _check_from(self.day, "day", 1, days_in_month(_LEAP_YEAR, self.month))
+        _check_from(self.day, "day", 1, days_in_month(LEAP_YEAR, self.month))
 
     def in_year(self, year: int) -> SagaDate:
         """Its morning in `year`. 29 February is the 28th in a year without one."""
