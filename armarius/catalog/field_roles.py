@@ -31,6 +31,7 @@ from .conditions import (
     IsOfType,
     JudgedAtTable,
     MayEnter,
+    MayStartWith,
     Not,
     NoUntrainedUse,
     Opens,
@@ -55,6 +56,7 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
+from .days import NamedDay
 from .effects import (
     Answer,
     HasState,
@@ -63,6 +65,7 @@ from .effects import (
     OtherPersonIs,
     Ratio,
     Unstacked,
+    UsesGear,
 )
 from .entries import (
     ArtEntry,
@@ -102,6 +105,7 @@ from .templates import (
     TemplateAbility,
     TemplateArt,
     TemplateBlank,
+    TemplateGear,
     TemplatePick,
     TemplateTrait,
 )
@@ -172,6 +176,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "budget target", plain="buys detail amount age note"
             ),
             records.LabSeasons: _f("budget", plain="age seasons"),
+            records.GearItem: _f(
+                "entry", plain="id name load quantity description place coverage"
+            ),
             records.PersonalityTrait: _f(plain="name score"),
             records.Reputation: _f(
                 "type replaces_type", plain="content bad xp reach replaces"
@@ -179,12 +186,12 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Condition: _f(nested="last_day", plain="id name note"),
             records.Character: _f(
                 "house tradition_id mythic_kind",
-                "arts abilities creation_ledger spells virtues_and_flaws "
+                "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations conditions secrets",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
-                "armor_protection encumbrance sigil_holder_id wizard_sigil "
+                "sigil_holder_id wizard_sigil "
                 "confidence_gained "
                 "confidence_spent confidence_raises states known storyguide_id "
                 "private_notes player_name birth_name race_nationality "
@@ -195,6 +202,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             HasState: _f(plain="state"),
             InCircumstance: _f(plain="circumstance"),
             OtherPersonIs: _f("of_house", plain="is_a or_trained_in parma_protects"),
+            UsesGear: _f(plain="gear cost_other_than"),
             Answer: _f("value", plain="blank"),
             Modifier: _f(
                 "target",
@@ -257,6 +265,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
+            MayStartWith: _f(nested=_FACT, plain="words"),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
@@ -373,17 +382,22 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Armor: _f(
                 nested="citation partial full", plain=f"{_HEAD} cost text summary"
             ),
+            NamedDay: _f(
+                nested="citation",
+                plain=f"{_HEAD} month day easter_offset day_kind",
+            ),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),
             TemplateBlank: _f(plain="key label example"),
             TemplateAbility: _f("id", plain="score specialty detail xp"),
             TemplateArt: _f(plain="art score xp spent"),
             TemplateTrait: _f(plain="name score"),
+            TemplateGear: _f("entry", plain="name description place coverage"),
             TemplatePick: _f(nested="entry", plain="choice"),
             CharacterTemplate: _f(
                 "house spells within_focus",
-                "citation house_picks virtues_and_flaws abilities arts traits asks",
-                f"{_HEAD} type age apprenticed_at characteristics gear advice",
+                "citation house_picks virtues_and_flaws abilities arts traits gear asks",
+                f"{_HEAD} type age apprenticed_at characteristics gear_note advice",
             ),
             QuickSlot: _f("options beside", plain="name kind size categories"),
             QuickBlank: _f(

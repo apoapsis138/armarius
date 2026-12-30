@@ -169,9 +169,9 @@ KINDS_NAME_THEM = {
 SAID = {
     "Their sheet": "id name covenant_id owner type play_state states conditions known "
     "storyguide_id creation_ledger intelligence perception presence "
-    "communication strength stamina dexterity quickness armor_protection "
-    "encumbrance confidence_gained confidence_spent confidence_raises "
-    "personality_traits reputations sigil_holder_id wizard_sigil",
+    "communication strength stamina dexterity quickness "
+    "confidence_gained confidence_spent confidence_raises "
+    "personality_traits reputations gear sigil_holder_id wizard_sigil",
     "description": "concept house tradition_id tradition_name mythic_kind "
     "year_of_birth apprenticed_at abandoned_at player_name birth_name "
     "race_nationality place_of_origin religion title_profession height weight "

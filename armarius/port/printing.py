@@ -30,7 +30,13 @@ from ..print_layout import (
     character_document,
 )
 from ..records import Character, TakenEntry
-from ..rules import casting_score, casting_total, size_total, soak_total
+from ..rules import (
+    casting_score,
+    casting_total,
+    encumbrance_total,
+    size_total,
+    soak_total,
+)
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from ..style.palettes import LIGHT_AND_DARK
@@ -294,7 +300,7 @@ def printed_sheet(
         else "",
         size=size_total(rules).total,
         soak=soak_total(rules).total,
-        encumbrance=context.character.encumbrance,
+        encumbrance=encumbrance_total(rules).total,
     )
     return character_document(printed, options)
 

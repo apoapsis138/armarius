@@ -39,6 +39,7 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
+from .gear import GiveGear
 from .house_rules import (
     DeleteHouseRule,
     MoveHouseRules,
@@ -122,6 +123,7 @@ def _may_act_for(
     | CreationCommand
     | DeleteCondition
     | EditCondition
+    | GiveGear
     | LatestRoll
     | RollCommand
     | SetPortrait
@@ -231,6 +233,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollReputation: _may_roll,
     LatestRoll: _may_act_for,
     SpendConfidence: _may_act_for,
+    GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,
     AddCondition: _may_act_for,
     EditCondition: _may_act_for,

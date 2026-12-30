@@ -9,9 +9,8 @@ from dataclasses import dataclass, replace
 from ..calendarium import days_later
 from ..records import UNNAMED, Character, Condition, SagaDate
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal
+from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 from .due import Due, Outcome, Working
-from .edits import refuse_unread
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

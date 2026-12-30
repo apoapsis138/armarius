@@ -541,6 +541,21 @@ all that falls due on the way, in order of time. It rests early on a day that
 needs the storyguide, and never passes the season's last night.
 _Avoid_: Pass days, skip, fast-forward
 
+**Named day**:
+A day of the year with a name, on a fixed date or so many days from Easter,
+from a Content pack or a Saga source.
+_Avoid_: Holiday, event
+
+**Holy day**:
+A day marked as sacred, on which the power of the Dominion increases, as it
+does on a Sunday. (DE pp. 415, 418)
+_Avoid_: Feast day, saint's day
+
+**Evil day**:
+A day marked as unholy, on which the power of the Dominion wanes, as it does at
+night. (DE p. 418)
+_Avoid_: Unlucky day, cursed day
+
 **Set date**:
 Putting the saga on another day, earlier or later, with nothing worked out.
 _Avoid_: Change date, jump
@@ -1534,6 +1549,29 @@ rolls; grogs have none. (DE p. 29)
 **Experience**:
 Points a character gains each season from what they did, spent to raise
 Arts and Abilities. (DE p. 375)
+
+**Gear**:
+What a character has with them or has left behind: weapons, shields, armor and
+plain items. Each piece is somewhere: in hand, worn, carried or left behind.
+_Avoid_: Possessions
+
+**In hand**:
+Of a weapon or shield: held ready to use. Only what is in hand is in use; one
+that is carried only weighs.
+_Avoid_: Equipped, wielded, drawn
+
+**Load**:
+How heavy or awkward a piece of gear is, and the sum of all a character has but
+what is left behind. (DE p. 403)
+_Avoid_: Weight
+
+**Burden**:
+What a character's Load comes to on the book's table, before Strength.
+(DE p. 403)
+
+**Encumbrance**:
+How much a character's gear hinders them: Burden less a positive Strength, and
+never below 0. (DE p. 403)
 
 ### Books
 

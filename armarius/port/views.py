@@ -585,7 +585,7 @@ _MODIFIED = ("virtues_and_flaws", "states", "type", "house", "mythic_kind")
 #: What an Art's or an Ability's score is worked out from.
 _SCORED = ("creation_ledger", *_MODIFIED)
 _TRADITION = ("tradition_id", "tradition_name")
-_CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_SCORED)
+_CAST = ("arts", "stamina", "strength", "year_of_birth", "gear", *_SCORED)
 
 #: A character sheet's sections by key, in the order they are shown.
 SECTIONS: dict[str, Section] = {

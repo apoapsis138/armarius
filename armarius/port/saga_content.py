@@ -279,7 +279,7 @@ def _tally(entries: Sequence[SourceEntry]) -> str:
     else:
         said = []
     for kind, many in kinds.items():
-        if many > 1 and kind.endswith("y"):
+        if many > 1 and kind.endswith("y") and not kind.endswith(("ay", "ey")):
             said.append(f"{many} {kind.removesuffix('y')}ies")
         elif many:
             said.append(count(many, kind))

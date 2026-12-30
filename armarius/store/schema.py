@@ -70,6 +70,7 @@ from ..records import (
 )
 from .errors import InvalidRecord
 from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
+from .typed_gear import drop_typed_gear
 
 Migration = Callable[[Connection], None]
 
@@ -606,8 +607,16 @@ def _migrate_v16(connection: Connection) -> None:
 _V17 = ("ALTER TABLE saga ADD COLUMN undoable_at INTEGER CHECK (undoable_at >= 0)",)
 
 
-#: Version 18 is the one that gear on a character takes.
-_V18: tuple[str, ...] = ()
+def _migrate_v18(connection: Connection) -> None:
+    for record_id, body in connection.execute(
+        "SELECT id, body FROM character"
+    ).fetchall():
+        fields = _object_in(body)
+        if fields is not None and drop_typed_gear(fields):
+            connection.execute(
+                "UPDATE character SET body = ? WHERE id = ?",
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+            )
 
 
 #: A character may have Conditions. One kept without any reads as having none,
@@ -634,6 +643,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v15,
     _migrate_v16,
     _statements(_V17),
-    _statements(_V18),
+    _migrate_v18,
     _statements(_V19),
 )

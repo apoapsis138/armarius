@@ -72,7 +72,7 @@ HermeticFact = Literal["", "trained", "barred"]
 EDITABLE_TOTALS: Final[tuple[TotalKind, ...]] = tuple(
     total
     for total in get_args(TotalKind)
-    if total not in STAGE_TOTALS and total not in RATIO_ONLY
+    if total not in STAGE_TOTALS and total not in RATIO_ONLY and total != "burden"
 )
 
 
@@ -220,7 +220,7 @@ def is_editable_blank(blank: Blank) -> bool:
 def is_editable_modifier(mod: AnyModifier) -> bool:
     return (
         isinstance(mod, Modifier)
-        and mod.total not in STAGE_TOTALS
+        and mod.total in EDITABLE_TOTALS
         and mod.when is None
         and mod.if_chosen is None
         and mod.affects == "total"

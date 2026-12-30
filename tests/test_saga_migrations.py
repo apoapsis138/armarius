@@ -879,6 +879,49 @@ def test_a_v16_sagas_last_season_can_still_be_undone(tmp_path: Path):
         assert saga.info() == before
 
 
+def test_a_v17_saga_loses_its_typed_armor_and_encumbrance_and_nothing_else(
+    tmp_path: Path,
+):
+    """A failure part way leaves the saga as it was."""
+    typed = {"name": "Hugo", "stamina": 2, "armor_protection": 9, "encumbrance": 3}
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, month, day, night, change_counter, body, "
+            "saga_id) VALUES (1, 1220, 3, 1, 0, 4, '{\"name\": \"Durenmar\"}', 'v17')"
+        )
+        for record_id in ("ch-1", "ch-2"):
+            connection.execute(
+                "INSERT INTO record (id, kind, version, changed_at) "
+                "VALUES (?, 'character', 2, 2)",
+                (record_id,),
+            )
+            connection.execute(
+                "INSERT INTO character (id, owner, body) VALUES (?, 'ana', ?)",
+                (record_id, json.dumps(typed)),
+            )
+
+    def failing(connection: sqlite3.Connection) -> None:
+        MIGRATIONS[17](connection)
+        raise RuntimeError("disk full")
+
+    path = tmp_path / "Durenmar.armarius"
+    writer.create(path, seed, MIGRATIONS[:17]).close()
+    with pytest.raises(RuntimeError, match="disk full"):
+        writer.open_existing(path, (*MIGRATIONS[:17], failing))
+    assert _user_version(path) == 17
+    with sqlite3.connect(path) as raw:
+        bodies = raw.execute("SELECT body FROM character").fetchall()
+    assert [json.loads(body) for (body,) in bodies] == [typed, typed]
+
+    with SagaStore.open(path) as saga:
+        assert saga.change_counter == 4
+        for record_id in ("ch-1", "ch-2"):
+            stored = saga.get(Character, record_id)
+            hugo = Character(id=record_id, name="Hugo", stamina=2, owner="ana")
+            assert (stored.record, stored.version) == (hugo, 2)
+
+
 @pytest.mark.parametrize("filled", [False, True])
 def test_a_v13_sagas_diary_ids_are_looked_up_once_opened(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filled: bool

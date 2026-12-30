@@ -129,7 +129,8 @@ TEMPLATE: dict[str, Any] = {
     "virtues_and_flaws": [],
     "abilities": [],
     "traits": [],
-    "gear": "A stick.",
+    "gear": [{"name": "Stick"}],
+    "gear_note": "A stick.",
     "advice": "Change anything.",
 }
 

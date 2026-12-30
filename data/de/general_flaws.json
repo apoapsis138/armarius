@@ -3220,14 +3220,43 @@
       "verified": true,
       "text": "The character is capable of using only the simplest tools and equipment. Perhaps her training was incomplete, or she has been affected by some sort of curse, or maybe she originates from a less technologically capable society and refuses to adapt. She is restricted to Inexpensive weapons and armor only, regardless of what is made available to her. If forced by order or necessity to use other equipment, her Burden is one point higher when she uses anything other than Inexpensive weapons, and one point higher when she uses anything other than Inexpensive armor. She suffers a –1 penalty to Attack and Defense if using inappropriate weapons, and a –1 penalty to Initiative and Protection if using inappropriate armor. If the character works as a laborer or craftsman, she uses simple tools and primitive procedures. Unless working with simple tasks, the base Craft Value (see City & Guild, page 67) is raised by 1–3 at the storyguide's discretion, based on complexity. Further, her workshop may not be improved with regards to Innovation (City & Guild, page 65). Other Profession Abilities dependent on tools and equipment suffer a similar penalty for complex tasks. You should only take this Flaw if the character belongs to a profession that relies heavily on equipment, such as a smith, mason, or soldier.",
       "summary": "They can use only the simplest tools and equipment, and are restricted to Inexpensive weapons and armor. If they must use others, their Burden is 1 higher for the weapons and 1 higher for the armor. Such weapons give -1 to Attack and Defense, and such armor -1 to Initiative and Protection. As a laborer or craftsman they use simple tools and primitive procedures. Unless the task is simple, the base Craft Value (City & Guild, p. 67) is 1 to 3 higher at the storyguide's discretion. Their workshop may not be improved with regards to Innovation (p. 65). Other Profession Abilities that depend on tools suffer much the same for complex tasks. Take it only if they rely heavily on equipment, as a smith, mason or soldier does.",
+      "modifiers": [
+        {
+          "total": "burden",
+          "amount": 1,
+          "when": {
+            "kind": "gear_in_use",
+            "gear": "weapon",
+            "cost_other_than": "inexpensive"
+          }
+        },
+        {
+          "total": "burden",
+          "amount": 1,
+          "when": {
+            "kind": "gear_in_use",
+            "gear": "armor",
+            "cost_other_than": "inexpensive"
+          }
+        },
+        {
+          "total": "soak",
+          "amount": -1,
+          "when": {
+            "kind": "gear_in_use",
+            "gear": "armor",
+            "cost_other_than": "inexpensive"
+          }
+        }
+      ],
       "not_applied": [
         {
-          "effect": "With any but Inexpensive weapons, 1 more Burden, and –1 to Attack and Defense",
+          "effect": "With any but Inexpensive weapons, –1 to Attack and Defense",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         },
         {
-          "effect": "With any but Inexpensive armor, 1 more Burden, and –1 to Initiative and Protection",
+          "effect": "With any but Inexpensive armor, –1 to Initiative",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         },

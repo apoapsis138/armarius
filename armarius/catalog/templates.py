@@ -16,10 +16,14 @@ from ..records import (
     ARTS,
     CHARACTERISTICS,
     AbilityKey,
+    ArmorCoverage,
     Art,
     CharacterType,
+    GearItem,
+    GearPlace,
     NonBlankText,
     check_catalog_id,
+    check_gear,
     check_trait_score,
 )
 from .shapes import (
@@ -105,6 +109,32 @@ class TemplateTrait(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TemplateGear(Authored):
+    """A piece of printed gear: a weapon, shield or armor by its entry, or
+    anything else by name, which weighs nothing worth counting."""
+
+    entry: str | None = None
+    name: str = ""
+    description: str = ""
+    place: GearPlace = "carried"
+    coverage: ArmorCoverage | None = None
+
+    def __post_init__(self) -> None:
+        check_texts(self, "name", "description")
+        self.piece()
+
+    def piece(self) -> GearItem:
+        """What a character made from the template has, with no id yet."""
+        return GearItem(
+            entry=self.entry,
+            name=self.name,
+            description=self.description,
+            place=self.place,
+            coverage=self.coverage,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TemplatePick(Authored):
     """What answers one of the House's choices: the printed entries with an
     asterisk."""
@@ -133,7 +163,10 @@ class CharacterTemplate(CatalogEntry):
     #: Which of the spells its printed scores count as within its Magical Focus.
     within_focus: tuple[str, ...] = ()
     traits: tuple[TemplateTrait, ...]
-    gear: str
+    #: All but the ways to fight unarmed that the page lists with it.
+    gear: tuple[TemplateGear, ...]
+    #: The gear as the page words it, for Private Notes.
+    gear_note: str
     #: The page's notes on changing the template, shortened.
     advice: str
     asks: tuple[TemplateBlank, ...] = ()
@@ -144,10 +177,12 @@ class CharacterTemplate(CatalogEntry):
         if self.apprenticed_at is not None and self.apprenticed_at > self.age:
             with naming("apprenticed_at"):
                 raise ValueError("no later than their age")
-        for name in ("gear", "advice"):
+        for name in ("gear_note", "advice"):
             with naming(name):
                 check_non_blank(getattr(self, name), name)
-        check_texts(self, "gear", "advice")
+        check_texts(self, "gear_note", "advice")
+        with naming("gear"):
+            check_gear([each.piece() for each in self.gear])
         with naming("characteristics"):
             if len(self.characteristics) != len(CHARACTERISTICS):
                 raise ValueError("one score for each Characteristic")

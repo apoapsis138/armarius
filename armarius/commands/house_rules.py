@@ -321,6 +321,7 @@ class SaveHouseRule(SourceCommand):
             if draft_rules_changed(before, self.draft):
                 alone = replace(source, entries=(was,), deleted_ids=())
                 if held := held_from(alone, change):
+                    _refuse_if_form_lost(entry, now, held, change)
                     _check_confirmed_holders(name, held, self.confirm_at, change)
             _keep(source, source.with_entries(entries), change)
         return f"{_named(now)} was updated in {source.title}."
@@ -766,6 +767,31 @@ def _check_confirmed_holders(
         raise Refusal(
             f"Characters holding {name} have changed since. Confirm to apply "
             f"updated rules across the saga.\n\n{catalog_queries.bulleted(names)}"
+        )
+
+
+def _refuse_if_form_lost(
+    was: catalog_queries.CatalogEntry,
+    now: SourceEntry,
+    held: Collection[catalog_queries.Holding],
+    change: Change,
+) -> None:
+    """Refuse an edit that takes away the form a character has a weapon or armor
+    in."""
+    after = _parsed(now)
+    losing = [
+        each
+        for each in held
+        if after
+        and catalog_queries.loses_form(
+            was, after, catalog_queries.copies_held([each])[now.id]
+        )
+    ]
+    if losing:
+        raise Refusal(
+            f"A character has {was.name} in a form that this takes away.\n\n"
+            f"{catalog_queries.bulleted(_told(losing, change))}\n\n"
+            "Take it off them first."
         )
 
 

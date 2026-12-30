@@ -446,6 +446,29 @@ def test_a_snapshot_dated_by_season_still_undoes(autumn: Path, writer: SingleWri
         assert saga.info().date == SagaDate(year=1220, month=9, day=1)
 
 
+def test_a_snapshot_with_typed_armor_and_encumbrance_still_undoes(
+    autumn: Path, writer: SingleWriter
+):
+    with SagaReader.open(autumn) as saga:
+        before = saga.get(Character, "ch-1").record
+    assert isinstance(advance(writer, autumn), Applied)
+    kept = snapshot.snapshot_path(autumn)
+    document = json.loads(kept.read_text("utf-8"))
+    for each in document["records"]["character"]:
+        each |= {"armor_protection": 9, "encumbrance": 3}
+    # A piece with no id could never be given or told from another.
+    document["records"]["character"][0]["gear"] = [{"id": "", "name": "Rope"}]
+    kept.write_text(json.dumps({**document, "format_version": 2}), "utf-8")
+    with pytest.raises(InvalidRecord, match="a piece of gear has no id"):
+        snapshot.load_snapshot(autumn)
+
+    document["records"]["character"][0]["gear"] = []
+    kept.write_text(json.dumps({**document, "format_version": 2}), "utf-8")
+    assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+    with SagaReader.open(autumn) as saga:
+        assert saga.get(Character, "ch-1").record == before
+
+
 def test_failed_season_advance_leaves_previous_snapshot_untouched(
     autumn: Path, writer: SingleWriter
 ):
