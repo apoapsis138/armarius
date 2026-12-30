@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import ClassVar, get_args
 
 from ..catalog import BeingKind, Catalog
-from ..records import Character, SagaInfo
+from ..records import UNNAMED, Character, SagaInfo
 from ..rules import (
     NO_AURA,
     Breakdown,
@@ -29,10 +29,12 @@ from ..rules import (
     Place,
     Roll,
     RuleContext,
+    aggravated,
     check_claimed,
     check_picked,
     check_throw,
     declared_circumstances,
+    is_aggravated_by,
     is_dead,
     is_incapacitated,
     is_unconscious,
@@ -86,8 +88,9 @@ def require_entered_allowed(saga: SagaInfo) -> None:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RollCommand(Command):
     """It carries the roller's choices and no figure worked out before, so
-    every rule is judged as the saga has it now. It writes nothing unless its
-    kind says it `writes`, and then `settle` saves what the roll cost."""
+    every rule is judged as the saga has it now. A kind that says it `writes`
+    has `settle` save what the roll cost. Any other writes nothing, but for an
+    injury its botch aggravates."""
 
     writes: ClassVar[bool] = False
     #: What the roll does, for the words that refuse it: "the spell was cast".
@@ -99,6 +102,8 @@ class RollCommand(Command):
     #: Whether it can kill who makes it, so that Confidence may still be spent on
     #: it once they are dead.
     may_kill: ClassVar[bool] = False
+    #: How many throws it makes, one after the other.
+    throws: ClassVar[int] = 1
 
     read: RecordsRead
     character_id: str
@@ -133,7 +138,7 @@ class RollCommand(Command):
         """`context` with what else this kind of roll reads of the saga."""
         return context
 
-    def _all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+    def all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """`terms`, with what is added to any roll."""
         breakdown, target = self.terms(context)
         return with_every_roll(context, breakdown, self.mode), target
@@ -163,7 +168,7 @@ class RollCommand(Command):
         self, context: RuleContext, claimed: frozenset[str]
     ) -> tuple[Breakdown, Line | None] | None:
         try:
-            return self._all_terms(replace(context, claimed_circumstances=claimed))
+            return self.all_terms(replace(context, claimed_circumstances=claimed))
         except Refusal, ValueError:
             return None
 
@@ -195,6 +200,19 @@ class RollCommand(Command):
         as_read = other_person(replace(context, character=read.character))
         return replace(whole, as_read=as_read)
 
+    def judged_in(
+        self, saga: SagaReads, catalog: Catalog, character: Character
+    ) -> RuleContext:
+        """What the roll's terms are judged in, were `character` to make it."""
+        return RuleContext(
+            saga=saga.info(),
+            character=character,
+            place=self.place,
+            catalog=catalog,
+            claimed_circumstances=frozenset(self.claimed_circumstances),
+            picked_amounts=self.picked_amounts,
+        )
+
     def work_out(self, saga: SagaReads, catalog: Catalog, viewer: Viewer) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has
         already asked `checks.refusal`. Refusal if the rules don't allow it."""
@@ -208,7 +226,7 @@ class RollCommand(Command):
                 botch_adjustment=self.botch_adjustment,
                 cant_botch=self.cant_botch,
             )
-            claimed = frozenset(check_claimed(self.claimed_circumstances))
+            check_claimed(self.claimed_circumstances)
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
@@ -218,15 +236,8 @@ class RollCommand(Command):
             raise Refusal(f"{character.name} is Incapacitated and can't act.")
         if self.is_action and is_unconscious(character):
             raise Refusal(f"{character.name} is Unconscious and can't act.")
-        context = RuleContext(
-            saga=saga.info(),
-            character=character,
-            place=self.place,
-            catalog=catalog,
-            claimed_circumstances=claimed,
-            picked_amounts=self.picked_amounts,
-        )
-        context = self.prepared(context, saga)
+        context = self.prepared(self.judged_in(saga, catalog, character), saga)
+        claimed = context.claimed_circumstances
         other = self._other(context, saga, viewer)
         whole = other and replace(other, as_read=None)
         # A refusal is an answer too, so a claim is judged by what the asker may
@@ -236,7 +247,7 @@ class RollCommand(Command):
         context = replace(context, other=whole)
         try:
             # First, so a roll the rules don't allow is refused in their words.
-            breakdown, target = self._all_terms(context)
+            breakdown, target = self.all_terms(context)
             if claimed and not claimed <= self.claimable(as_read):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
@@ -247,7 +258,7 @@ class RollCommand(Command):
             # With a character, always: skipping it when they have nothing
             # hidden would let the time it takes tell so.
             if isinstance(self.with_whom, WithCharacter):
-                shown, _ = self._all_terms(askers)
+                shown, _ = self.all_terms(askers)
             return WorkedOut(context, breakdown, target, shown)
         except ValueError as error:
             raise Refusal(str(error)) from error
@@ -306,36 +317,57 @@ class RollCommand(Command):
             raise Refusal("More dice were entered than this roll needed.")
         return made
 
+    @property
+    def may_write(self) -> bool:
+        """A circumstance claimed may be one whose botch aggravates an injury
+        (DE p. 135)."""
+        return self.writes or bool(self.claimed_circumstances)
+
+    def _dice(self, change: Change) -> DieSource:
+        """What the roll is thrown with: the faces entered for it, or the app's
+        own dice. Refusal if the saga doesn't let whoever asked throw so."""
+        saga = change.saga.info()
+        if self.entered is None:
+            if change.viewer == DESKTOP and saga.who_rolls == "every":
+                raise Refusal("Every die must be entered in this saga.")
+            return change.dice
+        require_entered_allowed(saga)
+        if self.entered.mode != mode_thrown(saga, self.mode):
+            raise Refusal(
+                "Stress dice changed since this roll was opened.", reason="stale"
+            )
+        try:
+            return EnteredDice(self.entered.faces)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+
     def apply(self, change: Change) -> str:
         ready = self.work_out(change.saga, change.catalog, change.viewer)
+        dice = self._dice(change)
+        told = [self._throw(change, ready, dice)]
+        for _ in range(1, self.throws):
+            # Worked out again, since the throw before it may have cost them.
+            again = self.work_out(change.saga, change.catalog, change.viewer)
+            told.append(self._throw(change, again, dice))
+        if isinstance(dice, EnteredDice) and dice.unused:
+            raise Refusal("More dice were entered than this roll needed.")
+        return " ".join(told)
+
+    def _throw(self, change: Change, ready: WorkedOut, dice: DieSource) -> str:
+        """Make one throw and save what it did; the Diary's words for it."""
         character = ready.context.character
-        if self.entered is not None:
-            require_entered_allowed(ready.context.saga)
-            thrown = mode_thrown(ready.context.saga, self.mode)
-            if self.entered.mode != thrown:
-                raise Refusal(
-                    "Stress dice changed since this roll was opened.", reason="stale"
-                )
-            replayed = self.throw_entered(
-                ready.breakdown,
-                saga=ready.context.saga,
-                target=ready.target,
-                claimed_circumstances=ready.context.claimed_circumstances,
-                faces=self.entered.faces,
-            )
-            if isinstance(replayed, DieNeed):
-                raise Refusal("This roll needed more dice than were entered.")
-            made = replayed
-        else:
-            if change.viewer == DESKTOP and ready.context.saga.who_rolls == "every":
-                raise Refusal("Every die must be entered in this saga.")
+        try:
             made = self.throw_with(
                 ready.breakdown,
                 saga=ready.context.saga,
                 target=ready.target,
                 claimed_circumstances=ready.context.claimed_circumstances,
-                dice=change.dice,
+                dice=dice,
             )
+        except NeedDie as need:
+            raise Refusal("This roll needed more dice than were entered.") from need
+        except ValueError as error:
+            raise Refusal(str(error)) from error
         change.rolls.append(
             RollEvent(
                 change.viewer,
@@ -346,7 +378,13 @@ class RollCommand(Command):
                 command=self,
             )
         )
-        return self.settle(change, character, made)
+        told = self.settle(change, character, made)
+        after = change.saga.get(Character, character.id).record
+        context = replace(ready.context, character=after)
+        if not is_aggravated_by(context, botched=made.botched):
+            return told
+        change.write.put(aggravated(context))
+        return f"{told} It aggravated {after.name or UNNAMED}'s injury."
 
     def settle(self, change: Change, character: Character, made: Roll) -> str:
         """Save what the roll itself changes, in the transaction it was thrown
@@ -372,8 +410,8 @@ class StressRoll(RollCommand):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LatestRoll(Command):
-    """Reads again the latest roll its asker made for a character, if
-    `roll_request_id` made it. Queued as a Command, so it is answered after
+    """Reads again the latest roll its asker made for a character, every throw
+    of it, if `roll_request_id` made it. Queued as a Command, so it is answered after
     any roll its asker sent before it, and it changes nothing."""
 
     writes: ClassVar[bool] = False
@@ -383,13 +421,13 @@ class LatestRoll(Command):
     roll_request_id: str
 
     def apply(self, change: Change) -> str:
-        held = change.latest_rolls.get(self.character_id)
+        held = [
+            each
+            for each in change.latest_rolls.get(self.character_id, ())
+            if self.roll_request_id and each.request_id == self.roll_request_id
+        ]
         # A roll someone else asked for is answered as one never made.
-        if (
-            not self.roll_request_id
-            or held is None
-            or held.request_id != self.roll_request_id
-        ):
+        if not held:
             raise Refusal("There is no such roll to read again.")
-        change.rolls.append(held)
-        return f"A roll was read again for {held.character.name}."
+        change.rolls.extend(held)
+        return f"A roll was read again for {held[0].character.name}."

@@ -38,13 +38,19 @@ from .command import (
 )
 from .conditions import conditions_due
 from .due import Due, DueSource, Offered, Working
-from .fatigue import fatigue_due, fatigue_once_date_set
+from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
 
 #: Every due source. Things due at one moment are worked out in this order,
-#: then by record.
-DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due, recovery_due, conditions_due)
+#: then by record. What passes with time comes after all that can stop the move
+#: before any has gone by.
+DUE_SOURCES: tuple[DueSource, ...] = (
+    fatigue_due,
+    recovery_due,
+    short_term_due,
+    conditions_due,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,7 +182,9 @@ class _Mover:
         ]
         # All that was due before now is worked out now, so at one moment.
         return min(
-            found, key=lambda each: (max(self.now, each[1].when), each[0]), default=None
+            found,
+            key=lambda each: (max(self.now, each[1].when), each[0]),
+            default=None,
         )
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
@@ -330,8 +338,9 @@ class SetDate(Command):
         mover = _Mover(change, self.actor)
         if self.target == mover.now:
             raise Refusal(f"The saga is already on {in_words(self.target)}.")
+        was = mover.now
         mover.rest_on(self.target)
-        fatigue_once_date_set(change)
+        fatigue_once_date_set(change, was)
         recovery_once_date_set(change)
         mover.end("target", "The date was set, with nothing worked out.")
         return f"The date was set by hand to {in_words(self.target)}."

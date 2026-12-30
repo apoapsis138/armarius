@@ -181,7 +181,11 @@ open transaction and a revoked seat's queued Command never applies.
   change nothing in the saga, so they never wait for the file to be free to
   write. One that costs something as it is thrown, such as a Fatigue roll, says
   it `writes`, and saves the cost in the transaction it is thrown in: a roll
-  whose cost can't be saved is never told to anyone.
+  whose cost can't be saved is never told to anyone. One roll Command may make
+  several throws (`throws`), each worked out from what the last one cost, held
+  and amended on its own, and saved together or not at all. A roll that claims a
+  circumstance may write too (`may_write`), since a botch then can aggravate a
+  Lingering Injury.
   Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
   the character as they were and who asked. A Command that depends on a rule
   carries the person's choices, never a figure worked out before, and is
@@ -196,7 +200,8 @@ open transaction and a revoked seat's queued Command never applies.
   its character has rested or the date has changed, since Confidence would give
   back a later loss.
   One for a wound is let go once anything else changes its character's wounds or
-  death, the date is moved, or anyone rolls for one of their wounds again.
+  death, the date is moved, or anyone rolls for one of their wounds again. One
+  for tonight's sleep is let go once the date moves.
   Otherwise one asker's roll never replaces another's. Confidence changes only by the
   Commands in `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would

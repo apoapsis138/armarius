@@ -119,6 +119,7 @@ from .fatigue import (
     counting_from,
     fatigue_level,
     fatigue_penalty,
+    has_night_terrors,
     is_sick_unless_on_foot,
     is_unconscious,
     is_weakened_by_circumstances,
@@ -233,6 +234,7 @@ from .personality import (
 from .recovery import (
     after_overdoing_it,
     after_recovery,
+    healing,
     medic_for,
     recoveries_due,
     recovery_from,
@@ -254,6 +256,7 @@ from .reputations import (
     with_reputation,
 )
 from .requirements import advice_on, check_raised_scores, check_requirements
+from .reserves import done_with_reserves, drawing_on_reserves
 from .rolls import (
     CONFIDENCE_BONUS,
     MOST_BOTCH_ADJUSTMENT,
@@ -269,10 +272,12 @@ from .rolls import (
     check_throw,
     ease_factor,
     mode_thrown,
+    never_botches,
     roll,
     with_every_roll,
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
+from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
     declare_lab_seasons,
@@ -318,10 +323,12 @@ from .virtue_points import (
     virtue_points,
 )
 from .wounds import (
+    aggravated,
     brought_back,
     cant_die,
     harm_of,
     has_death_prophecy,
+    is_aggravated_by,
     killed,
     with_wounds,
     wound_dealt,
@@ -344,6 +351,7 @@ __all__ = [
     "MOST_CLAIMED",
     "MOST_EASE_FACTOR",
     "MOST_ENTERED_FACES",
+    "MOST_TERRIFIED",
     "NO_AURA",
     "OPTIONS",
     "PERSONALITY_CITATION",
@@ -404,6 +412,7 @@ __all__ = [
     "after_recovery",
     "against",
     "age",
+    "aggravated",
     "apply_settings_choices",
     "art_score",
     "art_total",
@@ -464,6 +473,8 @@ __all__ = [
     "declare_lab_seasons",
     "declared_circumstances",
     "details_asked",
+    "done_with_reserves",
+    "drawing_on_reserves",
     "drop_entry",
     "ease_factor",
     "encumbrance_total",
@@ -495,8 +506,10 @@ __all__ = [
     "has_apprenticeship",
     "has_days",
     "has_death_prophecy",
+    "has_night_terrors",
     "has_the_gift",
     "has_tradition_house",
+    "healing",
     "held_copy",
     "held_focus",
     "held_gear",
@@ -508,6 +521,7 @@ __all__ = [
     "interrupting",
     "is_a",
     "is_abandoned_apprentice",
+    "is_aggravated_by",
     "is_begun",
     "is_dead",
     "is_free_from_kind",
@@ -539,6 +553,7 @@ __all__ = [
     "minor_flaws",
     "mode_thrown",
     "moves_characteristics",
+    "never_botches",
     "next_ability_score_xp",
     "next_art_score_xp",
     "next_fatigue",
@@ -589,6 +604,7 @@ __all__ = [
     "short_arts",
     "similar_entries",
     "size_total",
+    "sleep_roll",
     "soak_total",
     "social_statuses",
     "spend_confidence",

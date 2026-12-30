@@ -10,6 +10,7 @@ from .. import records
 from ..records import CHARACTERISTICS, Kept
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
 from .conditions import (
+    AggravatedByBotch,
     AnyOf,
     AttunedTo,
     BarredFrom,
@@ -38,7 +39,10 @@ from .conditions import (
     NoUntrainedUse,
     Opens,
     RemovesConfidence,
+    ReservesOfStrength,
     SickUnlessOnFoot,
+    SleepsPoorly,
+    TerrorsAtNight,
     TrainedIn,
     UsesUntrained,
     WasAnswered,
@@ -201,7 +205,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations conditions secrets fatigue_counts_from "
-                "wounds chirurgeon physician magical_aid dead_on",
+                "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
+                "physician magical_aid lingering_injury_aggravated dead_on",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
@@ -209,6 +214,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "confidence_gained "
                 "confidence_spent confidence_raises short_term_fatigue "
                 "long_term_fatigue not_resting travelling_hard travelling_on_foot "
+                "tonights_sleep reserves_on "
                 "baneful_circumstances incapacitated_penalty death_cause death_past_soak epitaph "
                 "death_prophecy_met states known storyguide_id "
                 "private_notes player_name birth_name race_nationality "
@@ -279,9 +285,13 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     IgnoresTheGift,
                     SickUnlessOnFoot,
                     WeakenedByCircumstances,
+                    TerrorsAtNight,
+                    SleepsPoorly,
                 ),
                 _f(nested=_FACT),
             ),
+            ReservesOfStrength: _f(nested=_FACT, plain="amount"),
+            AggravatedByBotch: _f(nested=_FACT, plain="circumstance amount"),
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),

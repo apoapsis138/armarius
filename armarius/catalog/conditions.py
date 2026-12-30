@@ -69,6 +69,10 @@ FactName = Literal[
     "created_as_another_house",
     "sick_unless_on_foot",
     "weakened_by_circumstances",
+    "terrors_at_night",
+    "sleeps_poorly",
+    "reserves_of_strength",
+    "aggravated_by_botch",
     "halved_outside_specialty",
     "cant_die_until_met",
     "may_start_with",
@@ -223,6 +227,52 @@ class WeakenedByCircumstances(AnyFact):
     """While certain circumstances last, they recover nothing."""
 
     name: ClassVar[Literal["weakened_by_circumstances"]] = "weakened_by_circumstances"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TerrorsAtNight(AnyFact):
+    """They may have a night of terrors, the likelier the less tired they are."""
+
+    name: ClassVar[Literal["terrors_at_night"]] = "terrors_at_night"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SleepsPoorly(AnyFact):
+    """They may sleep poorly, until sheer exhaustion lets them sleep."""
+
+    name: ClassVar[Literal["sleeps_poorly"]] = "sleeps_poorly"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReservesOfStrength(AnyFact):
+    """Once a day they may add `amount` to their Strength for what they do, and
+    tire for it afterwards."""
+
+    name: ClassVar[Literal["reserves_of_strength"]] = "reserves_of_strength"
+    amount: int
+
+    def __post_init__(self) -> None:
+        with naming("amount"):
+            check_int(self.amount, "amount", minimum=1)
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AggravatedByBotch(AnyFact):
+    """A botch in that `circumstance` aggravates it. Until it recovers, each of
+    its Modifiers in the circumstance is of `amount`."""
+
+    name: ClassVar[Literal["aggravated_by_botch"]] = "aggravated_by_botch"
+    circumstance: str
+    amount: int
+
+    def __post_init__(self) -> None:
+        with naming("circumstance"):
+            check_plain_id(self.circumstance, "circumstance")
+        with naming("amount"):
+            if check_int(self.amount, "amount") >= 0:
+                raise ValueError("amount must be below 0")
+        AnyFact.__post_init__(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -415,6 +465,10 @@ Fact = (
     | CreatedAsAnotherHouse
     | SickUnlessOnFoot
     | WeakenedByCircumstances
+    | TerrorsAtNight
+    | SleepsPoorly
+    | ReservesOfStrength
+    | AggravatedByBotch
     | CantDieUntilMet
     | MayStartWith
 )
@@ -611,6 +665,11 @@ def leaves(condition: Asked | Measured) -> tuple[Part, ...]:
     return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
 
+def states_named(asked: Iterable[Part]) -> tuple[str, ...]:
+    """The id of each state any of `asked` names."""
+    return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
+
+
 def check_when(when: Asked | None) -> tuple[Part, ...]:
     """What `when` asks. ValueError if that is something only a `Requirement`
     may ask, as scores and answers aren't read while totals are worked out."""
@@ -618,31 +677,6 @@ def check_when(when: Asked | None) -> tuple[Part, ...]:
     if any(isinstance(leaf, HasScore | WasAnswered) for leaf in asked):
         raise BadField("only what an entry requires asks that", "when")
     return asked
-
-
-def states_named(asked: Iterable[Part]) -> tuple[str, ...]:
-    """The id of each state any of `asked` names."""
-    return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
-
-
-def entries_named(condition: Asked | Measured) -> tuple[str, ...]:
-    """The id of each Virtue and Flaw `condition` names."""
-    holding = (
-        leaf for leaf in leaves(condition) if isinstance(leaf, Holds | HoldsShare)
-    )
-    return tuple(leaf.entry for leaf in holding if leaf.entry)
-
-
-def answers_named(condition: Asked | Measured) -> tuple[Answer, ...]:
-    """Each answer to a blank of the entry asking that `condition` names."""
-    asked = leaves(condition)
-    return tuple(leaf.answer for leaf in asked if isinstance(leaf, WasAnswered))
-
-
-def houses_named(condition: Asked | Measured) -> tuple[str, ...]:
-    """The id of each House `condition` names."""
-    asked = leaves(condition)
-    return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
 
 
 def check_facts(facts: Collection[Fact]) -> None:

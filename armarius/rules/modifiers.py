@@ -16,6 +16,7 @@ from typing import Literal
 from ..catalog import (
     TARGETS,
     Ability,
+    AggravatedByBotch,
     AmountModifier,
     AnyModifier,
     AnyOf,
@@ -495,6 +496,21 @@ def _stacked(found: Sequence[tuple[AmountModifier, Line]]) -> tuple[Line, ...]:
     )
 
 
+def _aggravated[M: AmountModifier](
+    context: RuleContext, entry: VirtueOrFlaw, modifier: M
+) -> M:
+    """`modifier`, as much as the entry says it is while it is aggravated (DE p.
+    135)."""
+    character = context.character
+    injury = character.lingering_injury_aggravated
+    if injury is None or character.play_state == "In Creation":
+        return modifier
+    for fact in entry.facts_of(AggravatedByBotch):
+        if modifier.circumstance == fact.circumstance:
+            return replace(modifier, amount=fact.amount)
+    return modifier
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
@@ -519,7 +535,7 @@ def collect_modifiers(
                 and _matches_target(modifier, total_kind, target, detail, chosen)
                 and matches(modifier.when, context)
             ):
-                found.append((entry, taken, modifier))
+                found.append((entry, taken, _aggravated(context, entry, modifier)))
     found = _one_of_unlike_copies(found)
     score = saved_score(context, target) if total_kind == "characteristic" else 0
     lines: list[tuple[AmountModifier, Line]] = []

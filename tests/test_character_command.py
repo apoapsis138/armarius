@@ -4,6 +4,7 @@ what it writes."""
 
 from __future__ import annotations
 
+import gc
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
@@ -17,6 +18,7 @@ from creation_kit import LATER, MAKING, P48, drawn, held, send
 
 from armarius.catalog import MythicCompanionKind
 from armarius.commands import (
+    AggravateLingeringInjury,
     Applied,
     AwardConfidence,
     BuyCharacteristics,
@@ -27,6 +29,7 @@ from armarius.commands import (
     Command,
     DeclareLabSeasons,
     Desk,
+    DrawOnReserves,
     DropVirtueOrFlaw,
     RaiseConfidenceScore,
     RecordsRead,
@@ -121,6 +124,12 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
         {"points": 1, "bonus": 2},
         "An award has at most one bonus point.",
     ),
+    (DrawOnReserves, {}, "Darius is still In Creation and can't tire."),
+    (
+        AggravateLingeringInjury,
+        {},
+        "Darius is still In Creation and can't be hurt.",
+    ),
     (SetMagicalAid, {"aid": None}, "Darius is still In Creation and can't be hurt."),
 )
 
@@ -133,6 +142,8 @@ def _kinds(base: type[CharacterCommand]) -> Iterator[type[CharacterCommand]]:
 
 
 def test_every_kind_is_asked_what_it_refuses():
+    # `slots=True` makes each class twice, and the first may not be gone yet.
+    gc.collect()
     assert {each[0] for each in REFUSED} == {*_kinds(CharacterCommand)}
 
 

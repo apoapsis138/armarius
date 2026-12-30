@@ -55,6 +55,19 @@ You can fix an earlier face before pressing **Enter**; changing a 1 or a 0 remov
 
 **Remote seats.** Joined seats roll with the host's dice and never see the **Dice** choice.
 
+# A Night's Sleep
+<!-- help: nights-sleep -->
+
+The book has a character with **Night Terrors** or a **Sleep Disorder** roll for how they sleep. Armarius doesn't make you roll every night: a night nobody rolls for counts as a sound one. A bad night costs a Long-Term Fatigue level in the morning, and gives none back.
+
+**Night Terrors.** A stress roll against an Ease Factor of 9 (Ars Magica Definitive Edition, p. 138). The storyguide may take 1 to 3 from it for recent "eerie or terrifying events", such as "meeting a demon or battling the undead". If a night of terrors leaves the character Unconscious, they sleep "for an entire day and night" and wake at Winded (p. 139).
+
+**Sleep Disorder.** A stress roll with no botch against an Ease Factor of 6 (p. 144). Once they have lost 3 Long-Term Fatigue levels, they sleep through the night "due to sheer exhaustion", with no roll.
+
+**How being tired counts.** For Night Terrors, the book says to "subtract the character's Fatigue penalty from the Ease Factor", because "a truly exhausted victim will at some point sleep through the nightmares" (p. 139). Armarius reads that as making the roll easier, so someone Tired, at –3, needs 6, and nothing for Fatigue comes off the die. For a Sleep Disorder the book says nothing of the kind, so the Fatigue penalty comes off the die as it does for any roll (p. 403).
+
+**Wounds.** The penalty for wounds comes off both rolls (p. 404).
+
 # The Gift
 <!-- help: the-gift -->
 

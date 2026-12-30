@@ -44,24 +44,26 @@ class SpendConfidence(Command):
             before=_UNREAD_BEFORE,
         )
         refuse_others_read(self.character_id, self.read, _CHANGE)
-        held = change.latest_rolls.get(self.character_id)
+        latest = change.latest_rolls.get(self.character_id, ())
+        held = next((each for each in latest if each.id == self.roll_id), None)
         made_by = held.command if held else None
         rolled = made_by if isinstance(made_by, RollCommand) else None
         if is_dead(context.character) and not (rolled and rolled.may_kill):
             raise Refusal(f"{context.character.name} is dead.")
         # A roll someone else asked for is answered as one never made.
-        if held is None or held.id != self.roll_id:
+        if held is None:
             raise Refusal("That roll can no longer have Confidence spent on it.")
         try:
             after, amended = spend_confidence(context, held.roll, self.points)
             shown = replace(held.shown, confidence_points=amended.confidence_points)
         except ValueError as error:
             raise Refusal(str(error)) from error
+        # First, before any throw after it that is judged again besides.
+        change.rolls.append(replace(held, roll=amended, shown=shown))
         told = ""
         if rolled is not None:
             after, told = rolled.reconsidered(change, after, held, amended)
         change.write.put(after)
-        change.rolls.append(replace(held, roll=amended, shown=shown))
         spent = f"{after.name} spent {_points(self.points)} on a roll."
         return f"{spent} {told}" if told else spent
 

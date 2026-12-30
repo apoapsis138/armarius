@@ -19,8 +19,6 @@ from .conditions import (
     Measured,
     Opens,
     ZeroAlwaysBotches,
-    entries_named,
-    houses_named,
     leaves,
 )
 from .creation import CreationStage
@@ -29,6 +27,7 @@ from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spel
 from .entry_reference import EntryReference
 from .gear import Armor, Weapon
 from .grants import Grants
+from .named import entries_named, houses_named
 from .quick_start_references import childhood_references, quick_start_references
 from .reading import CatalogError
 from .shapes import CatalogEntry, EntryRef

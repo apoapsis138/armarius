@@ -46,7 +46,14 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
-from .fatigue import FatigueRoll, Rest, RestEveryone, SetFatigueMarks
+from .fatigue import (
+    DrawOnReserves,
+    FatigueRoll,
+    Rest,
+    RestEveryone,
+    SetFatigueMarks,
+    StopDrawingOnReserves,
+)
 from .gear import GiveGear
 from .house_rules import (
     DeleteHouseRule,
@@ -57,6 +64,7 @@ from .house_rules import (
 from .personality import RollPersonality, RollReputation
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
+from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
     AddSource,
@@ -76,6 +84,7 @@ from .switches import (
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 from .templates import CreateAndTake, CreateFromTemplate
 from .wounds import (
+    AggravateLingeringInjury,
     RecordWound,
     RemoveWound,
     SetDeathProphecyMet,
@@ -145,8 +154,10 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 def _may_act_for(
     viewer: Viewer,
     asked: AddCondition
+    | AggravateLingeringInjury
     | CreationCommand
     | DeleteCondition
+    | DrawOnReserves
     | EditCondition
     | FinishCreation
     | GiveGear
@@ -183,6 +194,14 @@ def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
     if asked.picked_amounts:
         return _runs_the_character(viewer, asked, saga)
     return _may_act_for(viewer, asked, saga)
+
+
+def _may_roll_sleep(viewer: Viewer, asked: RollTonightsSleep, saga: SagaReads) -> bool:
+    """As any roll, but the storyguide alone says what recent events take from
+    it (DE p. 138)."""
+    if asked.events and not _runs_the_character(viewer, asked, saga):
+        return False
+    return _may_roll(viewer, asked, saga)
 
 
 def _runs_the_character(
@@ -288,6 +307,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollPersonality: _may_roll,
     RollReputation: _may_roll,
     FatigueRoll: _may_roll,
+    DrawOnReserves: _may_act_for,
+    StopDrawingOnReserves: _may_roll,
+    RollTonightsSleep: _may_roll_sleep,
+    AggravateLingeringInjury: _may_act_for,
     RecoveryRoll: _may_roll,
     OverdidIt: _may_roll,
     SetMedics: _may_act_for,

@@ -37,6 +37,7 @@ from ..commands import (
     AddCondition,
     Advance,
     AdvanceSeason,
+    AggravateLingeringInjury,
     AwardConfidence,
     BuyCharacteristics,
     CastSpell,
@@ -51,6 +52,7 @@ from ..commands import (
     Delete,
     DeleteCalendarEntry,
     DeleteCondition,
+    DrawOnReserves,
     DropVirtueOrFlaw,
     EditCalendarEntry,
     EditCondition,
@@ -77,6 +79,7 @@ from ..commands import (
     RollAbility,
     RollPersonality,
     RollReputation,
+    RollTonightsSleep,
     Seat,
     SetCreationXp,
     SetDate,
@@ -87,6 +90,7 @@ from ..commands import (
     SetMedics,
     SpendConfidence,
     SpendCreationXp,
+    StopDrawingOnReserves,
     Stopped,
     SwitchRule,
     Take,
@@ -108,7 +112,7 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
-    MOST_WOUNDS,
+    MOST_TENDED,
     Characteristic,
     CharacterType,
     Chosen,
@@ -130,6 +134,7 @@ from ..records import (
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
+    MOST_TERRIFIED,
     Breakdown,
     Check,
     DieMode,
@@ -490,6 +495,16 @@ class OverdidItChoices(_RollChoices):
     type: Literal["overdid_it"]
 
 
+class StopDrawingOnReservesChoices(_RollChoices):
+    type: Literal["stop_drawing_on_reserves"]
+
+
+class TonightsSleepChoices(_RollChoices):
+    type: Literal["roll_tonights_sleep"]
+    #: Taken from the roll by the character's own storyguide alone.
+    events: int = Field(default=0, ge=-MOST_TERRIFIED, le=0)
+
+
 AnyRollChoices = (
     CastChoices
     | AbilityChoices
@@ -498,6 +513,8 @@ AnyRollChoices = (
     | FatigueChoices
     | RecoveryChoices
     | OverdidItChoices
+    | StopDrawingOnReservesChoices
+    | TonightsSleepChoices
 )
 
 
@@ -532,6 +549,16 @@ class RecoveryRollMsg(RecoveryChoices):
 
 
 class OverdidItMsg(OverdidItChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class StopDrawingOnReservesMsg(StopDrawingOnReservesChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RollTonightsSleepMsg(TonightsSleepChoices):
     request_id: PlainId
     as_role: Role
 
@@ -685,6 +712,14 @@ class SetFatigueMarksMsg(_WireModel):
     as_role: Role
 
 
+class DrawOnReservesMsg(_CharacterMsg):
+    type: Literal["draw_on_reserves"]
+
+
+class AggravateLingeringInjuryMsg(_CharacterMsg):
+    type: Literal["aggravate_lingering_injury"]
+
+
 class RecordWoundMsg(_CharacterMsg):
     type: Literal["record_wound"]
     cause: WoundCause
@@ -707,7 +742,7 @@ class SetMedicsMsg(_CharacterMsg):
     chirurgeon: Medic | Literal["keep"] | None = "keep"
     physician: Medic | Literal["keep"] | None = "keep"
     specialization_fits: list[PlainId] | None = Field(
-        default=None, max_length=MOST_WOUNDS
+        default=None, max_length=MOST_TENDED
     )
 
 
@@ -1085,6 +1120,10 @@ CommandMessage = (
     | FatigueRollMsg
     | RecoveryRollMsg
     | OverdidItMsg
+    | StopDrawingOnReservesMsg
+    | RollTonightsSleepMsg
+    | DrawOnReservesMsg
+    | AggravateLingeringInjuryMsg
     | RestMsg
     | RestEveryoneMsg
     | SetFatigueMarksMsg
@@ -1234,6 +1273,23 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             botch_adjustment=choices.botch_adjustment,
             cant_botch=choices.cant_botch,
             wound_id=choices.wound_id,
+        )
+    if isinstance(choices, TonightsSleepChoices):
+        return RollTonightsSleep(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            events=choices.events,
+        )
+    if isinstance(choices, StopDrawingOnReservesChoices):
+        return StopDrawingOnReserves(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
         )
     if isinstance(choices, OverdidItChoices):
         return OverdidIt(
@@ -1565,11 +1621,14 @@ def _calendar_command(
 
 
 def _fatigue_command(
-    message: RestMsg | RestEveryoneMsg | SetFatigueMarksMsg, actor: Seat
-) -> Rest | RestEveryone | SetFatigueMarks:
+    message: DrawOnReservesMsg | RestMsg | RestEveryoneMsg | SetFatigueMarksMsg,
+    actor: Seat,
+) -> DrawOnReserves | Rest | RestEveryone | SetFatigueMarks:
     if isinstance(message, RestEveryoneMsg):
         return RestEveryone(actor=actor)
     read = RecordsRead(message.read)
+    if isinstance(message, DrawOnReservesMsg):
+        return DrawOnReserves(actor=actor, read=read, character_id=message.character_id)
     if isinstance(message, RestMsg):
         to = message.to
         if isinstance(to, _FatigueLostMsg):
@@ -1587,7 +1646,8 @@ def _fatigue_command(
 
 
 def _wound_command(
-    message: RecordWoundMsg
+    message: AggravateLingeringInjuryMsg
+    | RecordWoundMsg
     | RemoveWoundMsg
     | TakeBackDeathMsg
     | SetDeathProphecyMetMsg
@@ -1599,6 +1659,8 @@ def _wound_command(
     read, who = RecordsRead(message.read), message.character_id
     command: Request
     match message:
+        case AggravateLingeringInjuryMsg():
+            command = AggravateLingeringInjury(actor=actor, read=read, character_id=who)
         case RecordWoundMsg(cause=cause, harm=harm):
             command = RecordWound(
                 actor=actor, read=read, character_id=who, cause=cause, harm=harm
@@ -1693,6 +1755,34 @@ def _date_command(
     )
 
 
+def _new_character_command(
+    message: CreateFromTemplateMsg | CreateAndTakeMsg, actor: Seat
+) -> CreateFromTemplate | CreateAndTake:
+    """The Command that makes the character `message` describes."""
+    read = RecordsRead(message.read)
+    if isinstance(message, CreateFromTemplateMsg):
+        return CreateFromTemplate(
+            actor=actor,
+            read=read,
+            template_id=message.template_id,
+            name=message.name,
+            covenant_id=message.covenant_id,
+            answers=message.answers,
+            start_in_play=message.start_in_play,
+        )
+    return CreateAndTake(
+        actor=actor,
+        read=read,
+        type=message.character_type,
+        name=message.name,
+        covenant_id=message.covenant_id,
+        kind=message.kind,
+        picks=_pick_list(message.picks),
+        takes=_takes(message.takes),
+        least=message.least,
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -1704,28 +1794,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 record=_record(message, ""),
                 words=message.words,
             )
-        case CreateFromTemplateMsg():
-            return CreateFromTemplate(
-                actor=actor,
-                read=RecordsRead(message.read),
-                template_id=message.template_id,
-                name=message.name,
-                covenant_id=message.covenant_id,
-                answers=message.answers,
-                start_in_play=message.start_in_play,
-            )
-        case CreateAndTakeMsg():
-            return CreateAndTake(
-                actor=actor,
-                read=RecordsRead(message.read),
-                type=message.character_type,
-                name=message.name,
-                covenant_id=message.covenant_id,
-                kind=message.kind,
-                picks=_pick_list(message.picks),
-                takes=_takes(message.takes),
-                least=message.least,
-            )
+        case CreateFromTemplateMsg() | CreateAndTakeMsg():
+            return _new_character_command(message, actor)
         case PutRecordMsg():
             return Put(
                 actor=actor,
@@ -1751,12 +1821,15 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | FatigueRollMsg()
             | RecoveryRollMsg()
             | OverdidItMsg()
+            | StopDrawingOnReservesMsg()
+            | RollTonightsSleepMsg()
         ):
             return replace(build_roll(message, seat_id), request_id=message.request_id)
-        case RestMsg() | RestEveryoneMsg() | SetFatigueMarksMsg():
+        case DrawOnReservesMsg() | RestMsg() | RestEveryoneMsg() | SetFatigueMarksMsg():
             return _fatigue_command(message, actor)
         case (
-            RecordWoundMsg()
+            AggravateLingeringInjuryMsg()
+            | RecordWoundMsg()
             | RemoveWoundMsg()
             | TakeBackDeathMsg()
             | SetDeathProphecyMetMsg()

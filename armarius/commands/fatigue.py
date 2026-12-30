@@ -19,10 +19,13 @@ from ..rules import (
     after_date_set,
     after_passing,
     counting_from,
+    done_with_reserves,
+    drawing_on_reserves,
     fatigue_cost,
     fatigue_level,
     fatigue_roll,
     is_dead,
+    is_incapacitated,
     is_sick_unless_on_foot,
     is_unconscious,
     is_weakened_by_circumstances,
@@ -35,6 +38,7 @@ from ..rules import (
     settled,
 )
 from ..store import SagaReads
+from .character_command import CharacterCommand
 from .command import Change, Command, RecordsRead, Refusal, RollEvent
 from .due import Due, Outcome, Working
 from .rolling import StressRoll
@@ -49,7 +53,8 @@ class FatigueRoll(StressRoll):
     action: ClassVar[str] = "the Fatigue roll was made"
 
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
-        _refuse_in_creation(context.character)
+        if why := _cant_tire(context.character):
+            raise Refusal(why)
         if context.other is not None:
             raise Refusal("A Fatigue roll is made with nobody.")
         return fatigue_roll(context)
@@ -77,6 +82,78 @@ class FatigueRoll(StressRoll):
 def _cost(made: Roll) -> int:
     outcome = made.outcome
     return fatigue_cost(met=outcome is None or outcome.met, botched=made.botched)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DrawOnReserves(CharacterCommand):
+    """Draw on a character's Reserves of Strength, which they may do once a day
+    (DE p. 106)."""
+
+    def changed(self, context: RuleContext) -> Character:
+        character = context.character
+        if why := _cant_tire(character):
+            raise ValueError(why)
+        if is_dead(character):
+            raise ValueError(f"{character.name} is dead.")
+        if is_incapacitated(character):
+            raise ValueError(f"{character.name} is Incapacitated and can't act.")
+        if is_unconscious(character):
+            raise ValueError(f"{character.name} is Unconscious and can't act.")
+        return drawing_on_reserves(context)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        return f"{after.character.name} drew on their Reserves of Strength."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StopDrawingOnReserves(FatigueRoll):
+    """Stop drawing on a character's Reserves of Strength, and make the two
+    Fatigue rolls that costs (DE p. 106), whatever state they are in by then."""
+
+    is_action: ClassVar[bool] = False
+    throws: ClassVar[int] = 2
+
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
+        terms = super().terms(context)
+        if not context.character.reserves_on:
+            name = context.character.name
+            raise Refusal(f"{name} isn't drawing on their Reserves of Strength.")
+        return terms
+
+    def settle(self, change: Change, character: Character, made: Roll) -> str:
+        if not _cost(made):
+            return f"{character.name} made a Fatigue roll and lost none."
+        return super().settle(change, character, made)
+
+    def apply(self, change: Change) -> str:
+        told = super().apply(change)
+        tired = change.saga.get(Character, self.character_id).record
+        change.write.put(done_with_reserves(tired, change.saga.info().date))
+        return f"{tired.name} stopped drawing on their Reserves of Strength. {told}"
+
+    def reconsidered(
+        self, change: Change, character: Character, held: RollEvent, amended: Roll
+    ) -> tuple[Character, str]:
+        """Judges again any throw after this one too, from the same dice at the
+        Fatigue it would then have been thrown at."""
+        character, told = super().reconsidered(change, character, held, amended)
+        now = change.saga.info().date
+        spared = _cost(held.roll) - _cost(amended)
+        throws = change.latest_rolls.get(self.character_id, ())
+        later = throws[[each.id for each in throws].index(held.id) + 1 :]
+        for each in later:
+            thrower = regain_fatigue(each.character, now, short_term=spared)
+            context = self.judged_in(change.saga, change.catalog, thrower)
+            breakdown, target = self.all_terms(context)
+            again = replace(each.roll, breakdown=breakdown, target=target)
+            back = _cost(each.roll) - _cost(again)
+            character = regain_fatigue(character, now, short_term=back)
+            spared += back
+            if again != each.roll:
+                change.rolls.append(
+                    replace(each, character=thrower, roll=again, shown=again)
+                )
+        return character, told
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +210,8 @@ class RestEveryone(Command):
         change.write.set_info(info)
         for stored in change.saga.find(Character):
             character = stored.record
-            if not passes_with_time(character):
+            # Rest gives nothing to one who only draws on their Reserves.
+            if not (character.short_term_fatigue and passes_with_time(character)):
                 continue
             after = rested(character, now, all_of_it=True)
             change.write.put(after)
@@ -192,51 +270,60 @@ def pass_waiting_days(change: Change, character: Character) -> Character:
     context = _context(change.saga, change.catalog, character)
     for due, after in settled(context, change.saga.info().date):
         change.write.put(after)
-        change.enter(_passed(after, due.passing), ())
+        change.enter(_passed(character, after, due.passing), ())
         character = after
     return character
 
 
 def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
-    """The first thing time does to anyone's Fatigue by `last`."""
-    now = saga.info().date
+    """The first night or day of hard travel to be counted for anyone by
+    `last`."""
     found: list[tuple[SagaDate, str, Passing]] = [
         (due.when, stored.record.id, due.passing)
         for stored in saga.find(Character)
-        if (due := next_fatigue(stored.record, now)) is not None and due.when <= last
+        if (due := next_fatigue(stored.record)) is not None and due.when <= last
     ]
-    if not found:
-        return None
-    # What waits at this moment comes before what passes with it, for anyone: if
-    # it stops the move here, no time has gone by.
-    when, character_id, passing = min(
-        found, key=lambda each: (each[0], each[2] == "short-term", each[1])
-    )
+    return _passing_due(*min(found)) if found else None
 
+
+def short_term_due(saga: SagaReads, last: SagaDate) -> Due | None:
+    """The first character whose Short-Term levels, or use of their Reserves of
+    Strength, any passing of time ends, however short. That is due at once."""
+    now = saga.info().date
+    found = [
+        stored.record.id
+        for stored in saga.find(Character)
+        if passes_with_time(stored.record)
+    ]
+    return _passing_due(now, min(found), "short-term") if found else None
+
+
+def _passing_due(when: SagaDate, character_id: str, passing: Passing) -> Due:
     def pass_time(working: Working) -> Outcome:
         before = working.saga.get(Character, character_id).record
         context = _context(working.saga, working.catalog, before)
         after = after_passing(context, passing, when)
         working.put(after)
         fell = is_unconscious(after) and not is_unconscious(before)
-        return Outcome(_passed(after, passing), stops=fell)
+        return Outcome(_passed(before, after, passing), stops=fell)
 
     return Due(when=when, record_id=character_id, thing=passing, work=pass_time)
 
 
-def fatigue_once_date_set(change: Change) -> None:
-    """What a date set by hand, earlier or later, does to everyone's Fatigue:
-    it clears what is Short-Term and begins their nights and days again from
-    the new date. Nothing in between is worked out."""
+def fatigue_once_date_set(change: Change, was: SagaDate) -> None:
+    """What a date set by hand from `was`, earlier or later, does to everyone's
+    Fatigue: it clears what is Short-Term, ends any use of Reserves of Strength
+    and the sleep rolled for tonight, and begins their nights and days again
+    from the new date. Nothing in between is worked out."""
     now = change.saga.info().date
     for stored in change.saga.find(Character):
         before = stored.record
-        after = after_date_set(before, now)
+        after = after_date_set(before, was, now)
         if after == before:
             continue
         words = f"{after.name}'s rest and travel count again from {in_words(now)}."
-        if after.short_term_fatigue < before.short_term_fatigue:
-            words = _passed(after, "short-term")
+        if passes_with_time(before):
+            words = _passed(before, after, "short-term")
         change.write.put(after)
         change.enter(words, ())
 
@@ -245,24 +332,44 @@ def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
     if character_id not in read.versions:
         raise Refusal(f"{character_id!r} wasn't read before its Fatigue changed.")
     character = change.saga.get(Character, character_id).record
-    _refuse_in_creation(character)
+    if why := _cant_tire(character):
+        raise Refusal(why)
     if is_dead(character):
         raise Refusal(f"{character.name} is dead.")
     return character
 
 
-def _refuse_in_creation(character: Character) -> None:
+def _cant_tire(character: Character) -> str:
+    """Why nothing tires them yet, or nothing."""
     if character.play_state == "In Creation":
-        raise Refusal(f"{character.name} is still In Creation and can't tire.")
+        return f"{character.name} is still In Creation and can't tire."
+    return ""
 
 
-def _passed(after: Character, passing: Passing) -> str:
-    said: dict[Passing, str] = {
-        "short-term": "'s Short-Term Fatigue passed",
-        "rest": " rested for the night",
-        "travel": " travelled hard all day",
-    }
-    return f"{after.name}{said[passing]}. {_at(after)}"
+def _passed(before: Character, after: Character, passing: Passing) -> str:
+    match passing:
+        case "short-term":
+            done: list[str] = []
+            if before.short_term_fatigue:
+                done.append(f"{after.name}'s Short-Term Fatigue passed.")
+            if before.reserves_on:
+                done.append(f"{after.name} no longer draws on Reserves of Strength.")
+            return f"{' '.join(done)} {_at(after)}"
+        case "rest":
+            said = _slept(before, after)
+        case "travel":
+            said = "travelled hard all day"
+    return f"{after.name} {said}. {_at(after)}"
+
+
+def _slept(before: Character, after: Character) -> str:
+    if before.night_terrors_sleeping_until is not None:
+        return "woke from a deep, dreamless sleep"
+    if after.night_terrors_sleeping_until is not None:
+        return "slept poorly, and falls into a deep, dreamless sleep"
+    if before.tonights_sleep == "bad":
+        return "slept poorly"
+    return "slept soundly" if before.tonights_sleep else "rested for the night"
 
 
 def _levels(count: int) -> str:

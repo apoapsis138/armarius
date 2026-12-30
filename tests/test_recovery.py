@@ -788,10 +788,10 @@ def test_an_epitaph_stays_with_the_dead_a_point_doesnt_save(tmp_path: Path) -> N
     assert (saved(path).dead_on, saved(path).epitaph) == (WEEK_ON, "She held the gate.")
 
 
-def test_a_stop_on_the_same_morning_lets_go_of_a_fatigue_roll_rested_from(
+def test_a_stop_on_the_same_morning_leaves_short_term_fatigue_and_its_roll(
     tmp_path: Path,
 ) -> None:
-    """The roll the move rests at is no spend on the one that was held."""
+    """No time has gone by, so nobody has rested (DE p. 404)."""
     ann = replace(ANN, short_term_fatigue=1, fatigue_counts_from=TODAY, **BOLD)
     ben = replace(hurt(wound("Light"), **BOLD), id="ben")
     path = saga_on(tmp_path, WEEK_ON, ann, ben)
@@ -800,10 +800,11 @@ def test_a_stop_on_the_same_morning_lets_go_of_a_fatigue_roll_rested_from(
         assert saved(path).short_term_fatigue == 1
         move = advance(writer, path, days_later(WEEK_ON, 1))
         assert (move.reached, move.stopped) == (WEEK_ON, "confidence")
-        assert saved(path).short_term_fatigue == 0
+        assert saved(path).short_term_fatigue == 1
         spend = SpendConfidence(**asked(path), roll_id=tired.roll_ids[0], points=1)
-        said = assert_refused_unchanged(writer, path, spend).words
-    assert said == "That roll can no longer have Confidence spent on it."
+        done(writer, spend)
+        assert advance(writer, path, days_later(WEEK_ON, 1)).stopped == "target"
+        assert saved(path).short_term_fatigue == 0
 
 
 @pytest.mark.parametrize("season", [False, True])

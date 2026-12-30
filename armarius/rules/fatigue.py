@@ -13,18 +13,25 @@ from dataclasses import replace
 from typing import Literal, NamedTuple
 
 from ..calendarium import moment_before, next_morning, next_night
-from ..catalog import DE_BOOK, Citation, SickUnlessOnFoot, WeakenedByCircumstances
+from ..catalog import (
+    DE_BOOK,
+    Citation,
+    SickUnlessOnFoot,
+    TerrorsAtNight,
+    WeakenedByCircumstances,
+)
 from ..records import MOST_FATIGUE, Character, SagaDate
 from .breakdown import Breakdown, Line
 from .condition import FATIGUE_LEVELS, FatigueLevel, has_days
 from .context import RuleContext
 from .modifiers import facts_in_force, penalty_total
+from .reserves import done_with_reserves
 
 FATIGUE_CITATION = Citation(book=DE_BOOK, page=403, verified=True)
 
 #: What the passing of time does to someone's Fatigue: clears what is
-#: Short-Term, gives back a Long-Term level for a night's rest, or takes one for
-#: a day of hard travel.
+#: Short-Term, does what the night's sleep did, a Long-Term level back if it was
+#: sound, or takes one for a day of hard travel.
 Passing = Literal["short-term", "rest", "travel"]
 
 
@@ -90,7 +97,15 @@ def set_fatigue(
     after = replace(
         character, short_term_fatigue=short_term, long_term_fatigue=long_term
     )
-    return still_counting(character, after, now)
+    return still_counting(character, _woken_if_up(after), now)
+
+
+def _woken_if_up(character: Character) -> Character:
+    """The character, no longer in the sleep a string of terrors ends in if they
+    aren't Unconscious."""
+    if is_unconscious(character):
+        return character
+    return replace(character, night_terrors_sleeping_until=None)
 
 
 def rested(character: Character, now: SagaDate, *, all_of_it: bool) -> Character:
@@ -115,6 +130,10 @@ def is_weakened_by_circumstances(context: RuleContext) -> bool:
     return any(True for _ in facts_in_force(context, WeakenedByCircumstances))
 
 
+def has_night_terrors(context: RuleContext) -> bool:
+    return any(True for _ in facts_in_force(context, TerrorsAtNight))
+
+
 def travel_loss(context: RuleContext) -> int:
     """The Long-Term levels a day of hard travel costs (DE p. 408), twice as
     many and two at least for someone it sickens (DE p. 138)."""
@@ -125,23 +144,19 @@ def travel_loss(context: RuleContext) -> int:
     return max(2, 2 * daily)
 
 
-def next_fatigue(character: Character, now: SagaDate) -> FatigueDue | None:
-    """The next thing time does to their Fatigue, `now` included; None if
-    nothing is to come. Any passing of time is long enough to clear what is
-    Short-Term, so that is due at once, after what already waits."""
-    if not has_days(character):
-        return None
-    counted = _next_counted(character)
-    if passes_with_time(character) and (counted is None or counted.when > now):
-        return FatigueDue(now, "short-term")
-    return counted
+def next_fatigue(character: Character) -> FatigueDue | None:
+    """The next night or day of hard travel to be counted for them, one that
+    has already passed included; None if nothing is to come."""
+    return _next_counted(character) if has_days(character) else None
 
 
 def passes_with_time(character: Character) -> bool:
-    """Whether they have lost Short-Term levels that any move of the date
-    gives back."""
+    """Whether they have lost Short-Term levels, or are drawing on their
+    Reserves of Strength, which any move of the date ends. While Baneful
+    Circumstances apply it ends neither: the levels stay, so the Fatigue rolls
+    for the Reserves are still to be made (DE pp. 106, 119)."""
     return (
-        character.short_term_fatigue > 0
+        (character.short_term_fatigue > 0 or character.reserves_on)
         and has_days(character)
         and not character.baneful_circumstances
     )
@@ -153,12 +168,36 @@ def after_passing(context: RuleContext, passing: Passing, when: SagaDate) -> Cha
     character = context.character
     match passing:
         case "short-term":
-            return replace(character, short_term_fatigue=0)
+            after = _without_what_passes(character, when)
         case "rest":
-            after = regain_fatigue(character, when, long_term=1)
+            after = _after_night(context, when)
         case "travel":
             after = lose_fatigue(character, when, long_term=travel_loss(context))
     return counting_from(after, when)
+
+
+def _without_what_passes(character: Character, last: SagaDate) -> Character:
+    """The character once time has left `last`, the moment they were in."""
+    after = replace(character, short_term_fatigue=0)
+    return _woken_if_up(done_with_reserves(after, last))
+
+
+def _after_night(context: RuleContext, morning: SagaDate) -> Character:
+    """The character as they wake: from a bad night with a Long-Term level lost,
+    from the day and night a string of terrors ends in at Winded, and from any
+    other as rest leaves them (DE pp. 139, 144, 404)."""
+    character = context.character
+    if character.night_terrors_sleeping_until is not None:
+        return set_fatigue(character, morning, short_term=0, long_term=1)
+    slept = replace(character, tonights_sleep=None)
+    if character.tonights_sleep == "bad":
+        tired = lose_fatigue(slept, morning, long_term=1)
+        fell = is_unconscious(tired) and not is_unconscious(character)
+        if fell and has_night_terrors(context):
+            until = next_morning(morning)
+            return replace(tired, night_terrors_sleeping_until=until)
+        return tired
+    return regain_fatigue(slept, morning, long_term=1) if _rests(slept) else slept
 
 
 def settled(
@@ -172,14 +211,19 @@ def settled(
         context = replace(context, character=after)
 
 
-def after_date_set(character: Character, now: SagaDate) -> Character:
-    """The character once the date is set to `now` by hand, earlier or later:
-    what is Short-Term has passed, unless Baneful Circumstances keep it, and
-    their nights and days count again from `now`."""
+def after_date_set(character: Character, was: SagaDate, now: SagaDate) -> Character:
+    """The character once the date is set from `was` to `now` by hand, earlier
+    or later: what passes with time has passed, unless Baneful Circumstances
+    keep it, the night rolled for is no longer tonight, and their nights and
+    days count again from `now`."""
     if not has_days(character):
         return character
-    left = 0 if passes_with_time(character) else character.short_term_fatigue
-    return counting_from(replace(character, short_term_fatigue=left), now)
+    after = replace(character, tonights_sleep=None)
+    if passes_with_time(after):
+        after = _without_what_passes(after, was)
+    if after.night_terrors_sleeping_until is not None:
+        after = replace(after, night_terrors_sleeping_until=next_morning(now))
+    return counting_from(after, now)
 
 
 def still_counting(before: Character, after: Character, now: SagaDate) -> Character:
@@ -192,8 +236,22 @@ def still_counting(before: Character, after: Character, now: SagaDate) -> Charac
 
 def counting_from(character: Character, since: SagaDate) -> Character:
     """The character with their nights and days counted from after `since`."""
-    counts = _rests(character) or character.travelling_hard
+    counts = _night_changes(character) or _travels(character)
     return replace(character, fatigue_counts_from=since if counts else None)
+
+
+def _night_changes(character: Character) -> bool:
+    """Whether the next morning does anything to them."""
+    asleep = character.night_terrors_sleeping_until is not None
+    wakes = asleep and not character.baneful_circumstances
+    return wakes or character.tonights_sleep is not None or _rests(character)
+
+
+def _travels(character: Character) -> bool:
+    """Whether a day of hard travel tires them. None does while a string of
+    terrors has them asleep (DE p. 139)."""
+    asleep = character.night_terrors_sleeping_until is not None
+    return character.travelling_hard and not asleep
 
 
 def _rests(character: Character) -> bool:
@@ -207,8 +265,9 @@ def _next_counted(character: Character) -> FatigueDue | None:
     if since is None:
         return None
     due: list[FatigueDue] = []
-    if _rests(character) and (morning := next_morning(since)):
-        due.append(FatigueDue(morning, "rest"))
-    if character.travelling_hard and (night := next_night(since)):
+    if _night_changes(character) and (morning := next_morning(since)):
+        wakes = character.night_terrors_sleeping_until or morning
+        due.append(FatigueDue(max(morning, wakes), "rest"))
+    if _travels(character) and (night := next_night(since)):
         due.append(FatigueDue(night, "travel"))
     return min(due, default=None)

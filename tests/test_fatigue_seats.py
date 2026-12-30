@@ -57,6 +57,10 @@ FATIGUE = {
     "travelling_on_foot": True,
     "baneful_circumstances": True,
     "fatigue_counts_from": SagaDate(year=1219, month=3, day=1),
+    "tonights_sleep": "sound",
+    "night_terrors_sleeping_until": SagaDate(year=1230, month=3, day=1),
+    "reserves_on": True,
+    "reserves_used_on": SagaDate(year=1219, month=3, day=1),
 }
 
 

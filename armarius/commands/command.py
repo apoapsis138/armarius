@@ -175,9 +175,9 @@ class Change:
     #: How the creation steps `apply` looked at stand, for it to add to. Sent
     #: with the answer, a refusal's included.
     checks: list[Check]
-    #: The latest roll `viewer` asked for of each character, by the
-    #: character's id, as the last Command left it.
-    latest_rolls: Mapping[str, RollEvent]
+    #: Every throw of the latest roll `viewer` asked for of each character, by
+    #: the character's id, as the last Command left it.
+    latest_rolls: Mapping[str, tuple[RollEvent, ...]]
     #: Writes a Diary entry, dated by the saga as it stands, for what `apply`
     #: has changed since its last one. It is about those records and any whose
     #: ids are given with its words; gives the ids of them all. The entry for
@@ -224,6 +224,12 @@ class Command(SagaCommand):
     #: entries `apply` makes with `Change.enter` keep their own readers.
     read_by_all: ClassVar[bool] = False
     read: Read
+
+    @property
+    def may_write(self) -> bool:
+        """Whether this one, of a kind that `writes` or not, may change the
+        saga."""
+        return self.writes
 
     @abstractmethod
     def apply(self, change: Change) -> str:
