@@ -33,6 +33,7 @@ from pydantic import (
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_WORDS,
+    AddCondition,
     Advance,
     AdvanceSeason,
     AwardConfidence,
@@ -47,7 +48,9 @@ from ..commands import (
     CreateFromTemplate,
     DeclareLabSeasons,
     Delete,
+    DeleteCondition,
     DropVirtueOrFlaw,
+    EditCondition,
     FatigueLost,
     FatigueRoll,
     FinishCreation,
@@ -84,6 +87,8 @@ from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
+    MOST_CONDITION_NAME,
+    MOST_CONDITION_NOTE,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
     Characteristic,
@@ -488,14 +493,14 @@ _MOST_XP = 10_000
 _MOST_AGE = 1000
 
 
-class _ConfidenceMsg(_WireModel):
+class _CharacterMsg(_WireModel):
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
     as_role: Role
 
 
-class SpendConfidenceMsg(_ConfidenceMsg):
+class SpendConfidenceMsg(_CharacterMsg):
     type: Literal["spend_confidence"]
     #: The `id` of the roll's summary.
     roll_id: PlainId
@@ -514,16 +519,38 @@ class GetLatestRollMsg(_WireModel):
     as_role: Role
 
 
-class AwardConfidenceMsg(_ConfidenceMsg):
+class AwardConfidenceMsg(_CharacterMsg):
     type: Literal["award_confidence"]
     points: int = Field(ge=1, le=_MOST_POINTS)
     difficult_task: int = Field(default=0, ge=0, le=1)
     bonus: int = Field(default=0, ge=0, le=1)
 
 
-class RaiseConfidenceScoreMsg(_ConfidenceMsg):
+class RaiseConfidenceScoreMsg(_CharacterMsg):
     type: Literal["raise_confidence_score"]
     note: str = Field(min_length=1, max_length=MOST_NOTE)
+
+
+class _SaidConditionMsg(_CharacterMsg):
+    name: str = Field(min_length=1, max_length=MOST_CONDITION_NAME)
+    note: str = Field(default="", max_length=MOST_CONDITION_NOTE)
+    last_day: SagaDate | None = None
+
+
+class AddConditionMsg(_SaidConditionMsg):
+    type: Literal["add_condition"]
+
+
+class EditConditionMsg(_SaidConditionMsg):
+    """Carries the whole Condition, so what it leaves out is emptied."""
+
+    type: Literal["edit_condition"]
+    condition_id: PlainId
+
+
+class DeleteConditionMsg(_CharacterMsg):
+    type: Literal["delete_condition"]
+    condition_id: PlainId
 
 
 class _FatigueLostMsg(_WireModel):
@@ -932,6 +959,9 @@ CommandMessage = (
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
+    | AddConditionMsg
+    | EditConditionMsg
+    | DeleteConditionMsg
     | GiveGearMsg
 )
 #: Asks about a Command, and sends none.
@@ -1289,6 +1319,37 @@ def _creation_command(
             )
 
 
+def _condition_command(
+    message: AddConditionMsg | EditConditionMsg | DeleteConditionMsg, actor: Seat
+) -> Request:
+    read = RecordsRead(message.read)
+    if isinstance(message, AddConditionMsg):
+        return AddCondition(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            name=message.name,
+            note=message.note,
+            last_day=message.last_day,
+        )
+    if isinstance(message, EditConditionMsg):
+        return EditCondition(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            condition_id=message.condition_id,
+            name=message.name,
+            note=message.note,
+            last_day=message.last_day,
+        )
+    return DeleteCondition(
+        actor=actor,
+        read=read,
+        character_id=message.character_id,
+        condition_id=message.condition_id,
+    )
+
+
 def _fatigue_command(
     message: RestMsg | RestEveryoneMsg | SetFatigueMarksMsg, actor: Seat
 ) -> Rest | RestEveryone | SetFatigueMarks:
@@ -1447,6 +1508,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 quantity=message.quantity,
                 receiver_id=message.receiver_id,
             )
+        case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
+            return _condition_command(message, actor)
 
 
 def _json_value(value: object) -> object:

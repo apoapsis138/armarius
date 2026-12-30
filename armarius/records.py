@@ -911,6 +911,44 @@ class Reputation(Kept):
         return NonBlankText(self.replaces), self.replaces_type
 
 
+#: The longest name and note a Condition has, and the most one character has.
+MOST_CONDITION_NAME = 100
+MOST_CONDITION_NOTE = 500
+MOST_CONDITIONS = 50
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Condition(Kept):
+    """A named state a spell or effect leaves on a character. It changes no
+    roll.
+
+    Pattern: Value Object."""
+
+    #: Tells it from another of the same name.
+    id: str
+    name: str
+    note: str = ""
+    #: The last day it holds, all that night too; None until someone removes it.
+    last_day: SagaDate | None = None
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "A Condition's id")
+        _check_words(self.name, "A Condition's name")
+        if len(self.name) > MOST_CONDITION_NAME:
+            raise ValueError("A Condition's name is too long.")
+        _check_trimmed(self.note, "A Condition's note")
+        if len(self.note) > MOST_CONDITION_NOTE:
+            raise ValueError("A Condition's note is too long.")
+        if self.last_day is not None and self.last_day.night:
+            raise ValueError("A Condition's last day is a day, not a night.")
+
+
+def _check_conditions(conditions: tuple[Condition, ...]) -> None:
+    _check_distinct([held.id for held in conditions], "conditions")
+    if len(conditions) > MOST_CONDITIONS:
+        raise ValueError(f"A character has at most {MOST_CONDITIONS} Conditions.")
+
+
 #: Where a piece of gear is. All but what is left behind counts for Load.
 GearPlace = Literal["in_hand", "worn", "carried", "left_behind"]
 #: How much of the body a suit of armor covers (DE p. 400).
@@ -1063,6 +1101,8 @@ class Character(Record):
     reputations: tuple[Reputation, ...] = ()
     #: Active states on the character that conditional modifiers read (plain ids).
     states: tuple[str, ...] = ()
+    #: Changed by Commands of their own, and by the date as it moves.
+    conditions: tuple[Condition, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -1161,6 +1201,7 @@ class Character(Record):
             [trait.key for trait in self.personality_traits], "personality_traits"
         )
         _check_distinct([held.key for held in self.reputations], "reputations")
+        _check_conditions(self.conditions)
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
