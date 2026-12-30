@@ -100,8 +100,9 @@ def _way_to(widget: QWidget, layout: QLayout) -> list[_Spot]:
 
 
 def _is_alone(spot: _Spot) -> bool:
-    """Whether nothing else shows in the layout of `spot`."""
-    return not any(cell.shown for cell in spot.filling.cells if cell is not spot.cell)
+    """Whether the layout of `spot` holds nothing else, on show or hidden."""
+    others = (cell for cell in spot.filling.cells if cell is not spot.cell)
+    return not any(True for cell in others for _ in widgets_in(cell.holds))
 
 
 def _spot_of(widget: QWidget) -> _Spot | None:
@@ -292,7 +293,7 @@ def place_beside(widget: QWidget, other: QWidget) -> tuple[AnyPut, ...]:
     if any(each.isAncestorOf(widget) for each in widgets_in(there.cell.holds)):
         _refuse(asked, "that holds it.")
     puts = [put_filling(here.layout, _without(here))]
-    # Both may be in the one layout, which has just changed.
+    # Where both are in one layout, taking the one out moves the other's cell.
     filling = filling_of(there.layout)
     held = [cell.holds for cell in filling.cells]
     there = _Spot(there.layout, held.index(there.cell.holds), filling)
