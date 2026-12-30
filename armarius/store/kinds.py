@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..records import Character, Covenant, Kept, Record, SagaInfo
+from ..records import CalendarEntry, Character, Covenant, Kept, Record, SagaInfo
 from .errors import InvalidRecord
 
 
@@ -29,6 +29,7 @@ KINDS: tuple[Kind[Record], ...] = (
     Kind(
         "character", Character, ("covenant_id", "owner", "portrait", "sigil_holder_id")
     ),
+    Kind("calendar_entry", CalendarEntry),
 )
 
 #: The saga's own row, kept apart from the records. Its date is a column for

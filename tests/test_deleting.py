@@ -155,6 +155,7 @@ def test_only_whoever_runs_a_character_is_offered_their_delete(path: Path):
 
 #: Every stored link to a record or a character, and what `Delete` does about it.
 LINKS = {
+    "calendar_entry.id": "an entry's own row, which no character's delete touches",
     "character.id": "their own row, which goes",
     "character.sigil_holder_id": "refused until they give the sigil back",
     "covenant.id": "a covenant's own row, which no character's delete touches",
@@ -162,6 +163,7 @@ LINKS = {
 }
 #: Every kind of record, and how it may name a character.
 KINDS_NAME_THEM = {
+    "calendar_entry": "never",
     "character": "sigil_holder_id, in LINKS",
     "covenant": "never",
 }

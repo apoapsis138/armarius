@@ -13,6 +13,7 @@ import pytest
 
 from armarius import records
 from armarius.records import (
+    CalendarEntry,
     Character,
     Condition,
     Covenant,
@@ -67,6 +68,8 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "STORYGUIDE-NOTES": (SG, OTHER_PLAYING),
     # The troupe's, so every Player's.
     "TROUPE-NOTES": (ANA, BEN, SG, OTHER_PLAYING),
+    "CLOSED-DAY": (SG,),
+    "REVEALED-DAY": VIEWERS,
     "OVERFLOW": (),
 }
 
@@ -99,6 +102,19 @@ def path_fixture(tmp_path: Path) -> Path:
         )
         tx.put(Covenant(id="unknown-id", name="UNKNOWN-NAME", storyguide_id="sg"))
         tx.put(Covenant(id="cov-3", name="UNASSIGNED-UNKNOWN"))
+        for name, known in (("CLOSED-DAY", False), ("REVEALED-DAY", True)):
+            tx.put(
+                CalendarEntry(
+                    id=f"entry-{known}",
+                    name=name,
+                    month=6,
+                    day=24,
+                    repeat="yearly",
+                    day_kind="holy_day",
+                    known=known,
+                    storyguide_id="sg",
+                )
+            )
         tx.put(
             Character(
                 id="ch-unknown",
@@ -184,9 +200,8 @@ def path_fixture(tmp_path: Path) -> Path:
 
 def test_each_marked_word_reaches_only_the_seats_that_may_read_it(path: Path):
     with SagaReader.open(path) as saga:
-        whole = repr(
-            [*saga.find(Covenant), *saga.find(Character), saga.kept_overflow()]
-        )
+        kept = [saga.find(kind.record) for kind in KINDS]
+        whole = repr([*kept, saga.kept_overflow()])
         views = {viewer: repr(seat_view(saga, viewer)) for viewer in VIEWERS}
 
     assert [word for word in MARKED if word not in whole] == []
@@ -290,7 +305,7 @@ def test_an_undeclared_kind_or_field_reaches_nobody(path: Path):
         without_names = seat_view(saga, SG, no_names)
         without_secrets = seat_view(saga, SG, no_secrets)
 
-    assert {record.kind for record in without_covenants.records} == {"character"}
+    assert "covenant" not in {record.kind for record in without_covenants.records}
     assert seen_record(without_covenants, "ben-magus")["covenant_id"] is None
     assert "name" not in seen_record(without_names, "ana-magus")
     assert seen_record(without_secrets, "ana-magus")["secrets"] == ()

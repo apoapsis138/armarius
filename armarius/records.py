@@ -443,6 +443,10 @@ def days_in_month(year: int, month: int) -> int:
 #: What a day someone names is to the rules: a holy day or an evil day (DE pp.
 #: 415, 418), or no more than a name.
 DayMark = Literal["holy_day", "evil_day", "neither"]
+#: The longest name such a day has.
+MOST_DAY_NAME: Final = 120
+#: A year with every day a month can have.
+LEAP_YEAR: Final = 4
 
 
 @dataclass(frozen=True, slots=True, order=True, kw_only=True)
@@ -619,6 +623,52 @@ class Covenant(Record):
 
     def __post_init__(self) -> None:
         _check_distinct([secret.id for secret in self.secrets], "secrets")
+
+
+#: How often a Calendar entry comes round.
+Repeat = Literal["once", "yearly"]
+
+
+def check_calendar_day(repeat: Repeat, year: int | None, month: int, day: int) -> None:
+    """ValueError unless a Calendar entry may be on that day: one that comes
+    once names its year, and one that comes every year names none."""
+    if repeat == "once" and year is None:
+        raise ValueError("A Calendar entry that comes once needs its year.")
+    if repeat == "yearly" and year is not None:
+        raise ValueError("A Calendar entry that comes every year has no year.")
+    SagaDate(year=LEAP_YEAR if year is None else year, month=month, day=day)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CalendarEntry(Record):
+    """A named day the storyguide marks on the saga's calendar. The players
+    see one once it is `known`; until then it is closed, and counts all the
+    same for what kind of day it is."""
+
+    id: str
+    name: str
+    month: int
+    day: int
+    #: None for one that comes every year.
+    year: int | None = None
+    repeat: Repeat
+    day_kind: DayMark
+    known: bool = False
+    storyguide_id: str = ""
+
+    def __post_init__(self) -> None:
+        _check_words(self.name, "A Calendar entry's name")
+        if len(self.name) > MOST_DAY_NAME:
+            raise ValueError("A Calendar entry's name is too long.")
+        check_calendar_day(self.repeat, self.year, self.month, self.day)
+
+    def in_year(self, year: int) -> SagaDate | None:
+        """Its morning in `year`; None in a year it doesn't come. 29 February
+        is the 28th in a year without one."""
+        if self.year not in (None, year):
+            return None
+        last = days_in_month(year, self.month)
+        return SagaDate(year=year, month=self.month, day=min(self.day, last))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
