@@ -309,7 +309,6 @@ class SagaReads:
         return tuple(sorted(changed)), saga_changed
 
     def has_diary_at(self, change_counter: int, date: SagaDate) -> bool:
-        """Whether the Diary has an entry at `change_counter` dated `date`."""
         rows = self._rows(
             "SELECT 1 FROM diary WHERE change_counter = ? "
             "AND (year, month, day, night) = (?, ?, ?, ?) LIMIT 1",

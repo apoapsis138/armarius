@@ -220,7 +220,7 @@ open transaction and a revoked seat's queued Command never applies.
 
 One SQLite file per saga, `<saga>.armarius`, with Pictures as files named
 by their hash in a folder per kind beside it (ADR 0047, ADR 0029). Each
-record kind is a table: typed columns for the id, owner, season, version and
+record kind is a table: typed columns for the id, owner, version and
 every link to another saga record, and a JSON body for the rest (including
 catalog entry references such as `virtues_and_flaws`, which stay in the body
 so entries from unloaded supplements or packs are kept rather than refused by

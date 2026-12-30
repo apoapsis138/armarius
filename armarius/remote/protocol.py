@@ -1294,7 +1294,6 @@ class WireRecord(TypedDict):
 
 
 class WireDiaryEntry(TypedDict):
-    #: A Saga date's year, month, day and night.
     date: dict[str, object]
     actor: str
     words: str
