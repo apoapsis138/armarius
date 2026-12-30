@@ -229,6 +229,8 @@ class SectionView:
     numeric_columns: tuple[str, ...] = ()
     #: In the order they are shown; an entry in none comes after them all.
     groups: tuple[Group, ...] = ()
+    #: False where the groups only order the entries, and none is headed.
+    headed: bool = True
     #: What it says when it lists nothing.
     empty: str = ""
     #: What the viewer may do there with none of its entries in particular.

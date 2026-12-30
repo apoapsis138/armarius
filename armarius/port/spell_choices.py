@@ -1,5 +1,5 @@
-"""The spells a character may choose from, wherever some are added: under their
-Forms, each with the highest level this character may have it at.
+"""The spells a character may choose from, wherever some are added: in Form
+order, each with the highest level this character may have it at.
 
 Pattern: Presentation Model. The rules give the limit and the page draws it.
 """
@@ -105,6 +105,7 @@ class SpellChoices:
                 for form in FORMS
                 if form in forms
             ),
+            headed=False,
             filters=SPELL_FILTERS,
         )
 
