@@ -535,6 +535,20 @@ The day the saga has reached, in the Julian calendar, and whether it is day or
 night. Whatever happened in the saga is dated by one.
 _Avoid_: Current date, timestamp, today
 
+**Advance**:
+Moving the Saga date on to a later day or night in the same season, working out
+all that falls due on the way, in order of time. It rests early on a day that
+needs the storyguide, and never passes the season's last night.
+_Avoid_: Pass days, skip, fast-forward
+
+**Set date**:
+Putting the saga on another day, earlier or later, with nothing worked out.
+_Avoid_: Change date, jump
+
+**Undo Advance**:
+Taking back the last Advance, Advance Season or Set date, whichever it was.
+_Avoid_: Undo Season, rewind
+
 **Reckoning**:
 How a date is read as a season and a year. Seasons are whole months, Spring
 beginning in March, and a Winter keeps the year it began in.
@@ -542,12 +556,13 @@ _Avoid_: Calendar system, season rules
 
 **Season plan**:
 What one character is to do with one season, locked in ahead of time and
-applied only when the saga advances.
+applied only when the season ends.
 _Avoid_: Action, schedule
 
 **Advance Season**:
-Moving the saga on by one season: every plan for the season ending is worked
-out from the saga as it stood, then all of them are applied.
+Moving the saga on by one season: an Advance to its last night, then every plan
+for the season ending is worked out from the saga as it stood and all of them
+are applied, and the next season begins on its first morning.
 _Avoid_: End turn, next season
 
 **Season Summary**:

@@ -52,7 +52,7 @@ from armarius.commands import (
     Put,
     RecordsRead,
     Result,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
 )
 from armarius.gui.cards import ClickableCard, NewCard
@@ -401,7 +401,7 @@ def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
             form = AgeForm(character_id=alone.id)
             return form.request(reader, DESKTOP, load_definitive_edition())
 
-        def send(command: Command | UndoSeason) -> Result:
+        def send(command: Command | UndoAdvance) -> Result:
             return writer.submit(command).result(10)
 
         def meanwhile(**changes: Any) -> None:
@@ -444,7 +444,7 @@ def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
         assert latest is not None
         box = FormWindow(latest, ask, send, window.palette_, window, window.ask)
         typed(box, "Age", "0")
-        undo = UndoSeason(actor=Desk(), confirm_at=reader.change_counter)
+        undo = UndoAdvance(actor=Desk(), confirm_at=reader.change_counter)
         assert isinstance(send(undo), Applied)
         meanwhile(name="Leandro")
         refused()

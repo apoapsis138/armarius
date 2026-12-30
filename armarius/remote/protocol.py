@@ -33,6 +33,7 @@ from pydantic import (
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_WORDS,
+    Advance,
     AdvanceSeason,
     AwardConfidence,
     BuyCharacteristics,
@@ -49,6 +50,7 @@ from ..commands import (
     DropVirtueOrFlaw,
     FinishCreation,
     LatestRoll,
+    Move,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -60,12 +62,14 @@ from ..commands import (
     RollReputation,
     Seat,
     SetCreationXp,
+    SetDate,
     SpendConfidence,
     SpendCreationXp,
+    Stopped,
     SwitchRule,
     Take,
     TakeStartingSpell,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
     XpSpend,
 )
@@ -80,6 +84,7 @@ from ..records import (
     NonBlankText,
     Realm,
     Record,
+    SagaDate,
     SupernaturalRealm,
     check_catalog_id,
     check_plain_id,
@@ -317,6 +322,23 @@ class DeleteRecordMsg(_WireModel):
     as_role: Role
 
 
+class BaseDateMsg(_WireModel):
+    """A move of the date to or towards `target`, a day the calendar has."""
+
+    request_id: PlainId
+    change_counter: int = Field(ge=0)
+    target: SagaDate
+    as_role: Role
+
+
+class AdvanceMsg(BaseDateMsg):
+    type: Literal["advance"]
+
+
+class SetDateMsg(BaseDateMsg):
+    type: Literal["set_date"]
+
+
 class AdvanceSeasonMsg(_WireModel):
     type: Literal["advance_season"]
     request_id: PlainId
@@ -324,8 +346,8 @@ class AdvanceSeasonMsg(_WireModel):
     as_role: Role
 
 
-class UndoSeasonMsg(_WireModel):
-    type: Literal["undo_season"]
+class UndoAdvanceMsg(_WireModel):
+    type: Literal["undo_advance"]
     request_id: PlainId
     confirm_at: int | None = Field(default=None, ge=0)
     as_role: Role
@@ -811,8 +833,10 @@ CommandMessage = (
     | CreateAndTakeMsg
     | PutRecordMsg
     | DeleteRecordMsg
+    | AdvanceMsg
+    | SetDateMsg
     | AdvanceSeasonMsg
-    | UndoSeasonMsg
+    | UndoAdvanceMsg
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
@@ -1227,10 +1251,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return Delete(
                 actor=actor, read=RecordsRead(message.read), character_id=message.id
             )
+        case AdvanceMsg(change_counter=counter, target=target):
+            return Advance(actor=actor, read=WholeSaga(counter), target=target)
+        case SetDateMsg(change_counter=counter, target=target):
+            return SetDate(actor=actor, read=WholeSaga(counter), target=target)
         case AdvanceSeasonMsg():
             return AdvanceSeason(actor=actor, read=WholeSaga(message.change_counter))
-        case UndoSeasonMsg():
-            return UndoSeason(actor=actor, confirm_at=message.confirm_at)
+        case UndoAdvanceMsg():
+            return UndoAdvance(actor=actor, confirm_at=message.confirm_at)
         case SwitchRuleMsg():
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
@@ -1637,6 +1665,31 @@ class ChecklistRefusedMsg(_WireModel):
     words: str
 
 
+class WorkedOutMsg(_WireModel):
+    date: SagaDate
+    words: str
+
+
+class MoveMsg(_WireModel):
+    """What a move of the date came to (`Move`)."""
+
+    worked: list[WorkedOutMsg]
+    reached: SagaDate
+    stopped: Stopped
+    why: str
+
+    @classmethod
+    def of(cls, move: Move) -> MoveMsg:
+        return cls(
+            worked=[
+                WorkedOutMsg(date=each.date, words=each.words) for each in move.worked
+            ],
+            reached=move.reached,
+            stopped=move.stopped,
+            why=move.why,
+        )
+
+
 class CommandAppliedMsg(_WireModel):
     type: Literal["command_result"] = "command_result"
     request_id: str
@@ -1647,6 +1700,7 @@ class CommandAppliedMsg(_WireModel):
     #: How the creation steps the Command looked at stood, before any effect
     #: of finishing ran.
     checks: list[CheckMsg] | None = None
+    move: MoveMsg | None = None
 
 
 class CommandNeedsConfirmationMsg(_WireModel):

@@ -387,10 +387,35 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     )
     adv_msg = await _recv_result(sg_ch, "adv1")
     assert adv_msg["status"] == "applied"
+    summer = {"year": 1220, "month": 6, "day": 1, "night": False}
+    assert adv_msg["move"] == {
+        "worked": [],
+        "reached": summer,
+        "stopped": "target",
+        "why": "Summer 1220 has begun.",
+    }
+    counter = adv_msg["change_counter"]
+    for kind, target in (
+        ("advance", {**summer, "day": 9, "night": True}),
+        ("set_date", {**summer, "month": 4}),
+    ):
+        asked = {
+            "type": kind,
+            "request_id": kind,
+            "change_counter": counter,
+            "target": target,
+        }
+        await _send_json(ana_ch, {**asked, "as_role": "player"})
+        refused = await _recv_result(ana_ch, kind)
+        assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
+        await _send_json(sg_ch, {**asked, "as_role": "storyguide"})
+        moved = await _recv_result(sg_ch, kind)
+        assert (moved["status"], moved["move"]["reached"]) == ("applied", target)
+        counter = moved["change_counter"]
 
     await _send_json(
         sg_ch,
-        {"type": "undo_season", "request_id": "undo1", "as_role": "storyguide"},
+        {"type": "undo_advance", "request_id": "undo1", "as_role": "storyguide"},
     )
     undo_msg = await _recv_result(sg_ch, "undo1")
     assert undo_msg["status"] == "applied"
@@ -415,6 +440,10 @@ PUT_IN_PLAY = {
     "id": "ch-ana",
     "fields": {"name": "Ana", "play_state": "In Play"},
 }
+
+
+#: A move of the date, asked for before the saga last changed.
+ON_A_DAY = {"change_counter": 0, "target": {"year": 1220, "month": 4, "day": 1}}
 
 
 #: A creation spend from a budget there isn't.
@@ -494,7 +523,9 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, "type": "raise_confidence_score", "note": " "}),
         ("submit", {**sg, "type": "switch_rule", "key": "magical_focus", "on": True}),
         ("submit", {**sg, "type": "advance_season", "change_counter": 0}),
-        ("submit", {**sg, "type": "undo_season"}),
+        ("submit", {**sg, **ON_A_DAY, "type": "advance"}),
+        ("submit", {**sg, **ON_A_DAY, "type": "set_date"}),
+        ("submit", {**sg, "type": "undo_advance"}),
         ("base_botch_dice", question),
         *(
             asking

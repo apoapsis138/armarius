@@ -43,7 +43,7 @@ from armarius.commands import (
     SeenEntry,
     SourceSnapshot,
     SwitchSource,
-    UndoSeason,
+    UndoAdvance,
     WholeSaga,
     draft_of,
 )
@@ -90,7 +90,7 @@ def test_move_house_rules_reprefixes_tracks_deleted_ids_and_undoes_atomically(
 ):
     """Moving pack-delivered and local House rules re-prefixes IDs, updates
     book when matching old title, clears delivered, adds the old IDs to
-    original deleted_ids, and reverses cleanly on Season Undo."""
+    original deleted_ids, and reverses cleanly on Undo Advance."""
     with writer_on(path) as writer:
         pp_id = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
         assert isinstance(
@@ -157,10 +157,10 @@ def test_move_house_rules_reprefixes_tracks_deleted_ids_and_undoes_atomically(
         cat = played(writer, path)
         assert "our_house_rules:fen_lore" in cat and "practice:fen_lore" not in cat
 
-        warned = answer(writer, UndoSeason(actor=Desk()))
+        warned = answer(writer, UndoAdvance(actor=Desk()))
         assert isinstance(warned, NeedsConfirmation)
         assert isinstance(
-            answer(writer, UndoSeason(actor=Desk(), confirm_at=warned.change_counter)),
+            answer(writer, UndoAdvance(actor=Desk(), confirm_at=warned.change_counter)),
             Applied,
         )
         restored = _sources(path)
