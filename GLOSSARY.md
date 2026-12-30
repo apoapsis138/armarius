@@ -228,7 +228,7 @@ A word starting with `/` typed in the Chronicle line that does one thing at the 
 _Avoid_: slash command, macro
 
 **Condition**:
-A named state a spell or effect leaves on a character for a duration (Paralysed, Blinded, Flying), shown on the sheet until it lapses.
+A named state a spell or effect leaves on a character for a duration (Paralysed, Blinded, Flying), shown on the sheet until it lapses. It may have a last day, and clears itself the morning after, when the date advances past it; one without stays until someone deletes it. It changes no roll.
 _Avoid_: status, buff
 
 **Solo**:

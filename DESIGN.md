@@ -138,7 +138,7 @@ open transaction and a revoked seat's queued Command never applies.
   season's last night. `AdvanceSeason` does the same to that night, then runs
   `SEASON_STEPS` and begins the next season, unless something stopped it. Both
   are plain lists each rule adds its own to (Strategy), since order and
-  stopping matter. `SetDate` works nothing out. Each thing worked out has its
+  stopping matter; what a due source is given and gives is in `due.py`. `SetDate` works nothing out. Each thing worked out has its
   own Diary entry, which names every record it tells of whether or not it
   changed them, and the answer lists those its asker may read.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo

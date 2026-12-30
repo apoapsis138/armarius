@@ -20,8 +20,7 @@ class Working:
 
     #: The saga, dated to the moment being worked out.
     saga: SagaReads
-    #: Changes a character or covenant the saga has. What a move works out
-    #: changes nothing else, and adds none.
+    #: Changes a record the saga has. It adds none.
     put: Callable[[Record], None]
     dice: DieSource
     catalog: Catalog
@@ -59,5 +58,6 @@ class Due:
 #: The first thing due by the end of a span of time, given the saga, whose date
 #: the span begins at, and its last moment. What is due at the saga's own date
 #: or earlier counts, since a move can stop before all of one moment is worked
-#: out, and a season begins with its first morning still to be.
+#: out, and a season begins with its first morning still to be. All of that is
+#: worked out at the saga's own date, so a source orders it as due then.
 DueSource = Callable[[SagaReads, SagaDate], Due | None]

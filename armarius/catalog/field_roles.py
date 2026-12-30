@@ -185,10 +185,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Reputation: _f(
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
+            records.Condition: _f(nested="last_day", plain="id name note"),
             records.Character: _f(
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
-                "personality_traits reputations secrets fatigue_counts_from",
+                "personality_traits reputations conditions secrets fatigue_counts_from",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "

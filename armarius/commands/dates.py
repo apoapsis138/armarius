@@ -34,12 +34,13 @@ from .command import (
     WholeSaga,
     WorkedOut,
 )
+from .conditions import conditions_due
 from .due import Due, DueSource, Working
 from .fatigue import fatigue_due, fatigue_once_date_set
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record.
-DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due,)
+DUE_SOURCES: tuple[DueSource, ...] = (fatigue_due, conditions_due)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,7 +111,10 @@ class _Mover:
             for number, source in enumerate(sources)
             if (due := source(self._change.saga, last)) is not None and due.when <= last
         ]
-        return min(found, key=lambda each: (each[1].when, each[0]), default=None)
+        # All that was due before now is worked out now, so at one moment.
+        return min(
+            found, key=lambda each: (max(self.now, each[1].when), each[0]), default=None
+        )
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:
