@@ -537,6 +537,7 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
         "name": "Warden of the {pass}",
         "category": "social_status",
         "status_class": "rights_of_men",
+        "modifiers": [{"total": "burden", "amount": 1}],
         "blanks": [
             {
                 "name": "pass",
@@ -598,6 +599,7 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
             )
         assert saved["kind"] == "flaw"
         assert saved["status_class"] == "rights_of_men"
+        assert saved["modifiers"] == rich["modifiers"]
         assert saved["blanks"] == [
             {
                 "name": "place",

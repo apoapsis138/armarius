@@ -220,7 +220,7 @@ def is_editable_blank(blank: Blank) -> bool:
 def is_editable_modifier(mod: AnyModifier) -> bool:
     return (
         isinstance(mod, Modifier)
-        and mod.total not in STAGE_TOTALS
+        and mod.total in EDITABLE_TOTALS
         and mod.when is None
         and mod.if_chosen is None
         and mod.affects == "total"
