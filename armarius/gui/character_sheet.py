@@ -42,6 +42,7 @@ from .picks import Pick, Picks, Shown, mark_among
 from .pictures import PortraitSource, why_not_drawn
 from .places import at
 from .portrait_frame import Frame
+from .seal import Seal
 from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
 from .style.tokens import HEADING, VALUE, L, M, S
@@ -128,6 +129,9 @@ class CharacterSheet(QWidget):
             header_buttons(sheet.acts, p, ask),
             cards := self._cards(),
             self.codex,
+            at(Seal(known.known, p, partial(ask, known.act)), "seal")
+            if (known := sheet.seal)
+            else None,
         )
         if same and cards is not None and same.header.cards is not None:
             cards.carry_on_from(same.header.cards)

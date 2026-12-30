@@ -33,19 +33,10 @@ from PySide6.QtWidgets import QWidget
 from ...style import fonts
 from ...style.palettes import BURNISH, PIGMENTS, Palette, pigments
 from .look import gilt_hairline
+from .pigment_colours import INK, WHITE
 
-LAPIS = QColor(PIGMENTS["lapis"])
-LAPIS_DEEP = QColor(PIGMENTS["lapis-deep"])
-VERMILION = QColor(PIGMENTS["vermilion"])
-VERMILION_DEEP = QColor(PIGMENTS["vermilion-deep"])
-VERDIGRIS = QColor(PIGMENTS["verdigris"])
 VERDIGRIS_LIGHT = QColor(PIGMENTS["verdigris-light"])
-INK = QColor(PIGMENTS["ink"])
-WHITE = QColor(PIGMENTS["lead-white"])
 KNOT_GROUND = QColor(PIGMENTS["knot-ground"])
-GOLD = QColor(PIGMENTS["gold"])
-GOLD_LIGHT = QColor(PIGMENTS["gold-light"])
-GOLD_DARK = QColor(PIGMENTS["gold-dark"])
 
 
 def gold(rect: QRectF) -> QBrush:
@@ -57,18 +48,8 @@ def gold(rect: QRectF) -> QBrush:
 
 
 __all__ = [
-    "GOLD",
-    "GOLD_DARK",
-    "GOLD_LIGHT",
-    "INK",
     "KNOT_GROUND",
-    "LAPIS",
-    "LAPIS_DEEP",
-    "VERDIGRIS",
     "VERDIGRIS_LIGHT",
-    "VERMILION",
-    "VERMILION_DEEP",
-    "WHITE",
     "IlluminatedInitial",
     "gilt_hairline",
     "gold",

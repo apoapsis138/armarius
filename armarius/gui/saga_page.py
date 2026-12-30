@@ -187,7 +187,9 @@ class Chapter:
 
 
 def _troupe(page: SagaPage) -> list[QWidget]:
-    empty = f"No characters yet. {page.view.new_character.label} makes the first one."
+    empty, new = "No characters yet.", page.view.new_character
+    if new is not None:
+        empty += f" {new.label} makes the first one."
     title = "Characters"
     heading, *cards = page.people(title, page.view.people, empty)
     if page.print_troupe is None or not page.view.prints_troupe:

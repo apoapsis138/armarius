@@ -36,7 +36,7 @@ from ..store import StoreError
 from . import joined, widgets
 from .dress import dress_application
 from .icon import app_icon
-from .style.frame import Grips, native_frame_event, window_state_changed
+from .style.frame import Grips, framed_event, window_state_changed
 from .style.ornaments import SeasonHeadpiece
 from .style.paper import Paper
 from .themes import Palette, liveries, remember_theme, saved_choice
@@ -99,7 +99,11 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(0, 0, 0, 0)
         top = self._top = build_top_bar(
-            self, self.palette_, self._open_help, self.open_settings
+            self,
+            self.palette_,
+            lambda: self.help.open(),
+            self.open_settings,
+            lambda: self.changes.switch_view(),
         )
         self.crumbs, self.drag = top.crumbs, top.drag
         self.settings, self.controls = top.settings, top.controls
@@ -146,9 +150,6 @@ class MainWindow(QMainWindow):
                 self, button=self._top.help_button, rule=self._top.help_rule
             )
         return self._help
-
-    def _open_help(self) -> None:
-        self.help.open()
 
     # Keys
 
@@ -233,10 +234,7 @@ class MainWindow(QMainWindow):
         self, eventType: QByteArray | bytes | bytearray | memoryview, message: int
     ) -> tuple[bool, int]:
         """Windows Snap for the drawn title bar (snapping.py)."""
-        result = native_frame_event(self, eventType, message)
-        if result is not None:
-            return True, result
-        return super().nativeEvent(eventType, message)  # pyright: ignore[reportReturnType]
+        return framed_event(self, eventType, message, super().nativeEvent)
 
     def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.WindowStateChange:
@@ -331,6 +329,7 @@ class MainWindow(QMainWindow):
     def close_saga(self) -> None:
         """Let go of the saga on show, and close it if it is open here."""
         self.character_id, self.slot, self.making = None, None, False
+        self.viewer = DESKTOP
         self._chapters.clear()
         if self._changes is not None:
             self._changes.let_go()
@@ -438,6 +437,7 @@ class MainWindow(QMainWindow):
         return [*self._trail, "Help"] if helping else self._trail
 
     def draw_trail(self) -> None:
+        self._top.show_eye(shown=self.saga is not None, on=self.viewer != DESKTOP)
         draw_trail(self.crumbs, self.crumb_names(), self.palette_, self._up_to)
 
     # The theme

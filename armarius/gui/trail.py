@@ -1,5 +1,5 @@
 """The trail across the top of the window: a crumb for each page, the one on
-show last, and the title bar's Help, Settings and window controls."""
+show last, and the title bar's eye, Help, Settings and window controls."""
 
 from __future__ import annotations
 
@@ -19,6 +19,11 @@ from .style.sheet import repolish
 from .style.tokens import XS, M, S
 from .themes import Palette
 
+EYE_OFF = "Player view: see the saga as the players do, for a screen they watch"
+EYE_ON = (
+    "Player view is on: the saga as the players see it. Click to see everything again."
+)
+
 
 @dataclass(frozen=True, slots=True)
 class TopBar:
@@ -27,10 +32,18 @@ class TopBar:
     layout: QHBoxLayout
     crumbs: QHBoxLayout
     drag: DragStrip
+    eye: QPushButton
     help_button: QPushButton
     help_rule: BarRule
     settings: QPushButton
     controls: WindowButtons
+
+    def show_eye(self, *, shown: bool, on: bool) -> None:
+        """Have the eye say whether Player view is `on`, if it is `shown`."""
+        self.eye.setChecked(on)
+        self.eye.setText("  Player view" if on else "")
+        set_plain_tooltip(self.eye, EYE_ON if on else EYE_OFF)
+        self.eye.setVisible(shown)
 
     def set_palette(self, p: Palette, *, has_help: bool, restyle: bool) -> None:
         """Redraw the title bar's controls in palette `p`."""
@@ -39,8 +52,10 @@ class TopBar:
         if not has_help:
             self.help_button.setIcon(pictures.icon("help", p["label"]))
             self.help_rule.set_palette(p)
+        self.eye.setIcon(pictures.eye_icon(p["label"]))
         self.settings.setIcon(pictures.gear_icon(p["label"]))
         if not restyle:
+            repolish(self.eye)
             repolish(self.help_button)
             repolish(self.settings)
 
@@ -98,15 +113,28 @@ def settings_button(run: Callable[[], None]) -> QPushButton:
     return button
 
 
+def eye_button(turn: Callable[[], None]) -> QPushButton:
+    """The title bar's eye, which turns Player view on and off with `turn`."""
+    button = QPushButton()
+    button.setFlat(True)
+    button.setCheckable(True)
+    button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+    button.setAccessibleName("Player view")
+    button.clicked.connect(lambda _checked=False: turn())
+    button.hide()
+    return button
+
+
 def build_top_bar(
     window: QWidget,
     p: Palette,
     on_help: Callable[[], None],
     on_settings: Callable[[], None],
+    on_eye: Callable[[], None],
 ) -> TopBar:
     """The window's title bar: the trail on the left, the app's name in the
-    middle (drag it to move the window), and Help, the settings gear and the
-    window's own buttons on the right."""
+    middle (drag it to move the window), and the eye, Help, the settings gear
+    and the window's own buttons on the right."""
     crumbs = QHBoxLayout()
     crumbs.setSpacing(XS)
     bar = QHBoxLayout()
@@ -114,6 +142,8 @@ def build_top_bar(
     bar.addLayout(crumbs)
     drag = DragStrip(window, p, APP_NAME)
     bar.addWidget(drag, 1)
+    eye = eye_button(on_eye)
+    bar.addWidget(eye)
     help_button, help_rule = help_controls(window, p, on_help)
     bar.addWidget(help_button)
     bar.addWidget(help_rule)
@@ -122,4 +152,4 @@ def build_top_bar(
     bar.addSpacing(10)
     controls = WindowButtons(window, p)
     bar.addWidget(controls, 0, Qt.AlignmentFlag.AlignTop)
-    return TopBar(bar, crumbs, drag, help_button, help_rule, settings, controls)
+    return TopBar(bar, crumbs, drag, eye, help_button, help_rule, settings, controls)

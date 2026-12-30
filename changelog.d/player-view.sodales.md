@@ -1,0 +1,1 @@
+**Player view and the Hidden or Known seal.** The eye turns the storyguide's window to what the players may read, with "Player view" beside it, and back with a second click. It resets when the saga closes. The seal on the sheet of a character no player plays says whether the players know of them, and a click reveals or hides them.

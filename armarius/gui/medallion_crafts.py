@@ -21,22 +21,24 @@ from PySide6.QtGui import (
 from ..records import Season
 from .medallion_emblems import (
     COPPER,
-    GOLD,
-    GOLD_LIGHT,
-    INK,
-    LAPIS,
-    LAPIS_DEEP,
     LEAD,
-    VERDIGRIS,
-    VERMILION,
-    VERMILION_DEEP,
-    WHITE,
     circle_path,
     emblem,
     flower_heart,
     placed,
 )
 from .style.illumination import gold
+from .style.pigment_colours import (
+    GOLD,
+    GOLD_LIGHT,
+    INK,
+    LAPIS,
+    LAPIS_DEEP,
+    VERDIGRIS,
+    VERMILION,
+    VERMILION_DEEP,
+    WHITE,
+)
 from .themes import DRAWN, ENAMEL_PIGMENTS, GLASS_PIGMENTS, Palette
 
 # -- 1. stained glass --

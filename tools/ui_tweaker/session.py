@@ -15,6 +15,7 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
 from armarius.gui import joined
+from armarius.gui.player_view import show_as
 from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
@@ -203,12 +204,7 @@ class Tweaker(QObject):
         if self._asking():
             self._show()
             return
-        window = self.window
-        window.changes.flush_page()
-        # What is open to read in full was read for the other viewer.
-        window.changes.let_go()
-        window.viewer = TABLE if player else DESKTOP
-        window.redraw_in_place()
+        show_as(self.window, TABLE if player else DESKTOP)
         self.look_again()
 
     def _refuse_saga(self) -> None:

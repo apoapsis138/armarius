@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
-from ..seats import DESKTOP, SeenCharacter, Viewer, readable
+from ..seats import DESKTOP, TABLE, SeenCharacter, Viewer, readable
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
@@ -56,8 +56,9 @@ class SagaView(PageView):
     #: Those of them in no covenant the viewer may know of.
     unassigned: tuple[PersonView, ...]
     covenants: tuple[NamedView, ...]
-    #: Making another character.
-    new_character: Act
+    #: Making another character; None for the table at once, who are no one to
+    #: make one for.
+    new_character: Act | None
     #: Whether any of them has a player, so there is a troupe to print.
     prints_troupe: bool
     #: How many of the saga's own sources are in play.
@@ -120,7 +121,9 @@ def saga_view(
         covenants=tuple(
             NamedView(id=each.id, name=each.name or UNNAMED) for each in named
         ),
-        new_character=Act(label="New Character", form=NewCharacterForm()),
+        new_character=Act(label="New Character", form=NewCharacterForm())
+        if viewer != TABLE
+        else None,
         prints_troupe=any(has_player(each) for each in read),
         saga_sources=in_play(own, catalog),
         runs=runs,
