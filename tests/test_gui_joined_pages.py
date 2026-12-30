@@ -42,7 +42,7 @@ from sources_kit import answer
 from test_gui_shell import crumb
 from test_port_apprenticeship import MARCUS
 
-from armarius.commands import Applied, SingleWriter
+from armarius.commands import AdvanceSeason, Applied, Desk, SingleWriter, WholeSaga
 from armarius.gui import seat_source
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
@@ -52,7 +52,7 @@ from armarius.gui.waiting import Deliver, later, waited
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
 from armarius.port import OUT_OF_DATE
-from armarius.records import Character
+from armarius.records import Character, SagaDate, Secret
 from armarius.remote import page_asks
 from armarius.remote.client import HostSilentError, HostUnreachableError
 from armarius.remote.host import RemoteHost
@@ -169,6 +169,39 @@ def test_a_player_reads_and_changes_their_character_through_the_host(
     assert any("changed" in each for each in said), said
     assert _saved(saga_path).record.private_notes == "Another's."
     assert line.sent
+
+
+JANUARY = SagaDate(year=1221, month=1, day=10, night=True)
+
+
+@pytest.mark.parametrize("saga_path", [replace(INFO, date=JANUARY)], indirect=True)
+def test_a_seat_reads_the_saga_date_as_its_season(
+    window: MainWindow, line: Line, writer: SingleWriter, saga_path: Path
+) -> None:
+    """A Winter keeps the year it began in, at a seat as at the host."""
+    assert line.sent and window.joined is not None
+    assert window.joined.view.info.date == JANUARY
+    assert window.headpiece.date == ("Winter", 1220)
+    secret = Secret(id="s-1", title="Plot", text="Out.", revealed=JANUARY)
+    edit_ana(writer, saga_path, secrets=(secret,))
+
+    def told() -> bool:
+        codex = codex_of(window.page())
+        return codex is not None and "Known" in codex.chapters()
+
+    assert wait_until(told)
+    open_chapter(window, "Known")
+    assert _says(window.page(), "Revealed Winter 1220")
+
+    with SagaReader.open(saga_path) as saga:
+        read = WholeSaga(saga.change_counter)
+    assert isinstance(answer(writer, AdvanceSeason(actor=Desk(), read=read)), Applied)
+    assert wait_until(lambda: window.headpiece.date == ("Spring", 1221))
+    assert _says(window.page(), "Spring 1221")
+    # What is past keeps the season it fell in.
+    assert _says(window.page(), "Revealed Winter 1220")
+    window.open_character("")
+    assert _says(window.page(), "Spring 1221")
 
 
 def test_a_row_of_a_worksheets_table_is_saved_through_the_host(
