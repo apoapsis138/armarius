@@ -27,14 +27,13 @@ from ..rules import (
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import Meter, called, stage_meter
-from .description import OUT_OF_PLAY, why_out_of_play
+from .description import OUT_OF_PLAY, UNKNOWN, why_out_of_play
 from .forms import Act, Answer, Asked, FormRequest
 from .sheet import Entry, Fact, SectionView, Summary, with_text
 from .spell_choices import LimitOf, SpellChoices, arts_of, over_limit, spells_offered
 from .spell_focus import MARK, counted, edit_spell_act, spell_focus
 from .stage_years import year_meter
 from .subject import Subject, subject
-from .views import UNKNOWN
 
 _COLUMNS = ("Spell", "Arts", "Level", "Limit")
 

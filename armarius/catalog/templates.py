@@ -165,8 +165,6 @@ class CharacterTemplate(CatalogEntry):
     traits: tuple[TemplateTrait, ...]
     #: All but the ways to fight unarmed that the page lists with it.
     gear: tuple[TemplateGear, ...]
-    #: The gear as the page words it, for Private Notes.
-    gear_note: str
     #: The page's notes on changing the template, shortened.
     advice: str
     asks: tuple[TemplateBlank, ...] = ()
@@ -177,10 +175,9 @@ class CharacterTemplate(CatalogEntry):
         if self.apprenticed_at is not None and self.apprenticed_at > self.age:
             with naming("apprenticed_at"):
                 raise ValueError("no later than their age")
-        for name in ("gear_note", "advice"):
-            with naming(name):
-                check_non_blank(getattr(self, name), name)
-        check_texts(self, "gear_note", "advice")
+        with naming("advice"):
+            check_non_blank(self.advice, "advice")
+        check_texts(self, "advice")
         with naming("gear"):
             check_gear([each.piece() for each in self.gear])
         with naming("characteristics"):

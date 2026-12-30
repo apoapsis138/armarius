@@ -189,13 +189,6 @@ def house_rules(
     return tuple(view for _, _, view in found)
 
 
-def is_listed(kept: SourceEntry) -> bool:
-    """Whether the saga's screens list `kept` as something that can be moved.
-    Weapons and armor have forms but no place on a screen."""
-    kind = KINDS.get(titled(kept)[0])
-    return is_house_rule(kept) and kind not in get_args(GearKind)
-
-
 def listed_rules(
     rules: Collection[HouseRuleView], runs: bool, *, may_move: bool = False
 ) -> SectionView:
@@ -713,9 +706,11 @@ _ASKED: Final[
     "weapon": lambda box, was, cat, _add, _eid, _entry: weapon_asked(box, was, cat),
     "armor": lambda box, was, _cat, _add, _eid, _entry: armor_asked(box, was),
 }
-#: What the Kind picker offers. Weapons and armor have forms but no place on a
-#: screen.
-_OFFERED: Final = tuple(kind for kind in _ASKED if kind not in get_args(GearKind))
+#: What the Kind picker calls each kind it offers.
+_OFFERED: Final[Mapping[str, str]] = {
+    kind: "Weapon or Shield" if kind == "weapon" else kind.capitalize()
+    for kind in _ASKED
+}
 #: What each box for one kind is called, and where what it adds appears.
 _ALONE: Final[Mapping[FixedKind, tuple[str, str]]] = {
     "spell": ("Add a Spell", "Spells"),
@@ -786,7 +781,7 @@ class AddHouseRuleForm:
 
         def asks(box: Box) -> SaveHouseRule | None:
             if self.kind is None:
-                picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _OFFERED})
+                picked = box.pick("kind", "Kind", _OFFERED)
                 if not picked:
                     return None
                 chosen = cast("RuleKind", picked)
@@ -1235,7 +1230,7 @@ def _movable_rows(
     ] = []
     for source in sources:
         for kept in source.entries:
-            if not is_listed(kept):
+            if not is_house_rule(kept):
                 continue
             title, name = titled(kept)
             if title in KINDS:

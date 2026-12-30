@@ -230,9 +230,7 @@ def test_a_seat_makes_a_templates_character_and_names_only_the_template(
     assert [(each.name, each.description) for each in who.gear] == [
         ("Wizardly robes", "Smelling slightly of smoke.")
     ]
-    assert who.private_notes == (
-        "Gear from the book: Dodge; wizardly robes, smelling slightly of smoke."
-    )
+    assert not who.private_notes
     assert spent(who) == A_YOUNG_MAGUS
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()] == [
@@ -330,8 +328,7 @@ WORN_MAIL = {"entry": "armor_chain_mail", "coverage": "full", "place": "worn"}
         ({"age": 0}, "age"),
         ({"characteristics": [0] * 7}, "characteristics"),
         ({"gear": [{"name": " "}]}, "gear.0.name"),
-        ({"gear_note": " "}, "gear_note"),
-        ({"gear": [{"entry": "weapon_axe", "name": "Axe"}]}, "gear.0"),
+        ({"gear": [{"entry": "weapon_axe", "load": 1}]}, "gear.0.load"),
         ({"gear": [{"entry": "weapon_nothing"}]}, ""),
         ({"gear": [{"entry": "ab_awareness"}]}, ""),
         ({"gear": [{"entry": "weapon_fist"}]}, ""),
@@ -442,7 +439,9 @@ def test_every_template_comes_out_as_printed_with_nothing_over_or_unspent(
     weighs = (encumbrance_total(rules).total, burden_total(rules).total)
     assert weighs == ENCUMBERED.get(template.id, (0, 0))
     assert [bool(piece.id) for piece in who.gear] == [True] * len(template.gear)
-    assert not any(held.uncounted or held.too_weak for held in held_gear(rules))
+    assert not any(
+        held.uncounted or held.needs is not None for held in held_gear(rules)
+    )
     for stage in creation_stages(rules):
         if stage.id in spent(who):
             assert experience_left(rules, stage).total == 0, stage.id

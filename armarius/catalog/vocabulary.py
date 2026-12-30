@@ -16,6 +16,7 @@ MOST_EASE_FACTOR: Final = 1000
 
 TotalKind = Literal[
     "soak",
+    "protection",
     "burden",
     "attack",
     "defense",

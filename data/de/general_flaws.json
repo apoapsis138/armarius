@@ -3239,7 +3239,7 @@
           }
         },
         {
-          "total": "soak",
+          "total": "protection",
           "amount": -1,
           "when": {
             "kind": "gear_in_use",

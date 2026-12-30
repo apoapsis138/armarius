@@ -973,8 +973,10 @@ class GearItem(Kept):
     id: str = ""
     #: The weapon, shield or armor it is, by catalog id; None for a plain item.
     entry: str | None = None
-    #: What a plain item is called, and the Load of each.
+    #: What a plain item is called, or a weapon's or armor's own name, if it
+    #: has one.
     name: str = ""
+    #: The Load of each of a plain item.
     load: int = 0
     quantity: int = 1
     description: str = ""
@@ -989,8 +991,11 @@ class GearItem(Kept):
             self._check_plain()
         else:
             check_catalog_id(self.entry, "Weapon or armor id")
-            if self.name or self.load:
-                raise ValueError("A weapon or armor has the catalog's name and Load.")
+            if self.load:
+                raise ValueError("A weapon or armor has the catalog's Load.")
+            _check_trimmed(self.name, "A piece of gear's name")
+        if len(self.name) > MAX_CHOICE_LENGTH:
+            raise ValueError("A piece of gear's name is too long.")
         if not 1 <= check_int(self.quantity, "Quantity") <= MOST_GEAR_QUANTITY:
             raise ValueError(f"Quantity must be from 1 to {MOST_GEAR_QUANTITY}.")
         _check_trimmed(self.description, "A description of gear")
@@ -1005,8 +1010,6 @@ class GearItem(Kept):
 
     def _check_plain(self) -> None:
         _check_words(self.name, "A piece of gear's name")
-        if len(self.name) > MAX_CHOICE_LENGTH:
-            raise ValueError("A piece of gear's name is too long.")
         if check_int(self.load, "Load", minimum=0) > MOST_GEAR_LOAD:
             raise ValueError(f"Load must be at most {MOST_GEAR_LOAD}.")
         if self.coverage is not None or self.place in ("in_hand", "worn"):

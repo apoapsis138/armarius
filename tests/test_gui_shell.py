@@ -516,7 +516,9 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     codex = window.page().findChild(Codex)
     assert codex is not None
     # Flamma is in play, so nothing of their creation is shown.
-    chapters = "Description|Abilities|Virtues & Flaws|Hermetic Magic|Secrets|Manage"
+    chapters = (
+        "Description|Abilities|Virtues & Flaws|Hermetic Magic|Inventory|Secrets|Manage"
+    )
     assert codex.chapters() == chapters.split("|")
     assert "Magus  ·  no covenant  ·  Spring 1220" in words(window.page())
     # The troupe's own are drawn as the book's are, by no code of their own.
@@ -846,7 +848,12 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
     titles = ["Edit Character Info", "Edit Age"]
     titles += ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
     titles += ["Use a sample childhood (replaces the childhood xp)"]
-    titles += ["Move Jocosa to In Play?", "Add a Personality Trait", "Add a Reputation"]
+    titles += [
+        "Add to Personal Gear",
+        "Move Jocosa to In Play?",
+        "Add a Personality Trait",
+        "Add a Reputation",
+    ]
     assert [title for on, title in asked if on == "Creation Worksheet"] == titles
     assert ("Leandro", "Gain or Lose in Play: Leandro") in asked
 

@@ -58,6 +58,7 @@ from .description import (
 from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
+from .personal_gear import starting_gear, weights
 from .sheet import (
     Entry,
     Fact,
@@ -248,6 +249,14 @@ def _steps(
         ),
     )
     yield from _experience(found, chosen_years)
+    yield StepView(
+        key="equipment",
+        title="Equipment",
+        checks=checks_of(context, "equipment"),
+        begun=bool(character.gear),
+        facts=weights(context),
+        sections=(starting_gear(found),),
+    )
 
 
 def _experience(
@@ -444,6 +453,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             key=kind,
             title=side,
             columns=columns,
+            numeric_columns=("Points",),
             entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
             entry_acts=("Edit…", "Delete"),
             acts=(
@@ -458,7 +468,13 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             ),
         )
     if others := tuple(_priced(entry) for entry in entries if not entry.group):
-        yield SectionView(key="others", title="Others", columns=columns, entries=others)
+        yield SectionView(
+            key="others",
+            title="Others",
+            columns=columns,
+            numeric_columns=("Points",),
+            entries=others,
+        )
 
 
 def _priced(entry: Entry) -> Entry:

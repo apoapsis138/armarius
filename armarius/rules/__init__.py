@@ -124,6 +124,7 @@ from .fatigue import (
 )
 from .fatigue_roll import fatigue_cost, fatigue_roll
 from .gear import (
+    BURDEN_CITATION,
     BURDENS,
     HeldGear,
     burden_total,
@@ -133,7 +134,9 @@ from .gear import (
     handed_over,
     held_gear,
     load_total,
+    protection_total,
     with_gear_ids,
+    worn_armor,
 )
 from .grants import (
     Pick,
@@ -299,6 +302,7 @@ __all__ = [
     "ABILITY_STEP",
     "ART_STEP",
     "BURDENS",
+    "BURDEN_CITATION",
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
@@ -506,6 +510,7 @@ __all__ = [
     "picks_apart",
     "points_held",
     "prorated_rate",
+    "protection_total",
     "raise_confidence_score",
     "refund_xp",
     "regain_fatigue",
@@ -562,6 +567,7 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "with_type_gifts",
+    "worn_armor",
     "worst",
     "wound_ranges",
     "xp_for_score",
