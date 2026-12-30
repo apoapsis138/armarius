@@ -30,6 +30,7 @@ from armarius.records import (
 from armarius.seats import (
     FIELDS,
     HOST,
+    TABLE,
     TROUPE,
     SeatView,
     SeenEntry,
@@ -337,17 +338,21 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
         for actor, words, about in entries:
             as_player = actor == "ana" and words != asked_as_storyguide
             tx.keep_diary(NIGHT, actor, words, about, as_player=as_player)
-        for about in ({"unknown-id"}, None):
-            tx.keep_diary(NIGHT, "sg", "for everyone", about, read_by_all=True)
+        for actor, about in (("", {"unknown-id"}), ("other", None)):
+            tx.keep_diary(NIGHT, actor, "for everyone", about, read_by_all=True)
     with SagaReader.open(path) as saga:
         assert {e.date for v in VIEWERS for e in seat_view(saga, v).diary} == {NIGHT}
         for viewer in VIEWERS:
             assert seat_view(saga, viewer).info["date"] == asdict(NIGHT)
         diaries = {v: seat_view(saga, v).diary for v in VIEWERS}
+        at_the_table = seat_view(saga, TABLE).diary
 
-    for viewer, diary in diaries.items():
-        told_who = "sg" if viewer.role == "storyguide" else None
-        assert diary[-2:] == (SeenEntry(NIGHT, told_who, "for everyone"),) * 2
+    for viewer, diary in (*diaries.items(), (TABLE, at_the_table)):
+        told_who = ("", "other") if viewer.role == "storyguide" else (None, None)
+        assert [entry.actor for entry in diary[-2:]] == list(told_who)
+        assert {(e.date, e.words) for e in diary[-2:]} == {(NIGHT, "for everyone")}
+    assert at_the_table[:-2] == ()
+    assert diaries[ANA][0] == SeenEntry(NIGHT, "ana", "Ana's own")
     assert {v: [e.words for e in diary[:-2]] for v, diary in diaries.items()} == {
         ANA: ["Ana's own"],
         BEN: [],

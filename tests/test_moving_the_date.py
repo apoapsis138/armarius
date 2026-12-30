@@ -21,6 +21,7 @@ from armarius.commands import (
     Advance,
     AdvanceSeason,
     Applied,
+    Change,
     Command,
     Desk,
     Move,
@@ -378,6 +379,22 @@ def test_a_seasons_work_neither_hides_a_change_nor_adds_a_record(
     with writer_on(path) as writer:
         asked = AdvanceSeason(actor=Desk(), read=read(path), steps=(quiet,))
         with pytest.raises(RuntimeError, match=words):
+            writer.submit(asked).result(10)
+    assert saga_snapshot(path) == before
+
+
+def test_a_date_set_by_hand_never_tells_every_seat_of_a_record(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    def quiet(change: Change, *_: object) -> None:
+        who = change.saga.get(Character, "hid").record
+        change.write.put(replace(who, concept="Tired."))
+
+    monkeypatch.setattr("armarius.commands.dates.fatigue_once_date_set", quiet)
+    before = saga_snapshot(path)
+    with writer_on(path) as writer:
+        asked = SetDate(actor=Desk(), read=read(path), target=day(9, 9))
+        with pytest.raises(RuntimeError, match="every seat"):
             writer.submit(asked).result(10)
     assert saga_snapshot(path) == before
 

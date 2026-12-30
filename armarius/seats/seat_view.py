@@ -168,12 +168,17 @@ def _reads_entry(
         return False
     if viewer.role == "storyguide":
         return entry.about <= run
-    asked = entry.as_player and entry.actor == viewer.id
-    return asked and entry.about <= played
+    return _asked_as_player(entry, viewer) and entry.about <= played
+
+
+def _asked_as_player(entry: DiaryEntry, viewer: Viewer) -> bool:
+    """Whether `viewer` asked for the change as a player. The id alone doesn't
+    say: the table's is the host's, and a storyguide may since play."""
+    return entry.as_player and entry.actor == viewer.id
 
 
 def _seen_entry(entry: DiaryEntry, viewer: Viewer) -> SeenEntry:
-    told_who = viewer.role == "storyguide" or entry.actor == viewer.id
+    told_who = viewer.role == "storyguide" or _asked_as_player(entry, viewer)
     return SeenEntry(entry.date, entry.actor if told_who else None, entry.words)
 
 

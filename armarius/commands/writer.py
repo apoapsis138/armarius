@@ -775,8 +775,14 @@ def _enter(
     read_by_all: bool = False,
 ) -> frozenset[str]:
     """Write a Diary entry for what `tx` changed since its last one, in the name
-    of whoever asked for `command`. The ids of the records it is about."""
+    of whoever asked for `command`. The ids of the records it is about, which an
+    entry every seat reads must not have."""
     about = frozenset(tx.fresh | _found(command) | set(also_about))
+    if read_by_all and about:
+        raise RuntimeError(
+            f"{type(command).__name__} changed {sorted(about)} without an entry of"
+            " its own, and every seat would read of it."
+        )
     tx.write_diary(
         actor_name(command.actor),
         words,
