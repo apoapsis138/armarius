@@ -1421,23 +1421,25 @@ def _wound_command(
     actor: Seat,
 ) -> Request:
     read, who = RecordsRead(message.read), message.character_id
+    command: Request
     match message:
         case RecordWoundMsg(cause=cause, harm=harm):
-            return RecordWound(
+            command = RecordWound(
                 actor=actor, read=read, character_id=who, cause=cause, harm=harm
             )
         case RemoveWoundMsg(wound_id=wound_id):
-            return RemoveWound(
+            command = RemoveWound(
                 actor=actor, read=read, character_id=who, wound_id=wound_id
             )
         case TakeBackDeathMsg():
-            return TakeBackDeath(actor=actor, read=read, character_id=who)
+            command = TakeBackDeath(actor=actor, read=read, character_id=who)
         case SetDeathProphecyMetMsg(met=met):
-            return SetDeathProphecyMet(
+            command = SetDeathProphecyMet(
                 actor=actor, read=read, character_id=who, met=met
             )
         case SetEpitaphMsg(text=text):
-            return SetEpitaph(actor=actor, read=read, character_id=who, text=text)
+            command = SetEpitaph(actor=actor, read=read, character_id=who, text=text)
+    return command
 
 
 def _confidence_command(
