@@ -7,8 +7,10 @@ from typing import Any
 
 import pytest
 from catalog_kit import HEAD
-from conftest import write_content_pack
+from conftest import write_content_pack, writer_on
+from sources_kit import bring_in
 
+from armarius.calendarium import kinds_of_day
 from armarius.catalog import (
     Catalog,
     CatalogError,
@@ -16,7 +18,10 @@ from armarius.catalog import (
     load_definitive_edition,
     load_pack,
 )
+from armarius.port import saga_content_view
 from armarius.records import SagaDate
+from armarius.seats import DESKTOP
+from armarius.store import SagaReader
 
 FIXED: dict[str, Any] = {
     **HEAD,
@@ -44,8 +49,8 @@ def with_days(folder: Path, *entries: dict[str, Any]) -> Catalog:
     return load_pack(folder / "practice", base=load_definitive_edition())
 
 
-def day(year: int, month: int, day: int) -> SagaDate:
-    return SagaDate(year=year, month=month, day=day)
+def day(year: int, month: int, day: int, *, night: bool = False) -> SagaDate:
+    return SagaDate(year=year, month=month, day=day, night=night)
 
 
 @pytest.mark.parametrize(
@@ -70,6 +75,7 @@ def day(year: int, month: int, day: int) -> SagaDate:
         (FIXED, {"day_kind": "leak"}, "day_kind", "Input should be 'holy_day'"),
         (FIXED, {"day_kind": None}, "day_kind", "Field required"),
         (FIXED, {"name": " "}, "name", "must not be empty"),
+        (FIXED, {"name": "Fair "}, "name", "spaces"),
         (FIXED, {"name": "leak" * 31}, "name", "at most 120 characters"),
         (FIXED, {"name": "Fair of {leak}"}, "name", "no blank"),
         (FIXED, {"year": 1220}, "year", "Unexpected keyword"),
@@ -123,3 +129,48 @@ def test_a_named_day_falls_once_in_every_year(tmp_path: Path) -> None:
     for year in range(1, 10_000):
         assert found["first"].in_year(year).year == year
         assert found["last"].in_year(year).year == year
+
+
+@pytest.mark.parametrize(
+    ("date", "kinds"),
+    [
+        (day(1220, 3, 27), ""),
+        (day(1220, 3, 28), "easter_saturday"),
+        (day(1220, 3, 29), "sunday"),
+        (day(1220, 4, 4), ""),  # The Saturday after Easter.
+        (day(1220, 3, 30, night=True), "night"),
+        (day(1220, 5, 28), "holy_day"),
+        (day(1221, 5, 28), ""),
+        (day(1220, 6, 24), ""),
+        (day(1221, 2, 28, night=True), "sunday evil_day night"),
+        (day(1220, 2, 28), ""),
+    ],
+)
+def test_a_day_has_every_kind_it_is_and_no_other(
+    tmp_path: Path, date: SagaDate, kinds: str
+) -> None:
+    """Easter Saturday is the day between the Crucifixion and the Resurrection
+    (DE p. 415)."""
+    leap = {**FIXED, "id": "practice:leap", "month": 2, "day": 29}
+    days = with_days(tmp_path, FIXED, MOVING, {**leap, "day_kind": "evil_day"})
+    assert kinds_of_day(date, days.named_days) == set(kinds.split())
+
+
+def test_easter_saturday_can_be_holy_evil_and_night_at_once(tmp_path: Path) -> None:
+    """One mark from a pack and one from the saga's own calendar both count."""
+    eve = {**MOVING, "easter_offset": -1}
+    packed = with_days(tmp_path / "a", eve).named_days
+    own = with_days(tmp_path / "b", {**eve, "day_kind": "evil_day"}).named_days
+    found = kinds_of_day(day(1220, 3, 28, night=True), packed, own)
+    assert found == {"easter_saturday", "holy_day", "evil_day", "night"}
+
+
+def test_a_source_tells_how_many_named_days_it_holds(
+    tmp_path: Path, path: Path
+) -> None:
+    with_days(tmp_path, FIXED, MOVING)
+    with writer_on(path) as writer:
+        bring_in(writer, tmp_path / "practice")
+        with SagaReader.open(path) as saga:
+            view = saga_content_view(saga, DESKTOP, writer.catalog_for(saga))
+    assert [source.holds for source in view.sources] == ["2 Named Days"]

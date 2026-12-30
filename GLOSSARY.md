@@ -541,6 +541,21 @@ all that falls due on the way, in order of time. It rests early on a day that
 needs the storyguide, and never passes the season's last night.
 _Avoid_: Pass days, skip, fast-forward
 
+**Named day**:
+A day of the year with a name, on a fixed date or so many days from Easter,
+from a Content pack or a Saga source.
+_Avoid_: Holiday, event
+
+**Holy day**:
+A day marked as sacred, on which the power of the Dominion increases, as it
+does on a Sunday. (DE pp. 415, 418)
+_Avoid_: Feast day, saint's day
+
+**Evil day**:
+A day marked as unholy, on which the power of the Dominion wanes, as it does at
+night. (DE pp. 415, 418)
+_Avoid_: Unlucky day, cursed day
+
 **Set date**:
 Putting the saga on another day, earlier or later, with nothing worked out.
 _Avoid_: Change date, jump

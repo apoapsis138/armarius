@@ -8,7 +8,7 @@ from typing import Final
 
 from ..calendarium import days_later, easter
 from ..records import DayMark, SagaDate, check_int, days_in_month
-from .shapes import CatalogEntry, naming
+from .shapes import CatalogEntry, check_trimmed, naming
 
 MOST_DAY_NAME: Final = 120
 
@@ -40,6 +40,7 @@ class NamedDay(CatalogEntry):
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
         with naming("name"):
+            check_trimmed(self.name, "name")
             if self.has_blank:
                 raise ValueError("a named day has no blank in its name")
             if len(self.name) > MOST_DAY_NAME:
