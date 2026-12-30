@@ -8,6 +8,7 @@ the page or close the saga is kept until nothing does.
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import QEventLoop, QObject, QTimer
 from shiboken6 import isValid
@@ -25,12 +26,11 @@ def waited[Out](start: Callable[[Deliver[Out]], None]) -> Out:
     got: list[Out] = []
     loop: QEventLoop | None = None
 
-    def deliver(out: Out) -> None:
-        got.append(out)
+    def wake() -> None:
         if loop is not None:
             loop.quit()
 
-    start(deliver)
+    start(partial(_take, got, wake))
     if not got:
         loop = QEventLoop()
         _waits.append(loop)
@@ -41,6 +41,11 @@ def waited[Out](start: Callable[[Deliver[Out]], None]) -> Out:
             _waits.remove(loop)
             _let_go_soon()
     return got[0]
+
+
+def _take[Out](got: list[Out], wake: Callable[[], None], out: Out) -> None:
+    got.append(out)
+    wake()
 
 
 def when_free(do: Callable[[], None]) -> None:

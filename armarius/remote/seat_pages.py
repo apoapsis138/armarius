@@ -158,8 +158,9 @@ class SeatPages:
                     roll_request_id=asking.roll_request_id,
                 )
                 return _sending(again, partial(self._found_again, asking))
-            case _:
-                return self._about_form(look, asking, request_id)
+            case AskForm() | TickEntry() | SubmitForm():
+                pass
+        return self._about_form(look, asking, request_id)
 
     def _about_form(
         self, look: Look, asking: AskForm | TickEntry | SubmitForm, request_id: str
@@ -175,7 +176,8 @@ class SeatPages:
             case TickEntry():
                 return self._tick(look, held, asking)
             case SubmitForm():
-                return self._submit(look, held, asking, request_id)
+                pass
+        return self._submit(look, held, asking, request_id)
 
     def _prepare(self, look: Look, form: ActForm) -> Answering:
         prepared = prepare_next(form, look.saga, look.viewer, look.catalog)
@@ -244,7 +246,8 @@ class SeatPages:
                 made = replace(made, request_id=request_id)
             return _sending(made, partial(self._sent, held, asking))
         if isinstance(made, Ticked | tuple):
-            return Chosen(value=cast("Ticked | Picked", made))
+            chosen: Ticked | Picked = cast("Ticked | Picked", made)
+            return Chosen(value=chosen)
         answer = self._prepare(look, cast("ActForm", made))
         if not isinstance(answer, TurnedDown):
             return answer
@@ -307,7 +310,8 @@ class SeatPages:
                 case Refused():
                     return _down(result)
                 case NeedsConfirmation():
-                    return TurnedDown(reason="invalid", words=result.words)
+                    pass
+            return TurnedDown(reason="invalid", words=result.words)
 
         return _sending(saving.command, then)
 

@@ -344,7 +344,7 @@ class _Field:
 def _fields(made: type, args: tuple[object, ...]) -> tuple[_Field, ...]:
     """The fields it is made from, a generic one's as `args` fill them in."""
     hints = get_type_hints(made, localns=_NAMES, include_extras=True)
-    params = cast("tuple[TypeVar, ...]", getattr(made, "__type_params__", ()))
+    params: tuple[TypeVar, ...] = getattr(made, "__type_params__", ())
     filled = dict(zip(params, args, strict=True))
     return tuple(
         _Field(

@@ -265,7 +265,8 @@ def _is_the_desks(page: Page) -> bool:
         case SagaContentView(may_add=True) | SheetView(portraits=PortraitEdits()):
             return True
         case _:
-            return False
+            pass
+    return False
 
 
 def _questions(said: object) -> list[dict[str, object]]:

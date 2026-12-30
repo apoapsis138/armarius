@@ -133,7 +133,8 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget | Non
     if page is None:
         return None
     changes.turned_to(page, before)
-    match page.view:
+    view = page.view
+    match view:
         case WorksheetView() as made:
             _head(window, made, made.name, "Creation Worksheet")
             return changes.worksheet_page(made, page.tables, before)
@@ -147,8 +148,9 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget | Non
             _head(window, content, "Saga Content")
             p, packs = window.palette_, pack_acts(window)
             return SagaContentPage(content, p, changes.ask_act, packs, before)
-        case SagaView() as front:
-            return _front(window, source, front, before)
+        case SagaView():
+            pass
+    return _front(window, source, view, before)
 
 
 def _sheet(

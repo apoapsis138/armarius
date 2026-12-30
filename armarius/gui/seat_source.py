@@ -250,7 +250,8 @@ class SeatSource(QObject):
             case HostUnreachableError():
                 return Told(title=CONNECTION_LOST, words=_NOT_SENT)
             case _:
-                return None
+                pass
+        return None
 
     def _submit(self, made: SubmitForm, deliver: Deliver[Sent]) -> None:
         form, request_id = self._forms[made.form_id], new_request_id()
@@ -303,7 +304,8 @@ class SeatSource(QObject):
                 case TurnedDown():
                     return Refused(answer.reason, answer.words)
                 case _:
-                    return Refused("invalid", form.why_over() or _NOT_SENT)
+                    pass
+            return Refused("invalid", form.why_over() or _NOT_SENT)
 
         return self._opening(opened, build)
 
@@ -481,4 +483,5 @@ def _pictures_of(page: Page) -> set[str]:
         case SheetView() as sheet if sheet.portrait:
             return {sheet.portrait}
         case _:
-            return set()
+            pass
+    return set()
