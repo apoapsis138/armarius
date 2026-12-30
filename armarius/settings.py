@@ -253,35 +253,6 @@ def forget_joined_saga(saga_id: str, pin: str) -> None:
     _update_joined_raw(_apply)
 
 
-def update_joined_address(saga_id: str, pin: str, address: str) -> JoinedSaga | None:
-    """Update the saved host address for `(saga_id, pin)` while keeping its
-    seat, returning the updated entry or None if not found."""
-    clean_address = address.strip()
-    normalize_host_url(clean_address)
-    target = (pin.lower(), saga_id)
-    result: list[JoinedSaga] = []
-
-    def _apply(raw_items: list[object]) -> list[object]:
-        out: list[object] = []
-        for raw in raw_items:
-            parsed = _parse_joined_entry(raw)
-            if parsed is not None and (parsed.pin, parsed.saga_id) == target:
-                updated_item = JoinedSaga(
-                    saga_id=parsed.saga_id,
-                    name=parsed.name,
-                    address=clean_address,
-                    pin=parsed.pin,
-                )
-                result.append(updated_item)
-                out.append(asdict(updated_item))
-            else:
-                out.append(raw)
-        return out
-
-    _update_joined_raw(_apply)
-    return result[0] if result else None
-
-
 #: Single-slot cache of `(path, stat_key, data)` for `load_settings()`. The
 #: cached dict must come from the exact JSON file version identified by
 #: `stat_key` (or `None` when the file is absent); `_write()` clears the cache
