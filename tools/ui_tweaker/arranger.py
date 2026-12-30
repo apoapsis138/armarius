@@ -18,6 +18,7 @@ from .arrangements import (
     MoveChange,
     RoomChange,
 )
+from .box import Box
 from .change_list import Arrangement, ChangeList, Target
 from .outline import Outline, outlined
 from .panel import Choosing, TweakerPanel
@@ -124,6 +125,9 @@ class Arranger:
     def click(self, clicked: QWidget) -> None:
         """Put the selected thing where `clicked` says."""
         widget, choosing = self._selected(), self.choosing
+        if isinstance(clicked, Box):
+            # Looking for the selected thing may have made it anew.
+            clicked = self._holder.changes.box(clicked.number) or clicked
         self.forget()
         if widget is None:
             return

@@ -10,9 +10,12 @@ from typing import override
 
 from PySide6.QtWidgets import QWidget
 
+from armarius.gui.themes import Palette
+
 from . import arrange
-from .change_list import Arrangement, Target
-from .puts import AnyPut
+from .box import Box, Dimension, Size
+from .change_list import Arrangement, Restated, Target
+from .puts import AnyPut, put_label, put_size
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +28,9 @@ class MoveChange(Arrangement):
         return f"moved {self.way}"
 
     @override
-    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
         return arrange.move(widget, self.way)
 
 
@@ -40,7 +45,9 @@ class ColumnsChange(Arrangement):
         return f"columns {self.was} → {self.columns}"
 
     @override
-    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
         return arrange.set_columns(widget, self.columns)
 
 
@@ -59,7 +66,9 @@ class BesideChange(Arrangement):
         return f"placed beside {self.beside.title}"
 
     @override
-    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
         assert other is not None
         return arrange.place_beside(widget, other)
 
@@ -82,7 +91,9 @@ class RoomChange(Arrangement):
         return f"moved to {self.called}"
 
     @override
-    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
         assert other is not None
         return arrange.move_to(widget, other)
 
@@ -97,5 +108,77 @@ class HideChange(Arrangement):
         return "hidden" if self.hidden else "shown again"
 
     @override
-    def arrange(self, widget: QWidget, other: QWidget | None) -> tuple[AnyPut, ...]:
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
         return arrange.set_hidden(widget, self.hidden)
+
+
+@dataclass(frozen=True, slots=True)
+class AddBoxChange(Arrangement):
+    """A placeholder on one side of its thing, known by its `number`."""
+
+    number: int
+    side: arrange.Side
+    size: Size
+
+    @property
+    @override
+    def done(self) -> str:
+        return f"{self.size} box added {_SIDES[self.side]}"
+
+    @override
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
+        return arrange.add_box(widget, self.side, Box(self.number, self.size, p))
+
+
+_SIDES: dict[arrange.Side, str] = {
+    "above": "above",
+    "below": "below",
+    "left": "to the left",
+    "right": "to the right",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class SizeChange(Restated[int]):
+    dimension: Dimension
+
+    @property
+    @override
+    def what(self) -> str:
+        return self.dimension
+
+    @property
+    @override
+    def done(self) -> str:
+        return f"{self.dimension} {self.was} → {self.now} px"
+
+    @override
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
+        assert isinstance(widget, Box)
+        return (put_size(widget, self.dimension, self.now),)
+
+
+@dataclass(frozen=True, slots=True)
+class LabelChange(Restated[str]):
+    @property
+    @override
+    def what(self) -> str:
+        return "label"
+
+    @property
+    @override
+    def done(self) -> str:
+        return f"label “{self.was}” → “{self.now}”"
+
+    @override
+    def arrange(
+        self, widget: QWidget, other: QWidget | None, p: Palette
+    ) -> tuple[AnyPut, ...]:
+        assert isinstance(widget, Box)
+        return (put_label(widget, self.now),)

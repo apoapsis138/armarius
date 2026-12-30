@@ -18,8 +18,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .box import Box
+
 type Holds = QWidget | QLayout | QSpacerItem
 _FILLS_ITS_CELL = Qt.AlignmentFlag(0)
+_AT_ITS_START = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +137,9 @@ def merged(was: Filling, put: Filling, now: Filling) -> Filling:
 
 def _add(layout: QLayout, cell: Cell) -> None:
     held = cell.holds
+    if isinstance(held, Box) and not cell.align:
+        # Qt puts a thing of a fixed size in the middle of its cell.
+        cell = replace(cell, align=_AT_ITS_START)
     if isinstance(layout, QGridLayout):
         if isinstance(held, QWidget):
             layout.addWidget(held, *cell.at, cell.align)
