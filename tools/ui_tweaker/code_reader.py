@@ -46,9 +46,9 @@ _TYPED_IN: Mapping[Kind, tuple[str, ...]] = {
     "width": ("resize", "setFixedWidth", "setMinimumWidth"),
 }
 _STYLED: Mapping[Kind, re.Pattern[str]] = {
-    "type": re.compile(r"\bfont-size:([^;}]*)"),
-    "space": re.compile(r"\b(?:padding|margin)(?:-\w+)?:([^;}]*)"),
-    "width": re.compile(r"(?<![\w-])(?:min-|max-)?width:([^;}]*)"),
+    "type": re.compile(r"\bfont-size\s*:([^;}]*)"),
+    "space": re.compile(r"\b(?:padding|margin)(?:-\w+)?\s*:([^;}]*)"),
+    "width": re.compile(r"(?<![\w-])(?:min-|max-)?width\s*:([^;}]*)"),
 }
 _LENGTH = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(px|pt)\b")
 

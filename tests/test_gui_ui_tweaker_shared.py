@@ -3,6 +3,9 @@ changed from the panel, and put back."""
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 from gui_kit import app_fixture  # noqa: F401
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint
@@ -25,6 +28,7 @@ from test_gui_ui_tweaker_arrange import (
 )
 from test_gui_ui_tweaker_changes import choose, select, sizes
 
+import armarius.gui
 from armarius.gui.style import tokens
 from armarius.gui.style.pieces import Card
 from armarius.gui.window import MainWindow
@@ -168,7 +172,9 @@ def test_what_the_window_built_once_follows_too(
 
 def test_the_lines_name_who_uses_the_value_last_changed(tweaker: Tweaker) -> None:
     panel = tweaker.panel
-    users = len(scale.users("Heading"))
+    files = Path(armarius.gui.__file__).parent.rglob("*.py")
+    naming = [f for f in files if re.search(r"\bHEADING\b", f.read_text("utf-8"))]
+    users = len(naming) - 1  # but for `tokens`, where it is set
     # The first told of is Value, whose 12.5 is typed into these two.
     left = "Numbers written in the code don't follow: Hall, Season dial."
     panel.tabs.setCurrentIndex(3)
