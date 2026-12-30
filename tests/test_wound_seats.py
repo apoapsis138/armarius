@@ -133,7 +133,7 @@ def test_who_may_wound_kill_and_bring_back_which_character(
 
 
 @pytest.mark.parametrize("name", list(CLOSED))
-@pytest.mark.parametrize("actor", [ANA, Desk()])
+@pytest.mark.parametrize("actor", [ANA, SG, Desk()])
 def test_no_edit_wounds_heals_or_kills_and_no_new_character_is_hurt(
     tmp_path: Path, name: str, actor: Actor
 ) -> None:
