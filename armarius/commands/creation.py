@@ -103,35 +103,29 @@ def _being_made(
     return context
 
 
-def _house(catalog: Catalog, house_id: str | None) -> House | None:
-    """The House with that id, or None for none. ValueError if there is no
-    such House."""
-    if house_id is None:
+def _entry[T](
+    catalog: Catalog, entry_id: str | None, sort: type[T], called: str
+) -> T | None:
+    """The catalog's entry of that sort with that id, or None for no id.
+    ValueError, by what the sort is `called`, if there is no such entry."""
+    if entry_id is None:
         return None
-    house = catalog.get(house_id)
-    if not isinstance(house, House):
-        raise ValueError("The catalog has no such House.")
-    return house
+    entry = catalog.get(entry_id)
+    if not isinstance(entry, sort):
+        raise ValueError(f"The catalog has no such {called}.")
+    return entry
+
+
+def _house(catalog: Catalog, house_id: str | None) -> House | None:
+    return _entry(catalog, house_id, House, "House")
 
 
 def _tradition(catalog: Catalog, tradition_id: str | None) -> MagicalTradition | None:
-    """`_house`, for a listed magical tradition."""
-    if tradition_id is None:
-        return None
-    tradition = catalog.get(tradition_id)
-    if not isinstance(tradition, MagicalTradition):
-        raise ValueError("The catalog has no such magical tradition.")
-    return tradition
+    return _entry(catalog, tradition_id, MagicalTradition, "magical tradition")
 
 
 def _kind(catalog: Catalog, kind_id: str | None) -> MythicCompanionKind | None:
-    """`_house`, for a kind of Mythic Companion."""
-    if kind_id is None:
-        return None
-    kind = catalog.get(kind_id)
-    if not isinstance(kind, MythicCompanionKind):
-        raise ValueError("The catalog has no such kind of Mythic Companion.")
-    return kind
+    return _entry(catalog, kind_id, MythicCompanionKind, "kind of Mythic Companion")
 
 
 def _check_tradition_house(context: RuleContext) -> Check | None:

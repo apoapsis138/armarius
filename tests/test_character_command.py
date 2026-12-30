@@ -4,6 +4,7 @@ what it writes."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -142,21 +143,23 @@ def test_what_a_rule_refuses_or_was_not_read_changes_nothing(
 
 
 @pytest.mark.parametrize(
-    ("command", "asked", "saved"),
+    ("command", "asked", "saved", "told_step"),
     [
-        (BuyCharacteristics, {"scores": {"strength": 0}}, False),
-        (ChooseHouse, {"house": None}, False),
-        (ChooseTradition, {}, False),
-        (ChooseMythicKind, {"kind": None}, False),
+        (BuyCharacteristics, {"scores": {"strength": 0}}, False, "Characteristics"),
+        (ChooseHouse, {"house": None}, False, None),
+        (ChooseTradition, {}, False, None),
+        (ChooseMythicKind, {"kind": None}, False, None),
         (
             SetCreationXp,
             {"budget": LATER, "spends": (XpSpend(target="ab_swim", amount=0),)},
             False,
+            "Later Life",
         ),
         (
             ChangeVirtuesAndFlaws,
             {"takes": (Take(entry=ref("vf_rank"), instead_of="rank"),)},
             True,
+            "Virtues",
         ),
     ],
 )
@@ -166,14 +169,17 @@ def test_a_change_that_leaves_them_as_they_were(
     command: type[Command],
     asked: Mapping[str, Any],
     saved: bool,
+    told_step: str | None,
 ):
     """Only Virtues and Flaws taken again have their Diary entry all the
-    same. How they stand is told either way."""
+    same. How they stand is told either way: `told_step` is one of the steps,
+    or None where none is theirs."""
     was, read = held(path)
     result = send(writer, path, command, **asked)
     assert isinstance(result, Applied)
     now, read_after = held(path)
     assert now == was
+    assert told_step in {check.step for check in result.checks} | {None}
     assert (result.event is not None, read_after != read) == (saved, saved)
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()] == (
@@ -233,6 +239,16 @@ def test_checks_and_words_have_only_what_whoever_plays_them_may_read(
     assert told_to == [*[after] * making, before, after]
 
 
+def _by_order(who: Character) -> str:
+    """All of them, with each random copy id known by when it first comes."""
+    ids: dict[str, str] = {}
+    return re.sub(
+        "[0-9a-f]{32}",
+        lambda found: ids.setdefault(found[0], f"copy {len(ids)}"),
+        repr(who),
+    )
+
+
 @pytest.mark.parametrize(
     ("form", "who", "given"),
     [
@@ -276,10 +292,12 @@ def test_a_form_previews_what_its_save_writes(
     asked = request.asked(answers)
     assert not asked.problem
     command = request.command(answers)
-    assert isinstance(command, Command)
+    assert isinstance(command, CharacterCommand)
     with writer_on(path, catalog=catalog) as writer:
         assert isinstance(writer.submit(command).result(10), Applied)
+    saved = held(path)[0]
+    assert _by_order(command.changed(before)) == _by_order(saved)
     kind = catalog.get(str(given.get("kind", "")))
     of_kind = kind if isinstance(kind, MythicCompanionKind) else None
-    written = list(told(before, held(path)[0], of_kind))
+    written = list(told(before, saved, of_kind))
     assert written and asked.says.splitlines()[: len(written)] == written

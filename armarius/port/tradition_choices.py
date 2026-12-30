@@ -114,13 +114,6 @@ def without_gifts(character: Character) -> Character:
     return remove_grants(character, lambda grant: grant.by_house or grant.by_tradition)
 
 
-def listed_tradition(
-    catalog: Catalog, tradition_id: str | None
-) -> MagicalTradition | None:
-    found = catalog.get(tradition_id or "")
-    return found if isinstance(found, MagicalTradition) else None
-
-
 def ask_of_a_house(
     asking: Asking, context: RuleContext, giver: House, before: GivenFor
 ) -> TraditionAnswers:

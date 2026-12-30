@@ -54,7 +54,8 @@ def read_character(
 
 def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
     """`context` with only what whoever plays the character may read of them,
-    for a check: its words go to its player, and are the same whoever asks."""
+    for a check or the Diary: those words go to its player, and are the same
+    whoever asks."""
     player = Viewer(context.character.owner, "player")
     seen_character = as_seen(
         context.character,
@@ -62,15 +63,6 @@ def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
         lambda other: bool(other) and seen(player, saga, other) is not None,
     )
     return replace(context, character=seen_character.character)
-
-
-def tell_checks(
-    change: Change, checks: ChecksOf[RuleContext], then: RuleContext
-) -> None:
-    """Add to the answer how someone In Creation then stands. Nothing is
-    checked of one In Play."""
-    if then.character.play_state == "In Creation":
-        change.checks.extend(run_checks(checks, as_player_sees(then, change.saga)))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -116,7 +108,7 @@ class CharacterCommand(Command):
         if self.saves_unchanged or character != context.character:
             change.write.put(character)
         after = replace(context, character=character)
-        tell_checks(change, self.checks, after)
-        return self.said(
-            as_player_sees(context, change.saga), as_player_sees(after, change.saga)
-        )
+        shown = as_player_sees(after, change.saga)
+        if character.play_state == "In Creation":
+            change.checks.extend(run_checks(self.checks, shown))
+        return self.said(as_player_sees(context, change.saga), shown)
