@@ -646,7 +646,7 @@ class DayRating(Kept):
 
     @property
     def day(self) -> tuple[DayKind | None, str | None, str | None]:
-        """Which day it is for."""
+        """What tells it from the aura's other ratings, one to a day."""
         return self.day_kind, self.entry_id, self.named_day
 
 
@@ -655,14 +655,14 @@ class Aura(Kept):
     """One realm's influence over a Place (DE p. 410)."""
 
     realm: SupernaturalRealm
-    #: 0 for one that is there only on days it has a rating of its own for.
+    #: 0 for one that is there only on days it has a rating above 0 for.
     rating: int
     known: bool = True
     day_ratings: tuple[DayRating, ...] = ()
 
     def __post_init__(self) -> None:
         _check_up_to(self.rating, "An aura's usual rating", 0, STRONGEST_AURA)
-        if self.rating == 0 and not self.day_ratings:
+        if not self.rating and not any(each.rating for each in self.day_ratings):
             raise ValueError("An aura of 0 needs a rating of its own for some day.")
         if len(self.day_ratings) > MOST_DAY_RATINGS:
             raise ValueError(
@@ -705,10 +705,15 @@ class Place(Record):
             raise ValueError("A regio needs an aura of its own.")
 
 
+def one_line(name: str) -> str:
+    """A name with each run of spaces and line ends in it as one space."""
+    return " ".join(name.split())
+
+
 def place_name(covenant_name: str) -> str:
-    """What a covenant's own Place is called: the covenant's name, as a Place
-    may have it."""
-    return " ".join(covenant_name.split())[:MOST_PLACE_NAME].strip() or UNNAMED
+    """What a covenant's own Place is called: the covenant's name on one line,
+    cut to the most a Place's may have, as a covenant's has no such limits."""
+    return one_line(covenant_name)[:MOST_PLACE_NAME].strip() or UNNAMED
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

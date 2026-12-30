@@ -78,6 +78,8 @@ SECRET = Aura(realm="infernal", rating=2, known=False)
 HIDDEN = Place(id="hidden", name="HIDDEN-PLACE", auras=(MAGIC,), storyguide_id="sg")
 SHARED = Place(id="shared", name="SHARED-PLACE", auras=(FAERIE,))
 OPEN = replace(HIDDEN, id="open", name="OPEN-PLACE", known=True)
+#: Known to everyone, and run by the other storyguide.
+OTHERS = replace(OPEN, id="others", name="OTHERS-PLACE", storyguide_id="other")
 #: A covenant everyone knows, on ground nothing else is said of.
 GROUND = Place(id="ground", name="Durenmar", known=True)
 HOME = Covenant(id="cov", name="Durenmar", known=True, place_id="ground")
@@ -89,7 +91,8 @@ SG_FEAST = replace(FEAST, id="sg-feast", storyguide_id="sg", known=True)
 
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, HIDDEN, SHARED, OPEN, GROUND, HOME, FEAST, SG_FEAST)
+    places = (HIDDEN, SHARED, OPEN, OTHERS, GROUND)
+    return new_saga(tmp_path, *places, HOME, FEAST, SG_FEAST)
 
 
 @contextmanager
@@ -570,7 +573,7 @@ def test_only_who_runs_a_place_reads_its_diary_lines(seated: SingleWriter, path:
     for asked, lines in (
         (AddPlace(actor=SG_SEAT, name="Dell", storyguide_id="sg"), 1),
         # Naming what another runs keeps no line from who runs this Place.
-        (_edit(SG_SEAT, HIDDEN, parent_id="open", name="RENAMED"), 2),
+        (_edit(SG_SEAT, HIDDEN, parent_id="others", name="RENAMED"), 2),
         (RevealPlace(**_of(SG_SEAT, "hidden", 3)), 3),
         (HidePlace(**_of(SG_SEAT, "hidden", 4)), 4),
         # Only the line of the one added is left.
@@ -667,7 +670,7 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
     saga_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(host, "_create_limiter", RateLimiter(1, 60))
+    monkeypatch.setattr(host, "_create_limiter", RateLimiter(2, 60))
     sg_ch, sg_pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
@@ -692,11 +695,16 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         await send_json(ana_ch, {"type": "get_view", "request_id": "v"})
         return places_in(await recv_json(ana_ch), "view")
 
+    # Of the two new records a seat may make in a while here, a covenant and its
+    # Place are one, and a Place added is the other.
+    fields = {"name": "Val-Negra", "storyguide_id": "sg"}
+    covenant = {"type": "create", "kind": "covenant", "fields": fields, "words": "x"}
+    assert (await ask(covenant))["status"] == "applied"
     before = _places(saga_path)
+    assert [each.name for each in before.values()] == ["Val-Negra"]
     assert (await refused(ADDED, player=True))["reason"] == "not permitted"
     assert (await ask(ADDED))["status"] == "applied"
     assert await ana_reads() == ()
-    # It counts as one of the new records a seat may make in a while.
     assert (await refused(ADDED, player=False))["code"] == "rate_limited"
     (made,) = _places(saga_path).keys() - before.keys()
     added = _places(saga_path)[made]

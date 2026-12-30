@@ -870,8 +870,9 @@ def _enter(
     entry every seat reads must not have."""
     changed = tx.fresh
     if isinstance(command, Create | Put):
-        # The Place made or handed on with a covenant may be hidden from
-        # whoever reads the covenant, and would keep the entry from them.
+        # An entry is read by whoever runs, or may know of, all it is about.
+        # The Place made or handed on with a covenant may be neither to
+        # somebody the covenant's entry is for.
         changed = {tx.created_id or command.record.id}
     about = frozenset(changed | _found(command) | set(also_about))
     if read_by_all and about:

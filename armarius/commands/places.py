@@ -1,4 +1,7 @@
-"""Adding, editing, deleting, Revealing and Hiding a Place, as Commands."""
+"""What a storyguide does to a Place they run, as Commands.
+
+Whoever reads a refusal or a Diary line may not know of every Place and aura, so
+neither says anything of one its reader may not know of."""
 
 from __future__ import annotations
 
@@ -14,6 +17,7 @@ from ..records import (
     DayRating,
     Place,
     PlaceRelation,
+    one_line,
 )
 from ..seats import FIELDS, Viewer, can_read, seen
 from ..store import SagaReads
@@ -39,7 +43,7 @@ class AddPlace(Command):
         try:
             new = Place(
                 id="",
-                name=_one_line(self.name),
+                name=one_line(self.name),
                 parent_id=self.parent_id,
                 relation=self.relation,
                 auras=self.auras,
@@ -76,7 +80,7 @@ class EditPlace(Command):
         try:
             new = replace(
                 old,
-                name=_one_line(self.name),
+                name=one_line(self.name),
                 parent_id=self._parent(change, old),
                 relation=self.relation,
                 auras=self.auras,
@@ -174,10 +178,6 @@ def _holding(saga: SagaReads, place: Place) -> Iterator[tuple[Covenant | Place, 
     for stored in saga.find(Place):
         if stored.record.parent_id == place.id:
             yield stored.record, f"the Place {stored.record.name} is inside it"
-
-
-def _one_line(name: str) -> str:
-    return " ".join(name.split())
 
 
 def _place(change: Change, read: RecordsRead, place_id: str) -> Place:

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 
 from ..calendarium import DayKind, kinds_of_day
 from ..catalog import Catalog
-from ..records import CalendarEntry, DayMark, Repeat, SagaDate
+from ..records import CalendarEntry, DayMark, Repeat, SagaDate, one_line
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
@@ -32,7 +32,7 @@ class AddCalendarEntry(Command):
         try:
             new = CalendarEntry(
                 id="",
-                name=_one_line(self.name),
+                name=one_line(self.name),
                 month=self.month,
                 day=self.day,
                 year=self.year,
@@ -65,7 +65,7 @@ class EditCalendarEntry(Command):
         try:
             new = replace(
                 old,
-                name=_one_line(self.name),
+                name=one_line(self.name),
                 month=self.month,
                 day=self.day,
                 year=self.year,
@@ -120,10 +120,6 @@ class HideCalendarEntry(Command):
             raise Refusal("That Calendar entry is already hidden.")
         change.write.put(replace(entry, known=False))
         return f"The Calendar entry {entry.name} was hidden."
-
-
-def _one_line(name: str) -> str:
-    return " ".join(name.split())
 
 
 def _entry(change: Change, read: RecordsRead, entry_id: str) -> CalendarEntry:

@@ -49,8 +49,6 @@ _MONTHS: Final = (
 
 Interval = Literal["week", "month", "season"]
 
-#: What a rule may ask of a day (DE pp. 415, 418).
-
 _DAYS_IN_FOUR_YEARS: Final = 4 * 365 + 1
 
 #: 1 January of the year 1, which `_day_number` counts from.

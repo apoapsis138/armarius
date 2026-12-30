@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import drop_places, new_saga, writer_on
+from conftest import assert_refused_unchanged, drop_places, new_saga, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, UndoAdvance, WholeSaga
 from armarius.records import (
@@ -20,7 +20,6 @@ from armarius.records import (
     Covenant,
     DayRating,
     Place,
-    Record,
 )
 from armarius.remote.client import RemoteView, parse_remote_view
 from armarius.remote.protocol import serialize_seat_view
@@ -51,11 +50,6 @@ def _view(path: Path, viewer: Viewer) -> RemoteView:
     return parse_remote_view(json.loads(json.dumps(sent)))
 
 
-def _seen(tmp_path: Path, viewer: Viewer, *records: Record) -> dict[str, Place]:
-    path = new_saga(tmp_path, *records)
-    return {each.id: each for each in _view(path, viewer).records_of(Place)}
-
-
 @pytest.mark.parametrize(
     ("wrong", "why"),
     [
@@ -64,6 +58,10 @@ def _seen(tmp_path: Path, viewer: Viewer, *records: Record) -> dict[str, Place]:
         (lambda: replace(MAGIC, rating=True), "must be an integer"),
         # An aura of 0 isn't there, but on days of its own.
         (lambda: replace(MAGIC, rating=0), "rating of its own"),
+        (
+            lambda: replace(NIGHTLY, day_ratings=(replace(AT_NIGHT, rating=0),)),
+            "rating of its own",
+        ),
         (lambda: replace(AT_NIGHT, rating=11), "from 0 to 10"),
         (lambda: DayRating(rating=1), "names one day"),
         (lambda: replace(AT_NIGHT, entry_id="feast"), "names one day"),
@@ -115,14 +113,17 @@ def test_a_hidden_place_reaches_only_a_storyguide_who_runs_it(tmp_path: Path):
 def test_a_place_whose_auras_are_all_hidden_looks_like_one_with_none(
     tmp_path: Path, hidden: Aura
 ):
-    holding = replace(OPEN, id="a", relation="regio", auras=(hidden,))
-    bare = replace(OPEN, id="b", auras=())
-    seen = _seen(tmp_path, ANA, holding, bare)
-    assert replace(seen["a"], id="b") == seen["b"]
-    # The fields sent must not differ either.
-    with SagaReader.open(next(tmp_path.glob("*.armarius"))) as saga:
-        sent = [each.fields for each in seat_view(saga, ANA).records]
-    assert {**sent[0], "id": "b"} == sent[1]
+    bare = replace(OPEN, id="b", auras=(), storyguide_id="sg")
+    holding = replace(bare, id="a", relation="regio", auras=(hidden,))
+    path = new_saga(tmp_path, holding, bare)
+    # Another's Place is no better known to a storyguide than to a player.
+    for viewer in (ANA, OTHER_SG):
+        first, second = _view(path, viewer).records_of(Place)
+        assert replace(first, id="b") == second
+        # The fields sent must not differ either.
+        with SagaReader.open(path) as saga:
+            sent = [each.fields for each in seat_view(saga, viewer).records]
+        assert {**sent[0], "id": "b"} == sent[1]
 
 
 def test_a_player_reads_a_known_aura_without_its_ratings_for_days(tmp_path: Path):
@@ -132,12 +133,14 @@ def test_a_player_reads_a_known_aura_without_its_ratings_for_days(tmp_path: Path
         known=True,
         auras=(SECRET, replace(MAGIC, day_ratings=(AT_NIGHT,))),
     )
-    (tmp_path / "sg").mkdir()
-    # As players are never told what runs it, that it is known, or of a day.
-    assert _seen(tmp_path, ANA, regio) == {
-        "shared": replace(regio, known=False, auras=(MAGIC,))
-    }
-    assert _seen(tmp_path / "sg", OTHER_SG, regio) == {"shared": regio}
+    path = new_saga(tmp_path, regio, replace(regio, id="sgs", storyguide_id="sg"))
+    # As players are never told who runs it, that it is known, or of a day.
+    told = replace(regio, known=False, auras=(MAGIC,))
+    for viewer, shared in ((ANA, told), (OTHER_SG, regio)):
+        assert {each.id: each for each in _view(path, viewer).records_of(Place)} == {
+            "shared": shared,
+            "sgs": replace(told, id="sgs"),
+        }
 
 
 def test_places_are_exported_and_an_older_export_gains_one_for_each_covenant(
@@ -212,21 +215,39 @@ def _assert_each_covenant_has_its_place(saga: SagaStore) -> None:
 
 
 def test_no_saga_holds_places_inside_one_another_in_a_loop(tmp_path: Path):
-    inner = replace(SHARED, id="inner", parent_id="shared")
-    path = new_saga(tmp_path, SHARED, inner)
-    looped = replace(SHARED, parent_id="inner")
+    middle = replace(SHARED, id="middle", parent_id="shared")
+    inner = replace(SHARED, id="inner", parent_id="middle")
+    path = new_saga(tmp_path, SHARED, middle, inner)
+
+    def loop(text: str) -> str:
+        document = json.loads(text)
+        for each in document["records"]["place"]:
+            each["parent_id"] = each["parent_id"] or "inner"
+        return json.dumps(document)
+
     with SagaStore.open(path) as saga:
         text = export_saga(saga)
-        with pytest.raises(InvalidRecord, match="inside itself"), saga.write() as tx:
-            tx.put(looped)
-        assert saga.get(Place, "shared").record == SHARED
+        for within in ("middle", "inner"):
+            looped = replace(SHARED, parent_id=within)
+            with (
+                pytest.raises(InvalidRecord, match="inside itself"),
+                saga.write() as tx,
+            ):
+                tx.put(looped)
+            assert export_saga(saga) == text
+        read = WholeSaga(saga.change_counter)
 
-    document = json.loads(text)
-    for each in document["records"]["place"]:
-        each["parent_id"] = {"shared": "inner", "inner": "shared"}[each["id"]]
     with pytest.raises(InvalidRecord, match="inside itself"):
-        import_saga(json.dumps(document), tmp_path / "looped.armarius")
+        import_saga(loop(text), tmp_path / "looped.armarius")
     assert not (tmp_path / "looped.armarius").exists()
+
+    with writer_on(path) as single:
+        moved = single.submit(AdvanceSeason(actor=Desk(), read=read)).result(10)
+        assert isinstance(moved, Applied)
+        kept = snapshot.snapshot_path(path)
+        kept.write_text(loop(kept.read_text("utf-8")), "utf-8")
+        undo = UndoAdvance(actor=Desk())
+        assert_refused_unchanged(single, path, undo, reason="invalid")
 
 
 def test_undo_gives_a_place_to_a_covenant_that_stood_on_none(tmp_path: Path):

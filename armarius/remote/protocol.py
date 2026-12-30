@@ -688,8 +688,9 @@ class HideCalendarEntryMsg(_EntryMsg):
 
 
 class _SaidPlaceMsg(_WireModel):
-    """The whole of what a storyguide says of a Place. An aura no Place may
-    have is refused as malformed."""
+    """The whole of what a storyguide says of a Place. An aura that no aura may
+    be is refused as malformed. What the auras are together, and with the rest,
+    is for `Place` to refuse."""
 
     request_id: PlainId
     as_role: Role
