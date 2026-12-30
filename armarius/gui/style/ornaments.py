@@ -30,8 +30,8 @@ from ...style.palettes import Palette
 from ..plain_text import set_plain_tooltip
 from . import liveries
 from .flourish import HEDERA, HEDERA_LEFT, HEDERA_RIGHT, fading, leaf
-from .flourish import alpha as _alpha
 from .tokens import HEADING
+from .vellum import shade
 
 #: What other modules take from here.
 __all__ = [
@@ -183,7 +183,7 @@ class FleuronButton(QPushButton):
         colour = self.p["heading"] if hot else self.p["label"]
         cy = self.height() / 2 - 1
         leaf(painter, self.width() / 2, cy, HEDERA_RIGHT, 13, colour)
-        painter.setPen(QPen(_alpha(self.p["rule"], 255), 1))
+        painter.setPen(QPen(shade(self.p["rule"], 255), 1))
         painter.drawLine(
             QPointF(3, self.height() - 1.5),
             QPointF(self.width() - 3, self.height() - 1.5),
@@ -221,10 +221,10 @@ def gloss_box(painter: QPainter, rect: QRectF, p: Palette, heading: str) -> floa
     painter.setPen(QPen(QColor(p["accent"]), 1.3))
     painter.drawRect(r)
     painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.setPen(QPen(_alpha(p["accent"], 170), 0.6))
+    painter.setPen(QPen(shade(p["accent"], 170), 0.6))
     painter.drawRect(r.adjusted(4, 4, -4, -4))
     corner_flourishes(painter, r.adjusted(4, 4, -4, -4), p, 14)
-    painter.setPen(QPen(_alpha(p["heading"], 150), 0.9))
+    painter.setPen(QPen(shade(p["heading"], 150), 0.9))
     x = r.left() + InspectorFrame.MARGIN - 8
     painter.drawLine(
         QPointF(x, r.top() + InspectorFrame.TOP), QPointF(x, r.bottom() - 14)
@@ -264,10 +264,10 @@ def ledger_entry(
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(
-        QPen(_alpha(p["heading"], 200 if marked else 120), 1.6 if marked else 1)
+        QPen(shade(p["heading"], 200 if marked else 120), 1.6 if marked else 1)
     )
     painter.drawLine(rect.topLeft() + QPointF(0, 4), rect.bottomLeft() - QPointF(0, 4))
-    painter.setPen(QPen(_alpha(p["rule"], 200), 0.8))
+    painter.setPen(QPen(shade(p["rule"], 200), 0.8))
     painter.drawLine(rect.bottomLeft() + QPointF(8, 0), rect.bottomRight())
     if marked:
         mark = QColor(p["mark"])

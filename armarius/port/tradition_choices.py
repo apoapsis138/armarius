@@ -34,8 +34,8 @@ from .entry_choices import Asking, GivenFor, by_name, listed_entry, tick_from
 from .forms import Answer, Asked, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, SectionView, Summary
 
-#: What the question says for having none, and for one of their own. No catalog
-#: id has brackets.
+#: What a question or pick says for having none, and for one of their own. No
+#: catalog id or record id has brackets.
 NONE, OWN = "(none)", "(own)"
 _OWN_WORDS: Final = "A tradition of my own…"
 

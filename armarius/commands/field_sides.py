@@ -11,6 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+#: An entry's fields as a House rule is written.
+Written = dict[str, object]
+
 
 @dataclass(frozen=True, slots=True)
 class FieldSides:

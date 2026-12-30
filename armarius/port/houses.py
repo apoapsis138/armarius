@@ -45,15 +45,13 @@ from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
 from .tradition_choices import (
+    NONE,
     TraditionAnswers,
     ask_of_a_house,
     listed_tradition,
     without_gifts,
 )
 from .tradition_form import WriteTraditionForm
-
-#: What a pick says for having none, which no catalog id or record id is.
-NONE = "(none)"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

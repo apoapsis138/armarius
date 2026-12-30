@@ -54,6 +54,7 @@ from . import marks, pictures
 from .image_cache import cached_image
 from .style import liveries
 from .style.paper import paper
+from .style.vellum import shade
 from .themes import Palette
 
 #: The page's printed area, in points from its edges: room for the frame
@@ -93,12 +94,6 @@ def _font(
     if caps:
         font.setCapitalization(QFont.Capitalization.SmallCaps)
     return font
-
-
-def _shade(colour: str, alpha: int) -> QColor:
-    shaded = QColor(colour)
-    shaded.setAlpha(alpha)
-    return shaded
 
 
 #: The side, in pixels, an Art's symbol is drawn at for paper: sharp at
@@ -191,8 +186,8 @@ class Sheet:
         self.gold = QColor(self.p["accent"])
         self.rule = QColor(self.p["rule"])
         self.label = QColor(self.p["label"])
-        self.tint = _shade(self.p["panel"], 90)
-        self.band = _shade(self.p["panel"], 45)
+        self.tint = shade(self.p["panel"], 90)
+        self.band = shade(self.p["panel"], 45)
         #: The wash inside a ruled panel: cream over light paper, the app's
         #: card ground over dark paper (a cream would grey it).
         self.wash = _card_wash(self.p) if self.p.dark else QColor(CREAM_WASH)
@@ -714,7 +709,7 @@ class Sheet:
                 self.qp.fillRect(QRectF(x, y, w, row), self.band)
             for cx, column, cell in zip(xs, block.columns, block.rows[i], strict=True):
                 self._cell(cell, QRectF(cx, y, column.width * w, row), column.align)
-            self.line(_shade(self.p["rule"], 140), 0.4, x, y + row, x + w, y + row)
+            self.line(shade(self.p["rule"], 140), 0.4, x, y + row, x + w, y + row)
             y += row
 
     def _entry(self, block: pl.Entry, x: float, y: float, w: float) -> None:

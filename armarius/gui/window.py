@@ -36,7 +36,7 @@ from ..store import StoreError
 from . import joined, widgets
 from .dress import dress_application
 from .icon import app_icon
-from .style.frame import Grips, native_frame_event, window_state_changed
+from .style.frame import Grips, framed_event, window_state_changed
 from .style.ornaments import SeasonHeadpiece
 from .style.paper import Paper
 from .themes import Palette, liveries, remember_theme, saved_choice
@@ -233,10 +233,7 @@ class MainWindow(QMainWindow):
         self, eventType: QByteArray | bytes | bytearray | memoryview, message: int
     ) -> tuple[bool, int]:
         """Windows Snap for the drawn title bar (snapping.py)."""
-        result = native_frame_event(self, eventType, message)
-        if result is not None:
-            return True, result
-        return super().nativeEvent(eventType, message)  # pyright: ignore[reportReturnType]
+        return framed_event(self, eventType, message, super().nativeEvent)
 
     def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.WindowStateChange:

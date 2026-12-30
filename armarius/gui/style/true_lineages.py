@@ -11,7 +11,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 
 from ...style import fonts
 from ...style.palettes import MERCERE_COIN, MERCERE_POTSHERD, Palette
-from .flourish import alpha, corners_of, fading
+from .flourish import corners_of, fading
 from .look import MARK_SIDE, Look, wrapped
 from .vellum import TILE, grain, shade
 
@@ -22,7 +22,7 @@ def _square(painter: QPainter, x: float, y: float, r: float, colour: str) -> Non
     painter.setBrush(QColor(colour))
     painter.drawRect(QRectF(x - r, y - r, 2 * r, 2 * r))
     if r >= 3:
-        painter.setBrush(alpha(colour, 70))
+        painter.setBrush(shade(colour, 70))
         painter.drawRect(QRectF(x - r / 3, y - r / 3, 2 * r / 3, 2 * r / 3))
 
 
@@ -41,7 +41,7 @@ class TrueLineage(Look):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(QColor(gilt), 1.4))
         painter.drawRect(rect)
-        painter.setPen(QPen(alpha(gilt, 170), 0.6))
+        painter.setPen(QPen(shade(gilt, 170), 0.6))
         painter.drawRect(rect.adjusted(4, 4, -4, -4))
 
     def corners(self, painter: QPainter, rect: QRectF, p: Palette, arm: float) -> None:
@@ -108,7 +108,7 @@ class TrueLineage(Look):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             while (far - x) * side > 16:
                 left = 1 - abs(x - near) / abs(far - near)
-                painter.setPen(QPen(alpha(gilt, int(255 * left**1.2)), 1.1))
+                painter.setPen(QPen(shade(gilt, int(255 * left**1.2)), 1.1))
                 key = QPainterPath(QPointF(x, cy + 3))
                 for dx, dy in (
                     (0, -6),

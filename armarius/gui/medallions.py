@@ -116,11 +116,15 @@ def _roundels() -> dict[MedallionSet, tuple[QColor, QColor, QColor, QColor]]:
     # start-up: load medallion pigments only when drawing numbered medallions.
     from .medallion_emblems import (
         COPPER,
+        LEAD,
+    )
+
+    # start-up: load the pigments only when drawing medallions.
+    from .style.pigment_colours import (
         GOLD_DARK,
         INK,
         LAPIS,
         LAPIS_DEEP,
-        LEAD,
         VERMILION,
         VERMILION_DEEP,
         WHITE,
@@ -179,8 +183,15 @@ def numbered(
     heart carrying `number`: an Initiative in a fight's order of blows.
     The roundel's ground tells the two sides apart (the second side's
     number is in vermilion where the set has one ground)."""
-    # start-up: load medallion font and pigments only when drawing numbered medallions.
-    from .medallion_emblems import VERMILION, medallion_font
+    # start-up: load the medallion font only when drawing numbered medallions.
+    from .medallion_emblems import (
+        medallion_font,
+    )
+
+    # start-up: load the pigments only when drawing medallions.
+    from .style.pigment_colours import (
+        VERMILION,
+    )
 
     paint(painter, key, centre, radius, season, year, p, now=now)
     roundels = _roundels()
@@ -239,8 +250,15 @@ def figure_medallion(
     """A figure (an aura, a Loyalty) as a numbered medallion of set `key`
     wholly in `tone`, so its colour says what the figure is or how it
     stands, never the season. The set's Spring medallion gives the shape."""
-    # start-up: load medallion font and pigments only when drawing figure medallions.
-    from .medallion_emblems import WHITE, medallion_font
+    # start-up: load the medallion font only when drawing figure medallions.
+    from .medallion_emblems import (
+        medallion_font,
+    )
+
+    # start-up: load the pigments only when drawing medallions.
+    from .style.pigment_colours import (
+        WHITE,
+    )
 
     scale = max(1.0, painter.device().devicePixelRatioF())
     reach = math.ceil(radius * ROOM / 2)

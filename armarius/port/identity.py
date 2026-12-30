@@ -33,8 +33,9 @@ from .creation import (
 )
 from .entry_choices import Asking
 from .forms import Act, Answer, Asked, FormRequest
-from .houses import NONE, concept_acts
+from .houses import concept_acts
 from .sheet import Fact
+from .tradition_choices import NONE
 from .type_change import begins_with, removed_by
 
 #: The types one may still change between once In Play, by what each is called.

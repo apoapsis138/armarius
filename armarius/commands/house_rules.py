@@ -47,7 +47,7 @@ from ..rules import (
 from ..seats import can_read
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import as_player_sees, read_character
-from .field_sides import CITATION, EVERY_ENTRY, FieldSides
+from .field_sides import CITATION, EVERY_ENTRY, FieldSides, Written
 from .sources import (
     SourceCommand,
     called,
@@ -76,7 +76,6 @@ DEFAULT_ABBREVIATION: Final = "HR"
 DEFAULT_TITLE: Final = "House Rules"
 _NO_HELD: Final[Mapping[str, frozenset[str]]] = MappingProxyType({})
 
-Written = dict[str, object]
 
 ABILITY_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
     {

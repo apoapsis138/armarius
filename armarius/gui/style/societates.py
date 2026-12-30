@@ -22,7 +22,7 @@ from ...style import fonts
 from ...style.palettes import EX_MISCELLANEA_MOTLEY, Palette, pigments
 from .. import image_cache
 from . import illumination
-from .flourish import alpha, corners_of, fading, lozenge
+from .flourish import corners_of, fading, lozenge
 from .look import Look, wrapped, wrapped_marks
 from .societas_marks import (
     CHAR_DEPTH,
@@ -207,7 +207,7 @@ class Societas(Look):
             while (far - x) * side > PENNANT_STEP / 2:
                 left = 1 - abs(x - near) / abs(far - near)
                 ink = self.pennant(p, i)
-                _pennant(painter, x, top, alpha(ink, int(255 * left**1.2)))
+                _pennant(painter, x, top, shade(ink, int(255 * left**1.2)))
                 x += side * PENNANT_STEP
                 i += 1
 
@@ -334,7 +334,7 @@ class Flambeau(Societas):
         self, painter: QPainter, x: float, y: float, sx: int, sy: int, p: Palette
     ) -> None:
         # A small flame at the cut, rising from its foot.
-        fire = alpha(p["heading"], 220)
+        fire = shade(p["heading"], 220)
         draw_flame(painter, QPointF(x + sx * 6, y + sy * 6 + 4.5), 9, fire, sx * 0.1)
 
     def heading_rule(

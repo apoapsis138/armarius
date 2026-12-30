@@ -12,6 +12,9 @@ Windows snaps by, so it still snaps to the screen's edges and halves.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import cast
+
 from PySide6.QtCore import (
     QByteArray,
     QEvent,
@@ -45,18 +48,22 @@ STRIP = 40
 SCREEN_SHARE = 0.9
 
 
-def native_frame_event(
+def framed_event[Kind: QByteArray | bytes | bytearray | memoryview](
     window: QWidget,
-    event_type: QByteArray | bytes | bytearray | memoryview,
+    event_type: Kind,
     message: int,
-) -> int | None:
+    otherwise: Callable[[Kind, int], object],
+) -> tuple[bool, int]:
     """`window`'s answer to a native message for its drawn title bar
-    (snapping.py), or None to leave it to Qt."""
+    (snapping.py), or `otherwise`'s (Qt's own nativeEvent) where it has none."""
     # start-up: load Windows snap helper only when handling a native frame message.
     from . import snapping
 
     raw = event_type.data() if isinstance(event_type, QByteArray) else event_type
-    return snapping.native_event(window, bytes(raw), int(message))
+    result = snapping.native_event(window, bytes(raw), int(message))
+    if result is not None:
+        return True, result
+    return cast("tuple[bool, int]", otherwise(event_type, message))
 
 
 def window_state_changed(window: QWidget, buttons: WindowButtons) -> None:

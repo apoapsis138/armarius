@@ -54,7 +54,6 @@ from ..style import palettes as pal
 from . import motion, pictures
 from .medallions import figure_medallion, paint_season
 from .score_bars import ScoreBar
-from .style.flourish import alpha
 from .style.paper import lift, shade
 from .style.pieces import mix, own_sheet, serif, text
 from .style.tokens import HEADING, LABEL, VALUE, XL, XS, L, M, S
@@ -293,11 +292,11 @@ class LedgerFigure(QWidget):
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         right = self.width()
-        painter.setPen(QPen(alpha(self.p["rule"], 110), 0.8))
+        painter.setPen(QPen(shade(self.p["rule"], 110), 0.8))
         for named in self._names:
             y = named.geometry().bottom() + XS / 2
             painter.drawLine(QPointF(0, y), QPointF(right, y))
-        painter.setPen(QPen(alpha(self.p["rule"], 230), 1))
+        painter.setPen(QPen(shade(self.p["rule"], 230), 1))
         left = right - self.rule_width
         total = self._total.geometry()
         for y in (total.top() - XS / 2, total.bottom() + 2, total.bottom() + 5):

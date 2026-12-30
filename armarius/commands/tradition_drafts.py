@@ -22,9 +22,7 @@ from ..catalog import (
     TraditionGift,
 )
 from ..records import Chosen
-from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides
-
-Written = dict[str, object]
+from .field_sides import CITATION, EVERY_ENTRY, NO_FIELDS, FieldSides, Written
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -12,20 +12,9 @@ from PySide6.QtGui import QColor, QFont, QPainterPath, QPainterPathStroker, QTra
 
 from ..records import Season
 from .pictures import SERIF
-from .themes import DRAWN, PIGMENTS
+from .themes import DRAWN
 
 LEAD = QColor(DRAWN["lead"])
-INK = QColor(PIGMENTS["ink"])
-WHITE = QColor(PIGMENTS["lead-white"])
-LAPIS, LAPIS_DEEP = QColor(PIGMENTS["lapis"]), QColor(PIGMENTS["lapis-deep"])
-VERMILION = QColor(PIGMENTS["vermilion"])
-VERMILION_DEEP = QColor(PIGMENTS["vermilion-deep"])
-VERDIGRIS = QColor(PIGMENTS["verdigris"])
-GOLD, GOLD_LIGHT, GOLD_DARK = (
-    QColor(PIGMENTS["gold"]),
-    QColor(PIGMENTS["gold-light"]),
-    QColor(PIGMENTS["gold-dark"]),
-)
 COPPER = QColor(DRAWN["copper"])
 #: The seasons' Latin names, for the wax seals' legends.
 LATIN: dict[Season, str] = {
