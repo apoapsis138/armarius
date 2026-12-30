@@ -46,6 +46,13 @@ from .experience import (
     TakeStartingSpells,
     XpSpend,
 )
+from .gear_drafts import (
+    ARMOR_FIELDS,
+    WEAPON_FIELDS,
+    ArmorDraft,
+    CoverageDraft,
+    WeaponDraft,
+)
 from .house_rules import (
     ABILITY_FIELDS,
     DEFAULT_ABBREVIATION,
@@ -141,6 +148,7 @@ from .writer import SingleWriter
 
 __all__ = [
     "ABILITY_FIELDS",
+    "ARMOR_FIELDS",
     "AUTHORED_BLANK_KINDS",
     "CHARACTER_TYPES",
     "DEFAULT_ABBREVIATION",
@@ -157,6 +165,7 @@ __all__ = [
     "SPELL_FIELDS",
     "TRADITION_FIELDS",
     "VIRTUE_FIELDS",
+    "WEAPON_FIELDS",
     "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
@@ -165,6 +174,7 @@ __all__ = [
     "AdvanceSeason",
     "Applied",
     "ApplySagaSettings",
+    "ArmorDraft",
     "AuthoredBlankKind",
     "AwardConfidence",
     "BlankDraft",
@@ -178,6 +188,7 @@ __all__ = [
     "ChooseMythicKind",
     "ChooseTradition",
     "Command",
+    "CoverageDraft",
     "Create",
     "CreateAndTake",
     "CreateFromTemplate",
@@ -250,6 +261,7 @@ __all__ = [
     "UndoSeason",
     "UsedSource",
     "VirtueFlawDraft",
+    "WeaponDraft",
     "WholeSaga",
     "WithCharacter",
     "XpSpend",

@@ -14,16 +14,17 @@ from typing import Final, Literal, cast
 
 from .. import catalog as catalog_queries
 from ..catalog import (
-    LONG_TEXT,
     NAME_BLANK,
     Ability,
     AbilityType,
+    Armor,
     CatalogError,
     Citation,
     House,
     MagicalTradition,
     Spell,
     VirtueOrFlaw,
+    Weapon,
 )
 from ..records import (
     MAX_ID_LENGTH,
@@ -47,7 +48,14 @@ from ..rules import (
 from ..seats import can_read
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import as_player_sees, read_character
-from .field_sides import CITATION, EVERY_ENTRY, FieldSides, Written
+from .field_sides import CITATION, EVERY_ENTRY, FieldSides, Written, described
+from .gear_drafts import (
+    ArmorDraft,
+    WeaponDraft,
+    armor_draft_of,
+    gear_rules_changed,
+    weapon_draft_of,
+)
 from .sources import (
     SourceCommand,
     called,
@@ -127,7 +135,7 @@ class AbilityDraft:
             "specialties": [each.strip() for each in self.specialties],
             "realm": self.realm,
             **({} if self.is_language is None else {"is_language": self.is_language}),
-            **_described(self.page, self.text, self.summary),
+            **described(self.page, self.text, self.summary),
         }
 
 
@@ -163,25 +171,27 @@ class SpellDraft:
             "duration": self.duration.strip(),
             "target": self.target.strip(),
             "ritual": self.ritual,
-            **_described(self.page, self.text, self.summary),
+            **described(self.page, self.text, self.summary),
         }
 
 
-Draft = AbilityDraft | SpellDraft | VirtueFlawDraft | TraditionDraft
+#: Those written field for field as their forms ask them.
+_Plain = AbilityDraft | SpellDraft | WeaponDraft | ArmorDraft
+Draft = _Plain | VirtueFlawDraft | TraditionDraft
+#: An entry that a House rule form writes.
+Drafted = Ability | Spell | Weapon | Armor | VirtueOrFlaw | MagicalTradition
 
 
-def _described(page: int | None, text: str, summary: str) -> Written:
-    said = text.strip()
-    short = summary.strip() if len(said) > LONG_TEXT else ""
-    return {"page": page, "text": said, "summary": short or None}
-
-
-def draft_of(entry: Ability | Spell | VirtueOrFlaw | MagicalTradition) -> Draft:
+def draft_of(entry: Drafted) -> Draft:
     """What `entry`'s form starts from."""
     if isinstance(entry, MagicalTradition):
         return tradition_draft_of(entry)
     if isinstance(entry, VirtueOrFlaw):
         return virtue_draft_of(entry)
+    if isinstance(entry, Weapon):
+        return weapon_draft_of(entry)
+    if isinstance(entry, Armor):
+        return armor_draft_of(entry)
     if isinstance(entry, Ability):
         return AbilityDraft(
             name=entry.name,
@@ -217,6 +227,10 @@ def draft_rules_changed(before: Draft, now: Draft) -> bool:
         return tradition_rules_changed(before, now)
     if isinstance(before, VirtueFlawDraft) and isinstance(now, VirtueFlawDraft):
         return rule_fields_changed(before, now)
+    if isinstance(before, WeaponDraft | ArmorDraft) and isinstance(
+        now, WeaponDraft | ArmorDraft
+    ):
+        return gear_rules_changed(before, now)
     if isinstance(before, AbilityDraft) and isinstance(now, AbilityDraft):
         return (
             before.type != now.type
@@ -284,7 +298,7 @@ class SaveHouseRule(SourceCommand):
                 "read all of it."
             )
         _refuse_if_changed(was, self.instead_of)
-        if not isinstance(entry, Ability | Spell | VirtueOrFlaw | MagicalTradition):
+        if not isinstance(entry, Drafted):
             raise Refusal(f"{name} can't be edited here.")
         before = draft_of(entry)
         if type(before) is not type(self.draft):
@@ -813,7 +827,7 @@ def _held_choice_values(entry_id: str, change: Change) -> dict[str, frozenset[st
 
 def _rewritten(
     stored: str,
-    entry: Ability | Spell | VirtueOrFlaw | MagicalTradition,
+    entry: Drafted,
     before: Draft,
     now: Draft,
     *,
@@ -840,14 +854,15 @@ def _rewritten(
         if merged is None:
             return stored
         return json.dumps(merged, ensure_ascii=False, allow_nan=False)
-    if isinstance(before, AbilityDraft | SpellDraft) and isinstance(
-        now, AbilityDraft | SpellDraft
-    ):
+    if isinstance(before, _Plain) and isinstance(now, _Plain):
         was = before.written()
         changes = {k: v for k, v in now.written().items() if v != was.get(k)}
         if not changes:
             return stored
-        if changes.get("type", "supernatural") != "supernatural":
+        if (
+            isinstance(now, AbilityDraft)
+            and changes.get("type", "supernatural") != "supernatural"
+        ):
             # What only a Supernatural Ability may say.
             changes |= {"realm": None, "may_penetrate": None}
         return _as_json({**fields, **changes})

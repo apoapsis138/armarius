@@ -328,6 +328,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "QuickStartForm.name": ("Morwen",),
             "covenant_id": (None,),
             "kind": ("virtue", "flaw"),
+            "AddHouseRuleForm.kind": (None, "spell", "weapon", "armor"),
             "play_state": ("In Creation", "In Play"),
             "trait": (None, BRAVE),
             "TraitRollForm.trait": ("", BRAVE.name),

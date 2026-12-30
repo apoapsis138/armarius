@@ -14,6 +14,7 @@ from armarius.catalog import (
     Armor,
     Catalog,
     CatalogError,
+    CostClass,
     Coverage,
     Weapon,
     load_catalog,
@@ -95,10 +96,10 @@ def _refusal(tmp_path: Path, *entries: dict[str, Any]) -> str:
         (SWORD, {"range": 5}, "range", "only a missile weapon has one"),
         (SHIELD, {"range": 5}, "range", "only a missile weapon has one"),
         (SWORD, {"cost": None}, "cost", "go together"),
-        (SWORD, {"min_strength": None}, "cost", "go together"),
+        (SWORD, {"min_strength": None}, "min_strength", "go together"),
         (SWORD, {"attack": None}, "attack", "only a way to fight unarmed"),
         (SWORD, {"damage": None}, "damage", "only a way to fight unarmed"),
-        (UNARMED, {"attack": None}, "damage", "go together"),
+        (UNARMED, {"attack": None}, "attack", "go together"),
         (UNARMED, {"load": 1}, "load", "unarmed"),
         (UNARMED, {"type": "shield"}, "type", "unarmed"),
         (SWORD, {"text": "leak "}, "text", "spaces"),
@@ -136,6 +137,7 @@ def test_a_pack_with_bad_gear_is_refused_whole_at_the_field_its_author_wrote(
         ("ab_swords", "names unknown Ability 'ab_swords'"),
         ("vf_tough", "names unknown Ability 'vf_tough'"),
         ("ab_area_lore", "gives 'ab_area_lore' and doesn't say which"),
+        ("ab_penetration", "names 'ab_penetration', which is never rolled"),
     ],
 )
 def test_a_weapon_names_an_ability_the_catalog_has(
@@ -181,3 +183,116 @@ def test_a_weapon_needs_its_ability_loaded_beside_it(tmp_path: Path) -> None:
     file.write_text(json.dumps({"entries": [sword]}), encoding="utf-8")
     with pytest.raises(CatalogError, match="unknown Ability 'ab_single_weapon'"):
         load_catalog(tmp_path)
+
+
+#: The weapon tables of DE pp. 400-401, column for column: Ability, Init, Atk,
+#: Dfn, Dam, Str, Load, Cost, and Range last. A dash is the book's "n/a".
+PRINTED_WEAPONS = """
+Dodge           | Brawl  |  0 | -  |  0 | -  | -  | 0 | -
+Fist            | Brawl  |  0 | 0  |  0 | 0  | -  | 0 | -
+Kick            | Brawl  | -1 | 0  | -1 | 3  | -  | 0 | -
+Gauntlet        | Brawl  |  0 | 0  |  1 | 2  | -3 | 0 | Inexp
+Bludgeon        | Brawl  |  0 | 2  |  0 | 2  | -2 | 1 | Inexp
+Dagger          | Brawl  |  0 | 2  |  0 | 3  | -3 | 0 | Inexp
+Knife           | Brawl  |  0 | 1  |  0 | 2  | -6 | 0 | Inexp
+Axe             | Single |  1 | 4  |  0 | 6  | 0  | 1 | Std
+Club            | Single |  1 | 2  |  1 | 3  | -2 | 1 | Inexp
+Hatchet         | Single |  0 | 3  |  0 | 4  | -2 | 1 | Inexp
+Lance           | Single |  2 | 4  |  0 | 5  | 0  | 2 | Std
+Mace            | Single |  1 | 3  |  0 | 8  | 0  | 2 | Std
+Mace and Chain  | Single |  2 | 3  |  0 | 7  | 0  | 2 | Std
+Spear, Short    | Single |  2 | 2  |  0 | 5  | -1 | 1 | Inexp
+Sword, Short    | Single |  1 | 3  |  1 | 5  | -1 | 1 | Std
+Sword, Long     | Single |  2 | 4  |  1 | 6  | 0  | 1 | Exp
+Shield, Buckler | Single |  0 | 0  |  1 | 0  | -2 | 1 | Std
+Shield, Round   | Single |  0 | 0  |  2 | 0  | -1 | 2 | Inexp
+Shield, Heater  | Single |  0 | 0  |  3 | 0  | 0  | 2 | Std
+Cudgel          | Great  |  1 | 4  |  1 | 7  | 1  | 2 | Inexp
+Farm Implement  | Great  |  1 | 3  |  1 | 5  | 0  | 2 | Inexp
+Flail           | Great  |  1 | 3  |  1 | 8  | 0  | 2 | Inexp
+Pole Arm        | Great  |  3 | 4  |  1 | 8  | 0  | 2 | Std
+Pole Axe        | Great  |  1 | 5  |  0 | 11 | 1  | 2 | Std
+Spear, Long     | Great  |  3 | 3  |  1 | 7  | 0  | 3 | Inexp
+Sword, Great    | Great  |  2 | 5  |  2 | 9  | 1  | 2 | Exp
+Staff           | Great  |  2 | 3  |  3 | 2  | -1 | 2 | Inexp
+Warhammer       | Great  |  0 | 6  |  0 | 12 | 2  | 3 | Std
+Axe, Throwing   | Thrown |  0 | 2  |  0 | 6  | 0  | 1 | Std   | 5
+Javelin         | Thrown |  0 | 2  |  0 | 5  | 0  | 1 | Std   | 10
+Knife           | Thrown |  0 | 1  |  0 | 2  | -2 | 0 | Inexp | 5
+Sling           | Thrown | -3 | 1  |  0 | 4  | -3 | 0 | Inexp | 20
+Stone           | Thrown |  0 | 1  |  0 | 2  | -1 | 1 | Inexp | 5
+Bow, Long       | Bow    | -2 | 4  |  0 | 8  | 2  | 2 | Exp   | 30
+Bow, Short      | Bow    | -1 | 3  |  0 | 6  | -1 | 2 | Std   | 15
+"""
+#: The Armor Table of DE p. 400: partial and full Prot and Load, and Cost.
+PRINTED_ARMOR = """
+Quilted/Fur              | 1 | 2 | - | - | Inexp
+Heavy Leather            | 2 | 3 | - | - | Inexp
+Metal Reinforced Leather | 2 | 2 | 4 | 4 | Std
+Leather Scale            | 3 | 3 | 5 | 5 | Std
+Metal Scale              | 4 | 4 | 7 | 7 | Std
+Chain Mail               | 6 | 4 | 9 | 6 | Exp
+"""
+ABILITIES = {
+    "ab_brawl": "Brawl",
+    "ab_single_weapon": "Single",
+    "ab_great_weapon": "Great",
+    "ab_thrown_weapon": "Thrown",
+    "ab_bows": "Bow",
+}
+COSTS: dict[CostClass | None, str] = {
+    "inexpensive": "Inexp",
+    "standard": "Std",
+    "expensive": "Exp",
+    None: "-",
+}
+
+
+def _rows(printed: str) -> list[list[str]]:
+    lines = printed.strip().splitlines()
+    return sorted([cell.strip() for cell in line.split("|")] for line in lines)
+
+
+def _cells(*figures: int | None) -> list[str]:
+    return ["-" if figure is None else str(figure) for figure in figures]
+
+
+def test_every_weapon_and_shield_is_as_the_book_prints_it() -> None:
+    entries = load_definitive_edition().entries.values()
+    weapons = [entry for entry in entries if isinstance(entry, Weapon)]
+    assert _rows(PRINTED_WEAPONS) == sorted(
+        [
+            w.name,
+            ABILITIES[w.ability],
+            *_cells(w.initiative, w.attack, w.defense, w.damage, w.min_strength),
+            str(w.load),
+            COSTS[w.cost],
+            *([str(w.range)] if w.type == "missile" else []),
+        ]
+        for w in weapons
+    )
+    assert {w.name for w in weapons if w.is_unarmed} == {"Dodge", "Fist", "Kick"}
+    assert all((w.type == "shield") == w.name.startswith("Shield") for w in weapons)
+    pages = {(w.type, w.citation.page) for w in weapons}
+    assert pages == {("melee", 400), ("shield", 400), ("missile", 401)}
+    assert all(w.text for w in weapons)
+
+
+def test_every_armor_is_as_the_book_prints_it() -> None:
+    entries = load_definitive_edition().entries.values()
+    armors = [entry for entry in entries if isinstance(entry, Armor)]
+    assert _rows(PRINTED_ARMOR) == sorted(
+        [
+            a.name,
+            *(
+                cell
+                for worn in (a.partial, a.full)
+                for cell in (
+                    _cells(worn.protection, worn.load) if worn else _cells(None, None)
+                )
+            ),
+            COSTS[a.cost],
+        ]
+        for a in armors
+    )
+    assert all(a.text and a.citation.page == 400 for a in armors)

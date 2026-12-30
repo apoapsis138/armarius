@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from ..catalog import LONG_TEXT
+
 #: An entry's fields as a House rule is written.
 Written = dict[str, object]
 
@@ -36,3 +38,10 @@ NO_FIELDS: Final = FieldSides(frozenset(), frozenset())
 EVERY_ENTRY: Final = NO_FIELDS.and_also(asked="name citation", left="id")
 #: Of where it is printed, a form asks the page. Its source says the rest.
 CITATION: Final = NO_FIELDS.and_also(asked="page", left="book verified pack")
+
+
+def described(page: int | None, text: str, summary: str) -> Written:
+    """What a form says of any entry last, as the entry has it."""
+    said = text.strip()
+    short = summary.strip() if len(said) > LONG_TEXT else ""
+    return {"page": page, "text": said, "summary": short or None}

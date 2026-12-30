@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Protocol
 from ..catalog import (
     LONG_TEXT,
     Ability,
+    Armor,
     ArtEntry,
     BookCodes,
     Catalog,
@@ -20,6 +21,7 @@ from ..catalog import (
     MagicalTradition,
     Spell,
     VirtueOrFlaw,
+    Weapon,
 )
 from ..records import (
     STAINED_GLASS,
@@ -109,7 +111,14 @@ class Summary:
 
 def with_text(
     details: Summary,
-    entry: Ability | ArtEntry | House | MagicalTradition | Spell | VirtueOrFlaw,
+    entry: Ability
+    | Armor
+    | ArtEntry
+    | House
+    | MagicalTradition
+    | Spell
+    | VirtueOrFlaw
+    | Weapon,
 ) -> Summary:
     """`details` with what the book says of `entry`: all of it, or its summary
     with the whole beside it if that is long."""

@@ -522,6 +522,7 @@ def _weapon_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             target_id=entry.ability,
             expected_kind=Ability,
             needs_detail=True,
+            is_rolled=True,
         )
 
 
@@ -601,6 +602,11 @@ def check_references(
                         f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"{found.id!r}, which is no "
                         f"{ref.category.replace('_', ' ').title()}."
+                    )
+                if ref.is_rolled and isinstance(found, Ability) and found.never_rolled:
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is never rolled."
                     )
                 if ref.detail and not found.has_blank:
                     at = ".".join(filter(None, (ref.where, ref.detail_field)))

@@ -88,7 +88,7 @@ class Weapon(CatalogEntry):
                 raise ValueError(f"range must be at most {MOST_RANGE}")
 
     def _check_unarmed(self) -> None:
-        with naming("cost"):
+        with naming("cost" if self.cost is None else "min_strength"):
             if (self.cost is None) != (self.min_strength is None):
                 raise ValueError(
                     "cost and min_strength go together: leave out both for a way "
@@ -106,7 +106,7 @@ class Weapon(CatalogEntry):
         with naming("load"):
             if self.load:
                 raise ValueError("a way to fight unarmed has a load of 0")
-        with naming("damage"):
+        with naming("attack" if self.attack is None else "damage"):
             if (self.attack is None) != (self.damage is None):
                 raise ValueError("attack and damage go together")
 
