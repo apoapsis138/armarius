@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import assert_refused_unchanged, writer_on
 from sources_kit import (
     FEN_LORE,
@@ -56,6 +57,17 @@ BOG_LORE: dict[str, Any] = {
     "id": "practice:bog_lore",
     "name": "Bog Lore",
     "text": "Paths across deep bogs.",
+}
+TURNIP_FAIR: dict[str, Any] = {
+    "id": "practice:turnip_fair",
+    "kind": "named_day",
+    "name": "Turnip Fair",
+    "month": 6,
+    "day": 24,
+    "day_kind": "holy_day",
+    "book": "Practice Pack",
+    "page": 1,
+    "verified": False,
 }
 REED_WALKER: dict[str, Any] = {
     **MARSH_BORN,
@@ -728,3 +740,75 @@ def test_replace_refuses_stale_abbreviation_and_invalid_conflict_choices(
                     choices=bad_choices,
                 ),
             )
+
+
+def test_a_folder_brings_back_what_it_dropped_only_if_no_form_writes_its_kind(
+    tmp_path: Path, path: Path
+) -> None:
+    """A named day has no form to move or delete the saga's copy with, as an
+    Ability has."""
+    evil = {**TURNIP_FAIR, "day_kind": "evil_day"}
+
+    with writer_on(path) as writer:
+        src_id = bring_in(writer, pack(tmp_path, TURNIP_FAIR, FEN_LORE))
+
+        def newer(folder: str, *entries: dict[str, Any]) -> ReplaceSource:
+            return ReplaceSource(
+                actor=Desk(),
+                source_id=src_id,
+                instead_of=SourceSnapshot.of(_sources(path)["Practice Pack"]),
+                entries=source_entries(read_pack(pack(tmp_path / folder, *entries))),
+            )
+
+        def fair() -> SourceEntry:
+            return _entry(_sources(path)["Practice Pack"], TURNIP_FAIR["id"])
+
+        first = fair()
+        for turn, back in enumerate((TURNIP_FAIR, evil)):
+            gone = newer(f"gone{turn}", MARSH_BORN, FEN_LORE)
+            assert isinstance(answer(writer, gone), Applied)
+            assert fair() == replace(first, delivered=None)
+            assert [day.day_kind for day in played(writer, path).named_days] == [
+                "holy_day"
+            ]
+            restored = newer(f"back{turn}", MARSH_BORN, FEN_LORE, back)
+            assert isinstance(answer(writer, restored), Applied)
+            assert fair().delivered == fair().entry and _json(fair()) == back
+
+        assert isinstance(answer(writer, newer("no_fen", evil)), Applied)
+        assert_refused_unchanged(
+            writer,
+            path,
+            newer("fen_back", evil, FEN_LORE),
+            match="Fen Lore (practice:fen_lore), which is already a House rule",
+        )
+
+
+@pytest.mark.parametrize("damaged", ["not json", "{}", '{"kind": []}'])
+def test_an_entry_that_names_no_kind_is_never_written_over(damaged: str) -> None:
+    """It may have been a House rule."""
+    entry_id = TURNIP_FAIR["id"]
+    source = _practice(SourceEntry(id=entry_id, entry=damaged))
+    back = SourceEntry(id=entry_id, entry=json.dumps(TURNIP_FAIR))
+    now = replacement(source, [back], {})
+    assert now.collisions == now.entries == source.entries
+    assert now.conflicts == ()
+
+
+def test_a_dropped_entry_that_comes_back_as_it_was_is_told_as_matching() -> None:
+    said = json.dumps(TURNIP_FAIR)
+    source = _practice(SourceEntry(id=TURNIP_FAIR["id"], entry=said))
+    now = replacement(source, [SourceEntry(id=TURNIP_FAIR["id"], entry=said)], {})
+    assert now.matched == now.entries
+    assert [entry.delivered for entry in now.entries] == [said]
+
+
+def _practice(*entries: SourceEntry) -> SagaSource:
+    return SagaSource(
+        id="source-practice",
+        prefix="practice",
+        title="Practice Pack",
+        abbreviation="PP",
+        in_play=True,
+        entries=entries,
+    )

@@ -56,6 +56,7 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
+from .days import NamedDay
 from .effects import (
     Answer,
     HasState,
@@ -379,6 +380,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Coverage: _f(plain="protection load"),
             Armor: _f(
                 nested="citation partial full", plain=f"{_HEAD} cost text summary"
+            ),
+            NamedDay: _f(
+                nested="citation",
+                plain=f"{_HEAD} month day easter_offset day_kind",
             ),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),

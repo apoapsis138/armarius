@@ -18,11 +18,15 @@ from conftest import (
     writer_on,
 )
 from creation_kit import send, take_one
+from sources_kit import played
 
+from armarius.calendarium import kinds_of_day
 from armarius.catalog import (
     EntryRef,
     load_definitive_edition,
+    pack_file_text,
     read_pack,
+    read_pack_file,
     source_entries,
 )
 from armarius.commands import (
@@ -32,12 +36,14 @@ from armarius.commands import (
     ChooseHouse,
     Desk,
     RecordsRead,
+    RemoveSource,
     SingleWriter,
     SpendCreationXp,
+    SwitchSource,
     TakeStartingSpell,
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
-from armarius.records import ArtXp, Character, Chosen, TakenEntry
+from armarius.records import ArtXp, Character, Chosen, SagaDate, TakenEntry
 from armarius.rules import NO_AURA, Pick, RuleContext, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
@@ -456,3 +462,39 @@ def test_practice_pack_magical_tradition_loads_and_joins(tmp_path: Path) -> None
             t.id == "practice:turnip_champion" and t.grant is None
             for t in char.virtues_and_flaws
         )
+
+
+def test_the_practice_day_is_holy_only_while_its_source_is_in_play(tmp_path: Path):
+    """As it is again once brought back from a file of that source."""
+    path = new_saga(tmp_path)
+    feast = SagaDate(year=1220, month=11, day=3)
+    with writer_on(path) as writer:
+
+        def kinds() -> frozenset[str]:
+            return kinds_of_day(feast, played(writer, path).named_days)
+
+        def done(command: AddSource | RemoveSource | SwitchSource) -> None:
+            assert isinstance(writer.submit(command).result(10), Applied)
+
+        assert kinds() == set()
+        _add_the_pack(writer)
+        assert kinds() == {"holy_day"}
+        with SagaReader.open(path) as saga:
+            (source,) = saga.saga_sources()
+        done(SwitchSource(actor=Desk(), source_id=source.id, in_play=False))
+        assert kinds() == set()
+        file = tmp_path / "Practice.json"
+        file.write_text(pack_file_text(source), encoding="utf-8")
+        done(RemoveSource(actor=Desk(), source_id=source.id))
+        read = read_pack_file(file)
+        done(
+            AddSource(
+                actor=Desk(),
+                prefix=read.pack.info.name,
+                abbreviation=read.abbreviation,
+                title=read.title,
+                entries=source_entries(read.pack),
+                lasting_id=read.id,
+            )
+        )
+        assert kinds() == {"holy_day"}

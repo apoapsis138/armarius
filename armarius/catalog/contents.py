@@ -22,6 +22,7 @@ from ..records import (
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .blanks import Blank, folded_choice
 from .creation import CreationStage, GivenStage
+from .days import NamedDay
 from .entries import ArtEntry, House
 from .shapes import (
     BOOK_CODES,
@@ -125,6 +126,8 @@ class Catalog:
     creation_stages: tuple[CreationStage, ...] = field(
         init=False, repr=False, compare=False
     )
+    #: Every named day in play, in the order they are loaded.
+    named_days: tuple[NamedDay, ...] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -179,8 +182,13 @@ class Catalog:
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
         object.__setattr__(self, "_arts", MappingProxyType(arts))
-        groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
-        object.__setattr__(self, "_ability_groups", groups)
+        for name, shape in (
+            ("_ability_groups", AbilityGroup),
+            ("creation_stages", CreationStage),
+            ("named_days", NamedDay),
+        ):
+            of_shape = tuple(e for e in frozen.values() if isinstance(e, shape))
+            object.__setattr__(self, name, of_shape)
         sizes: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
         for source in (frozen, *(out.entries for out in self.out_of_play)):
             for entry in source.values():
@@ -188,8 +196,6 @@ class Catalog:
                     sizes[entry.kind, entry.name].add(entry.size)
         two_tiered = frozenset(key for key, tiers in sizes.items() if len(tiers) > 1)
         object.__setattr__(self, "_two_tiered", two_tiered)
-        stages = tuple(e for e in frozen.values() if isinstance(e, CreationStage))
-        object.__setattr__(self, "creation_stages", stages)
         object.__setattr__(
             self,
             "_tables_by_measure",

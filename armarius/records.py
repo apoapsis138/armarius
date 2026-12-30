@@ -440,6 +440,11 @@ def days_in_month(year: int, month: int) -> int:
     return 30 if month in (4, 6, 9, 11) else 31
 
 
+#: What a day someone names is to the rules: a holy day or an evil day (DE pp.
+#: 415, 418), or no more than a name.
+DayMark = Literal["holy_day", "evil_day", "neither"]
+
+
 @dataclass(frozen=True, slots=True, order=True, kw_only=True)
 class SagaDate(Kept):
     """A day of the Julian calendar, by day or by night. They sort in order of
