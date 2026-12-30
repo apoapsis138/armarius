@@ -6,6 +6,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Weapons and shields: pp. 400-401
 - Load, Burden and Encumbrance: p. 403
 - Primitive Equipment: p. 141
+- Social Statuses and the arms they start with: pp. 69, 73, 78, 88, 95
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from seat_permissions_kit import ANA, ANAS, BEN, BENS, OPEN, SG, UNSEEN, outcome
 from sources_kit import answer, practice
 from test_gear_catalog import MAIL
 
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import Catalog, CatalogEntry, load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
@@ -46,6 +47,7 @@ from armarius.records import (
 from armarius.rules import (
     RuleContext,
     burden_total,
+    check_starting_gear,
     encumbrance_total,
     held_gear,
     load_total,
@@ -161,6 +163,59 @@ def test_primitive_equipment_counts_what_is_not_inexpensive(
 
 
 @pytest.mark.parametrize(
+    "now",
+    [
+        replace(CATALOG.entries["armor_metal_scale"], full=None),
+        replace(CATALOG.entries["vf_tough"], id="armor_metal_scale"),
+    ],
+    ids=["no longer made as full armor", "no longer armor"],
+)
+def test_armor_in_a_form_the_catalog_lacks_is_no_armor(now: CatalogEntry):
+    """Nothing about it counts, a Flaw about the armor they wear included."""
+    flaw = TakenEntry(id="vf_primitive_equipment", copy_id="f")
+    context = _context(
+        worn("armor_metal_scale"),
+        virtues_and_flaws=(flaw,),
+        catalog=Catalog({**CATALOG.entries, now.id: now}),
+    )
+    assert (burden_total(context).total, soak_total(context).total) == (0, 0)
+    [suit] = held_gear(context)
+    assert suit.uncounted == "The catalog no longer has it in the form they have."
+
+
+@pytest.mark.parametrize(
+    ("status", "page", "words", "poor_too"),
+    [
+        ("Knight", 88, "high quality weapons and armor, and a horse", False),
+        ("Emir", 78, "high quality weapons and armor, and a horse", False),
+        ("Brother Knight", 73, "high-quality weapons and armor, and two horses", False),
+        (
+            "Brother Sergeant",
+            73,
+            "high-quality weapons and armor, and two horses",
+            False,
+        ),
+        ("Almogavar", 69, "Standard Armaments", True),
+        ("Almogaten", 69, "Standard Armaments", True),
+        ("Mamluk", 95, "If the storyguide allows it", True),
+    ],
+)
+def test_a_social_status_says_what_arms_it_may_start_with(
+    status: str, page: int, words: str, poor_too: bool
+):
+    """Each on its own page, and those that say so only for someone not Poor."""
+    entry_id = f"vf_{status.lower().replace(' ', '_')}"
+    held = (TakenEntry(id=entry_id, copy_id="s"),)
+    [said] = check_starting_gear(_context(virtues_and_flaws=held))
+    assert (said.step, said.mark, said.citation.page) == ("Equipment", "☞", page)
+    assert said.words.startswith(f"{status}: ")
+    assert words in said.words
+    assert not said.is_unmet
+    poor = (*held, TakenEntry(id="vf_poor", copy_id="p"))
+    assert bool(check_starting_gear(_context(virtues_and_flaws=poor))) == poor_too
+
+
+@pytest.mark.parametrize(
     "wrong",
     [
         {"name": ""},
@@ -265,7 +320,8 @@ def test_an_edit_gives_each_new_piece_an_id_and_keeps_the_rest(
         (GearItem(entry="armor_heavy_leather", coverage="full"), "There is no full"),
         (GearItem(entry="weapon_gone"), "no such Weapon or armor"),
         (GearItem(entry="vf_tough"), "no such Weapon or armor"),
-        (replace(AXE, entry="armor_chain_mail", place="carried"), "partial or full"),
+        (replace(AXE, entry="weapon_club"), "into something else"),
+        (replace(AXE, entry=None, name="Rope", place="carried"), "into something else"),
     ],
 )
 def test_an_edit_adds_only_gear_the_catalog_has(
@@ -403,5 +459,9 @@ def test_gear_its_catalog_lost_stays_and_counts_for_nothing(tmp_path: Path, path
         assert [note.split(": ")[1] for note in (*notes, *soak_notes)] == [
             "It is in a source that is out of play."
         ] * 3
-        carried = [replace(each, place="carried") for each in _gear(path, "anas")]
+        sword, mail = _gear(path, "anas")
+        for wrong in (replace(sword, id=""), replace(mail, coverage="partial")):
+            edit = _edit(path, "anas", wrong)
+            assert_refused_unchanged(writer, path, edit, match="no such Weapon")
+        carried = [replace(each, place="carried") for each in (sword, mail)]
         assert isinstance(answer(writer, _edit(path, "anas", *carried)), Applied)

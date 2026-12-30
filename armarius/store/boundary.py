@@ -17,7 +17,15 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from ..records import ROLES, Kept, Role, SagaDate, choices_text, is_whole_number
+from ..records import (
+    ROLES,
+    Character,
+    Kept,
+    Role,
+    SagaDate,
+    choices_text,
+    is_whole_number,
+)
 from .errors import InvalidRecord
 from .kinds import Kind
 
@@ -47,7 +55,8 @@ def problem(error: ValidationError, whole: str = "the record") -> str:
 
 def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
     """The record's columns (with `id`) and its JSON body. InvalidRecord if
-    a field holds a value its type doesn't allow, or the id is empty."""
+    a field holds a value its type doesn't allow, or the id of it or of a piece
+    of gear is empty."""
     checker = adapter(kind.record)
     try:
         fields: dict[str, Any] = checker.dump_python(
@@ -57,6 +66,8 @@ def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
         raise InvalidRecord(f"{kind.name} not saved, {problem(error)}") from None
     if fields.get("id") == "":
         raise InvalidRecord(f"{kind.name} not saved, id: it is empty")
+    if isinstance(record, Character) and not all(piece.id for piece in record.gear):
+        raise InvalidRecord(f"{kind.name} not saved, a piece of gear has no id")
     columns = {
         name: fields.pop(name) for name in ("id", *kind.columns) if name in fields
     }

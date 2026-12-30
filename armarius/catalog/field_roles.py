@@ -31,6 +31,7 @@ from .conditions import (
     IsOfType,
     JudgedAtTable,
     MayEnter,
+    MayStartWith,
     Not,
     NoUntrainedUse,
     Opens,
@@ -261,6 +262,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
+            MayStartWith: _f(nested=_FACT, plain="words"),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),

@@ -141,6 +141,10 @@ def _bad_record(document: dict[str, Any]) -> None:
     document["records"]["character"][0]["name"] = 3
 
 
+def _gear_with_no_id(document: dict[str, Any]) -> None:
+    document["records"]["character"][0]["gear"] = [{"id": "", "name": "Rope"}]
+
+
 def _swapped_picture(document: dict[str, Any]) -> None:
     document["pictures"][0]["data"] = document["pictures"][1]["data"]
 
@@ -220,6 +224,7 @@ def _older_with_no_such_season(document: dict[str, Any]) -> None:
         (_drop_covenant, LinkError, "links to something"),
         (_drop_holder, LinkError, "character 'ch-1' not saved: it links to something"),
         (_bad_record, InvalidRecord, "character 'ch-1' in the import is damaged"),
+        (_gear_with_no_id, InvalidRecord, "a piece of gear has no id"),
         (_swapped_picture, InvalidRecord, "doesn't match its bytes"),
         (_newer, NewerSaga, "newer Armarius"),
         (_unknown_kind, InvalidRecord, "dragon"),

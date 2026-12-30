@@ -46,7 +46,7 @@ MAGUS = Character(
     wizard_sigil="A faint smell of woodsmoke.",
     presence=-1,
     stamina=1,
-    gear=(worn("armor_metal_reinforced_leather", "partial"),),
+    gear=(replace(worn("armor_metal_reinforced_leather", "partial"), id="armor"),),
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
         AbilityXp(id="ab_lost", xp=5),

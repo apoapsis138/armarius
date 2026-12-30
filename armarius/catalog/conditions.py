@@ -38,6 +38,7 @@ from .shapes import (
     Citation,
     NotWritten,
     check_counts,
+    check_non_blank,
     check_trimmed,
     folded,
     naming,
@@ -69,6 +70,7 @@ FactName = Literal[
     "ignores_the_gift",
     "attuned_to",
     "created_as_another_house",
+    "may_start_with",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -233,6 +235,20 @@ class CreatedAsAnotherHouse(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MayStartWith(AnyFact):
+    """They may have certain gear as they are created."""
+
+    name: ClassVar[Literal["may_start_with"]] = "may_start_with"
+    #: Which, to be shown as it is written here.
+    words: str
+
+    def __post_init__(self) -> None:
+        with naming("words"):
+            check_non_blank(self.words, "words")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MayEnter(AnyFact):
     """They may be in the state it names."""
 
@@ -365,6 +381,7 @@ Fact = (
     | IgnoresTheGift
     | AttunedTo
     | CreatedAsAnotherHouse
+    | MayStartWith
 )
 
 

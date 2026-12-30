@@ -13,12 +13,13 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Final
 
-from ..catalog import DE_BOOK, Armor, Catalog, Citation, Coverage, Weapon
+from ..catalog import DE_BOOK, Armor, Catalog, Citation, Coverage, MayStartWith, Weapon
 from ..records import Character, GearItem
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
-from .modifiers import collect_modifiers
+from .creation import Check, Concern
+from .modifiers import collect_modifiers, facts_in_force
 
 BURDEN_CITATION = Citation(book=DE_BOOK, page=403, verified=True)
 #: The least Load that is each Burden (DE p. 403). The table ends at 10, so
@@ -118,12 +119,12 @@ def _held(context: RuleContext, piece: GearItem, strength: int) -> HeldGear:
                 entry=entry,
                 covers=covers,
             )
-        case Weapon() | Armor():
-            why = "The catalog no longer has it in the form they have."
-        case _ if context.catalog.known(piece.entry):
+        case None if context.catalog.known(piece.entry):
             why = "It is in a source that is out of play."
-        case _:
+        case None:
             why = "The catalog doesn't have it."
+        case _:
+            why = "The catalog no longer has it in the form they have."
     return HeldGear(piece=piece, label=label, load=0, uncounted=why)
 
 
@@ -203,4 +204,21 @@ def worn_armor(context: RuleContext) -> HeldGear | None:
     """The suit of armor they wear, counted or not."""
     return next(
         (each for each in held_gear(context) if each.piece.place == "worn"), None
+    )
+
+
+def check_starting_gear(context: RuleContext) -> tuple[Check, ...]:
+    """What gear each Virtue or Flaw says they may start with, such as a
+    Knight's arms and horse (DE p. 88). It is only advice: no points are spent
+    on gear, and a character may start with whatever they might reasonably have
+    acquired (DE p. 52)."""
+    return tuple(
+        Check(
+            step="Equipment",
+            mark="☞",
+            words=f"{context.catalog.label(taken)}: {fact.words}",
+            citation=entry.citation,
+            about=(Concern(taken.copy_id, fact.words),),
+        )
+        for entry, taken, fact in facts_in_force(context, MayStartWith)
     )

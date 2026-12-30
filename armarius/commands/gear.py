@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..catalog import Armor, Catalog, Weapon
+from ..catalog import Armor, Catalog, CatalogEntry, Weapon
 from ..records import (
     MOST_GEAR_PIECES,
     UNNAMED,
@@ -19,20 +19,23 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 def settle_gear(new: Character, saved: Character | None, catalog: Catalog) -> Character:
     """An edited character, with a random id on each piece the edit adds.
-    Refuses an id the edit made up, and a weapon or armor in a form that the
-    catalog doesn't have it in. One saved in that form may stay."""
-    had = {piece.id: piece for piece in saved.gear} if saved else {}
+    Refuses an id the edit made up or moved to something else, and a weapon or
+    armor in a form that the catalog doesn't have it in. One saved in that form
+    may stay."""
+    had = {piece.id: piece for piece in saved.gear if piece.id} if saved else {}
     for piece in new.gear:
         was = had.get(piece.id)
         if piece.id and was is None:
             raise Refusal("An edit can't choose a piece of gear's id.")
-        if was is None or (was.entry, was.coverage) != (piece.entry, piece.coverage):
-            _refuse_wrong_form(piece, catalog)
+        if was and was.entry != piece.entry:
+            raise Refusal("An edit can't turn a piece of gear into something else.")
+        if piece.entry and (was is None or was.coverage != piece.coverage):
+            _refuse_wrong_form(piece, catalog.get(piece.entry))
     return with_gear_ids(new)
 
 
-def _refuse_wrong_form(piece: GearItem, catalog: Catalog) -> None:
-    match entry := catalog.get(piece.entry or ""):
+def _refuse_wrong_form(piece: GearItem, entry: CatalogEntry | None) -> None:
+    match entry:
         case Weapon(is_unarmed=True):
             raise Refusal(f"{entry.name} is a way to fight, and nobody can have one.")
         case Weapon() if piece.coverage is not None:
@@ -43,8 +46,10 @@ def _refuse_wrong_form(piece: GearItem, catalog: Catalog) -> None:
             raise Refusal(f"Say whether the {entry.name} is partial or full.")
         case Armor() if not entry.is_made_as(piece):
             raise Refusal(f"There is no {piece.coverage} {entry.name}.")
-        case _:
+        case Weapon() | Armor():
             pass
+        case _:
+            raise Refusal("The catalog has no such Weapon or armor.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

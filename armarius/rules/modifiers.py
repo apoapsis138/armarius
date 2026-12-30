@@ -114,13 +114,15 @@ def _uses(asked: UsesGear, context: RuleContext) -> bool:
     place = "in_hand" if asked.gear == "weapon" else "worn"
     shape = Weapon if asked.gear == "weapon" else Armor
     used = (
-        context.catalog.get(piece.entry)
+        (piece, context.catalog.get(piece.entry))
         for piece in context.character.gear
         if piece.place == place and piece.entry
     )
     return any(
-        isinstance(entry, shape) and entry.cost not in (None, asked.cost_other_than)
-        for entry in used
+        isinstance(entry, shape)
+        and entry.is_made_as(piece)
+        and entry.cost not in (None, asked.cost_other_than)
+        for piece, entry in used
     )
 
 
