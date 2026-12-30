@@ -80,6 +80,12 @@ from armarius.seats import DESKTOP, Role, Viewer
 from armarius.store import SagaReader
 
 SEATS = (ANA, BEN, SG, OTHER_SG, OTHER_PLAYING)
+A_ROW: dict[str, object] = {
+    "": "SaveRow",
+    "character_id": "ch-ana",
+    "stage_id": "stage_apprenticeship",
+    "key": "creo",
+}
 
 
 @dataclass
@@ -206,6 +212,9 @@ def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:
         {"": "SubmitForm", "form_id": "f-1", "given": {"trait": "\ud800"}},
         {"": "AskForm", "form_id": "f-1", "given": {}, "held": [], "actor": "desk"},
         {"": "OpenForm", "handle": {"": "EditSagaForm"}},
+        {"": "PageAsk", "chosen_years": {"../stage": 1}},
+        {**A_ROW, "added": [["../bad", ""]]},
+        {**A_ROW, "xp": {"over": 0, "now": 10**9}},
         [],
     ],
 )
@@ -241,6 +250,10 @@ async def test_a_form_is_opened_answered_and_made_over_wire(
     ):
         assert isinstance(answer := await seat(gone), TurnedDown), gone
         assert answer.reason == "stale" and not answer.again
+    # What fits its field and names nothing the form has is refused alone.
+    fresh = await seat.open(act_named(await seat(PageAsk()), "New Character"))
+    odd = await seat(AskForm(form_id=fresh.form_id, given={"type": "bogus"}))
+    assert isinstance(odd, TurnedDown) and odd.reason == "invalid"
     refused = await seat.raw({"": "PageAsk", "kind": "diary"})
     assert refused["code"] == "malformed"
     pipe.close_peer()
@@ -262,6 +275,14 @@ async def test_a_role_changed_since_closes_what_was_open(
         OpenForm(handle=handle(act)),
     ):
         assert isinstance(await seat(old), TurnedDown)
+    # Back in the role, nothing goes by a name it had before, and a page read
+    # twice names its forms alike.
+    host.set_role("ana", "storyguide")
+    seat.role = "storyguide"
+    await seat(OpenForm(handle=handle(act)))
+    again, more = await seat.sheet("ch-ana"), await seat.sheet("ch-ana")
+    assert again == more
+    assert handle(act) not in {handle(each) for each in acts_in(again)}
     pipe.close_peer()
 
 

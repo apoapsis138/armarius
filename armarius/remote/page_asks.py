@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import cast
 
@@ -122,6 +122,8 @@ type Asking = (
 )
 #: What may change the saga, so counts against a seat's own limit.
 CHANGES = (SubmitForm, SaveRow, SaveLabSeasons)
+#: The furthest from 0 a number a seat sends may be, as rules count up to it.
+MOST_NUMBER = 1_000_000
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -183,11 +185,30 @@ type Answering = (
 )
 
 
+def _largest(found: object) -> float:
+    """How far from 0 any number in some JSON is."""
+    if isinstance(found, int | float):
+        return abs(found)
+    held: Iterable[object] = ()
+    if isinstance(found, dict):
+        held = cast("dict[str, object]", found).values()
+    elif isinstance(found, list):
+        held = cast("list[object]", found)
+    return max(map(_largest, held), default=0)
+
+
 def read_asking(found: object) -> Asking:
     """What a seat asks. ValueError if it is nothing a seat may."""
     asking = cast("Asking", decode(found, Asking))
-    if isinstance(asking, PageAsk) and not asking.character_id:
-        return asking
+    if _largest(found) > MOST_NUMBER:
+        raise ValueError(f"No number may be past {MOST_NUMBER:,}.")
+    if isinstance(asking, PageAsk):
+        for stage in (*asking.chosen_years, *asking.typed, *asking.ages):
+            check_catalog_id(stage, "stage_id")
+        if not asking.character_id:
+            return asking
+    if isinstance(asking, SaveRow):
+        Typed(added=asking.added)  # which checks them
     for name in ("character_id", "form_id", "handle", "roll_request_id"):
         if (value := getattr(asking, name, None)) is not None:
             check_plain_id(value, name)

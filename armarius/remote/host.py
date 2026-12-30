@@ -147,6 +147,7 @@ _LARGE = WelcomeMsg | ViewMsg | ViewUpdateMsg | PictureMsg | PageAnswerMsg
 #: The Commands that make a record, which a seat may send only so many of.
 _CREATES = (Create, CreateFromTemplate, CreateAndTake)
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
+_NO_SENSE = Refused("invalid", "The host could make nothing of that.")
 
 
 def client_peer_key(remote: str, forwarded_for: str | None = None) -> str:
@@ -801,6 +802,8 @@ class RemoteHost:
                     ViewUpdateMsg(role=told, view=read.wire),
                     require_role=state.role,
                 ):
+                    if not same_role:
+                        session.pages = None
                     session.role = state.role
                     session.last_view = read.view
                     session.last_catalog = read.catalog
@@ -1405,6 +1408,9 @@ class RemoteHost:
                 if result is None:
                     return
                 applied = isinstance(result, Applied)
+                live = self._live_state(session)
+                if live is None or live.role != msg.as_role:
+                    break
                 step = partial(found.then, result)
         except StoreError:
             log.exception("Failed to read a page for %s.", session.seat_id)
@@ -1415,8 +1421,15 @@ class RemoteHost:
                 request_id=msg.request_id,
             )
             return
-        sent = await self._send_safe(session, found, require_role=msg.as_role)
-        if not sent and not session.closed:
+        except ValueError, KeyError:
+            # An answer that fits its field may still name nothing its form has.
+            log.exception("A question of %s's made no sense.", session.seat_id)
+            made = page_asks.Made() if applied else _turned_down(_NO_SENSE)
+            found = _page_message(msg, made)
+        sent = not isinstance(found, ToSend) and await self._send_safe(
+            session, found, require_role=msg.as_role
+        )
+        if not sent and self._live_state(session) is not None:
             blind = page_asks.Made() if applied else _turned_down(_ROLE_CHANGED)
             await self._send_safe(session, _page_message(msg, blind))
 

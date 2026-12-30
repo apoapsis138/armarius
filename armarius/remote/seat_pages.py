@@ -11,6 +11,7 @@ seat holds only the handle it hands back.
 
 from __future__ import annotations
 
+import secrets
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -104,6 +105,8 @@ class ToSend:
 class _Open:
     make: Callable[[Look], _Request | None]
     request: _Request
+    #: Whether a refusal closes it, as it names the version its page showed.
+    once: bool = False
 
 
 class SeatPages:
@@ -113,20 +116,26 @@ class SeatPages:
     def __init__(self, viewer: Viewer) -> None:
         self.viewer = viewer
         self._count = 0
+        # So that no name is given twice on a connection whose role came back.
+        self._mark = secrets.token_hex(4)
         self._handles: OrderedDict[str, ActForm] = OrderedDict()
+        self._named: dict[ActForm, str] = {}
         self._forms: OrderedDict[str, _Open] = OrderedDict()
 
     def keep(self, form: ActForm) -> str:
-        """The handle `form` is asked for by from here on."""
-        handle = self._name("h")
-        self._handles[handle] = form
+        """The handle `form` is asked for by from here on: the one an equal form
+        has, so a table read again for each key typed uses up none."""
+        handle = self._named.setdefault(form, "") or self._name("h")
+        self._named[form], self._handles[handle] = handle, form
+        self._handles.move_to_end(handle)
         if len(self._handles) > MOST_HANDLES:
-            self._handles.popitem(last=False)
+            _, oldest = self._handles.popitem(last=False)
+            del self._named[oldest]
         return handle
 
     def _name(self, kind: str) -> str:
         self._count += 1
-        return f"{kind}-{self._count}"
+        return f"{kind}-{self._mark}-{self._count}"
 
     def answer(
         self, look: Look, asking: Asking, request_id: str = ""
@@ -139,7 +148,7 @@ class SeatPages:
                 form = self._handles.get(asking.handle)
                 return _CLOSED if form is None else self._prepare(look, form)
             case SetScoreForm():
-                return self._open(look, partial(_request, asking))
+                return self._open(look, partial(_request, asking), once=True)
             case AddRow():
                 return self._open(look, partial(_adding, asking))
             case ReadRows():
@@ -197,6 +206,8 @@ class SeatPages:
         look: Look,
         make: Callable[[Look], _Request | None],
         request: _Request | None = None,
+        *,
+        once: bool = False,
     ) -> Answering:
         request = request or _made(look, make)
         if request is None:
@@ -208,7 +219,7 @@ class SeatPages:
             cancel=request.cancel,
             asked=request.asked(),
         )
-        self._forms[opened.form_id] = _Open(make, request)
+        self._forms[opened.form_id] = _Open(make, request, once)
         if len(self._forms) > MOST_FORMS:
             self._forms.popitem(last=False)
         return opened
@@ -242,14 +253,19 @@ class SeatPages:
         if isinstance(made, Command):
             if isinstance(made, RollCommand):
                 made = replace(made, request_id=request_id)
-            return _sending(made, partial(self._sent, asking))
+            sending = _sending(made, partial(self._sent, asking))
+            if isinstance(sending, TurnedDown):
+                del self._forms[asking.form_id]
+            return sending
         if isinstance(made, Ticked | tuple):
             del self._forms[asking.form_id]
             return Chosen(value=cast("Ticked | Picked", made))
+        # Closed first, so that the next opens in its place and no other's.
+        del self._forms[asking.form_id]
         answer = self._prepare(look, cast("ActForm", made))
         if not isinstance(answer, TurnedDown):
-            self._forms.pop(asking.form_id, None)
             return answer
+        self._forms[asking.form_id] = held
         return self._remade(look, asking.form_id, answer)
 
     def _sent(self, asking: SubmitForm, result: Result, look: Look) -> Answering:
@@ -285,7 +301,7 @@ class SeatPages:
         """`down`, with the form left open on the saga as it is now, if it may
         still be asked."""
         held = self._forms.get(form_id)
-        newer = _made(look, held.make) if held is not None else None
+        newer = None if held is None or held.once else _made(look, held.make)
         if held is None or newer is None:
             self._forms.pop(form_id, None)
             return down
@@ -379,6 +395,9 @@ def _sending(
 
 
 def _down(refused: Refused) -> TurnedDown:
+    # A seat told this is live, so what ended was another of its computers'.
+    if refused.reason == "revoked":
+        return _CLOSED
     stale = refused.reason == "stale"
     return TurnedDown(
         reason=refused.reason, words=OUT_OF_DATE if stale else refused.words
