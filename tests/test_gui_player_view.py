@@ -8,6 +8,7 @@ from pathlib import Path
 
 import fixture_saga
 import pytest
+from conftest import INFO
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -35,7 +36,7 @@ KNOWN = Character(
     known=True,
     private_notes="Owes the Prince a favour.",
     secrets=(
-        Secret(id="told", title="A debt", text="Paid.", revealed_year=1220),
+        Secret(id="told", title="A debt", text="Paid.", revealed=INFO.date),
         Secret(id="untold", title="Diabolist", text="Sworn to Belial."),
     ),
 )

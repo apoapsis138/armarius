@@ -50,6 +50,7 @@ from ..records import (
     AbilityKey,
     Character,
     Chosen,
+    SagaDate,
     SagaInfo,
     SagaSource,
     SourceEntry,
@@ -102,7 +103,7 @@ _OPTIONAL_SECTIONS: Final[tuple[tuple[str, str, str], ...]] = (
 def _blank_context(catalog: Catalog) -> RuleContext:
     """An empty context for asking Virtue/Flaw blanks inside catalog forms."""
     return RuleContext(
-        saga=SagaInfo(name="", year=1220, season="Spring"),
+        saga=SagaInfo(name="", date=SagaDate(year=1220, month=3, day=1)),
         character=Character(id="", name=""),
         place=NO_AURA,
         catalog=catalog,

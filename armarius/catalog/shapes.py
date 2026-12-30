@@ -242,6 +242,17 @@ def check_texts(shape: object, *names: str) -> None:
             check_trimmed(getattr(shape, name), name)
 
 
+def check_summary(text: str, summary: str) -> None:
+    """Require a summary of a text over `LONG_TEXT`, and only of one."""
+    with naming("summary"):
+        if len(summary) > LONG_TEXT:
+            raise ValueError(f"at most {LONG_TEXT} characters")
+        if len(text) > LONG_TEXT and not summary:
+            raise ValueError(f"a text over {LONG_TEXT} characters needs one")
+        if len(text) <= LONG_TEXT and summary:
+            raise ValueError(f"summary given for text within {LONG_TEXT} characters")
+
+
 def folded(text: str) -> str:
     """`text` as it compares, whatever its spaces and case."""
     return fold_text(text)

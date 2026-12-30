@@ -5,7 +5,7 @@ searched for it whole."""
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import fields, is_dataclass
+from dataclasses import asdict, fields, is_dataclass
 from pathlib import Path
 from typing import cast
 
@@ -19,6 +19,7 @@ from armarius.records import (
     Kept,
     PersonalityTrait,
     Reputation,
+    SagaDate,
     SagaInfo,
     SagaSource,
     Secret,
@@ -35,6 +36,7 @@ DESK = Viewer(HOST, "storyguide")
 #: `OTHER_SG` once they switch to the player role.
 OTHER_PLAYING = Viewer("other", "player")
 VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK, OTHER_PLAYING)
+NIGHT = SagaDate(year=1220, month=3, day=24, night=True)
 
 #: Each marked word, with who may read it.
 MARKED: dict[str, tuple[Viewer, ...]] = {
@@ -80,7 +82,7 @@ def _known_for(content: str) -> Reputation:
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
     path = tmp_path / "Durenmar.armarius"
-    info = SagaInfo(name="Durenmar", year=1220, season="Spring")
+    info = SagaInfo(name="Durenmar", date=NIGHT)
     with SagaStore.create(path, info) as saga, saga.write() as tx:
         tx.put(
             Covenant(
@@ -123,7 +125,7 @@ def path_fixture(tmp_path: Path) -> Path:
                         id="s-2",
                         title="REVEALED-SECRET",
                         text="Told.",
-                        revealed_year=1220,
+                        revealed=NIGHT,
                     ),
                 ),
             )
@@ -302,8 +304,11 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
     with SagaStore.open(path) as saga, saga.write() as tx:
         for actor, words, about in entries:
             as_player = actor == "ana" and words != asked_as_storyguide
-            tx.keep_diary(1220, "Spring", actor, words, about, as_player=as_player)
+            tx.keep_diary(NIGHT, actor, words, about, as_player=as_player)
     with SagaReader.open(path) as saga:
+        assert {e.date for v in VIEWERS for e in seat_view(saga, v).diary} == {NIGHT}
+        for viewer in VIEWERS:
+            assert seat_view(saga, viewer).info["date"] == asdict(NIGHT)
         read = {v: [e.words for e in seat_view(saga, v).diary] for v in VIEWERS}
 
     assert read == {

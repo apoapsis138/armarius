@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..calendarium import season_of
 from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
@@ -71,8 +72,10 @@ class SagaView(PageView):
 
 def byline(info: SagaInfo) -> str:
     """The line under a saga's name: who runs it, if named, and its season."""
-    season = f"{info.season} {info.year}"
-    return f"Storyguide {info.storyguide}  ·  {season}" if info.storyguide else season
+    season = season_of(info.date)
+    return (
+        f"Storyguide {info.storyguide}  ·  {season}" if info.storyguide else str(season)
+    )
 
 
 def saga_view(
@@ -96,10 +99,11 @@ def saga_view(
     runs = viewer.role == "storyguide"
     local = viewer == DESKTOP
     preset = saved_settings if local else None
+    now = season_of(info.date)
     return SagaView(
         saga_name=info.name,
-        season=info.season,
-        year=info.year,
+        season=now.season,
+        year=now.year,
         book_codes=catalog.codes,
         medallions=info.medallions,
         subtitle=subtitle,

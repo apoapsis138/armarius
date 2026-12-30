@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "practice:turnip_sacking",
+      "kind": "armor",
+      "name": "Turnip Sacking (Practice)",
+      "partial": { "protection": 1, "load": 1 },
+      "cost": "inexpensive",
+      "text": "Sacks sewn together with the turnips taken out. Nobody has made enough to cover the legs.",
+      "book": "Practice Pack",
+      "page": 15,
+      "verified": false
+    }
+  ]
+}

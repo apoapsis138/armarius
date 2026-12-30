@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from typing import cast, overload
 
-from ..records import Character, Covenant, Kept, Record, Season
+from ..records import Character, Covenant, Kept, Record, SagaDate
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -31,8 +31,7 @@ class SeenRecord:
 class SeenEntry:
     """A Diary entry the viewer may read."""
 
-    year: int
-    season: Season
+    date: SagaDate
     #: The Remote seat that asked for the change; empty for the host.
     actor: str
     words: str
@@ -226,7 +225,7 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         records=tuple(records),
         pictures=frozenset(pictures),
         diary=tuple(
-            SeenEntry(entry.year, entry.season, entry.actor, entry.words)
+            SeenEntry(entry.date, entry.actor, entry.words)
             for entry in diary
             if _reads_entry(entry, viewer, run, played)
         ),

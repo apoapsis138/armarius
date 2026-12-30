@@ -323,7 +323,7 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
     # Bad view shapes refused at the host-to-seat boundary.
     valid_view: dict[str, Any] = {
         "change_counter": 1,
-        "info": {"name": "Durenmar", "year": 1220, "season": "Spring"},
+        "info": {"name": "Durenmar", "date": {"year": 1220, "month": 3, "day": 1}},
         "records": [
             {"kind": "covenant", "version": 1, "fields": {"id": "cov-1", "name": "D"}}
         ],
@@ -344,11 +344,14 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         if view is valid_view:
             assert encode_server_message(got) == sent
 
+    never = {"year": 1221, "month": 2, "day": 29, "night": False}
     for bad_view in (
         "not-a-dict",
         {**valid_view, "change_counter": -1},
         {**valid_view, "change_counter": True},
-        {**valid_view, "info": {"name": "", "year": "bad"}},
+        {**valid_view, "info": {"name": "Durenmar", "date": "bad"}},
+        {**valid_view, "info": {"name": "Durenmar", "date": never}},
+        {**valid_view, "diary": [{"actor": "", "words": "Hail.", "date": never}]},
         {
             **valid_view,
             "records": [{"kind": "evil", "version": 1, "fields": {"id": "x"}}],
@@ -811,7 +814,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     def view_with_grant_page(page_value: object) -> dict[str, Any]:
         return {
             "change_counter": 1,
-            "info": {"name": "Durenmar", "year": 1220, "season": "Spring"},
+            "info": {"name": "Durenmar", "date": {"year": 1220, "month": 3, "day": 1}},
             "records": [
                 {
                     "kind": "character",

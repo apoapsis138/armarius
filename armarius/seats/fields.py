@@ -27,6 +27,7 @@ from ..records import (
     Record,
     Reputation,
     RuleChoice,
+    SagaDate,
     SagaInfo,
     SagaSource,
     Secret,
@@ -113,7 +114,7 @@ def _known_or_played(character: Character) -> bool:
 
 
 def _revealed(secret: Secret) -> bool:
-    return secret.revealed_year is not None
+    return secret.revealed is not None
 
 
 def _in_play(character: Character) -> bool:
@@ -153,10 +154,10 @@ def _open(*names: str) -> Shape:
 
 
 FIELDS: Table = {
+    SagaDate: _open("year", "month", "day", "night"),
     SagaInfo: _open(
         "name",
-        "year",
-        "season",
+        "date",
         "storyguide",
         "description",
         "medallions",
@@ -190,8 +191,7 @@ FIELDS: Table = {
             "id": Field("anyone"),
             "title": Field("anyone"),
             "text": Field("anyone"),
-            "revealed_year": Field("anyone"),
-            "revealed_season": Field("anyone"),
+            "revealed": Field("anyone"),
         },
         shown=_revealed,
     ),

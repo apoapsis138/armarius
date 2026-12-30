@@ -10,8 +10,9 @@ from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Final, cast
+from typing import Final, cast, get_args
 
+from ..calendarium import season_of
 from ..catalog import (
     MOST_LINES,
     Catalog,
@@ -30,7 +31,6 @@ from ..catalog import (
     has_what,
     holder,
     holders,
-    is_house_rule,
     problem_beside,
     problem_of,
     read_pack,
@@ -62,7 +62,13 @@ from ..seats import DESKTOP, Viewer, can_read, readable
 from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
-from .house_rules import HouseRuleView, house_rules, listed_rules
+from .house_rules import (
+    GearKind,
+    HouseRuleView,
+    house_rules,
+    is_listed,
+    listed_rules,
+)
 from .saga_spells import saga_spells
 from .saga_traditions import TraditionView, how_many_play, saga_traditions
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
@@ -141,15 +147,20 @@ def saga_content_view(
     runs = viewer == DESKTOP
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
-    rules = house_rules(own, held, catalog, runs)
+    rules = tuple(
+        rule
+        for rule in house_rules(own, held, catalog, runs)
+        if rule.kind not in get_args(GearKind)
+    )
     traditions, listed = saga_traditions(info, own, people, catalog, runs)
     listed_spells = saga_spells(own, catalog, runs)
     own_spells = sum(1 for rule in rules if rule.kind == "spell")
     subtitle = f"What {info.name}'s pickers offer"
+    now = season_of(info.date)
     return SagaContentView(
         saga_name=info.name,
-        season=info.season,
-        year=info.year,
+        season=now.season,
+        year=now.year,
         book_codes=catalog.codes,
         medallions=info.medallions,
         subtitle=subtitle,
@@ -183,7 +194,7 @@ def saga_content_view(
             runs,
             may_move=runs
             and len(own) >= 2
-            and any(is_house_rule(e) for s in own for e in s.entries),
+            and any(is_listed(e) for s in own for e in s.entries),
         ),
         traditions=traditions,
         listed_traditions=listed,

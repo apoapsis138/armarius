@@ -84,7 +84,7 @@ def made_from_template(
         context.character,
         type=template.type,
         play_state="In Creation",
-        year_of_birth=context.saga.year - template.age,
+        year_of_birth=context.year - template.age,
         apprenticed_at=template.apprenticed_at,
         personality_traits=tuple(
             PersonalityTrait(name=trait.name, score=trait.score)

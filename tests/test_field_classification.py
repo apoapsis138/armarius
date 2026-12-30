@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ast_kit import parsed
-from catalog_kit import TEMPLATE, quick_start_cases
+from catalog_kit import SWORD, TEMPLATE, quick_start_cases
 from sources_kit import brought_in, pack_source, renamed
 
 from armarius import catalog as shapes
@@ -795,6 +795,11 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "kind": "culture",
             "name": "Culture",
             "statuses": [vf_id],
+        },
+        (shapes.Weapon, "ability", "ability"): {
+            **SWORD,
+            "id": "use:sword",
+            "ability": target_id,
         },
         (shapes.MythicCompanionKind, "type_virtue", "type_virtue"): {
             **head,

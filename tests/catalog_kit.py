@@ -19,6 +19,7 @@ from armarius.catalog import (
     LONG_TEXT,
     Ability,
     AbilityTypeEntry,
+    Armor,
     ArtEntry,
     Authored,
     Catalog,
@@ -29,13 +30,14 @@ from armarius.catalog import (
     Spell,
     VirtueFlawAllowance,
     VirtueOrFlaw,
+    Weapon,
     leaves,
 )
 from armarius.records import ARTS
 
 _ART_NAMES = "|".join(ARTS)
 CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template|quick|childhood)_[a-z0-9_-]*"
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template|quick|childhood|weapon|armor(?!_protection\b))_[a-z0-9_-]*"
     rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
 )
@@ -93,6 +95,29 @@ AWAITING_ABILITY_RULES: frozenset[str] = frozenset(
 )
 
 FLAW: dict[str, Any] = {"key": "flaw", "name": "Flaw", "size": "major"}
+
+#: What every entry of a made-up pack says.
+HEAD: dict[str, Any] = {
+    "name": "Sample",
+    "book": "Practice Pack",
+    "page": 1,
+    "verified": False,
+}
+#: A sword as such a pack has it.
+SWORD: dict[str, Any] = {
+    **HEAD,
+    "id": "practice:sword",
+    "kind": "weapon",
+    "type": "melee",
+    "ability": "ab_single_weapon",
+    "initiative": 2,
+    "attack": 4,
+    "defense": 1,
+    "damage": 6,
+    "min_strength": 0,
+    "load": 1,
+    "cost": "expensive",
+}
 
 #: The least a character template is written with.
 TEMPLATE: dict[str, Any] = {
@@ -729,12 +754,14 @@ def long_text_problems(catalog: Catalog) -> list[str]:
     with_text = (
         Ability,
         AbilityTypeEntry,
+        Armor,
         ArtEntry,
         House,
         MagicalTradition,
         MythicCompanionKind,
         Spell,
         VirtueOrFlaw,
+        Weapon,
     )
     for entry in catalog.entries.values():
         if not isinstance(entry, with_text):

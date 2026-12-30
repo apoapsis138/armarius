@@ -16,6 +16,7 @@ from catalog_kit import (
     valid_entry,
     write_entries,
 )
+from conftest import INFO
 
 from armarius.catalog import (
     DE_BOOK,
@@ -32,7 +33,6 @@ from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
     Character,
-    SagaInfo,
     TakenEntry,
 )
 from armarius.rules import (
@@ -85,7 +85,7 @@ def test_catalog_loads_a_pack_with_unverified_lines_and_custom_state(
     assert pack_entry.citation.book == "House Rules"
     assert pack_entry.verified is False
     context = RuleContext(
-        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        saga=INFO,
         character=Character(
             id="ch-pack",
             name="Skinchanger",
@@ -123,7 +123,7 @@ def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
     write_entries(tmp_path / "pack.json", [ox])
     catalog = load_catalog(tmp_path, base=load_definitive_edition())
     context = RuleContext(
-        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        saga=INFO,
         character=Character(
             id="ch-ox",
             name="Milo",

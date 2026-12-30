@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "practice:hurled_turnip",
+      "kind": "weapon",
+      "name": "Turnip, Hurled (Practice)",
+      "type": "missile",
+      "ability": "ab_thrown_weapon",
+      "initiative": 0,
+      "attack": 1,
+      "defense": 0,
+      "damage": 1,
+      "min_strength": -4,
+      "load": 1,
+      "cost": "inexpensive",
+      "range": 5,
+      "text": "Any firm turnip. It is no use once it has been cooked.",
+      "book": "Practice Pack",
+      "page": 15,
+      "verified": false
+    }
+  ]
+}

@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.commands import (
     Actor,
@@ -25,7 +25,7 @@ from armarius.commands import (
     SingleWriter,
     WholeSaga,
 )
-from armarius.records import Character, Covenant, SagaInfo
+from armarius.records import Character, Covenant, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
@@ -33,7 +33,8 @@ from armarius.store import SagaReader, SagaStore
 @pytest.fixture
 def autumn(tmp_path: Path) -> Path:
     return new_saga(
-        tmp_path, info=SagaInfo(name="Durenmar", year=1220, season="Autumn")
+        tmp_path,
+        info=SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=9, day=1)),
     )
 
 
@@ -59,11 +60,45 @@ def test_the_desk_advances_the_season_into_the_next_year(
     assert first == Applied(ChangeEvent(1, frozenset(), saga=True))
     assert second == Applied(ChangeEvent(2, frozenset(), saga=True))
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Spring", 1221)
-        assert [(e.season, e.year, e.words) for e in saga.diary()] == [
-            ("Winter", 1220, "The saga moved on to Winter 1220."),
-            ("Spring", 1221, "The saga moved on to Spring 1221."),
+        winter = SagaDate(year=1220, month=12, day=1)
+        spring = SagaDate(year=1221, month=3, day=1)
+        assert saga.info().date == spring
+        assert [(e.date, e.words) for e in saga.diary()] == [
+            (winter, "The saga moved on to Winter 1220."),
+            (spring, "The saga moved on to Spring 1221."),
         ]
+
+
+def test_a_season_ends_from_any_day_in_it_and_the_calendars_last_doesnt(
+    autumn: Path,
+):
+    def stand_at(year: int, month: int, day: int) -> None:
+        night = SagaDate(year=year, month=month, day=day, night=True)
+        with SagaStore.open(autumn) as saga, saga.write() as tx:
+            tx.set_info(SagaInfo(name="Durenmar", date=night))
+
+    stand_at(1221, 2, 28)
+    with writer_on(autumn) as writer:
+        assert isinstance(advance(writer, autumn), Applied)
+    with SagaReader.open(autumn) as saga:
+        assert saga.info().date == SagaDate(year=1221, month=3, day=1)
+
+    def ages(change: Change) -> str:
+        return f"The die fell {change.dice.face(10)}."
+
+    stand_at(9999, 12, 31)
+    dice = Falls(5)
+    with SagaReader.open(autumn) as saga:
+        read = WholeSaga(saga.change_counter)
+    with writer_on(autumn, dice=dice) as writer:
+        assert_refused_unchanged(
+            writer,
+            autumn,
+            AdvanceSeason(actor=Desk(), read=read, steps=(ages,)),
+            reason="invalid",
+            match="The calendar ends with the year 9999.",
+            dice=dice,
+        )
 
 
 def test_a_storyguide_at_a_seat_advances_and_a_player_may_not(
@@ -78,7 +113,7 @@ def test_a_storyguide_at_a_seat_advances_and_a_player_may_not(
     assert by_player == Refused("not permitted", "A player may not make that change.")
     assert by_storyguide == Applied(ChangeEvent(1, frozenset(), saga=True))
     with SagaReader.open(autumn) as saga:
-        assert [(e.actor, e.season) for e in saga.diary()] == [("sg", "Winter")]
+        assert [(e.actor, e.date.month) for e in saga.diary()] == [("sg", 12)]
 
 
 def test_an_advance_is_refused_once_anything_in_the_saga_changed(
@@ -97,7 +132,7 @@ def test_an_advance_is_refused_once_anything_in_the_saga_changed(
 
     assert result == Refused("stale", "The saga has changed since it was read.")
     with SagaReader.open(autumn) as saga:
-        assert saga.info().season == "Autumn"
+        assert saga.info().date == SagaDate(year=1220, month=9, day=1)
         assert saga.change_counter == 1
 
 

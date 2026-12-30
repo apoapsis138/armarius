@@ -24,7 +24,7 @@ ANY_CAPS: dict[str, int] = {
     "armarius/remote/protocol.py": 6,
     "armarius/store/boundary.py": 4,
     "armarius/store/repository.py": 3,
-    "armarius/store/schema.py": 7,
+    "armarius/store/schema.py": 4,
     "armarius/store/sources.py": 1,
 }
 

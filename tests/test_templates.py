@@ -151,7 +151,7 @@ def test_a_seat_makes_a_templates_character_and_names_only_the_template(
     who = made(writer, path, making(covenant_id="keep"))
     assert (who.name, who.owner, who.storyguide_id) == ("Leandro", "ana", "")
     assert (who.type, who.play_state, who.covenant_id) == ("magus", "In Play", "keep")
-    assert (who.house, who.year_of_birth) == ("house_flambeau", INFO.year - 25)
+    assert (who.house, who.year_of_birth) == ("house_flambeau", INFO.date.year - 25)
     rules = rules_of(who)
     assert [characteristic_total(rules, each).total for each in CHARACTERISTICS] == [
         *(2, 1, 0, -1, 0, 2, 0, 1)

@@ -17,7 +17,6 @@ from ..records import (
 from .abilities import ScoreOf
 from .grants import Grants, OpenSlot, check_chosen
 from .shapes import (
-    LONG_TEXT,
     Authored,
     CatalogEntry,
     Citation,
@@ -25,6 +24,7 @@ from .shapes import (
     check_bool,
     check_counts,
     check_non_blank,
+    check_summary,
     check_texts,
     naming,
 )
@@ -44,16 +44,6 @@ class PendingWarping(Authored):
         check_counts(self, "points", least=1)
         with naming("condition"):
             check_non_blank(self.condition, "condition")
-
-
-def _check_summary(text: str, summary: str) -> None:
-    with naming("summary"):
-        if len(summary) > LONG_TEXT:
-            raise ValueError(f"at most {LONG_TEXT} characters")
-        if len(text) > LONG_TEXT and not summary:
-            raise ValueError(f"a text over {LONG_TEXT} characters needs one")
-        if len(text) <= LONG_TEXT and summary:
-            raise ValueError(f"summary given for text within {LONG_TEXT} characters")
 
 
 #: The exact three open slots a House declaring `has_traditions` must offer,
@@ -145,7 +135,7 @@ class House(CatalogEntry):
         if self.tribunal and not self.domus_magna:
             with naming("tribunal"):
                 raise ValueError("tribunal requires domus_magna")
-        _check_summary(self.text, self.summary)
+        check_summary(self.text, self.summary)
 
     @property
     def text_citation(self) -> Citation:
@@ -212,7 +202,7 @@ class MagicalTradition(CatalogEntry):
             "culture",
             "favored_tribunals",
         )
-        _check_summary(self.text, self.summary)
+        check_summary(self.text, self.summary)
         if self.house_gifts:
             with naming("house_gifts"):
                 slots = [gift.slot for gift in self.house_gifts]
@@ -414,4 +404,4 @@ class Spell(CatalogEntry):
         check_texts(self, "range", "duration", "target", "text", "summary")
         with naming("ritual"):
             check_bool(self.ritual, "ritual")
-        _check_summary(self.text, self.summary)
+        check_summary(self.text, self.summary)

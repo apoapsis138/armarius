@@ -68,7 +68,7 @@ from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
 from armarius.port import FormRequest, saga_view, switch_rule
 from armarius.port.biography import AgeForm
-from armarius.records import Character, Covenant
+from armarius.records import Character, Covenant, SagaDate
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
 from armarius.store.pictures import file_of
@@ -393,7 +393,8 @@ def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
     window: MainWindow, sagas: Path
 ):
     alone = replace(LEANDRO, covenant_id=None, play_state="In Creation")
-    path = saga(sagas, replace(LED, season="Winter"), (alone,))
+    winter = SagaDate(year=1220, month=12, day=1)
+    path = saga(sagas, replace(LED, date=winter), (alone,))
     with writer_on(path) as writer, SagaReader.open(path) as reader:
 
         def ask() -> FormRequest | None:

@@ -31,6 +31,7 @@ from armarius.records import (
     Covenant,
     CreationSpend,
     Reputation,
+    SagaDate,
     SagaInfo,
     TakenEntry,
 )
@@ -41,8 +42,7 @@ from armarius.store.transfer import export_saga
 CATALOG = load_definitive_edition()
 MATRIX = SagaInfo(
     name="Matrix",
-    year=1220,
-    season="Spring",
+    date=SagaDate(year=1220, month=3, day=1),
     storyguide="Alex",
     description="A young covenant in the Black Forest.",
 )

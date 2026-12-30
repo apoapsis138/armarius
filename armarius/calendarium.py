@@ -1,0 +1,134 @@
+"""The Julian calendar, as Mythic Europe kept it, and the saga's reckoning of
+its days as seasons.
+
+Python's own dates are Gregorian, so the arithmetic here is the app's. The
+reckoning (`season_of`, `first_morning`, `last_night`, `next_season`) alone
+knows which days make a season and when a season's year turns: whole months,
+with Winter, December to February, keeping the year it began in.
+
+Pattern: Strategy, reduced to plain functions while there is one reckoning.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final, Literal, get_args
+
+from .records import (
+    FIRST_YEAR,
+    LAST_YEAR,
+    SEASONS,
+    SagaDate,
+    Season,
+    days_in_month,
+)
+
+Weekday = Literal[
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+]
+WEEKDAYS: Final[tuple[Weekday, ...]] = get_args(Weekday)
+
+Interval = Literal["week", "month", "season"]
+
+_DAYS_IN_FOUR_YEARS: Final = 4 * 365 + 1
+
+#: 1 January of the year 1, which `_day_number` counts from.
+_FIRST_WEEKDAY: Final = WEEKDAYS.index("Saturday")
+
+#: The month each season begins in; it lasts three.
+_BEGINS: Final[dict[Season, int]] = {
+    "Spring": 3,
+    "Summer": 6,
+    "Autumn": 9,
+    "Winter": 12,
+}
+
+
+def _day_number(date: SagaDate) -> int:
+    """How many days `date` is after 1 January of the year 1."""
+    years = date.year - 1
+    months = sum(days_in_month(date.year, month) for month in range(1, date.month))
+    return years * 365 + years // 4 + months + date.day - 1
+
+
+def weekday(date: SagaDate) -> Weekday:
+    return WEEKDAYS[(_day_number(date) + _FIRST_WEEKDAY) % len(WEEKDAYS)]
+
+
+def days_between(start: SagaDate, end: SagaDate) -> int:
+    """How many days `end` is after `start`, below 0 if it is before. Day and
+    night of one date are no days apart."""
+    return _day_number(end) - _day_number(start)
+
+
+def days_later(date: SagaDate, days: int) -> SagaDate:
+    """The same time of day, `days` on, or back if below 0. ValueError outside
+    the years a Saga date may have."""
+    fours, left = divmod(_day_number(date) + days, _DAYS_IN_FOUR_YEARS)
+    # The leap year is the last of each four, so its extra day is no fifth year.
+    years = min(left // 365, 3)
+    year, left = fours * 4 + years + 1, left - years * 365
+    month = 1
+    while left >= (length := days_in_month(year, month)):
+        month, left = month + 1, left - length
+    return SagaDate(year=year, month=month, day=left + 1, night=date.night)
+
+
+def later(date: SagaDate, interval: Interval) -> SagaDate:
+    """The same time of day a week, a month or a season after `date`. A day the
+    later month lacks falls on its last. ValueError past the last year."""
+    if interval == "week":
+        return days_later(date, 7)
+    turned, month = divmod(date.month - 1 + (3 if interval == "season" else 1), 12)
+    year, month = date.year + turned, month + 1
+    day = min(date.day, days_in_month(year, month))
+    return SagaDate(year=year, month=month, day=day, night=date.night)
+
+
+def easter(year: int) -> SagaDate:
+    """The morning of Easter Sunday, by Meeus's rule for the Julian calendar
+    (Astronomical Algorithms, chapter 8)."""
+    moon = (19 * (year % 19) + 15) % 30
+    sunday = (2 * (year % 4) + 4 * (year % 7) - moon + 34) % 7
+    month, day = divmod(moon + sunday + 114, 31)
+    return SagaDate(year=year, month=month, day=day + 1)
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonYear:
+    """A season and the year it belongs to, such as Winter 1220."""
+
+    season: Season
+    year: int
+
+    def __str__(self) -> str:
+        return f"{self.season} {self.year}"
+
+
+def season_of(date: SagaDate) -> SeasonYear:
+    """The season `date` falls in, with that season's year."""
+    # Counted from March, so that a Winter's months stay with the year before.
+    year, month = divmod(date.year * 12 + date.month - _BEGINS["Spring"], 12)
+    return SeasonYear(SEASONS[month // 3], year)
+
+
+def next_season(now: SeasonYear) -> SeasonYear:
+    turned, at = divmod(SEASONS.index(now.season) + 1, len(SEASONS))
+    return SeasonYear(SEASONS[at], now.year + turned)
+
+
+def first_morning(of: SeasonYear) -> SagaDate:
+    """The morning a season begins on. The Winter the calendar opens in begins
+    with it. ValueError if the calendar doesn't reach the season."""
+    if of == SeasonYear("Winter", FIRST_YEAR - 1):
+        return SagaDate(year=FIRST_YEAR, month=1, day=1)
+    return SagaDate(year=of.year, month=_BEGINS[of.season], day=1)
+
+
+def last_night(of: SeasonYear) -> SagaDate:
+    """The night a season ends on. The Winter the calendar closes in ends with
+    it. ValueError if the calendar doesn't reach the season."""
+    if of == SeasonYear("Winter", LAST_YEAR):
+        return SagaDate(year=LAST_YEAR, month=12, day=31, night=True)
+    ended = days_later(first_morning(next_season(of)), -1)
+    return SagaDate(year=ended.year, month=ended.month, day=ended.day, night=True)

@@ -55,6 +55,7 @@ from armarius.records import (
     CreationSpend,
     Grant,
     PersonalityTrait,
+    SagaDate,
     Secret,
     TakenEntry,
 )
@@ -168,8 +169,7 @@ REVEALED = Secret(
     id="s-debt",
     title="Debt",
     text="Owes the miller.",
-    revealed_year=1219,
-    revealed_season="Autumn",
+    revealed=SagaDate(year=1219, month=9, day=1),
 )
 #: Ana's own character: notes only she and its storyguide may read, a Secret
 #: not yet revealed and one that is, a link to a covenant neither may know of,

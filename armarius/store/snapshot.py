@@ -9,6 +9,7 @@ written beside `<saga>.armarius` as `<saga>.season-undo.json` through a
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -17,15 +18,16 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
-from ..records import Record, SagaInfo, SagaSource, Season
+from ..records import Record, SagaDate, SagaInfo, SagaSource
 from . import boundary, pictures, sources
 from .errors import InvalidRecord, MissingSnapshot
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import Overflow, SagaReads
 from .schema import give_copy_ids
+from .season_stamps import date_season, dated_document
 
 FORMAT = "armarius-season-undo"
-UNDO_FORMAT_VERSION = 1
+UNDO_FORMAT_VERSION = 2
 
 
 class _Strict(BaseModel):
@@ -50,8 +52,7 @@ class SeasonSnapshot(_Strict):
     saga_id: str
     captured_at_change_counter: int
     advance_change_counter: int
-    advanced_to_year: int
-    advanced_to_season: Season
+    advanced_to: SagaDate
     info: dict[str, JsonValue]
     records: dict[str, list[dict[str, JsonValue]]]
     overflow: list[SnapshotOverflow]
@@ -78,8 +79,7 @@ class LoadedSnapshot:
     saga_id: str
     captured_at_change_counter: int
     advance_change_counter: int
-    advanced_to_year: int
-    advanced_to_season: Season
+    advanced_to: SagaDate
     info: SagaInfo
     records: tuple[Record, ...]
     overflow: tuple[Overflow, ...]
@@ -132,8 +132,7 @@ def stage_snapshot(
     saga_id: str,
     captured_at_change_counter: int,
     advance_change_counter: int,
-    advanced_to_year: int,
-    advanced_to_season: Season,
+    advanced_to: SagaDate,
 ) -> Path:
     """Write a complete snapshot to a sibling `.part` file, flushed to disk."""
     document = SeasonSnapshot(
@@ -142,8 +141,7 @@ def stage_snapshot(
         saga_id=saga_id,
         captured_at_change_counter=captured_at_change_counter,
         advance_change_counter=advance_change_counter,
-        advanced_to_year=advanced_to_year,
-        advanced_to_season=advanced_to_season,
+        advanced_to=advanced_to,
         info=state.info,
         records=state.records,
         overflow=state.overflow,
@@ -182,6 +180,19 @@ def _once(what: str, keys: Iterable[tuple[object, ...]]) -> None:
         raise InvalidRecord(f"The season snapshot holds {what} {named} twice.")
 
 
+def _from_version_1(text: str) -> str:
+    """A snapshot that dated its saga by year and season, as version 2."""
+    document = dated_document(text, found_in="season snapshot")
+    date_season(
+        document,
+        found_in="season snapshot",
+        year="advanced_to_year",
+        season="advanced_to_season",
+        date="advanced_to",
+    )
+    return json.dumps({**document, "format_version": 2})
+
+
 def load_snapshot(saga_path: Path) -> LoadedSnapshot:
     """Read and validate the sibling season snapshot.
     MissingSnapshot if none is present; InvalidRecord if unreadable or damaged."""
@@ -194,16 +205,19 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         raise InvalidRecord(
             "The season snapshot is damaged and cannot be restored."
         ) from None
+    version = boundary.format_version(text, FORMAT)
+    if version == 1:
+        text, version = _from_version_1(text), 2
+    if version is not None and version != UNDO_FORMAT_VERSION:
+        raise InvalidRecord(
+            f"The season snapshot uses unsupported format version {version}."
+        )
     try:
         document = SeasonSnapshot.model_validate_json(text)
     except ValidationError as error:
         raise InvalidRecord(
             f"The season snapshot is damaged ({boundary.problem(error, 'the file')})."
         ) from None
-    if document.format_version != UNDO_FORMAT_VERSION:
-        raise InvalidRecord(
-            f"The season snapshot uses unsupported format version {document.format_version}."
-        )
     if not document.saga_id.strip():
         raise InvalidRecord("The season snapshot is missing its saga identity.")
     if (
@@ -217,6 +231,9 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
             f"The season snapshot holds records of unknown kinds: {', '.join(unknown)}."
         )
     info = boundary.validate(SAGA, dict(document.info), found_in="season snapshot")
+    # Two years the calendar lacks can both move to one it has.
+    if info.date >= document.advanced_to:
+        raise InvalidRecord("The season snapshot isn't from before its season advance.")
     # A snapshot from before copies had ids gets them as an older save does.
     for character in document.records.get("character", []):
         give_copy_ids(character)
@@ -242,8 +259,7 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         saga_id=document.saga_id,
         captured_at_change_counter=document.captured_at_change_counter,
         advance_change_counter=document.advance_change_counter,
-        advanced_to_year=document.advanced_to_year,
-        advanced_to_season=document.advanced_to_season,
+        advanced_to=document.advanced_to,
         info=info,
         records=records,
         overflow=overflow,

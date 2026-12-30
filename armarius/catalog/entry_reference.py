@@ -31,6 +31,8 @@ class EntryReference:
     category: VirtueCategory | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
+    #: Whether an Ability must be one that is rolled.
+    is_rolled: bool = False
     #: The answer one of its blanks must be able to have.
     answer: Answer | None = None
     #: Whether a creation stage must give its points a year at a time from an

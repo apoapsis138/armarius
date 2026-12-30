@@ -30,6 +30,7 @@ from armarius.records import (
     PersonalityTrait,
     Record,
     Reputation,
+    SagaDate,
     SagaInfo,
     Secret,
     TakenEntry,
@@ -39,8 +40,7 @@ from armarius.store import SagaStore, StoreError
 
 INFO = SagaInfo(
     name="Matrix",
-    year=1220,
-    season="Spring",
+    date=SagaDate(year=1220, month=3, day=1),
     storyguide="Alex",
     description="A young covenant in the Black Forest, and the people it gathers.",
 )
@@ -75,7 +75,7 @@ LEANDRO = Character(
     type="magus",
     covenant_id="cov1",
     house="house_criamon",
-    year_of_birth=INFO.year - 50,
+    year_of_birth=INFO.date.year - 50,
     apprenticed_at=10,
     intelligence=2,
     stamina=1,
@@ -152,8 +152,7 @@ LEANDRO = Character(
             title="The unanswered riddle",
             text="Leandro has known the answer for thirty years. He was told never to "
             "say it aloud, and once nearly did.",
-            revealed_year=1219,
-            revealed_season="Autumn",
+            revealed=SagaDate(year=1219, month=9, day=1),
         ),
         Secret(
             id="mag1-letter",
@@ -172,7 +171,7 @@ JOCOSA = Character(
     concept="Miller's daughter",
     play_state="In Creation",
     covenant_id="cov1",
-    year_of_birth=INFO.year - 20,
+    year_of_birth=INFO.date.year - 20,
     abilities=(AbilityXp(id="ab_area_lore", detail="Rhine", xp=15),),
     creation_ledger=(
         CreationSpend(

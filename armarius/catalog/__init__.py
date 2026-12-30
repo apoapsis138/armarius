@@ -102,6 +102,7 @@ from .entries import (
     art_kind,
 )
 from .field_roles import FIELD_ROLES, FieldRole
+from .gear import MOST_GEAR_FIGURE, MOST_RANGE, Armor, Coverage, Weapon
 from .grants import (
     Choice,
     GivenAbility,
@@ -222,6 +223,7 @@ from .virtues import (
 )
 from .vocabulary import (
     ABILITY_TYPES,
+    COST_CLASSES,
     HOUSE_SLOT_KEYS,
     MOST_BOTCH_MODIFIER,
     MOST_EASE_FACTOR,
@@ -230,12 +232,14 @@ from .vocabulary import (
     STAGE_TOTALS,
     TABLE_MEASURES,
     TYPE_BLANK,
+    WEAPON_TYPES,
     AbilityType,
     ArtKind,
     Barrable,
     BeingKind,
     BlankKind,
     ColumnType,
+    CostClass,
     GiftManner,
     HandlerName,
     HouseSlotKey,
@@ -251,6 +255,7 @@ from .vocabulary import (
     VirtueCategory,
     VirtueKind,
     VirtueSize,
+    WeaponType,
 )
 
 __all__ = [
@@ -259,6 +264,7 @@ __all__ = [
     "BOOK_CODES",
     "BOOK_TITLES",
     "CONFLICT_CHOICES",
+    "COST_CLASSES",
     "DATA_DE",
     "DEFAULT_PACK_LIMITS",
     "DE_BOOK",
@@ -271,7 +277,9 @@ __all__ = [
     "MAX_PACK_NAME_LENGTH",
     "MOST_BOTCH_MODIFIER",
     "MOST_EASE_FACTOR",
+    "MOST_GEAR_FIGURE",
     "MOST_LINES",
+    "MOST_RANGE",
     "NAME_BLANK",
     "PACK_FORMAT_VERSION",
     "PACK_MANIFEST",
@@ -284,6 +292,7 @@ __all__ = [
     "TARGETS",
     "TRADITION_HOUSE_SLOTS",
     "TYPE_BLANK",
+    "WEAPON_TYPES",
     "Ability",
     "AbilityCap",
     "AbilityFact",
@@ -295,6 +304,7 @@ __all__ = [
     "AnyFact",
     "AnyModifier",
     "AnyOf",
+    "Armor",
     "ArtEntry",
     "ArtKind",
     "Asked",
@@ -324,6 +334,8 @@ __all__ = [
     "Conflict",
     "ConflictChoice",
     "Copies",
+    "CostClass",
+    "Coverage",
     "CreatedAsAnotherHouse",
     "CreationChange",
     "CreationRules",
@@ -431,6 +443,8 @@ __all__ = [
     "VirtueOrFlaw",
     "VirtueSize",
     "WasAnswered",
+    "Weapon",
+    "WeaponType",
     "XpIncrease",
     "ZeroAlwaysBotches",
     "abbreviation_problem",

@@ -46,6 +46,8 @@ RULE_TONES: Final[Mapping[RuleKind, tuple[str, str]]] = {
     "flaw": ("text-error", "text-error"),
     "ability": ("mark", "label"),
     "spell": ("mark", "label"),
+    "weapon": ("mark", "label"),
+    "armor": ("mark", "label"),
 }
 
 

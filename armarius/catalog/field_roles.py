@@ -76,6 +76,7 @@ from .entries import (
     Spell,
     TraditionGift,
 )
+from .gear import Armor, Coverage, Weapon
 from .grants import (
     GivenAbility,
     GivenReputation,
@@ -143,18 +144,19 @@ def _f(
 FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
     MappingProxyType(
         {
+            records.SagaDate: _f(plain="year month day night"),
             records.RuleChoice: _f(plain="key on"),
             records.SagaInfo: _f(
                 "unoffered_traditions",
-                "rule_choices",
-                "name year season storyguide description medallions who_rolls",
+                "rule_choices date",
+                "name storyguide description medallions who_rolls",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
                 nested="entries",
                 plain="id prefix title abbreviation in_play deleted_ids",
             ),
-            records.Secret: _f(plain="id title text revealed_year revealed_season"),
+            records.Secret: _f(nested="revealed", plain="id title text"),
             records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),
             records.Grant: _f(
                 "by",
@@ -359,6 +361,16 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="citation",
                 plain=f"{_HEAD} technique form requisites level range duration "
                 "target ritual text summary",
+            ),
+            Weapon: _f(
+                "ability",
+                "citation",
+                f"{_HEAD} type initiative attack defense damage min_strength load "
+                "cost range text summary",
+            ),
+            Coverage: _f(plain="protection load"),
+            Armor: _f(
+                nested="citation partial full", plain=f"{_HEAD} cost text summary"
             ),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),

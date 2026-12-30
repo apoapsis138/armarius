@@ -44,9 +44,9 @@ def age(context: RuleContext) -> int | None:
     """The age the character reaches in the saga's year, or None when no year
     of birth is known or it is still to come."""
     born = context.character.year_of_birth
-    if born is None or born > context.saga.year:
+    if born is None or born > context.year:
         return None
-    return context.saga.year - born
+    return context.year - born
 
 
 def characteristic_total(

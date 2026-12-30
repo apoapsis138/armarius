@@ -20,6 +20,7 @@ from armarius.records import (
     Character,
     Covenant,
     Record,
+    SagaDate,
     SagaInfo,
     owner_of,
 )
@@ -42,7 +43,8 @@ from armarius.store import (
 )
 from armarius.store import kinds as store_kinds
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+INFO = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
+LEAP_NIGHT = SagaDate(year=1224, month=2, day=29, night=True)
 
 
 @pytest.fixture
@@ -183,7 +185,7 @@ def test_a_refused_write_leaves_no_trace(
                 tx.delete(Covenant, "cov-1")
             case "set_info":
                 tx.set_info(
-                    SagaInfo(name="Durenmar", year=1220, season="Bad")  # pyright: ignore[reportArgumentType]
+                    SagaInfo(name="Durenmar", date="Bad")  # pyright: ignore[reportArgumentType]
                 )
             case "keep_picture":
                 tx.keep_picture("portraits", b"not a picture")
@@ -194,7 +196,7 @@ def test_a_refused_write_leaves_no_trace(
             case "write_diary":
                 tx.write_diary("", "   ")
             case "keep_diary":
-                tx.keep_diary(1220, "Spring", "", "   ")
+                tx.keep_diary(INFO.date, "", "   ")
             case "restore_game_state":
                 tx.restore_game_state(
                     INFO,
@@ -335,13 +337,13 @@ def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body:
             "unknown record kind 'dragon'",
         ),
         (
-            "INSERT INTO diary (change_counter, year, season, actor, words, about) "
-            "VALUES (2, 1220, 'Spring', '', 'Bad.', '7')",
+            "INSERT INTO diary (change_counter, year, month, day, night, actor, "
+            "words, about) VALUES (2, 1220, 3, 1, 0, '', 'Bad.', '7')",
             "Diary entry .* is damaged",
         ),
         (
-            "INSERT INTO diary (change_counter, year, season, actor, words, about) "
-            "VALUES (2, 1220, 'Spring', '', 'Bad.', '[[1]]')",
+            "INSERT INTO diary (change_counter, year, month, day, night, actor, "
+            "words, about) VALUES (2, 1220, 3, 1, 0, '', 'Bad.', '[[1]]')",
             "Diary entry .* is damaged",
         ),
     ],
@@ -381,11 +383,11 @@ def test_a_damaged_saga_is_refused_in_words(
 
 def test_the_saga_info_is_kept(saga: SagaStore, tmp_path: Path):
     with saga.write() as tx:
-        tx.set_info(SagaInfo(name="Durenmar", year=1220, season="Summer"))
+        tx.set_info(SagaInfo(name="Durenmar", date=LEAP_NIGHT))
     saga.close()
 
     with SagaStore.open(tmp_path / "Durenmar.armarius") as reopened:
-        assert reopened.info() == SagaInfo(name="Durenmar", year=1220, season="Summer")
+        assert reopened.info() == SagaInfo(name="Durenmar", date=LEAP_NIGHT)
         assert reopened.change_counter == 1
 
 
@@ -875,7 +877,7 @@ def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
             tx.write_diary("", "Kept.", {made, record_id})
         now = saga.change_counter
         saga.changes_since(now - 1)
-        assert saga.has_diary_at(now, 1220, "Spring")
+        assert saga.has_diary_at(now, INFO.date)
         assert not saga.other_storyguide_changed_since(now - 1, "")
         connection.set_progress_handler(None, 1)
         return steps
@@ -884,7 +886,7 @@ def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
     short = cost("cov-1")
     with saga.write() as tx:
         for at in range(500):
-            tx.keep_diary(1220, "Spring", "", f"Entry {at}.", [f"gone-{at}"])
+            tx.keep_diary(INFO.date, "", f"Entry {at}.", [f"gone-{at}"])
 
     assert cost("cov-2") < 1.2 * short
 
@@ -949,10 +951,30 @@ def test_a_season_undone_brings_back_records_linked_both_ways(
 def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
     saga: SagaStore,
 ):
+    with saga.write() as tx:
+        tx.keep_diary(INFO.date, "", "Durenmar was founded.")
     raw = sqlite3.connect(saga.path, autocommit=True)
-    raw.execute("ALTER TABLE saga DROP COLUMN year")
-    raw.execute("ALTER TABLE saga ADD COLUMN year ANY")
-    raw.execute("UPDATE saga SET year = 1220.0, body = json_set(body, '$.year', 1220)")
-    raw.close()
+    # A day February lacks, which each column by itself may hold.
+    for table in ("saga", "diary"):
+        raw.execute(f"UPDATE {table} SET month = 2, day = 30")
+    for read in (saga.info, saga.diary):
+        with pytest.raises(InvalidRecord, match="damaged"):
+            read()
+    raw.execute("UPDATE saga SET month = 3, day = 1")
+    raw.execute(
+        "UPDATE saga SET body = json_set(body, '$.date', json_object("
+        "'year', 1221, 'month', 3, 'day', 1, 'night', json('false')))"
+    )
     with pytest.raises(InvalidRecord, match="doesn't fit its row"):
         saga.info()
+    raw.execute("UPDATE saga SET body = json_remove(body, '$.date')")
+    assert saga.info() == INFO
+    for column, whole, damaged in (("night", "0", "0.0"), ("year", "1220", "1220.0")):
+        raw.execute(f"ALTER TABLE saga DROP COLUMN {column}")
+        raw.execute(f"ALTER TABLE saga ADD COLUMN {column} ANY")
+        raw.execute(f"UPDATE saga SET {column} = {damaged}")
+        with pytest.raises(InvalidRecord, match="damaged"):
+            saga.info()
+        raw.execute(f"UPDATE saga SET {column} = {whole}")
+        assert saga.info() == INFO
+    raw.close()
