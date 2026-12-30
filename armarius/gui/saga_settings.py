@@ -147,17 +147,9 @@ class SettingsChapter:
         edit_row = QWidget()
         along = QHBoxLayout(edit_row)
         along.setContentsMargins(0, 0, 0, 0)
-        edit_btn = at(
-            edit_button(
-                settings.edit_saga.label,
-                p,
-                partial(self.ask, settings.edit_saga),
-                "edit",
-            ),
-            SETTINGS_SECTION,
-            settings.edit_saga.label,
-        )
-        along.addWidget(edit_btn)
+        if (edit := settings.edit_saga) is not None:
+            shown = edit_button(edit.label, p, partial(self.ask, edit), "edit")
+            along.addWidget(at(shown, SETTINGS_SECTION, edit.label))
         along.addStretch(1)
 
         medallion_card = self._setting_card(settings.medallion)

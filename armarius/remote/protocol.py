@@ -23,6 +23,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PlainValidator,
     SkipValidation,
     TypeAdapter,
     ValidationError,
@@ -103,6 +104,7 @@ from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
+from .page_asks import Asking, read_asking
 from .registry import Challenge, JoinState, JoinStatus
 
 
@@ -786,6 +788,20 @@ class GetPictureMsg(_WireModel):
     name: str = Field(min_length=1, max_length=128)
 
 
+class PageMsg(_WireModel):
+    """Asks for a page, or about a form one of its acts opened."""
+
+    type: Literal["page"]
+    request_id: PlainId
+    as_role: Role
+    #: An `Asking`: read by the port's own dataclasses, not by pydantic.
+    ask: Annotated[object, PlainValidator(read_asking)]
+
+    @property
+    def asking(self) -> Asking:
+        return cast("Asking", self.ask)
+
+
 PreAuthMessage = (
     RedeemInviteMsg | GetJoinStatusMsg | HelloMsg | ProveMsg | RequestResetMsg
 )
@@ -829,7 +845,8 @@ ClientMessage = Annotated[
     | CommandMessage
     | QuestionMessage
     | GetViewMsg
-    | GetPictureMsg,
+    | GetPictureMsg
+    | PageMsg,
     Field(discriminator="type"),
 ]
 
@@ -1445,6 +1462,16 @@ class PictureErrorMsg(_WireModel):
     message: str
 
 
+class PageAnswerMsg(_WireModel):
+    """What a `PageMsg` comes to: an `Answering`, and each long list in it the
+    seat didn't say it holds, by the id the answer names it by."""
+
+    type: Literal["page_answer"] = "page_answer"
+    request_id: str
+    answer: SkipValidation[object]
+    listings: SkipValidation[dict[str, object]]
+
+
 class LineMsg(_WireModel):
     """One term of a roll or a budget, with the book and optional page it comes from."""
 
@@ -1656,6 +1683,7 @@ ServerMessage = (
     | PasscodeChangedMsg
     | PictureMsg
     | PictureErrorMsg
+    | PageAnswerMsg
     | BotchDiceMsg
     | BotchDiceRefusedMsg
     | ChecklistMsg

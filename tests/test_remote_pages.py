@@ -1,0 +1,353 @@
+"""A seat's pages and forms as its host builds them: what each is sent, what no
+seat can ask for, and what its answers become (docs/threat-model-remote-seats.md,
+section 5)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import dataclass, fields, is_dataclass, replace
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from conftest import KeepAsIs, writer_on
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    join_and_sign_in,
+    recv_answer,
+    recv_json,
+    saga_path_fixture,  # noqa: F401
+    send_json,
+    writer_fixture,  # noqa: F401
+)
+from sources_kit import MARSH_BORN, answer, bring_in, pack
+from test_port_apprenticeship import MARCUS, PILUM
+from test_seat_view import (
+    ANA,
+    BEN,
+    MARKED,
+    OTHER_PLAYING,
+    OTHER_SG,
+    SG,
+    path,  # noqa: F401
+)
+
+from armarius.commands import Applied, SingleWriter
+from armarius.port import (
+    Act,
+    Asked,
+    Edit,
+    SheetView,
+    Ticked,
+    saga_content_view,
+    saga_view,
+)
+from armarius.port.identity import SetScoreForm
+from armarius.port.pages import Page, PageAsk
+from armarius.records import Character
+from armarius.remote import identity as ident
+from armarius.remote.host import RemoteHost
+from armarius.remote.limits import Limits
+from armarius.remote.page_asks import (
+    Answering,
+    AskForm,
+    Asking,
+    Chosen,
+    Made,
+    OpenedForm,
+    OpenForm,
+    SaveRow,
+    SubmitForm,
+    TickEntry,
+    TurnedDown,
+    read_answer,
+    read_asking,
+    write_answer,
+    write_asking,
+)
+from armarius.remote.seat_pages import Look, SeatPages, ToSend
+from armarius.remote.secure import SecureChannel
+from armarius.remote.view_codec import HeldForm
+from armarius.seats import DESKTOP, Role, Viewer
+from armarius.store import SagaReader
+
+SEATS = (ANA, BEN, SG, OTHER_SG, OTHER_PLAYING)
+
+
+@dataclass
+class Seat:
+    """A signed-in seat asking its host over the wire."""
+
+    channel: SecureChannel
+    role: Role = "player"
+    asked: int = 0
+
+    async def __call__(self, asking: Asking, role: Role | None = None) -> Answering:
+        reply = await self.raw(write_asking(asking), role)
+        assert reply["type"] == "page_answer", reply
+        return read_answer(reply["answer"], reply["listings"])
+
+    async def raw(self, ask: object, role: Role | None = None) -> dict[str, Any]:
+        self.asked += 1
+        said = {
+            "type": "page",
+            "request_id": f"q-{self.asked}",
+            "as_role": role or self.role,
+            "ask": ask,
+        }
+        await send_json(self.channel, said)
+        return await recv_answer(self.channel)
+
+    async def sheet(self, character_id: str) -> SheetView:
+        page = await self(PageAsk(kind="sheet", character_id=character_id))
+        assert isinstance(page, Page) and isinstance(page.view, SheetView)
+        return page.view
+
+    async def open(self, act: Act) -> OpenedForm:
+        opened = await self(OpenForm(handle=handle(act)))
+        assert isinstance(opened, OpenedForm), opened
+        return opened
+
+
+def handle(act: Act) -> str:
+    assert isinstance(act.form, HeldForm)
+    return act.form.handle
+
+
+def acts_in(value: object) -> Iterator[Act]:
+    if isinstance(value, Act):
+        yield value
+    if is_dataclass(value):
+        for each in fields(value):
+            yield from acts_in(getattr(value, each.name))
+    elif isinstance(value, tuple):
+        for each in cast("tuple[object, ...]", value):
+            yield from acts_in(each)
+    elif isinstance(value, dict):
+        yield from acts_in(tuple(cast("dict[str, object]", value).values()))
+
+
+def act_named(view: object, label: str) -> Act:
+    return next(a for a in acts_in(view) if label in (a.label, a.in_full))
+
+
+def everything_sent(saga: SagaReader, writer: SingleWriter, viewer: Viewer) -> str:
+    """Every page a seat can ask for, by any id the saga has, and every form of
+    every act on them, as the seat reads them."""
+    pages = SeatPages(viewer)
+    look = Look(saga, viewer, writer.catalog_for(saga))
+
+    def ask(asking: Asking) -> Answering:
+        answer = pages.answer(look, asking)
+        assert not isinstance(answer, ToSend)
+        said, listings = write_answer(answer, pages.keep)
+        return read_answer(json.loads(json.dumps(said)), listings)
+
+    who = [each.record.id for each in saga.find(Character)]
+    asks = [PageAsk(kind="saga"), PageAsk(kind="content")]
+    asks += [PageAsk(kind="sheet", character_id=each) for each in who]
+    asks += [PageAsk(kind="worksheet", character_id=each) for each in who]
+    sent = [ask(each) for each in asks]
+    acts = [act for page in sent for act in acts_in(page)]
+    sent += [ask(OpenForm(handle=handle(act))) for act in acts]
+    sent += [
+        ask(SetScoreForm(character_id=each, version=1, name="stamina", score=2))
+        for each in who
+    ]
+    return repr(sent)
+
+
+@pytest.mark.usefixtures("path")
+def test_no_page_or_form_shows_a_seat_what_it_may_not_read(path: Path) -> None:  # noqa: F811
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        sent = {seat: everything_sent(saga, writer, seat) for seat in SEATS}
+    leaked = {
+        (word, seat.id, seat.role)
+        for word, readers in MARKED.items()
+        for seat in SEATS
+        # Every seat's Type question lists this one.
+        if word != "Mythic Companion"
+        if word in sent[seat] and seat not in readers
+    }
+    assert leaked == set()
+    # The pages do show the marked words to someone.
+    assert "UNKNOWN-CHARACTER" in sent[SG] and "ANA-TRAIT" in sent[BEN]
+
+
+def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:  # noqa: F811
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        catalog = writer.catalog_for(saga)
+        desk = saga_view(saga, DESKTOP, catalog).settings
+        seat = saga_view(saga, SG, catalog).settings
+        pages = SeatPages(SG)
+        content = pages.answer(Look(saga, SG, catalog), PageAsk(kind="content"))
+        assert list(acts_in(saga_content_view(saga, DESKTOP, catalog)))
+    assert desk is not None and seat is not None
+    assert desk.edit_saga is not None and seat.edit_saga is None
+    assert desk.medallion.act is not None and seat.medallion.act is None
+    assert isinstance(content, Page) and not list(acts_in(content))
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        {"": "PageAsk", "kind": "sheet", "character_id": "../saga"},
+        {"": "PageAsk", "kind": "diary"},
+        {"": "SetPortrait", "picture": "x"},
+        {"": "SubmitForm", "form_id": "f-1", "given": {"trait": 1.5}},
+        {"": "SubmitForm", "form_id": "f-1", "given": {"trait": "\ud800"}},
+        {"": "AskForm", "form_id": "f-1", "given": {}, "held": [], "actor": "desk"},
+        {"": "OpenForm", "handle": {"": "EditSagaForm"}},
+        [],
+    ],
+)
+def test_what_is_no_question_of_a_seats_is_refused_unread(ask: object) -> None:
+    with pytest.raises(ValueError):
+        read_asking(ask)
+
+
+async def test_a_form_is_opened_answered_and_made_over_wire(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    seat = Seat(channel)
+    sheet = await seat.sheet("ch-ana")
+    opened = await seat.open(act_named(sheet, "Edit Notes"))
+    key = opened.asked.questions[0].key
+    given = {key: "Born by the Rhine."}
+    asked = await seat(AskForm(form_id=opened.form_id, given=given))
+    assert isinstance(asked, Asked) and asked.questions[0].now == given[key]
+
+    wrong = await seat(SubmitForm(form_id=opened.form_id, given={"other": "x"}))
+    assert isinstance(wrong, TurnedDown) and wrong.again
+    made = await seat(SubmitForm(form_id=opened.form_id, given=given))
+    assert isinstance(made, Made)
+    with SagaReader.open(saga_path) as saga:
+        assert saga.get(Character, "ch-ana").record.private_notes == given[key]
+
+    # It closed as it was made, and a handle or form nobody gave out opens none.
+    for gone in (
+        SubmitForm(form_id=opened.form_id, given=given),
+        AskForm(form_id="f-999", given={}),
+        OpenForm(handle="h-999999"),
+    ):
+        assert isinstance(answer := await seat(gone), TurnedDown), gone
+        assert answer.reason == "stale" and not answer.again
+    refused = await seat.raw({"": "PageAsk", "kind": "diary"})
+    assert refused["code"] == "malformed"
+    pipe.close_peer()
+
+
+async def test_a_role_changed_since_closes_what_was_open(
+    host: RemoteHost, identity: ident.HostIdentity
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+    act = act_named(await seat.sheet("ch-ana"), "Edit Notes")
+    opened = await seat.open(act)
+    host.set_role("ana", "player")
+    late = await seat(AskForm(form_id=opened.form_id, given={}))
+    assert isinstance(late, TurnedDown) and late.reason == "stale"
+    seat.role = "player"
+    for old in (
+        AskForm(form_id=opened.form_id, given={}),
+        OpenForm(handle=handle(act)),
+    ):
+        assert isinstance(await seat(old), TurnedDown)
+    pipe.close_peer()
+
+
+async def test_starting_spells_are_taken_through_their_form(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    assert isinstance(answer(writer, KeepAsIs(record=MARCUS)), Applied)
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    seat = Seat(channel)
+    page = await seat(PageAsk(kind="worksheet", character_id=MARCUS.id))
+    opened = await seat.open(act_named(page, "Add Spells…"))
+    listed = opened.asked.questions[0]
+    ticking = TickEntry(form_id=opened.form_id, given={}, key=listed.key, value=PILUM)
+    # What the question doesn't list can't be ticked.
+    unlisted = await seat(replace(ticking, value="vf_tough"))
+    assert isinstance(unlisted, TurnedDown)
+    first = await seat(ticking)
+    assert isinstance(first, OpenedForm)
+    chosen = await seat(SubmitForm(form_id=first.form_id, given={}))
+    assert isinstance(chosen, Chosen) and isinstance(chosen.value, Ticked)
+    given = {listed.key: (chosen.value,)}
+
+    # A listing the seat says it has is not sent it twice.
+    asking = AskForm(form_id=opened.form_id, given=given)
+    listing = (await seat.raw(write_asking(asking)))["listings"]
+    assert listing
+    again = await seat.raw(write_asking(replace(asking, held=tuple(listing))))
+    assert again["listings"] == {}
+    assert isinstance(read_answer(again["answer"], listing), Asked)
+
+    made = await seat(SubmitForm(form_id=opened.form_id, given=given))
+    assert isinstance(made, Made)
+    with SagaReader.open(saga_path) as saga:
+        spells = saga.get(Character, MARCUS.id).record.spells
+    assert spells[-1].id == PILUM and len(spells) == len(MARCUS.spells) + 1
+    pipe.close_peer()
+
+
+async def test_a_table_row_is_saved_by_its_player_alone(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    assert isinstance(answer(writer, KeepAsIs(record=MARCUS)), Applied)
+    row = SaveRow(
+        character_id=MARCUS.id,
+        stage_id="stage_apprenticeship",
+        key="creo",
+        xp=Edit(over=45, now=46),
+    )
+    for player, kept, said in (("ben", 45, TurnedDown), ("ana", 46, Made)):
+        channel, pipe, _ = await join_and_sign_in(host, identity.pin, player)
+        assert isinstance(await Seat(channel)(row), said)
+        with SagaReader.open(saga_path) as saga:
+            arts = saga.get(Character, MARCUS.id).record.arts
+        assert next(art.xp for art in arts if art.art == "creo") == kept
+        pipe.close_peer()
+
+
+@pytest.mark.parametrize("changes", [False, True])
+async def test_reads_are_limited_apart_from_changes(
+    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity, changes: bool
+) -> None:
+    host = RemoteHost(
+        writer=writer,
+        saga_path=saga_path,
+        identity=identity,
+        limits=Limits(messages_per_window=8, reads_per_window=12),
+    )
+    try:
+        channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+        seat = Seat(channel)
+        ask: Asking = AskForm(form_id="f-1", given={})
+        if changes:
+            ask = SubmitForm(form_id="f-1", given={})
+        answered = 0
+        while (await seat.raw(write_asking(ask))).get("code") != "rate_limited":
+            answered += 1
+        assert answered < 8 if changes else answered == 12
+        pipe.close_peer()
+    finally:
+        host.stop()
+
+
+async def test_a_page_is_pushed_for_when_only_the_entries_change(
+    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity, tmp_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    bring_in(writer, pack(tmp_path, MARSH_BORN))
+    assert (await recv_json(channel))["type"] == "view_update"
+    pipe.close_peer()

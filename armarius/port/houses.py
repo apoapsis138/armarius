@@ -36,7 +36,7 @@ from ..rules import (
     remove_grants,
     with_copy_ids,
 )
-from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
+from ..seats import DESKTOP, SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
 from .creation import Subject, called, character_read, how_they_stand, subject
@@ -179,7 +179,7 @@ class EditHouseForm:
                         ),
                     ),
                 )
-                if viewer.role == "storyguide" and theirs.own and house is not None
+                if viewer == DESKTOP and theirs.own and house is not None
                 else None
             )
             asked = replace(asked, aside=aside)

@@ -128,7 +128,8 @@ class SagaSettingsView:
     content_heading: str
     rules_heading: str
     details: tuple[Fact, ...]
-    edit_saga: Act
+    #: None on a Remote seat, as the medallions' act is.
+    edit_saga: Act | None
     medallion: SettingView
     medallion_samples: tuple[MedallionSampleView, ...]
     #: Host-computer preset, populated only for `DESKTOP` (None for remote seats).
@@ -182,7 +183,7 @@ def saga_settings_view(
         Fact(label="Storyguide", value=info.storyguide),
         Fact(label="Description", value=info.description),
     )
-    medallion = _medallion_setting(info)
+    medallion = _medallion_setting(info, local=local)
     samples = tuple(
         MedallionSampleView(
             key=key,
@@ -206,7 +207,7 @@ def saga_settings_view(
         content_heading="Content in Play",
         rules_heading="Optional Rules",
         details=details,
-        edit_saga=Act(label="Edit Saga", form=EditSagaForm()),
+        edit_saga=Act(label="Edit Saga", form=EditSagaForm()) if local else None,
         medallion=medallion,
         medallion_samples=samples,
         saved=saved,
@@ -215,7 +216,7 @@ def saga_settings_view(
     )
 
 
-def _medallion_setting(info: SagaInfo) -> SettingView:
+def _medallion_setting(info: SagaInfo, *, local: bool) -> SettingView:
     style = MEDALLION_STYLES[info.medallions]
     summary_text = "The set every medallion is drawn in, seasons and figures."
     detail_text = (
@@ -237,7 +238,7 @@ def _medallion_setting(info: SagaInfo) -> SettingView:
         summary=summary_text,
         entry=entry,
         choice=style.name,
-        act=Act(label="Medallion Style", form=MedallionStyleForm()),
+        act=Act(label="Medallion Style", form=MedallionStyleForm()) if local else None,
     )
 
 
