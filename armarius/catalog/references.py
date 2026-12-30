@@ -27,6 +27,7 @@ from .creation import CreationStage
 from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
 from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .entry_reference import EntryReference
+from .gear import Weapon
 from .grants import Grants
 from .quick_start_references import childhood_references, quick_start_references
 from .reading import CatalogError
@@ -514,6 +515,16 @@ def _template_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _weapon_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, Weapon):
+        yield EntryReference(
+            where="ability",
+            target_id=entry.ability,
+            expected_kind=Ability,
+            needs_detail=True,
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -531,6 +542,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _culture_references,
     _tradition_references,
     _template_references,
+    _weapon_references,
     quick_start_references,
     childhood_references,
 )

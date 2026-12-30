@@ -24,7 +24,7 @@ from .virtues import VirtueOrFlaw
 
 #: Entry kinds eligible as user-authored/movable House rules.
 HOUSE_RULE_KINDS: Final = frozenset(
-    {"virtue", "flaw", "ability", "spell", "magical_tradition"}
+    {"virtue", "flaw", "ability", "spell", "weapon", "armor", "magical_tradition"}
 )
 
 #: How a conflict between an in-app edit and a pack update is resolved.
@@ -54,6 +54,16 @@ _FIELD_LABELS: Final[Mapping[str, str]] = {
     "duration": "Duration",
     "target": "Target",
     "ritual": "Ritual",
+    "ability": "Ability",
+    "initiative": "Initiative",
+    "attack": "Attack",
+    "defense": "Defense",
+    "damage": "Damage",
+    "min_strength": "Minimum Strength",
+    "load": "Load",
+    "cost": "Cost",
+    "partial": "Partial",
+    "full": "Full",
     "book": "Book",
     "page": "Page",
     "text": "Description",
@@ -136,7 +146,7 @@ def entry_fields(entry: str) -> dict[str, object]:
 
 
 def is_house_rule(entry: SourceEntry) -> bool:
-    """Whether `entry` is a Virtue, Flaw, Ability, Spell, or Magical Tradition."""
+    """Whether `entry` is of a kind in `HOUSE_RULE_KINDS`."""
     kind = entry_fields(entry.entry).get("kind")
     return isinstance(kind, str) and kind in HOUSE_RULE_KINDS
 
