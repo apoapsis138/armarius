@@ -159,6 +159,14 @@ open transaction and a revoked seat's queued Command never applies.
   value in each field its sender couldn't see or may not change, and is
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
+- **A change to one character is a `CharacterCommand`**
+  (`armarius/commands/character_command.py`, a Template Method): it is read,
+  changed by a rule, saved and checked in one order, and each kind says only
+  what the character becomes (`changed`), its `checks` and the Diary's words.
+  A form previews by asking the Command's `changed`, so it shows what the save
+  writes. Checks and words are given the character as whoever plays them may
+  read them. A Command that also changes another record or a roll has an
+  `apply` of its own.
 - **Rolls are Commands too.** The host throws the die once the roll has
   passed the same checks, and the roll goes on the Command's answer. Most
   change nothing in the saga, so they never wait for the file to be free to

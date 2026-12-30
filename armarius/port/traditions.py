@@ -15,7 +15,6 @@ from ..records import AbilityKey
 from ..rules import (
     abilities_from,
     belongs_to_tradition,
-    choose_tradition,
     created_house,
     entries_of_tradition,
     has_tradition_house,
@@ -43,7 +42,6 @@ from .tradition_choices import (
     ask_of_a_house,
     ask_paid,
     ask_which,
-    listed_tradition,
 )
 from .tradition_form import WriteTraditionForm
 
@@ -117,14 +115,7 @@ class ChooseTraditionForm:
             asking, chosen, theirs = answered(given)
 
             def says() -> Iterator[str]:
-                after = choose_tradition(
-                    context,
-                    listed_tradition(catalog, chosen.tradition_id),
-                    tradition_name=chosen.tradition_name,
-                    picks=chosen.picks,
-                    house_picks=chosen.house_picks,
-                    suggested=chosen.suggested,
-                )
+                after = chosen.changed(context)
                 if not making:
                     yield _IN_PLAY
                     return
