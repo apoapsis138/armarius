@@ -26,13 +26,14 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Meter, Subject, called, stage_meter, subject
+from .creation import Meter, called, stage_meter
 from .description import OUT_OF_PLAY, why_out_of_play
 from .forms import Act, Answer, Asked, FormRequest
 from .sheet import Entry, Fact, SectionView, Summary, with_text
 from .spell_choices import LimitOf, SpellChoices, arts_of, over_limit, spells_offered
 from .spell_focus import MARK, counted, edit_spell_act, spell_focus
 from .stage_years import year_meter
+from .subject import Subject, subject
 from .views import UNKNOWN
 
 _COLUMNS = ("Spell", "Arts", "Level", "Limit")
@@ -175,7 +176,7 @@ class DeleteSpellForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         if found is None:
             return None
         lines = (
@@ -217,7 +218,7 @@ class AddSpellsForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         stage = catalog.get(self.stage)
         if (
             found is None

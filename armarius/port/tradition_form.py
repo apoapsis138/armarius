@@ -64,7 +64,7 @@ from ..rules import (
 )
 from ..seats import Viewer, can_read
 from ..store import SagaReads
-from .creation import called, subject, text
+from .creation import called, text
 from .entry_choices import (
     Asking,
     by_name,
@@ -88,6 +88,7 @@ from .forms import (
 from .house_rules import Box, box_request, confirm_held_edit, kept_entry
 from .sheet import Entry, Passage, SectionView
 from .sources import agreeing, everyone, own_source
+from .subject import subject
 from .tradition_choices import NONE
 
 _NONE_HOUSE_LABEL: Final = "(none — outside House Ex Miscellanea)"

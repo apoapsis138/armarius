@@ -18,11 +18,12 @@ from ..records import Character, Secret
 from ..seats import FIELDS, Viewer
 from ..store import SagaReads
 from .biography import FORMATTING
-from .creation import Subject, called, run_by
+from .creation import called
 from .description import secret_name
 from .entry_choices import Asking
 from .forms import Act, Answer, Asked, FormRequest, Told
 from .sheet import SectionView
+from .subject import Subject, run_by
 
 _BETWEEN_PARAGRAPHS: Final = re.compile(r"\n[ \t]*\n")
 #: How many letters of each paragraph are shown before a Secret is split.

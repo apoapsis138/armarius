@@ -22,19 +22,18 @@ from ..rules import (
     status_refusal,
     touches_abilities,
 )
-from ..seats import Viewer
+from ..seats import Viewer, may_take
 from ..store import SagaReads
-from .creation import Subject
 from .entry_choices import Asking, tick_from
 from .forms import Act, Answer, Asked, FormRequest
 from .sheet import SectionView
+from .subject import Subject
 from .taking import (
     SIDES,
     AddVirtuesForm,
     asked_of,
     changing,
     entry_acts,
-    may_take,
     own_entry,
     refusal,
     sized,
@@ -293,7 +292,7 @@ def with_virtue_acts(found: Subject, listed: SectionView) -> SectionView:
     """The Virtues and Flaws `listed` on a sheet, with what its viewer may do
     to each, on each side and during the saga."""
     character = found.character
-    if not may_take(found.seen):
+    if not may_take(found.standing, found.character.play_state):
         return listed
 
     def added() -> Iterator[tuple[Act, ...]]:
