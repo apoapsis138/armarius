@@ -121,8 +121,9 @@ def _clears_on(held: Condition) -> SagaDate | None:
 def conditions_due(saga: SagaReads, last: SagaDate) -> Due | None:
     """The first character with a Condition whose last day has passed by
     `last`. All of theirs that have clear together."""
+    now = saga.info().date
     found = [
-        (min(mornings), stored.record.id)
+        (max(now, min(mornings)), stored.record.id)
         for stored in saga.find(Character)
         if stored.record.play_state == "In Play"
         and (

@@ -3,11 +3,11 @@ refused, and when the date clears one."""
 
 from __future__ import annotations
 
-from collections.abc import Generator, Mapping
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
@@ -37,19 +37,21 @@ from seat_permissions_kit import (
     put,
 )
 
+from armarius.calendarium import last_night, season_of
 from armarius.commands import (
     Actor,
     AddCondition,
     Advance,
     AdvanceSeason,
     Applied,
-    Command,
     Create,
     DeleteCondition,
     Desk,
     EditCondition,
     Move,
+    Put,
     RecordsRead,
+    RefusedFor,
     RollAbility,
     Seat,
     SetDate,
@@ -94,9 +96,9 @@ def of(path: Path, character_id: str) -> Character:
         return saga.get(Character, character_id).record
 
 
-def add(actor: Actor, who: str, name: str = "Blinded", **more: object) -> AddCondition:
+def add(actor: Actor, who: str, name: str = "Blinded", note: str = "") -> AddCondition:
     read = RecordsRead({who: SEEDED})
-    return AddCondition(actor=actor, read=read, character_id=who, name=name, **more)  # pyright: ignore[reportArgumentType]
+    return AddCondition(actor=actor, read=read, character_id=who, name=name, note=note)
 
 
 BLINDED = Condition(id="c-1", name="Blinded")
@@ -122,7 +124,7 @@ LAMED = Condition(id="c-2", name="Lamed", note="Fell.", last_day=day(3, 9))
     ],
 )
 def test_who_may_add_edit_and_delete_whose_conditions(
-    tmp_path: Path, actor: Actor, who: str, expected: str
+    tmp_path: Path, actor: Actor, who: str, expected: Literal["applied"] | RefusedFor
 ):
     people = [replace(c, conditions=(BLINDED,)) for c in (ANAS, BENS, OPEN, POOLED)]
     hidden = Character(id="unseen", name="Tremere", conditions=(BLINDED,))
@@ -143,7 +145,13 @@ def test_who_may_add_edit_and_delete_whose_conditions(
             SEEDED,
         ):
             if expected != "applied":
-                assert_refused_unchanged(writer, path, asked, reason=expected)  # pyright: ignore[reportArgumentType]
+                refused = assert_refused_unchanged(writer, path, asked, reason=expected)
+                elsewhere = replace(
+                    asked, character_id="absent", read=RecordsRead({"absent": SEEDED})
+                )
+                none_such = assert_refused_unchanged(writer, path, elsewhere)
+                if who in ("unseen", "nobody", "known"):
+                    assert refused == none_such
                 continue
             asked = replace(asked, read=RecordsRead({who: version}))
             assert outcome(writer.submit(asked).result(10)) == "applied"
@@ -173,10 +181,10 @@ def test_who_may_add_edit_and_delete_whose_conditions(
     ],
 )
 def test_a_condition_that_cant_be_kept_is_refused(
-    tmp_path: Path, said: dict[str, object], words: str
+    tmp_path: Path, said: dict[str, Any], words: str
 ):
     path = new_saga(tmp_path, KNOWN, HIDDEN, replace(ANAS, conditions=(BLINDED,)))
-    asked = replace(add(ANA, "anas"), **said)  # pyright: ignore[reportArgumentType]
+    asked = replace(add(ANA, "anas"), **said)
     edit = EditCondition(
         actor=ANA,
         read=asked.read,
@@ -200,49 +208,54 @@ def test_one_too_many_one_not_held_and_one_in_creation_are_refused(tmp_path: Pat
         replace(ANAS, conditions=full),
         replace(MAKING, conditions=(BLINDED,)),
     )
-    at = {"actor": ANA, "read": RecordsRead({"anas": SEEDED})}
     both = RecordsRead({"anas": SEEDED, "making": SEEDED})
-    made = {"actor": ANA, "read": RecordsRead({"making": SEEDED})}
     with seated(path) as writer:
         for asked, words in (
             (add(ANA, "anas"), f"at most {MOST_CONDITIONS}"),
-            (_edit(at, "anas", "elsewhere"), "no longer has that Condition"),
-            (_delete(at, "anas", "elsewhere"), "no longer has that Condition"),
+            (_edit("anas", "elsewhere"), "no longer has that Condition"),
+            (_delete("anas", "elsewhere"), "no longer has that Condition"),
             (add(ANA, "making"), "In Creation"),
-            (_edit(made, "making", "c-1"), "In Creation"),
-            (_delete(made, "making", "c-1"), "In Creation"),
+            (_edit("making", "c-1"), "In Creation"),
+            (_delete("making", "c-1"), "In Creation"),
             (replace(add(ANA, "anas"), read=RecordsRead({})), "wasn't read"),
             # Another's id would keep the Diary line from her storyguide.
-            (_delete({**at, "read": both}, "anas", "c-0"), "nobody else"),
+            (replace(_delete("anas", "c-0"), read=both), "nobody else"),
         ):
             assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
-        # Asked twice, it is done once.
-        gone = _delete(at, "anas", "c-0")
+        gone = _delete("anas", "c-0")
         assert outcome(writer.submit(gone).result(10)) == "applied"
         assert_refused_unchanged(writer, path, gone, reason="stale")
 
 
-def _edit(at: Mapping[str, object], who: str, which: str) -> Command:
-    return EditCondition(**at, character_id=who, condition_id=which, name="Dazed")  # pyright: ignore[reportArgumentType]
+def _edit(who: str, which: str) -> EditCondition:
+    read = RecordsRead({who: SEEDED})
+    return EditCondition(
+        actor=ANA, read=read, character_id=who, condition_id=which, name="Dazed"
+    )
 
 
-def _delete(at: Mapping[str, object], who: str, which: str) -> Command:
-    return DeleteCondition(**at, character_id=who, condition_id=which)  # pyright: ignore[reportArgumentType]
+def _delete(who: str, which: str) -> DeleteCondition:
+    read = RecordsRead({who: SEEDED})
+    return DeleteCondition(actor=ANA, read=read, character_id=who, condition_id=which)
 
 
 def test_no_edit_of_the_character_changes_a_condition(tmp_path: Path):
     held = replace(ANAS, conditions=(BLINDED, LAMED))
     path = new_saga(tmp_path, KNOWN, HIDDEN, held)
     seen = replace(ANAS, covenant_id=None, conditions=(BLINDED,))
-    made = Create(
-        actor=Desk(),
-        record=Character(id="", name="New", conditions=(LAMED,)),
-        words="Made.",
+    new = Character(id="", name="New", conditions=(LAMED,))
+    asked = Put(
+        actor=ANA, read=RecordsRead({"anas": SEEDED}), record=seen, words="Changed."
     )
     with seated(path) as writer:
-        assert outcome(put(writer, ANA, seen, SEEDED)) == "invalid"
+        assert_refused_unchanged(
+            writer, path, asked, reason="invalid", match="conditions"
+        )
+        by_player = Create(actor=ANA, record=new, words="Made.")
+        assert_refused_unchanged(writer, path, by_player, reason="not permitted")
         assert outcome(put(writer, SG, ANAS, SEEDED)) == "applied"
         assert of(path, "anas").conditions == held.conditions
+        made = Create(actor=Desk(), record=new, words="Made.")
         done = writer.submit(made).result(10)
     assert isinstance(done, Applied) and done.created_id
     assert of(path, done.created_id).conditions == ()
@@ -278,6 +291,7 @@ def move(
 
 
 def test_the_date_clears_a_condition_the_morning_after_its_last_day(dated: Path):
+    before = [of(dated, who).conditions for who in ("ann", "bob")]
     with writer_on(dated) as writer:
         assert move(writer, dated, day(3, 9, night=True), Advance).worked == ()
         assert left(dated) == "ABCD"
@@ -293,7 +307,7 @@ def test_the_date_clears_a_condition_the_morning_after_its_last_day(dated: Path)
         assert left(dated, MAKING.id) == "ABCD"
 
         assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
-        assert (left(dated), left(dated, "bob")) == ("ABCD", "A")
+        assert [of(dated, who).conditions for who in ("ann", "bob")] == before
 
 
 def test_a_last_day_already_past_is_kept_until_the_date_next_advances(dated: Path):
@@ -313,7 +327,11 @@ def test_a_last_day_already_past_is_kept_until_the_date_next_advances(dated: Pat
         assert isinstance(writer.submit(late).result(10), Applied)
 
         cleared = move(writer, dated, day(3, 26), Advance).worked
-        assert {each.date for each in cleared} == {day(3, 25)}
+        # By character, though Bob's ended first.
+        assert [(each.date, each.words) for each in cleared] == [
+            (day(3, 25), "Ann no longer has the Conditions A, B and C."),
+            (day(3, 25), "Bob no longer has the Conditions A and Z."),
+        ]
         assert (left(dated), left(dated, "bob")) == ("D", "")
 
 
@@ -346,6 +364,27 @@ def test_what_else_is_due_the_morning_they_clear_comes_first(
     assert second.words.startswith("Ann no longer has the Conditions A")
     assert first.date == second.date == max(start, day(3, 10))
     assert left(dated) == "D"
+
+
+def test_one_until_a_seasons_last_day_clears_on_the_move_after_the_season(
+    tmp_path: Path,
+):
+    info = SagaInfo(name="Durenmar", date=day(3, 1))
+    ends = last_night(season_of(info.date))
+    held = replace(LAMED, last_day=replace(ends, night=False))
+    path = new_saga(
+        tmp_path, Character(id="ann", name="Ann", conditions=(held,)), info=info
+    )
+    with writer_on(path) as writer:
+        with SagaReader.open(path) as saga:
+            read = WholeSaga(saga.change_counter)
+        done = writer.submit(AdvanceSeason(actor=Desk(), read=read)).result(10)
+        assert isinstance(done, Applied) and done.move and done.move.worked == ()
+        assert of(path, "ann").conditions == (held,)
+        begun = done.move.reached
+        cleared = move(writer, path, replace(begun, night=True), Advance).worked
+        assert [each.date for each in cleared] == [begun]
+    assert of(path, "ann").conditions == ()
 
 
 def test_a_condition_until_the_calendars_last_day_never_ends(tmp_path: Path):
