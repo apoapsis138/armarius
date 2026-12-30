@@ -15,7 +15,7 @@ from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, Final, cast
 
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..commands import Applied, Refused
 from ..port import Asked, FormRequest, Given, Picked, SheetView, Ticked, Told, XpRows
@@ -89,7 +89,7 @@ class SeatSource(QObject):
         self._telling = False
         #: Why the last page couldn't be had, if the connection was why.
         self.failed: SeatClientError | None = None
-        self._came.connect(self._take)
+        self._came.connect(self._take, Qt.ConnectionType.QueuedConnection)
 
     @property
     def viewer(self) -> Viewer:
@@ -116,7 +116,9 @@ class SeatSource(QObject):
         self._asked += 1
         number = self._asked
         self._out[number] = finish
-        # Called on the client's thread; the signal is queued to Qt's.
+        # Called on the client's thread, or on this one if it is here already.
+        # The signal is queued either way, so whoever asks is never answered
+        # while still asking.
         future.add_done_callback(lambda _: self._came.emit(number))
 
     @Slot(int)

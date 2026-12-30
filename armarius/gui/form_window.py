@@ -213,7 +213,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if self._closed:
             return
         if eval_seam.is_over(self._evaluator):
-            return self._on_eval(None)
+            self._on_eval(None)
+            return
         over = self._baseline.over or self._eval_failed
         self.confirm.setEnabled(not (over or self._waits or self._busy()))
 
@@ -254,11 +255,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.aside.setText(self._aside_act.label)
         self.aside.setVisible(show_aside)
         if relayout or show_aside != self._shown_aside:
-            tail = [
-                *([] if not show_aside else [self.aside]),
-                self.cancel,
-                self.confirm,
-            ]
+            tail = [*([self.aside] if show_aside else []), self.cancel, self.confirm]
             form_fields.wire_tab_order(self._rows, keys, tail)
             self._shown_keys, self._shown_aside = keys, show_aside
         problem = "" if later else asked.problem
@@ -465,7 +462,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
     def _agree(self) -> None:
         if eval_seam.is_over(self._evaluator):
-            return self._on_eval(None)
+            self._on_eval(None)
+            return
         # Settling a drop-down or pending search may change rows or the pick.
         for row in tuple(self._rows.values()):
             field = row.field.widget
@@ -478,7 +476,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if (rest := self._ask_the_rest() if self._listing else {}) is None:
             return
         if self._evaluator is not None:
-            return self._agree_remote(rest)
+            self._agree_remote(rest)
+            return
         asked = self._baseline.asked()
         if asked.problem:
             return
