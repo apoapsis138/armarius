@@ -39,11 +39,12 @@ from ..rules import (
 from ..seats import DESKTOP, SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
-from .creation import Subject, called, character_read, how_they_stand, subject
+from .creation import called, how_they_stand
 from .description import ORIGIN, house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
+from .subject import Subject, character_read, subject
 from .tradition_choices import (
     NONE,
     TraditionAnswers,
@@ -63,7 +64,7 @@ class EditHouseForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         if found is None or not may_choose_house(found.context):
             return None
         context = with_ids(found.context)
@@ -207,7 +208,7 @@ class StatusVirtueForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         kinds = {kind.id: kind for kind in open_kinds(found.context)} if found else {}
         if found is None or not kinds:
             return None

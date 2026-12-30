@@ -38,9 +38,10 @@ from ..rules.stage_years import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Edit, Meter, Subject, called, number, subject, text
+from .creation import Edit, Meter, called, number, text
 from .form_retry import OUT_OF_DATE
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
+from .subject import Subject, subject
 
 #: Maximum in-range years materialized into the drop-down so an extreme
 #: year of birth never exhausts memory.
@@ -480,7 +481,7 @@ def lab_seasons_command(
     if seasons.now == seasons.over:
         return LabSeasonsSave()
     with saga.snapshot():
-        found = subject(saga, viewer, character_id, catalog)
+        found = subject(saga, viewer, character_id, catalog, "In Creation")
         if found is None:
             later = subject(saga, viewer, character_id, catalog, play_state=None)
             if later is not None and later.character.play_state == "In Play":
@@ -527,7 +528,7 @@ class AddLabYearForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         stage = found.context.budget(self.stage) if found else None
         if (
             found is None
@@ -608,7 +609,7 @@ class DeleteLabYearForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         stage = found.context.budget(self.stage) if found else None
         if found is None or stage is None or stage.lab_work is None:
             return None

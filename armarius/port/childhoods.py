@@ -24,10 +24,11 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, goes_into_one, row_spend, subject, text
+from .creation import goes_into_one, row_spend, text
 from .description import Fact
 from .forms import ActForm, Answer, Asked, FormRequest, Question
 from .sheet import Entry, SectionView, Summary
+from .subject import Subject, subject
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -41,7 +42,7 @@ class SampleChildhoodForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest[Command | ActForm] | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         stage = catalog.get(self.stage)
         if found is None or not isinstance(stage, CreationStage):
             return None
@@ -93,7 +94,7 @@ class ChildhoodAnswersForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         sample = catalog.get(self.childhood)
         if found is None or not isinstance(sample, SampleChildhood):
             return None
