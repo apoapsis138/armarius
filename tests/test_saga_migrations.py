@@ -125,8 +125,7 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
         "join_request",
         "invite",
         "device",
-        "player",
-        "retired_player",
+        *("player", "retired_player"),
     ):
         raw.execute(f"DROP TABLE {table}")
     _without_diary_lookups(raw)

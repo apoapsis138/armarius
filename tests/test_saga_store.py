@@ -641,10 +641,7 @@ def _sample_record_for_kind(
         return Covenant(id=record_id, name="Durenmar", storyguide_id=storyguide_id)
     if kind.record is Character:
         return Character(
-            id=record_id,
-            name="Tytalus",
-            storyguide_id=storyguide_id,
-            owner=owner,
+            id=record_id, name="Tytalus", storyguide_id=storyguide_id, owner=owner
         )
     if kind.record is CalendarEntry:
         return CalendarEntry(

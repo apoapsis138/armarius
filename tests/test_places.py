@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga
+from conftest import new_saga, writer_on
 
+from armarius.commands import AdvanceSeason, Applied, Desk, UndoAdvance, WholeSaga
 from armarius.records import (
     MOST_DAY_RATINGS,
     MOST_PLACE_NAME,
@@ -24,7 +25,7 @@ from armarius.records import (
 from armarius.remote.client import RemoteView, parse_remote_view
 from armarius.remote.protocol import serialize_seat_view
 from armarius.seats import Viewer, seat_view
-from armarius.store import InvalidRecord, SagaReader, SagaStore, writer
+from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot, writer
 from armarius.store.schema import MIGRATIONS
 from armarius.store.transfer import export_saga, import_saga
 
@@ -218,3 +219,22 @@ def test_no_saga_holds_places_inside_one_another_in_a_loop(tmp_path: Path):
     with pytest.raises(InvalidRecord, match="inside itself"):
         import_saga(json.dumps(document), tmp_path / "looped.armarius")
     assert not (tmp_path / "looped.armarius").exists()
+
+
+def test_undo_gives_a_place_to_a_covenant_that_stood_on_none(tmp_path: Path):
+    path = new_saga(tmp_path, Covenant(id="cov", name="Durenmar", known=True))
+    with SagaReader.open(path) as saga:
+        read = WholeSaga(saga.change_counter)
+    with writer_on(path) as single:
+        moved = single.submit(AdvanceSeason(actor=Desk(), read=read)).result(10)
+        assert isinstance(moved, Applied)
+        kept = snapshot.snapshot_path(path)
+        document = json.loads(kept.read_text("utf-8"))
+        del document["records"]["place"], document["records"]["covenant"][0]["place_id"]
+        kept.write_text(json.dumps({**document, "format_version": 3}), "utf-8")
+        undone = single.submit(UndoAdvance(actor=Desk())).result(10)
+        assert isinstance(undone, Applied)
+    with SagaReader.open(path) as saga:
+        (place,) = [each.record for each in saga.find(Place)]
+        assert place == Place(id=place.id, name="Durenmar", known=True)
+        assert saga.get(Covenant, "cov").record.place_id == place.id
