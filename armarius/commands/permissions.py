@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from typing import Never, cast
 
 from ..records import Character
-from ..seats import DESKTOP, FIELDS, Viewer, seen
+from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
 from ..store import SagaReads
 from .abilities import RollAbility
 from .casting import CastSpell
@@ -164,14 +164,10 @@ def _may_take(
     asked: DropVirtueOrFlaw | ChangeVirtuesAndFlaws | ChooseTradition,
     saga: SagaReads,
 ) -> bool:
-    """Whoever runs or plays a character In Creation, and only their
-    storyguide once they are In Play."""
     stored = seen(viewer, saga, asked.character_id)
     if stored is None or not isinstance(stored.record, Character):
         return False
-    if stored.record.play_state == "In Play":
-        return viewer.runs(stored.record)
-    return viewer.standing(stored.record) != "anyone"
+    return may_take(viewer.standing(stored.record), stored.record.play_state)
 
 
 def permits(rule: Rule, viewer: Viewer, command: SagaCommand, saga: SagaReads) -> bool:

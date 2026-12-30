@@ -34,11 +34,12 @@ from ..rules import casting_score, casting_total, size_total, soak_total
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from ..style.palettes import LIGHT_AND_DARK
-from .creation import character_read, characters_by_name
+from .creation import characters_by_name
 from .description import OUT_OF_PLAY
 from .forms import Answer, Asked, Choice, FormRequest, Question
 from .sheet import SeenContext
 from .spell_focus import MARK, SpellFocus, counted, spell_focus
+from .subject import character_read
 from .views import UNKNOWN, character_sheet
 
 type _Answers = Mapping[str, Answer]

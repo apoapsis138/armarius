@@ -20,9 +20,9 @@ from ..rules import (
     casting_changes,
     halved_arts,
 )
-from .creation import Subject
 from .sheet import SectionView
 from .spell_focus import spell_focus
+from .subject import Subject
 
 _MARKS: Final[Mapping[Fraction, str]] = {Fraction(1, 2): "½", Fraction(1, 4): "¼"}
 

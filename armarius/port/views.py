@@ -80,15 +80,7 @@ from ..seats.fields import reaches
 from ..store import SagaReads
 from .biography import with_biography_act, with_notes_act
 from .casting_notes import marked, with_casting_notes
-from .creation import (
-    MoveToCreationForm,
-    MoveToPlayForm,
-    Subject,
-    called,
-    character_read,
-    checks_of,
-    signed,
-)
+from .creation import MoveToCreationForm, MoveToPlayForm, called, checks_of, signed
 from .deleting import delete_act
 from .description import (
     DESCRIPTION,
@@ -129,6 +121,7 @@ from .sheet import (
 )
 from .spell_choices import spell_facets
 from .spell_focus import counted, spell_focus
+from .subject import Subject, character_read
 from .traditions import (
     abilities_of_tradition,
     as_chapter,

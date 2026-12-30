@@ -65,18 +65,17 @@ from .creation import (
     Edit,
     Meter,
     Picked,
-    Subject,
     called,
     goes_into_one,
     row_spend,
     stage_meter,
-    subject,
     which_ability,
 )
 from .form_retry import OUT_OF_DATE
 from .forms import Act, FormRequest
 from .sheet import Fact, SeenContext, Summary
 from .stage_years import without_stage_spends, year_meter, years_mode
+from .subject import Subject, subject
 from .views import ability_entry, arts
 
 
@@ -847,7 +846,7 @@ def _table_for(
     *,
     age: int | None = None,
 ) -> _XpTable | None:
-    if (found := subject(saga, viewer, character_id, catalog)) is None:
+    if (found := subject(saga, viewer, character_id, catalog, "In Creation")) is None:
         return None
     steps = (s for s in xp_steps(found.viewed) if s.is_typed and s.stage.id == stage_id)
     if (step := next(steps, None)) is None:

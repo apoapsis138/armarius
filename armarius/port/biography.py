@@ -22,10 +22,11 @@ from ..rules import (
 from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
-from .creation import Subject, called, subject, text
+from .creation import called, text
 from .entry_choices import Asking
 from .forms import NO_AGE, Act, Answer, Asked, FormRequest, Question
 from .sheet import SectionView
+from .subject import Subject, subject
 
 #: The religions offered, as the sheet writes them. One written otherwise
 #: stays theirs until another is picked.
@@ -232,7 +233,7 @@ class AgeForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         if found is None or not may_write(found, "year_of_birth"):
             return None
 
@@ -263,7 +264,7 @@ class ApprenticeshipAgeForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         if (
             found is None
             or not may_write(found, "apprenticed_at")
@@ -310,7 +311,7 @@ class AbandonedAgeForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
+        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
         if (
             found is None
             or not may_write(found, "abandoned_at")
