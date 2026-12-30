@@ -10,7 +10,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import ClassVar
+from typing import ClassVar, final
 
 from ..catalog import Catalog
 from ..records import Character
@@ -106,6 +106,7 @@ class CharacterCommand(Command):
         """The Diary's words for it, from the character as whoever plays them
         may read them."""
 
+    @final
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
         try:
