@@ -198,6 +198,7 @@ class Group:
     """A heading some of a section's entries are listed under."""
 
     key: str
+    #: Empty in a list to choose from that draws no heading over them.
     title: str
     #: What is said under it when it has no entries.
     empty: str = ""

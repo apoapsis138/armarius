@@ -299,7 +299,8 @@ class ListedField(QWidget):
             for entry in entries:
                 if entry.group != under:
                     under = entry.group
-                    self.list.addItem(self._heading(titles.get(under, "")))
+                    if title := titles.get(under, ""):
+                        self.list.addItem(self._heading(title))
                 item = QListWidgetItem(self._row_words(entry))
                 item.setData(_KEY, entry.key)
                 if not self._picks:

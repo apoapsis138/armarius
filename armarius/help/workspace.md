@@ -466,7 +466,7 @@ The notes on **Casting Scores** list what else changes the casting:
 
 The spells a magus knows. Search them, or narrow them by Technique, Form, Ritual or Formulaic, and Book.
 
-**Add** opens the spells they don't know yet, under their Forms. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
+**Add** opens the spells they don't know yet. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. Choose a spell to read it, and tick as many as you want: they are added together. The list holds the spells within their limit. **Show all** lists the rest too, marked **✘**, and you can still take one.
 
 **Your limit** is their Lab Total for the spell (DE p. 251). Armarius works it out with no aura, as that isn't known until they learn the spell in a laboratory.
 

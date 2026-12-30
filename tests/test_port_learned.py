@@ -161,7 +161,7 @@ def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(
     assert Narrowing().lets_through(pilum)
     assert not Narrowing().lets_through(lightning)
     assert Narrowing(show_all=True).lets_through(lightning)
-    assert [group.key for group in question.listing.groups][:2] == ["animal", "aquam"]
+    assert not any(group.title for group in question.listing.groups)
 
     ticks = (Ticked(value=PILUM), Ticked(value=LIGHTNING))
     both = request.asked({"entries": ticks})

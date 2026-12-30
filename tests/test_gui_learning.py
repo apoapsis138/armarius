@@ -112,9 +112,8 @@ def test_spells_are_ticked_and_added_to_someone_in_play(
             "Book",
         }
         assert OVER not in listed_in(box)
-        heading = listed.item(0)
-        assert heading.text() == "Animal"
-        assert not heading.flags() & Qt.ItemFlag.ItemIsSelectable
+        rows_ = (listed.item(row) for row in range(listed.count()))
+        assert all(row.flags() & Qt.ItemFlag.ItemIsSelectable for row in rows_)
         press_on(bar, "Ritual")
         assert list(listed_in(box)) == [RITE.name]
         bar.clear_filters()
