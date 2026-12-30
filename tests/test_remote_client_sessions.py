@@ -141,7 +141,7 @@ def test_client_reconnects_after_host_restart_and_clears_key_on_refusals(
     ended_reasons: list[str] = []
 
     def _on_view(view: Any, _role: str) -> None:
-        if any(c.name == "Crintera" for c in view.covenants):
+        if any(c.name == "Crintera" for c in view.records_of(Covenant)):
             pushed_ev.set()
 
     def _on_ended(msg: str) -> None:
@@ -779,7 +779,7 @@ def test_client_connects_over_real_localhost_websocket(
             callbacks=ClientCallbacks(
                 on_view=lambda v, _r: (
                     pushed.set()
-                    if any(c.name == "Fengheld" for c in v.covenants)
+                    if any(c.name == "Fengheld" for c in v.records_of(Covenant))
                     else None
                 )
             ),

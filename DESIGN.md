@@ -467,9 +467,12 @@ then submitted to the same writer as the desktop's Commands. What a seat
 reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and
 change each field, a kind or field left out of it reaches nobody, and
 `tests/test_seat_view.py` holds both. For the desktop port, `seats.as_seen`
-returns a `SeenCharacter` (carried in `SeenContext` across `port/`), so strict
-pyright refuses an unredacted `Character` at sheet and section seams
-(`tests/test_disclosure_guard.py`). The wire is `remote/secure.py`'s,
+returns a `Seen[R]` for a record of any kind, which nothing else can build, so
+strict pyright refuses an unredacted record wherever a seen one is asked for
+(`tests/test_disclosure_guard.py`). `SeenCharacter` is `Seen[Character]`,
+carried in `SeenContext` across `port/`. A joined player's app keeps the
+records of every kind in the store's registry (`RemoteView.records_of`), and
+refuses a view that names any other. The wire is `remote/secure.py`'s,
 carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS
 1.3, the host's key pinned (ADR 0009) and kept in the keychain
 (`tests/test_remote_identity.py`). Passcodes never cross the internet
