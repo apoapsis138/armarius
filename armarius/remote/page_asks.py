@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import cast
@@ -102,6 +103,8 @@ CHANGES = (SubmitForm, SaveRow, SaveLabSeasons)
 MOST_NUMBER = 1_000_000
 #: The furthest from 0 one in an answer may be: the most a number's box holds.
 MOST_SHOWN = 2**31 - 1
+#: What `write_answer` names a long list: the start of its hash.
+LISTING_ID = re.compile("[0-9a-f]{32}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -236,7 +239,10 @@ def read_answer(
         name = question.get("listing")
         if name is None:
             continue
-        if not isinstance(name, str) or name not in listings:
+        # Its id is sent back with each question asked afterwards.
+        if not isinstance(name, str) or not LISTING_ID.fullmatch(name):
+            raise CodecError("It names a list by no id a host makes.")
+        if name not in listings:
             raise CodecError("It names a list that was never sent.")
         named.add(name)
         question["listing"] = listings[name]

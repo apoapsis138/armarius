@@ -21,6 +21,8 @@ class NoteStrip(PlainLabel):
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__("", parent)
+        # Qt counts a sheet's margins only when it first draws a label by it.
+        self.setObjectName("noteStrip")
         self.setFont(serif(VALUE, italic=True))
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -31,7 +33,7 @@ class NoteStrip(PlainLabel):
         self.setVisible(bool(words))
         if not words:
             return
-        styled(self, p, "noteStrip")
+        styled(self, p, self.objectName())
         repolish(self)
         self.setText(words)
         self.adjustSize()

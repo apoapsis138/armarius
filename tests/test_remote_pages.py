@@ -8,6 +8,7 @@ import asyncio
 import json
 import threading
 from collections.abc import Iterator
+from copy import deepcopy
 from dataclasses import dataclass, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, cast
@@ -58,6 +59,7 @@ from armarius.port.saga_settings import MedallionStyleForm
 from armarius.port.table_asks import SaveRow
 from armarius.records import Character, PlayState
 from armarius.remote import identity as ident
+from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
 from armarius.remote.page_asks import (
@@ -398,7 +400,10 @@ async def test_a_page_is_pushed_for_when_only_the_entries_change(
 
 
 async def test_a_roll_whose_answer_was_lost_is_offered_back_once(
-    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     rolled = threading.Event()
     writer.on_roll(lambda _: rolled.set())
@@ -424,6 +429,15 @@ async def test_a_roll_whose_answer_was_lost_is_offered_back_once(
         (seat, replace(mine, roll_request_id="lost-2")),
     ):
         assert isinstance(await asker(ask), Nothing)
+
+    # Reading it back makes nothing, so the seat is told to ask again.
+    def unreadable(**_: object) -> object:
+        raise StoreError("The disk is gone.")
+
+    monkeypatch.setattr(seat_pages, "RecoveredRoll", unreadable)
+    failed = await seat.raw(write_asking(mine))
+    assert (failed["type"], failed["code"]) == ("error", "unavailable")
+    monkeypatch.undo()
 
     back = await seat(mine)
     assert isinstance(back, OpenedForm) and back.title == "Your Roll Came Back"
@@ -668,6 +682,20 @@ def test_a_long_list_no_answer_names_is_refused(listings: object) -> None:
     assert read_answer(said, sent) == Nothing()
     with pytest.raises(CodecError):
         read_answer(said, listings)
+
+
+@pytest.mark.parametrize("name", ["\ud800", "a" * 16_384, ""])
+def test_a_long_list_named_as_no_host_would_is_refused(name: str) -> None:
+    listed = SectionView(key="k", title="K", columns=("Name",), entries=())
+    question = Question(key="q", label="Q", kind="several", now=(), listing=listed)
+    said, sent = write_answer(Asked(questions=(question,)), no_form)
+    said = cast("dict[str, Any]", said)
+    (section,) = sent.values()
+    assert read_answer(deepcopy(said), sent) == Asked(questions=(question,))
+    # Kept, it would be sent back with everything asked from then on.
+    said["questions"][0]["listing"] = name
+    with pytest.raises(CodecError):
+        read_answer(said, {name: section})
 
 
 def test_an_entry_that_says_nothing_is_refused() -> None:

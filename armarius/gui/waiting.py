@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QEventLoop, QObject, QTimer
+from shiboken6 import isValid
 
 #: Told the one answer to something asked.
 type Deliver[Out] = Callable[[Out], None]
@@ -54,7 +55,13 @@ def when_free(do: Callable[[], None]) -> None:
 def later(owner: QObject, do: Callable[[], None]) -> None:
     """Do `do` once what is being done now is over and nothing waits, unless
     `owner` is gone by then."""
-    QTimer.singleShot(0, owner, lambda: when_free(do))
+
+    def unless_gone() -> None:
+        # It may go while this is kept, which is after the timer looked.
+        if isValid(owner):
+            do()
+
+    QTimer.singleShot(0, owner, lambda: when_free(unless_gone))
 
 
 def _let_go_soon() -> None:

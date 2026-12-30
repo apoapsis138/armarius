@@ -1407,7 +1407,9 @@ class RemoteHost:
                 result = await self._send_built(session, msg, found.command, admission)
                 if result is None:
                     return
-                applied = isinstance(result, Applied)
+                # Reading back a lost roll is applied too, but makes nothing.
+                changes = isinstance(msg.asking, page_asks.CHANGES)
+                applied = changes and isinstance(result, Applied)
                 live = self._live_state(session)
                 if live is None or live.role != msg.as_role:
                     break

@@ -27,7 +27,7 @@ from gui_kit import (
     words,
 )
 from joined_kit import Line, joined
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QLabel, QPlainTextEdit, QSpinBox, QWidget
 from seat_kit import (
@@ -47,7 +47,7 @@ from armarius.gui import seat_source
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.note import NoteStrip
-from armarius.gui.waiting import Deliver, waited
+from armarius.gui.waiting import Deliver, later, waited
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
 from armarius.port import OUT_OF_DATE
@@ -213,6 +213,10 @@ def test_while_the_line_is_down_the_page_stays_and_nothing_is_sent(
     before, version = words(window.page()), _saved(saga_path).version
     line.cut()
     assert wait_until(lambda: _note(window) == LOST)
+    slip = window.findChild(NoteStrip)
+    assert slip is not None
+    room = slip.size() - slip.fontMetrics().boundingRect(LOST).size()
+    assert room.width() > 30 and room.height() > 10  # the slip's own margins
     assert window.crumb_names() == ON_SHEET
     window.redraw()
     assert words(window.page()) == before
@@ -379,13 +383,20 @@ def test_what_a_tick_asks_is_closed_at_the_host_when_it_is_left(
 
 def test_no_box_opens_while_an_answer_is_waited_for(window: MainWindow) -> None:
     asked = answers(window, lambda _: None)
+    done: list[str] = []
+    gone, kept = QObject(), QObject()
 
     def start(deliver: Deliver[int]) -> None:
         window.changes.table_actions("ch-ana").on_refused("It was changed.")
+        later(gone, lambda: done.append("gone"))
+        later(kept, lambda: done.append("kept"))
+        QTimer.singleShot(20, gone, gone.deleteLater)
         QTimer.singleShot(50, window, lambda: deliver(len(asked)))
 
     assert waited(start) == 0
-    assert wait_until(lambda: bool(asked))
+    assert wait_until(lambda: bool(asked and done))
+    # What was to be done for one that went meanwhile isn't.
+    assert done == ["kept"]
 
 
 def test_a_host_that_gives_a_seat_its_own_id_opens_nothing_of_this_computers(
