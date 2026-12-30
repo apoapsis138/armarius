@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 from gui_kit import app_fixture  # noqa: F401
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from test_gui_ui_tweaker import (
@@ -69,19 +69,25 @@ def gap(side: Side, box: QRect, thing: QRect) -> int:
 
 
 @pytest.mark.parametrize(
-    ("side", "size", "px"),
+    ("chosen", "side", "size", "px"),
     [
-        ("above", "field", (200, 44)),
-        ("below", "card", (320, 120)),
-        ("left", "button", (96, 28)),
-        ("right", "field", (200, 44)),
+        ("Prima", "above", "field", (200, 44)),
+        ("Muscaria", "above", "card", (320, 120)),
+        ("Prima", "below", "card", (320, 120)),
+        ("Prima", "left", "button", (96, 28)),
+        ("Muscaria", "right", "field", (200, 44)),
     ],
 )
 def test_a_box_goes_on_the_side_asked_for_of_a_whole_field(
-    tweaker: Tweaker, window: MainWindow, side: Side, size: Size, px: tuple[int, int]
+    tweaker: Tweaker,
+    window: MainWindow,
+    chosen: str,
+    side: Side,
+    size: Size,
+    px: tuple[int, int],
 ) -> None:
     before = drawn(window.page())
-    select(tweaker, label(window, "Prima"))
+    select(tweaker, label(window, chosen))
 
     box = add(tweaker, side, size)
 
@@ -203,6 +209,24 @@ def test_a_box_gets_no_smaller_than_can_be_seen(
     assert (box.width(), box.height()) == (24, 12)
 
 
+def test_a_box_goes_on_growing_while_plus_is_held(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    select(tweaker, label(window, "House"))
+    add(tweaker, "right", "button")
+    _, _, taller = tweaker.panel.dimensions["height"]
+
+    QTest.mousePress(taller, Qt.MouseButton.LeftButton)
+    for _ in range(100):
+        QTest.qWait(50)
+        if boxes(window)[0].height() >= 28 + 2 * 8:
+            break
+    QTest.mouseRelease(taller, Qt.MouseButton.LeftButton)
+
+    assert boxes(window)[0].height() >= 28 + 2 * 8
+    assert tweaker.panel.count.text() == "2 changes"
+
+
 def test_only_a_selected_box_can_be_resized_or_labelled(
     tweaker: Tweaker, window: MainWindow
 ) -> None:
@@ -235,7 +259,9 @@ def test_show_original_takes_a_box_off_and_brings_it_back_selected(
 
     click(tweaker.panel.original)
     assert drawn(window.page()) == before
-    assert not tweaker.panel.add_box.isEnabled()
+    panel = tweaker.panel
+    controls = (*panel.sides.values(), *panel.box_sizes.values(), panel.add_box)
+    assert not any(control.isEnabled() for control in controls)
 
     click(tweaker.panel.original)
     assert tweaker.selected is labelled(window, "Parens")

@@ -149,7 +149,8 @@ class Restated[T](Arrangement):
     @property
     @abstractmethod
     def what(self) -> str:
-        """What it is a value for."""
+        """What it is a value for, which tells apart what is changed of one
+        placeholder: only values for the same can be one change."""
 
     def after(self, last: AnyChange | None) -> Self | None:
         """This and `last`, the change before it, as one, if they are."""

@@ -21,7 +21,7 @@ SIZES: dict[Size, tuple[int, int]] = {
     "button": (96, 28),
     "card": (320, 120),
 }
-#: How much plus and minus change each dimension by.
+#: In pixels, what one press of plus or minus adds or takes.
 STEPS: dict[Dimension, int] = {"width": 24, "height": 8}
 _UNLABELLED = "Placeholder"
 _HATCH_ALPHA = 70

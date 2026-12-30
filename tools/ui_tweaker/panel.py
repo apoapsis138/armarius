@@ -261,6 +261,7 @@ class TweakerPanel(Paper):
         for button, on in chosen:
             button.setChecked(on)
             _press(button, on)
+            button.setEnabled(not held.fixed)
         self.add_box.setEnabled(held.movable and not held.fixed)
         self.box_said.setText(said)
         self.box_said.setVisible(bool(said))

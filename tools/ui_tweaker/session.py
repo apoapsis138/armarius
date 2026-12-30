@@ -449,7 +449,7 @@ class Tweaker(QObject):
         if widget is not None:
             self._top = widget.window()
             self._refresh()
-        # A placeholder was made anew by the refresh.
+        # The refresh may have put another widget in its place.
         now = self.selected
         self._only = now is not None and self.changes.only(now)
         self._show()
@@ -465,7 +465,11 @@ class Tweaker(QObject):
         can_go_up = selected is not None and not selected.isWindow()
         self.panel.show_inspecting(self.inspecting, can_go_up)
         self.panel.show_readout(None if selected is None else describe(selected, p), p)
-        self._held = Held() if selected is None else self._held_by(selected)
+        self._held = (
+            Held(fixed=self.changes.original)
+            if selected is None
+            else self._held_by(selected)
+        )
         self.panel.show_held(self._held)
         self._arranger.show()
         self._boxer.show()
