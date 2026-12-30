@@ -484,6 +484,17 @@ LEARN_NONE = {
 DAZED = {"condition_id": "none"}
 
 
+#: A Calendar entry no player may learn the id of.
+A_CLOSED_DAY = {
+    "type": "add_calendar_entry",
+    "name": "Midsummer",
+    "month": 6,
+    "day": 24,
+    "repeat": "yearly",
+    "day_kind": "evil_day",
+}
+
+
 #: The roll that a request `r1` made for Ana's character.
 ROLL_AGAIN = {
     "type": "get_latest_roll",
@@ -567,6 +578,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**SIGIL_LENT, **PUT_IN_PLAY}),
         ("submit", {**of_ana, "type": "finish_creation"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
+        ("submit", {**sg, **A_CLOSED_DAY}),
     ):
         with monkeypatch.context() as patched:
             answer = getattr(writer, method)
