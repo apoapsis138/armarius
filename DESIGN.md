@@ -195,7 +195,9 @@ open transaction and a revoked seat's queued Command never applies.
   its id and goes where the first one went. A Fatigue roll is let go once
   its character has rested or the date has changed, since Confidence would give
   back a later loss.
-  One asker's roll never replaces another's. Confidence changes only by the
+  One for a wound is let go once anything else changes its character's wounds or
+  death, the date is moved, or anyone rolls for one of their wounds again.
+  Otherwise one asker's roll never replaces another's. Confidence changes only by the
   Commands in `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would
   have is read outside the writer's queue, on the asker's thread or, for a
