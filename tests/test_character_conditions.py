@@ -200,16 +200,20 @@ def test_one_too_many_one_not_held_and_one_in_creation_are_refused(tmp_path: Pat
         replace(ANAS, conditions=full),
         replace(MAKING, conditions=(BLINDED,)),
     )
-    at = {"actor": ANA, "read": RecordsRead({"anas": SEEDED, "making": SEEDED})}
+    at = {"actor": ANA, "read": RecordsRead({"anas": SEEDED})}
+    both = RecordsRead({"anas": SEEDED, "making": SEEDED})
+    made = {"actor": ANA, "read": RecordsRead({"making": SEEDED})}
     with seated(path) as writer:
         for asked, words in (
             (add(ANA, "anas"), f"at most {MOST_CONDITIONS}"),
             (_edit(at, "anas", "elsewhere"), "no longer has that Condition"),
             (_delete(at, "anas", "elsewhere"), "no longer has that Condition"),
             (add(ANA, "making"), "In Creation"),
-            (_edit(at, "making", "c-1"), "In Creation"),
-            (_delete(at, "making", "c-1"), "In Creation"),
+            (_edit(made, "making", "c-1"), "In Creation"),
+            (_delete(made, "making", "c-1"), "In Creation"),
             (replace(add(ANA, "anas"), read=RecordsRead({})), "wasn't read"),
+            # Another's id would keep the Diary line from her storyguide.
+            (_delete({**at, "read": both}, "anas", "c-0"), "nobody else"),
         ):
             assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
         # Asked twice, it is done once.
@@ -313,9 +317,12 @@ def test_a_last_day_already_past_is_kept_until_the_date_next_advances(dated: Pat
         assert (left(dated), left(dated, "bob")) == ("D", "")
 
 
-def test_a_season_clears_them_and_what_else_is_due_that_morning_comes_first(
-    dated: Path,
+@pytest.mark.parametrize("start", [day(3, 1), day(3, 10), day(3, 25)])
+def test_what_else_is_due_the_morning_they_clear_comes_first(
+    dated: Path, start: SagaDate
 ):
+    """However long ago the last day was."""
+
     def rises(saga: SagaReads, _: SagaDate) -> Due | None:
         bob = saga.get(Character, "bob").record
 
@@ -323,19 +330,21 @@ def test_a_season_clears_them_and_what_else_is_due_that_morning_comes_first(
             working.put(replace(bob, concept="Risen."))
             return Outcome("Bob rises.")
 
-        due = Due(when=day(3, 10), record_id="bob", work=work)
+        due = Due(when=max(start, day(3, 10)), record_id="bob", work=work)
         return None if bob.concept else due
 
     with writer_on(dated) as writer:
-        asked = AdvanceSeason(
-            actor=Desk(), read=WholeSaga(SEEDED), sources=(rises, *DUE_SOURCES)
-        )
+        if start != day(3, 1):
+            move(writer, dated, start, SetDate)
+        with SagaReader.open(dated) as saga:
+            read = WholeSaga(saga.change_counter)
+        asked = AdvanceSeason(actor=Desk(), read=read, sources=(rises, *DUE_SOURCES))
         done = writer.submit(asked).result(10)
     assert isinstance(done, Applied) and done.move
-    assert [each.words for each in done.move.worked][:2] == [
-        "Bob rises.",
-        "Ann no longer has the Conditions A and B.",
-    ]
+    first, second, *_ = done.move.worked
+    assert first.words == "Bob rises."
+    assert second.words.startswith("Ann no longer has the Conditions A")
+    assert first.date == second.date == max(start, day(3, 10))
     assert left(dated) == "D"
 
 

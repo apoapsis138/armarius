@@ -69,6 +69,9 @@ class DeleteCondition(Command):
 
 def _in_play(change: Change, read: RecordsRead, character_id: str) -> Character:
     refuse_unread(character_id, read)
+    if len(read.versions) > 1:
+        # The Diary line is read by whoever runs every record that was read.
+        raise Refusal("A Condition's change reads its own character and nobody else.")
     who = change.saga.get(Character, character_id).record
     if who.play_state == "In Creation":
         raise Refusal("A character In Creation has no Conditions yet.")

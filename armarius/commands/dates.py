@@ -110,7 +110,10 @@ class _Mover:
             for number, source in enumerate(sources)
             if (due := source(self._change.saga, last)) is not None and due.when <= last
         ]
-        return min(found, key=lambda each: (each[1].when, each[0]), default=None)
+        # All that was due before now is worked out now, so at one moment.
+        return min(
+            found, key=lambda each: (max(self.now, each[1].when), each[0]), default=None
+        )
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:
