@@ -163,7 +163,7 @@ def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -
 
 
 def validate_edit[K: Kept](
-    kind: Kind[K], fields: dict[str, Any], *, found_in: str
+    kind: Kind[K], fields: Mapping[str, object], *, found_in: str
 ) -> K:
     """As `validate`, for a record that someone asks to have saved: a new piece
     of gear has no id yet, which the writer gives it."""
@@ -176,13 +176,13 @@ def _saved[K: Kept](
     record = _parsed(kind, text, known, found_in=found_in)
     if _has_gear_without_id(record):
         raise InvalidRecord(
-            f"{_damaged(kind, known, found_in)}, a piece of gear has no id"
+            f"{_damaged(kind.name, known, found_in)}, a piece of gear has no id"
         )
     return record
 
 
-def _damaged(kind: Kind[Any], known: Mapping[str, object], found_in: str) -> str:
-    return f"{kind.name} {known.get('id', '?')!r} in the {found_in} is damaged"
+def _damaged(kind_name: str, known: Mapping[str, object], found_in: str) -> str:
+    return f"{kind_name} {known.get('id', '?')!r} in the {found_in} is damaged"
 
 
 def _parsed[K: Kept](
@@ -193,5 +193,5 @@ def _parsed[K: Kept](
         return adapter(kind.record).validate_json(text)
     except ValidationError as error:
         raise InvalidRecord(
-            f"{_damaged(kind, known, found_in)}, {problem(error)}"
+            f"{_damaged(kind.name, known, found_in)}, {problem(error)}"
         ) from None
