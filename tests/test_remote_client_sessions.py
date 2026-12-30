@@ -17,29 +17,37 @@ import pytest
 from seat_kit import PASSCODE, LoopPipe, new_identity, only_request
 from test_remote_client import scripted_signed_in_handshake, wire_opener
 
+from armarius.catalog import Catalog
 from armarius.commands import Applied, Create, Desk, SingleWriter
+from armarius.port import SagaView
+from armarius.port.pages import Page, PageAsk
 from armarius.records import Covenant
 from armarius.remote import identity as ident
 from armarius.remote.client import (
+    MOST_ASKED,
     ClientCallbacks,
     DeviceVault,
+    HostUnreachableError,
     InviteRefusedError,
     LockedOutError,
     OtherSagaError,
     SeatClient,
+    SeatClientError,
     SeatEndedError,
     StillWaitingError,
     StoredCredential,
     VersionMismatchError,
+    new_request_id,
 )
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import MemoryStore, NoKeychainError
 from armarius.remote.invites import Passcode
 from armarius.remote.limits import Limits
+from armarius.remote.page_asks import Answering, Asking, SubmitForm, TurnedDown
 from armarius.remote.protocol import PROTOCOL_VERSION
 from armarius.remote.registry import Challenge, SeatState
 from armarius.remote.secure import ChannelError, SecureChannel, Wire, server_context
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaReads
 
 
 @pytest.fixture
@@ -798,3 +806,71 @@ def test_client_connects_over_real_localhost_websocket(
             assert any(s.record.name == "Fengheld" for s in reader.find(Covenant))
     finally:
         remote.stop()
+
+
+def test_client_asks_for_pages_and_says_whether_a_lost_one_was_sent(
+    path: Path,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    running: list[RemoteHost | None] = [None]
+    host = _restart_host(running, path, writer, identity)
+    host.add_player("ana", "player", PASSCODE)
+    vault = DeviceVault(MemoryStore())
+    saga_id = _enroll_computer(running, identity.pin, vault, "Ana's laptop")
+    lost, back = threading.Event(), threading.Event()
+    callbacks = ClientCallbacks(
+        on_connection_lost=lost.set, on_reconnected=lambda _v, _r: back.set()
+    )
+    with SeatClient(
+        vault=vault,
+        opener=wire_opener(lambda: running[0]),
+        callbacks=callbacks,
+        backoff_base=0.02,
+        backoff_max=0.05,
+    ) as client:
+
+        def ask(asking: Asking) -> Answering:
+            return client.ask_page(asking, new_request_id()).result(timeout=5)
+
+        client.sign_in("https://saga.example.org", identity.pin, saga_id, PASSCODE)
+        page = ask(PageAsk())
+        assert isinstance(page, Page) and isinstance(page.view, SagaView)
+        # More than the host reads is turned down here, and the session goes on.
+        long = ask(SubmitForm(form_id="f-1", given={"notes": "é" * MOST_ASKED}))
+        assert isinstance(long, TurnedDown) and long.again
+        assert isinstance(ask(SubmitForm(form_id="f-1", given={})), TurnedDown)
+        with pytest.raises(SeatClientError, match="Picture not available"):
+            client.fetch_picture("nobody.png").result(timeout=5)
+
+        reading, release = threading.Event(), threading.Event()
+        catalog_for = writer.catalog_for
+
+        def held(saga: SagaReads) -> Catalog:
+            reading.set()
+            release.wait(5)
+            return catalog_for(saga)
+
+        # The host is gone before it answers what it was sent.
+        with monkeypatch.context() as patched:
+            patched.setattr(writer, "catalog_for", held)
+            asked = client.ask_page(PageAsk(), new_request_id())
+            assert reading.wait(5)
+            running[0] = None
+            stopped = threading.Thread(target=host.stop)
+            stopped.start()
+            with pytest.raises(HostUnreachableError) as sent:
+                asked.result(timeout=5)
+            assert sent.value.after_send
+            release.set()
+            stopped.join(5)
+        assert lost.wait(5)
+        with pytest.raises(HostUnreachableError) as unsent:
+            ask(PageAsk())
+        assert not unsent.value.after_send
+
+        host = _restart_host(running, path, writer, identity)
+        assert back.wait(5)
+        assert isinstance(ask(PageAsk()), Page)
+        host.stop()
