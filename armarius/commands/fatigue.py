@@ -248,14 +248,12 @@ def _refuse_in_creation(character: Character) -> None:
 
 
 def _passed(after: Character, passing: Passing) -> str:
-    match passing:
-        case "short-term":
-            words = f"{after.name}'s Short-Term Fatigue passed."
-        case "rest":
-            words = f"{after.name} rested for the night."
-        case "travel":
-            words = f"{after.name} travelled hard all day."
-    return f"{words} {_at(after)}"
+    said: dict[Passing, str] = {
+        "short-term": "'s Short-Term Fatigue passed",
+        "rest": " rested for the night",
+        "travel": " travelled hard all day",
+    }
+    return f"{after.name}{said[passing]}. {_at(after)}"
 
 
 def _levels(count: int) -> str:

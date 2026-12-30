@@ -1292,30 +1292,23 @@ def _creation_command(
 def _fatigue_command(
     message: RestMsg | RestEveryoneMsg | SetFatigueMarksMsg, actor: Seat
 ) -> Rest | RestEveryone | SetFatigueMarks:
-    match message:
-        case RestMsg(to=to):
-            return Rest(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                to=(
-                    FatigueLost(to.short_term, to.long_term)
-                    if isinstance(to, _FatigueLostMsg)
-                    else to
-                ),
-            )
-        case RestEveryoneMsg():
-            return RestEveryone(actor=actor)
-        case SetFatigueMarksMsg():
-            return SetFatigueMarks(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                not_resting=message.not_resting,
-                travelling_hard=message.travelling_hard,
-                travelling_on_foot=message.travelling_on_foot,
-                baneful_circumstances=message.baneful_circumstances,
-            )
+    if isinstance(message, RestEveryoneMsg):
+        return RestEveryone(actor=actor)
+    read = RecordsRead(message.read)
+    if isinstance(message, RestMsg):
+        to = message.to
+        if isinstance(to, _FatigueLostMsg):
+            to = FatigueLost(to.short_term, to.long_term)
+        return Rest(actor=actor, read=read, character_id=message.character_id, to=to)
+    return SetFatigueMarks(
+        actor=actor,
+        read=read,
+        character_id=message.character_id,
+        not_resting=message.not_resting,
+        travelling_hard=message.travelling_hard,
+        travelling_on_foot=message.travelling_on_foot,
+        baneful_circumstances=message.baneful_circumstances,
+    )
 
 
 def _confidence_command(
