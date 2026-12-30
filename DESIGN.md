@@ -144,7 +144,9 @@ open transaction and a revoked seat's queued Command never applies.
   due source is given and gives is in `due.py`. `SetDate` works nothing out.
   Each thing worked out has its own Diary entry, which names every record it
   tells of whether or not it
-  changed them, and the answer lists those its asker may read.
+  changed them, and the answer lists those its asker may read. Every seat reads
+  `SetDate`'s own entry, which its class marks with
+  `read_by_all: ClassVar[bool] = True`; no other Command's is.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
   confirms, and is refused once the saga's date has moved on. The saga keeps

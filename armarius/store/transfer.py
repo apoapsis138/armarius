@@ -70,6 +70,7 @@ class DiaryLine(_Strict):
     #: entries kept them.
     about: list[str] | None = None
     as_player: bool = False
+    read_by_all: bool = False
 
     @field_validator("words")
     @classmethod
@@ -146,6 +147,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                 words=e.words,
                 about=None if e.about is None else sorted(e.about),
                 as_player=e.as_player,
+                read_by_all=e.read_by_all,
             )
             for e in saga.diary()
         ],
@@ -281,6 +283,7 @@ def _build(path: Path, document: SagaDocument) -> None:
                     line.words,
                     line.about,
                     as_player=line.as_player,
+                    read_by_all=line.read_by_all,
                 )
         seats = saga.seats()
         for player in players:
