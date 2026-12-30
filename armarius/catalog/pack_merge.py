@@ -9,7 +9,7 @@ Pattern: pure functional core — takes immutable records and returns an immutab
 from __future__ import annotations
 
 import json
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Final, Literal, cast, get_args
 
@@ -126,8 +126,8 @@ class Replacement:
     #: Had `delivered` set, absent from incoming pack -> stays in saga with
     #: `delivered = None`.
     gone_from_pack: tuple[SourceEntry, ...]
-    #: Edited in saga to match the pack's update -> keeps entry, advances
-    #: `delivered`.
+    #: Edited in saga to match the pack's update, or back in the pack as the
+    #: saga kept it -> keeps entry, advances `delivered`.
     matched: tuple[SourceEntry, ...]
     #: Local-only entries whose id collides with an incoming pack entry.
     collisions: tuple[SourceEntry, ...]
@@ -242,9 +242,9 @@ def replacement(
     for current in source.entries:
         seen.add(current.id)
         inc = incoming.get(current.id)
-        if inc is not None and not same_source and _came_from_a_pack(current):
-            current = replace(current, delivered=current.entry)
-        if current.delivered is None and (inc is None or not same_source):
+        if current.delivered is None and (
+            inc is None or not (same_source or _came_from_a_pack(current))
+        ):
             if inc is not None:
                 collisions.append(current)
             merged.append(current)
@@ -254,7 +254,7 @@ def replacement(
             gone_from_pack.append(current)
             merged.append(detached)
             continue
-        merge = _merge_own if current.delivered is None else _merge_tracked
+        merge = _merge_of(current, same_source=same_source)
         outcome = merge(current, inc, source.title, picked, held)
         merged.append(outcome.entry)
         if outcome.bucket == "updated":
@@ -294,8 +294,14 @@ def replacement(
 
 
 def _came_from_a_pack(entry: SourceEntry) -> bool:
-    """Whether a saga's own `entry` can only be one its pack let go of."""
-    return entry.delivered is None and not is_house_rule(entry)
+    """Whether a saga's own `entry` can only be one its pack let go of. One
+    that names no kind may have been a House rule."""
+    kind = entry_fields(entry.entry).get("kind")
+    return (
+        entry.delivered is None
+        and isinstance(kind, str)
+        and kind not in HOUSE_RULE_KINDS
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,6 +346,39 @@ def _merge_own(
         conflict=conflict,
         unfit=_unfit_if_held(current, taken, held),
     )
+
+
+def _merge_returned(
+    current: SourceEntry,
+    incoming: SourceEntry,
+    source_title: str,
+    choices: Mapping[str, ConflictChoice],
+    held: Mapping[str, Collection[Copies]],
+) -> _TrackedResult:
+    """As `_merge_tracked`, for an entry the pack let go of and has again. No
+    form could have edited it since."""
+    kept = replace(current, delivered=current.entry)
+    outcome = _merge_tracked(kept, incoming, source_title, choices, held)
+    if outcome.bucket == "unchanged":
+        return replace(outcome, bucket="matched")
+    return outcome
+
+
+def _merge_of(
+    current: SourceEntry, *, same_source: bool
+) -> Callable[
+    [
+        SourceEntry,
+        SourceEntry,
+        str,
+        Mapping[str, ConflictChoice],
+        Mapping[str, Collection[Copies]],
+    ],
+    _TrackedResult,
+]:
+    if current.delivered is not None:
+        return _merge_tracked
+    return _merge_own if same_source else _merge_returned
 
 
 def _merge_tracked(

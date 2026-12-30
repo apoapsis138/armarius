@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import assert_refused_unchanged, writer_on
 from sources_kit import (
     FEN_LORE,
@@ -781,3 +782,33 @@ def test_a_folder_brings_back_what_it_dropped_only_if_no_form_writes_its_kind(
             newer("fen_back", evil, FEN_LORE),
             match="Fen Lore (practice:fen_lore), which is already a House rule",
         )
+
+
+@pytest.mark.parametrize("damaged", ["not json", "{}", '{"kind": []}'])
+def test_an_entry_that_names_no_kind_is_never_written_over(damaged: str) -> None:
+    """It may have been a House rule."""
+    entry_id = TURNIP_FAIR["id"]
+    source = _practice(SourceEntry(id=entry_id, entry=damaged))
+    back = SourceEntry(id=entry_id, entry=json.dumps(TURNIP_FAIR))
+    now = replacement(source, [back], {})
+    assert now.collisions == now.entries == source.entries
+    assert now.conflicts == ()
+
+
+def test_a_dropped_entry_that_comes_back_as_it_was_is_told_as_matching() -> None:
+    said = json.dumps(TURNIP_FAIR)
+    source = _practice(SourceEntry(id=TURNIP_FAIR["id"], entry=said))
+    now = replacement(source, [SourceEntry(id=TURNIP_FAIR["id"], entry=said)], {})
+    assert now.matched == now.entries
+    assert [entry.delivered for entry in now.entries] == [said]
+
+
+def _practice(*entries: SourceEntry) -> SagaSource:
+    return SagaSource(
+        id="source-practice",
+        prefix="practice",
+        title="Practice Pack",
+        abbreviation="PP",
+        in_play=True,
+        entries=entries,
+    )
