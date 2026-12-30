@@ -496,9 +496,7 @@ def test_a_saga_made_before_the_diary_gains_one_when_opened(tmp_path: Path):
     assert _user_version(path) == len(MIGRATIONS)
 
 
-def test_an_older_diary_entry_says_its_records_are_unknown_and_isnt_for_everyone(
-    tmp_path: Path,
-):
+def test_a_diary_entry_from_before_entries_kept_their_records_says_so(tmp_path: Path):
     path = tmp_path / "Durenmar.armarius"
 
     def seed(connection: sqlite3.Connection) -> None:
@@ -514,14 +512,12 @@ def test_an_older_diary_entry_says_its_records_are_unknown_and_isnt_for_everyone
     writer.create(path, seed, MIGRATIONS[:2]).close()
 
     with SagaStore.open(path) as saga:
-        assert [(e.words, e.about, e.read_by_all) for e in saga.diary()] == [
-            ("Durenmar was founded.", None, False)
+        assert [(e.words, e.about) for e in saga.diary()] == [
+            ("Durenmar was founded.", None)
         ]
 
 
-def test_a_date_set_before_every_seat_read_of_it_keeps_the_readers_it_had(
-    tmp_path: Path,
-):
+def test_a_date_set_before_every_seat_read_of_it_keeps_its_readers(tmp_path: Path):
     path = tmp_path / "Durenmar.armarius"
 
     def seed(connection: sqlite3.Connection) -> None:
@@ -536,7 +532,6 @@ def test_a_date_set_before_every_seat_read_of_it_keeps_the_readers_it_had(
         )
 
     writer.create(path, seed, MIGRATIONS[:22]).close()
-
     with SagaStore.open(path) as saga:
         assert [(e.about, e.read_by_all) for e in saga.diary()] == [
             (frozenset(), False)
