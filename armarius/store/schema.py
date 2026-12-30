@@ -17,13 +17,14 @@ save held that no table places yet, by book, until that book is added.
 `diary` keeps each change's entry in plain words, in the order written,
 with the change counter it was written at (an imported saga restarts its
 counter, so the order is the entry's own). `as_player` says whether its actor
-asked in the player role. It keeps two lists of record ids, for two questions,
+asked in the player role, and `read_by_all` that every seat may read it,
+whatever it is about. It keeps two lists of record ids, for two questions,
 and neither is a link: an entry outlives the records it names.
 
-- `about`: who may read the entry. The records the change wrote and those it
-  read and found, as JSON. NULL if unknown (an entry from before it was
-  kept) or forgotten (a removed record's id has since been reused), and then
-  nobody reads the entry.
+- `about`: who may read an entry that isn't `read_by_all`. The records the
+  change wrote and those it read and found, as JSON. NULL if unknown (an entry
+  from before it was kept) or forgotten (a removed record's id has since been
+  reused), and then nobody reads such an entry.
 - `records`, with `saga_changed`: what Undo Advance would discard. Only what
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
@@ -643,6 +644,13 @@ _V22 = (
     ) STRICT""",
 )
 
+#: An entry from before this was kept has the readers it had: its words alone
+#: can't say that everyone may read it.
+_V23 = (
+    "ALTER TABLE diary ADD COLUMN read_by_all INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (read_by_all IN (0, 1))",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -667,4 +675,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V20),
     _statements(_V21),
     _statements(_V22),
+    _statements(_V23),
 )

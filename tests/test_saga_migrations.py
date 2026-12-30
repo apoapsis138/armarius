@@ -55,6 +55,8 @@ def _user_version(path: Path) -> int:
 
 def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
+    if 0 < version < 23:
+        raw.execute("ALTER TABLE diary DROP COLUMN read_by_all")
     if 0 < version < 22:
         raw.execute("DROP TABLE calendar_entry")
     if 0 < version < 17:
@@ -80,7 +82,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 22
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 23
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -494,7 +496,9 @@ def test_a_saga_made_before_the_diary_gains_one_when_opened(tmp_path: Path):
     assert _user_version(path) == len(MIGRATIONS)
 
 
-def test_a_diary_entry_from_before_entries_kept_their_records_says_so(tmp_path: Path):
+def test_an_older_diary_entry_says_its_records_are_unknown_and_isnt_for_everyone(
+    tmp_path: Path,
+):
     path = tmp_path / "Durenmar.armarius"
 
     def seed(connection: sqlite3.Connection) -> None:
@@ -510,8 +514,8 @@ def test_a_diary_entry_from_before_entries_kept_their_records_says_so(tmp_path: 
     writer.create(path, seed, MIGRATIONS[:2]).close()
 
     with SagaStore.open(path) as saga:
-        assert [(e.words, e.about) for e in saga.diary()] == [
-            ("Durenmar was founded.", None)
+        assert [(e.words, e.about, e.read_by_all) for e in saga.diary()] == [
+            ("Durenmar was founded.", None, False)
         ]
 
 
@@ -662,7 +666,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 22
+        assert _user_version(path) == len(MIGRATIONS) == 23
         assert saga.change_counter == 3
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -716,7 +720,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 22
+        assert _user_version(path) == len(MIGRATIONS) == 23
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         assert saga.get(Covenant, "cov-1").record == Covenant(
@@ -764,7 +768,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 22
+        assert _user_version(path) == len(MIGRATIONS) == 23
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert saga.info().who_rolls == "app"

@@ -440,7 +440,8 @@ class RemoteDiaryEntry:
     """One Diary entry received from the host."""
 
     date: SagaDate
-    actor: str
+    #: None if this seat isn't told who asked for the change.
+    actor: str | None
     words: str
 
 
@@ -513,7 +514,7 @@ def _parse_diary(raw_diary: object) -> tuple[RemoteDiaryEntry, ...]:
             raise UnreadableReply("Host view diary entry must be an object.")
         item = cast("dict[str, object]", entry)
         actor, words = item.get("actor"), item.get("words")
-        if not isinstance(actor, str) or not isinstance(words, str):
+        if not isinstance(actor, str | None) or not isinstance(words, str):
             raise UnreadableReply("Host view diary entry is malformed.")
         try:
             date = parse_date(item.get("date"))

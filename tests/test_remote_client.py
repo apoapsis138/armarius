@@ -398,6 +398,10 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         if view is valid_view:
             assert encode_server_message(got) == sent
 
+    day = {"year": 1221, "month": 2, "day": 28, "night": False}
+    unnamed = {**valid_view, "diary": [{"actor": None, "words": "Hail.", "date": day}]}
+    assert parse_remote_view(unnamed).diary[0].actor is None
+
     never = {"year": 1221, "month": 2, "day": 29, "night": False}
     for bad_view in (
         "not-a-dict",
@@ -406,6 +410,7 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         {**valid_view, "info": {"name": "Durenmar", "date": "bad"}},
         {**valid_view, "info": {"name": "Durenmar", "date": never}},
         {**valid_view, "diary": [{"actor": "", "words": "Hail.", "date": never}]},
+        {**valid_view, "diary": [{"actor": 1, "words": "Hail.", "date": day}]},
         {
             **valid_view,
             "records": [{"kind": "evil", "version": 1, "fields": {"id": "x"}}],

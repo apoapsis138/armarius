@@ -36,7 +36,8 @@ from armarius.commands.due import Due, DueSource, Outcome, Working
 from armarius.records import Character, SagaDate, SagaInfo
 from armarius.remote.protocol import WireProtocolError, decode_client_message
 from armarius.rules.dice import SeededDice
-from armarius.store import SagaReader, SagaReads
+from armarius.seats import SeenEntry, Viewer, seat_view
+from armarius.store import SagaReader, SagaReads, SagaStore
 
 
 def day(month: int, of_month: int, *, night: bool = False, year: int = 1220):
@@ -299,6 +300,29 @@ def test_a_date_set_back_works_nothing_out_and_is_undone_after_a_restart(path: P
     with writer_on(path) as writer:
         assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     assert date_of(path) == START
+
+
+def test_every_seat_reads_that_the_date_was_set_and_no_other_line_of_a_move(
+    path: Path,
+):
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        hidden = saga.get(Character, "hid").record
+        tx.put(replace(hidden, short_term_fatigue=1, fatigue_counts_from=START))
+    by_hand = "The date was set by hand to the morning of 1 October 1220."
+    with writer_on(path) as writer:
+        writer.admit("sg1", "storyguide")
+        advance(writer, path, day(9, 9), Wounds("cut", {"ann": day(9, 2)}))
+        moved(writer, SetDate(actor=Seat("sg1"), read=read(path), target=day(10, 1)))
+        assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+
+    with SagaReader.open(path) as saga:
+        assert any("Hidden" in entry.words for entry in saga.diary())
+        to_player, to_storyguide = (
+            seat_view(saga, viewer).diary
+            for viewer in (Viewer("ana", "player"), Viewer("sg2", "storyguide"))
+        )
+    assert to_player == (SeenEntry(day(10, 1), None, by_hand),)
+    assert SeenEntry(day(10, 1), "sg1", by_hand) in to_storyguide
 
 
 def test_a_storyguide_isnt_told_what_fell_due_on_someone_only_another_runs(path: Path):
