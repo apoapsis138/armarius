@@ -192,7 +192,8 @@ def _after_night(context: RuleContext, morning: SagaDate) -> Character:
     slept = replace(character, tonights_sleep=None)
     if character.tonights_sleep == "bad":
         tired = lose_fatigue(slept, morning, long_term=1)
-        if is_unconscious(tired) and has_night_terrors(context):
+        fell = is_unconscious(tired) and not is_unconscious(character)
+        if fell and has_night_terrors(context):
             until = next_morning(morning)
             return replace(tired, night_terrors_sleeping_until=until)
         return tired
@@ -212,9 +213,9 @@ def settled(
 
 def after_date_set(character: Character, was: SagaDate, now: SagaDate) -> Character:
     """The character once the date is set from `was` to `now` by hand, earlier
-    or later: what passes with time has passed, unless Baneful Circumstances keep it, the
-    night rolled for is no longer tonight, and their nights and days count again
-    from `now`."""
+    or later: what passes with time has passed, unless Baneful Circumstances
+    keep it, the night rolled for is no longer tonight, and their nights and
+    days count again from `now`."""
     if not has_days(character):
         return character
     after = replace(character, tonights_sleep=None)
@@ -235,7 +236,7 @@ def still_counting(before: Character, after: Character, now: SagaDate) -> Charac
 
 def counting_from(character: Character, since: SagaDate) -> Character:
     """The character with their nights and days counted from after `since`."""
-    counts = _night_changes(character) or character.travelling_hard
+    counts = _night_changes(character) or _travels(character)
     return replace(character, fatigue_counts_from=since if counts else None)
 
 
@@ -244,6 +245,13 @@ def _night_changes(character: Character) -> bool:
     asleep = character.night_terrors_sleeping_until is not None
     wakes = asleep and not character.baneful_circumstances
     return wakes or character.tonights_sleep is not None or _rests(character)
+
+
+def _travels(character: Character) -> bool:
+    """Whether a day of hard travel tires them. None does while a string of
+    terrors has them asleep (DE p. 139)."""
+    asleep = character.night_terrors_sleeping_until is not None
+    return character.travelling_hard and not asleep
 
 
 def _rests(character: Character) -> bool:
@@ -260,6 +268,6 @@ def _next_counted(character: Character) -> FatigueDue | None:
     if _night_changes(character) and (morning := next_morning(since)):
         wakes = character.night_terrors_sleeping_until or morning
         due.append(FatigueDue(max(morning, wakes), "rest"))
-    if character.travelling_hard and (night := next_night(since)):
+    if _travels(character) and (night := next_night(since)):
         due.append(FatigueDue(night, "travel"))
     return min(due, default=None)

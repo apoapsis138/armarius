@@ -13,6 +13,7 @@ from .fatigue import fatigue_penalty, has_night_terrors
 from .modifiers import facts_in_force
 
 TERRORS_CITATION = Citation(book=DE_BOOK, page=138, verified=True)
+TIRED_CITATION = Citation(book=DE_BOOK, page=139, verified=True)
 POOR_SLEEP_CITATION = Citation(book=DE_BOOK, page=144, verified=True)
 
 TERRORS_EASE_FACTOR: Final = 9
@@ -57,8 +58,10 @@ def _against_terrors(context: RuleContext, events: int) -> tuple[Breakdown, Line
     )
     terms = Breakdown(total_kind="night_terrors", lines=(faced,) if events else ())
     tired = fatigue_penalty(context).total
-    label = "Ease Factor, less their Fatigue penalty" if tired else "Ease Factor"
-    return terms, _ease_factor(TERRORS_EASE_FACTOR + tired, label, TERRORS_CITATION)
+    if not tired:
+        return terms, _ease_factor(TERRORS_EASE_FACTOR, "Ease Factor", TERRORS_CITATION)
+    label = "Ease Factor, less their Fatigue penalty"
+    return terms, _ease_factor(TERRORS_EASE_FACTOR + tired, label, TIRED_CITATION)
 
 
 def _ease_factor(amount: int, label: str, page: Citation) -> Line:

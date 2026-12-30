@@ -12,23 +12,22 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from ann_kit import asked, done, last_words, saved, words
 from conftest import INFO, Falls, assert_refused_unchanged, new_saga, writer_on
 from rules_kit import wound
 
 from armarius.calendarium import days_later
 from armarius.commands import (
     Advance,
-    Applied,
-    Command,
     Desk,
     FatigueLost,
-    RecordsRead,
     Rest,
     RollTonightsSleep,
     SetDate,
     SingleWriter,
     SpendConfidence,
     TakeBackDeath,
+    UndoAdvance,
     WholeSaga,
 )
 from armarius.records import Character, SagaDate, TakenEntry
@@ -46,28 +45,6 @@ def sleeper(flaw: str = TERRORS, **changed: Any) -> Character:
     held = (TakenEntry(id=flaw, copy_id="f"),) if flaw else ()
     ann = Character(id="ann", name="Ann", virtues_and_flaws=held, **changed)
     return counting_from(ann, TODAY)
-
-
-def saved(path: Path) -> Character:
-    with SagaReader.open(path) as saga:
-        return saga.get(Character, "ann").record
-
-
-def last_words(path: Path) -> str:
-    with SagaReader.open(path) as saga:
-        return list(saga.diary())[-1].words
-
-
-def asked(path: Path) -> dict[str, Any]:
-    with SagaReader.open(path) as saga:
-        read = RecordsRead({"ann": saga.get(Character, "ann").version})
-    return {"actor": Desk(), "read": read, "character_id": "ann"}
-
-
-def done(writer: SingleWriter, command: Command) -> Applied:
-    result = writer.submit(command).result(10)
-    assert isinstance(result, Applied), result
-    return result
 
 
 def advance(writer: SingleWriter, path: Path, target: SagaDate) -> SagaDate:
@@ -102,17 +79,23 @@ def test_what_a_roll_to_sleep_adds_and_has_to_reach(
 ) -> None:
     for face, sleep in ((needs - adds, "sound"), (needs - adds - 1, "bad")):
         path = new_saga(tmp_path, who, info=replace(INFO, name=sleep))
-        # Past 9, a 1 first doubles the next die.
+        # Past 9, a 1 first doubles the next die, so an odd one can't be thrown.
         faces = (1, -(-face // 2)) if face > 9 else (face,)
         with writer_on(path, dice=Falls(*faces)) as writer:
             (made,) = done(
                 writer, RollTonightsSleep(**asked(path), events=events)
             ).rolls
-        assert made.target is not None
+        page = 144 if who.virtues_and_flaws[0].id == DISORDER else 138
+        # Fatigue lowering the Ease Factor is on the next.
+        page += page == 138 and needs < 9
+        assert made.target is not None and made.outcome is not None
+        assert made.target.citation.page == page
         assert (sum(line.amount for line in made.lines), made.target.amount) == (
             adds,
             needs,
         )
+        assert made.outcome.met == (made.total >= needs)
+        assert saved(path).tonights_sleep == ("sound" if made.outcome.met else "bad")
         if len(faces) == 1:
             assert saved(path).tonights_sleep == sleep
 
@@ -169,6 +152,8 @@ def test_a_roll_to_sleep_nobody_has_to_make_is_refused(
         # A bad night costs a level even where a good one gives none back.
         (sleeper(not_resting=True), 2, NEXT_DAY, 1, "Ann slept poorly."),
         (sleeper(baneful_circumstances=True), 2, NEXT_DAY, 1, "Ann slept poorly."),
+        # Already Unconscious, no terrors put them in a deep sleep.
+        (sleeper(long_term_fatigue=5), 2, NEXT_DAY, 5, "Ann slept poorly."),
     ],
 )
 def test_the_morning_does_what_the_nights_sleep_did(
@@ -182,23 +167,28 @@ def test_the_morning_does_what_the_nights_sleep_did(
         assert advance(writer, path, until) == until
     now = saved(path)
     assert (now.long_term_fatigue, now.tonights_sleep) == (lost, None)
-    with SagaReader.open(path) as saga:
-        assert any(entry.words.startswith(said) for entry in saga.diary())
+    assert any(each.startswith(said) for each in words(path))
 
 
-@pytest.mark.parametrize("ends", ["woke", "set by hand", "date set"])
+@pytest.mark.parametrize("ends", ["woke", "set by hand", "date set", "undone"])
 def test_a_string_of_terrors_ends_in_a_day_and_a_night_asleep(
     tmp_path: Path, ends: str
 ) -> None:
     """They wake Winded (DE p. 139), however much they had lost."""
-    path = new_saga(tmp_path, sleeper(long_term_fatigue=4))
+    path = new_saga(tmp_path, sleeper(long_term_fatigue=3, travelling_hard=True))
     with writer_on(path, dice=Falls(2)) as writer:
         done(writer, RollTonightsSleep(**asked(path)))
-        # It stops the move, as anyone who falls Unconscious does.
+        rolled = saved(path)
+        # The day's travel cost a level before the terrors did. It stops the
+        # move, as anyone who falls Unconscious does.
         assert advance(writer, path, days_later(TODAY, 9)) == TOMORROW
         asleep = saved(path)
         assert asleep.long_term_fatigue == 5
         assert asleep.night_terrors_sleeping_until == NEXT_DAY
+        if ends == "undone":
+            done(writer, UndoAdvance(actor=Desk()))
+            assert (saved(path), rolled.tonights_sleep) == (rolled, "bad")
+            return
         if ends == "set by hand":
             up = FatigueLost(short_term=0, long_term=4)
             done(writer, Rest(**asked(path), to=up))
@@ -213,6 +203,8 @@ def test_a_string_of_terrors_ends_in_a_day_and_a_night_asleep(
             wakes = days_later(to, 1)
         advance(writer, path, replace(days_later(wakes, -1), night=True))
         assert saved(path).long_term_fatigue == 5
+        # The day before the terrors, and none since.
+        assert sum("travelled" in each for each in words(path)) == 1
         advance(writer, path, wakes)
     now = saved(path)
     assert (now.long_term_fatigue, now.night_terrors_sleeping_until) == (1, None)
@@ -234,6 +226,21 @@ def test_days_dead_leave_no_night_or_reserves_behind(tmp_path: Path) -> None:
     back = saved(path)
     assert (back.tonights_sleep, back.night_terrors_sleeping_until) == (None, None)
     assert (back.reserves_on, back.reserves_used_on) == (False, TODAY)
+
+
+def test_a_bad_night_tires_them_before_that_mornings_recovery_roll(
+    tmp_path: Path,
+) -> None:
+    last_week = days_later(TOMORROW, -7)
+    due = replace(wound("Light"), day_taken=last_week, interval_from=last_week)
+    path = new_saga(tmp_path, sleeper(type="grog", long_term_fatigue=1, wounds=(due,)))
+    with writer_on(path, dice=Falls(2, 9)) as writer:
+        done(writer, RollTonightsSleep(**asked(path)))
+        advance(writer, path, TOMORROW)
+    slept, recovered = words(path)[-3:-1]
+    assert slept.startswith("Ann slept poorly.")
+    # Weary now, so the 9 comes to 8.
+    assert recovered.startswith("A Recovery roll of 8 for Ann's Light Wound")
 
 
 def test_waking_with_nothing_to_count_leaves_no_day_to_count_from(
