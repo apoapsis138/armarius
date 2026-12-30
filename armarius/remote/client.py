@@ -1692,7 +1692,7 @@ class SeatClient:
         """A Picture the seat's pages name. SeatClientError if it can't be had."""
         return self._start(self._fetch_picture_async(name))
 
-    def _start[T](self, coro: Coroutine[Any, Any, T]) -> Future[T]:
+    def _start[T](self, coro: Coroutine[object, object, T]) -> Future[T]:
         if self._closed or not self._loop.is_running():
             coro.close()
             failed: Future[T] = Future()
@@ -1735,15 +1735,16 @@ class SeatClient:
         raise SeatClientError("Picture not available.")
 
     async def _ask_signed_in(
-        self, payload: dict[str, Any], request_id: str
+        self, payload: Mapping[str, object], request_id: str
     ) -> ServerMessage:
         """The reply to what a seat asks in its role now. One that ends its
         sign-in ends the session."""
         with self._state_lock:
             gen, role = self._generation, self._role
-        if payload["type"] == "page":
-            payload = {**payload, "as_role": role}
-        reply = await self._send_signed_in_request(payload, gen, request_id)
+        as_role = {"as_role": role} if payload["type"] == "page" else {}
+        reply = await self._send_signed_in_request(
+            {**payload, **as_role}, gen, request_id
+        )
         if isinstance(reply, ErrorServerMsg):
             error = _error_from_server(reply)
             if isinstance(error, SeatEndedError | SignedOutError):

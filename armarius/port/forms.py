@@ -52,6 +52,9 @@ class Ticked:
 
 Answer = str | int | bool | tuple[Ticked, ...]
 
+#: What a form has been answered so far, by question.
+type Given = Mapping[str, Answer]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AlsoAsked:

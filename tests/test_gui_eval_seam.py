@@ -52,8 +52,8 @@ from armarius.port import (
     XpRow,
     XpRows,
     XpTableView,
-    character_worksheet,
 )
+from armarius.port.pages import PageAsk, read_page
 from armarius.records import CreationSpend, TakenEntry
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, StoreError
@@ -623,9 +623,8 @@ def _check_closed_stage_and_store_error(
     ).result(timeout=10)
     assert isinstance(res, Applied)
     with SagaReader.open(path) as reader:
-        made = character_worksheet(reader, DESKTOP, "ch-prune", catalog)
-        assert made is not None
-        tables = window.changes.evaluate_tables(made, reader, catalog, transient)
+        ask = PageAsk(kind="worksheet", character_id="ch-prune", typed=transient)
+        tables = read_page(reader, DESKTOP, catalog, ask).tables
     assert "stage_educated" not in tables
     assert "stage_later_life" in tables
     assert tables["stage_later_life"].typed.xp["ab_awareness"].now == 15

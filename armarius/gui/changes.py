@@ -1,48 +1,45 @@
-"""Asking for a change to the open saga and having it made: the pop-up box of
-its form, or none for one that asks nothing, and a notice of a refusal.
+"""Asking for a change to the saga on show and having it made: the pop-up box
+of its form, or none for one that asks nothing, and a notice of a refusal.
 
 Pattern: Mediator (pages say what they want changed, and only this knows the
-form's box, the saga's single writer and the page to turn to afterwards).
+form's box, the source its answers go to and the page to turn to afterwards).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
 
 from .. import port
-from ..catalog import Catalog
-from ..commands import Applied, Command, NeedsConfirmation, Refused
+from ..commands import Applied, NeedsConfirmation, Refused
 from ..port import (
     OUT_OF_DATE,
     Act,
-    ActForm,
-    ActRequest,
     Edit,
     FormRequest,
     Picked,
-    PreparedForm,
     SheetView,
     Told,
     WorksheetView,
     XpRows,
 )
-from ..seats import Viewer
-from ..store import SagaReads, StoreError
+from ..port.pages import Page, PageAsk
+from ..port.saga_content import SagaContentView
+from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from . import medallions, motion
-from .eval_seam import sync_eval
 from .form_window import FormWindow
-from .open_saga import open_new
+from .open_saga import SAGA_CONTENT
 from .pictures import why_not_drawn
 from .places import Place
-from .step_edits import SaveOutcome, TableActions, dropped_live_edit
+from .source import DeskSource, Making, Opening, Sent, Source
+from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
+from .waiting import Deliver, waited
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
 from .xp_table import clear_xp_memory
@@ -52,20 +49,35 @@ if TYPE_CHECKING:
 
 
 class Changes:
-    """What `window`'s pages have changed in its open saga."""
+    """What `window`'s pages have changed in the saga they are of."""
 
     def __init__(self, window: MainWindow) -> None:
         self.window = window
         self._redraw_after_menu = False
+        #: The year chosen in each yearly stage in this sitting, by character.
         self._chosen_years: dict[str, dict[str, int | None]] = {}
+        #: Someone just made, until a page of theirs is shown.
+        self._just_made: str | None = None
 
-    def chosen_years_for(self, character_id: str) -> Mapping[str, int | None]:
-        """Selected year per yearly stage for `character_id` in this sitting."""
-        return self._chosen_years.get(character_id, {})
+    @property
+    def source(self) -> Source | None:
+        """What the page on show is read from; None on the Saga list."""
+        saga = self.window.saga
+        return None if saga is None else DeskSource(self.window, saga)
+
+    def _from_source[Out](
+        self, ask: Callable[[Source, Deliver[Out]], None], otherwise: Out
+    ) -> Out:
+        """What `ask` is told; `otherwise` once there is nothing to read."""
+        if (source := self.source) is None:
+            return otherwise
+        found = self.window.reading(lambda: (waited(partial(ask, source)),))
+        return otherwise if found is None else found[0]
 
     def let_go(self) -> None:
         """Close what is open to read from the saga."""
         self._redraw_after_menu = False
+        self._just_made = None
         self._chosen_years.clear()
         clear_xp_memory()
         close_readings(self.window)
@@ -86,40 +98,81 @@ class Changes:
             self._redraw_after_menu = False
             QTimer.singleShot(0, self.window, self.window.redraw_in_place)
 
+    # Which page
+
+    def page_ask(self, before: QWidget | None) -> PageAsk:
+        """The page the window is turned to, with what is typed on `before`, the
+        one it is drawn again in place of."""
+        win, who = self.window, self.window.character_id
+        if win.slot == SAGA_CONTENT:
+            return PageAsk(kind="content")
+        if who is None:
+            return PageAsk()
+        if not win.making:
+            return PageAsk(kind="sheet", character_id=who)
+        typed_on = before if isinstance(before, WorksheetPage) else None
+        if typed_on is not None and typed_on.sheet.id != who:
+            typed_on = None
+        return PageAsk(
+            kind="made" if who == self._just_made else "worksheet",
+            character_id=who,
+            chosen_years=dict(self._chosen_years.get(who, {})),
+            typed=typed_on.transient_state() if typed_on else {},
+            ages=typed_on.transient_ages() if typed_on else {},
+        )
+
+    def turned_to(self, page: Page, before: QWidget | None) -> None:
+        """Note which page was found, as one that is gone gives the one it is
+        reached from, and say so if anything typed on `before` was let go."""
+        win, view = self.window, page.view
+        self._just_made = None
+        win.making = isinstance(view, WorksheetView)
+        if not isinstance(view, WorksheetView | SheetView):
+            win.character_id = None
+        if not isinstance(view, SagaContentView):
+            win.slot = None
+        creating = isinstance(view, SheetView) and view.play_state == "In Creation"
+        win.set_drafting(win.making or creating)
+        if page.superseded or (
+            not win.making
+            and isinstance(before, WorksheetPage)
+            and before.transient_lab_state()
+        ):
+            self._tell_unsaved()
+
+    def open_new(self, character_id: str) -> None:
+        """Turn to the sheet of someone just made, or to their worksheet if that
+        is where they are to be changed first."""
+        self._just_made = character_id
+        self.window.open_worksheet(character_id)
+
+    # Asking a form
+
     def ask_act(self, act: Act) -> Applied | None:
-        return self._ask(act.form)
-
-    def _ask(self, form: ActForm | PreparedForm) -> Applied | None:
-        if self.window.saga is None:
-            return None
-        if isinstance(form, PreparedForm):
-            return self.ask_form(self._reads(form.form.request), prepared=form.request)
-        if isinstance(checked := self._send(form), PreparedForm):
-            return self._ask(checked)
-        if isinstance(checked, Refused):
-            self.window.tell(getattr(form, "title", "Change"), checked.words)
-        return None
-
-    def _reads[Asks](
-        self, request: Callable[[SagaReads, Viewer, Catalog], Asks | None]
-    ) -> Callable[[], Asks | None]:
-        if self.window.saga is None:
-            return lambda: None
-        saga = self.window.saga.reader
-
-        def make() -> Asks | None:
-            if self.window.saga is None or self.window.saga.reader is not saga:
-                return None
-            with saga.snapshot():
-                return request(saga, self.window.viewer, self.window.loaded_catalog())
-
-        return make
+        title: str = getattr(act.form, "title", "Change")
+        return self.show(self._send(act.form), title)
 
     def ask_new(self, act: Act) -> None:
         """Ask what an act that makes someone asks, then show them."""
-        opened, done = self.window.saga, self.ask_act(act)
-        if done and done.created_id and opened and self.window.saga is opened:
-            open_new(self.window, opened, done.created_id)
+        source, done = self.source, self.ask_act(act)
+        if done and done.created_id and self.source == source:
+            self.open_new(done.created_id)
+
+    def show(self, sent: Sent, title: str = "Change") -> Applied | None:
+        """Ask the form that was opened, or say under `title` why nothing was
+        changed; what was made, if anything was."""
+        match sent:
+            case Opening():
+                return self._ask_form(sent)
+            case Applied():
+                return sent
+            case Told():
+                self._tell(sent)
+            case Refused() | NeedsConfirmation():
+                self.window.tell(title, sent.words)
+            case None:
+                pass
+        return None
 
     def change_portrait(self, edits: port.PortraitEdits) -> None:
         """Ask for a picture and have it kept as a portrait. For one who has a
@@ -155,77 +208,46 @@ class Changes:
         else:
             self.ask_act(edits.act(picture))
 
-    def ask_form(
-        self,
-        make: Callable[[], ActRequest | None],
-        prepared: ActRequest | None = None,
-    ) -> Applied | None:
-        found = (
-            None
-            if self.window.saga is None
-            else (prepared or self.window.reading(make))
-        )
-        if found is None:
-            return None
-        # What a form builds is only ever read, so each kind is one of these.
-        request = cast("FormRequest[Command | ActForm]", found)
-        asked = request.asked()
+    def _ask_form(self, opening: Opening) -> Applied | None:
+        request, answering = opening.request, opening.evaluator
+        asked = answering.initial if answering else request.asked()
         if not (asked.questions or asked.says or asked.problem or asked.passages):
             return self._make_now(request)
         win = self.window
-        box = FormWindow[Command | ActForm, Applied | PreparedForm | None](
+        box = FormWindow[Making, Applied | Opening | Told | None](
             request,
-            partial(
-                win.reading,
-                cast("Callable[[], FormRequest[Command | ActForm] | None]", make),
-            ),
+            partial(win.reading, opening.again),
             self._send,
             win.palette_,
             win,
             win.ask,
+            evaluator=answering,
             run_aside=self.ask_act,
             initial=asked,
         )
         win.ask(box)
+        if box.outcome is None:
+            opening.close()
         if isinstance(box.outcome, Applied):
             self._tell(box.request.done(box.answers, box.outcome))
-            return box.outcome
-        return self._ask(box.outcome) if isinstance(box.outcome, PreparedForm) else None
+        return self.show(box.outcome)
 
     def _tell(self, told: Told | None) -> None:
         if told is not None:
             self.window.tell(told.title, told.words)
 
-    def _make_now(self, request: FormRequest[Command | ActForm]) -> Applied | None:
+    def _make_now(self, request: FormRequest[Making]) -> Applied | None:
         result = self._send(request.command({}))
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
-            return result
-        if isinstance(result, PreparedForm):
-            return self._ask(result)
-        if result is not None:
-            told = request.refused(result) if isinstance(result, Refused) else None
-            self.window.tell(
-                told.title if told else request.title,
-                told.words if told else result.words,
-            )
-        return None
+        told = request.refused(result) if isinstance(result, Refused) else None
+        return self.show(told or result, request.title)
 
-    def _send(
-        self, made: Command | ActForm
-    ) -> Applied | NeedsConfirmation | Refused | PreparedForm | None:
-        if isinstance(made, Command):
-            return self._submit(made)
-        return self.window.reading(self._reads(partial(port.prepare_next, made)))
+    def _send(self, made: Making) -> Sent:
+        def ask(source: Source, told: Deliver[Sent]) -> None:
+            source.send(made, told)
 
-    def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
-        assert self.window.saga is not None
-        res = self.window.saga.writer.submit(command).result()
-        return (
-            replace(res, words=OUT_OF_DATE)
-            if isinstance(res, Refused) and res.reason == "stale"
-            else res
-        )
+        return self._from_source(ask, None)
 
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the
@@ -234,6 +256,8 @@ class Changes:
             return
         if sheet.play_state == "In Play":
             self.window.open_worksheet(sheet.id)
+
+    # The Creation Worksheet
 
     def flush_page(self) -> bool:
         """Commit any open in-place edit on the window's page; False if refused."""
@@ -299,94 +323,34 @@ class Changes:
                 cache_key=("member_seal", initial),
             )
 
-    def evaluate_tables(
-        self,
-        made: WorksheetView | None,
-        saga: SagaReads,
-        catalog: Catalog,
-        transient: Mapping[str, port.Typed] | QWidget | None,
-    ) -> dict[str, XpRows]:
-        """Evaluate the active step's transient edits for `made` inside the
-        caller's snapshot, dropping closed steps and stale edits."""
-        if made is None:
-            if isinstance(transient, WorksheetPage) and (
-                any(t.xp or t.specialties for t in transient.transient_state().values())
-                or bool(transient.transient_lab_state())
-            ):
-                self._tell_unsaved()
-            return {}
-        held_ages: Mapping[str, int | None] = {}
-        if isinstance(transient, WorksheetPage) and transient.sheet.id == made.id:
-            held: Mapping[str, port.Typed] = transient.transient_state()
-            held_ages = transient.transient_ages()
-        elif isinstance(transient, Mapping):
-            held = transient
-        else:
-            held = {}
-        tables = {s.table.stage_id: s.table for s in made.steps if s.table is not None}
-        initial: dict[str, XpRows] = {}
-        superseded = False
-        for sid, t in tables.items():
-            raw_draft = held.get(sid)
-            same_year = sid not in held_ages or held_ages[sid] == t.age
-            if (
-                raw_draft is not None
-                and not same_year
-                and (raw_draft.xp or raw_draft.specialties)
-            ):
-                superseded = True
-            draft = raw_draft if same_year else None
-            ev = (
-                port.xp_table_rows(
-                    saga, self.window.viewer, made.id, sid, catalog, draft, age=t.age
-                )
-                if draft
-                else None
-            )
-            if draft and ev and dropped_live_edit(draft, ev.typed):
-                superseded = True
-            initial[sid] = ev if ev is not None else t.initial_rows()
-        if superseded and isinstance(transient, WorksheetPage):
-            self._tell_unsaved()
-        return initial
+    def _add_row(self, asked: AddRow) -> Picked | None:
+        """What was picked to add to a table; None if nothing was."""
 
-    def _eval_rows(
-        self, character_id: str, stage_id: str, age: int | None, typed: port.Typed
-    ) -> XpRows | None:
-        """Evaluate without closing the saga on a read error."""
-        try:
-            return self._reads(
-                lambda s, v, c: port.xp_table_rows(
-                    s, v, character_id, stage_id, c, typed, age=age
-                )
-            )()
-        except StoreError:
+        def ask(source: Source, told: Deliver[Opening[Picked] | None]) -> None:
+            source.add(asked, told)
+
+        opening = self._from_source(ask, None)
+        if opening is None:
             return None
+        win = self.window
+        box = FormWindow[Picked, Picked](
+            opening.request,
+            partial(win.reading, opening.again),
+            lambda picked: picked,
+            win.palette_,
+            win,
+            win.ask,
+            evaluator=opening.evaluator,
+        )
+        win.ask(box)
+        if box.outcome is None:
+            opening.close()
+        return box.outcome
 
-    def _run_prepared(
-        self,
-        prepare: Callable[
-            [SagaReads, Viewer, Catalog], port.XpTableSave | port.LabSeasonsSave
-        ],
-    ) -> SaveOutcome:
-        for attempt in range(2):
-            if (prepared := self.window.reading(self._reads(prepare))) is None:
-                return SaveOutcome("refused")
-            if prepared.refused is not None:
-                return SaveOutcome("refused", prepared.refused.words)
-            if prepared.command is None:
-                return SaveOutcome("unchanged")
-            result = self._submit(prepared.command)
-            if isinstance(result, Applied):
-                return SaveOutcome("saved")
-            if (
-                attempt == 0
-                and isinstance(result, Refused)
-                and result.reason == "stale"
-            ):
-                continue
-            return SaveOutcome("refused", result.words)
-        return SaveOutcome("refused")
+    def _save(self, typed: SaveRow | SaveLabSeasons) -> SaveOutcome:
+        return self._from_source(
+            lambda source, told: source.save(typed, told), SaveOutcome("refused")
+        )
 
     def table_actions(
         self,
@@ -399,30 +363,25 @@ class Changes:
         win, by_stage = self.window, ages or {}
 
         def evaluate(
-            stage_id: str, typed: port.Typed, deliver: Callable[[XpRows | None], None]
+            stage_id: str, typed: port.Typed, deliver: Deliver[XpRows | None]
         ) -> None:
-            sync_eval(
-                partial(self._eval_rows, character_id, stage_id, by_stage.get(stage_id))
-            )(typed, deliver)
-
-        def add(
-            stage_id: str, typed: port.Typed, deliver: Callable[[Picked | None], None]
-        ) -> None:
-            age = by_stage.get(stage_id)
-            reader = self._reads(
-                lambda s, v, c: port.xp_table_add(
-                    s, v, character_id, stage_id, c, typed, age=age
-                )
-            )
-            make = partial(win.reading, reader)
-            if (request := make()) is None:
+            if (source := self.source) is None:
                 deliver(None)
                 return
-            box = FormWindow[Picked, Picked](
-                request, make, lambda x: x, win.palette_, win, win.ask
+            age = by_stage.get(stage_id)
+            asked = ReadRows(
+                character_id=character_id, stage_id=stage_id, age=age, typed=typed
             )
-            win.ask(box)
-            deliver(box.outcome)
+            source.rows(asked, deliver)
+
+        def add(
+            stage_id: str, typed: port.Typed, deliver: Deliver[Picked | None]
+        ) -> None:
+            age = by_stage.get(stage_id)
+            asked = AddRow(
+                character_id=character_id, stage_id=stage_id, age=age, typed=typed
+            )
+            deliver(self._add_row(asked))
 
         def on_added(stage_id: str, picked: Picked) -> None:
             page = win.current_page()
@@ -440,19 +399,15 @@ class Changes:
             specialty: Edit[str] | None,
             added: tuple[Picked, ...],
         ) -> SaveOutcome:
-            age = by_stage.get(stage_id)
-            return self._run_prepared(
-                lambda s, v, c: port.xp_row_command(
-                    s,
-                    v,
-                    character_id,
-                    stage_id,
-                    c,
+            return self._save(
+                SaveRow(
+                    character_id=character_id,
+                    stage_id=stage_id,
+                    age=by_stage.get(stage_id),
                     key=key,
                     xp=xp,
                     specialty=specialty,
                     added=added,
-                    age=age,
                 )
             )
 
@@ -464,15 +419,18 @@ class Changes:
             return True
 
         def save_lab(stage_id: str, age: int, seasons: Edit[int]) -> SaveOutcome:
-            return self._run_prepared(
-                lambda s, v, c: port.lab_seasons_command(
-                    s, v, character_id, stage_id, c, age=age, seasons=seasons
+            return self._save(
+                SaveLabSeasons(
+                    character_id=character_id,
+                    stage_id=stage_id,
+                    age=age,
+                    seasons=seasons,
                 )
             )
 
         def on_refused(words: str) -> None:
             def show() -> None:
-                if win.saga is not None:
+                if self.source is not None:
                     win.redraw_in_place()
                 if words:
                     win.tell("These Changes Weren't Saved", words)

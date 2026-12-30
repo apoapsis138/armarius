@@ -401,14 +401,3 @@ class StepEdits(QWidget):
             font.setBold(changed)
             score.setFont(font)
         self.moved(shown.budget)
-
-
-def dropped_live_edit(before: Typed, after: Typed) -> bool:
-    """Whether any dirty xp or Specialty edit in `before` was dropped by a
-    concurrent save to that same value."""
-    if any(k not in after.xp and e.now != e.over for k, e in before.xp.items()):
-        return True
-    return any(
-        k not in after.specialties and e.now.strip() != e.over
-        for k, e in before.specialties.items()
-    )

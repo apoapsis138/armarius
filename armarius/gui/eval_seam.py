@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QObject, QTimer
 
 from ..commands import NeedsConfirmation, Refused, store_error_refusal
-from ..port import Answer, Asked, FormRequest, Ticked
+from ..port import Asked, FormRequest, Given, Ticked
 from ..store import StoreError
 from . import motion
 
 DEFAULT_TIMEOUT_MS = 10_000
 
-type Given = Mapping[str, Answer]
 type AsyncEval[Arg, Out] = Callable[[Arg, Callable[[Out], None]], None]
 type TickFn = Callable[
     [Given, str, str, tuple[Ticked, ...], Callable[[TickForm | None], None]], None

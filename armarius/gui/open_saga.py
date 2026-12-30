@@ -21,24 +21,17 @@ from PySide6.QtWidgets import QWidget
 from ..catalog import Catalog
 from ..commands import ChangeEvent
 from ..commands.writer import SingleWriter
-from ..port import (
-    PageView,
-    SheetView,
-    WorksheetView,
-    character_sheet,
-    character_worksheet,
-    made_to_change,
-    saga_content_view,
-    saga_view,
-)
+from ..port import PageView, SagaView, SheetView, WorksheetView
+from ..port.saga_content import SagaContentView
 from ..rules.dice import SystemDice
 from ..seats import DESKTOP
-from ..settings import saved_saga_settings
 from ..store import SagaReader
+from .waiting import waited
 
 if TYPE_CHECKING:
     from .hosting_session import HostSession
     from .saga_page import SagaPage
+    from .source import Source
     from .window import MainWindow
 
 #: The Saga Content page's key (`MainWindow.open_page`).
@@ -112,108 +105,105 @@ def _head(window: MainWindow, view: PageView, *under: str) -> None:
     window.headpiece.medallions = view.medallions
 
 
-def _worksheet(window: MainWindow) -> WorksheetView | None:
-    if window.saga is None or window.character_id is None or not window.making:
+def _shell_page(window: MainWindow) -> QWidget | None:
+    """The page a feature added, if the window is turned to one."""
+    if window.slot is None or window.saga is None:
         return None
-    chosen = window.changes.chosen_years_for(window.character_id)
-    made = character_worksheet(
-        window.saga.reader,
-        window.viewer,
-        window.character_id,
-        window.loaded_catalog(),
-        chosen_years=chosen,
-    )
-    window.making = made is not None
-    return made
+    # start-up: load shell slot pages only when a slot route opens.
+    from .slots import SHELL_PAGES
 
-
-def _sheet(window: MainWindow) -> SheetView | None:
-    if window.saga is None or window.character_id is None:
+    if (added := SHELL_PAGES.get(window.slot)) is None:
         return None
-    sheet = character_sheet(
-        window.saga.reader, window.viewer, window.character_id, window.loaded_catalog()
-    )
-    if sheet is None:
-        window.character_id = None
-    return sheet
+    window.set_drafting(False)
+    with window.saga.reader.snapshot():
+        view, page = added.build(window.saga, window.viewer, window.palette_)
+    _head(window, view, added.title)
+    return page
 
 
 def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget:
-    """Build the active page of `window`'s open local saga, loading page
+    """Build the page `window` is turned to in the saga on show, loading page
     classes only when their route is entered."""
-    assert window.saga is not None
-    reader = window.saga.reader
-    with reader.snapshot():
-        made = _worksheet(window)
-        sheet = _sheet(window) if made is None else None
-        mode = sheet.play_state if sheet else None
-        window.set_drafting(made is not None or mode == "In Creation")
-        if window.slot is not None:
-            # start-up: load shell slot pages only when a slot route opens.
-            from .slots import SHELL_PAGES
-
-            if (added := SHELL_PAGES.get(window.slot)) is not None:
-                view, page = added.build(window.saga, window.viewer, window.palette_)
-                _head(window, view, added.title)
-                return page
-        p, changes, catalog = window.palette_, window.changes, window.loaded_catalog()
-        portrait = window.saga.portrait
-        if window.slot == SAGA_CONTENT:
+    if (added := _shell_page(window)) is not None:
+        return added
+    changes = window.changes
+    source = changes.source
+    assert source is not None
+    page = waited(partial(source.page, changes.page_ask(before)))
+    assert page is not None
+    changes.turned_to(page, before)
+    match page.view:
+        case WorksheetView() as made:
+            _head(window, made, made.name, "Creation Worksheet")
+            return changes.worksheet_page(made, page.tables, before)
+        case SheetView() as sheet:
+            return _sheet(window, source, sheet, before)
+        case SagaContentView() as content:
             # start-up: load SagaContentPage only when opening Saga Content.
             from .content_page import SagaContentPage
             from .pack_files import pack_acts
 
-            content = saga_content_view(reader, window.viewer, catalog)
             _head(window, content, "Saga Content")
-            packs = pack_acts(window)
+            p, packs = window.palette_, pack_acts(window)
             return SagaContentPage(content, p, changes.ask_act, packs, before)
-        window.slot = None
-        if made is None and sheet is None:
-            # start-up: load SagaPage only when opening a saga.
-            from .print_record import print_troupe
-            from .saga_page import SagaPage
-            from .saga_settings import (
-                clear_saved_settings,
-                load_saved_settings,
-                save_current_settings,
-            )
+        case SagaView() as front:
+            return _front(window, source, front, before)
 
-            preset = saved_saga_settings() if window.viewer == DESKTOP else None
-            front = saga_view(reader, window.viewer, catalog, saved_settings=preset)
-            _head(window, front)
-            acts = window.open_character, changes.ask_new, portrait
-            to_content = partial(window.open_page, SAGA_CONTENT)
-            page = SagaPage(
-                front,
-                p,
-                *acts,
-                to_content,
-                before,
-                ask_setting=changes.ask_act,
-                save_settings=partial(save_current_settings, window),
-                load_settings=partial(load_saved_settings, window),
-                clear_settings=partial(clear_saved_settings, window),
-                print_troupe=partial(print_troupe, window),
-            )
-            if window.viewer == DESKTOP:
-                chapter = partial(_management, window, page, before)
-                page.codex.add("Saga Management", "manage", chapter)
-            return page
-        tables = changes.evaluate_tables(made, reader, catalog, before)
-    if made is not None:
-        _head(window, made, made.name, "Creation Worksheet")
-        return changes.worksheet_page(made, tables, before)
-    assert sheet is not None
+
+def _sheet(
+    window: MainWindow, source: Source, sheet: SheetView, before: QWidget | None
+) -> QWidget:
     # start-up: load CharacterSheet and print exports only when opening a sheet.
     from .character_sheet import CharacterSheet
     from .print_record import exports
 
     _head(window, sheet, sheet.name)
-    asks = changes.switch_mode, changes.ask_act, changes.change_portrait
-    writes = exports(window)
+    changes = window.changes
     return CharacterSheet(
-        sheet, p, *asks, window.open_worksheet, portrait, writes, before
+        sheet,
+        window.palette_,
+        changes.switch_mode,
+        changes.ask_act,
+        changes.change_portrait,
+        window.open_worksheet,
+        source.picture,
+        exports(window),
+        before,
     )
+
+
+def _front(
+    window: MainWindow, source: Source, front: SagaView, before: QWidget | None
+) -> QWidget:
+    # start-up: load SagaPage only when opening a saga.
+    from .print_record import print_troupe
+    from .saga_page import SagaPage
+    from .saga_settings import (
+        clear_saved_settings,
+        load_saved_settings,
+        save_current_settings,
+    )
+
+    _head(window, front)
+    changes = window.changes
+    page = SagaPage(
+        front,
+        window.palette_,
+        window.open_character,
+        changes.ask_new,
+        source.picture,
+        partial(window.open_page, SAGA_CONTENT),
+        before,
+        ask_setting=changes.ask_act,
+        save_settings=partial(save_current_settings, window),
+        load_settings=partial(load_saved_settings, window),
+        clear_settings=partial(clear_saved_settings, window),
+        print_troupe=partial(print_troupe, window),
+    )
+    if source.viewer == DESKTOP:
+        chapter = partial(_management, window, page, before)
+        page.codex.add("Saga Management", "manage", chapter)
+    return page
 
 
 def _management(window: MainWindow, page: SagaPage, before: QWidget | None) -> QWidget:
@@ -222,12 +212,3 @@ def _management(window: MainWindow, page: SagaPage, before: QWidget | None) -> Q
     from .players_section import management_page
 
     return management_page(host_session(window), page, before)
-
-
-def open_new(window: MainWindow, saga: OpenSaga, character_id: str) -> None:
-    """Turn to the sheet of someone just made, or to their worksheet if that
-    is where they are to be changed first."""
-    changing = window.reading(lambda: made_to_change(saga.reader, character_id))
-    if changing is None:
-        return
-    (window.open_worksheet if changing else window.open_character)(character_id)

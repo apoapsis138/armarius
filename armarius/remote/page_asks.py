@@ -14,14 +14,12 @@ from dataclasses import dataclass
 from typing import cast
 
 from ..commands import RefusedFor
-from ..port import Answer, Asked, Picked, Ticked, Told, Typed, XpRows
+from ..port import Asked, Given, Picked, Ticked, Told, Typed, XpRows
 from ..port.identity import SetScoreForm
 from ..port.pages import Page, PageAsk
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
-from ..records import check_catalog_id, check_plain_id
+from ..records import check_catalog_id, check_plain_id, is_whole_number
 from .view_codec import CodecError, Keep, decode, encode
-
-type Given = Mapping[str, Answer]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -151,7 +149,7 @@ type Answering = (
 
 def _largest(found: object) -> float:
     """How far from 0 any number in some JSON is."""
-    if isinstance(found, int | float):
+    if is_whole_number(found) or isinstance(found, float):
         return abs(found)
     held: Iterable[object] = ()
     if isinstance(found, dict):

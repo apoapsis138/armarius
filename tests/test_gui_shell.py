@@ -69,6 +69,7 @@ from armarius.commands import (
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.settings_window import SettingsWindow
+from armarius.gui.source import Opening
 from armarius.gui.style.frame import CLOSE, MAXIMISE, MINIMISE
 from armarius.gui.style.sheet import style_sheet, styled
 from armarius.gui.style.tokens import RAIL_ROW, SHORT_RAIL_ROW
@@ -898,7 +899,8 @@ def test_a_second_form_needs_no_screen_code(window: MainWindow, sagas: Path):
         return box.result()
 
     window.ask = answer
-    window.changes.ask_form(lambda: buy_characteristic("ch-nova"))
+    request = buy_characteristic("ch-nova")
+    window.changes.show(Opening(request=request, again=lambda: request))
     with SagaReader.open(path) as reader:
         assert reader.get(Character, "ch-nova").record.stamina == -2
 

@@ -44,6 +44,7 @@ from armarius.gui.filter_bar import FilterBar
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.settings_window import SettingsWindow
+from armarius.gui.source import Opening
 from armarius.gui.step_abilities import AbilitiesTable
 from armarius.gui.style import liveries
 from armarius.gui.style.pills import FILTER, SETTING, pill
@@ -364,7 +365,7 @@ def test_form_window_open_calls_asked_once_skips_rebuilds_and_flushes_enter(
         return int(QDialog.DialogCode.Rejected)
 
     win.ask = drive
-    win.changes.ask_form(lambda: request)
+    win.changes.show(Opening(request=request, again=lambda: request))
     assert removed == 0
 
     # Typing in a debounced ListedField and pressing Return immediately must

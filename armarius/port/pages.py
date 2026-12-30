@@ -8,7 +8,7 @@ the viewer, gives the one it is reached from.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -16,6 +16,7 @@ from ..catalog import Catalog
 from ..seats import Viewer
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
+from .new_character import made_to_change
 from .saga import SagaView, saga_view
 from .saga_content import SagaContentView, saga_content_view
 from .sheet import SheetView
@@ -23,7 +24,9 @@ from .views import character_sheet
 from .worksheet import WorksheetView, character_worksheet
 from .xp_table import Typed, XpRows, xp_table_rows
 
-PageKind = Literal["saga", "content", "sheet", "worksheet"]
+#: "made" is the sheet of someone just made, or their worksheet if that is where
+#: they are changed first.
+PageKind = Literal["saga", "content", "sheet", "worksheet", "made"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -57,13 +60,17 @@ def read_page(
     catalog: Catalog,
     ask: PageAsk,
     *,
-    saved_settings: SavedSagaSettings | None = None,
+    saved_settings: Callable[[], SavedSagaSettings | None] | None = None,
 ) -> Page:
-    """The page `ask` names as `viewer` may have it."""
+    """The page `ask` names as `viewer` may have it. `saved_settings` gives this
+    computer's own, for the saga's page."""
     with saga.snapshot():
-        if ask.kind == "content":
+        kind = ask.kind
+        if kind == "content":
             return Page(view=saga_content_view(saga, viewer, catalog))
-        if ask.kind == "worksheet":
+        if kind == "made" and made_to_change(saga, ask.character_id):
+            kind = "worksheet"
+        if kind == "worksheet":
             made = character_worksheet(
                 saga, viewer, ask.character_id, catalog, chosen_years=ask.chosen_years
             )
@@ -74,11 +81,12 @@ def read_page(
             if ask.character_id
             else None
         )
-        return Page(
-            view=sheet
-            or saga_view(saga, viewer, catalog, saved_settings=saved_settings),
-            superseded=any(typed.is_changed for typed in ask.typed.values()),
-        )
+        lost = any(typed.is_changed for typed in ask.typed.values())
+        if sheet is not None:
+            return Page(view=sheet, superseded=lost)
+        kept = saved_settings() if saved_settings is not None else None
+        front = saga_view(saga, viewer, catalog, saved_settings=kept)
+        return Page(view=front, superseded=lost)
 
 
 def _worksheet(

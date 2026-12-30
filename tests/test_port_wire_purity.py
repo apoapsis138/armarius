@@ -55,6 +55,7 @@ from armarius.port import (
     switch_rule,
 )
 from armarius.port.pages import Page
+from armarius.port.recovered_roll import RecoveredRoll
 from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
     AbilityXp,
@@ -71,6 +72,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.remote.view_codec import HeldForm, decode, encode
+from armarius.rules import Breakdown, Die, Roll
 from armarius.seats import DESKTOP
 from armarius.settings import SavedSagaSettings
 from armarius.store import SagaReader, SagaReads
@@ -333,6 +335,11 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         catalog = played(writer, path)
         first = saga.saga_sources()[0]
         rule = first.entries[0].id
+        fell = Roll(
+            breakdown=Breakdown(total_kind="personality", lines=()),
+            die=Die(mode="stress", faces=(6,)),
+            asked_mode="stress",
+        )
         values: dict[str, tuple[Any, ...]] = {
             "character_id": tuple(who.id for who in CAST),
             "copy_id": (BLOCK.copy_id,),
@@ -401,6 +408,9 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                     botched="A botch.",
                 ),
             ),
+            "roll_id": ("r-1",),
+            "roll": (fell,),
+            "made": (RecoveredRoll(character_id=FLAMMA.id, roll_id="r-1", roll=fell),),
         }
         unopened = set[str]()
         for form in _form_classes():
