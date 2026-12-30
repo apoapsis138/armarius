@@ -66,12 +66,17 @@ def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
         raise InvalidRecord(f"{kind.name} not saved, {problem(error)}") from None
     if fields.get("id") == "":
         raise InvalidRecord(f"{kind.name} not saved, id: it is empty")
-    if isinstance(record, Character) and not all(piece.id for piece in record.gear):
+    if _has_gear_without_id(record):
         raise InvalidRecord(f"{kind.name} not saved, a piece of gear has no id")
     columns = {
         name: fields.pop(name) for name in ("id", *kind.columns) if name in fields
     }
     return columns, json.dumps(fields, ensure_ascii=False, sort_keys=True)
+
+
+def _has_gear_without_id(record: Kept) -> bool:
+    """Whether the character has a piece that no Command could name."""
+    return isinstance(record, Character) and not all(each.id for each in record.gear)
 
 
 class _Header(BaseModel):
@@ -161,10 +166,11 @@ def _parsed[K: Kept](
     kind: Kind[K], text: str, known: Mapping[str, object], *, found_in: str
 ) -> K:
     """The record `text` holds, checked, its refusal naming the id in `known`."""
+    damaged = f"{kind.name} {known.get('id', '?')!r} in the {found_in} is damaged"
     try:
-        return adapter(kind.record).validate_json(text)
+        record: K = adapter(kind.record).validate_json(text)
     except ValidationError as error:
-        record_id = known.get("id", "?")
-        raise InvalidRecord(
-            f"{kind.name} {record_id!r} in the {found_in} is damaged, {problem(error)}"
-        ) from None
+        raise InvalidRecord(f"{damaged}, {problem(error)}") from None
+    if _has_gear_without_id(record):
+        raise InvalidRecord(f"{damaged}, a piece of gear has no id")
+    return record
