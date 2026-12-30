@@ -195,6 +195,8 @@ class Entry:
     pick: CellPick | None = None
     #: Whether its name in the list says that it breaks a rule.
     is_broken: bool = False
+    #: What tells it from one that reads the same, such as what it gave.
+    apart: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.cells:

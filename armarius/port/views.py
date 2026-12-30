@@ -90,6 +90,7 @@ from .description import (
     tradition_line,
     why_out_of_play,
 )
+from .entry_choices import given_by_copy
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
@@ -367,11 +368,19 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     held = context.character.virtues_and_flaws
     listed = _listed(context, held, VirtueOrFlaw, shown, out_too=True)
     return tuple(
-        replace(entry, details=replace(entry.details, remarks=remarks))
-        if entry.details
-        else entry
-        for entry, remarks in zip(listed, _remarks(rules), strict=True)
+        replace(
+            entry,
+            details=entry.details and replace(entry.details, remarks=remarks),
+            apart=(repr(taken.choices), *_gave(held, taken)),
+        )
+        for entry, taken, remarks in zip(listed, held, _remarks(rules), strict=True)
     )
+
+
+def _gave(held: tuple[TakenEntry, ...], giver: TakenEntry) -> Iterator[str]:
+    """What that copy gave them, of all they `held`."""
+    for each in given_by_copy(held, giver):
+        yield repr((each.id, each.detail, each.choices))
 
 
 def _remarks(context: RuleContext) -> tuple[tuple[Remark, ...], ...]:

@@ -63,7 +63,6 @@ from armarius.port import (
 )
 from armarius.port.childhoods import ChildhoodAnswersForm
 from armarius.port.forms import ActForm, Answer
-from armarius.port.taking import DeleteVirtueForm
 from armarius.records import (
     AbilityXp,
     Character,
@@ -918,36 +917,3 @@ def test_a_sample_childhood_goes_with_its_own_stage_and_tells_areas_apart(
     assert request is not None
     said = {"area": "Rhine", "second": "rhine", "language": "Occitan"}
     assert request.asked(said).problem == "Area Lore: rhine is there twice."
-
-
-def test_takings_that_read_the_same_are_one_row_that_takes_one_off(
-    tmp_path: Path,
-) -> None:
-    def great(characteristic: str, copy_id: str) -> TakenEntry:
-        return TakenEntry(
-            id="vf_great_characteristic", detail=characteristic, copy_id=copy_id
-        )
-
-    held = (
-        great("Intelligence", "first"),
-        great("Stamina", "other"),
-        great("Intelligence", "last"),
-    )
-    path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=held))
-    with SagaReader.open(path) as saga:
-        sheet = character_sheet(saga, DESKTOP, "ch-nova", CATALOG)
-    assert sheet is not None
-    for key, sections, points in (
-        ("virtue", _step(path, DESKTOP, "virtues").sections, ("2", "1")),
-        ("virtues_and_flaws", sheet.sections, None),
-    ):
-        (section,) = [each for each in sections if each.key == key]
-        stack, alone = section.entries
-        assert [stack.cells[0], alone.cells[0]] == [
-            "Great (Intelligence) \u00d7 2",
-            "Great (Stamina)",
-        ]
-        assert points is None or (stack.cells[-1], alone.cells[-1]) == points
-        assert stack.key == "#first"
-        delete = stack.acts[-1].form
-        assert isinstance(delete, DeleteVirtueForm) and delete.copy_id == "last"

@@ -284,7 +284,6 @@ def printed_sheet(
             character_id,
             catalog,
             for_players=for_players,
-            # The page stacks by what it prints of each.
             stacks=False,
         )
         found = character_read(

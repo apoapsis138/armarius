@@ -574,7 +574,6 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     )
 
     # A boy of 13 is weaker than his saved score (DE p. 44), and is no magus.
-    # Two of one Virtue that read the same are listed once.
     young = Character(
         id="ch-young",
         name="Kit",

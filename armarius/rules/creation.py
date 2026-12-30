@@ -101,7 +101,7 @@ def in_points(count: int) -> str:
 
 
 def times(name: str, taken: int) -> str:
-    """`name` as something taken `taken` times is listed."""
+    """`name`, with how often it was taken if more than once."""
     return f"{name} \u00d7 {taken}" if taken > 1 else name
 
 
