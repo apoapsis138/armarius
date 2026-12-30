@@ -78,6 +78,16 @@ def test_the_selected_thing_is_found_again_after_a_redraw(window: MainWindow) ->
     assert found is label(window, "House")
 
 
+def test_each_thing_on_the_screen_is_found_by_its_own_address(
+    window: MainWindow,
+) -> None:
+    shown = [w for w in window.findChildren(QWidget) if w.isVisible()]
+    # One in a window of its own is found from that window.
+    shown = [w for w in shown if w.window() is window]
+
+    assert [w for w in shown if address.of(w).find(window) is not w] == []
+
+
 def test_a_thing_the_page_no_longer_shows_is_let_go(
     tweaker: Tweaker, window: MainWindow
 ) -> None:

@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QTextDocument
+from PySide6.QtGui import QTextCharFormat, QTextDocument
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
     QAbstractSpinBox,
     QComboBox,
+    QFormLayout,
     QGridLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QPlainTextEdit,
     QTextEdit,
@@ -21,15 +24,16 @@ from PySide6.QtWidgets import (
 
 from armarius.gui.style import liveries, tokens
 from armarius.gui.themes import Palette
+from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import is_rich, words_of
 
 #: The palette's names a colour is said by, before any other that matches it.
 _INKS = ("foreground", "heading", "label", "dim", "accent", "text-accent")
-_STEPS: dict[int, str] = dict(
-    zip(tokens.SPACING, ("XS", "S", "M", "L", "XL"), strict=True)
+STEPS: dict[str, int] = dict(
+    zip(("XS", "S", "M", "L", "XL"), tokens.SPACING, strict=True)
 )
-_ROLES = {
+ROLES = {
     "Page title": tokens.PAGE_TITLE,
     "Heading": tokens.HEADING,
     "Label": tokens.LABEL,
@@ -78,7 +82,7 @@ def _kind(widget: QWidget) -> str:
 
 
 def _px(value: int) -> str:
-    step = _STEPS.get(value)
+    step = next((name for name, gap in STEPS.items() if gap == value), None)
     return f"{value} px · {step}" if step else f"{value} px"
 
 
@@ -91,86 +95,148 @@ def _margins(widget: QWidget) -> str:
     return f"{' '.join(map(str, sides))} px"
 
 
-def _spacing(widget: QWidget) -> str:
-    """The gap between what `widget` holds, or else between it and its
-    neighbours."""
-    layout = widget.layout()
-    if layout is None:
-        parent = widget.parentWidget()
-        layout = parent.layout() if parent else None
+def spaced_by(widget: QWidget) -> QLayout | None:
+    """The layout whose gap is between what `widget` holds, or else that of
+    what holds it."""
+    if (own := widget.layout()) is not None:
+        return own
+    parent = widget.parentWidget()
+    return parent.layout() if parent else None
+
+
+def step_of(widget: QWidget) -> str:
+    """The step `widget`'s one gap is, or ""."""
+    said = spacing_of(widget)
+    return next((step for step in STEPS if said == _px(STEPS[step])), "")
+
+
+def spacing_of(widget: QWidget) -> str:
+    layout = spaced_by(widget)
     if layout is None:
         return "none"
-    if isinstance(layout, QGridLayout):
+    if isinstance(layout, QGridLayout | QFormLayout):
         across, down = layout.horizontalSpacing(), layout.verticalSpacing()
-        if across == down:
-            return _px(across)
-        return f"{_px(across)} across, {_px(down)} down"
-    return _px(layout.spacing())
+    elif isinstance(layout, FlowLayout):
+        across, down = layout.spacing(), layout.row_spacing
+    else:
+        return _px(layout.spacing())
+    if across == down:
+        return _px(across)
+    return f"{_px(across)} across, {_px(down)} down"
+
+
+def run_formats(label: QLabel) -> Iterator[QTextCharFormat]:
+    """How each run of a rich label's words is drawn."""
+    document = QTextDocument()
+    document.setHtml(label.text())
+    block = document.begin()
+    while block.isValid():
+        pieces = block.begin()
+        while not pieces.atEnd():
+            if pieces.fragment().text().strip():
+                yield pieces.fragment().charFormat()
+            pieces += 1
+        block = block.next()
 
 
 def _inks(widget: QWidget) -> set[str]:
     """The colours `widget`'s words are drawn in."""
     base = widget.palette().color(widget.foregroundRole()).name()
-    if not (isinstance(widget, QLabel) and is_rich(widget)):
+    if not (isinstance(widget, QLabel) and is_rich(widget, widget.text())):
         return {base}
-    document = QTextDocument()
-    document.setHtml(widget.text())
-    inks: set[str] = set()
-    block = document.begin()
-    while block.isValid():
-        pieces = block.begin()
-        while not pieces.atEnd():
-            piece = pieces.fragment()
-            if piece.text().strip():
-                brush = piece.charFormat().foreground()
-                unset = brush.style() == Qt.BrushStyle.NoBrush
-                inks.add(base if unset else brush.color().name())
-            pieces += 1
-        block = block.next()
-    return inks or {base}
+    brushes = [form.foreground() for form in run_formats(widget)]
+    unset = Qt.BrushStyle.NoBrush
+    return {
+        base if brush.style() == unset else brush.color().name() for brush in brushes
+    } or {base}
 
 
-def _colour(widget: QWidget, p: Palette) -> str:
-    inks = _inks(widget)
-    if len(inks) > 1:
-        return "Several colours"
-    drawn = inks.pop()
-    named = sorted(
-        (key for key, value in p.colours.items() if value.lower() == drawn),
-        key=lambda key: _INKS.index(key) if key in _INKS else len(_INKS),
+def colour_name(key: str) -> str:
+    return key.replace("-", " ").capitalize()
+
+
+def palette_keys(p: Palette) -> list[str]:
+    """The theme's colours by name, those words are most often in first."""
+    return sorted(
+        p.colours, key=lambda key: _INKS.index(key) if key in _INKS else len(_INKS)
     )
-    return f"{named[0].replace('-', ' ').capitalize()} colour" if named else drawn
 
 
-def _text_style(widget: QWidget, p: Palette) -> str:
-    font = widget.font()
+def colour_key(widget: QWidget, p: Palette) -> str | None:
+    """The colour of `p` that all `widget`'s words are in, or None."""
+    inks = _inks(widget)
+    return next((key for key in palette_keys(p) if {p[key].lower()} == inks), None)
+
+
+def colour_of(widget: QWidget, p: Palette) -> str:
+    """The colour `widget`'s words are in: its name in `p`, or its hex."""
+    if key := colour_key(widget, p):
+        return colour_name(key)
+    inks = _inks(widget)
+    return "Several colours" if len(inks) > 1 else inks.pop()
+
+
+def face_of(role: str, p: Palette) -> str:
+    """The family a type role is set in by the theme `p`."""
     look = liveries.look(p)
     themed = {"Page title": look.title_family, "Heading": look.heading_family}
-    role = next(
+    return themed.get(role, ROLES[role].face)
+
+
+def role_of(widget: QWidget, p: Palette) -> str | None:
+    """The type role `widget`'s words are set in, or None."""
+    font = widget.font()
+    return next(
         (
             name
-            for name, role in _ROLES.items()
-            if font.family() in (role.face, themed.get(name))
+            for name, role in ROLES.items()
+            if font.family() in (role.face, face_of(name, p))
             and font.pointSizeF() == role.size
         ),
         None,
     )
+
+
+def role_words(role: str) -> str:
+    return f"{role} · {ROLES[role].size:g}"
+
+
+def type_words(widget: QWidget, p: Palette) -> str:
+    """The text style of `widget`'s words, as the panel's choices say it."""
+    if role := role_of(widget, p):
+        return role_words(role)
+    return f"{widget.font().family()} · {widget.font().pointSizeF():g}"
+
+
+def step_words(step: str) -> str:
+    return f"{step} · {STEPS[step]}"
+
+
+def _text_style(widget: QWidget, p: Palette) -> str:
+    font, role = widget.font(), role_of(widget, p)
     style = f"{role} style" if role else "No text style"
     return f"{style} · {font.family()} · {font.pointSizeF():g} pt"
 
 
+def title_of(widget: QWidget, words: str) -> str:
+    """What the panel calls `widget`, which reads `words`."""
+    words = words.strip()
+    if not words:
+        return _kind(widget)
+    shown = words if len(words) <= 30 else f"{words[:29]}…"
+    return f"{_kind(widget)} “{shown}”"
+
+
 def describe(widget: QWidget, p: Palette) -> Readout:
     """What `widget` is made of, its colour named from the theme `p`."""
-    words = words_of(widget).strip()
-    title = _kind(widget)
-    if words:
-        shown = words if len(words) <= 30 else f"{words[:29]}…"
-        title = f"{title} “{shown}”"
+    title = title_of(widget, words_of(widget))
     size = f"{widget.width()} × {widget.height()} px"
-    spaced = f"Margins {_margins(widget)} · spacing {_spacing(widget)}"
+    spaced = f"Margins {_margins(widget)} · spacing {spacing_of(widget)}"
     if drawn_as_one_piece(widget):
         return Readout(title, (_ONE_PIECE, size, spaced))
     if not isinstance(widget, _TEXT_WIDGETS):
         return Readout(title, (size, spaced))
-    inked = f"{_colour(widget, p)} · {size}"
+    colour = colour_of(widget, p)
+    named = colour if colour.startswith(("#", "Several")) else f"{colour} colour"
+    inked = f"{named} · {size}"
     return Readout(title, (_text_style(widget, p), inked, spaced))

@@ -5,37 +5,76 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PySide6.QtGui import Qt, QTextDocumentFragment
+from PySide6.QtGui import QFont, Qt, QTextDocumentFragment
 from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
 
 from armarius.gui.places import PLACE
+from armarius.gui.style.titles import EndLine
 from armarius.gui.widgets import chapter_of
 from armarius.gui.window import MainWindow
 
 from .outline import Outline
 
+#: The property that holds a changed widget's `Built`.
+_BUILT = "tweaker-built"
 
-def is_rich(widget: QLabel) -> bool:
-    """Whether `widget` reads its text as markup."""
+
+@dataclass(frozen=True, slots=True)
+class Built:
+    """What the app gave a widget before the tweaker changed it, so it is
+    still known for the same thing."""
+
+    #: Its text as it was set, any markup included, and as it reads.
+    text: str
+    words: str
+    font: QFont
+
+
+def built(widget: QWidget) -> Built:
+    held = widget.property(_BUILT)
+    if isinstance(held, Built):
+        return held
+    return Built(text_of(widget), words_of(widget), widget.font())
+
+
+def hold_built(widget: QWidget) -> None:
+    widget.setProperty(_BUILT, built(widget))
+
+
+def let_built_go(widget: QWidget) -> None:
+    widget.setProperty(_BUILT, None)
+
+
+def is_rich(widget: QLabel, text: str) -> bool:
+    """Whether `widget` reads `text` as markup."""
     form = widget.textFormat()
     return form == Qt.TextFormat.RichText or (
-        form == Qt.TextFormat.AutoText and Qt.mightBeRichText(widget.text())
+        form == Qt.TextFormat.AutoText and Qt.mightBeRichText(text)
     )
+
+
+def text_of(widget: QWidget) -> str:
+    """The text `widget` was set, if it is a label or a button: the whole of
+    it, where the label cuts it short."""
+    if isinstance(widget, EndLine):
+        return widget.words
+    return widget.text() if isinstance(widget, QLabel | QAbstractButton) else ""
 
 
 def words_of(widget: QWidget) -> str:
     """What `widget` reads, if it is a label or a button, without any markup:
     that holds the theme's colours."""
-    if not isinstance(widget, QLabel | QAbstractButton):
-        return ""
-    if isinstance(widget, QLabel) and is_rich(widget):
-        return QTextDocumentFragment.fromHtml(widget.text()).toPlainText()
-    return widget.text()
+    text = text_of(widget)
+    if isinstance(widget, QLabel) and is_rich(widget, text):
+        return QTextDocumentFragment.fromHtml(text).toPlainText()
+    # A button draws "&&" as "&".
+    return text.replace("&&", "&") if isinstance(widget, QAbstractButton) else text
 
 
 def _headline(widget: QWidget) -> str:
-    """What `widget` reads, or else the first words drawn inside it."""
-    return words_of(widget) or next(
+    """What the app gave `widget` to read, or else the first words drawn
+    inside it."""
+    return built(widget).words or next(
         (words for child in shown_in(widget) if (words := _headline(child))), ""
     )
 
@@ -69,21 +108,29 @@ class _Step:
 
     kind: tuple[str, str, object]
     index: int
-    count: int
-    words: str
-    #: No other of its kind beside it read the same.
-    only: bool
+    #: What each of its kind there reads, itself among them.
+    beside: tuple[str, ...]
 
     def take(self, parent: QWidget) -> QWidget | None:
         alike = [child for child in shown_in(parent) if _kind(child) == self.kind]
-        same = [
-            child for child in alike if self.words and _headline(child) == self.words
-        ]
-        if self.only and len(same) == 1:
+        words = self.beside[self.index]
+        told = bool(words) and self.beside.count(words) == 1
+        same = [child for child in alike if _headline(child) == words]
+        if told and len(same) == 1:
             return same[0]
         # With as many of its kind as before, its turn among them still says
         # which it is; with more or fewer, that would be a neighbour.
-        return alike[self.index] if len(alike) == self.count else None
+        if len(alike) != len(self.beside):
+            return None
+        found = alike[self.index]
+        return None if told and not same and self._moved(found, alike) else found
+
+    def _moved(self, found: QWidget, alike: list[QWidget]) -> bool:
+        """Whether `found` is one that stood elsewhere among `alike`: it reads
+        as others did, and there are no more of those than there were."""
+        words = _headline(found)
+        now = sum(_headline(child) == words for child in alike)
+        return now <= self.beside.count(words)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,8 +157,7 @@ def of(widget: QWidget) -> Address:
     steps: list[_Step] = []
     while not widget.isWindow() and (parent := widget.parentWidget()):
         alike = [child for child in shown_in(parent) if _kind(child) == _kind(widget)]
-        words = _headline(widget)
-        only = [_headline(child) for child in alike].count(words) == 1
-        steps.append(_Step(_kind(widget), alike.index(widget), len(alike), words, only))
+        beside = tuple(_headline(child) for child in alike)
+        steps.append(_Step(_kind(widget), alike.index(widget), beside))
         widget = parent
     return Address(screen_of(widget), tuple(reversed(steps)))

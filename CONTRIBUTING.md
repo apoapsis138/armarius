@@ -262,7 +262,9 @@ its own. 6.0.0 is the merge of `summer` into `main` (ADR 0050).
 
 `uv run python -m tools.ui_tweaker` opens the app on a throwaway copy of the
 test saga with a panel beside it: switch theme, Light or Dark, window size and
-Storyguide or player, then click anything to read what it is.
+Storyguide or player, then click anything to read what it is. Give it another
+type size, spacing, colour or words, for it alone or for all built alike, and
+compare with Undo, Reset and Show original. Changes last until it closes.
 
 Passing tests don't prove a layout is right. The offscreen probe kit and
 the Place-by-Place screenshots come back with the desktop's port, and with

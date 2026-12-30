@@ -1,27 +1,59 @@
-"""The tweaker's panel: the viewing controls, Inspect, and the readout of the
-selected thing. It only shows and asks; `Tweaker` answers."""
+"""The tweaker's panel: the viewing controls, Inspect, the readout of the
+selected thing and the controls that change it. It only shows and asks;
+`Tweaker` answers."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
 from PySide6.QtWidgets import (
     QComboBox,
+    QGridLayout,
     QHBoxLayout,
+    QLabel,
+    QLineEdit,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from armarius.gui.style import liveries, tokens
 from armarius.gui.style.paper import Paper
-from armarius.gui.style.pieces import Card, serif, text, title
+from armarius.gui.style.pieces import Card, serif, set_ink, text, title
 from armarius.gui.themes import Palette
 
-from .describe import Readout
+from .describe import (
+    ROLES,
+    STEPS,
+    Readout,
+    colour_name,
+    palette_keys,
+    role_words,
+    step_words,
+)
 
 WIDTH = 340
 MODES = ("Light", "Dark")
 SIZES = ((1280, 720), (1366, 768), (1920, 1080))
 _HOW_TO = "Choose Inspect, then click anything in the app."
+
+
+@dataclass(frozen=True, slots=True)
+class Held:
+    """What the selected thing has now, as the panel says it; None where it
+    can't be changed, and "" where it is none of the choices."""
+
+    role: str | None = None
+    step: str | None = None
+    colour: str | None = None
+    words: str | None = None
+    #: How many are alike, itself among them; 0 where nothing is selected.
+    alike: int = 0
+    only: bool = False
+    #: Shown and not to be changed, as while the app shows without the changes.
+    fixed: bool = False
 
 
 class TweakerPanel(Paper):
@@ -52,9 +84,92 @@ class TweakerPanel(Paper):
         column.addLayout(_row(self.inspect, self.up))
         self._readout = QVBoxLayout()
         column.addLayout(self._readout)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(self._change_tab(p), "Change")
+        column.addWidget(self.tabs)
         column.addStretch(1)
+        self.count = text("", p["dim"], serif(tokens.HINT, italic=True))
+        self.lost = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        self.undo = QPushButton("Undo")
+        self.reset = QPushButton("Reset")
+        self.original = QPushButton()
+        self.original.setCheckable(True)
+        column.addWidget(self.count)
+        column.addWidget(self.lost)
+        column.addLayout(_row(self.undo, self.reset, self.original))
         self.shown: Readout | None = None
         self.card: Card | None = None
+
+    def _change_tab(self, p: Palette) -> QWidget:
+        """The controls that change the selected thing, a row each."""
+        self.role = _choices((role_words(role), role) for role in ROLES)
+        self.step = _choices((step_words(step), step) for step in STEPS)
+        self.colour = _choices((colour_name(key), key) for key in palette_keys(p))
+        self.words = QLineEdit()
+        self.all_alike = QPushButton()
+        self.only = QPushButton("Just this one")
+        self.all_alike.setCheckable(True)
+        self.only.setCheckable(True)
+        self._names: list[QLabel] = []
+        change = QWidget()
+        rows = QGridLayout(change)
+        rows.setContentsMargins(0, tokens.S, 0, 0)
+        rows.setHorizontalSpacing(tokens.S)
+        rows.setVerticalSpacing(tokens.XS)
+        rows.setColumnStretch(1, 1)
+        for name, control in (
+            ("Type size", self.role),
+            ("Spacing", self.step),
+            ("Colour", self.colour),
+            ("Text", self.words),
+        ):
+            self._add_row(rows, name).addWidget(control)
+            control.setAccessibleName(name)
+        aim = self._add_row(rows, "Apply to")
+        aim.addLayout(_row(self.all_alike, self.only, gap=0))
+        return change
+
+    def _add_row(self, rows: QGridLayout, name: str) -> QHBoxLayout:
+        """A row named `name`, and where its controls go."""
+        label = text(name, self.p["label"], serif(tokens.LABEL))
+        self._names.append(label)
+        at, room = rows.rowCount(), QHBoxLayout()
+        rows.addWidget(label, at, 0)
+        rows.addLayout(room, at, 1)
+        return room
+
+    def show_held(self, held: Held) -> None:
+        for box, value in (
+            (self.role, held.role),
+            (self.step, held.step),
+            (self.colour, held.colour),
+        ):
+            box.setEnabled(value is not None and not held.fixed)
+            box.setCurrentIndex(-1 if value is None else box.findData(value))
+        self.words.setEnabled(held.words is not None and not held.fixed)
+        # Setting the same again would move the caret of whoever is typing.
+        if (held.words or "") != self.words.text():
+            self.words.setText(held.words or "")
+        self.all_alike.setText(f"All {held.alike} alike" if held.alike else "All alike")
+        for button, chosen in ((self.all_alike, not held.only), (self.only, held.only)):
+            can_aim = held.alike > 0 and not held.fixed
+            _press(button, chosen and can_aim)
+            button.setChecked(chosen)
+            button.setEnabled(can_aim)
+
+    def show_changes(self, count: int, lost: Sequence[str], *, original: bool) -> None:
+        """Say how many changes there are and which are not applied, and
+        whether the app shows without them."""
+        missing = f" · {len(lost)} not applied" if lost else ""
+        self.count.setText(changes_words(count) + missing)
+        self.lost.setText("\n".join(f"Not applied: {change}" for change in lost))
+        self.lost.setVisible(bool(lost))
+        self.undo.setEnabled(count > 0 and not original)
+        self.reset.setEnabled(count > 0 and not original)
+        self.original.setEnabled(count > 0)
+        self.original.setChecked(original)
+        self.original.setText("✓ Showing original" if original else "Show original")
+        _press(self.original, original)
 
     def show_view(self, theme: str, dark: bool, player: bool, *, locked: bool) -> None:
         self.theme.setCurrentText(theme)
@@ -75,7 +190,14 @@ class TweakerPanel(Paper):
         """Draw `readout` in the theme `p`; None says how to select."""
         if readout == self.shown and p == self.p and self.card is not None:
             return
+        if p != self.p:
+            # A line of text keeps the last theme's ink until it is polished.
+            _polish(self.words)
         self.shown, self.p = readout, p
+        for name in self._names:
+            set_ink(name, p["label"])
+        set_ink(self.count, p["dim"])
+        set_ink(self.lost, p["dim"])
         if self.card is not None:
             self.card.hide()
             self.card.deleteLater()
@@ -99,6 +221,22 @@ class TweakerPanel(Paper):
         self.update()
 
 
+def changes_words(count: int) -> str:
+    return f"{count} change{'' if count == 1 else 's'}"
+
+
+def _choices(choices: Iterable[tuple[str, str]]) -> QComboBox:
+    """A drop-down of words, each with what it stands for."""
+    box = QComboBox()
+    for words, value in choices:
+        box.addItem(words, value)
+    # A long list is no reason to widen the panel.
+    box.setSizeAdjustPolicy(
+        QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+    )
+    return box
+
+
 def _row(*widgets: QWidget, gap: int = tokens.XS) -> QHBoxLayout:
     row = QHBoxLayout()
     row.setSpacing(gap)
@@ -113,5 +251,10 @@ def _press(button: QPushButton, down: bool) -> None:
     if button.property("main") == down:
         return
     button.setProperty("main", down)
-    button.style().unpolish(button)
-    button.style().polish(button)
+    _polish(button)
+
+
+def _polish(widget: QWidget) -> None:
+    """Have `widget` read the style sheet again."""
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
