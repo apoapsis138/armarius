@@ -64,8 +64,10 @@ from ..commands import (
     Put,
     RaiseConfidenceScore,
     RecordsRead,
+    RecordWound,
     RefundCreationXp,
     RefusedFor,
+    RemoveWound,
     RenameAbility,
     Rest,
     RestEveryone,
@@ -76,12 +78,15 @@ from ..commands import (
     Seat,
     SetCreationXp,
     SetDate,
+    SetDeathProphecyMet,
+    SetEpitaph,
     SetFatigueMarks,
     SpendConfidence,
     SpendCreationXp,
     Stopped,
     SwitchRule,
     Take,
+    TakeBackDeath,
     TakeStartingSpell,
     UndoAdvance,
     WholeSaga,
@@ -94,7 +99,9 @@ from ..commands.writer import Request
 from ..records import (
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
+    MOST_DAMAGE,
     MOST_DAY_NAME,
+    MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
     Characteristic,
@@ -107,6 +114,8 @@ from ..records import (
     Repeat,
     SagaDate,
     SupernaturalRealm,
+    WoundCause,
+    WoundLevel,
     check_calendar_day,
     check_catalog_id,
     check_plain_id,
@@ -645,6 +654,32 @@ class SetFatigueMarksMsg(_WireModel):
     as_role: Role
 
 
+class RecordWoundMsg(_CharacterMsg):
+    type: Literal["record_wound"]
+    cause: WoundCause
+    #: Its level, or the Damage Total the host takes their Soak off.
+    harm: WoundLevel | Annotated[int, Field(ge=0, le=MOST_DAMAGE)]
+
+
+class RemoveWoundMsg(_CharacterMsg):
+    type: Literal["remove_wound"]
+    wound_id: PlainId
+
+
+class TakeBackDeathMsg(_CharacterMsg):
+    type: Literal["take_back_death"]
+
+
+class SetDeathProphecyMetMsg(_CharacterMsg):
+    type: Literal["set_death_prophecy_met"]
+    met: bool
+
+
+class SetEpitaphMsg(_CharacterMsg):
+    type: Literal["set_epitaph"]
+    text: str = Field(max_length=MOST_EPITAPH)
+
+
 class GiveGearMsg(_WireModel):
     type: Literal["give_gear"]
     request_id: PlainId
@@ -1021,6 +1056,11 @@ CommandMessage = (
     | EditConditionMsg
     | DeleteConditionMsg
     | GiveGearMsg
+    | RecordWoundMsg
+    | RemoveWoundMsg
+    | TakeBackDeathMsg
+    | SetDeathProphecyMetMsg
+    | SetEpitaphMsg
     | AddCalendarEntryMsg
     | EditCalendarEntryMsg
     | DeleteCalendarEntryMsg
@@ -1476,6 +1516,36 @@ def _fatigue_command(
     )
 
 
+def _wound_command(
+    message: RecordWoundMsg
+    | RemoveWoundMsg
+    | TakeBackDeathMsg
+    | SetDeathProphecyMetMsg
+    | SetEpitaphMsg,
+    actor: Seat,
+) -> Request:
+    read, who = RecordsRead(message.read), message.character_id
+    command: Request
+    match message:
+        case RecordWoundMsg(cause=cause, harm=harm):
+            command = RecordWound(
+                actor=actor, read=read, character_id=who, cause=cause, harm=harm
+            )
+        case RemoveWoundMsg(wound_id=wound_id):
+            command = RemoveWound(
+                actor=actor, read=read, character_id=who, wound_id=wound_id
+            )
+        case TakeBackDeathMsg():
+            command = TakeBackDeath(actor=actor, read=read, character_id=who)
+        case SetDeathProphecyMetMsg(met=met):
+            command = SetDeathProphecyMet(
+                actor=actor, read=read, character_id=who, met=met
+            )
+        case SetEpitaphMsg(text=text):
+            command = SetEpitaph(actor=actor, read=read, character_id=who, text=text)
+    return command
+
+
 def _confidence_command(
     message: SpendConfidenceMsg | AwardConfidenceMsg | RaiseConfidenceScoreMsg,
     actor: Seat,
@@ -1575,6 +1645,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return replace(build_roll(message, seat_id), request_id=message.request_id)
         case RestMsg() | RestEveryoneMsg() | SetFatigueMarksMsg():
             return _fatigue_command(message, actor)
+        case (
+            RecordWoundMsg()
+            | RemoveWoundMsg()
+            | TakeBackDeathMsg()
+            | SetDeathProphecyMetMsg()
+            | SetEpitaphMsg()
+        ):
+            return _wound_command(message, actor)
         case GetLatestRollMsg():
             return LatestRoll(
                 actor=actor,

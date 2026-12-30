@@ -68,7 +68,7 @@ class AbilitiesTable(StepEdits):
             adds,
             ask,
             self._choose,
-            spinboxes={row.key: self.boxes[row.key] for row in initial.rows},
+            boxes={row.key: self.boxes[row.key] for row in initial.rows},
         )
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)

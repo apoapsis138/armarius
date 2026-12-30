@@ -69,6 +69,7 @@ FactName = Literal[
     "created_as_another_house",
     "sick_unless_on_foot",
     "weakened_by_circumstances",
+    "cant_die_until_met",
     "may_start_with",
 ]
 #: What says when a fact is so, and what says only how far it goes.
@@ -221,6 +222,13 @@ class WeakenedByCircumstances(AnyFact):
     """While certain circumstances last, they recover nothing."""
 
     name: ClassVar[Literal["weakened_by_circumstances"]] = "weakened_by_circumstances"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CantDieUntilMet(AnyFact):
+    """They can't die until a condition put on their death is met."""
+
+    name: ClassVar[Literal["cant_die_until_met"]] = "cant_die_until_met"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -397,6 +405,7 @@ Fact = (
     | CreatedAsAnotherHouse
     | SickUnlessOnFoot
     | WeakenedByCircumstances
+    | CantDieUntilMet
     | MayStartWith
 )
 

@@ -63,6 +63,7 @@ from armarius.records import (
     Chosen,
     Covenant,
     CreationSpend,
+    GearItem,
     LabSeasons,
     PersonalityTrait,
     Reputation,
@@ -92,6 +93,7 @@ FLAMMA = Character(
     abilities=(AbilityXp(id="ab_awareness", xp=30, specialty="searching"),),
     spells=(TakenEntry(id="spell_pilum_of_fire"),),
     virtues_and_flaws=(TakenEntry(id="vf_tough"),),
+    gear=(GearItem(id="g-axe", entry="weapon_axe"),),
 )
 
 
@@ -343,6 +345,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "character_id": tuple(who.id for who in CAST),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
+            "item_id": (FLAMMA.gear[0].id,),
+            "place": ("in_hand",),
             "SecretForm.secret_id": ("", "s-1"),
             "reveal": (True, False),
             "stage": (LATER, SPELLS, "stage_native_language", AFTER),

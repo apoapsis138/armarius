@@ -164,6 +164,13 @@ from .virtue_drafts import (
     VirtueFlawDraft,
     unexposed_virtue_parts,
 )
+from .wounds import (
+    RecordWound,
+    RemoveWound,
+    SetDeathProphecyMet,
+    SetEpitaph,
+    TakeBackDeath,
+)
 from .writer import SingleWriter
 
 __all__ = [
@@ -251,12 +258,14 @@ __all__ = [
     "Put",
     "RaiseConfidenceScore",
     "Read",
+    "RecordWound",
     "RecordsRead",
     "RefundCreationXp",
     "Refusal",
     "Refused",
     "RefusedFor",
     "RemoveSource",
+    "RemoveWound",
     "RenameAbility",
     "ReplaceSource",
     "Rest",
@@ -278,6 +287,8 @@ __all__ = [
     "SeenEntry",
     "SetCreationXp",
     "SetDate",
+    "SetDeathProphecyMet",
+    "SetEpitaph",
     "SetFatigueMarks",
     "SetMedallionStyle",
     "SetPortrait",
@@ -292,6 +303,7 @@ __all__ = [
     "SwitchSource",
     "SwitchTradition",
     "Take",
+    "TakeBackDeath",
     "TakeStartingSpell",
     "TakeStartingSpells",
     "TraditionDraft",

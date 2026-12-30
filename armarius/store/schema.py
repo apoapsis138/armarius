@@ -629,7 +629,12 @@ _V19: tuple[str, ...] = ()
 #: field it can't read.
 _V20: tuple[str, ...] = ()
 
-_CALENDAR_ENTRIES = (
+#: A character may be wounded, or dead. One kept without saying so reads as
+#: unhurt, so nothing is rewritten: the version alone keeps an older Armarius
+#: from fields it can't read.
+_V21: tuple[str, ...] = ()
+
+_V22 = (
     """CREATE TABLE calendar_entry (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL DEFAULT 'calendar_entry' CHECK (kind = 'calendar_entry'),
@@ -660,5 +665,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v18,
     _statements(_V19),
     _statements(_V20),
-    _statements(_CALENDAR_ENTRIES),
+    _statements(_V21),
+    _statements(_V22),
 )

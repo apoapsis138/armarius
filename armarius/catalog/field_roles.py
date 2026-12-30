@@ -14,6 +14,7 @@ from .conditions import (
     AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
+    CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
     FeltAs,
@@ -184,6 +185,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.GearItem: _f(
                 "entry", plain="id name load quantity description place coverage"
             ),
+            records.Wound: _f(
+                nested="day_taken interval_from", plain="id level cause bonus"
+            ),
             records.PersonalityTrait: _f(plain="name score"),
             records.Reputation: _f(
                 "type replaces_type", plain="content bad xp reach replaces"
@@ -192,7 +196,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Character: _f(
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
-                "personality_traits reputations conditions secrets fatigue_counts_from",
+                "personality_traits reputations conditions secrets fatigue_counts_from "
+                "wounds dead_on",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
@@ -200,7 +205,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "confidence_gained "
                 "confidence_spent confidence_raises short_term_fatigue "
                 "long_term_fatigue not_resting travelling_hard travelling_on_foot "
-                "baneful_circumstances states known storyguide_id "
+                "baneful_circumstances death_cause death_past_soak epitaph "
+                "death_prophecy_met states known storyguide_id "
                 "private_notes player_name birth_name race_nationality "
                 "place_of_origin religion title_profession height weight hair "
                 "eyes handedness appearance biography",
@@ -265,6 +271,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     UsesUntrained,
                     NoUntrainedUse,
                     IgnoresSpecialties,
+                    CantDieUntilMet,
                     IgnoresTheGift,
                     SickUnlessOnFoot,
                     WeakenedByCircumstances,
@@ -406,7 +413,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             CharacterTemplate: _f(
                 "house spells within_focus",
                 "citation house_picks virtues_and_flaws abilities arts traits gear asks",
-                f"{_HEAD} type age apprenticed_at characteristics gear_note advice",
+                f"{_HEAD} type age apprenticed_at characteristics advice",
             ),
             QuickSlot: _f("options beside", plain="name kind size categories"),
             QuickBlank: _f(

@@ -49,7 +49,7 @@ def _spaced(part: QWidget) -> QWidget:
     return part
 
 
-def _facts(
+def facts_of(
     entries: Sequence[Entry],
     p: Palette,
     columns: int,
@@ -77,7 +77,7 @@ def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
 def _background(listed: SectionView, on: On) -> QWidget:
     p = on.p
     short = [each for each in listed.entries if not each.group]
-    parts: list[QWidget] = [_facts(short, p, 3, on.picks.chooser(listed.key))]
+    parts: list[QWidget] = [facts_of(short, p, 3, on.picks.chooser(listed.key))]
     for group in listed.groups:
         for entry in listed.entries:
             if entry.group == group.key:
@@ -116,7 +116,7 @@ def _detail(listed: SectionView, on: On) -> QWidget:
     """The short facts, then each thing written at length under its heading. A
     Biography opens with a drop cap."""
     p = on.p
-    parts = [_facts([each for each in listed.entries if not each.group], p, 4)]
+    parts = [facts_of([each for each in listed.entries if not each.group], p, 4)]
     for group in listed.groups:
         parts.append(subheading(group.title, p))
         written = [each.cells[1] for each in listed.entries if each.group == group.key]

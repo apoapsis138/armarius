@@ -384,7 +384,7 @@ def test_fatigue_passes_before_a_condition_clears_at_the_same_moment(tmp_path: P
     ]
 
 
-def test_one_until_a_seasons_last_day_clears_on_the_move_after_the_season(
+def test_one_until_a_seasons_last_day_clears_as_the_next_season_begins(
     tmp_path: Path,
 ):
     info = SagaInfo(name="Durenmar", date=day(3, 1))
@@ -397,11 +397,8 @@ def test_one_until_a_seasons_last_day_clears_on_the_move_after_the_season(
         with SagaReader.open(path) as saga:
             read = WholeSaga(saga.change_counter)
         done = writer.submit(AdvanceSeason(actor=Desk(), read=read)).result(10)
-        assert isinstance(done, Applied) and done.move and done.move.worked == ()
-        assert of(path, "ann").conditions == (held,)
-        begun = done.move.reached
-        cleared = move(writer, path, replace(begun, night=True), Advance).worked
-        assert [each.date for each in cleared] == [begun]
+        assert isinstance(done, Applied) and done.move
+        assert [each.date for each in done.move.worked] == [done.move.reached]
     assert of(path, "ann").conditions == ()
 
 

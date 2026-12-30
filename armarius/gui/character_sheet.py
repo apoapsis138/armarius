@@ -38,6 +38,7 @@ from .description_chapter import (
     known_parts,
     secrets_parts,
 )
+from .inventory_chapter import LISTS, inventory_parts
 from .picks import Pick, Picks, Shown, mark_among
 from .pictures import PortraitSource, why_not_drawn
 from .places import at
@@ -206,6 +207,8 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "arts": Shown(manner=Manner(bold=True, together=2), symbol=art),
         "casting_scores": Shown(manner=Manner(bold=True, total_last=True), symbol=art),
         "spells": Shown(manner=Manner(bold=True), symbol=art),
+        "personal_gear": plain,
+        **dict.fromkeys(LISTS, plain),
         "secrets": Shown(shows=False),
     }
 
@@ -249,6 +252,10 @@ def _tradition(page: CharacterSheet) -> list[QWidget]:
     (line,) = page.sections["tradition_line"].entries
     listed, widths = page.sections["tradition"], f"{page.sheet.id}:tradition"
     return tradition_parts(line, listed, _on(page), widths)
+
+
+def _inventory(page: CharacterSheet) -> list[QWidget]:
+    return inventory_parts(page.sections, _on(page))
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:
@@ -342,6 +349,9 @@ CHAPTERS: dict[str, Chapter] = {
         parts=_hermetic_magic,
     ),
     TRADITION: Chapter(icon="tradition", sections=("tradition",), parts=_tradition),
+    "Inventory": Chapter(
+        icon="inventory", sections=("personal_gear", *LISTS), parts=_inventory
+    ),
     "Secrets": Chapter(icon="secrets", sections=("secrets",), parts=_secrets),
     "Known": Chapter(icon="secrets", sections=("known_secrets",), parts=_known),
     "Manage": Chapter(icon="manage", sections=("characteristics",), parts=_manage),

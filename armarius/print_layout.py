@@ -25,7 +25,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final, Literal
 
 from .records import FORMS, TECHNIQUES
-from .rules import FATIGUE_LEVELS, in_points, short_arts, wound_ranges
+from .rules import FATIGUE_LEVELS, WOUND_PENALTIES, in_points, short_arts, wound_ranges
 from .style.palettes import LIGHT_AND_DARK, SCRIPTORUM
 
 if TYPE_CHECKING:
@@ -706,7 +706,11 @@ def condition(size: int) -> Condition:
             for each in FATIGUE_LEVELS
         ),
         tuple(
-            WoundRow(each.name, _damage(each.low, each.high), signed(each.penalty))
+            WoundRow(
+                each.name,
+                _damage(each.low, each.high),
+                signed(WOUND_PENALTIES[each.name]),
+            )
             for each in wound_ranges(size)
         ),
     )

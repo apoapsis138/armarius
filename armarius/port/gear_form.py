@@ -21,13 +21,14 @@ from ..catalog import (
 )
 from ..commands import ArmorDraft, CoverageDraft, Draft, WeaponDraft
 from ..rules import count
+from .creation import signed
 from .sheet import Fact
 from .virtue_form import FormBox
 
 _TYPES: Final[Mapping[WeaponType, str]] = {
     each: each.capitalize() for each in WEAPON_TYPES
 }
-_COSTS: Final[Mapping[CostClass, str]] = {
+COSTS: Final[Mapping[CostClass, str]] = {
     each: each.capitalize() for each in COST_CLASSES
 }
 
@@ -153,7 +154,7 @@ def _figure(
 
 def _cost(box: FormBox, start: CostClass | None) -> CostClass:
     first: CostClass = start or "standard"
-    return cast("CostClass", box.pick("cost", "Cost", _COSTS, first) or first)
+    return cast("CostClass", box.pick("cost", "Cost", COSTS, first) or first)
 
 
 def _abilities(catalog: Catalog, used: str) -> dict[str, str]:
@@ -196,13 +197,13 @@ def weapon_facts(weapon: Weapon, catalog: Catalog) -> tuple[Fact, ...]:
     return (
         *((Fact(label="Ability", value=used.name),) if used else ()),
         *(
-            Fact(label=label, value=_signed(figure))
+            Fact(label=label, value=signed(figure))
             for label, figure in figures
             if figure is not None
         ),
         *reach,
         Fact(label="Load", value=str(weapon.load)),
-        *((Fact(label="Cost", value=_COSTS[weapon.cost]),) if weapon.cost else ()),
+        *((Fact(label="Cost", value=COSTS[weapon.cost]),) if weapon.cost else ()),
     )
 
 
@@ -210,7 +211,7 @@ def armor_facts(armor: Armor) -> tuple[Fact, ...]:
     return (
         Fact(label="Partial", value=_said(armor.partial)),
         Fact(label="Full", value=_said(armor.full)),
-        Fact(label="Cost", value=_COSTS[armor.cost]),
+        Fact(label="Cost", value=COSTS[armor.cost]),
     )
 
 
@@ -218,7 +219,3 @@ def _said(worn: Coverage | None) -> str:
     if worn is None:
         return "Not worn this way"
     return f"Protection {worn.protection}, Load {worn.load}"
-
-
-def _signed(figure: int) -> str:
-    return f"{figure:+d}" if figure else "0"

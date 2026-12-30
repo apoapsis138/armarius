@@ -36,6 +36,7 @@ from ..records import (
     Secret,
     SourceEntry,
     TakenEntry,
+    Wound,
 )
 from .viewer import Standing, Viewer
 
@@ -252,6 +253,7 @@ FIELDS: Table = {
         "place",
         "coverage",
     ),
+    Wound: _open("id", "level", "cause", "day_taken", "interval_from", "bonus"),
     PersonalityTrait: _open("name", "score"),
     Condition: _open("id", "name", "note", "last_day"),
     Reputation: _open(
@@ -302,8 +304,15 @@ FIELDS: Table = {
                     "travelling_on_foot",
                     "baneful_circumstances",
                     "fatigue_counts_from",
+                    "wounds",
+                    "dead_on",
+                    "death_cause",
+                    "death_past_soak",
+                    "epitaph",
                 )
             },
+            # Whether they can now be killed is the storyguide's to let be seen.
+            "death_prophecy_met": Field("storyguide", change=None),
             "personality_traits": Field("anyone", change="player"),
             "reputations": Field("anyone", closed=_always),
             "states": Field("anyone", change="player"),

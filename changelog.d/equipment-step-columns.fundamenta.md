@@ -1,0 +1,1 @@
+**The Equipment step now has real columns.** Before, each item was one run of figures with no labels. Now its place, Cost, quantity and Load each have a column, and the step shows the Load, Burden and Encumbrance it all comes to.

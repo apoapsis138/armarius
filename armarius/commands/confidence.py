@@ -9,6 +9,7 @@ from ..rules import (
     NO_AURA,
     RuleContext,
     award_confidence,
+    is_dead,
     raise_confidence_score,
     spend_confidence,
 )
@@ -32,6 +33,8 @@ class SpendConfidence(Command):
 
     def apply(self, change: Change) -> str:
         context = _context(change, self.read, self.character_id)
+        if is_dead(context.character):
+            raise Refusal(f"{context.character.name} is dead.")
         held = change.latest_rolls.get(self.character_id)
         # A roll someone else asked for is answered as one never made.
         if held is None or held.id != self.roll_id:

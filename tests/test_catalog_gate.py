@@ -41,6 +41,7 @@ from catalog_kit import (
     write_entries,
 )
 from conftest import INFO, MAY_CAST, write_content_pack
+from rules_kit import wound
 
 import armarius
 from armarius.catalog import (
@@ -109,6 +110,7 @@ CLAIMABLE: set[TotalKind] = {
     "personality",
     "fatigue_roll",
     "fatigue_penalty",
+    "wound_penalty",
 }
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
@@ -326,6 +328,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         virtues_and_flaws=(TakenEntry(id="vf_everywhere"), *MAY_CAST),
         personality_traits=(PersonalityTrait(name="Brave", score=3),),
         long_term_fatigue=2,
+        wounds=(wound("Light"),),
     )
     place = Place(realm="mundane", aura=0)
     context = RuleContext(
@@ -390,11 +393,11 @@ AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts on one shipped entry so far. Adding to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
     "barred_from": "Stockade Parma Magica (DE p. 145) stops its holder suppressing their Parma",
-    "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
     "weakened_by_circumstances": "Baneful Circumstances (DE p. 119) names its own",
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
+    "cant_die_until_met": "Death Prophecy alone puts a condition on a death (DE p. 75)",
     "sick_unless_on_foot": "Motion Sickness alone doubles what travel costs (DE p. 138)",
     "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
     "attuned_to": "Faerie Magic alone attunes to a second realm (DE p. 236)",
@@ -440,8 +443,8 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
     assert fact_problems(
         {**uses, "bars_positive_reputation": 1}, read, **approved_lists
     ) == ["bars_positive_reputation is on one entry and isn't approved"]
-    assert fact_problems({**uses, "may_enter": 2}, read, **approved_lists) == [
-        "may_enter is listed for one entry and isn't on just one"
+    assert fact_problems({**uses, "barred_from": 2}, read, **approved_lists) == [
+        "barred_from is listed for one entry and isn't on just one"
     ]
     assert fact_problems(uses, read - {"opens"}, **approved_lists) == [
         "opens is read by nothing"

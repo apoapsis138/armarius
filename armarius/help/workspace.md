@@ -92,7 +92,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 - **Area** and **Language**, where they come from and what they grew up speaking, such as Rhine and German. The language can't be Latin, which no one speaks from birth (DE p. 164). A few templates leave something more open, such as a second area or a Weakness.
 - **Start in play?** Ticked, they are In Play at once, as the book has them. If the saga enforces the rules of creation and they break one, the window says so, and you can clear the box instead. Cleared, they stay In Creation and their [Creation Worksheet](help:creation-worksheet) opens, with the book's experience already spent, so you change only what you want to.
 
-The character has every score, Virtue, Flaw and spell the book gives them. The gear the book lists is a line in their [notes](help:section-char-notes). Nothing ties them to the template afterwards, so change them as you would anyone.
+The character has every score, Virtue, Flaw and spell the book gives them, and its weapons, armor and other items as [Personal Gear](help:gear-and-encumbrance). Nothing ties them to the template afterwards, so change them as you would anyone.
 
 ### Quick Virtues and Flaws
 <!-- help: quick-virtues-flaws -->
@@ -211,14 +211,14 @@ A tradition is also out of play while its Saga source is. Its switch then does n
 ## House Rules
 <!-- help: tab-content-house-rules -->
 
-Every Virtue, Flaw, Ability and spell in the saga's own sources, each a card. The card says what it is, and ends with the abbreviation of its source. Click it to read all of it in the Inspector, with who has it. **More** shows the whole of a long description.
+Every Virtue, Flaw, Ability, spell, weapon and armor in the saga's own sources, each a card. The card says what it is, and ends with the abbreviation of its source. Click it to read all of it in the Inspector, with who has it. **More** shows the whole of a long description.
 
 **Out of play** marks one whose source is disabled or doesn't pass this version's checks. **✘ This version can't read it** marks one that keeps its source out of play. The Inspector says why.
 
 ### The House Rules
 <!-- help: section-house-rules -->
 
-Write Virtues, Flaws, Abilities and spells of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
+Write Virtues, Flaws, Abilities, spells, weapons and armor of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
 
 **Add** asks which kind it is, then the source to put it in. If the saga has no source, saving makes one called House Rules (HR).
 
@@ -241,9 +241,19 @@ Write Virtues, Flaws, Abilities and spells of your own here. A new one is offere
 
 **For a spell, you give:** its Technique, Form, Requisites, Level, Range, Duration and Target, and whether it is a Ritual. The app lists the Definitive Edition's Ranges, Durations and Targets (pp. 111-114). **Other…** takes any other, in your own words. The app doesn't check that the level fits the guidelines.
 
+**For a Weapon or Shield, you give:**
+
+- **Type**: Melee, Missile or Shield. A missile weapon also has a **Range**, in paces.
+- **Ability**, the one it is used with, such as Single Weapon.
+- **Initiative**, **Attack**, **Defense** and **Damage**, the figures the book's tables have for each weapon (DE pp. 400-401).
+- **Minimum Strength**, **Load** and **Cost**. A character with less Strength [can't use it](help:too-weak-for-a-weapon).
+- **Way to fight unarmed**, for a melee attack like a kick, which nobody can buy or carry. **Can't hurt anyone** is for one like a dodge, with no Attack or Damage.
+
+**For Armor, you give:** its **Cost**, and whether it **Can be worn as partial armor**, as full armor or as either, with the **Protection** and **Load** of each.
+
 **Page** and **Description** may be left empty. The Inspector gives the page after the source. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
 
-**Edit** changes the Virtue, Flaw, Ability or spell you have clicked; for a Virtue or Flaw, you can also switch its **Kind**. What a Content pack says of it that the box doesn't ask stays as it was, and a note says what is kept.
+**Edit** changes the House rule you have clicked; for a Virtue or Flaw, you can also switch its **Kind**. What a Content pack says of it that the box doesn't ask stays as it was, and a note says what is kept.
 
 When characters hold a House rule, the box warns who has it. Wording, name, summary and page edits save straight away; rule changes ask for confirmation before applying updated rules across the saga (new grants apply when taken again). Character sheets are never rewritten: unfitting choices show **✘** In Creation, and In Play keeps what they have.
 
@@ -497,6 +507,56 @@ A tradition marked **Out of play** comes from a source this saga has switched of
 
 **See also:** [House and status Virtue](help:creation-worksheet-house), [How to write your own tradition](help:guide-own-tradition)
 
+# Gear and Encumbrance
+<!-- help: gear-and-encumbrance -->
+
+**Personal Gear**, in the Inventory chapter of a character's sheet, is everything they own: weapons and shields, armor, and other items such as rope or a horse. Choose one to read all of it in the Inspector. Everyone who can open the sheet sees their gear, so write about an item only the storyguide should know of in a [Secret](help:section-secrets) instead.
+
+- **Add** asks which **Kind** it is: a weapon or shield, armor, or an **Other item** that you name yourself. A weapon or armor brings its figures from the book (DE pp. 400-401), or from one of the saga's [House rules](help:section-house-rules). It can have a name of its own too. An other item has the **Load** you give it, or 0.
+- **Edit** changes its name, **Quantity**, where it is and its **Description**, and how much of them armor covers. It can't turn one weapon into another, so add the new one and delete the old.
+- **Delete** takes it off, once you agree.
+
+The character's player and their storyguide make these changes. Right-click a row, or press `Menu` or `Shift+F10`, for the same choices.
+
+**Cost** is how dear a weapon or armor is: Inexpensive, Standard or Expensive, as in the book's tables (DE pp. 400-401). Dearer is better.
+
+### Where each thing is
+<!-- help: gear-placement -->
+
+**Where** on each row says where it is. Choose another place there and it is saved at once.
+
+- **In hand**: a weapon or shield ready to use.
+- **Worn**: the armor they have on. It gives them its Protection. Only one suit is worn at a time, so putting on another makes the first Carried.
+- **Carried**: with them, but not in use.
+- **Left behind**: anywhere else, such as in their room or on their horse. It has no Load.
+
+**Armor** is worn as **partial**, over the vital areas only, or as **full**, with gauntlets, leggings and a closed helm (DE p. 399). Each has its own Protection and Load, and some kinds are only ever partial. **Armor Protection** is what the armor they have on adds to their Soak. With the Primitive Equipment Flaw it is 1 less than the armor's own figure, unless the armor is Inexpensive (DE p. 141). **\*** after the number says that something changes it, and the note with the same mark says what.
+
+### How Encumbrance is worked out
+<!-- help: encumbrance -->
+
+Encumbrance is what the weight of their gear takes from most athletic rolls and from spell casting (DE p. 403). Choose **Load**, **Burden** or **Encumbrance** to see each step in the Inspector:
+
+1. **Load** adds up everything they have but what is Left behind. Six of a thing count six times.
+2. **Burden** comes from the book's table: a Load of 1 is a Burden of 1, 3 is 2, 6 is 3, 10 is 4, 15 is 5 and so on. A Load between two of them has the lower Burden.
+3. **Encumbrance** is the Burden less their Strength, if it is above 0. A negative Strength adds nothing, and Encumbrance is never less than 0.
+
+Someone with a Load of 11 has a Burden of 4. With a Strength of +1, their Encumbrance is 3.
+
+Gear whose Saga source is out of play, or that the app no longer finds, stays in the list but has no Load.
+
+### Too weak for a weapon
+<!-- help: too-weak-for-a-weapon -->
+
+Most weapons and shields need a minimum Strength (DE pp. 400-401). **✘** after a weapon's name says that the character has less, so they can't use it. They can still carry it, and its Load counts. The minimum for a weapon and for a shield are met separately: never add them together.
+
+### Give to…
+<!-- help: give-gear -->
+
+**Give to…** hands the item you have chosen to another character. **To** lists everyone you know of, and **How many** asks for part of several alike. It arrives Carried, and both characters' Diaries record the gift. While a character is In Creation, there is nobody to give to on their Worksheet.
+
+**See also:** [Equipment on the Worksheet](help:creation-worksheet-equipment)
+
 # Secrets and Known
 <!-- help: tab-secrets -->
 
@@ -598,7 +658,7 @@ A character's header says whether they are **In Creation** or **In Play**. While
 ### Steps and their marks
 <!-- help: creation-worksheet-steps -->
 
-The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Childhood, Later Life and Finishing Touches. Each wears the mark of the worst of its checks, which are listed under **Creation Checks** with the page each comes from.
+The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Childhood, Later Life, Equipment and Finishing Touches. Each wears the mark of the worst of its checks, which are listed under **Creation Checks** with the page each comes from.
 
 - **✔** done: every check passes and nothing is left to spend.
 - **☞** something can still be finished, such as experience or Virtue points left to spend, or Abilities with no specialty. It holds nothing up.
@@ -765,6 +825,13 @@ Because a full Hermetic apprenticeship spans 15 years for 240 experience points 
 For a current **Apprentice**, years served run from their **Age of Apprenticeship** (set on the Concept step) to their current age, and Later Life stops when apprenticeship begins.
 
 For an **Abandoned Apprentice**, **Edit Age of Apprenticeship** and **Edit Age Abandoned At** appear on the Apprenticeship step. Years served run from apprenticeship to the age they were abandoned at, and **Later Life** resumes at 15 experience points a year afterwards. An abandoned apprentice who knows **Parma Magica** receives **☞** advice that they must join the Order or be slain (DE p. 119); it never stops creation from finishing.
+
+### Equipment
+<!-- help: creation-worksheet-equipment -->
+
+What the character starts with. The book sets no budget: they may have whatever they could reasonably have come by (DE p. 52), so the app counts no cost. **Add**, **Edit**, **Delete** and **Where** work as they do in [Personal Gear](help:gear-and-encumbrance), and the Load, Burden and Encumbrance it comes to are worked out as you go.
+
+**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88). It is a reminder, and stays whatever they have. The step is **○** until they have something, and never holds a character back.
 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->

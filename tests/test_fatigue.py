@@ -574,22 +574,30 @@ def test_a_mark_counts_only_the_days_after_it_is_set(tmp_path: Path) -> None:
 def test_a_mark_changes_nothing_of_a_night_or_day_already_passed(
     tmp_path: Path,
 ) -> None:
-    """A season begins with its first night's rest still to be worked out."""
+    """What stopped a move can leave the rest of that moment to be worked out."""
+    ann = replace(ANN, long_term_fatigue=3, fatigue_counts_from=day(3, 2))
+    path = new_saga(tmp_path, ann, info=replace(INFO, date=day(3, 3)))
+    waiting = next_fatigue(ann, day(3, 3))
+    assert waiting is not None and waiting.when == day(3, 3)
+    with writer_on(path) as writer:
+        done(writer, marks(not_resting=True))
+        assert lost(path) == (0, 2)
+        advance(writer, path, day(3, 6))
+        assert lost(path) == (0, 2)
+
+
+def test_a_season_begins_with_its_first_nights_rest_worked_out(tmp_path: Path) -> None:
     ann = counted(replace(ANN, long_term_fatigue=3, not_resting=True))
     path = new_saga(tmp_path, ann)
     with writer_on(path) as writer:
         advance(writer, path, last_night(season_of(INFO.date)))
         done(writer, marks())
-        done(writer, AdvanceSeason(actor=Desk(), read=read_all(path)))
-        resting, now = saved(path), date_of(path)
-        waiting = next_fatigue(resting, now)
-        assert waiting is not None and waiting.when == now
-        with SagaReader.open(path) as saga:
-            version = saga.get(Character, "ann").version
-        done(writer, marks(version, not_resting=True))
-        assert lost(path) == (0, resting.long_term_fatigue - 1)
-        advance(writer, path, replace(now, day=now.day + 3))
-        assert lost(path) == (0, resting.long_term_fatigue - 1)
+        move = done(writer, AdvanceSeason(actor=Desk(), read=read_all(path))).move
+        assert move is not None and move.reached == date_of(path)
+        assert [each.date for each in move.worked] == [move.reached]
+        assert lost(path) == (0, 2)
+        resting = next_fatigue(saved(path), move.reached)
+        assert resting is not None and resting.when > move.reached
 
 
 def test_marks_set_for_each_of_a_party_count_the_same_days(tmp_path: Path) -> None:

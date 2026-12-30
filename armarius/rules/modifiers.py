@@ -57,7 +57,7 @@ from ..catalog import (
     folded,
 )
 from ..records import CHARACTERISTICS, AbilityKey, Chosen, TakenEntry, is_whole_number
-from .breakdown import Line, RatioLine, entry_line
+from .breakdown import Breakdown, Line, RatioLine, entry_line
 from .context import OtherPerson, RuleContext
 
 #: How a condition stands: it is so; only something they have yet to take
@@ -540,6 +540,27 @@ def collect_modifiers(
             )
             lines.append((modifier, line))
     return _stacked(lines), unknown
+
+
+def penalty_total(
+    context: RuleContext,
+    kind: Literal["fatigue_penalty", "wound_penalty"],
+    lines: tuple[Line, ...],
+) -> Breakdown:
+    """The penalty `lines` add up to, with what they hold changing it once. That
+    changes a penalty there already is, and never makes it a bonus (DE pp. 78,
+    135)."""
+    penalty = sum(line.amount for line in lines)
+    if not penalty:
+        return Breakdown(total_kind=kind, lines=())
+    changes, unknown = collect_modifiers(context, kind)
+    over = max(0, penalty + sum(line.amount for line in changes))
+    held: list[Line] = []
+    for line in changes:
+        cut = min(over, max(0, line.amount))
+        over -= cut
+        held.append(replace(line, amount=line.amount - cut))
+    return Breakdown(total_kind=kind, lines=(*lines, *held), unknown=unknown)
 
 
 def collect_ratios(
