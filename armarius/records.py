@@ -984,6 +984,39 @@ def check_gear(gear: Sequence[GearItem]) -> None:
         raise ValueError("Only one suit of armor is worn.")
 
 
+#: The kinds of wound a character lives with, least first (DE p. 404).
+WoundLevel = Literal["Light", "Medium", "Heavy", "Incapacitating"]
+WOUND_LEVELS: Final[tuple[WoundLevel, ...]] = get_args(WoundLevel)
+#: What a wound came of. Who tends it, and with which Ability, turns on this.
+WoundCause = Literal["injury", "disease", "poison"]
+#: The book limits none of these; they keep a hostile message small.
+MOST_WOUNDS: Final = 100
+MOST_DAMAGE: Final = 1000
+MOST_EPITAPH: Final = 500
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Wound(Kept):
+    """One wound a character has.
+
+    Pattern: Value Object. What it takes from a roll, and when it is next rolled
+    for, are worked out and never saved."""
+
+    #: Random, and given by the writer.
+    id: str
+    level: WoundLevel
+    cause: WoundCause
+    day_taken: SagaDate
+    #: When the time to its next Recovery roll is counted from.
+    interval_from: SagaDate
+    #: What its Recovery rolls so far have added to the next (DE p. 405).
+    bonus: int = 0
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "wound id")
+        check_int(self.bonus, "bonus", minimum=0)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Character(Record):
     id: str
@@ -1058,6 +1091,17 @@ class Character(Record):
     #: The last moment whose rest or hard travel is counted already; None while
     #: neither is to come.
     fatigue_counts_from: SagaDate | None = None
+    #: In the order they were taken.
+    wounds: tuple[Wound, ...] = ()
+    #: When they died, of what, and by how much the damage passed their Soak;
+    #: all None while they live.
+    dead_on: SagaDate | None = None
+    death_cause: WoundCause | None = None
+    death_past_soak: int | None = None
+    #: What is written over them once dead, if anything.
+    epitaph: str = ""
+    #: Whether the condition put on their death has been met (DE p. 75).
+    death_prophecy_met: bool = False
     gear: tuple[GearItem, ...] = ()
     personality_traits: tuple[PersonalityTrait, ...] = ()
     reputations: tuple[Reputation, ...] = ()
@@ -1121,8 +1165,10 @@ class Character(Record):
             "travelling_hard",
             "travelling_on_foot",
             "baneful_circumstances",
+            "death_prophecy_met",
         ):
             _check_flag(getattr(self, name), name)
+        self._check_wounds_and_death()
         # One not yet kept has an empty id, and a link to nothing is the store's
         # to refuse.
         if self.id and self.sigil_holder_id == self.id:
@@ -1164,3 +1210,18 @@ class Character(Record):
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
+
+    def _check_wounds_and_death(self) -> None:
+        if len(self.wounds) > MOST_WOUNDS:
+            raise ValueError(f"A character has at most {MOST_WOUNDS} wounds.")
+        _check_distinct([wound.id for wound in self.wounds], "wounds")
+        said = [self.dead_on, self.death_cause, self.death_past_soak]
+        if None in said and any(each is not None for each in said):
+            raise ValueError("A death has a day, a cause and the damage past Soak.")
+        if self.death_past_soak is not None:
+            check_int(self.death_past_soak, "death_past_soak", minimum=1)
+        _check_trimmed(self.epitaph, "An epitaph")
+        if len(self.epitaph) > MOST_EPITAPH:
+            raise ValueError(f"An epitaph is at most {MOST_EPITAPH} characters.")
+        if self.epitaph and self.dead_on is None:
+            raise ValueError("Only the dead have an epitaph.")

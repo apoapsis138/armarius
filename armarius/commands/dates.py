@@ -181,8 +181,9 @@ class Advance(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeason(Command):
     """Move the date on to the season's last night, do the season's work, and
-    begin the next. What stops the move on the way ends it there, with none of
-    the season's work done."""
+    begin the next, working out what falls due by its first morning. What stops
+    the move before the season's work ends it there, with none of that work done;
+    what stops it after leaves the date on that morning."""
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
@@ -199,8 +200,15 @@ class AdvanceSeason(Command):
             mover.end("something due", _SOMETHING_DUE)
             return _rested(mover)
         mover.work_season(self.steps)
-        mover.rest_on(first_morning(season))
-        mover.end("target", f"{season} has begun.")
+        # The new season has begun before anything due by its first morning is
+        # worked out, so a stop there never leaves the last one's work to be done
+        # again.
+        begins = first_morning(season)
+        mover.rest_on(begins)
+        if mover.pass_until(begins, self.sources):
+            mover.end("target", f"{season} has begun.")
+        else:
+            mover.end("something due", _SOMETHING_DUE)
         return f"The saga moved on to {season}."
 
 

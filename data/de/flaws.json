@@ -40,7 +40,7 @@
       ],
       "not_applied": [
         {
-          "effect": "The step between their wound ranges, and their walking speed",
+          "effect": "Their walking speed",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         }
@@ -98,13 +98,6 @@
             "most": 1
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "The step between their wound ranges",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
         }
       ]
     },

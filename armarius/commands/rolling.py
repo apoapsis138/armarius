@@ -33,6 +33,8 @@ from ..rules import (
     check_picked,
     check_throw,
     declared_circumstances,
+    is_dead,
+    is_incapacitated,
     is_unconscious,
     mode_thrown,
     other_person,
@@ -85,7 +87,7 @@ class RollCommand(Command):
     action: ClassVar[str]
     #: Whether the roll stands for a whole season's activities.
     whole_season: ClassVar[bool] = False
-    #: Whether the character has to be conscious to make it.
+    #: Whether the character has to be fit to act to make it.
     is_action: ClassVar[bool] = True
 
     read: RecordsRead
@@ -194,6 +196,10 @@ class RollCommand(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
+        if is_dead(character):
+            raise Refusal(f"{character.name} is dead and makes no rolls.")
+        if self.is_action and is_incapacitated(character):
+            raise Refusal(f"{character.name} is Incapacitated and can't act.")
         if self.is_action and is_unconscious(character):
             raise Refusal(f"{character.name} is Unconscious and can't act.")
         context = RuleContext(

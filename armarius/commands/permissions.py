@@ -66,6 +66,13 @@ from .switches import (
 )
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 from .templates import CreateAndTake, CreateFromTemplate
+from .wounds import (
+    RecordWound,
+    RemoveWound,
+    SetDeathProphecyMet,
+    SetEpitaph,
+    TakeBackDeath,
+)
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 #: Each takes its own kind of Command, so it is only called as the table pairs them.
@@ -126,7 +133,9 @@ def _may_act_for(
     | SetPortrait
     | Rest
     | SetFatigueMarks
-    | GiveGear,
+    | GiveGear
+    | RecordWound
+    | SetEpitaph,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
@@ -157,8 +166,11 @@ def _runs_the_character(
     asked: AwardConfidence
     | Delete
     | RaiseConfidenceScore
+    | RemoveWound
     | RollCommand
-    | SaveTraditionAndJoin,
+    | SaveTraditionAndJoin
+    | SetDeathProphecyMet
+    | TakeBackDeath,
     saga: SagaReads,
 ) -> bool:
     """The character's own storyguide alone, whoever plays them."""
@@ -235,6 +247,11 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Rest: _may_act_for,
     SetFatigueMarks: _may_act_for,
     RestEveryone: _a_storyguide,
+    RecordWound: _may_act_for,
+    RemoveWound: _runs_the_character,
+    TakeBackDeath: _runs_the_character,
+    SetDeathProphecyMet: _runs_the_character,
+    SetEpitaph: _may_act_for,
     SpendConfidence: _may_act_for,
     GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,

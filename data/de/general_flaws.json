@@ -2207,13 +2207,10 @@
         {
           "total": "fatigue_penalty",
           "amount": -1
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Penalty for wounds 1 greater",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "total": "wound_penalty",
+          "amount": -1
         }
       ]
     },

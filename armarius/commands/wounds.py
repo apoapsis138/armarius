@@ -1,0 +1,173 @@
+"""Wounds and death, as Commands (DE pp. 75, 404-405)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+from ..records import (
+    MOST_DAMAGE,
+    MOST_WOUNDS,
+    Character,
+    WoundCause,
+    WoundLevel,
+    is_whole_number,
+)
+from ..rules import (
+    NO_AURA,
+    RuleContext,
+    brought_back,
+    cant_die,
+    has_death_prophecy,
+    is_dead,
+    killed,
+    size_total,
+    soak_total,
+    wound_dealt,
+    wounded,
+)
+from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RecordWound(Command):
+    """Give a character a wound, or what a Damage Total does to them once their
+    Soak is taken off: nothing, a wound or their death (DE p. 404)."""
+
+    read: RecordsRead
+    character_id: str
+    cause: WoundCause
+    #: The wound's level, or the Damage Total.
+    harm: WoundLevel | int
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        _refuse_dead(character)
+        # Before the damage is worked out, so one more can always be added if
+        # their death is taken back.
+        if len(character.wounds) >= MOST_WOUNDS:
+            raise Refusal(f"{character.name} has {MOST_WOUNDS} wounds, the most kept.")
+        now = change.saga.info().date
+        if isinstance(self.harm, str):
+            change.write.put(wounded(character, now, self.harm, self.cause))
+            return f"{_took(character, self.harm, self.cause)}."
+        if not is_whole_number(self.harm) or not 0 <= self.harm <= MOST_DAMAGE:
+            raise Refusal(f"A Damage Total is from 0 to {MOST_DAMAGE}.")
+        context = _context(change, character)
+        soak = soak_total(context).total
+        past = self.harm - soak
+        sum_ = f"{self.harm} less Soak {soak} is {past}."
+        dealt = wound_dealt(past, size_total(context).total)
+        if dealt is None:
+            return f"{character.name} wasn't wounded: {sum_}"
+        if dealt != "Dead":
+            change.write.put(wounded(character, now, dealt, self.cause))
+            return f"{_took(character, dealt, self.cause)}: {sum_}"
+        if cant_die(context):
+            change.write.put(wounded(character, now, "Incapacitating", self.cause))
+            took = _took(character, "Incapacitating", self.cause)
+            return f"{took}: {sum_} Their Death Prophecy isn't met, so they live."
+        change.write.put(killed(character, now, self.cause, past))
+        return f"{character.name} died of {self.cause}: {sum_}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RemoveWound(Command):
+    """Take a wound away with no roll."""
+
+    read: RecordsRead
+    character_id: str
+    wound_id: str
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        gone = next(
+            (each for each in character.wounds if each.id == self.wound_id), None
+        )
+        if gone is None:
+            raise Refusal(f"{character.name} has no such wound.")
+        left = tuple(each for each in character.wounds if each is not gone)
+        change.write.put(replace(character, wounds=left))
+        return f"{character.name}'s {gone.level} Wound was removed."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TakeBackDeath(Command):
+    """Bring a dead character back, Incapacitated by what killed them."""
+
+    read: RecordsRead
+    character_id: str
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        try:
+            alive = brought_back(character, change.saga.info().date)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(alive)
+        return f"{alive.name}'s death was taken back. They are Incapacitated."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetDeathProphecyMet(Command):
+    """Say whether the condition put on a character's death has been met, so
+    that they can be killed (DE p. 75)."""
+
+    read: RecordsRead
+    character_id: str
+    met: bool
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        # It can always be taken back, whatever they hold by then.
+        if self.met and not has_death_prophecy(_context(change, character)):
+            raise Refusal(f"{character.name} has no Death Prophecy.")
+        change.write.put(replace(character, death_prophecy_met=self.met))
+        said = "met" if self.met else "not met"
+        return f"{character.name}'s Death Prophecy was marked {said}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetEpitaph(Command):
+    """Write what stands over a dead character, or take it away."""
+
+    read: RecordsRead
+    character_id: str
+    text: str
+
+    def apply(self, change: Change) -> str:
+        character = _read(change, self.read, self.character_id)
+        try:
+            after = replace(character, epitaph=self.text.strip())
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(after)
+        return (
+            f"{after.name}'s epitaph was {'written' if after.epitaph else 'removed'}."
+        )
+
+
+def _read(change: Change, read: RecordsRead, character_id: str) -> Character:
+    refuse_unread(character_id, read)
+    character = change.saga.get(Character, character_id).record
+    if character.play_state == "In Creation":
+        raise Refusal(f"{character.name} is still In Creation and can't be hurt.")
+    return character
+
+
+def _refuse_dead(character: Character) -> None:
+    if is_dead(character):
+        raise Refusal(f"{character.name} is dead.")
+
+
+def _took(character: Character, level: WoundLevel, cause: WoundCause) -> str:
+    article = "an" if level == "Incapacitating" else "a"
+    return f"{character.name} took {article} {level} Wound from {cause}"
+
+
+def _context(change: Change, character: Character) -> RuleContext:
+    return RuleContext(
+        saga=change.saga.info(),
+        character=character,
+        place=NO_AURA,
+        catalog=change.catalog,
+    )
