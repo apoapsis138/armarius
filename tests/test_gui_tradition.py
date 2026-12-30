@@ -20,6 +20,7 @@ from gui_kit import (
     buttons_of,
     click_rail,
     listed_in,
+    menu_of,
     picks_in_a_list,
     press,
     press_on,
@@ -228,6 +229,8 @@ def test_each_of_the_books_traditions_has_its_chapter(window: MainWindow, sagas:
         click_rail(_codex(window), name)
         said = words(_shown(window))
         assert "Abilities (1)" in said
+        if who.tradition_id == BEASTS:
+            assert menu_of(_shown(window), "Summon Animals") == ["Edit", "Delete"]
         press_on(_shown(window), "Read in full")
         (reading,) = window.findChildren(QDialog, "reading")
         assert reading.windowTitle() == name

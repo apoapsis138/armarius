@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QWidget
 
 from ..markup import escape
 from ..port import Act, SectionView
-from .acts import table_section
+from .acts import table_section, wire_listed_view
 from .picks import Picks
 from .places import at
 from .sheet_parts import TextBlock, side_by_side
@@ -54,6 +54,7 @@ def magic_parts(
     if (spells := sections.get("spells")) is not None:
         title = f"{spells.title} ({len(spells.entries)})"
         known = SpellTable(spells, p, picks, listing, kept_as="character_spells")
+        wire_listed_view(known.view, spells, picks, ask)
         parts.append(table_section(spells, p, picks, ask, known, title=title))
         parts += [TextBlock(escape(note), p) for note in spells.notes]
     return parts

@@ -13,7 +13,8 @@ from conftest import INFO, new_saga
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPoint, Qt
+from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPushButton,
     QTableView,
     QTreeView,
@@ -152,6 +154,57 @@ def click_row(widget: QWidget | None, name: str) -> None:
                 QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=place)
                 return
     raise AssertionError(f"no row says {name!r}")
+
+
+def row_menu(within: QWidget | None, name: str) -> QMenu | None:
+    """Right-click the row saying `name`, or whose card or bar is called it:
+    the menu that opens, if any. Close it when done."""
+    assert within is not None
+    for view in tables(within):
+        for cell in _cells(view.model(), QModelIndex()):
+            if cell.data() == name:
+                _right_click(view.viewport(), view.visualRect(cell).center())
+                return _popup()
+    custom = Qt.ContextMenuPolicy.CustomContextMenu
+    for widget in within.findChildren(QWidget):
+        said = widget.accessibleName()
+        if widget.contextMenuPolicy() == custom and (
+            said == name or said.startswith((f"{name}:", f"{name}."))
+        ):
+            _right_click(widget, widget.rect().center())
+            return _popup()
+    raise AssertionError(f"no row is called {name!r} or has a menu")
+
+
+def _right_click(widget: QWidget, at: QPoint) -> None:
+    where = widget.mapToGlobal(at)
+    event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, at, where)
+    QApplication.sendEvent(widget, event)
+
+
+def _popup() -> QMenu | None:
+    menu = QApplication.activePopupWidget()
+    assert menu is None or isinstance(menu, QMenu)
+    return menu
+
+
+def menu_of(within: QWidget | None, name: str) -> list[str]:
+    """What the row's menu lists, "---" for a line; none if none opens."""
+    menu = row_menu(within, name)
+    if menu is None:
+        return []
+    listed = ["---" if a.isSeparator() else a.text() for a in menu.actions()]
+    menu.close()
+    return listed
+
+
+def pick_in_menu(within: QWidget | None, name: str, choice: str) -> None:
+    menu = row_menu(within, name)
+    assert menu is not None
+    (action,) = [a for a in menu.actions() if a.text() == choice]
+    menu.close()
+    action.trigger()
+    QApplication.processEvents()
 
 
 def click_rail(codex: Codex, name: str) -> None:

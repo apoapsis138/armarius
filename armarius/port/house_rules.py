@@ -241,7 +241,7 @@ def _view(
     kind = KINDS[title]
     form = {"source_id": source.id, "entry_id": kept.id}
     edit = Act(label="Edit", form=EditHouseRuleForm(**form))
-    delete = Act(label="Delete", form=DeleteHouseRuleForm(**form))
+    delete = Act(label="Delete", form=DeleteHouseRuleForm(**form), intent="take_off")
     acts = (edit, delete) if kind in _ASKED else (delete,)
     return HouseRuleView(
         entry=Entry(

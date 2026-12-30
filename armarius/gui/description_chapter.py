@@ -16,7 +16,12 @@ from PySide6.QtWidgets import QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
-from .acts import list_buttons, table_section
+from .acts import (
+    list_buttons,
+    table_section,
+    wire_listed_view,
+    wire_listed_widgets,
+)
 from .picks import Picks, mark_among
 from .places import at
 from .score_bars import Band, trait_list
@@ -97,6 +102,7 @@ def _scores(listed: SectionView, on: On) -> QWidget:
         shown = trait_list(rows, p, lambda row: choose(entries[row].key), xp, bands)
         marked = {entry.key: band for entry, band in zip(entries, bands, strict=True)}
         on.picks.listed(listed.key, mark_among(marked))
+        wire_listed_widgets(marked, listed, on.picks, on.ask)
     else:
         shown = dim_line(listed.empty, p)
     title = _counted(listed)
@@ -176,6 +182,7 @@ def secrets_parts(listed: SectionView, on: On) -> list[QWidget]:
         model = rows_model(listed.columns, rows, ())
         table = rows_view(model, p, picks.chooser(listed.key), 0)
         picks.listed(listed.key, partial(mark_key, table))
+        wire_listed_view(table, listed, picks, on.ask)
         shown, written = at(table, listed.key), [_written_out(listed, p)]
     else:
         shown, written = dim_line(listed.empty, p), []

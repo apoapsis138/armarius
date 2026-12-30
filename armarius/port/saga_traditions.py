@@ -174,7 +174,11 @@ def _view(
         ref = {"source_id": source.id, "entry_id": found.key}
         entry_acts = (
             Act(label="Edit", form=EditTraditionForm(**ref)),
-            Act(label="Delete", form=DeleteHouseRuleForm(**ref)),
+            Act(
+                label="Delete",
+                form=DeleteHouseRuleForm(**ref),
+                intent="take_off",
+            ),
         )
     return TraditionView(
         entry=Entry(

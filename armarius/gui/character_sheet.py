@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QGridLayout, QPushButton, QVBoxLayout, QWidget
 from ..artwork import Concept, art_symbol
 from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
 from ..records import UNNAMED
-from .acts import table_section
+from .acts import table_section, wire_listed_view
 from .cards import edit_button
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
@@ -227,6 +227,7 @@ def _abilities(page: CharacterSheet) -> list[QWidget]:
         section, page.p, picks.chooser(section.key), f"{page.sheet.id}:Abilities"
     )
     picks.listed(section.key, partial(mark_key, table))
+    wire_listed_view(table, section, picks, page.ask)
     title = f"{section.title} ({len(section.entries)})"
     shown = at(table, section.key)
     return [table_section(section, page.p, picks, page.ask, shown, title=title)]

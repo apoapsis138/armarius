@@ -238,7 +238,11 @@ def _source(
         parts.append(holding)
     acts = (
         Act(label="Edit", form=EditSourceForm(source_id=source.id)),
-        Act(label="Remove", form=RemoveSourceForm(source_id=source.id)),
+        Act(
+            label="Remove",
+            form=RemoveSourceForm(source_id=source.id),
+            intent="take_off",
+        ),
     )
     switch = SwitchSourceForm(source_id=source.id, in_play=not playing)
     return SourceView(

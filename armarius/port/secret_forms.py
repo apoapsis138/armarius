@@ -248,7 +248,7 @@ def with_secret_acts(found: Subject, listed: SectionView) -> SectionView:
         turn = RevealSecretForm(character_id=id, secret_id=secret.id, reveal=hidden)
         return (
             Act(label="Edit", form=edit),
-            Act(label="Delete", form=delete),
+            Act(label="Delete", form=delete, intent="take_off"),
             Act(label="Reveal" if hidden else "Hide Again", form=turn),
             *(
                 (Act(label="Split", form=split),)
