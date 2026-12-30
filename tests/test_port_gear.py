@@ -166,12 +166,16 @@ def test_a_second_suit_put_on_takes_the_place_of_the_first(
     assert _done(writer, path, put_on) == "applied"
     now = _gear(path)
     assert (now["chain"].place, now["leather"].place) == ("worn", "carried")
+    # The row they were chosen in is out of date by now.
+    assert _asked(path, put_on) is None
+    assert _done(writer, path, pick.choices[2].form) == "stale"
+    assert _gear(path) == now
 
 
 def test_none_of_several_suits_is_worn(path: Path, writer: SingleWriter):
     edit = EditGearForm(**_of("chain"))
     assert _done(writer, path, edit, quantity=2) == "applied"
-    assert _asked(path, MoveGearForm(**_of("chain"), place="worn")) is None
+    assert _asked(path, MoveGearForm(**_of("chain"), version=2, place="worn")) is None
     pick = _entry(_sheet(path), "armor", "chain").pick
     assert pick and [each.label for each in pick.choices] == ["Carried", "Left behind"]
 
@@ -249,7 +253,7 @@ def test_only_who_has_or_runs_someone_changes_their_gear(path: Path):
         AddGearForm(character_id="anas"),
         EditGearForm(**_of("hammer")),
         DeleteGearForm(**_of("hammer")),
-        MoveGearForm(**_of("hammer"), place="in_hand"),
+        MoveGearForm(**_of("hammer"), version=1, place="in_hand"),
         GiveGearForm(**_of("hammer")),
     ):
         assert _asked(path, form, BEN) is None
@@ -285,7 +289,7 @@ def test_gear_the_catalog_lacks_is_listed_and_may_be_moved(tmp_path: Path):
         details = _entry(sheet, "weapons", "gone").details
         assert details and details.note == "The catalog doesn't have it."
         assert _section(sheet, "personal_gear").entries[0].cells == ("Load", "0")
-        move = MoveGearForm(**_of("gone"), place="left_behind")
+        move = MoveGearForm(**_of("gone"), version=1, place="left_behind")
         assert _done(writer, path, move) == "applied"
         assert _gear(path)["gone"].place == "left_behind"
 

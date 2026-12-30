@@ -230,6 +230,7 @@ def _entry(
         cells=(_named(held), *(said.get(each, "") for each in columns[1:])),
         citation=held.entry.citation if held.entry else None,
         details=_details(context, held),
+        is_broken=bool(_too_weak(context, held)),
     )
 
 
@@ -334,7 +335,8 @@ def with_gear_acts(
     what else may be done with it, for whoever runs or plays them."""
     if found.standing == "anyone":
         return listed
-    had = {piece.id: piece for piece in found.character.gear}
+    who = found.character
+    had = {piece.id: piece for piece in who.gear}
 
     def acting(entry: Entry) -> Entry:
         if (piece := had.get(entry.key)) is None:
@@ -343,7 +345,10 @@ def with_gear_acts(
             Act(
                 label=PLACES[place],
                 form=MoveGearForm(
-                    character_id=found.character.id, item_id=piece.id, place=place
+                    character_id=who.id,
+                    version=found.read.versions[who.id],
+                    item_id=piece.id,
+                    place=place,
                 ),
             )
             for place in _PLACES_OF[_kind(piece)]
@@ -431,6 +436,7 @@ def _found(
 #: A weapon or armor by catalog id, and how much of them the armor covers; None
 #: twice for a plain item.
 type _What = tuple[str | None, ArmorCoverage | None]
+type _Ways = tuple[ArmorCoverage, ...]
 
 
 def _asked(
@@ -479,7 +485,7 @@ def _asked(
         return None
 
 
-_WAYS = cast("tuple[ArmorCoverage, ...]", closed_words(ArmorCoverage))
+_WAYS = cast("_Ways", closed_words(ArmorCoverage))
 
 
 def _weapon(asking: Asking) -> _What | None:
@@ -650,6 +656,8 @@ class MoveGearForm:
     on takes the place of what they wore, which they carry."""
 
     character_id: str
+    #: The character's version as the page with the row was drawn.
+    version: int
     item_id: str
     place: GearPlace
 
@@ -660,6 +668,9 @@ class MoveGearForm:
         if got is None:
             return None
         found, held = got
+        if held.piece.place == self.place:
+            return None
+        found = replace(found, read=RecordsRead({self.character_id: self.version}))
         try:
             then = _with(found.character, replace(held.piece, place=self.place))
         except ValueError:

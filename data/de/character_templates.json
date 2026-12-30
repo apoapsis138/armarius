@@ -30,7 +30,6 @@
         { "name": "Brave", "score": 3 },
         { "name": "Loyal", "score": 1 }
       ],
-      "gear_note": "Kick; pole axe, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
       "gear": [
         { "entry": "weapon_pole_axe", "place": "in_hand" },
         { "entry": "armor_metal_scale", "place": "worn", "coverage": "full" },
@@ -80,7 +79,6 @@
         { "name": "Cheeky", "score": 2 },
         { "name": "Brave", "score": 1 }
       ],
-      "gear_note": "Kick; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
       "gear": [
         { "entry": "weapon_axe", "place": "in_hand" },
         { "entry": "weapon_shield_heater", "place": "in_hand" },
@@ -120,7 +118,6 @@
         { "name": "Loyal", "score": 1 },
         { "name": "Pessimistic", "score": 3 }
       ],
-      "gear_note": "Partial heavy leather, short bow, arrows, survival kit.",
       "gear": [
         { "entry": "armor_heavy_leather", "place": "worn", "coverage": "partial" },
         { "entry": "weapon_bow_short", "place": "in_hand" },
@@ -168,7 +165,6 @@
         { "name": "Loyal", "score": 2 },
         { "name": "Quiet", "score": 1 }
       ],
-      "gear_note": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
       "gear": [
         { "entry": "weapon_axe", "place": "in_hand" },
         { "entry": "weapon_shield_heater", "place": "in_hand" },
@@ -216,7 +212,6 @@
         { "name": "Loyal", "score": 2 },
         { "name": "Garrulous", "score": 1 }
       ],
-      "gear_note": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
       "gear": [
         { "entry": "weapon_axe", "place": "in_hand" },
         { "entry": "weapon_shield_heater", "place": "in_hand" },
@@ -271,7 +266,6 @@
         { "name": "Loyal", "score": 2 },
         { "name": "Overconfident", "score": 3 }
       ],
-      "gear_note": "Fist; axe, heater shield, full metal scale armor, pack containing gear to care for weapons and armor and to establish camps when traveling.",
       "gear": [
         { "entry": "weapon_axe", "place": "in_hand" },
         { "entry": "weapon_shield_heater", "place": "in_hand" },
@@ -333,7 +327,6 @@
         { "name": "Independent", "score": 1 },
         { "name": "Trusting", "score": -2 }
       ],
-      "gear_note": "Dodging; clothes, a slate or wax tablet for writing on.",
       "gear": [
         { "name": "Clothes" },
         { "name": "Slate or wax tablet", "description": "For writing on." }
@@ -387,7 +380,6 @@
         { "name": "Overconfident", "score": 3 },
         { "name": "Proud", "score": 6 }
       ],
-      "gear_note": "Fist; full chain mail, long sword, heater shield, great sword.",
       "gear": [
         { "entry": "armor_chain_mail", "place": "worn", "coverage": "full" },
         { "entry": "weapon_sword_long", "place": "in_hand" },
@@ -446,7 +438,6 @@
         { "name": "Pious", "score": 3 },
         { "name": "Loyal", "score": 2 }
       ],
-      "gear_note": "Dodging; priest's clothes, a missal.",
       "gear": [
         { "name": "Priest's clothes" },
         { "name": "Missal" }
@@ -499,7 +490,6 @@
         { "name": "Daring", "score": 2 },
         { "name": "Sociable", "score": 2 }
       ],
-      "gear_note": "Fist; clothes, a secret stash of money that they never spend.",
       "gear": [
         { "name": "Clothes" },
         { "name": "Secret stash of money", "description": "They never spend it." }
@@ -558,7 +548,6 @@
         { "name": "Sociable", "score": -1 },
         { "name": "Trusting", "score": -2 }
       ],
-      "gear_note": "Dodging; old but sturdy clothes.",
       "gear": [
         { "name": "Old but sturdy clothes" }
       ],
@@ -633,7 +622,6 @@
         { "name": "Status-seeking", "score": 2 },
         { "name": "Obedient", "score": 1 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -709,7 +697,6 @@
         { "name": "Driven", "score": 3 },
         { "name": "Studious", "score": 2 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -791,7 +778,6 @@
         { "name": "Trusting", "score": 2 },
         { "name": "Vengeful", "score": 2 }
       ],
-      "gear_note": "Dodging, grappling; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -866,7 +852,6 @@
         { "name": "Wrathful", "score": 6 },
         { "name": "Thoughtful", "score": -2 }
       ],
-      "gear_note": "Dodge; wizardly robes, smelling slightly of smoke.",
       "gear": [
         { "name": "Wizardly robes", "description": "Smelling slightly of smoke." }
       ],
@@ -933,7 +918,6 @@
         { "name": "Fair", "score": 2 },
         { "name": "Nervous around the opposite sex", "score": 2 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -1009,7 +993,6 @@
         { "name": "Brave", "score": 2 },
         { "name": "Studious", "score": 1 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -1085,7 +1068,6 @@
         { "name": "Wanderer", "score": 3 },
         { "name": "Brave", "score": 2 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -1154,7 +1136,6 @@
         { "name": "Honest", "score": -2 },
         { "name": "Reliable", "score": -3 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -1228,7 +1209,6 @@
         { "name": "Respectful", "score": 3 },
         { "name": "Brave", "score": 2 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],
@@ -1292,7 +1272,6 @@
         { "name": "Brave", "score": 2 },
         { "name": "Trusting", "score": -2 }
       ],
-      "gear_note": "Dodging; wizardly robes.",
       "gear": [
         { "name": "Wizardly robes" }
       ],

@@ -453,6 +453,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             key=kind,
             title=side,
             columns=columns,
+            numeric_columns=("Points",),
             entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
             entry_acts=("Edit…", "Delete"),
             acts=(
@@ -467,7 +468,13 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             ),
         )
     if others := tuple(_priced(entry) for entry in entries if not entry.group):
-        yield SectionView(key="others", title="Others", columns=columns, entries=others)
+        yield SectionView(
+            key="others",
+            title="Others",
+            columns=columns,
+            numeric_columns=("Points",),
+            entries=others,
+        )
 
 
 def _priced(entry: Entry) -> Entry:

@@ -230,9 +230,7 @@ def test_a_seat_makes_a_templates_character_and_names_only_the_template(
     assert [(each.name, each.description) for each in who.gear] == [
         ("Wizardly robes", "Smelling slightly of smoke.")
     ]
-    assert who.private_notes == (
-        "Gear from the book: Dodge; wizardly robes, smelling slightly of smoke."
-    )
+    assert not who.private_notes
     assert spent(who) == A_YOUNG_MAGUS
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()] == [
@@ -330,7 +328,6 @@ WORN_MAIL = {"entry": "armor_chain_mail", "coverage": "full", "place": "worn"}
         ({"age": 0}, "age"),
         ({"characteristics": [0] * 7}, "characteristics"),
         ({"gear": [{"name": " "}]}, "gear.0.name"),
-        ({"gear_note": " "}, "gear_note"),
         ({"gear": [{"entry": "weapon_axe", "load": 1}]}, "gear.0.load"),
         ({"gear": [{"entry": "weapon_nothing"}]}, ""),
         ({"gear": [{"entry": "ab_awareness"}]}, ""),

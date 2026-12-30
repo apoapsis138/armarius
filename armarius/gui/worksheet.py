@@ -43,7 +43,7 @@ from ..port import (
     XpRows,
 )
 from ..rules import Check, Mark, as_art
-from .acts import list_buttons, table_section, wire_row_actions
+from .acts import list_buttons, table_section
 from .arts_grid import arts_key
 from .cards import PageHeader, edit_button
 from .image_cache import cached_image
@@ -52,7 +52,8 @@ from .picks import Pick, Picks, Shown
 from .places import Place, at
 from .plain_text import set_plain_tooltip
 from .points_strip import MeterBar, PointsStrip, fit_bars
-from .sections import dim_line, fact_grid, link_line, section
+from .row_tables import row_table
+from .sections import fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable
 from .step_edits import TableActions
@@ -69,7 +70,6 @@ from .style.tokens import HINT, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
-from .widgets.ledgers import mark_key, rows_model, rows_view
 
 #: Below this window height a step's points are words alone. A 1366x768 laptop
 #: has 720 above its taskbar, so it keeps the bars.
@@ -336,7 +336,13 @@ class WorksheetPage(QWidget):
             p,
             *(parts if strip is not None else [heading]),
             *(
-                table_section(each, p, self.picks, self.ask, self._listed(each))
+                table_section(
+                    each,
+                    p,
+                    self.picks,
+                    self.ask,
+                    row_table(each, p, self.picks, self.ask),
+                )
                 for each in step.sections
             ),
             *(spells_part(each, p, self.picks, self.ask) for each in step.spells),
@@ -353,26 +359,6 @@ class WorksheetPage(QWidget):
         icon: Concept = "saga" if act.intent == "move_to_play" else "edit"
         button = edit_button(act.label, self.p, partial(self.ask, act), icon)
         return at(button, step.key, act.label)
-
-    def _listed(self, listed: SectionView) -> QWidget:
-        """A section of the step as a table, the last of its columns a number."""
-        if not listed.entries and listed.empty:
-            return dim_line(listed.empty, self.p)
-        columns, numeric = listed.columns, {len(listed.columns) - 1}
-        rows = [(entry.key, entry.cells) for entry in listed.entries]
-        model = rows_model(columns, rows, numeric)
-        choose = self.picks.chooser(listed.key)
-        view = rows_view(model, self.p, choose, stretch=0)
-        view.setAccessibleName(listed.title)
-        self.picks.listed(listed.key, partial(mark_key, view))
-        wire_row_actions(
-            view,
-            {entry.key: entry.acts for entry in listed.entries},
-            [(act.label, partial(self.ask, act)) for act in listed.acts],
-            self.ask,
-            choose,
-        )
-        return at(view, listed.key)
 
     def set_compact(self, compact: bool) -> None:
         """Take less height, for a short window."""

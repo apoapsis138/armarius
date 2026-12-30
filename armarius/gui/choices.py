@@ -11,6 +11,8 @@ rubric's red and the gilt, which stay with headings and selections.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import (
     QEvent,
     QModelIndex,
@@ -25,6 +27,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QFocusEvent,
     QFont,
     QFontMetricsF,
     QKeyEvent,
@@ -47,6 +50,8 @@ from PySide6.QtWidgets import (
 )
 
 from .style.paper import shade
+from .style.pieces import serif
+from .style.tokens import VALUE
 from .themes import HOVER_WASH, Palette, murex
 
 #: A row of an open list, and where its margin rule runs.
@@ -109,6 +114,40 @@ class OwnRows(QComboBox):
 
     def paint_choice_row(self, painter: QPainter, room: QRectF) -> None:
         """Draw the chosen row in `room`, the blank above its line."""
+
+
+class BoxedPick(QComboBox):
+    """A drop-down in a table's cell, boxed so it is told from the plain words
+    beside it, in the ink of the page `p` it is on. It calls `come_to` as the
+    keyboard comes to it."""
+
+    def __init__(self, p: Palette, come_to: Callable[[], None]) -> None:
+        super().__init__()
+        self.p, self._come_to = p, come_to
+        self.setFont(serif(VALUE))
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        super().focusInEvent(event)
+        self._come_to()
+
+
+def paint_boxed(painter: QPainter, widget: BoxedPick) -> None:
+    """The box with its choice in it and a small arrow at its right."""
+    p = widget.p
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    box = QRectF(widget.rect()).adjusted(0.5, 1.5, -0.5, -1.5)
+    painter.setPen(QPen(QColor(murex(p) if _lively(widget) else p["rule-strong"]), 1))
+    painter.setBrush(QColor(p["surface"]))
+    painter.drawRoundedRect(box, 3, 3)
+    ink = QColor(choice_ink(widget, p))
+    painter.setFont(serif(VALUE))
+    painter.setPen(ink)
+    painter.drawText(
+        box.adjusted(8, 0, -20, 0),
+        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+        widget.currentText(),
+    )
+    _step(painter, QPointF(box.right() - 11, box.center().y()), up=False, colour=ink)
 
 
 class PickerButton(QPushButton):
@@ -272,7 +311,9 @@ class InkedChoices(QObject):
         kind = event.type()
         if kind == QEvent.Type.Paint:
             painter = QPainter(widget)
-            if isinstance(widget, (QComboBox, PickerButton)):
+            if isinstance(widget, BoxedPick):
+                paint_boxed(painter, widget)
+            elif isinstance(widget, (QComboBox, PickerButton)):
                 paint_choice(painter, widget, self.p)
             else:
                 paint_spin(painter, widget, self.p)

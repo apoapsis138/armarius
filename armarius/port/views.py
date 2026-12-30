@@ -675,6 +675,7 @@ SECTIONS: dict[str, Section] = {
         columns=("Fact", "Value"),
         reads=_GEAR,
         entries=encumbrance,
+        empty="No gear yet.",
     ),
     "weapons": Section(
         title="Weapons",

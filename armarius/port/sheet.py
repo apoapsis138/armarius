@@ -185,6 +185,8 @@ class Entry:
     acts: tuple[Act, ...] = ()
     #: None where none of its cells is changed in its list.
     pick: CellPick | None = None
+    #: Whether its name in the list says that it breaks a rule.
+    is_broken: bool = False
 
     def __post_init__(self) -> None:
         if not self.cells:

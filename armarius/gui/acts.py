@@ -10,6 +10,7 @@ from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QHBoxLayout,
     QMenu,
     QPushButton,
@@ -20,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..artwork import Concept
-from ..port import Act, SectionView
+from ..port import Act, Entry, SectionView
 from .cards import edit_button
 from .picks import Picks
 from .places import at, typing_in_a_field
@@ -36,6 +37,7 @@ _ICONS: Mapping[str, Concept] = {
     "Add": "add",
     "Delete": "delete",
     "Export Pack": "export",
+    "Give": "give",
     "Import Folder": "import",
     "Import Pack": "import",
     "Issue Invite": "players",
@@ -112,12 +114,12 @@ def list_buttons(
         act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
         for act in listed.acts
     ]
-    named = {e.key: e.alone or e.cells[0] for e in listed.entries}
+    named = names_of(listed.entries)
     then = {act.label for act in listed.then}
     own = (act.label for entry in listed.entries for act in entry.acts)
     for label in dict.fromkeys((*labels, *own)):
         if label not in then:
-            acts = _own(listed, label)
+            acts = acts_called(label, listed.entries)
             buttons.append(
                 waiting_button(label, acts, named, p, picks, ask, listed.key, within)
             )
@@ -125,14 +127,16 @@ def list_buttons(
     return buttons
 
 
-def _own(listed: SectionView, label: str) -> dict[str, Act]:
+def acts_called(label: str, entries: Sequence[Entry]) -> dict[str, Act]:
     """The act of that label each entry has, by its key."""
     return {
-        entry.key: act
-        for entry in listed.entries
-        for act in entry.acts
-        if act.label == label
+        entry.key: act for entry in entries for act in entry.acts if act.label == label
     }
+
+
+def names_of(entries: Sequence[Entry]) -> dict[str, str]:
+    """What each entry is called alone, by its key."""
+    return {each.key: each.alone or each.cells[0] for each in entries}
 
 
 def _starting(
@@ -143,7 +147,7 @@ def _starting(
     ask: Callable[[Act], object],
 ) -> QPushButton:
     """A button for `first`, or for what the chosen entry has in its place."""
-    acts, chosen = _own(listed, first.label), ""
+    acts, chosen = acts_called(first.label, listed.entries), ""
 
     def press() -> None:
         ask(acts.get(chosen, first))
@@ -165,9 +169,11 @@ def waiting_button[Does](
     ask: Callable[[Does], object],
     section: str,
     within: QWidget | None = None,
+    also: Sequence[str] = (),
 ) -> QPushButton:
-    """A button that waits for an entry of `section` to be chosen, then asks
-    what `acts` has for it. `named` is what each entry is called."""
+    """A button that waits for an entry of `section`, or of a section it goes
+    for `also`, to be chosen, then asks what `acts` has for it. `named` is what
+    each entry is called."""
     chosen = ""
 
     def press() -> None:
@@ -186,7 +192,8 @@ def waiting_button[Does](
     # One shown while it is in nothing would be a window of its own.
     button.setParent(within)
     choose("")
-    picks.listed(section, choose)
+    for each in (section, *also):
+        picks.listed(each, choose)
     return button
 
 
@@ -258,7 +265,7 @@ class _RowActions(QObject):
         add_acts: Sequence[tuple[str, Callable[[], object]]],
         ask: Callable[[Act], object],
         choose: Callable[[str], None],
-        spinboxes: Mapping[str, QSpinBox],
+        boxes: Mapping[str, QSpinBox | QComboBox],
     ) -> None:
         super().__init__(view)
         self._view = view
@@ -269,8 +276,9 @@ class _RowActions(QObject):
         view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         view.customContextMenuRequested.connect(self._on_table_menu)
         view.installEventFilter(self)
-        for key, spin in spinboxes.items():
-            for widget in (spin, spin.lineEdit()):
+        for key, box in boxes.items():
+            typed = [box.lineEdit()] if isinstance(box, QSpinBox) else []
+            for widget in (box, *typed):
                 widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 widget.customContextMenuRequested.connect(
                     partial(self._on_widget_menu, key, widget)
@@ -354,11 +362,12 @@ def wire_row_actions(
     ask: Callable[[Act], object],
     choose: Callable[[str], None],
     *,
-    spinboxes: Mapping[str, QSpinBox] | None = None,
+    boxes: Mapping[str, QSpinBox | QComboBox] | None = None,
 ) -> None:
     """Install row context menu (right-click, Menu, Shift+F10) and Delete key
-    on `view`, plus right-click row menu on any `spinboxes`."""
-    _RowActions(view, row_acts, add_acts, ask, choose, spinboxes or {})
+    on `view`, plus right-click row menu on any `boxes` in its
+    rows, by the row's key."""
+    _RowActions(view, row_acts, add_acts, ask, choose, boxes or {})
 
 
 class ReleaseWatcher(QObject):

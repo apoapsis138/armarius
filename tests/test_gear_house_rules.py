@@ -208,12 +208,13 @@ def test_a_weapon_out_of_play_keeps_the_ability_of_its_own_source(
     assert facts(_gear(path)[SWORD["id"]])["Ability"] == "Whips"
 
 
-def test_no_screen_lists_gear(tmp_path: Path, path: Path):
+def test_gear_is_listed_with_the_other_house_rules(tmp_path: Path, path: Path):
     ours, vale = pack(tmp_path, SWORD, MAIL), pack(tmp_path, name="vale")
     with_sources(path, tmp_path, ("PP", "Practice Pack", ours), ("HV", "Vale", vale))
     seen = view(path)
-    assert (seen.rules, seen.header_facts[0].value) == ((), "0")
-    assert seen.listed_rules.then == ()
+    assert [rule.kind for rule in seen.rules] == ["weapon", "armor"]
+    assert seen.header_facts[0].value == "2"
+    assert [act.label for act in seen.listed_rules.then] == ["Move to Source"]
 
 
 def test_a_weapon_that_becomes_a_shield_loses_its_range(tmp_path: Path, path: Path):

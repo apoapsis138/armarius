@@ -49,7 +49,6 @@ from .stage_years import is_theirs
 from .taking import take_starting_spell
 
 _UNSAID: Final = "An answer can't be empty or have spaces around it."
-GEAR_NOTE: Final = "Gear from the book: {gear}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -92,7 +91,6 @@ def made_from_template(
             for trait in template.traits
         ),
         gear=tuple(each.piece() for each in template.gear),
-        private_notes=GEAR_NOTE.format(gear=template.gear_note),
     )
     context = replace(context, character=with_gear_ids(character))
     context = replace(context, character=with_type_gifts(context))
