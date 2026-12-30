@@ -27,6 +27,7 @@ from .creation import CreationStage
 from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
 from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .entry_reference import EntryReference
+from .gear import Weapon
 from .grants import Grants
 from .quick_start_references import childhood_references, quick_start_references
 from .reading import CatalogError
@@ -514,6 +515,17 @@ def _template_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _weapon_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, Weapon):
+        yield EntryReference(
+            where="ability",
+            target_id=entry.ability,
+            expected_kind=Ability,
+            needs_detail=True,
+            is_rolled=True,
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -531,6 +543,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _culture_references,
     _tradition_references,
     _template_references,
+    _weapon_references,
     quick_start_references,
     childhood_references,
 )
@@ -589,6 +602,11 @@ def check_references(
                         f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"{found.id!r}, which is no "
                         f"{ref.category.replace('_', ' ').title()}."
+                    )
+                if ref.is_rolled and isinstance(found, Ability) and found.never_rolled:
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is never rolled."
                     )
                 if ref.detail and not found.has_blank:
                     at = ".".join(filter(None, (ref.where, ref.detail_field)))

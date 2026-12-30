@@ -103,6 +103,16 @@ AbilityType = Literal[
 ABILITY_TYPES: Final[tuple[AbilityType, ...]] = get_args(AbilityType)
 
 
+#: How a weapon is used. A shield is one to defend with (DE pp. 400-401).
+WeaponType = Literal["melee", "missile", "shield"]
+WEAPON_TYPES: Final[tuple[WeaponType, ...]] = get_args(WeaponType)
+
+
+#: What a piece of gear costs, in the book's words (DE pp. 400-401).
+CostClass = Literal["inexpensive", "standard", "expensive"]
+COST_CLASSES: Final[tuple[CostClass, ...]] = get_args(CostClass)
+
+
 ArtKind = Literal["technique", "form"]
 
 

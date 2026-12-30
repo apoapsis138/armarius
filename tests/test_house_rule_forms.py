@@ -226,6 +226,9 @@ def test_one_this_version_cannot_read_says_so_beside_the_rest(full: Path):
         said = "Fen Lore can't be edited, because this version"
         assert_refused_unchanged(writer, full, request.command({}), match=said)
 
+        other = replace(form, entry_id=CULTURE["id"])
+        assert not asked(writer, full, other).asked().questions
+
 
 def test_an_ability_is_asked_only_what_its_type_has(path: Path):
     with writer_on(path) as writer:

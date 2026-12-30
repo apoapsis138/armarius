@@ -35,11 +35,14 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     ABILITY_FIELDS,
+    ARMOR_FIELDS,
     SPELL_FIELDS,
     TRADITION_FIELDS,
     VIRTUE_FIELDS,
+    WEAPON_FIELDS,
     AbilityDraft,
     Applied,
+    ArmorDraft,
     BlankDraft,
     CreationXpDraft,
     DeleteHouseRule,
@@ -58,6 +61,7 @@ from armarius.commands import (
     SwitchSource,
     TraditionDraft,
     VirtueFlawDraft,
+    WeaponDraft,
     draft_of,
 )
 from armarius.port import Act
@@ -940,6 +944,8 @@ TABLES = {
     VirtueFlawDraft: VIRTUE_FIELDS,
     AbilityDraft: ABILITY_FIELDS,
     SpellDraft: SPELL_FIELDS,
+    WeaponDraft: WEAPON_FIELDS,
+    ArmorDraft: ARMOR_FIELDS,
     TraditionDraft: TRADITION_FIELDS,
 }
 #: Fields no one Virtue can say beside those `FULL_VIRTUE` says.

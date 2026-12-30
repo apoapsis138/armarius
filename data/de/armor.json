@@ -1,0 +1,104 @@
+{
+  "entries": [
+    {
+      "id": "armor_quilted_fur",
+      "kind": "armor",
+      "name": "Quilted/Fur",
+      "partial": {
+        "protection": 1,
+        "load": 2
+      },
+      "cost": "inexpensive",
+      "text": "Quilted cloth, a thin layer of leather, or layers of leather-strap-wrapped fur or cloth is the most basic of armor.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 400,
+      "verified": true
+    },
+    {
+      "id": "armor_heavy_leather",
+      "kind": "armor",
+      "name": "Heavy Leather",
+      "partial": {
+        "protection": 2,
+        "load": 3
+      },
+      "cost": "inexpensive",
+      "text": "Using very thick leather, or hardening leather by wax impregnation or baking, makes a better material for deflecting crushing damage.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 400,
+      "verified": true
+    },
+    {
+      "id": "armor_metal_reinforced_leather",
+      "kind": "armor",
+      "name": "Metal Reinforced Leather",
+      "partial": {
+        "protection": 2,
+        "load": 2
+      },
+      "full": {
+        "protection": 4,
+        "load": 4
+      },
+      "cost": "standard",
+      "text": "Using further reinforcements to the leather through the application of studs, rings, or other metal pieces strengthens it against slashes and cuts.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 400,
+      "verified": true
+    },
+    {
+      "id": "armor_leather_scale",
+      "kind": "armor",
+      "name": "Leather Scale",
+      "partial": {
+        "protection": 3,
+        "load": 3
+      },
+      "full": {
+        "protection": 5,
+        "load": 5
+      },
+      "cost": "standard",
+      "text": "Breaking the leather up into a flexible array of scales allows the use of thicker pieces of leather.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 400,
+      "verified": true
+    },
+    {
+      "id": "armor_metal_scale",
+      "kind": "armor",
+      "name": "Metal Scale",
+      "partial": {
+        "protection": 4,
+        "load": 4
+      },
+      "full": {
+        "protection": 7,
+        "load": 7
+      },
+      "cost": "standard",
+      "text": "Replacing the leather scales with small overlapping metal plates again increases protection while retaining flexibility, although metal weighs slightly more.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 400,
+      "verified": true
+    },
+    {
+      "id": "armor_chain_mail",
+      "kind": "armor",
+      "name": "Chain Mail",
+      "partial": {
+        "protection": 6,
+        "load": 4
+      },
+      "full": {
+        "protection": 9,
+        "load": 6
+      },
+      "cost": "expensive",
+      "text": "At the top of 1220 technology lies chain mail, a suit of flexible metal made of links of chain.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 400,
+      "verified": true
+    }
+  ]
+}

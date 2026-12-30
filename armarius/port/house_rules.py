@@ -16,6 +16,7 @@ from ..catalog import (
     LONG_TEXT,
     Ability,
     AbilityType,
+    Armor,
     Catalog,
     CatalogEntry,
     CatalogError,
@@ -24,6 +25,7 @@ from ..catalog import (
     Spell,
     VirtueKind,
     VirtueOrFlaw,
+    Weapon,
     bulleted,
     entries_using,
     entry_fields,
@@ -80,6 +82,13 @@ from .forms import (
     Ticked,
     actor_for,
 )
+from .gear_form import (
+    armor_asked,
+    armor_facts,
+    weapon_asked,
+    weapon_facts,
+    weapon_line,
+)
 from .sheet import Entry, Fact, Passage, SectionView, Summary, with_text
 from .sources import agreeing, everyone, own_source, why_not_played
 from .virtue_form import listed, virtue_asked, virtue_tick
@@ -87,7 +96,12 @@ from .virtue_form import listed, virtue_asked, virtue_tick
 HOUSE_RULES: Final = "house_rules"
 UNREAD: Final = "✘ This version can't read it"
 
-RuleKind = Literal["virtue", "flaw", "ability", "spell"]
+RuleKind = Literal["virtue", "flaw", "ability", "spell", "weapon", "armor"]
+#: An entry of one of those kinds.
+_Read = VirtueOrFlaw | Ability | Spell | Weapon | Armor
+GearKind = Literal["weapon", "armor"]
+#: A kind whose box is opened for it alone.
+FixedKind = Literal["spell"] | GearKind
 #: The kinds of entry that are House rules on their own, in the order they are
 #: listed. What else a Content pack brings is only under its source.
 KINDS: Final[Mapping[str, RuleKind]] = {
@@ -95,6 +109,8 @@ KINDS: Final[Mapping[str, RuleKind]] = {
     "Flaw": "flaw",
     "Ability": "ability",
     "Spell": "spell",
+    "Weapon": "weapon",
+    "Armor": "armor",
 }
 #: The Ranges, Durations and Targets of DE pp. 111-114.
 RANGES: Final = ("Personal", "Touch", "Eye", "Voice", "Sight", "Arcane Connection")
@@ -173,6 +189,13 @@ def house_rules(
     return tuple(view for _, _, view in found)
 
 
+def is_listed(kept: SourceEntry) -> bool:
+    """Whether the saga's screens list `kept` as something that can be moved.
+    Weapons and armor have forms but no place on a screen."""
+    kind = KINDS.get(titled(kept)[0])
+    return is_house_rule(kept) and kind not in get_args(GearKind)
+
+
 def listed_rules(
     rules: Collection[HouseRuleView], runs: bool, *, may_move: bool = False
 ) -> SectionView:
@@ -212,7 +235,7 @@ def _view(
             title=name, subtitle=title, facts=facts, passages=tuple(_unread(why, runs))
         )
     else:
-        brief = _brief(entry)
+        brief = _brief(entry, catalog)
         details = with_text(
             Summary(
                 title=name,
@@ -251,13 +274,14 @@ def _cited(source: SagaSource, entry: CatalogEntry | None, catalog: Catalog) -> 
 
 def _read(
     kept: SourceEntry,
-) -> tuple[VirtueOrFlaw | Ability | Spell | None, str]:
-    """`kept` as this version reads it, or None and why it can't."""
+) -> tuple[_Read | None, str]:
+    """`kept` as this version reads it, or None and why it can't. An entry of
+    any other kind is None with nothing said."""
     try:
         entry: CatalogEntry = entry_of(kept)
     except CatalogError as error:
         return None, str(error)
-    return cast("VirtueOrFlaw | Ability | Spell", entry), ""
+    return (entry, "") if isinstance(entry, _Read) else (None, "")
 
 
 def _unread(why: str, runs: bool) -> Iterator[Passage]:
@@ -271,9 +295,14 @@ def _unread(why: str, runs: bool) -> Iterator[Passage]:
         yield Passage(lead="Import a mended copy of the pack, or delete it.")
 
 
-def _brief(entry: VirtueOrFlaw | Ability | Spell) -> _Brief:
+def _brief(entry: _Read, catalog: Catalog) -> _Brief:
     if isinstance(entry, VirtueOrFlaw):
         return _virtue(entry)
+    if isinstance(entry, Weapon):
+        line = weapon_line(entry)
+        return _Brief(line=line, subtitle=line, facts=weapon_facts(entry, catalog))
+    if isinstance(entry, Armor):
+        return _Brief(line="Armor", subtitle="Armor", facts=armor_facts(entry))
     return _ability(entry) if isinstance(entry, Ability) else _spell(entry)
 
 
@@ -681,6 +710,17 @@ _ASKED: Final[
     "flaw": _virtue_asker("flaw"),
     "ability": lambda box, was, _cat, _add, _eid, _entry: _ability_asked(box, was),
     "spell": lambda box, was, _cat, _add, _eid, _entry: _spell_asked(box, was),
+    "weapon": lambda box, was, cat, _add, _eid, _entry: weapon_asked(box, was, cat),
+    "armor": lambda box, was, _cat, _add, _eid, _entry: armor_asked(box, was),
+}
+#: What the Kind picker offers. Weapons and armor have forms but no place on a
+#: screen.
+_OFFERED: Final = tuple(kind for kind in _ASKED if kind not in get_args(GearKind))
+#: What each box for one kind is called, and where what it adds appears.
+_ALONE: Final[Mapping[FixedKind, tuple[str, str]]] = {
+    "spell": ("Add a Spell", "Spells"),
+    "weapon": ("Add a Weapon", "pickers"),
+    "armor": ("Add Armor", "pickers"),
 }
 
 
@@ -727,10 +767,10 @@ def box_request[Built](
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddHouseRuleForm:
-    """What a new House rule says, and which source it goes in. When `kind` is
-    fixed to `"spell"`, the Kind picker is skipped."""
+    """What a new House rule says, and which source it goes in. With a `kind`,
+    the Kind picker is skipped."""
 
-    kind: Literal["spell"] | None = None
+    kind: FixedKind | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -746,7 +786,7 @@ class AddHouseRuleForm:
 
         def asks(box: Box) -> SaveHouseRule | None:
             if self.kind is None:
-                picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _ASKED})
+                picked = box.pick("kind", "Kind", {k: k.capitalize() for k in _OFFERED})
                 if not picked:
                     return None
                 chosen = cast("RuleKind", picked)
@@ -771,6 +811,9 @@ class AddHouseRuleForm:
                 return virtue_tick(given, key, value, catalog)
             return _ticking(value)
 
+        heading, where = (
+            _ALONE[self.kind] if self.kind else ("Add a House Rule", "pickers")
+        )
         says = (
             "This saga has no Saga sources yet, so saving makes one for it: House "
             "Rules (HR), in play."
@@ -783,7 +826,6 @@ class AddHouseRuleForm:
             chosen_id = str(box.given.get("source", default_source))
             target = by_id.get(chosen_id)
             if target is not None and target.prefix not in catalog.packs:
-                where = "Spells" if self.kind == "spell" else "pickers"
                 if problem_of(target, catalog):
                     tail = (
                         "until that is fixed and it is put in play on Books."
@@ -807,7 +849,6 @@ class AddHouseRuleForm:
                 return Asked(questions=(), advice=advice)
             return Asked(questions=())
 
-        heading = "Add a Spell" if self.kind == "spell" else "Add a House Rule"
         return box_request(heading, asks, said, tick=tick)
 
 
@@ -934,7 +975,7 @@ class EditHouseRuleForm:
 
         called = _called(catalog, kept, name)
         heading = f"Edit {called}"
-        if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
+        if entry is None:
             as_it_is = AbilityDraft(name=name, type="general", needs_experience=False)
             return agreeing(heading, "", saving(as_it_is), "Save")
         was = draft_of(entry)
@@ -959,16 +1000,12 @@ class EditHouseRuleForm:
             keeps: list[str] = []
             if isinstance(entry, Ability):
                 keeps = [*_unasked(entry, box)]
-                noun = "Ability"
             elif isinstance(entry, VirtueOrFlaw):
                 keeps = [*unexposed_virtue_parts(entry)]
-                noun = "Flaw" if entry.kind == "flaw" else "Virtue"
-            else:
-                noun = "Spell"
             gives = (
-                f"This {noun} has"
+                f"This {kind} has"
                 if kept.delivered is None
-                else f"Its Content pack gives this {noun}"
+                else f"Its Content pack gives this {kind}"
             )
             passage = Passage(
                 lead=f"{gives} more than this box shows: "
@@ -1198,7 +1235,7 @@ def _movable_rows(
     ] = []
     for source in sources:
         for kept in source.entries:
-            if not is_house_rule(kept):
+            if not is_listed(kept):
                 continue
             title, name = titled(kept)
             if title in KINDS:
