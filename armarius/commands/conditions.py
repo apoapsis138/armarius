@@ -8,8 +8,9 @@ from dataclasses import dataclass, replace
 
 from ..calendarium import days_later
 from ..records import UNNAMED, Character, Condition, SagaDate
+from ..rules import has_days
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .due import Due, Outcome, Working
 
 
@@ -67,10 +68,7 @@ class DeleteCondition(Command):
 
 
 def _in_play(change: Change, read: RecordsRead, character_id: str) -> Character:
-    refuse_unread(character_id, read)
-    if len(read.versions) > 1:
-        # The Diary line is read by whoever runs every record that was read.
-        raise Refusal("A Condition's change reads its own character and nobody else.")
+    refuse_others_read(character_id, read, "A Condition's change")
     who = change.saga.get(Character, character_id).record
     if who.play_state == "In Creation":
         raise Refusal("A character In Creation has no Conditions yet.")
@@ -124,7 +122,7 @@ def conditions_due(saga: SagaReads, last: SagaDate) -> Due | None:
     found = [
         (max(now, min(mornings)), stored.record.id)
         for stored in saga.find(Character)
-        if stored.record.play_state == "In Play"
+        if has_days(stored.record)
         and (
             mornings := [
                 morning

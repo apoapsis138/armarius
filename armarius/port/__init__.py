@@ -100,6 +100,7 @@ from .saga_settings import (
 )
 from .saga_traditions import SwitchTraditionForm, TraditionView
 from .sheet import (
+    CellPick,
     Confidence,
     Entry,
     Fact,
@@ -174,6 +175,7 @@ __all__ = [
     "AnswerKind",
     "Asked",
     "Budget",
+    "CellPick",
     "Choice",
     "ClearSettingsPlan",
     "Confidence",

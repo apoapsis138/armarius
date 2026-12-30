@@ -1,0 +1,1 @@
+**Where each piece of Personal Gear is.** A drop-down on each row says In hand, Worn, Carried or Left behind. Load, Burden and Encumbrance follow, worked out item by item in the Inspector (DE p. 403), and ✘ marks a weapon the character is too weak for. Other items can have a Load.

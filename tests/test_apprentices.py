@@ -765,6 +765,7 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
             "Early Childhood",
             "Later Life",
             "Apprenticeship",
+            "Equipment",
             "Finishing Touches",
         ]
         wilm_concept = wilm_sheet.steps[0]

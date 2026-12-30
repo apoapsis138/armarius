@@ -16,6 +16,7 @@ MOST_EASE_FACTOR: Final = 1000
 
 TotalKind = Literal[
     "soak",
+    "protection",
     "burden",
     "attack",
     "defense",
@@ -40,6 +41,7 @@ TotalKind = Literal[
     "personality",
     "fatigue_roll",
     "fatigue_penalty",
+    "wound_penalty",
 ]
 
 

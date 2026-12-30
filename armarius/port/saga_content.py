@@ -10,7 +10,7 @@ from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Final, cast, get_args
+from typing import Final, cast
 
 from ..calendarium import season_of
 from ..catalog import (
@@ -31,6 +31,7 @@ from ..catalog import (
     has_what,
     holder,
     holders,
+    is_house_rule,
     problem_beside,
     problem_of,
     read_pack,
@@ -63,10 +64,8 @@ from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 from .house_rules import (
-    GearKind,
     HouseRuleView,
     house_rules,
-    is_listed,
     listed_rules,
 )
 from .saga_spells import saga_spells
@@ -147,11 +146,7 @@ def saga_content_view(
     runs = viewer == DESKTOP
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
-    rules = tuple(
-        rule
-        for rule in house_rules(own, held, catalog, runs)
-        if rule.kind not in get_args(GearKind)
-    )
+    rules = house_rules(own, held, catalog, runs)
     traditions, listed = saga_traditions(info, own, people, catalog, runs)
     listed_spells = saga_spells(own, catalog, runs)
     own_spells = sum(1 for rule in rules if rule.kind == "spell")
@@ -194,7 +189,7 @@ def saga_content_view(
             runs,
             may_move=runs
             and len(own) >= 2
-            and any(is_listed(e) for s in own for e in s.entries),
+            and any(is_house_rule(e) for s in own for e in s.entries),
         ),
         traditions=traditions,
         listed_traditions=listed,

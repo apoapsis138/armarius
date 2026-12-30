@@ -334,13 +334,6 @@
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
         }
-      ],
-      "not_applied": [
-        {
-          "effect": "The step between their wound ranges",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        }
       ]
     },
     {
@@ -367,13 +360,6 @@
             "most": 1
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "The step between their wound ranges",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
         }
       ]
     },
@@ -7861,12 +7847,12 @@
       "verified": true,
       "text": "You have been blessed or cursed as to your fate. Someone (a magician, a faerie, or other supernatural creature) has put a condition on your death, and until the condition is met, you will not die, though you can be seriously injured. You heal normally, but cannot die as a result of wounds or old age. Unfortunately for you, fate or bad planning can bring about the conditions in unexpected ways. If, for instance, your death condition is to fear only boars, you should be wary of men bearing boars on their coats of arms or of inns named after boars, in addition to the purely mundane creature. This symbolism may not be obvious: a man known as a pig in his village might also count as a boar.\n\nThe storyguide must keep the prophecy in mind and give fair warning of items related to the prophecy. This is a Major Virtue because the character knows he can get away with insane risks; sneaking his prophecy up on him is an unfair way of negating the value of the Virtue. Players may only take this Virtue with the agreement of the storyguide or troupe.",
       "summary": "A condition has been put on their death by a magician, a faerie or another supernatural creature. Until it is met they can't die of wounds or old age, though they can be seriously injured, and they heal normally. Fate or bad planning can bring it about in unexpected and symbolic ways: someone told to fear only boars should be wary of coats of arms and inns that bear one. The storyguide must keep the prophecy in mind and give fair warning of what relates to it. It may be taken only if the storyguide or troupe agrees.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "No death from wounds until the condition is met",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
+          "name": "cant_die_until_met"
+        }
+      ],
+      "not_applied": [
         {
           "effect": "No death from old age until the condition is met",
           "moment": "Familiars and creatures",
@@ -8209,13 +8195,10 @@
         {
           "total": "fatigue_penalty",
           "amount": 1
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Penalty for wounds 1 less, but not below 0",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
+          "total": "wound_penalty",
+          "amount": 1
         }
       ]
     },
@@ -8604,12 +8587,23 @@
       "verified": true,
       "text": "You have learned to hear the words of a divine watcher who gives you practical and spiritual advice. The angel whispers in your ear and tells you what is best for you spiritually, rather than materially. He approves of violence only when there is a holy reason — often difficult to demonstrate. If you act against the angel's advice, he may leave you until you correct your ways. The angel has only a limited awareness of your thoughts, but when you speak aloud, he can hear and converse with you.\n\nYour guardian angel can also help in two practical ways. First, he can grant you a +5 bonus to Soak. Second, he can grant you a Magic Resistance of 15. This Magic Resistance is not compatible with a magus's Parma Magica, or Magic Resistance from most other sources, but it does add to the Magic Resistance resulting from Faith Points (see page 419). The angel only grants you these bonuses if you are acting in accordance with God's will.",
       "summary": "Hears a divine watcher who whispers practical and spiritual advice about what is best for them spiritually, not materially. He approves of violence only for a holy reason, and may leave until they correct their ways if they act against his advice. He knows little of their thoughts, but hears them speak aloud and can converse. While they act in accordance with God's will he can grant +5 to Soak and a Magic Resistance of 15, which isn't compatible with the Parma Magica or most other Magic Resistance, but adds to that from Faith Points.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "+5 to Soak while they do God's will",
-          "moment": "Roll at the table",
-          "rules": "Combat and harm"
-        },
+          "name": "may_enter",
+          "target": "guardian_angel"
+        }
+      ],
+      "modifiers": [
+        {
+          "total": "soak",
+          "amount": 5,
+          "when": {
+            "kind": "character_state",
+            "state": "guardian_angel"
+          }
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Magic Resistance of 15 while they do God's will",
           "moment": "Roll at the table",

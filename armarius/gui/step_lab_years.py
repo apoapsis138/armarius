@@ -382,7 +382,7 @@ class LabYearsSection(QWidget):
                 adds,
                 ask,
                 choose,
-                spinboxes=spins_by_key,
+                boxes=spins_by_key,
             )
             col.addWidget(under_table(table, adds, key))
         else:

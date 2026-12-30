@@ -227,7 +227,9 @@ def test_an_advance_past_the_seasons_end_rests_on_its_last_night(path: Path):
     ]
 
 
-def test_a_stop_halts_a_season_before_its_work_and_the_next_advance_does_it(path: Path):
+def test_a_stop_before_or_after_a_seasons_work_leaves_it_done_once(path: Path):
+    """What is due by the new season's first morning is worked out with it."""
+
     def ages(working: Working) -> SeasonWork:
         return SeasonWork(f"Ages: {working.dice.face(10)}", frozenset({"ann"}))
 
@@ -237,22 +239,29 @@ def test_a_stop_halts_a_season_before_its_work_and_the_next_advance_does_it(path
         )
         return moved(writer, asked)
 
-    cut = Wounds("cut", {"ann": day(10, 1), "bob": WINTER}, stops_on=frozenset({"ann"}))
-    with writer_on(path, dice=Falls(3, 7)) as writer:
+    cut = Wounds(
+        "cut", {"ann": day(10, 1), "bob": WINTER}, stops_on=frozenset({"ann", "bob"})
+    )
+    with writer_on(path, dice=Falls(3, 7, 4, 2)) as writer:
         halted = advance_season()
         assert (halted.reached, halted.stopped) == (day(10, 1), "something due")
         assert halted.worked == (WorkedOut(day(10, 1), "Ann: cut 3"),)
 
-        assert advance_season() == Move(
-            (WorkedOut(LAST_NIGHT, "Ages: 7"),),
-            WINTER,
-            "target",
-            "Winter 1220 has begun.",
+        halted = advance_season()
+        assert (halted.reached, halted.stopped) == (WINTER, "something due")
+        assert halted.worked == (
+            WorkedOut(LAST_NIGHT, "Ages: 7"),
+            WorkedOut(WINTER, "Bob: cut 4"),
         )
-    assert diary(path)[-2:] == [
-        (LAST_NIGHT, "Ages: 7"),
-        (WINTER, "The saga moved on to Winter 1220."),
-    ]
+        assert diary(path)[-3:] == [
+            (LAST_NIGHT, "Ages: 7"),
+            (WINTER, "Bob: cut 4"),
+            (WINTER, "The saga moved on to Winter 1220."),
+        ]
+
+        begun = advance_season()
+        assert (begun.stopped, begun.why) == ("target", "Spring 1221 has begun.")
+        assert [each.words for each in begun.worked] == ["Ages: 2"]
 
 
 @pytest.mark.parametrize(
