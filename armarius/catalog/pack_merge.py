@@ -64,6 +64,8 @@ _FIELD_LABELS: Final[Mapping[str, str]] = {
     "cost": "Cost",
     "partial": "Partial",
     "full": "Full",
+    "easter_offset": "Days from Easter",
+    "day_kind": "Kind of day",
     "book": "Book",
     "page": "Page",
     "text": "Description",

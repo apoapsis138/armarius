@@ -1,0 +1,125 @@
+"""Named days as a Content pack brings them into a saga."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from catalog_kit import HEAD
+from conftest import write_content_pack
+
+from armarius.catalog import (
+    Catalog,
+    CatalogError,
+    NamedDay,
+    load_definitive_edition,
+    load_pack,
+)
+from armarius.records import SagaDate
+
+FIXED: dict[str, Any] = {
+    **HEAD,
+    "id": "practice:fair",
+    "kind": "named_day",
+    "month": 6,
+    "day": 24,
+    "day_kind": "neither",
+}
+#: Counted from Easter instead, as no fixed day can be.
+MOVING: dict[str, Any] = {
+    **HEAD,
+    "id": "practice:procession",
+    "kind": "named_day",
+    "easter_offset": 60,
+    "day_kind": "holy_day",
+}
+
+
+def with_days(folder: Path, *entries: dict[str, Any]) -> Catalog:
+    """The book's catalog with a Content pack of `entries` on top, less each
+    key an entry has None for."""
+    said = [{k: v for k, v in each.items() if v is not None} for each in entries]
+    write_content_pack(folder / "practice", {"days.json": said}, name="practice")
+    return load_pack(folder / "practice", base=load_definitive_edition())
+
+
+def day(year: int, month: int, day: int) -> SagaDate:
+    return SagaDate(year=year, month=month, day=day)
+
+
+@pytest.mark.parametrize(
+    ("entry", "patch", "where", "words"),
+    [
+        (FIXED, {"month": 0}, "month", "from 1 to 12"),
+        (FIXED, {"month": 13}, "month", "from 1 to 12"),
+        (FIXED, {"month": True}, "month", "integer"),
+        (FIXED, {"month": "leak"}, "month", "integer"),
+        (FIXED, {"day": 0}, "day", "from 1 to 30"),
+        (FIXED, {"day": 31}, "day", "from 1 to 30"),
+        (FIXED, {"month": 2, "day": 30}, "day", "from 1 to 29"),
+        (FIXED, {"month": None}, "month", "go together"),
+        (FIXED, {"day": None}, "day", "go together"),
+        (FIXED, {"month": None, "day": None}, "", "or easter_offset"),
+        (FIXED, {"easter_offset": 0}, "easter_offset", "not both"),
+        (MOVING, {"day": 1}, "easter_offset", "not both"),
+        (MOVING, {"easter_offset": -81}, "easter_offset", "from -80 to 250"),
+        (MOVING, {"easter_offset": 251}, "easter_offset", "from -80 to 250"),
+        (MOVING, {"easter_offset": 10**30}, "easter_offset", "from -80 to 250"),
+        (MOVING, {"easter_offset": 1.5}, "easter_offset", "integer"),
+        (FIXED, {"day_kind": "leak"}, "day_kind", "Input should be 'holy_day'"),
+        (FIXED, {"day_kind": None}, "day_kind", "Field required"),
+        (FIXED, {"name": " "}, "name", "must not be empty"),
+        (FIXED, {"name": "leak" * 31}, "name", "at most 120 characters"),
+        (FIXED, {"name": "Fair of {leak}"}, "name", "no blank"),
+        (FIXED, {"year": 1220}, "year", "Unexpected keyword"),
+    ],
+)
+def test_a_pack_with_a_bad_named_day_is_refused_whole_at_the_field_its_author_wrote(
+    tmp_path: Path, entry: dict[str, Any], patch: dict[str, Any], where: str, words: str
+) -> None:
+    before = dict(load_definitive_edition().entries)
+    good = {**FIXED, "id": "practice:good"}
+    with pytest.raises(CatalogError) as raised:
+        with_days(tmp_path, good, {**entry, **patch})
+    assert dict(load_definitive_edition().entries) == before
+    message = str(raised.value)
+    place = ".".join(filter(None, ("entries.1", "named_day", where)))
+    assert message.startswith(f"practice/days.json: {place}: ")
+    assert words in message
+    assert "leak" not in message
+    assert str(tmp_path) not in message
+
+
+def test_a_named_day_without_its_packs_prefix_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(CatalogError, match="must use pack prefix 'practice:'"):
+        with_days(tmp_path, {**FIXED, "id": "fair"})
+
+
+def test_armarius_ships_no_named_days() -> None:
+    assert load_definitive_edition().named_days == ()
+
+
+def test_a_named_day_falls_once_in_every_year(tmp_path: Path) -> None:
+    """Easter was 29 March in 1220 and 11 April in 1221. The furthest offsets
+    stay in the year of the earliest and the latest Easter there can be: 22
+    March in 72 and 25 April in 45."""
+    catalog = with_days(
+        tmp_path,
+        FIXED,
+        MOVING,
+        {**FIXED, "id": "practice:leap", "month": 2, "day": 29},
+        {**MOVING, "id": "practice:first", "easter_offset": -80},
+        {**MOVING, "id": "practice:last", "easter_offset": 250},
+    )
+    found = {entry.id.partition(":")[2]: entry for entry in catalog.named_days}
+    assert all(isinstance(entry, NamedDay) for entry in found.values())
+
+    assert found["fair"].in_year(1220) == day(1220, 6, 24)
+    assert found["procession"].in_year(1220) == day(1220, 5, 28)
+    assert found["procession"].in_year(1221) == day(1221, 6, 10)
+    assert found["leap"].in_year(1220) == day(1220, 2, 29)
+    assert found["leap"].in_year(1221) == day(1221, 2, 28)
+    for year in range(1, 10_000):
+        assert found["first"].in_year(year).year == year
+        assert found["last"].in_year(year).year == year
