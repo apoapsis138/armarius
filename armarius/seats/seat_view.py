@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
-from typing import cast, overload
+from typing import cast, final
 
-from ..records import Character, Covenant, Kept, Record, SagaDate
+from ..records import Character, Kept, Record, SagaDate
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -92,7 +92,7 @@ class _Projection:
         return _HIDDEN
 
 
-def _record(kept: Kept, read: dict[str, object]) -> Kept:
+def _record[K: Kept](kept: K, read: dict[str, object]) -> K:
     """`kept` holding `read`, and every other field at its default."""
     for each in fields(kept):
         if each.name not in read:
@@ -103,58 +103,55 @@ def _record(kept: Kept, read: dict[str, object]) -> Kept:
 
 
 class _SeenToken:
-    """Private token ensuring `SeenCharacter` is built only by `as_seen`."""
+    """Private token ensuring a `Seen` is built only by `as_seen`."""
 
 
 _SEEN_TOKEN = _SeenToken()
 
 
+@final
 @dataclass(frozen=True, slots=True)
-class SeenCharacter:
-    """A `Character` projected through `as_seen` for one viewer: every field
-    they may not read is at its default, and every hidden link is None.
+class Seen[R: Record]:
+    """A record projected through `as_seen` for one viewer: every field they
+    may not read is at its default, and every hidden link is None.
 
     Pattern: Branded Value Object, minted by one factory (`as_seen`). Only
     `as_seen` holds the private token needed to construct one, so strict
-    pyright refuses a raw `Character` at any seam that asks for
-    `SeenCharacter`, and `InitVar` prevents `dataclasses.replace` from forging
-    one with a stored token.
+    pyright refuses a raw record at any seam that asks for a `Seen` one, and
+    `InitVar` prevents `dataclasses.replace` from forging one with a stored
+    token.
     """
 
-    character: Character
+    record: R
     standing: Standing
     _token: InitVar[_SeenToken]
 
     def __post_init__(self, _token: _SeenToken) -> None:
         if _token is not _SEEN_TOKEN:
-            raise TypeError("SeenCharacter can only be built by seats.as_seen.")
+            raise TypeError("Seen can only be built by seats.as_seen.")
+
+    def __init_subclass__(cls) -> None:
+        raise TypeError("Seen has no subclass: only seats.as_seen builds one.")
+
+    @property
+    def character(self: Seen[Character]) -> Character:
+        """`record`, for a `SeenCharacter` alone."""
+        return self.record
 
 
-@overload
-def as_seen(
-    kept: Character, standing: Standing, knows: Callable[[str], bool]
-) -> SeenCharacter: ...
+type SeenCharacter = Seen[Character]
 
 
-@overload
-def as_seen(
-    kept: Covenant, standing: Standing, knows: Callable[[str], bool]
-) -> Covenant: ...
-
-
-def as_seen(
-    kept: Character | Covenant, standing: Standing, knows: Callable[[str], bool]
-) -> SeenCharacter | Covenant:
+def as_seen[R: Record](
+    kept: R, standing: Standing, knows: Callable[[str], bool]
+) -> Seen[R]:
     """`kept` holding only what a viewer of that `standing` to it may read,
     by the seat view's rules: a field they may not read is at its default, and
-    a link to a record they don't `knows` of is None. A `Character` is wrapped
-    in `SeenCharacter` so callers cannot substitute an unredacted record."""
+    a link to a record they don't `knows` of is None. It comes wrapped in
+    `Seen`, so callers cannot substitute an unredacted record."""
     projection = _Projection(FIELDS, knows, _record)
     redacted = _record(kept, projection.fields_of(kept, standing))
-    if isinstance(redacted, Character):
-        return SeenCharacter(redacted, standing, _SEEN_TOKEN)
-    assert isinstance(redacted, Covenant)
-    return redacted
+    return Seen(redacted, standing, _SEEN_TOKEN)
 
 
 def _reads_entry(

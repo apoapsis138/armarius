@@ -68,10 +68,6 @@ ALLOWED: Mapping[tuple[str, str], str] = {
         "asserts isinstance(inner, QStyledItemDelegate)",
     ): "Qt gives every item view one",
     (
-        "armarius/seats/seat_view.py",
-        "asserts isinstance(redacted, Covenant)",
-    ): "what is redacted is a Character or a Covenant, by its type",
-    (
         "armarius/store/repository.py",
         "asserts isinstance(record, record_type)",
     ): "boundary.decode has checked the row and makes the kind asked for",

@@ -29,8 +29,7 @@ import aiohttp
 from pydantic import TypeAdapter, ValidationError
 
 from ..records import (
-    Character,
-    Covenant,
+    Record,
     SagaDate,
     SagaInfo,
     check_plain_id,
@@ -40,7 +39,7 @@ from ..seats import Role
 from ..settings import normalize_host_url
 from ..store import InvalidRecord
 from ..store.boundary import parse_date, validate
-from ..store.kinds import BY_NAME, SAGA
+from ..store.kinds import BY_NAME, SAGA, kind_of
 from .identity import KeychainStore, KeyStore, NoKeychainError, normalise_pin
 from .invites import (
     InviteError,
@@ -451,11 +450,16 @@ class RemoteView:
 
     change_counter: int
     info: SagaInfo
-    covenants: tuple[Covenant, ...]
-    characters: tuple[Character, ...]
+    #: By kind, one entry for every kind the store knows. A kind's records keep
+    #: the order the host sent them in.
+    records: Mapping[type[Record], tuple[Record, ...]]
     versions: Mapping[str, int]
     pictures: frozenset[str]
     diary: tuple[RemoteDiaryEntry, ...]
+
+    def records_of[R: Record](self, kind: type[R]) -> tuple[R, ...]:
+        """The records of `kind` this seat may read; empty if there are none."""
+        return cast("tuple[R, ...]", self.records[kind_of(kind).record])
 
 
 def _as_strict_int(value: object, name: str) -> int:
@@ -466,11 +470,12 @@ def _as_strict_int(value: object, name: str) -> int:
 
 def _parse_records(
     raw_records: object,
-) -> tuple[tuple[Covenant, ...], tuple[Character, ...], dict[str, int]]:
+) -> tuple[dict[type[Record], tuple[Record, ...]], dict[str, int]]:
     if not isinstance(raw_records, list):
         raise UnreadableReply("Host view records must be a list.")
-    covenants: list[Covenant] = []
-    characters: list[Character] = []
+    records: dict[type[Record], list[Record]] = {
+        kind.record: [] for kind in BY_NAME.values()
+    }
     versions: dict[str, int] = {}
     for entry in cast("list[object]", raw_records):
         if not isinstance(entry, dict):
@@ -479,6 +484,7 @@ def _parse_records(
         kind_name = item.get("kind")
         if not isinstance(kind_name, str) or kind_name not in BY_NAME:
             raise UnreadableReply("Host view named an unknown record kind.")
+        kind = BY_NAME[kind_name]
         version = _as_strict_int(item.get("version"), "record version")
         if version < 1:
             raise UnreadableReply("Host view record version must be positive.")
@@ -487,18 +493,15 @@ def _parse_records(
             raise UnreadableReply("Host view record fields must be an object.")
         field_map = cast("dict[str, Any]", fields)
         try:
-            record = validate(BY_NAME[kind_name], field_map, found_in="host view")
+            record = validate(kind, field_map, found_in="host view")
             check_plain_id(record.id, "id")
         except (InvalidRecord, ValueError) as exc:
             raise UnreadableReply(str(exc)) from exc
         if record.id in versions:
             raise UnreadableReply("Host view listed a record id twice.")
         versions[record.id] = version
-        if isinstance(record, Covenant):
-            covenants.append(record)
-        elif isinstance(record, Character):
-            characters.append(record)
-    return tuple(covenants), tuple(characters), versions
+        records[kind.record].append(record)
+    return {kind: tuple(found) for kind, found in records.items()}, versions
 
 
 def _parse_diary(raw_diary: object) -> tuple[RemoteDiaryEntry, ...]:
@@ -535,7 +538,7 @@ def parse_remote_view(raw: object) -> RemoteView:
         info = validate(SAGA, cast("dict[str, Any]", raw_info), found_in="host view")
     except InvalidRecord as exc:
         raise UnreadableReply(str(exc)) from exc
-    covenants, characters, versions = _parse_records(obj.get("records"))
+    records, versions = _parse_records(obj.get("records"))
     raw_pictures = obj.get("pictures")
     if not isinstance(raw_pictures, list) or not all(
         isinstance(name, str) and bool(name)
@@ -547,8 +550,7 @@ def parse_remote_view(raw: object) -> RemoteView:
     return RemoteView(
         change_counter=counter,
         info=info,
-        covenants=covenants,
-        characters=characters,
+        records=records,
         versions=versions,
         pictures=pictures,
         diary=diary,
