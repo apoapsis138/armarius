@@ -86,6 +86,9 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-PLACE": (SG,),
     "hidden-place": (SG,),
     "secret-feast": (SG,),
+    # The realm of an aura the players may not know of.
+    "infernal": (SG,),
+    "PLACE-LINE": (SG,),
     "OVERFLOW": (),
 }
 
@@ -116,7 +119,10 @@ def path_fixture(tmp_path: Path) -> Path:
                 parent_id="hidden-place",
                 known=True,
                 storyguide_id="sg",
-                auras=(Aura(realm="divine", rating=2, day_ratings=(feast,)),),
+                auras=(
+                    Aura(realm="divine", rating=2, day_ratings=(feast,)),
+                    Aura(realm="infernal", rating=2, known=False),
+                ),
             )
         )
         tx.put(
@@ -228,9 +234,12 @@ def path_fixture(tmp_path: Path) -> Path:
 
 
 def test_each_marked_word_reaches_only_the_seats_that_may_read_it(path: Path):
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(saga.get(Place, "hidden-place").record)
+        tx.write_diary("sg", "PLACE-LINE", {"hidden-place"})
     with SagaReader.open(path) as saga:
         kept = [saga.find(kind.record) for kind in KINDS]
-        whole = repr([*kept, saga.kept_overflow()])
+        whole = repr([*kept, saga.kept_overflow(), saga.diary()])
         views = {viewer: repr(seat_view(saga, viewer)) for viewer in VIEWERS}
 
     assert [word for word in MARKED if word not in whole] == []
