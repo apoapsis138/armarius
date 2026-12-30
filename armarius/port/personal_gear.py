@@ -98,6 +98,9 @@ WEAPON_COLUMNS: Final = (
 )
 ARMOR_COLUMNS: Final = ("Name", _WHERE, "Cost", "Qty", "Prot", "Load")
 ITEM_COLUMNS: Final = ("Name", _WHERE, "Qty", "Load")
+#: What an Armor Protection ends in, and its note opens with, when it isn't the
+#: armor's own.
+CHANGED: Final = "*"
 #: What the Creation Worksheet has, of every kind in one list.
 _STARTING_COLUMNS: Final = ("Item", _WHERE, "Cost", "Qty", "Load")
 #: What a piece's details call each figure of its entry's, by its column.
@@ -292,7 +295,8 @@ def encumbrance(context: SeenContext) -> tuple[Entry, ...]:
             ),
         )
 
-    protection = str(protection_total(rules).total)
+    mark = CHANGED if _protection_notes(rules) else ""
+    protection = f"{protection_total(rules).total}{mark}"
     return (
         worked("Load", load, (), by_line=False),
         worked("Burden", burden, (loads,)),
@@ -309,7 +313,7 @@ def _protection_notes(context: RuleContext) -> tuple[str, ...]:
         for line in protection_total(context).lines
         if not worn or line.source_id != worn.piece.entry
     )
-    return (f"Armor Protection includes {changes}.",) if changes else ()
+    return (f"{CHANGED} Includes {changes}",) if changes else ()
 
 
 def _weighed(context: RuleContext, load: Breakdown) -> tuple[Passage, ...]:

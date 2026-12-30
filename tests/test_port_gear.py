@@ -163,8 +163,8 @@ def test_what_a_flaw_changes_of_armor_is_said(tmp_path: Path):
     gear = _section(sheet, "personal_gear")
     assert gear.entries[1].cells == ("Burden", "3")
     assert _facts(gear.entries[2]) == {"Load": "4", "Burden": "3"}
-    assert gear.entries[3].cells == ("Armor Protection", "3")
-    assert gear.notes == ("Armor Protection includes -1 from Primitive Equipment.",)
+    assert gear.entries[3].cells == ("Armor Protection", "3*")
+    assert gear.notes == ("* Includes -1 from Primitive Equipment",)
     # The armor's own row has the book's figure.
     armor = _section(sheet, "armor")
     assert armor.entries[0].cells[armor.columns.index("Prot")] == "+4"
