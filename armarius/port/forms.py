@@ -19,10 +19,7 @@ from ..commands import (
     Desk,
     Refused,
     Seat,
-    SwitchRule,
 )
-from ..records import SagaInfo
-from ..rules import OPTIONS, RuleKey, is_on
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 
@@ -393,21 +390,3 @@ class Act:
 def actor_for(viewer: Viewer) -> Actor:
     """Whom a Command built from `viewer`'s answers is from."""
     return Desk() if viewer == DESKTOP else Seat(viewer.id)
-
-
-def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
-    """Ask whether the saga uses the rule (ADR 0053)."""
-    option = OPTIONS[key]
-    name = option.name
-
-    def build(answers: Mapping[str, Answer]) -> Command:
-        on = answers.get("on")
-        if not isinstance(on, bool):
-            raise ValueError(f"{name} is used or it isn't.")
-        return SwitchRule(actor=actor, key=key, on=on)
-
-    label = option.question or f"Use {name}"
-    question = Question(key="on", label=label, kind="yes_no", now=is_on(info, key))
-    return FormRequest(
-        title=name, asks=lambda _: Asked(questions=(question,)), build=build
-    )

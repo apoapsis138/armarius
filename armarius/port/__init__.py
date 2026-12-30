@@ -11,7 +11,6 @@ from .creation import (
     MoveToPlayForm,
     OneAbilityForm,
     Picked,
-    short_name,
 )
 from .deleting import DeleteCharacterForm, delete_saga_form
 from .entered_dice import (
@@ -40,7 +39,6 @@ from .forms import (
     Ticked,
     Told,
     prepare_next,
-    switch_rule,
 )
 from .house_rules import (
     AddHouseRuleForm,
@@ -288,8 +286,6 @@ __all__ = [
     "saga_content_view",
     "saga_view",
     "save_settings_form",
-    "short_name",
-    "switch_rule",
     "xp_row_command",
     "xp_table_add",
     "xp_table_rows",

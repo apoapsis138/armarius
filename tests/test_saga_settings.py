@@ -37,7 +37,6 @@ from armarius.port import (
     reconcile,
     saga_view,
     save_settings_form,
-    switch_rule,
 )
 from armarius.port.saga_settings import (
     WHO_ROLLS_KEY,
@@ -475,12 +474,6 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         assert WhoRollsForm().request(reader, SG2, CATALOG) is None
         assert by_key["strict_creation"].entry.citation is None
         assert by_key["stress_dice"].entry.citation == OPTIONS["stress_dice"].citation
-
-        # Strict creation question in port/forms.py must not read "Use Enforce creation rules strictly".
-        (strict_q,) = (
-            switch_rule(reader.info(), "strict_creation", Desk()).asked().questions
-        )
-        assert strict_q.label == "Enforce creation rules strictly"
 
         # Immediate rule switch form asks nothing and builds SwitchRule.
         toggle = ToggleRuleForm(key="strict_creation", on=True).request(
