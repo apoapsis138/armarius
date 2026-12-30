@@ -12,7 +12,7 @@ from armarius.commands import Applied
 from armarius.port import StepView, character_sheet, character_worksheet
 from armarius.port.printing import PrintOptions, printed_sheet
 from armarius.port.taking import DeleteVirtueForm, EditVirtueForm
-from armarius.records import Character, Grant, TakenEntry
+from armarius.records import Character, Chosen, Grant, TakenEntry
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -104,3 +104,20 @@ def test_copies_that_gave_different_things_are_listed_apart(tmp_path: Path) -> N
     path = new_saga(tmp_path, replace(KIT, virtues_and_flaws=held))
     keys = [entry.key for entry in _virtues(path, catalog).sections[0].entries]
     assert keys == ["#first", "#first-gift", "#last", "#last-gift"]
+
+
+def test_how_a_copy_was_gained_or_saved_does_not_set_it_apart(tmp_path: Path) -> None:
+    later = Grant(gained="gained In Play", reason="Story", book="House Rules", page=1)
+    chosen = (Chosen(blank="characteristic", value="intelligence"),)
+    held = (
+        TakenEntry(
+            id="vf_great_characteristic", detail="Intelligence", copy_id="first"
+        ),
+        TakenEntry(
+            id="vf_great_characteristic", choices=chosen, grant=later, copy_id="last"
+        ),
+    )
+    kit = replace(KIT, intelligence=3, virtues_and_flaws=held)
+    path = new_saga(tmp_path, kit)
+    (entry,) = _virtues(path, CATALOG).sections[0].entries
+    assert entry.cells[0] == "Great (Intelligence) \u00d7 2"

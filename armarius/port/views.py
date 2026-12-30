@@ -371,16 +371,25 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
         replace(
             entry,
             details=entry.details and replace(entry.details, remarks=remarks),
-            apart=(repr(taken.choices), *_gave(held, taken)),
+            apart=(_apart(context.catalog, held, taken),),
         )
         for entry, taken, remarks in zip(listed, held, _remarks(rules), strict=True)
     )
 
 
-def _gave(held: tuple[TakenEntry, ...], giver: TakenEntry) -> Iterator[str]:
-    """What that copy gave them, of all they `held`."""
-    for each in given_by_copy(held, giver):
-        yield repr((each.id, each.detail, each.choices))
+def _apart(
+    catalog: Catalog, held: tuple[TakenEntry, ...], taken: TakenEntry, slot: str = ""
+) -> str:
+    """What sets that copy apart from another of its name: what was chosen for
+    it, its realm and what it gave, of all they `held`. Not how it came."""
+    chosen = catalog.as_chosen(taken)
+    rest = tuple(each for each in held if each is not taken)
+    gave = sorted(
+        repr(gift.id) + _apart(catalog, rest, gift, gift.grant.choice)
+        for gift in given_by_copy(rest, taken)
+        if gift.grant
+    )
+    return repr((chosen.detail, chosen.choices, chosen.realm, slot, gave))
 
 
 def _remarks(context: RuleContext) -> tuple[tuple[Remark, ...], ...]:

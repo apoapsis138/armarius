@@ -341,3 +341,11 @@ def test_every_house_has_its_symbol() -> None:
     assert HOUSE_SYMBOLS.keys() == {
         key for key, entry in CATALOG.entries.items() if isinstance(entry, House)
     }
+
+
+def test_a_template_summary_says_a_repeated_virtue_once(tmp_path: Path) -> None:
+    with SagaReader.open(new_saga(tmp_path, info=MATRIX)) as reader:
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+    asked = form.asked({"type": "magus", "template:magus": "template_bonisagus"})
+    assert asked.says.count("Great (Intelligence)") == 1
+    assert "Great (Intelligence) \u00d7 2" in asked.says

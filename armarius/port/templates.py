@@ -3,6 +3,7 @@ starts listed with them."""
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Final
@@ -17,6 +18,7 @@ from ..catalog import (
     VirtueSize,
 )
 from ..records import CharacterType, ordered
+from ..rules import times
 from .forms import Answer, Question
 from .quick_starts import told_of
 from .sheet import Entry, SectionView
@@ -131,11 +133,16 @@ def _summed_up(catalog: Catalog, template: CharacterTemplate) -> str:
     return "\n".join(
         (
             f"{template.name} (age {template.age}{of_house})",
-            f"Virtues and Flaws: {', '.join(_virtues_and_flaws(catalog, template))}",
+            f"Virtues and Flaws: {_listed_once(_virtues_and_flaws(catalog, template))}",
             *([f"Best Arts: {arts}"] if arts else []),
             template.advice,
         )
     )
+
+
+def _listed_once(names: list[str]) -> str:
+    """`names` in their order, a repeated one once with how often."""
+    return ", ".join(times(name, taken) for name, taken in Counter(names).items())
 
 
 def _virtues_and_flaws(catalog: Catalog, template: CharacterTemplate) -> list[str]:

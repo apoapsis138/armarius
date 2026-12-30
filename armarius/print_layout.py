@@ -792,11 +792,8 @@ def _taken(entries: Sequence[Listed]) -> list[Entry]:
     found: list[Entry] = []
     for entry in entries:
         name, *rest = _cells(entry, 3)
-        details = entry.details
-        wrong = [r.words for r in details.remarks if r.mark == "✘"] if details else []
-        words = (details.description if details else "", *wrong)
         note = " · ".join(filter(None, rest))
-        found.append(Entry(name, note, " ".join(filter(None, words))))
+        found.append(Entry(name, note, entry.reads_as()[1]))
     return [
         replace(entry, name=times(entry.name, n)) for entry, n in Counter(found).items()
     ]
