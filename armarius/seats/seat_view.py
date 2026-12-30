@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
-from typing import cast
+from typing import cast, final
 
 from ..records import Character, Kept, Record, SagaDate
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
@@ -109,6 +109,7 @@ class _SeenToken:
 _SEEN_TOKEN = _SeenToken()
 
 
+@final
 @dataclass(frozen=True, slots=True)
 class Seen[R: Record]:
     """A record projected through `as_seen` for one viewer: every field they

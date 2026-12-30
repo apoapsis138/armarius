@@ -328,6 +328,8 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
 
     with pytest.raises(UnreadableReply, match="unknown record kind"):
         parse_remote_view(view(made_up))
+    with pytest.raises(TypeError, match="Familiar isn't a kind"):
+        parse_remote_view(view()).records_of(Familiar)
 
     monkeypatch.setattr(store_kinds, "KINDS", kinds)
     monkeypatch.setitem(store_kinds.BY_NAME, made_up.name, made_up)

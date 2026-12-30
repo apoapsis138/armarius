@@ -196,7 +196,8 @@ def test_pyright_rejects_a_raw_record_at_port_seam(tmp_path: Path) -> None:
         "good: Seen[Covenant] = as_seen(whole, 'anyone', lambda _: False)\n"
         "bad_covenant: Seen[Covenant] = whole\n"
         "bad_kind = called(good)\n"
-        "bad_reader = good.character\n",
+        "bad_reader = good.character\n"
+        "class Forged(Seen[Covenant]): ...\n",
         encoding="utf-8",
     )
     config = tmp_path / "pyrightconfig.json"
@@ -221,6 +222,7 @@ def test_pyright_rejects_a_raw_record_at_port_seam(tmp_path: Path) -> None:
     assert output.count("reportArgumentType") == 4
     assert output.count("reportAssignmentType") == 1
     assert output.count("reportAttributeAccessIssue") == 1
+    assert output.count("reportGeneralTypeIssues") == 1
 
 
 def test_pyright_rejects_seat_auth_reads_on_saga_reads(tmp_path: Path) -> None:

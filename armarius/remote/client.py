@@ -39,7 +39,7 @@ from ..seats import Role
 from ..settings import normalize_host_url
 from ..store import InvalidRecord
 from ..store.boundary import parse_date, validate
-from ..store.kinds import BY_NAME, SAGA
+from ..store.kinds import BY_NAME, SAGA, kind_of
 from .identity import KeychainStore, KeyStore, NoKeychainError, normalise_pin
 from .invites import (
     InviteError,
@@ -458,7 +458,7 @@ class RemoteView:
 
     def records_of[R: Record](self, kind: type[R]) -> tuple[R, ...]:
         """The records of `kind` this seat may read; empty if there are none."""
-        return cast("tuple[R, ...]", self.records[kind])
+        return cast("tuple[R, ...]", self.records[kind_of(kind).record])
 
 
 def _as_strict_int(value: object, name: str) -> int:
