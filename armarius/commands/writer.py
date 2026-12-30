@@ -760,7 +760,7 @@ def _keep_account(
     """Write the Diary entry for what `command` changed, or only that a
     storyguide changed it."""
     if command.writes_diary:
-        _enter(tx, command, viewer, words)
+        _enter(tx, command, viewer, words, read_by_all=command.read_by_all)
     elif viewer.role == "storyguide":
         tx.record_storyguide_change(actor_name(command.actor))
 
@@ -771,11 +771,23 @@ def _enter(
     viewer: Viewer,
     words: str,
     also_about: Collection[str] = (),
+    *,
+    read_by_all: bool = False,
 ) -> frozenset[str]:
     """Write a Diary entry for what `tx` changed since its last one, in the name
-    of whoever asked for `command`. The ids of the records it is about."""
+    of whoever asked for `command`. The ids of the records it is about, which an
+    entry every seat reads must not have."""
     about = frozenset(tx.fresh | _found(command) | set(also_about))
+    if read_by_all and about:
+        raise RuntimeError(
+            f"{type(command).__name__} changed {sorted(about)} without an entry of"
+            " its own, and every seat would read of it."
+        )
     tx.write_diary(
-        actor_name(command.actor), words, about, as_player=viewer.role == "player"
+        actor_name(command.actor),
+        words,
+        about,
+        as_player=viewer.role == "player",
+        read_by_all=read_by_all,
     )
     return about

@@ -38,6 +38,7 @@ from armarius.port import FormRequest
 from armarius.port.childhoods import ChildhoodAnswersForm, SampleChildhoodForm
 from armarius.port.forms import Ticked
 from armarius.port.quick_starts import QuickStartForm
+from armarius.port.taking import with_room
 from armarius.records import AbilityXp, Character, Covenant, CreationSpend
 from armarius.rules import (
     NO_AURA,
@@ -415,11 +416,20 @@ def test_each_mythic_companion_has_what_their_page_requires(
         said = {**said, "The_book's_minimum_Abilities": least}
         if not least:
             said.pop("Area_Lore", None)
-    who, _ = made(writer, path, request.command(answers(request, **said)))
+    given = answers(request, **said)
+    who, _ = made(writer, path, request.command(given))
     called = {CATALOG.label(each) for each in who.virtues_and_flaws}
     assert held == called
     assert who.mythic_kind == quick.replace("quick_", "kind_")
     assert bool(who.creation_ledger) == (least and asks_least)
+    # What more is offered counts all the kind gives, just as it is saved.
+    asked = {each.key: each for each in request.asked(given).questions}
+    for kind in ("virtue", "flaw"):
+        listed = asked[f"more_{kind}"].listing
+        assert listed is not None
+        assert {entry.key for entry in listed.entries} == {
+            entry.id for entry in with_room(rules_of(who)) if entry.kind == kind
+        }
 
 
 def test_every_quick_start_is_tried_here() -> None:

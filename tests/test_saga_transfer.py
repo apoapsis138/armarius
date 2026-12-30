@@ -25,6 +25,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.store import (
+    DiaryEntry,
     InvalidRecord,
     LinkError,
     NewerSaga,
@@ -72,6 +73,9 @@ def saga(tmp_path: Path):
     with store.write() as tx:
         tx.set_info(SagaInfo(name="Durenmar", date=WINTER))
         tx.write_diary("seat-1", "The saga moved on to Winter 1220.", as_player=True)
+    with store.write() as tx:
+        tx.set_info(SagaInfo(name="Durenmar", date=WINTER))
+        tx.write_diary("", "The date was set by hand.", read_by_all=True)
     yield store
     store.close()
 
@@ -100,10 +104,18 @@ def test_an_exported_saga_imports_whole(saga: SagaStore, tmp_path: Path):
 
 def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
     with import_saga(export_saga(saga), _target(tmp_path)) as copy:
-        kept = [(e.date, e.actor, e.words, e.about, e.as_player) for e in copy.diary()]
-        assert kept == [
-            (AUTUMN, "", "Durenmar was founded.", {"cov-1", "ch-1"}, False),
-            (WINTER, "seat-1", "The saga moved on to Winter 1220.", None, True),
+        assert [replace(e, change_counter=0) for e in copy.diary()] == [
+            DiaryEntry(
+                0, AUTUMN, "", "Durenmar was founded.", frozenset({"cov-1", "ch-1"})
+            ),
+            DiaryEntry(
+                0,
+                WINTER,
+                "seat-1",
+                "The saga moved on to Winter 1220.",
+                as_player=True,
+            ),
+            DiaryEntry(0, WINTER, "", "The date was set by hand.", read_by_all=True),
         ]
         later = copy.change_counter + 1
         with copy.write() as tx:

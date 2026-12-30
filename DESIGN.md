@@ -144,7 +144,9 @@ open transaction and a revoked seat's queued Command never applies.
   due source is given and gives is in `due.py`. `SetDate` works nothing out.
   Each thing worked out has its own Diary entry, which names every record it
   tells of whether or not it
-  changed them, and the answer lists those its asker may read.
+  changed them, and the answer lists those its asker may read. Every seat reads
+  `SetDate`'s own entry, which its class marks with
+  `read_by_all: ClassVar[bool] = True`; no other Command's is.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
   confirms, and is refused once the saga's date has moved on. The saga keeps
@@ -159,6 +161,14 @@ open transaction and a revoked seat's queued Command never applies.
   value in each field its sender couldn't see or may not change, and is
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
+- **A change to one character is a `CharacterCommand`**
+  (`armarius/commands/character_command.py`, a Template Method): it is read,
+  changed by a rule, saved and checked in one order, and each kind says only
+  what the character becomes (`changed`), its `checks` and the Diary's words.
+  A form previews by asking the Command's `changed`, so it shows what the save
+  writes. Checks and words are given the character as whoever plays them may
+  read them. A Command that also changes another record or a roll has an
+  `apply` of its own.
 - **Rolls are Commands too.** The host throws the die once the roll has
   passed the same checks, and the roll goes on the Command's answer. Most
   change nothing in the saga, so they never wait for the file to be free to
