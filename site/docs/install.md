@@ -124,12 +124,12 @@ same tool. On a Mac or Linux, follow
 
 ### 2. Python 3.14 (uv does this for you)
 
-Armarius needs **Python 3.14** or later. You don't have to install it
+Armarius needs **Python 3.14.5** or later. You don't have to install it
 yourself: the first time Armarius starts, uv downloads Python 3.14 into its
 own folder and uses it only for Armarius. Any other Python on your computer
 is left alone.
 
-If you'd rather install Python yourself, get a 3.14 release from
+If you'd rather install Python yourself, get 3.14.5 or later from
 [python.org/downloads](https://www.python.org/downloads/).
 
 ### 3. Get the source

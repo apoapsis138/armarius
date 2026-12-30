@@ -63,14 +63,17 @@ two entries for **python.exe** and **python3.exe**.
 
 ### It says the Python version is wrong { #wrong-python }
 
-Armarius needs Python **3.14** or later, and an error mentioning
-`requires-python` or "3.14" means an older one was picked up. Let uv fetch
-the right one. In PowerShell, in the Armarius folder, run:
+Armarius needs Python **3.14.5** or later, and an error mentioning
+`requires-python` or "3.14" means an older one was picked up. Update uv, then
+let it fetch the right one. In PowerShell, in the Armarius folder, run:
 
 ```powershell
-uv python install 3.14
+uv self update
 uv sync
 ```
+
+If you installed uv with winget, use `winget upgrade --id=astral-sh.uv -e` for
+the first line instead.
 
 Then start Armarius again. This doesn't change any other Python on your
 computer.
