@@ -434,13 +434,12 @@ class SingleWriter:
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
                 self._play_by(catalog, tx.change_counter)
-        except BaseException as error:
-            if staged_snapshot is not None:
-                _unlink_best_effort(staged_snapshot)
-            if isinstance(error, _Refuse):
-                return error.refused
-            if isinstance(error, StoreError):
-                return store_error_refusal(error)
+        except (_Refuse, StoreError) as error:
+            _unlink_best_effort(staged_snapshot)
+            refusing = isinstance(error, _Refuse)
+            return error.refused if refusing else store_error_refusal(error)
+        except BaseException:
+            _unlink_best_effort(staged_snapshot)
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
@@ -673,7 +672,9 @@ def _publish_or_clear_snapshot(staged: Path, saga_path: Path) -> None:
         _remove_snapshot_best_effort(saga_path)
 
 
-def _unlink_best_effort(path: Path) -> None:
+def _unlink_best_effort(path: Path | None) -> None:
+    if path is None:
+        return
     try:
         path.unlink(missing_ok=True)
     except OSError:
