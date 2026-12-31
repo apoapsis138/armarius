@@ -16,7 +16,7 @@ can hold yet are listed at the end with what will hold them.
   `ruff format`, `ruff check` and `pyright` in one call.
 - **Before handing a change over:** `uv run python tools/story_check.py
   --full` runs the same checks on a clean commit and records HEAD and
-  pytest's summary line in `.git/story-check-passed/`. A single test runs on
+  pytest's summary line in `<git-common-dir>/story-check-passed/`. A single test runs on
   its own with `uv run python -m pytest -p no:xdist tests/<file>.py::<test>`.
 - **pyright reports 0 errors in strict mode**, for every module in
   `armarius/` and `tools/` but the unported ones on `pyproject.toml`'s
@@ -118,6 +118,10 @@ can hold yet are listed at the end with what will hold them.
 
 ## Code rules
 
+- **User data lives in the data folder, asked for each time.** Nothing calls
+  `paths.data_dir()`, or a function built on it, while a module is imported
+  (`tests/test_data_folder_on_import.py`, `tests/test_paths.py`), and no test
+  touches the computer's own (`own_data_folder` in `tests/conftest.py`).
 - **An import inside a function says why** in a `# start-up:` or
   `# cycle:` comment above it (`tests/test_function_imports.py`). A cycle
   is better fixed by moving the shared code down, or passing it in.
@@ -127,8 +131,8 @@ can hold yet are listed at the end with what will hold them.
   (`tests/test_catalog_shape_gates.py`). An entry may have more fields. Any
   other shape past 12 is several in one: give each kind a class and join
   them by `ByKind`, as `Asked` and `Fact` do.
-- **Comments state the rule, not who decided it or when.** Story and
-  feature numbers and tracker ids stay out of the code, the workflows and
+- **Comments state the rule, not who decided it or when.** Story, feature
+  and spec numbers and tracker ids stay out of the code, the workflows and
   changelog fragments, and no tracked file holds an invisible character
   (`tests/test_source_hygiene.py`).
 - **Help, labels, hints and Inspector text name the control or section, never
@@ -136,13 +140,8 @@ can hold yet are listed at the end with what will hold them.
   The test reads the help pages, `port/` and the ported `gui/`.
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
-  the core, records and Commands are frozen dataclasses. A Content pack
-  folder holds one root `pack.json` (`name`, a plain id up to 64 characters,
-  and `format_version`, a whole number starting at 1; newer versions are
-  refused with a message to update) plus lowercase `.json` entry files whose
-  entry ids all carry `<pack>:` as prefix (`read_pack`; threat model in
-  `docs/threat-model-content-packs.md`). Shipped catalogs (`data/de/`) stay
-  unprefixed (`load_catalog`).
+  the core, records and Commands are frozen dataclasses (DESIGN.md section 6,
+  `docs/threat-model-content-packs.md`).
 - **Numeric checks reject `bool`.** Use `is_whole_number`, `check_int`, or
   `type(x) is int` rather than bare `isinstance(..., int)`
   (`tests/test_bool_as_int_guard.py`).
@@ -151,20 +150,12 @@ can hold yet are listed at the end with what will hold them.
   `get_args` (for plain `Literal`), `closed_words`, `ordered`, or
   `choices_text`, and type tables keyed by their words with the alias
   (`tests/test_closed_sets_guard.py`).
-- **Ability keys and non-blank text use frozen Value Objects.** Use
-  `AbilityKey` and `NonBlankText` (`armarius/records.py`,
-  `tests/test_value_objects.py`) for Ability `(id, detail)` identity, details,
-  languages, specialties, and trait/reputation names so whitespace trimming,
-  non-blank checks and canonical case-folded equality live in one place while
-  display casing is preserved and saved/wire fields stay plain strings.
-  `Citation.book` uses `NonBlankText` for trimming and non-blank validation
-  with title and Saga source lookup in `Catalog.book_codes` / `BOOK_CODES`.
-- **Every record and catalog field classifies entry-id references vs plain data.**
-  Classify every field on `Kept` records and `Authored` catalog models in
-  `FIELD_ROLES` (`armarius/catalog/field_roles.py`,
-  `tests/test_field_classification.py`) as `"entry_id"` (wired into holder or
-  dependency extraction), `"nested"`, or `"plain"` (never walked as an entry
-  id).
+- **Ability keys and non-blank text use frozen Value Objects,** `AbilityKey`
+  and `NonBlankText` (`tests/test_value_objects.py`), so trimming and
+  case-folded equality live in one place; saved and wire fields stay plain
+  strings.
+- **Every record and catalog field is classified** as an entry-id reference or
+  plain data in `FIELD_ROLES` (`tests/test_field_classification.py`).
 - **A port question reads one snapshot of the saga**
   (`tests/test_single_snapshot.py`). A public function or method in
   `armarius/port/`, or of `SagaReads`, that reads the saga more than once
@@ -271,8 +262,7 @@ Each holds by review until the check named beside it lands.
 
 | Rule | What will hold it |
 | --- | --- |
-| User data lives in the data folder, asked for each time, and tests never touch it | A fixture and an import-time lint, with the store |
-| A behaviour change updates its help in the same change | A pull request check, once help is ported |
+| A behaviour change updates its help in the same change | A pull request check |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |

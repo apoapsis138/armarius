@@ -53,13 +53,10 @@ port names no widget, markup or place on screen, and
 `tests/test_desktop_port.py` holds it to that. A character sheet's sections
 are a plain dict by key (`port.SECTIONS`, Strategy), which is where a later
 feature adds its own.
-`tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
-no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
-5.x reader imported by the converter alone, one module opening a write
-connection, and seat-authentication readers, raw store reader openers and
-credential types imported only by `store/`, `commands/` and `remote/`. It also holds the type check to strict for everything in
-`armarius/` and `tools/` that isn't quarantined: a new module is checked
-strictly from the start.
+`tests/test_import_contracts.py` holds the boundaries (CONTRIBUTING.md,
+"Structure") and holds the type check to strict for everything in `armarius/`
+and `tools/` that isn't quarantined: a new module is checked strictly from the
+start.
 
 | Package | What lives there |
 | --- | --- |
@@ -67,7 +64,7 @@ strictly from the start.
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter), which kinds of day a date is, and the reckoning, which alone knows which days make a season |
 | `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; moving the date, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw, marking a day on the calendar, keeping a Place and switching a rule |
+| `commands/` | Commands, who may ask for each, and the single writer that applies each in one transaction with its Diary entry and change event |
 | `gui/` | The desktop, ported in place from 5.x |
 | `help/` | The Help topics, Markdown keyed by topic id |
 | `help_topics.py` | The Help topics read into a frozen book: the topic list, a topic's page, where a link leads, and the made About this App page |
@@ -80,7 +77,7 @@ strictly from the start.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps (the saga, its covenants, characters, Calendar entries and Places, and their Secrets) and the core Value Objects (`SagaDate`, `CatalogId`, `NonBlankText`, `AbilityKey`) |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, choosing a kind of Mythic Companion, taking and dropping a Virtue or Flaw and what each costs, creation experience, the checks of a character's creation and the list of rules a saga can switch |
+| `rules/` | The game rules over records and catalogs: the injected die source and one roll function, the `Modifier` Interpreter and each total's `Breakdown` |
 | `saga_list.py` | The save folder: what the Saga list shows of each saga in it, and making a new one there |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -106,159 +103,102 @@ that commits reaches the page as one Qt signal, `changed`, on Qt's own thread
 may read as a storyguide (`seats.readable` with `seats.DESKTOP`), so another
 storyguide's hidden records are neither named nor counted (ADR 0015). While
 they are ported, the largest files are split and inline styling moves into
-the theme:
-`tests/test_ui_budgets.py` holds the `paintEvent`, `setStyleSheet` and
-file-size ceilings in `tests/ui_budgets.json`. Every picture kept once drawn
-goes through one cache, `gui/image_cache.py`, which drops the picture used
-longest ago to stay within a budget of bytes; the same test refuses an
-unbounded cache on anything returning a `QPixmap` or `QImage`.
+the theme, under budgets that only go down (CONTRIBUTING.md, "Structure").
+Every picture kept once drawn goes through one cache, `gui/image_cache.py`,
+which drops the picture used longest ago to stay within a budget of bytes.
 
 ## 3. Changes: Commands and one writer
 
 Every change, from the desktop or a seat, is a Command: a frozen dataclass
 naming the change, who asks for it, and the version of each record it read.
 One single-writer executor applies each in one transaction (or, for one that
-declares `writes = False`, on one commit of the saga), refusing it if
-a record it read has changed since, writes its Diary entry (unless the Command
-class opts out with `writes_diary: ClassVar[bool] = False`, audited in
-`tests/test_disclosure_guard.py` for the creation-ledger Commands, which
-still record storyguide actors in `storyguide_change` so Undo Advance holds
-across restarts), then signals what changed (ADR 0048). Saved-seat persistence and seat admissions live on
-its `SeatWriter` collaborator (`SingleWriter.seats`, `armarius/commands/seats.py`),
-which shares the writer's transaction lock so revoking a seat waits for the
+writes nothing, on one commit of the saga), refusing it if a record it read
+has changed since, writes its Diary entry unless the Command class opts out,
+then signals what changed (ADR 0048). Saved-seat persistence and seat
+admissions live on its `SeatWriter` collaborator (`armarius/commands/seats.py`),
+which shares the writer's transaction lock, so revoking a seat waits for the
 open transaction and a revoked seat's queued Command never applies.
 
 - **Gather, then submit.** A desktop button asks all its questions in its
   dialogs first, then submits one Command, so no dialog is open while a
   transaction runs.
-- **A move of the date is one Command**, in `armarius/commands/dates.py`.
-  `Advance` asks each function in `DUE_SOURCES` for the first thing due by the
-  day it is going to, moves the date to the earliest, works that out, and asks
-  again; one that needs the storyguide stops it there. It never passes the
-  season's last night. `AdvanceSeason` does the same to that night, then runs
-  `SEASON_STEPS`, begins the next season and works out what is due by its first
-  morning, the last night's rest included. Something that stops it before the
-  season's work leaves the season open; something that stops it after leaves
-  the work done, and once. `DUE_SOURCES` and `SEASON_STEPS` are plain lists
-  each rule adds its own to (Strategy), since order and stopping matter; what a
-  due source is given and gives is in `due.py`. `SetDate` works nothing out.
-  A roll the app throws for a wound stops the move too if its character has
-  Confidence to spend on it (`Outcome.offered`) and whoever asked runs them. It
-  is given to them as a roll of their own, and to move the date again is to pass
-  on it. On the host's desktop, a move may instead rest at each thing due that
-  rolls a die (`Due.rolls`) for a character the desktop runs, for a person to
-  throw it with the roll's own Command. That it waits is worked out from the
-  saga and never saved, and another such move from there is refused.
-  Each thing worked out has its own Diary entry, which names every record it
-  tells of whether or not it
-  changed them, and the answer lists those its asker may read. Every seat reads
-  `SetDate`'s own entry, which its class marks with
-  `read_by_all: ClassVar[bool] = True`; no other Command's is.
+- **A move of the date is one Command** (`armarius/commands/dates.py`).
+  `Advance` asks each due source for the first thing due by the day it is going
+  to, moves the date to the earliest, works that out, and asks again, stopping
+  at one that needs the storyguide and never passing the season's last night.
+  `AdvanceSeason` does the same to that night, runs the season's steps, begins
+  the next season and works out what is due by its first morning. A stop before
+  the season's work leaves the season open; a stop after it leaves the work
+  done, and done once. `DUE_SOURCES` and `SEASON_STEPS` are plain lists each
+  rule adds its own to (Strategy), since order and stopping matter; what a due
+  source is given and gives is in `due.py`. A move also stops for a wound roll
+  that whoever asked may spend Confidence on, and on the host's desktop it may
+  rest at a die for a person to throw; that it waits is worked out from the
+  saga and never saved. Each thing worked out has its own Diary entry naming
+  every record it tells of, and the answer lists those its asker may read.
+  `SetDate` works nothing out, and its own entry is the one every seat reads.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
-  confirms, and is refused once the saga's date has moved on. The saga keeps
-  which move can be undone (`undoable_at`), so a snapshot file that couldn't be
-  replaced or removed is refused.
-- **One permission rule per Command**, in `armarius/commands/permissions.py`,
+  confirms, and is refused once the saga's date has moved on or the snapshot
+  couldn't be replaced or removed.
+- **One permission rule per Command** (`armarius/commands/permissions.py`),
   asked inside the transaction and the same for the desktop and a seat. A
-  Command with no rule is refused to everyone. Every `SagaCommand` defaults to
-  `discloses = True` (`tests/test_disclosure_guard.py`), so an answer asked
-  for in a role a seat no longer holds is dropped unless a Command explicitly
-  opts out. An edit keeps the saga's own
-  value in each field its sender couldn't see or may not change, and is
-  refused if it alters one that is `closed` (`armarius/seats/fields.py`):
-  what a Command of its own changes, such as a Characteristic.
+  Command with no rule is refused to everyone. By default an answer asked for
+  in a role a seat no longer holds is dropped
+  (`tests/test_disclosure_guard.py`). An edit keeps the saga's own value in each
+  field its sender couldn't see or may not change, and is refused if it alters
+  one that only a Command of its own changes (`armarius/seats/fields.py`).
 - **A change to one character is a `CharacterCommand`**
   (`armarius/commands/character_command.py`, a Template Method): it is read,
   changed by a rule, saved and checked in one order, and each kind says only
-  what the character becomes (`changed`), its `checks` and the Diary's words.
-  A form previews by asking the Command's `changed`, so it shows what the save
-  writes. Checks and words are given the character as whoever plays them may
-  read them. A Command that also changes another record or a roll has an
-  `apply` of its own.
-- **Rolls are Commands too.** The host throws the die once the roll has
-  passed the same checks, and the roll goes on the Command's answer. Most
-  change nothing in the saga, so they never wait for the file to be free to
-  write. One that costs something as it is thrown, such as a Fatigue roll, says
-  it `writes`, and saves the cost in the transaction it is thrown in: a roll
-  whose cost can't be saved is never told to anyone. One roll Command may make
-  several throws (`throws`), each worked out from what the last one cost, held
-  and amended on its own, and saved together or not at all. A roll that claims a
-  circumstance may write too (`may_write`), since a botch then can aggravate a
-  Lingering Injury.
-  Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
-  the character as they were and who asked. A Command that depends on a rule
-  carries the person's choices, never a figure worked out before, and is
-  refused if a rule it needs has been switched off while it waited. Every
-  roll is a `RollCommand` (`armarius/commands/rolling.py`, a Template
-  Method): the checks and the throw are shared, and each kind says only what
-  its total is made of.
+  what the character becomes, its checks and the Diary's words. A form previews
+  by asking the same change, so it shows what the save writes. Checks and words
+  are given the character as whoever plays them may read them.
+- **Rolls are Commands too.** Every roll is a `RollCommand`
+  (`armarius/commands/rolling.py`, a Template Method): the checks and the throw
+  are shared, and each kind says only what its total is made of. The host throws
+  the die once the roll has passed the checks. Most rolls change nothing, so
+  they never wait for the file to be free to write. One that costs something as
+  it is thrown saves the cost in the same transaction, so a roll whose cost
+  can't be saved is never told to anyone, and several throws of one Command are
+  saved together or not at all. A Command that depends on a rule carries the
+  person's choices, never a figure worked out before, and is refused if a rule
+  it needs has been switched off while it waited.
 - **A roll may be amended.** The writer holds the latest roll each asker made
   for each character, in memory alone (a small Memento), so that
-  `SpendConfidence` can add to it and judge it again. The amended roll keeps
-  its id and goes where the first one went. A Fatigue roll is let go once
-  its character has rested or the date has changed, since Confidence would give
-  back a later loss.
-  One for a wound is let go once anything else changes its character's wounds or
-  death, the date is moved, or anyone rolls for one of their wounds again. One
-  for tonight's sleep is let go once the date moves.
-  Otherwise one asker's roll never replaces another's. Confidence changes only by the
-  Commands in `armarius/commands/confidence.py`; an edit can't touch it.
-- **A question about a Command isn't one.** What base botch dice a roll would
-  have is read outside the writer's queue, on the asker's thread or, for a
-  seat, the host's worker, from the Command that would be sent and through
-  the same checks (`armarius/commands/questions.py`), so both are refused
-  alike. How each step of a character's creation stands is asked the same way.
-- **Creation advises** (ADR 0052). While a character is In Creation, each
-  step has a check (`armarius/rules/creation.py`) that says `✔`, `✘`, `○` or
-  `☞` with its book and page. What goes over its points is saved and marked.
-  `FinishCreation` runs an ordered list, every check and then every effect,
-  in one transaction and moves the character In Play; `run_finish`
-  (`armarius/commands/creation.py`) runs such a list over anything being
-  made. Only the saga's strict switch lets a `✘` or a `○` refuse it, and never
-  for points left to spend. A step on the Worksheet wears the worst of its
-  checks' marks, and no better than `○` until anyone has got to it.
+  `SpendConfidence` can add to it and judge it again under the same id. It is
+  let go once what it rested on has changed, so Confidence can't give back a
+  later loss; otherwise one asker's roll never replaces another's. Confidence changes only by the Commands in
+  `armarius/commands/confidence.py`; an edit can't touch it.
+- **A question about a Command isn't one.** What a roll or a creation step
+  would be is read outside the writer's queue from the Command that would be
+  sent and through the same checks (`armarius/commands/questions.py`), so both
+  are refused alike.
+- **Creation advises** (ADR 0052). While a character is In Creation, each step
+  has a check (`armarius/rules/creation.py`) that marks it with its book and
+  page. What goes over its points is saved and marked. `FinishCreation` runs
+  every check and then every effect, in one transaction, and moves the
+  character In Play. Only the saga's strict switch lets a failed or unfinished
+  check refuse it, and never for points left to spend.
 - **Every spend of what a character is made with is a saved fact, and every
-  budget is worked out from them.** `SpendCreationXp` puts experience in an Art
-  or an Ability, `TakeStartingSpell` adds a spell, each with a line in the
-  character's creation ledger, `SetCreationXp` saves one budget's Ability
-  row edits, `RefundCreationXp` takes a line back, and `RenameAbility` changes what fills
-  an Ability's blank, on it and on every line that paid for it
-  (`armarius/rules/experience.py`, `armarius/rules/starting_spells.py`). Each
-  budget is a `CreationStage` entry in the catalog, which says who it is for,
-  what it buys and which Abilities it asks for, so a pack adds one without a
-  change to a Command. A stage that follows another, as a magus's years after
-  apprenticeship do, goes one by one: a spend names the age reached in its
-  year, what a year leaves goes into the next, a spell is held to the scores
-  they had by its year (one from the apprenticeship, to those it ended with, as
-  its least Abilities are), and `DeclareLabSeasons` keeps the seasons of lab
-  work that take from it in the same ledger (`armarius/rules/stage_years.py`).
-  A saga may switch on spending those years as one sum, and then a spend needs no
-  year, and a spell from any of them is held to the scores they end with.
-- **What an entry gives for free is data.** A House is a catalog entry whose
-  `Grants` lists Virtues and Flaws, choices among them, open slots and
-  Abilities at 1. `ChooseHouse` writes each onto the character with a `Grant`
-  saying what gave it, why and on which page, in place of what the House
-  before gave (`armarius/rules/houses.py`). A kind of Mythic Companion is one
-  too, with a second `Grants` for what it requires, the least Abilities it
-  asks for and the points its text gives, which are declared and not yet
-  totalled; `ChooseMythicKind` writes it (`armarius/rules/mythic_kinds.py`).
-  Both read `Grants` through `armarius/rules/grants.py`. A magical tradition
-  (`MagicalTradition`) answers a tradition-bearing House's three free slots as
-  House gifts and lists any paid required entries through `Grants` as well;
-  `ChooseTradition` (and `ChooseHouse` with a tradition) writes membership and
-  marks newly added required entries `by_tradition` (`armarius/rules/magical_traditions.py`).
-  A player's edit can't touch those marks.
-- **A Virtue or Flaw is taken and dropped one at a time.** Every Command
-  that changes what a character holds does it through
-  `armarius/rules/taking.py`, choosing a House included, and a player has no
-  other way to. An entry says how many times it may be taken, in all and with the
-  same detail, or it may be taken once, and a take past that is refused. A
-  limit of creation is not: Flaw points, Minor Flaws, Virtue points the
-  Flaws don't pay for and what a character's type may not have are marked
-  (`armarius/rules/virtue_points.py`). What a House gives is free and outside
-  the points. In Play only a storyguide takes or drops one; the `Grant` then
-  says how it was gained, and nothing is checked.
+  budget is worked out from them.** Experience, spells and lab seasons are lines
+  in the character's creation ledger (`armarius/rules/experience.py`,
+  `armarius/rules/starting_spells.py`). Each budget is a `CreationStage` entry
+  in the catalog, saying who it is for, what it buys and which Abilities it asks
+  for, so a pack adds one without a change to a Command. A stage that follows
+  another goes one year at a time (`armarius/rules/stage_years.py`), unless the
+  saga switches on spending those years as one sum.
+- **What an entry gives for free is data.** A House, a kind of Mythic Companion
+  and a magical tradition are catalog entries whose `Grants`
+  (`armarius/rules/grants.py`) list Virtues and Flaws, choices among them, open
+  slots and Abilities. Choosing one writes each onto the character with a
+  `Grant` saying what gave it, why and on which page, in place of what the one
+  before gave. A player's edit can't touch those marks.
+- **A Virtue or Flaw is taken and dropped one at a time,** always through
+  `armarius/rules/taking.py`, and a player has no other way to. A take past how
+  often an entry may be taken is refused; a limit of creation is only marked
+  (`armarius/rules/virtue_points.py`). What a House gives is free. In Play only
+  a storyguide takes or drops one, and nothing is checked.
 
 ## 4. Data
 
@@ -301,201 +241,123 @@ or a reason it is dropped when the converter lands.
 ## 5. Effects: one modifier model
 
 Every catalog entry that can change a number carries its effects as
-`Modifier`s: which total it applies to (`TotalKind`), an amount, whether it
-changes the total itself or its stress-roll `botch_dice` (`affects`, where
-the total accepts it), and optionally a declarative `when` condition
-(`Condition`) evaluated by the data-driven `Modifier` Interpreter
-(`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
-saga, character, the aura they act in (`ActingAura`), loaded `Catalog`, the
-circumstances a roller claims and the other person, whom a roll is with (ADR 0002, ADR 0053). A
-condition is a state the character holds, a circumstance, such as a roll that
-involves sight, the other person, of one kind of being or any, or gear in use:
-a weapon in hand or armor worn, of any cost but the one it names (`UsesGear`).
-`activity` joins the shape as rules need it. The `every_roll` and `stress_roll` totals reach any roll
-made. A bonus that doesn't add to every other is `Unstacked`: only the best
-`among` a named group counts, or, with none named, it counts only if it is more
-than all the other bonuses together, and then they don't. A `Ratio` multiplies
-or increases a whole total, or, with `chosen`, only a total that adds the Art its
-entry's blank names. An amount the book prints as
-a range names its far end in `amount_to`, botch dice taken away may leave a
-`floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
-`TARGETS`
-(`armarius/catalog/effects.py`) declares which `TotalKind`s take a required
-`target` from a closed list (such as `"characteristic"`), which take an
-optional catalog entry `target` and `detail` (such as `"ability"`, checked
-by `REFERENCE_CHECKS` in `armarius/catalog/references.py`), and which accept
-`botch_dice` modifiers; a pack naming anything else is refused. Every rule reads a Characteristic through
-`characteristic_total` (`armarius/rules/characteristics.py`), so a child's
-age or an entry that changes it reaches every total that uses it. `Breakdown.worked` holds the one order every total is worked in: what is added
-to the score, the rule's own formula, what is added to the total, what
-multiplies it (the least first, each rounded down), what increases it (the
-largest first, each rounded up), then the most a roll may come to. An entry
-may be written `same_as` another, whose numbers, gifts, facts and handler are
-copied as the catalog loads (`armarius/catalog/same_as.py`); it never counts
-as holding that other. Nothing looks an entry up by name or id to decide
-what it does (`tests/test_catalog_gate.py` enforces this for
-`armarius/rules/` by refusing `vf_*`, `ab_*`, `spell_*` and `table_*`
-literals). A
-structural rule that data can't express, such as a Magical Focus adding the
-lowest applicable Art again, is a function with its book and page in
-`armarius/rules/structural.py`: the entry names its `handler`, a plain dict
-finds the function, and the same test holds the dict to a list of approved
-names, each with its reason. Every total
-returns a `Breakdown` of `Line`s citing source id, book, optional printed page and
-verification status (ADR 0003), and says in its `notes` what couldn't be
-counted, such as a child's modifier while their age is unknown. A saved
-entry id missing from the loaded catalog is kept on the record: a Virtue or
-Flaw is reported in `Breakdown.unknown`, and a spell or an Ability can't be
-cast or rolled. An edit keeps such an id where it is saved, and one that
-adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
+`Modifier`s: which total it applies to, an amount, and optionally a
+declarative condition. The data-driven `Modifier` Interpreter
+(`armarius/rules/modifiers.py`) evaluates them against a frozen `RuleContext`
+holding the saga, the character, the aura they act in, the loaded `Catalog`,
+the circumstances a roller claims and the other person a roll is with
+(ADR 0002, ADR 0053). Bonuses that don't add to each other, ratios and ranges
+are data on the `Modifier` too. `TARGETS` (`armarius/catalog/effects.py`)
+declares what each total takes, and a pack naming anything else is refused.
+Every rule reads a Characteristic through `characteristic_total`
+(`armarius/rules/characteristics.py`), so what changes it reaches every total
+that uses it. `Breakdown.worked` holds the one order every total is worked in:
+what is added to the score, the rule's own formula, what is added to the total,
+what multiplies it (the least first, each rounded down), what increases it (the
+largest first, each rounded up), then the most a roll may come to. An entry may
+be written `same_as` another and copies its effects as the catalog loads
+(`armarius/catalog/same_as.py`); it never counts as holding that other.
+
+Nothing looks an entry up by name or id to decide what it does
+(`tests/test_catalog_gate.py`). A structural rule that data can't express is a
+function with its book and page in `armarius/rules/structural.py`: the entry
+names its handler, a plain dict finds the function, and the same test holds the
+dict to a list of approved names, each with its reason. Every total returns a
+`Breakdown` of cited `Line`s with their verification status (ADR 0003), and
+says in its notes what couldn't be counted. A saved entry id missing from the
+loaded catalog is kept on the record: a Virtue or Flaw is reported in
+`Breakdown.unknown`, and a spell or an Ability can't be cast or rolled. An edit keeps such an id where it is saved, and one that adds
+an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 
 ## 6. Rules and catalogs
 
 - **A ready-made character is a Prototype** (`armarius/catalog/templates.py`,
   `armarius/rules/templates.py`): plain catalog data as its page prints it,
   copied once by the same functions that build a character by hand, so gifts are
-  marked and experience is in the ledger. `CreateFromTemplate` carries only the
-  entry's id and the answers to its blanks, and the character keeps no link to
-  it. Content packs can't bring one. A quick start is a Prototype too, but only
-  the form reads it: `CreateAndTake` carries the Virtues and Flaws chosen, so
-  the host judges them as it does any others.
+  marked and experience is in the ledger. The character keeps no link to it, and
+  Content packs can't bring one. A quick start is read only by the form, so the
+  host judges its Virtues and Flaws as it does any others.
 - **The recipe** (ADR 0053): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each change a rule works out.
 - **Every roll is a `Breakdown` and a die** (`armarius/rules/rolls.py`). A
-  rule that adds botch dice, such as a foreign aura, adds them to its
-  `Breakdown` as cited lines. The base is one die and those lines; whoever
-  rolls may add to it or take away, or say the roll can't botch, and the
-  `Roll` keeps what they asked. It also keeps its Ease Factor as a cited
-  line, and `against`, one plain function of a total and a target line, says
-  whether the total reached it and by how much. None of that is stored: a
-  `Roll` is a Value Object that works it out.
-- **A roller may claim circumstances on any roll.** `RollCommand`
-  (`armarius/commands/rolling.py`) carries the claims into the `RuleContext`,
-  and a `Line` a claim added names its circumstance. A circumstance
-  may be claimed if the roll's terms differ with and without it, so a new kind
-  of roll offers what its totals read with no list of its own;
-  `own_circumstances` adds any the roll itself declares. A claim on an Art
-  a spell compares and doesn't use is kept in `Breakdown.passed_over`, so it
-  counts and is shown though the total doesn't add it. A claim that would
-  change nothing is refused before a die is thrown. A bonus to every roll
-  that adds a Characteristic goes on the Characteristics, each added once.
-  Where the claimed amount is a range, the character's own storyguide picks
-  within it for each roll (`picked_amounts`), and no seat's message carries
-  the pick. Unlike copies of one entry in one circumstance count once.
-- **A roll may be with someone** (`RollCommand.with_whom`): a kind of being, or
-  a character the asker can read. The rules see an `OtherPerson`, a Value
-  Object of what a rule may ask of them, and never the record.
-  `gift_line` (`armarius/rules/the_gift.py`) is the one function that says what
-  The Gift adds between two people, for whatever is based on social
-  interaction. A roll's terms are worked out from the whole record and again
-  from what the asker may read of it (`OtherPerson.as_read`), so `Roll`s of one
-  throw differ only by the lines that would tell them more: `RollEvent.roll`
-  is the host's, and `RollEvent.shown` answers the asker.
+  rule that adds botch dice adds them to its `Breakdown` as cited lines. A
+  `Roll` is a Value Object: whether it reached its Ease Factor and by how much
+  is worked out from it, never stored.
+- **A roller may claim circumstances on any roll.** A circumstance may be
+  claimed if the roll's terms differ with and without it, so a new kind of roll
+  offers what its totals read with no list of its own. A claim that would change
+  nothing is refused before a die is thrown, and unlike copies of one entry in
+  one circumstance count once. Where the claimed amount is a range, the
+  character's own storyguide picks within it, and no seat's message carries the
+  pick.
+- **A roll may be with someone.** The rules see an `OtherPerson`, a Value Object
+  of what a rule may ask of them, and never the record. `gift_line`
+  (`armarius/rules/the_gift.py`) is the one function that says what The Gift
+  adds between two people. A roll's terms are worked out from the whole record
+  and again from what the asker may read of it, so one throw's two views differ
+  only by the lines that would tell the asker more.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
   (ADR 0053). Each says whether it starts on, and whatever applies the rule
-  asks `is_on`, so off leaves no effect. Counting the years after
-  apprenticeship as a lump sum and enforcing the creation rules strictly
-  (ADR 0052) start off. With Stress dice off, `roll` throws a simple die for
-  a stress one and the `Roll` says so. `roll` can't be called without the
-  saga, so no Command that rolls can leave the switch out.
+  asks `is_on`, so off leaves no effect. `roll` can't be called without the
+  saga, so no Command that rolls can leave a switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
-  `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
-  Content pack folders (read via `read_pack`) are validated whole at the
-  boundary by `armarius/catalog/`, which reads each shape strictly into the
-  one dataclass that defines it (non-blank `book`, optional `page >= 1`
-  required on shipped books, boolean `verified`, no duplicates across loaded
-  folders or subfolders). A Content pack folder carries one
-  root `pack.json` (`name`, a plain id up to 64 characters, and
-  `format_version`, a whole number starting at 1; newer versions are refused
-  with `NewerPack` and a message to update) plus lowercase `.json` entry
-  files whose entry ids all carry `<pack>:` as prefix (`parse_catalog_id`,
-  up to 200 characters total), while non-catalog ids (records, seats, copies,
-  choices, states, rules) stay plain ids without `:`. One bad entry, an
-  unprefixed or wrong-prefix id, a duplicate pack name, a symlink/escaping
-  path or a size/count/depth breach refuses the whole pack
-  (`docs/threat-model-content-packs.md`). A Content pack file
-  (`read_pack_file`, written by `pack_file_text`) is one Saga source as one
-  JSON file with the source's lasting id; it becomes the same `ReadPack` as a
-  folder, for the same checks. A pack's entries are copied into the
-  saga as one Saga source, and may reference shipped entries or another
-  source's. `saga_catalog` adds the sources in play to the shipped catalog,
-  checking them again; the single writer puts a whole new catalog in place just
-  before it commits a change to a source, and whoever reads the saga is given
-  the one that goes with what they read (`catalog_for`). An entry
-  the saga no longer has any source for leaves its holder be: the saga still
-  opens, with missing Abilities, Virtues, Flaws and Spells listed on the
-  sheet by prefixed id as not in the catalog (and missing Houses, kinds or
-  creation budgets reported by creation checks without echoing unknown ids
-  over the wire).
-  - **Cited tables (`kind: "table"`):** a book's lookup table mapping
-    numbers or inclusive ranges (closed or open on one end) to named text
-    or integer columns (`CitedTable`, `TableRow`), with disjoint rows and
-    declared column types. Each table declares what it `measures` from
-    `TABLE_MEASURES`: a single-table measure (`"one"`) allows at most one
-    table across `base` and loaded packs and is resolved by measure alone
-    (`Catalog.table_for`), never by id; a multi-table measure (`"several"`)
-    holds multiple tables resolved by `(entry_id, measures=...)`
-    (`Catalog.table`). The Reputation types are tables of a multi-table
-    measure, so a pack adds a type of its own as data.
+  `data/de/` (shipped books, loaded unprefixed by `load_catalog`) and Content
+  pack folders (read by `read_pack`) are validated whole at the boundary by
+  `armarius/catalog/`, which reads each shape strictly into the one dataclass
+  that defines it. A shipped entry must cite a page. A Content pack folder
+  carries one root `pack.json` (`name`, a plain id, and `format_version`, a
+  whole number; a newer version is refused with a message to update) plus
+  lowercase `.json` entry files whose entry ids all carry `<pack>:` as prefix,
+  while other ids (records, seats, copies, choices, states, rules) stay plain,
+  without `:`. One bad entry, a wrong prefix, a duplicate pack name, a path that
+  escapes the folder or a size breach refuses the whole pack
+  (`docs/threat-model-content-packs.md`). A Content pack file (`read_pack_file`)
+  is one Saga source as one JSON file with the source's lasting id, and passes
+  the same checks. A pack's entries are copied into the saga as one Saga source,
+  and may reference shipped entries or another source's. `saga_catalog` adds the
+  sources in play to the shipped catalog and checks them again; the single
+  writer puts a whole new catalog in place just before it commits a change to a
+  source, and whoever reads the saga gets the one that goes with what they read
+  (`catalog_for`). An entry no source provides any more leaves its holder be:
+  the saga still opens, with what is missing listed by prefixed id as not in the
+  catalog, and unknown ids never echoed over the wire.
+  - **Cited tables (`CitedTable`):** a book's lookup table mapping numbers or
+    ranges to named columns, with disjoint rows and declared column types. Each
+    says what it measures (`TABLE_MEASURES`): a measure holding one table is
+    resolved by measure alone (`Catalog.table_for`), never by id; one holding
+    several is resolved by id and measure (`Catalog.table`), so a pack adds a
+    Reputation type as data.
   - **What a Virtue or Flaw does** is four lists on its entry. `modifiers`
     change a number. `grants` are what it gives. `facts` are what is so of its
-    holder that is no number, from a closed list in code (`FACTS`): they have no
-    Confidence, they may choose something their type alone couldn't, or they may
-    be in a state. `requires` is what must be so of whoever takes it, or of
-    whoever takes it with one answer to its blank (`if_chosen`). A state a
-    modifier waits on counts only while something they hold offers it, and a
-    pack that names one nothing offers is refused. A requirement alone may
-    also ask an age (`IsAged`), a score in any of some Abilities (`HasScore`)
-    or a Characteristic (`HasCharacteristic`), and say what no record holds,
-    as a reminder that blocks nothing (`JudgedAtTable`). They are read as the
-    character stands, so none of them turns a modifier or a fact on or off
-    (`armarius/rules/requirements.py`).
-  - **Given Reputations:** a Virtue or Flaw entry may give Reputations
-    (`GivenReputation`), each naming its type's table and saying whether it
-    is good or bad. They are worked out from the held entry each time and
-    never saved, so they go when it does (`armarius/rules/reputations.py`).
-    A declared type that no loaded table has refuses the pack.
-  - **Given and limited Personality Traits:** an entry may give Traits
-    (`GivenTrait`), worked out and never saved, as Reputations are. One the
-    character also keeps by hand is one Trait: the entry's score stands,
-    unless it says "or more" and the kept one is higher. An entry may also
-    hold every Trait to a least and a most, and a Personality roll to a most
-    (`TraitLimit`). A Trait beyond the limits is saved and marked, and only a
-    saga with strict creation refuses to finish the character
-    (`armarius/rules/personality.py`, `check_trait_limits`).
-  - **Abilities opened only so far:** an `opens` fact may name a highest score
-    (`most_score`), and an entry may ask for experience to be spent on certain
-    Abilities (`MustSpend`), which opens them for that much and no more. A
-    `MustSpend` that names a Supernatural Ability refuses the pack. Both
-    count only while the character is made, and only for experience that
-    nothing else lets them spend so. A spend past either is saved and marked
-    (`armarius/rules/access.py`, `check_access`, `check_must_spend`).
+    holder that is no number, from a closed list in code. `requires` is what
+    must be so of whoever takes it; it is read as the character stands, so it
+    turns no modifier or fact on or off (`armarius/rules/requirements.py`). A
+    state a modifier waits on counts only while something they hold offers it.
+  - **What an entry gives is worked out, never saved:** Reputations
+    (`armarius/rules/reputations.py`) and Personality Traits
+    (`armarius/rules/personality.py`) come from the held entry each time, so
+    they go when it does.
+  - **Limits and openings are marked, not refused:** a Trait beyond an entry's
+    limits, and experience spent past what a fact opens or in other than what an
+    entry requires, are saved and marked (`armarius/rules/access.py`), and only
+    a saga with strict creation refuses to finish the character.
   - **Rules of creation an entry changes** are its `creation` field
-    (`CreationRules`), about the Ability or Art its blank names or every
-    Ability of a group. An `XpIncrease` makes experience spent there count for
-    a part as much again. The saved experience and the ledger keep only what
-    was paid. What it counts for is worked out from both each time, and every
-    score is read from that (`armarius/rules/counted_xp.py`). The increases of
-    a catalog may leave out experience from four stages in all, or it is
-    refused. An `AbilityCap`
-    sets, halves or lifts how high an Ability may start, and `halves_xp`
-    halves what each stage gives, after all that is added to it and a year at
-    a time for years gone through one by one
-    (`armarius/rules/creation_limits.py`).
-  - **A stage only an entry opens** (`CreationStage.only_if_opened`) is for no
-    character type. One may stop another's years for its own, which go on
-    after it (`interrupts`), so ages are kept as runs with gaps between them
-    (`Years` in `armarius/rules/stage_years.py`).
-  - **Allowances:** what Virtues and Flaws a character's type may start
-    with is one entry for each type (`Catalog.allowance_for`), and a pack
-    can't replace one or add a second. What else is so of everyone of the
-    type is a field of it, as having no Confidence is of a grog, so a rule
-    reads `RuleContext.allowance` and compares no character type.
-  `tests/test_catalog_gate.py`
-  holds that every shipped entry carries a listed book and `verified: true`
-  and passes with no supplement loaded; supplements return a book at a time,
-  each rule switchable per saga.
+    (`CreationRules`). The saved experience and ledger keep only what was paid;
+    what it counts for is worked out from both each time, and every score is
+    read from that (`armarius/rules/counted_xp.py`,
+    `armarius/rules/creation_limits.py`).
+  - **A stage only an entry opens** is for no character type, and may interrupt
+    another's years with its own, so ages are kept as runs with gaps between
+    them (`armarius/rules/stage_years.py`).
+  - **Allowances:** what Virtues and Flaws a character's type may start with,
+    and what else is so of everyone of the type, is one catalog entry per type
+    that a pack can't replace, so a rule reads `RuleContext.allowance` and
+    compares no character type.
+
+  `tests/test_catalog_gate.py` holds that every shipped entry carries a listed
+  book and `verified: true` and passes with no supplement loaded; supplements
+  return a book at a time, each rule switchable per saga.
 
 ## 7. Remote seats
 
@@ -528,9 +390,7 @@ The desktop keeps 5.x's look; these are the standing decisions a ported or
 new page follows. Where a check is named, it holds the rule; the rest are
 checked by screenshots until their checks are ported with the pages.
 
-- **No generative-AI art.** Every image, icon, symbol, texture or font is
-  drawn in code or taken from a source under a free licence, with its
-  licence beside it and a credit in [NOTICE.md](NOTICE.md).
+- **No generative-AI art** (CONTRIBUTING.md, "Code rules").
 - **The same verbs and forms everywhere.** A section's Add, Edit and Delete
   and its More actions come from the core's tables, every form is the
   core's fields drawn by one dialog, and Delete always confirms.
@@ -563,10 +423,9 @@ checked by screenshots until their checks are ported with the pages.
   click, off in tests and probes (`ARMARIUS_MOTION`, `ARMARIUS_SOUNDS`).
 - **Printing lays out the sheet the port already hands the page**, so a PDF
   says what the screen does.
-- **Plain text by default.** Ported desktop labels and `.setToolTip` calls
-  go through `armarius/gui/plain_text.py` (`plain_label`, `rich_label` for
-  trusted markup, `PlainLabel`/`RichLabel`, and `set_plain_tooltip`) so text
-  with angle brackets renders literally (`tests/test_gui_plain_text.py`).
+- **Plain text by default.** Ported desktop labels and tooltips go through
+  `armarius/gui/plain_text.py`, so text with angle brackets renders literally
+  (CONTRIBUTING.md, "Structure").
 - **Row menus follow the row's `Act`s.** On every list of rows (table, cards
   or score bars), right-clicking a row (or pressing `Menu` or `Shift+F10`)
   selects it and opens a `QMenu` built from that row's own `Act`s in port
