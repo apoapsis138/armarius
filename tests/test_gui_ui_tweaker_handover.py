@@ -54,7 +54,11 @@ def enlarge(tweaker: Tweaker, name: str, presses: int) -> None:
 def test_pictures_show_before_and_after_and_leave_the_app_as_it_was(
     tweaker: Tweaker, window: MainWindow
 ) -> None:
-    settle()
+    # On Linux the first scroll alone draws the gilt name a few pixels apart.
+    bar = page_scroll(window).verticalScrollBar()
+    for end in (bar.maximum(), 0):
+        bar.setValue(end)
+        settle()
     plain = window.grab().toImage()
     enlarge(tweaker, "Value", 6)
     select(tweaker, label(window, "Prima"))
