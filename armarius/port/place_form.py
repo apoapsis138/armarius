@@ -356,7 +356,6 @@ def _about_aura(
         choices=offers.dominion,
         example="Usual ratings…",
         fills="rating",
-        runs_on=True,
     )
     return (
         Question(
@@ -377,7 +376,6 @@ def _about_aura(
             label="Players know",
             kind="yes_no",
             now=answers.get("known") is not False,
-            runs_on=True,
         ),
         Question(
             key="days",
@@ -429,7 +427,7 @@ def _day_blocks(given: Answer | None, days: tuple[Choice, ...]) -> tuple[Block, 
 def _number(key: str, label: str, answers: Given, start: int) -> Question:
     said = answers.get(key)
     now = said if type(said) is int else start
-    return Question(key=key, label=label, kind="number", now=now, runs_on=True)
+    return Question(key=key, label=label, kind="number", now=now)
 
 
 def _blocks_of(given: tuple[Ticked, ...], most: int) -> list[Ticked]:

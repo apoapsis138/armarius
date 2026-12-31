@@ -36,7 +36,7 @@ from ..port import (
     reconcile,
 )
 from . import eval_seam, form_fields, form_lines
-from .choices import NarrowingPick, PickerButton
+from .choices import PickerButton
 from .form_blocks import field_for
 from .form_fields import Field, FormRow, Said
 from .listed_field import Asks, ListedField
@@ -466,8 +466,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             return
         # Settling a drop-down or pending search may change rows or the pick.
         for row in tuple(self._rows.values()):
-            field = row.field.widget
-            if isinstance(field, (ListedField, NarrowingPick)) and not field.settle():
+            if not form_fields.settle(row.field.widget):
                 return
         if self._eval and self._eval.is_pending:
             self._eval.flush()

@@ -19,7 +19,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -112,7 +111,10 @@ class BlocksField(QWidget):
         self._change(tuple(told(each) for each in self._now))
 
     def remove(self, value: str) -> None:
+        # A seat's buttons are as the host last answered, so may be pressed twice.
         values = [each.value for each in self._now]
+        if value not in values:
+            return
         at = values.index(value)
         beside = [*values[at + 1 :], *reversed(values[:at])]
         self._next = (beside[0] if beside else "", "remove")
@@ -120,13 +122,17 @@ class BlocksField(QWidget):
 
     def reorder(self, value: str, step: int) -> None:
         order = list(self._now)
-        at = next(n for n, each in enumerate(order) if each.value == value)
+        at = next((n for n, each in enumerate(order) if each.value == value), None)
+        if at is None or not 0 <= at + step < len(order):
+            return
         order.insert(at + step, order.pop(at))
         self._next = (value, "up" if step < 0 else "down")
         self._change(tuple(order))
 
     def _add(self) -> None:
-        if self._new is not None:
+        if self._new is not None and all(
+            each.value != self._new.value for each in self._now
+        ):
             self._next = (self._new.value, "")
             self._change((*self._now, self._new))
 
@@ -187,6 +193,8 @@ class _Block:
             if isinstance(field.widget, BlocksField):
                 field.widget.within = name
             field.show(question)
+            if isinstance(field.widget, QComboBox) and not within:
+                _keep_narrow(field.widget, question)
             field.widget.setAccessibleName(f"{name}: {question.label}")
 
     def stop_at(self, button: str) -> QWidget:
@@ -222,7 +230,7 @@ class _Block:
             # A line of its own has room for the names of days.
             wide = bool(self._of.within) and question.kind == "pick"
             self._line.addWidget(field.widget, int(wide))
-            field.widget.show()  # as a block's box is
+            field.widget.show()  # else a layout shows it only at the next event
         for gone in before.values():
             gone.widget.hide()
             gone.widget.deleteLater()
@@ -245,10 +253,8 @@ class _Block:
             field.widget.setText(question.label)
             field.widget.setFont(serif(VALUE))
             field.widget.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-        elif isinstance(field.widget, QLineEdit):
+        elif question.kind == "number":
             field.widget.setFixedWidth(_NUMBER_WIDTH)
-        elif isinstance(field.widget, QComboBox) and not self._of.within:
-            _keep_narrow(field.widget, question)
         if not self._of.within and question.kind != "yes_no" and not question.fills:
             label = text(question.label, p["label"], serif(LABEL))
             label.setBuddy(field.widget)

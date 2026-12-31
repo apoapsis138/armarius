@@ -420,6 +420,18 @@ class _ManyStops(Protocol):
     def stops(self) -> list[QWidget]: ...
 
 
+@runtime_checkable
+class _Settles(Protocol):
+    def settle(self) -> bool: ...
+
+
+def settle(widget: QWidget) -> bool:
+    """End any search still open in a field, or in a field inside it. False if
+    what was typed is no choice."""
+    searched = [widget] if isinstance(widget, _Settles) else _stops(widget)
+    return all(each.settle() for each in searched if isinstance(each, _Settles))
+
+
 def _stops(widget: QWidget) -> list[QWidget]:
     return widget.stops() if isinstance(widget, _ManyStops) else [widget]
 

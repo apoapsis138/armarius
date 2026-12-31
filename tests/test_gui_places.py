@@ -228,6 +228,9 @@ def test_a_new_place_is_all_that_its_form_was_told(
         chosen(box, "New aura: Realm", "Divine")
         ratings = called(box, "Divine: Usual ratings")
         assert isinstance(ratings, QComboBox)
+        listed = ratings.view()
+        assert listed is not None
+        assert listed.minimumWidth() >= listed.sizeHintForColumn(0) > ratings.width()
         ratings.setCurrentIndex(ratings.findData("5"))
         usual = called(box, "Divine: Usual")
         assert isinstance(usual, QLineEdit) and usual.text() == "5"
@@ -296,6 +299,11 @@ def test_auras_are_put_in_order_and_taken_off_with_the_keyboard_kept_near(
     assert saved(path)["The old mound"].auras == (FAERIE, DIVINE, magic)
 
     def take_off(box: FormWindow) -> None:
+        # What is typed in a pick is settled before anything is saved.
+        QTest.keyClicks(called(box, "Divine: Realm"), "zzz")
+        press(box, "Save")
+        assert box.isVisible()
+        assert saved(path)["The old mound"].auras == (FAERIE, DIVINE, magic)
         clicked(box, "Remove: Faerie, Old Feast Day")
         assert box.focusWidget() is called(box, "Add Day: Faerie")
         clicked(box, "Remove: Divine")
@@ -365,17 +373,18 @@ def test_a_place_is_deleted_once_agreed_and_not_while_something_stands_there(
     def agree(box: FormWindow) -> None:
         press(box, "Delete")
 
-    asked = answers(window, driving(held), driving(leave), driving(agree))
+    asked = answers(window, driving(held), *[driving(leave)] * 2, driving(agree))
     click_row(window.page(), MOUND_ROW)
     press_on(inspector(window), "Delete")
     click_row(window.page(), "market")
     press_on(inspector(window), "Delete")
     assert saga_snapshot(path) == before
 
+    pick_in_menu(window.page(), "market", "Delete")
     # The Delete key asks too.
     [table] = window.page().findChildren(QTableView)
     QTest.keyClick(table, Qt.Key.Key_Delete)
-    assert asked == ["Delete The old mound?", "Delete market?", "Delete market?"]
+    assert asked == ["Delete The old mound?", *["Delete market?"] * 3]
     assert "market" not in saved(path)
     assert wait_until(lambda: "market" not in " ".join(words(inspector(window))))
 
@@ -406,6 +415,9 @@ def test_a_players_places_leave_as_they_are_hidden(
     edited(writer, saga_path, WOOD, known=False)
     assert wait_until(lambda: "Places (2)" in words(window.page()))
     assert "Schwarzwald" not in " ".join(words(window.page()))
+    # The Inspector is back to the saga itself.
+    beside = words(inspector(window))
+    assert "Aura today" not in " ".join(beside) and "Matrix" in beside
     edited(writer, saga_path, MOUND, known=False)
     edited(writer, saga_path, KEEP, known=False)
 
@@ -426,8 +438,13 @@ def test_a_storyguides_seat_changes_a_place_through_the_host(
     def change(box: FormWindow) -> None:
         # The second is answered before the host has said what became of the first.
         clicked(box, "Down: Divine")
+        clicked(box, "Down: Divine")
         rated(box, "Divine: Usual", 4)
         assert wait_until(called(box, "Up: Divine").isEnabled)
+        rated(box, "Faerie: Usual", 1)
+        clicked(box, "Remove: Faerie, Old Feast Day")
+        clicked(box, "Remove: Faerie, Old Feast Day")
+        clicked(box, "Add Aura")
         clicked(box, "Add Aura")
 
         def is_added() -> bool:
@@ -442,7 +459,7 @@ def test_a_storyguides_seat_changes_a_place_through_the_host(
     answers(window, driving(change))
     pick_in_menu(window.page(), MOUND_ROW, "Edit Place")
     assert saved(saga_path)["The old mound"].auras == (
-        FAERIE,
+        replace(FAERIE, rating=1, day_ratings=()),
         replace(DIVINE, rating=4),
         Aura(realm="magic", rating=1),
     )

@@ -75,7 +75,6 @@ def places_view(
             ),
             empty="No Places yet. New Place makes the first one.",
             acts=(Act(label=_NEW, form=NewPlaceForm()),) if runs else (),
-            entry_acts=(_EDIT, _DELETE) if runs else (),
         ),
         depths=tuple(depth for _, depth in drawn),
     )
@@ -93,12 +92,13 @@ def _by_parent(found: Mapping[str, AurasToday]) -> dict[str, list[Place]]:
     return inside
 
 
-def _in_order(
-    inside: Mapping[str, list[Place]], parent: str = "", depth: int = 0
-) -> Iterator[tuple[Place, int]]:
-    for each in inside.get(parent, ()):
-        yield each, depth
-        yield from _in_order(inside, each.id, depth + 1)
+def _in_order(inside: Mapping[str, list[Place]]) -> Iterator[tuple[Place, int]]:
+    """Each Place, those inside it next, and how deep it is."""
+    rest = [(each, 0) for each in reversed(inside.get("", ()))]
+    while rest:
+        place, depth = rest.pop()
+        yield place, depth
+        rest += [(each, depth + 1) for each in reversed(inside.get(place.id, ()))]
 
 
 def _entry(
@@ -154,7 +154,7 @@ def _now(over: AurasToday) -> str:
     if over.in_full:
         held = over.in_sway
         return _said(held.aura.realm, held.rating) if held else NO_AURA_THERE
-    there = [_said(e.aura.realm, e.rating) for e in over.auras if e.rating]
+    there = [_said(e.aura.realm, e.rating) for e in over.auras]
     return "; ".join(there) or NOTHING
 
 
@@ -164,6 +164,14 @@ def _in_full(over: AurasToday) -> Iterator[Fact]:
     yield _fact("Holds sway today", _now(over))
     if held and (why := _why(held)):
         yield _fact("Why", why[0].upper() + why[1:])
+    elif held is None:
+        gone = [
+            f"{_said(each.aura.realm, each.rating)}, {why}"
+            for each in over.auras
+            if (why := _why(each))
+        ]
+        if gone:
+            yield _fact("Why", "; ".join(gone))
     if holder is None:
         return
     if holder.id != over.place.record.id:

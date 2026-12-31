@@ -39,7 +39,7 @@ from armarius.records import (
     SagaInfo,
 )
 from armarius.seats import DESKTOP, Viewer
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaStore
 
 CATALOG = load_definitive_edition()
 SG, OTHER_SG = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
@@ -136,19 +136,32 @@ def test_a_player_reads_a_place_with_a_hidden_aura_as_one_with_none(
 ) -> None:
     """The players' own auras alone, at today's rating, whatever else is there."""
     hidden = Place(id="hidden", name="HIDDEN-PLACE", auras=(SECRET,))
-    inside = replace(KEEP, id="inside", parent_id="hidden", auras=(MAGIC, SECRET))
+    closed = (DayRating(rating=6, entry_id="sg-feast"),)
+    gone = replace(DIVINE, day_ratings=(DayRating(rating=0, entry_id="feast"),))
+    inside = replace(
+        KEEP,
+        id="inside",
+        parent_id="hidden",
+        auras=(replace(MAGIC, day_ratings=closed), gone, SECRET),
+    )
     bare = replace(KEEP, id="bare", name="Bare", auras=(SECRET,))
-    path = _saga(tmp_path, WOOD, MOUND, KEEP, hidden, inside, bare, MARKET, FEAST)
+    path = _saga(tmp_path, WOOD, MOUND, KEEP, hidden, inside, bare, MARKET)
+    with SagaStore.open(path) as store, store.write() as change:
+        for each in (FEAST, SG_FEAST):
+            change.put(each)
     view = _places(path, ANA)
     assert view is not None
     assert view.listed.columns == ("Place", "Aura today")
     nothing = [("Aura today", "—")]
     assert _said(view, "bare")[2] == _said(view, "keep")[2] == nothing
     assert _said(view, "inside") == (
-        ("Keep", "Magic 3"),
+        ("Keep", "Magic 6; Divine 0"),
         "",
-        [("Aura today", "Magic 3")],
+        [("Aura today", "Magic 6; Divine 0")],
     )
+    with SagaReader.open(path) as reader:
+        told = auras_today(reader, CATALOG, ANA)["inside"].auras
+    assert [(each.because_of, each.given_by) for each in told] == [((), ())] * 2
     assert _said(view, "mound") == (
         ("The old mound (regio)", "Divine 2"),
         "Regio inside Schwarzwald",
@@ -156,7 +169,28 @@ def test_a_player_reads_a_place_with_a_hidden_aura_as_one_with_none(
     )
     assert not view.listed.acts
     assert not any(each.acts for each in view.listed.entries)
-    assert not any(word in repr(view) for word in ("HIDDEN", "Infernal", "Faerie"))
+    assert not any(
+        word in repr(view) for word in ("HIDDEN", "Infernal", "Faerie", "DAY")
+    )
+
+
+def test_a_day_that_takes_the_last_aura_away_is_told_of(tmp_path: Path) -> None:
+    gone = replace(MAGIC, day_ratings=(DayRating(rating=0, entry_id="feast"),))
+    path = _saga(tmp_path, replace(WOOD, auras=(gone,)), FEAST)
+    assert _said(_places(path, SG), "wood")[2][:2] == [
+        ("Holds sway today", "Mundane"),
+        ("Why", "Magic 0, its own rating on Old Feast Day"),
+    ]
+
+
+def test_places_inside_one_another_are_listed_however_deep(tmp_path: Path) -> None:
+    deep = [
+        Place(id=f"p{at}", name=f"P{at}", parent_id=f"p{at - 1}" if at else None)
+        for at in range(1200)
+    ]
+    view = _places(_saga(tmp_path, *deep), DESKTOP)
+    assert view is not None
+    assert view.depths == tuple(range(1200))
 
 
 def test_only_who_knows_a_place_has_the_chapter(tmp_path: Path) -> None:

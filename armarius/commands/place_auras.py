@@ -3,7 +3,7 @@ whoever asked may be told of them."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import takewhile
@@ -45,7 +45,9 @@ def aura_at(
     found = seen(viewer, saga, place_id)
     if found is None or not isinstance(found.record, Place):
         raise Refusal("There is no such Place to make the roll at.")
-    places = tuple(_outward(found.record, saga))
+    places = tuple(
+        _outward(found.record, lambda parent: saga.get(Place, parent).record)
+    )
     shown = tuple(
         as_seen(
             each,
@@ -120,7 +122,8 @@ def auras_today(
         if not can_read(viewer, place):
             continue
         # A Place inside one they can't read is to them inside none.
-        line = [*takewhile(partial(can_read, viewer), _line_of(place, places))]
+        around = _outward(place, places.__getitem__)
+        line = [*takewhile(partial(can_read, viewer), around)]
         run = [*takewhile(viewer.runs, line)]
         shown, *over = (
             as_seen(
@@ -172,19 +175,11 @@ def _changes() -> AuraChanges:
     return {}
 
 
-def _line_of(place: Place, places: Mapping[str, Place]) -> Sequence[Place]:
-    """It, and each Place it is inside in turn, out of `places`."""
-    line = [place]
-    while line[-1].parent_id is not None:
-        line.append(places[line[-1].parent_id])
-    return line
-
-
-def _outward(place: Place, saga: SagaReads) -> Iterator[Place]:
+def _outward(place: Place, find: Callable[[str], Place]) -> Iterator[Place]:
     """It, and each Place it is inside in turn. The store refuses a loop."""
     yield place
     while place.parent_id is not None:
-        place = saga.get(Place, place.parent_id).record
+        place = find(place.parent_id)
         yield place
 
 
