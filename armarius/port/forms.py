@@ -32,7 +32,8 @@ OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Ticked:
-    """One thing ticked in a list, with what was answered as it was."""
+    """One thing ticked in a list, or one block of a question asked in blocks,
+    with what was answered of it."""
 
     value: str
     answers: tuple[tuple[str, Answer], ...] = ()
@@ -67,7 +68,7 @@ class AlsoAsked:
 
 
 AnswerKind = Literal[
-    "text", "short_text", "long_text", "number", "yes_no", "pick", "several"
+    "text", "short_text", "long_text", "number", "yes_no", "pick", "several", "blocks"
 ]
 _TYPES: Final[Mapping[AnswerKind, type]] = {
     "text": str,
@@ -77,6 +78,7 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
     "yes_no": bool,
     "pick": str,
     "several": tuple,
+    "blocks": tuple,
 }
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
@@ -95,6 +97,23 @@ class Choice:
     def __post_init__(self) -> None:
         if not self.value:
             raise ValueError(f"{self.label} has no value to give.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Block:
+    """The same few questions asked of one more thing, such as each aura of a
+    Place. A question here has its key among the block's own."""
+
+    #: What tells it from the other blocks, for as long as the form is open.
+    value: str
+    #: What it is where nothing beside it says which one it is.
+    name: str
+    questions: tuple[Question, ...]
+
+    @property
+    def answer(self) -> Ticked:
+        said = tuple((q.key, q.now) for q in self.questions if not q.fills)
+        return Ticked(value=self.value, answers=said)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -136,8 +155,23 @@ class Question:
     #: When set, words typed in this short text are read as an age in this saga
     #: year and stored as a year of birth; None keeps the words as typed.
     age_year: int | None = None
+    #: Whether it is short enough to go on the line of the question before it.
+    runs_on: bool = False
+    #: In a block, the key of the number that picking one of its choices fills
+    #: in. The pick itself is no answer, and is never kept.
+    fills: str = ""
+    #: What it is asked of, for one asked in blocks, in their order.
+    blocks: tuple[Block, ...] = ()
+    #: What adding a block is called.
+    adds: str = ""
+    #: The block that would be added; None while there can be no more.
+    new: Ticked | None = None
+    #: Whether the order of the blocks matters, and so may be changed.
+    ordered: bool = False
 
     def __post_init__(self) -> None:
+        if self.kind == "blocks" and self.now != tuple(b.answer for b in self.blocks):
+            raise ValueError(f"{self.label} isn't what its blocks say.")
         if not self.fits(self.now) and not self.unmade:
             raise ValueError(f"{self.label} starts from an answer of another kind.")
         if self.kind == "several" and not self.listing:
@@ -164,9 +198,9 @@ class Question:
 
     @property
     def values(self) -> frozenset[str]:
-        """What may be picked or ticked."""
+        """What may be picked or ticked, or the blocks there are."""
         listed = self.listing.entries if self.listing else ()
-        return frozenset(each.value for each in self.choices) | {
+        return frozenset(each.value for each in (*self.choices, *self.blocks)) | {
             entry.key for entry in listed
         }
 
@@ -176,7 +210,7 @@ class Question:
         if type(answer) is not _TYPES[self.kind]:
             return False
         if isinstance(answer, tuple):
-            some = bool(answer) or self.may_be_empty
+            some = bool(answer) or self.may_be_empty or self.kind == "blocks"
             return some and self.values.issuperset(t.value for t in answer)
         return self.kind != "pick" or answer in self.values
 
@@ -310,12 +344,13 @@ class FormRequest[Built = Command]:
             raise ValueError(f"{self.title} wasn't given an answer to each question.")
         if asked.problem:
             raise ValueError(asked.problem)
-        return self.build(answers)
+        # `True` is equal to 1, and what was asked is of the right kind.
+        return self.build({question.key: question.now for question in asked.questions})
 
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
-    # Only the form knows which ticks still do, so it says what is ticked.
-    if question.key not in given or question.kind == "several":
+    # Only the form knows which ticks and blocks still do, so it says which.
+    if question.key not in given or question.kind in ("several", "blocks"):
         return question
     answer = given[question.key]
     if question.fits(answer):

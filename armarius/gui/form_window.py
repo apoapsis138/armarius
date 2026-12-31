@@ -35,9 +35,10 @@ from ..port import (
     Ticked,
     reconcile,
 )
-from . import eval_seam, form_fields, form_table
-from .choices import NarrowingPick, PickerButton
-from .form_fields import FIELDS, Field, FormRow, Said
+from . import eval_seam, form_fields, form_lines, form_table
+from .choices import PickerButton
+from .form_blocks import field_for
+from .form_fields import Field, FormRow, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked
 from .style.frame import CLOSE
@@ -45,11 +46,9 @@ from .style.pieces import data_font, serif, text
 from .style.tokens import (
     DATA,
     HINT,
-    NARROW,
     PICKER_HEIGHT,
     PICKER_WIDTH,
     VALUE,
-    WIDE,
     L,
     S,
 )
@@ -102,7 +101,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         #: Each question on show, by its key.
         self._rows: dict[str, FormRow] = {}
         self._shown_keys: list[str] = []
-        self._shown_aside: bool | None = None
+        self._stops: list[QWidget] = []
         self.add_heading(request.title)
         self.intro = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
         self.column.addWidget(self.intro)
@@ -134,7 +133,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.resize(PICKER_WIDTH, PICKER_HEIGHT)
             next(iter(self._rows.values())).field.widget.setFocus()
             return
-        width = NARROW if confirming else WIDE
+        width = form_lines.width_of(questions)
         self.resize(width, self._height(width))
 
     def _add_buttons(self, *, confirming: bool) -> None:
@@ -255,10 +254,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if self._aside_act is not None:
             self.aside.setText(self._aside_act.label)
         self.aside.setVisible(show_aside)
-        if relayout or show_aside != self._shown_aside:
-            tail = [*([self.aside] if show_aside else []), self.cancel, self.confirm]
-            form_fields.wire_tab_order(self._rows, keys, tail)
-            self._shown_keys, self._shown_aside = keys, show_aside
+        tail = [*([self.aside] if show_aside else []), self.cancel, self.confirm]
+        stops = form_fields.wire_tab_order(self._rows, keys, tail, self._stops)
+        self._shown_keys, self._stops = keys, stops
         problem = "" if later else asked.problem
         lines = (problem, asked.about, "" if problem else asked.says)
         words = marked("\n".join(filter(None, lines)))
@@ -304,7 +302,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._answered(key, answer)
 
         if question.listing is None:
-            field = FIELDS[question.kind](question, said)
+            field = field_for(question, said, self.p)
         elif self._listing:
             asks = Asks(
                 said=said,
@@ -467,8 +465,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             return
         # Settling a drop-down or pending search may change rows or the pick.
         for row in tuple(self._rows.values()):
-            field = row.field.widget
-            if isinstance(field, (ListedField, NarrowingPick)) and not field.settle():
+            if not form_fields.settle(row.field.widget):
                 return
         if self._eval and self._eval.is_pending:
             self._eval.flush()

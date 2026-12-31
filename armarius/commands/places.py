@@ -26,7 +26,7 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddPlace(Command):
-    """Add a Place, closed to the players until it is Revealed."""
+    """Add a Place, closed to the players unless it is added known to them."""
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     name: str
@@ -34,6 +34,7 @@ class AddPlace(Command):
     relation: PlaceRelation = "inside"
     auras: tuple[Aura, ...] = ()
     mundane: bool = False
+    known: bool = False
     #: Whoever adds it, to keep it from the other storyguides; empty for a
     #: Place that is every storyguide's.
     storyguide_id: str = ""
@@ -48,6 +49,7 @@ class AddPlace(Command):
                 relation=self.relation,
                 auras=self.auras,
                 mundane=self.mundane,
+                known=self.known,
                 storyguide_id=self.storyguide_id,
             )
         except ValueError as error:
@@ -60,7 +62,7 @@ class AddPlace(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditPlace(Command):
     """Give a Place this name, these auras in this order, and this Place to be
-    inside. Whether the players know of it, and who runs it, stay as they are."""
+    inside. Who runs it stays as it is."""
 
     read: RecordsRead
     place_id: str
@@ -74,6 +76,8 @@ class EditPlace(Command):
     relation: PlaceRelation = "inside"
     auras: tuple[Aura, ...] = ()
     mundane: bool = False
+    #: Whether the players know of it; None leaves that as it is.
+    known: bool | None = None
 
     def apply(self, change: Change) -> str:
         old = _place(change, self.read, self.place_id)
@@ -85,14 +89,20 @@ class EditPlace(Command):
                 relation=self.relation,
                 auras=self.auras,
                 mundane=self.mundane,
+                known=old.known if self.known is None else self.known,
             )
         except ValueError as error:
             raise Refusal(str(error)) from error
         _refuse_unknown_days(change, new, old)
         change.write.put(new)
         renamed = "" if new.name == old.name else f", and is called {new.name}"
+        shown = ("It was Revealed." if new.known else "It was hidden.",)
         return " ".join(
-            (f"The Place {old.name} was changed{renamed}.", *_aura_words(old, new))
+            (
+                f"The Place {old.name} was changed{renamed}.",
+                *_aura_words(old, new),
+                *(shown if new.known != old.known else ()),
+            )
         )
 
     def _parent(self, change: Change, old: Place) -> str | None:
@@ -245,7 +255,9 @@ def _aura_words(old: Place, new: Place) -> tuple[str, ...]:
         for realm in before | after
         if before.get(realm) != after.get(realm)
     ]
-    if not new.known or not all(_players_know(*pair) for pair in changed):
+    if not (old.known and new.known) or not all(
+        _players_know(*pair) for pair in changed
+    ):
         return ()
     words = tuple(_became(*pair) for pair in changed)
     if [realm for realm in before if realm in after] == [

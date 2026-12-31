@@ -495,6 +495,33 @@ def test_the_diary_names_an_aura_only_when_players_know_all_that_changed(
     assert _words(path) == [f"The Place Oak was changed. {said}".strip()]
 
 
+def test_an_add_or_an_edit_says_whether_the_players_know(
+    seated: SingleWriter, path: Path
+):
+    made = _apply(seated, AddPlace(actor=SG_SEAT, name="Dell", known=True)).created_id
+    assert made
+    dell = _places(path)[made]
+    assert dell.known
+
+    def edit(**changed: Any) -> None:
+        with SagaReader.open(path) as reader:
+            version = reader.get(Place, made).version
+        _apply(seated, _edit(SG_SEAT, dell, version, **changed))
+
+    # What the players learn of the auras they didn't see change isn't told.
+    edit(known=False, auras=(MAGIC,))
+    edit(known=True, auras=(FAERIE,))
+    edit(name="The Dell")
+    assert _places(path)[made] == replace(dell, name="The Dell")
+    assert _words(path) == [
+        "The Place Dell was added.",
+        "The Place Dell was changed. It was hidden.",
+        "The Place Dell was changed. It was Revealed.",
+        "The Place Dell was changed, and is called The Dell. "
+        "It lost its Faerie aura of 2.",
+    ]
+
+
 def test_a_place_something_stands_on_or_is_inside_isnt_deleted(tmp_path: Path):
     ground = Place(id="ground", name="Durenmar")
     held: tuple[Record, ...] = (
@@ -641,6 +668,7 @@ ADDED: dict[str, Any] = {
     "type": "add_place",
     "name": "Dell",
     "auras": [{**AURA, "day_ratings": [NIGHTLY]}],
+    "known": True,
     "storyguide_id": "sg",
 }
 EDITED: dict[str, Any] = {
@@ -657,7 +685,7 @@ EDITED: dict[str, Any] = {
     [
         (ADDED, {"name": " \n "}),
         (ADDED, {"name": "x" * 201}),
-        (ADDED, {"known": True}),
+        (ADDED, {"known": "yes"}),
         (ADDED, {"id": "mine"}),
         (ADDED, {"read": {}}),
         (ADDED, {"leaves": "p"}),
@@ -673,6 +701,7 @@ EDITED: dict[str, Any] = {
         (ADDED, {"auras": [{**AURA, "day_ratings": [{"rating": 1}]}]}),
         (ADDED, {"auras": [{**AURA, "day_ratings": [{**NIGHTLY, "x": 1}]}]}),
         (EDITED, {"storyguide_id": ""}),
+        (EDITED, {"known": "yes"}),
         (EDITED, {"place_id": "../p"}),
         (EDITED, {"leaves": "../p"}),
     ],
@@ -727,7 +756,9 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
     assert [each.name for each in before.values()] == ["Val-Negra"]
     assert (await refused(ADDED, player=True))["reason"] == "not permitted"
     assert (await ask(ADDED))["status"] == "applied"
-    assert await ana_reads() == ()
+    assert [
+        each.name for each in places_in(await recv_json(ana_ch), "view_update")
+    ] == ["Dell"]
     assert (await refused(ADDED, player=False))["code"] == "rate_limited"
     (made,) = _places(saga_path).keys() - before.keys()
     added = _places(saga_path)[made]
@@ -735,6 +766,7 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
     assert added == Place(
         id=made,
         name="Dell",
+        known=True,
         auras=(replace(MAGIC, day_ratings=(night,)),),
         storyguide_id="sg",
     )
@@ -745,7 +777,7 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         read = {made: version + changes}
         return {"type": kind, "place_id": made, "read": read}
 
-    edited = {**EDITED, **of("edit_place", 0)}
+    edited = {**EDITED, **of("edit_place", 0), "known": False}
     hidden_aura = replace(MAGIC, known=False)
     after = replace(added, name="Old Dell", auras=(hidden_aura,))
     for asked, known in (
@@ -758,8 +790,7 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         assert _places(saga_path)[made] == replace(after, known=known)
         # A player's view says neither who runs it nor that an aura is hidden.
         shown = (Place(id=made, name="Old Dell"),) if known else ()
-        if asked is not edited:
-            assert places_in(await recv_json(ana_ch), "view_update") == shown
+        assert places_in(await recv_json(ana_ch), "view_update") == shown
         assert await ana_reads() == shown
     deleted = of("delete_place", 3)
     assert (await refused(deleted, player=True))["reason"] == "not permitted"

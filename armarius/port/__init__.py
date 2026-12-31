@@ -31,6 +31,7 @@ from .forms import (
     Answer,
     AnswerKind,
     Asked,
+    Block,
     Choice,
     FormRequest,
     Given,
@@ -52,6 +53,8 @@ from .identity import ScoreEdits
 from .new_character import NewCharacterForm, made_to_change
 from .new_saga import new_saga_form
 from .pack_export import ExportedPack, pack_export
+from .place_form import DeletePlaceForm, EditPlaceForm, NewPlaceForm
+from .places import PlacesView
 from .portrait import ConfirmPrompt, PortraitEdits, read_picture
 from .printing import (
     MarkdownForm,
@@ -174,6 +177,7 @@ __all__ = [
     "Answer",
     "AnswerKind",
     "Asked",
+    "Block",
     "Budget",
     "CellPick",
     "Choice",
@@ -184,12 +188,14 @@ __all__ = [
     "DeleteCharacterForm",
     "DeleteHouseRuleForm",
     "DeleteLabYearForm",
+    "DeletePlaceForm",
     "DeleteSpellForm",
     "DiceChoice",
     "Edit",
     "EditAbilityForm",
     "EditCharacteristicsForm",
     "EditHouseRuleForm",
+    "EditPlaceForm",
     "EditSagaForm",
     "EditTraditionForm",
     "EnteredDiceForm",
@@ -216,12 +222,14 @@ __all__ = [
     "MoveToPlayForm",
     "NamedView",
     "NewCharacterForm",
+    "NewPlaceForm",
     "OneAbilityForm",
     "PackForm",
     "PageView",
     "Passage",
     "PersonView",
     "Picked",
+    "PlacesView",
     "PortraitEdits",
     "PreparedForm",
     "PrintForm",

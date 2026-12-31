@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from ..calendarium import season_of
 from ..catalog import Catalog
+from ..commands import auras_today
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
 from ..seats import DESKTOP, TABLE, SeenCharacter, Viewer, readable
@@ -19,6 +20,7 @@ from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
 from .new_character import NewCharacterForm
+from .places import PlacesView, places_view
 from .printing import has_player
 from .saga_content import in_play
 from .saga_settings import SagaSettingsView, saga_settings_view
@@ -68,6 +70,8 @@ class SagaView(PageView):
     runs: bool
     #: The Saga Settings chapter, for a storyguide; None for a player.
     settings: SagaSettingsView | None = None
+    #: The saga's Places; None for a player who knows of none.
+    places: PlacesView | None = None
 
 
 def byline(info: SagaInfo) -> str:
@@ -91,7 +95,8 @@ def saga_view(
         info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)
         characters = readable(saga, Character, viewer)
-    known = {record.id for record in (*covenants, *characters)}
+        places = auras_today(saga, catalog, viewer)
+    known = {record.id for record in (*covenants, *characters)} | places.keys()
     read = characters_by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
     named = covenants_by_name(covenants, viewer, known)
@@ -133,6 +138,7 @@ def saga_view(
         saga_sources=in_play(own, catalog),
         runs=runs,
         settings=saga_settings_view(info, preset, local=local) if runs else None,
+        places=places_view(places, named, viewer),
     )
 
 

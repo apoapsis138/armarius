@@ -10,6 +10,7 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
 from PySide6.QtGui import QFont, QKeyEvent, QRegularExpressionValidator, QResizeEvent
@@ -31,8 +32,9 @@ from ..markup import escape
 from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
 from .markup_html import marked, to_html
-from .style.pieces import serif, text
-from .style.tokens import HINT, LABEL, VALUE, XS, M, S
+from .style.ornaments import FleuronRule
+from .style.pieces import heading, heading_ink, serif, set_ink, text
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette
 
 _NONE_PICKED = "(choose one)"
@@ -301,6 +303,16 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
         across.setSpacing(M)
         across.addWidget(field.widget)
         across.addWidget(beside, 1)
+    elif question.kind == "blocks":  # under its label, and what to know first
+        label.setFont(heading(HEADING, p, caps=True))
+        set_ink(label, heading_ink(p))
+        label.setContentsMargins(0, S, XS, 0)
+        cell = QWidget()
+        column = QVBoxLayout(cell)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
+        for each in (FleuronRule(p), note, field.widget):
+            column.addWidget(each)
     of = text(question.of.replace("&", "&&"), p["label"], serif(LABEL))
     of.setBuddy(field.widget)
     if question.of:  # its headings are each over several fields
@@ -401,29 +413,41 @@ def clear_stale_rows(
             widget.deleteLater()
 
 
-def place_row(grid: QGridLayout, row: FormRow, at: int, *, listing: bool) -> None:
-    """Place `row`'s widgets at slot `at` in `grid`."""
-    for widget in row.widgets():
-        grid.removeWidget(widget)
-    beside = 0 if listing else 1  # a long list has no label
-    if beside:
-        grid.addWidget(row.label, 2 * at, 0)
-    grid.addWidget(row.cell, 2 * at, beside, 1, 2 - beside)
-    grid.addWidget(row.note, 2 * at + 1, 1)
-    # A layout shows a new widget only at the next event.
-    row.label.setVisible(bool(beside))
-    row.cell.show()
-
-
 def wire_tab_order(
     rows: dict[str, FormRow],
     keys: list[str],
     tail: Sequence[QWidget],
-) -> None:
-    """Order Tab through the visible row fields and then the footer buttons."""
-    order = [rows[key].field.widget for key in keys]
-    for first, then in itertools.pairwise([*order, *tail]):
-        QWidget.setTabOrder(first, then)
+    before: list[QWidget],
+) -> list[QWidget]:
+    """Order Tab through the visible row fields and then the footer buttons,
+    unless that is the order it had `before`; the order."""
+    order = [stop for key in keys for stop in _stops(rows[key].field.widget)]
+    order += tail
+    if order != before:
+        for first, then in itertools.pairwise(order):
+            QWidget.setTabOrder(first, then)
+    return order
+
+
+@runtime_checkable
+class _ManyStops(Protocol):
+    def stops(self) -> list[QWidget]: ...
+
+
+@runtime_checkable
+class _Settles(Protocol):
+    def settle(self) -> bool: ...
+
+
+def settle(widget: QWidget) -> bool:
+    """End any search still open in a field, or in a field inside it. False if
+    what was typed is no choice."""
+    searched = [widget] if isinstance(widget, _Settles) else _stops(widget)
+    return all(each.settle() for each in searched if isinstance(each, _Settles))
+
+
+def _stops(widget: QWidget) -> list[QWidget]:
+    return widget.stops() if isinstance(widget, _ManyStops) else [widget]
 
 
 class Foot(QScrollArea):

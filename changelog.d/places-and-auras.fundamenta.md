@@ -1,0 +1,1 @@
+**Keep the saga's Places and their auras.** The new **Places** chapter on a saga's page lists each town, wood or regio with its usual aura and today's. Give a Place several auras, ratings for particular days, and the book's usual ratings for the Dominion (DE pp. 418-419). Players see only the Places and auras they know.

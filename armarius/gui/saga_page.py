@@ -28,6 +28,7 @@ from .cards import (
 from .picks import Picks
 from .pictures import PortraitSource, person_picture
 from .places import at
+from .places_chapter import place_entries, place_shown, places_parts
 from .plain_text import plain_label
 from .saga_settings import SettingsChapter
 from .season_panel import SeasonPanel
@@ -90,11 +91,12 @@ class SagaPage(QWidget):
             if view.settings is not None
             else None
         )
-        self.picks = Picks(
-            self.codex,
-            self.settings_chapter.entries() if self.settings_chapter else {},
-            self.settings_chapter.shown() if self.settings_chapter else {},
-        )
+        entries = self.settings_chapter.entries() if self.settings_chapter else {}
+        shown = self.settings_chapter.shown() if self.settings_chapter else {}
+        if view.places is not None:
+            entries |= place_entries(view.places)
+            shown[view.places.listed.key] = place_shown(p, ask)
+        self.picks = Picks(self.codex, entries, shown)
         if self.settings_chapter is not None:
             self.settings_chapter.bind(self.picks)
         if isinstance(before, SagaPage) and before.picks.chosen is not None:
@@ -217,6 +219,11 @@ def _covenants(page: SagaPage) -> list[QWidget]:
     ]
 
 
+def _places(page: SagaPage) -> list[QWidget]:
+    assert page.view.places is not None
+    return [places_parts(page.view.places, page.p, page.picks, page.ask)]
+
+
 def _content(page: SagaPage) -> list[QWidget]:
     """The way to what the saga's pickers offer."""
     p, title = page.p, "Content in Play"
@@ -231,6 +238,7 @@ def _settings(page: SagaPage) -> QWidget:
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
+    "Places": Chapter("saga", _places, lambda view: view.places is not None),
     "Saga Settings": Chapter(
         "edit", shown=lambda view: view.settings is not None, build=_settings
     ),

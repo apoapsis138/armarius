@@ -10,7 +10,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QLineEdit
 
 from ..port import Question
-from .form_fields import FormRow, mnemonic_labels, place_row
+from . import form_lines
+from .form_fields import FormRow, mnemonic_labels
 
 #: How wide a cell's line is, in pixels: a number and its sign.
 _CELL_WIDTH = 56
@@ -37,8 +38,8 @@ def place_rows(
     if any(question.of for question in questions):
         _place_table(grid, questions, rows)
         return
-    for at, question in enumerate(questions):
-        place_row(grid, rows[question.key], at, listing=listing)
+    lines = [(question, rows[question.key]) for question in questions]
+    form_lines.place(grid, lines, listing=listing)
 
 
 def _place_table(

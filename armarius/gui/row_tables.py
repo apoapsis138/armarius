@@ -4,7 +4,7 @@ that cell."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 
 from PySide6.QtGui import QColor
@@ -22,6 +22,8 @@ from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
 
 BROKEN = "✘"
+#: What a row inside another opens with.
+INSIDE, INDENT = "↳ ", "\u2003"
 
 
 def row_table(
@@ -30,15 +32,22 @@ def row_table(
     picks: Picks,
     ask: Callable[[Act], object],
     adds: tuple[Act, ...] | None = None,
+    depths: Sequence[int] = (),
 ) -> QWidget:
     """Its entries as rows, or what it says of having none. A row's menu ends
-    with `adds`, which are the section's own acts unless given."""
+    with `adds`, which are the section's own acts unless given. `depths` is how
+    many of the rows over it each is inside."""
     if not listed.entries and listed.empty:
         return dim_line(listed.empty, p)
     columns, choose = listed.columns, picks.chooser(listed.key)
     numeric = {columns.index(each) for each in listed.numeric_columns}
     rows = [(entry.key, _words(entry, columns)) for entry in listed.entries]
     model = rows_model(columns, rows, numeric)
+    for place, depth in enumerate(depths):
+        if depth:
+            name = model.item(place, 0)
+            name.setText(f"{INDENT * depth}{INSIDE}{name.text()}")
+            name.setFont(serif(VALUE, symbols=True))
     for place, entry in enumerate(listed.entries):
         if entry.is_broken:
             name = model.item(place, 0)

@@ -244,6 +244,7 @@ TableMeasure = Literal[
     "personality_ease_factor",
     "reputation_type",
     "creation_ability_cap",
+    "usual_dominion_rating",
 ]
 
 
@@ -288,6 +289,9 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
         # Its rows are by age.
         "creation_ability_cap": TableMeasureSpec(
             multiplicity="one", required_columns={"cap": "number"}
+        ),
+        "usual_dominion_rating": TableMeasureSpec(
+            multiplicity="one", required_columns={"label": "text"}
         ),
         # One table for each type of Reputation, its rows by Ease Factor.
         "reputation_type": TableMeasureSpec(
