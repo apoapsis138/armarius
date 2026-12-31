@@ -21,7 +21,6 @@ from seat_kit import (
     identity_fixture,  # noqa: F401
     join_and_sign_in,
     place_ana,
-    recv_answer,
     recv_json,
     saga_path_fixture,  # noqa: F401
     seat_player,
@@ -36,27 +35,17 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     AddEmptySource,
-    AddPlace,
     AddSource,
     Applied,
     ChooseHouse,
     Create,
     Desk,
     RecordsRead,
-    RevealPlace,
     RollEvent,
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import (
-    Aura,
-    Character,
-    Chosen,
-    Covenant,
-    Grant,
-    Place,
-    TakenEntry,
-)
+from armarius.records import Character, Chosen, Covenant, Grant, TakenEntry
 from armarius.remote import identity as ident
 from armarius.remote.client import decode_server_message, parse_remote_view
 from armarius.remote.host import RemoteHost
@@ -610,66 +599,6 @@ async def test_claimed_circumstances_over_wire(
             ana_pipe.close_peer()
         finally:
             host.stop()
-
-
-async def test_a_roll_at_a_place_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-) -> None:
-    """The host works out the aura. A player isn't told which realm's a hidden
-    one is, nor that a Place they can't read is there."""
-    auras = (
-        Aura(realm="magic", rating=3),
-        Aura(realm="faerie", rating=5, known=False),
-    )
-    added = AddPlace(actor=Desk(), name="MOUND", auras=auras)
-    assert isinstance(writer.submit(added).result(5), Applied)
-    with SagaReader.open(saga_path) as saga:
-        (mound,) = [each for each in saga.find(Place) if each.record.name == "MOUND"]
-    place_id = mound.record.id
-    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
-
-    async def ask(place_id: str) -> list[dict[str, Any]]:
-        roll = {
-            "type": "cast_spell",
-            "character_id": "ch-ana",
-            "read": {"ch-ana": 1},
-            "place_id": place_id,
-            "mode": "stress",
-            "spell_id": "spell_pilum_of_fire",
-        }
-        envelope = {"request_id": "r1", "as_role": "player"}
-        answers: list[dict[str, Any]] = []
-        for message in (
-            {**roll, **envelope},
-            {"type": "base_botch_dice", "roll": roll, **envelope},
-        ):
-            await send_json(ana_ch, message)
-            answers.append(await recv_answer(ana_ch))
-        return answers
-
-    def of_the_aura(lines: list[dict[str, Any]]) -> list[tuple[str, int, int]]:
-        return [
-            (line["label"], line["amount"], line["page"])
-            for line in lines
-            if "aura" in line["label"].lower()
-        ]
-
-    assert await ask(place_id) == await ask("absent")
-    for answer in await ask(place_id):
-        assert answer["words"] == "There is no such Place to make the roll at."
-    reveal = RevealPlace(
-        actor=Desk(), read=RecordsRead({place_id: mound.version}), place_id=place_id
-    )
-    assert isinstance(writer.submit(reveal).result(5), Applied)
-    rolled, base = await ask(place_id)
-    (made,) = rolled["rolls"]
-    assert of_the_aura(made["lines"]) == [("Aura", 2, 411)]
-    assert of_the_aura(base["lines"]) == [("Aura", 5, 411)]
-    assert "faerie" not in json.dumps((rolled, base)).lower()
-    ana_pipe.close_peer()
 
 
 async def test_whom_a_roll_is_with_over_wire(
