@@ -121,11 +121,12 @@ class AddBoxChange(Arrangement):
     number: int
     side: arrange.Side
     size: Size
+    called: str = "box"
 
     @property
     @override
     def done(self) -> str:
-        return f"{self.size} box added {_SIDES[self.side]}"
+        return f"{self.size} {self.called} added {_SIDES[self.side]}"
 
     @override
     def arrange(

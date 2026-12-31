@@ -216,13 +216,16 @@ def _text_style(widget: QWidget, p: Palette) -> str:
     return f"{style} · {font.family()} · {_points(font.pointSizeF())} pt"
 
 
+def shortened(words: str) -> str:
+    return words if len(words) <= 30 else f"{words[:29]}…"
+
+
 def title_of(widget: QWidget, words: str) -> str:
     """What the panel calls `widget`, which reads `words`."""
     words = words.strip()
     if not words:
         return _kind(widget)
-    shown = words if len(words) <= 30 else f"{words[:29]}…"
-    return f"{_kind(widget)} “{shown}”"
+    return f"{_kind(widget)} “{shortened(words)}”"
 
 
 def describe(widget: QWidget, p: Palette) -> Readout:
