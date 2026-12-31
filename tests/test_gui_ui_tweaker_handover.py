@@ -3,8 +3,12 @@ saved with pictures of the app before and after them."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from gui_kit import app_fixture  # noqa: F401
-from PySide6.QtWidgets import QAbstractScrollArea
+from PySide6.QtCore import QPoint
+from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QDialog, QLabel
 from test_gui_ui_tweaker import (
     click,
     label,
@@ -17,7 +21,6 @@ from test_gui_ui_tweaker_changes import choose, select, write
 
 from armarius.gui.window import MainWindow
 from tools.ui_tweaker.box import Box
-from tools.ui_tweaker.handover import listing
 from tools.ui_tweaker.session import Tweaker
 
 
@@ -28,6 +31,11 @@ def page_scroll(window: MainWindow) -> QAbstractScrollArea:
         (area for area in areas if area.isVisible()),
         key=lambda area: area.verticalScrollBar().maximum(),
     )
+
+
+def copied(tweaker: Tweaker) -> str:
+    click(tweaker.panel.copy_changes)
+    return QApplication.clipboard().text()
 
 
 def enlarge(tweaker: Tweaker, name: str, presses: int) -> None:
@@ -98,9 +106,9 @@ def test_the_list_names_each_change_by_screen_section_and_thing(
     window.open_worksheet("mag1")
     settle()
 
-    assert listing(tweaker.changes.told, "Tried here").splitlines() == [
+    assert copied(tweaker).splitlines() == [
         "UI tweaker: 7 changes",
-        "Tried here",
+        "Tried in Scriptorum, light, 1280 × 720, as the Storyguide",
         "",
         "Whole app",
         "- Shared Value, 12.5 pt → 13.5 pt",
@@ -115,3 +123,140 @@ def test_the_list_names_each_change_by_screen_section_and_thing(
         "- Box, in “Hermetic Background”: label “” → “Sept”",
         "- Box “Sept”, in “Hermetic Background”: width 200 → 224 px",
     ]
+
+
+def test_the_list_has_every_other_kind_and_marks_what_is_not_applied(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "Prima"))
+    click(panel.beside)
+    click(label(window, "Age"))
+    select(tweaker, label(window, "Domus Magna"))
+    click(panel.move_to)
+    click(label(window, "At a Glance"))
+    click(panel.hide_it)
+    select(tweaker, label(window, "Hermetic Background"))
+    click(panel.only)
+    choose(panel.role, "Page title")
+    label(window, "Hermetic Background").hide()
+    form = QDialog(window)
+    form.setWindowTitle("A Form")
+    field = QLabel("Line one\nand two", form)
+    form.show()
+    select(tweaker, field)
+    choose(panel.colour, "accent")
+    settle()
+
+    lines = copied(tweaker).splitlines()
+
+    assert lines[3:] == [
+        "Sagas › Matrix › Leandro, Description",
+        "- Label “Prima”, in “Hermetic Background”: placed beside Label “Age”",
+        "- Label “Domus Magna”, in “Hermetic Background”: moved to “At a Glance”",
+        "- Label “Domus Magna”, in “Hermetic Background”: hidden",
+        "- Label “Hermetic Background”: type size Heading · 14 → Page title · 24"
+        "  (this one only)  [not applied]",
+        "",
+        "Dialog “A Form”",
+        "- Label “Line one and two”: colour Foreground → Accent  (all alike)",
+    ]
+    form.close()
+
+
+def test_closing_asks_again_only_once_what_was_copied_has_changed(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    asked: list[QDialog] = []
+    tweaker.ask = lambda dialog: asked.append(dialog) or 0
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    choose(panel.role, "Heading")
+
+    copied(tweaker)
+    assert panel.count.text() == "1 change · copied"
+    choose(panel.colour, "accent")
+    assert panel.count.text() == "2 changes"
+    window.close()
+    settle()
+    assert len(asked) == 1
+    assert window.isVisible()
+
+    copied(tweaker)
+    window.close()
+    settle()
+    assert len(asked) == 1
+    assert not window.isVisible()
+
+
+def test_with_no_changes_it_says_why_and_asks_for_no_folder(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    asked: list[None] = []
+    tweaker.handover.choose_folder = lambda: asked.append(None)
+    QApplication.clipboard().setText("mine")
+    panel = tweaker.panel
+
+    click(panel.save_pictures)
+    assert panel.handed.text() == "There are no changes to save."
+    assert copied(tweaker) == "mine"
+    assert panel.handed.text() == "There are no changes to copy."
+    assert asked == []
+
+    select(tweaker, label(window, "House"))
+    assert not panel.handed.isVisible()
+
+
+def test_saving_writes_both_pictures_and_the_list_and_never_over_a_file(
+    tweaker: Tweaker, window: MainWindow, tmp_path: Path
+) -> None:
+    panel, folder = tweaker.panel, tmp_path / "chosen"
+    folder.mkdir()
+    chosen: list[Path | None] = [None, folder, folder, folder / "gone"]
+    tweaker.handover.choose_folder = lambda: chosen.pop(0)
+    select(tweaker, label(window, "House"))
+    choose(panel.role, "Page title")
+
+    click(panel.save_pictures)
+    assert list(folder.iterdir()) == []
+    assert panel.count.text() == "1 change"
+
+    click(panel.save_pictures)
+    stem = "01-leandro-description-light"
+    names = [f"{stem}-1-before.webp", f"{stem}-2-after.webp", f"{stem}-changes.txt"]
+    assert sorted(each.name for each in folder.iterdir()) == names
+    assert panel.handed.text() == f"Saved 2 pictures and the list as “{stem}”."
+    assert panel.count.text() == "1 change · copied"
+    before, after = tweaker.pictures()
+    kept = [QImage(str(folder / name)) for name in names[:2]]
+    form = kept[0].format()
+    assert kept == [each.toImage().convertToFormat(form) for each in (before, after)]
+    words = (folder / names[2]).read_text(encoding="utf-8")
+    assert words == copied(tweaker)
+
+    click(panel.save_pictures)
+    assert len(list(folder.iterdir())) == 6
+    assert (folder / "02-leandro-description-light-2-after.webp").exists()
+
+    choose(panel.colour, "accent")
+    click(panel.save_pictures)
+    assert panel.handed.text() == "Nothing was saved: the folder can't be written to."
+    assert panel.count.text() == "2 changes"
+
+
+def test_an_open_dialog_is_in_both_pictures(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    form = QDialog(window)
+    form.setStyleSheet("background: #ff00ff;")
+    form.resize(200, 100)
+    form.move(window.mapToGlobal(QPoint(300, 200)))
+    form.show()
+    select(tweaker, label(window, "House"))
+    choose(tweaker.panel.role, "Heading")
+
+    for shot in tweaker.pictures():
+        assert shot.size() == window.size()
+        assert shot.toImage().pixelColor(400, 250).name() == "#ff00ff"
+        assert shot.toImage().pixelColor(600, 250).name() != "#ff00ff"
+    form.close()

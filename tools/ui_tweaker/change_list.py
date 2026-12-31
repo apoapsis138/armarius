@@ -38,6 +38,7 @@ from .describe import (
     colour_name,
     face_of,
     role_words,
+    shortened,
     spaced_by,
     step_words,
     title_of,
@@ -61,7 +62,8 @@ class Target:
     words: str
     like: Likeness
     only: bool = False
-    #: What heads the card or section the thing is in, or "".
+    #: The first words of the card or section the thing is in, unless they are
+    #: its own.
     room: str = ""
 
     def find(self, top: QWidget) -> list[QWidget]:
@@ -271,12 +273,13 @@ class WordsChange(Look):
 def target_of(widget: QWidget) -> Target:
     """`widget`, which is on screen, and all built alike."""
     made, room = built(widget), room_of(widget)
+    within = "" if room is None or room is widget else headline(room).strip()
     return Target(
         address_of(widget),
         title_of(widget, made.words),
         made.words,
         likeness(widget),
-        room="" if room is None or room is widget else headline(room).strip(),
+        room="" if within == made.words.strip() else shortened(within),
     )
 
 
@@ -359,8 +362,8 @@ class ChangeList:
 
     @property
     def told(self) -> list[tuple[AnyChange, bool]]:
-        """The changes in order, each with whether it was applied when its
-        screen was last on show."""
+        """The changes in order, each with whether it was on anything when
+        they were last put on a screen it is for."""
         missing = self._lost | set(self._refused)
         return [(each, turn not in missing) for turn, each in enumerate(self._changes)]
 

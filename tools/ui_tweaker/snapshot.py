@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+import shiboken6
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractScrollArea, QDialog, QWidget
@@ -14,7 +15,9 @@ from .outline import Outline
 def picture(window: QWidget, dialogs: Iterable[QDialog]) -> QPixmap:
     """`window` with its `dialogs` over it, where they are on the desktop, and
     without the tweaker's outlines."""
-    tops = [window, *sorted(dialogs, key=_depth)]
+    # Of two opened from one window, the one that waits for an answer is in front.
+    ordered = sorted(dialogs, key=lambda each: (_depth(each), each.isModal()))
+    tops = [window, *ordered]
     outlines = [
         outline
         for top in tops
@@ -59,28 +62,22 @@ def _laid_over(taken: Sequence[tuple[QWidget, QPixmap]], window: QWidget) -> QPi
     return canvas
 
 
-def scrolled(tops: Iterable[QWidget]) -> list[tuple[int, int]]:
-    """How far along and down each thing that scrolls in `tops` is."""
+type Place = tuple[int, int]
+
+
+def scrolled(tops: Iterable[QWidget]) -> list[tuple[QAbstractScrollArea, Place]]:
+    """How far along and down each thing on show that scrolls is."""
     return [
-        (area.horizontalScrollBar().value(), area.verticalScrollBar().value())
-        for area in _areas(tops)
-    ]
-
-
-def scroll_back(tops: Iterable[QWidget], places: Sequence[tuple[int, int]]) -> None:
-    """Put each where `scrolled` found it, where the same ones are on show."""
-    areas = _areas(tops)
-    if len(areas) != len(places):
-        return
-    for area, (along, down) in zip(areas, places, strict=True):
-        area.horizontalScrollBar().setValue(along)
-        area.verticalScrollBar().setValue(down)
-
-
-def _areas(tops: Iterable[QWidget]) -> list[QAbstractScrollArea]:
-    return [
-        area
+        (area, (area.horizontalScrollBar().value(), area.verticalScrollBar().value()))
         for top in tops
         for area in top.findChildren(QAbstractScrollArea)
         if area.isVisible()
     ]
+
+
+def scroll_back(places: Iterable[tuple[QAbstractScrollArea, Place]]) -> None:
+    """Put each where it was, unless a redraw has taken it away."""
+    for area, (along, down) in places:
+        if shiboken6.isValid(area):
+            area.horizontalScrollBar().setValue(along)
+            area.verticalScrollBar().setValue(down)

@@ -7,14 +7,14 @@ walk Qt's one tree of widgets.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import override
 
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QMouseEvent, QPixmap
-from PySide6.QtWidgets import QApplication, QDialog, QWidget
+from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QDialog, QWidget
 
 from armarius.gui import joined
 from armarius.gui.forms.window import Ask, ConfirmDialog
@@ -23,7 +23,8 @@ from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
 from . import puts
-from .address import BoxAddress, on_screen, screen_of, words_of
+from .address import Address, BoxAddress, on_screen, screen_of, words_of
+from .address import of as address_of
 from .alike import alike, redraws
 from .arrange import columns_of
 from .arranger import Arranger
@@ -52,9 +53,10 @@ from .describe import (
     type_words,
 )
 from .dresser import Dresser
+from .handover import Handover
 from .outline import Outline, outlined
 from .panel import MODES, WIDTH, Held, TweakerPanel, changes_words
-from .snapshot import picture, scroll_back, scrolled
+from .snapshot import Place, picture, scroll_back, scrolled
 from .tuner import Tuner
 
 #: How often, in ms, the selection is looked for again after a redraw.
@@ -99,6 +101,7 @@ class Tweaker(QObject):
         self._arranger = Arranger(panel, self)
         self._boxer = Boxer(panel, self)
         self._tuner = Tuner(panel, self)
+        self.handover = Handover(panel, self)
         panel.resize(WIDTH, window.height())
         panel.theme.textActivated.connect(self._choose_theme)
         panel.mode.textActivated.connect(self._choose_mode)
@@ -207,7 +210,7 @@ class Tweaker(QObject):
             self.close()
 
     def _may_lose_changes(self) -> bool:
-        if not self.changes.changes:
+        if not self.changes.changes or self.handover.copied:
             return True
         lost = changes_words(len(self.changes.changes))
         question = ConfirmDialog(
@@ -315,28 +318,50 @@ class Tweaker(QObject):
         """The app's window without the changes and with them; it is left as it
         was, "Show original" too."""
         self.look_again()
-        was, places = self.changes.original, scrolled(self._screens())
+        was, now = self.changes.original, scrolled(self._screens())
+        # A redraw makes what scrolls anew, so each is known by its address.
+        places: dict[Address | BoxAddress, Place] = {}
+        self._refresh(
+            lambda: places.update(
+                (address_of(area), place) for area, place in now if on_screen(area)
+            )
+        )
         taken: dict[bool, QPixmap] = {}
         try:
             for original in (not was, was):
-                self.changes.original = original
-                self._refresh()
-                # Qt shows what is added to a page already on show only from its
-                # next turn, and that asks for the changes to be put on again.
-                QCoreApplication.sendPostedEvents()
-                scroll_back(self._screens(), places)
+                self._show_as(original, places)
                 dialogs = [top for top in self._screens() if isinstance(top, QDialog)]
                 taken[original] = picture(self.window, dialogs)
         finally:
             if self.changes.original != was:
-                self.changes.original = was
-                self._refresh()
+                self._show_as(was, places)
             self._show()
         return taken[True], taken[False]
+
+    def _show_as(
+        self, original: bool, places: Mapping[Address | BoxAddress, Place]
+    ) -> None:
+        """Show the app without the changes if `original`, else with them,
+        scrolled to `places`."""
+        areas: list[tuple[QAbstractScrollArea, Place]] = []
+
+        def look() -> None:
+            for top in self._screens():
+                for where, place in places.items():
+                    if isinstance(area := where.find(top), QAbstractScrollArea):
+                        areas.append((area, place))
+
+        self.changes.original = original
+        self._refresh(look)
+        # Qt shows what is added to a page already on show only from its next
+        # turn, and that asks for the changes to be put on again.
+        QCoreApplication.sendPostedEvents()
+        scroll_back(areas)
 
     def _forget_asked(self) -> None:
         self._arranger.forget()
         self._boxer.forget()
+        self.handover.forget()
 
     def _put_on(self) -> None:
         """Have the screens and the panel show the changes as they are now."""
@@ -411,7 +436,7 @@ class Tweaker(QObject):
             self.changes.refresh(self.window.palette_, look)
         finally:
             self._refreshing = False
-        scroll_back(self._screens(), places)
+        scroll_back(places)
         self._seek_box()
 
     def _seek_box(self) -> None:
@@ -516,7 +541,9 @@ class Tweaker(QObject):
             len(self.changes.changes),
             [change.describe() for change in self.changes.lost],
             original=self.changes.original,
+            copied=self.handover.copied,
         )
+        self.handover.show()
         seen = selected if selected is not None and selected.isVisible() else None
         self._outline = outlined(self._outline, seen)
 

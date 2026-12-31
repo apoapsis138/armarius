@@ -268,7 +268,9 @@ move it, hide it or change its columns. Add a box beside it to stand for
 something not built yet, and compare with Undo, Reset and Show original.
 Its Shared tab changes a type size, spacing step or dialog width everywhere at
 once, and says which files use it.
-Changes last until it closes.
+Copy changes puts the changes on the clipboard as a list to build from, and Save
+pictures writes that list and a before and an after `.webp` picture to a folder
+you choose. Changes last until it closes.
 
 Passing tests don't prove a layout is right. The offscreen probe kit and
 the Place-by-Place screenshots come back with the desktop's port, and with
