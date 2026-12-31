@@ -7,7 +7,7 @@ the things it is for and says what it does; `ChangeList` holds them in order.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import ClassVar, Self, override
 
@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QAbstractButton, QLabel, QLayout, QWidget
 from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
 
-from . import puts
+from . import puts, scale
 from .address import (
     Address,
     BoxAddress,
@@ -34,8 +34,6 @@ from .alike import Likeness, alike, likeness
 from .arrange import RefusedError, is_placed
 from .box import Box
 from .describe import (
-    ROLES,
-    STEPS,
     colour_name,
     face_of,
     role_words,
@@ -163,7 +161,27 @@ class Restated[T](Arrangement):
         return None
 
 
-type AnyChange = Look | Arrangement
+@dataclass(frozen=True, slots=True)
+class SharedChange:
+    """A new number for one of the app's shared values, wherever it is used. A
+    run of them for the same is one change, from what it was at first."""
+
+    name: str
+    was: float
+    now: float
+
+    def describe(self) -> str:
+        was, now = (scale.words(self.name, each) for each in (self.was, self.now))
+        return f"Shared {self.name}, {was} → {now}"
+
+    def after(self, last: AnyChange | None) -> Self | None:
+        """This and `last`, the change before it, as one, if they are."""
+        if isinstance(last, SharedChange) and last.name == self.name:
+            return replace(self, was=last.was)
+        return None
+
+
+type AnyChange = Look | Arrangement | SharedChange
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,7 +200,7 @@ class TypeChange(Look):
 
     @override
     def put_on(self, widget: QWidget, p: Palette) -> tuple[AnyPut, ...]:
-        family, size = face_of(self.role, p), ROLES[self.role].size
+        family, size = face_of(self.role, p), scale.role_named(self.role).size
         rules = f'font-family: "{family}"; font-size: {size}pt;'
         return (puts.put_rules(widget, rules),)
 
@@ -205,7 +223,7 @@ class GapChange(Look):
     def put_on(self, widget: QWidget, p: Palette) -> tuple[AnyPut, ...]:
         layout = spaced_by(widget)
         assert layout is not None
-        return puts.put_gap(layout, STEPS[self.step])
+        return puts.put_gap(layout, scale.step_named(self.step))
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,11 +322,19 @@ class ChangeList:
     A redraw makes new widgets and the app may set a value of its own on one
     it keeps, so `refresh` puts back all that still stands and then puts every
     change on again. Each finds its things among the widgets as the app built
-    and placed them, so no change hides a thing from a later one."""
+    and placed them, so no change hides a thing from a later one. The shared
+    values come before the rest, whatever their turn: they change what the app
+    builds."""
 
-    def __init__(self, tops: Callable[[], Sequence[QWidget]]) -> None:
+    def __init__(
+        self,
+        tops: Callable[[], Sequence[QWidget]],
+        dress: Callable[[Mapping[str, float], Palette], None],
+    ) -> None:
         #: The app's windows on screen now.
         self._tops = tops
+        #: Draws the app to other shared values, and those not named to its own.
+        self._dress = dress
         self._changes: list[AnyChange] = []
         #: Which changes, by their turn, had nothing to go on when their
         #: screen was last on show.
@@ -337,6 +363,23 @@ class ChangeList:
         """Why the last change could not be made, if it was refused."""
         return self._refused.get(len(self._changes) - 1)
 
+    def _aimed(self) -> list[tuple[int, Look | Arrangement]]:
+        """The changes that are for a thing on a screen, by their turns."""
+        return [
+            (turn, change)
+            for turn, change in enumerate(self._changes)
+            if not isinstance(change, SharedChange)
+        ]
+
+    def _shared(self) -> dict[str, float]:
+        """The shared values that were changed, as they are to be shown."""
+        changes = [] if self.original else self._changes
+        return {
+            change.name: change.now
+            for change in changes
+            if isinstance(change, SharedChange)
+        }
+
     def add(self, change: AnyChange) -> None:
         self._changes.append(change)
 
@@ -361,7 +404,7 @@ class ChangeList:
         if change.now != change.was:
             self.add(change)
 
-    def restate[T](self, change: Restated[T]) -> None:
+    def restate[T](self, change: Restated[T] | SharedChange) -> None:
         """Add `change`, or have it stand for the last one with it; neither
         stays once the value is what it was."""
         if both := change.after(self._changes[-1] if self._changes else None):
@@ -426,32 +469,34 @@ class ChangeList:
             _hold_size(tops)
         self._put_back()
         self._palette = p
+        self._dress(self._shared(), p)
+        aimed = self._aimed()
         others = {
             (turn, top): _first(change.other, [top])
-            for turn, change in enumerate(self._changes)
+            for turn, change in aimed
             for top in tops
         }
         self._made = {
             turn: widget
-            for turn, change in enumerate(self._changes)
+            for turn, change in aimed
             if (widget := _first(change.target, tops)) is not None
         }
         as_built()
         if not on:
             _let_size_go(tops)
             return
-        found = [
-            [] if _is_box(change.target) else self._find(turn, tops)
-            for turn, change in enumerate(self._changes)
-        ]
-        for widgets in found:
+        found = {
+            turn: [] if _is_box(change.target) else self._find(turn, change, tops)
+            for turn, change in aimed
+        }
+        for widgets in found.values():
             for widget in widgets:
                 hold_built(widget)
                 self._held.append(widget)
-        for turn, change in enumerate(self._changes):
+        for turn, change in aimed:
             # A placeholder is there only once the change that adds it is on.
             if _is_box(change.target):
-                found[turn] = self._find(turn, tops)
+                found[turn] = self._find(turn, change, tops)
             if found[turn]:
                 self._refused.pop(turn, None)
             for widget in found[turn]:
@@ -473,8 +518,9 @@ class ChangeList:
                 self._on[id(widget), type(change)] = change
         _lay_out()
 
-    def _find(self, turn: int, tops: Sequence[QWidget]) -> list[QWidget]:
-        change = self._changes[turn]
+    def _find(
+        self, turn: int, change: Look | Arrangement, tops: Sequence[QWidget]
+    ) -> list[QWidget]:
         found = [
             widget
             for top in tops

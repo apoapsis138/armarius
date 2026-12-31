@@ -266,6 +266,8 @@ Storyguide or player, then click anything to read what it is. Give it another
 type size, spacing, colour or words, for it alone or for all built alike, or
 move it, hide it or change its columns. Add a box beside it to stand for
 something not built yet, and compare with Undo, Reset and Show original.
+Its Shared tab changes a type size, spacing step or dialog width everywhere at
+once, and says which files use it.
 Changes last until it closes.
 
 Passing tests don't prove a layout is right. The offscreen probe kit and

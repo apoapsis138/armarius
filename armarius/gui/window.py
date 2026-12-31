@@ -116,7 +116,7 @@ class MainWindow(QMainWindow):
         self.grips = Grips(self)
         self._bind_keys()
 
-        self._apply_theme()
+        self.dress()
         self.redraw()
 
     @property
@@ -454,7 +454,7 @@ class MainWindow(QMainWindow):
         if theme is None or (theme, dark) == (self.theme, self.dark) == saved_choice():
             return
         self.theme, self.dark = theme, dark
-        self._apply_theme()
+        self.dress()
         self.redraw_in_place()
         # Last, so a theme that can't be saved is still drawn.
         try:
@@ -469,20 +469,21 @@ class MainWindow(QMainWindow):
         """Put the window on drafting vellum, or take it off."""
         if drafting != self._drafting:
             self._drafting = drafting
-            self._apply_theme(restyle=False)
+            self.dress(restyle=False)
 
-    def _apply_theme(self, *, restyle: bool = True) -> None:
+    def dress(self, *, restyle: bool = True) -> None:
+        """Put the desktop in the theme in use, at the scale as it is now."""
         p = self.palette_
         self.setProperty("draft", self._drafting)
         self.body.p = self.headpiece.p = p
         self.body.update()
         self.headpiece.update()
-        self._top.set_palette(p, has_help=self._help is not None, restyle=restyle)
         if self._help is not None:
             self._help.set_palette(p)
         if isinstance(app := QApplication.instance(), QApplication):
             base = self.theme.palette_for(self.dark, False)
             dress_application(app, p, restyle=restyle, sheet_palette=base)
+        self._top.set_palette(p, has_help=self._help is not None, restyle=restyle)
         if self._settings is not None:
             if shiboken6.isValid(self._settings) and self._settings.isVisible():
                 self._settings.set_palette(p, self.theme, self.dark)

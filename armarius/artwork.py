@@ -67,9 +67,13 @@ Concept = Literal[
     "export",
     "import",
     "help",
+    "d10",
 ]
-#: Each app concept's Phosphor icon (assets/icons/<name>.svg).
+#: Each app concept's icon: a Phosphor one (assets/icons/<name>.svg), or one
+#: of the app's own (DRAWN) for those in DRAWN_CONCEPTS.
+DRAWN_CONCEPTS: frozenset[Concept] = frozenset({"d10"})
 ICON_NAMES: dict[Concept, str] = {
+    "d10": "d10",
     "saga": "book-bookmark",
     "troupe": "star",
     "covenant": "castle-turret",
@@ -103,7 +107,8 @@ ICON_NAMES: dict[Concept, str] = {
 
 def icon(concept: Concept) -> Path:
     """The file of the icon drawn beside a record of that kind."""
-    return ASSETS / "icons" / f"{ICON_NAMES[concept]}.svg"
+    folder = DRAWN if concept in DRAWN_CONCEPTS else ASSETS / "icons"
+    return folder / f"{ICON_NAMES[concept]}.svg"
 
 
 def art_symbol(art: str) -> Path:

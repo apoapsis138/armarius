@@ -45,8 +45,17 @@ class TopBar:
         set_plain_tooltip(self.eye, EYE_ON if on else EYE_OFF)
         self.eye.setVisible(shown)
 
+    def follow_scale(self) -> None:
+        """Set its title and the gaps between its parts, and round them, at
+        the scale's sizes (`tokens`)."""
+        self.drag.follow_scale()
+        self.crumbs.setSpacing(XS)
+        self.layout.setContentsMargins(M, XS, S, 0)
+
     def set_palette(self, p: Palette, *, has_help: bool, restyle: bool) -> None:
-        """Redraw the title bar's controls in palette `p`."""
+        """Redraw the title bar in palette `p`, once the app has its style
+        sheet: a new one puts back the fonts it first found."""
+        self.follow_scale()
         self.drag.set_palette(p)
         self.controls.set_palette(p)
         if not has_help:
@@ -136,9 +145,7 @@ def build_top_bar(
     middle (drag it to move the window), and the eye, Help, the settings gear
     and the window's own buttons on the right."""
     crumbs = QHBoxLayout()
-    crumbs.setSpacing(XS)
     bar = QHBoxLayout()
-    bar.setContentsMargins(M, XS, S, 0)
     bar.addLayout(crumbs)
     drag = DragStrip(window, p, APP_NAME)
     bar.addWidget(drag, 1)
@@ -152,4 +159,6 @@ def build_top_bar(
     bar.addSpacing(10)
     controls = WindowButtons(window, p)
     bar.addWidget(controls, 0, Qt.AlignmentFlag.AlignTop)
-    return TopBar(bar, crumbs, drag, eye, help_button, help_rule, settings, controls)
+    top = TopBar(bar, crumbs, drag, eye, help_button, help_rule, settings, controls)
+    top.follow_scale()
+    return top

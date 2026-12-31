@@ -205,8 +205,8 @@ def faded(picture: QPixmap, opacity: float = DISABLED_OPACITY) -> QPixmap:
 
 
 def icon(concept: artwork.Concept, colour: str, size: int = 20) -> QIcon:
-    """A concept's Phosphor icon (artwork.ICON_NAMES) as a QIcon, faded
-    while its button is disabled."""
+    """A concept's icon (artwork.icon) as a QIcon, faded while its button
+    is disabled."""
     drawn = pixmap(artwork.icon(concept), colour, size, 2.0)
     shown = QIcon(drawn)
     shown.addPixmap(faded(drawn), QIcon.Mode.Disabled)

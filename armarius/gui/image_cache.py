@@ -52,6 +52,10 @@ class ImageCache:
             self.used += size
         return drawn
 
+    def clear(self) -> None:
+        self._kept.clear()
+        self.used = 0
+
 
 IMAGES = ImageCache()
 
