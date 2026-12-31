@@ -1,6 +1,6 @@
 """Progressive-disclosure Virtue and Flaw House rule form questions and ticks.
 
-Pattern: Builder (`FormBox`) driven by Strategy helpers per rule section so
+Pattern: Builder (`Box`) driven by Strategy helpers per rule section so
 inline starter rows reveal detail fields and the next starter row only once
 filled.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
-from typing import Final, Protocol, cast, get_args
+from typing import Final, cast, get_args
 
 from ..catalog import (
     ABILITY_TYPES,
@@ -54,7 +54,8 @@ from ..records import (
     SupernaturalRealm,
 )
 from .entry_choices import by_name, sort_of
-from .forms import Answer, AnswerKind, Asked, Choice, FormRequest, Question, Ticked
+from .form_box import Box
+from .forms import Answer, Asked, Choice, FormRequest, Question, Ticked
 from .sheet import Entry, SectionView
 
 #: Sentinel value for an unfilled optional pick row.
@@ -127,44 +128,6 @@ _HERMETIC_CHOICES: Final[Mapping[str, str]] = {
 }
 _STANDING_CHOICES: Final[Mapping[str, str]] = {"good": "Good", "bad": "Bad"}
 _VF_KINDS: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtue", "flaw": "Flaw"}
-
-
-class FormBox(Protocol):
-    """The builder operations Virtue/Flaw questions use."""
-
-    given: Mapping[str, Answer]
-    questions: list[Question]
-
-    def words(
-        self,
-        key: str,
-        label: str,
-        start: str,
-        kind: AnswerKind = "text",
-        *,
-        example: str = "",
-        note: str = "",
-        beside: str = "",
-        missing: str = "",
-    ) -> str: ...
-
-    def yes(self, key: str, label: str, start: bool, note: str = "") -> bool: ...
-
-    def pick[K: str](
-        self,
-        key: str,
-        label: str,
-        names: Mapping[K, str],
-        start: str = "",
-        *,
-        note: str = "",
-    ) -> str: ...
-
-    def number(self, key: str, label: str, start: int, *, note: str = "") -> int: ...
-
-    def described(self, was: Draft | None) -> tuple[int | None, str, str]: ...
-
-    def wrong(self, why: str) -> None: ...
 
 
 def listed(said: str, before: Collection[str]) -> tuple[str, ...]:
@@ -249,7 +212,7 @@ def _restore_unlisted[T](
 
 
 def _several_choices[K: str](
-    box: FormBox,
+    box: Box,
     key: str,
     label: str,
     items: Mapping[K, str],
@@ -291,7 +254,7 @@ def _ability_type_choices(start: Collection[AbilityType]) -> dict[AbilityType, s
     return {t: named_label(t) for t in types}
 
 
-def _ask_blanks(box: FormBox, old: VirtueFlawDraft | None) -> tuple[BlankDraft, ...]:
+def _ask_blanks(box: Box, old: VirtueFlawDraft | None) -> tuple[BlankDraft, ...]:
     prior = old.blanks if old else ()
     limit = _slot_limit(box.given, "c", "_kind", len(prior))
     blanks: list[BlankDraft] = []
@@ -380,7 +343,7 @@ def _ask_blanks(box: FormBox, old: VirtueFlawDraft | None) -> tuple[BlankDraft, 
 
 
 def _ask_modifier_target(
-    box: FormBox,
+    box: Box,
     idx: int,
     total: TotalKind,
     was_mod: ModifierDraft | None,
@@ -439,7 +402,7 @@ def _ask_modifier_target(
 
 
 def _ask_modifiers(
-    box: FormBox,
+    box: Box,
     old: VirtueFlawDraft | None,
     blanks: tuple[BlankDraft, ...],
     abilities: tuple[Ability, ...],
@@ -496,7 +459,7 @@ def _ability_tick_label(tick: Ticked, by_id: Mapping[str, Ability]) -> str:
 
 
 def _ask_granted_abilities(
-    box: FormBox,
+    box: Box,
     old: VirtueFlawDraft | None,
     abilities: tuple[Ability, ...],
 ) -> tuple[GivenAbilityDraft, ...]:
@@ -557,7 +520,7 @@ def _ask_granted_abilities(
 
 
 def _ask_granted_entries(
-    box: FormBox,
+    box: Box,
     old: VirtueFlawDraft | None,
     catalog: Catalog,
     editing_id: str,
@@ -611,7 +574,7 @@ def _ask_granted_entries(
 
 
 def _ask_reputations(
-    box: FormBox, old: VirtueFlawDraft | None, catalog: Catalog
+    box: Box, old: VirtueFlawDraft | None, catalog: Catalog
 ) -> tuple[GivenReputationDraft, ...]:
     tables = sorted(
         (
@@ -667,9 +630,7 @@ def _ask_reputations(
     return _restore_unlisted(all_prior, lambda rep: rep.type not in rep_choices, out)
 
 
-def _ask_creation_xp(
-    box: FormBox, old: VirtueFlawDraft | None
-) -> CreationXpDraft | None:
+def _ask_creation_xp(box: Box, old: VirtueFlawDraft | None) -> CreationXpDraft | None:
     start_xp = old.creation_xp.xp if (old and old.creation_xp) else 0
     xp = box.number("cxp", "Creation experience", start_xp)
     if xp < 0:
@@ -693,7 +654,7 @@ def _ask_creation_xp(
 
 
 def _ask_facts(
-    box: FormBox, old: VirtueFlawDraft | None, *, ask_hermetic: bool = True
+    box: Box, old: VirtueFlawDraft | None, *, ask_hermetic: bool = True
 ) -> tuple[
     tuple[OpenableType, ...],
     HermeticFact,
@@ -750,7 +711,7 @@ def _ask_facts(
 
 
 def virtue_asked(
-    box: FormBox,
+    box: Box,
     was: Draft | None,
     catalog: Catalog,
     *,

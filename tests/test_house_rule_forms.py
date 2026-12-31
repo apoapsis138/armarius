@@ -48,7 +48,8 @@ from armarius.port import (
     Ticked,
     saga_content_view,
 )
-from armarius.port.house_rules import OTHER, ConfirmHouseRuleEdit
+from armarius.port.form_box import OTHER
+from armarius.port.house_rules import ConfirmHouseRuleEdit
 from armarius.records import AbilityXp, Character, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
