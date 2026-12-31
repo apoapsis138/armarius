@@ -448,6 +448,9 @@ MOST_DAY_NAME: Final = 120
 
 #: What a day may count as for the realms (DE pp. 409-410, 415, 418).
 DayKind = Literal["sunday", "holy_day", "evil_day", "easter_saturday", "night"]
+DAY_KINDS: Final[tuple[DayKind, ...]] = get_args(DayKind)
+#: The most a kind of day raises or lowers an aura in a saga.
+MOST_AURA_CHANGE: Final = 9
 #: A year with every day a month can have.
 LEAP_YEAR: Final = 4
 
@@ -514,6 +517,23 @@ class RuleChoice(Kept):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AuraChange(Kept):
+    """How much one kind of day raises or lowers one realm's auras in a saga.
+    The book says which way, and gives no figure (DE pp. 415, 418)."""
+
+    realm: SupernaturalRealm
+    day_kind: DayKind
+    amount: int
+
+    def __post_init__(self) -> None:
+        _check_up_to(
+            self.amount, "An aura's change", -MOST_AURA_CHANGE, MOST_AURA_CHANGE
+        )
+        if not self.amount:
+            raise ValueError("An aura's change is never 0.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SagaInfo(Kept):
     """The saga itself: its name, the date it has reached and the rules it
     plays by."""
@@ -537,8 +557,13 @@ class SagaInfo(Kept):
     #: Existing members keep them and stay checked; an id no longer loaded does
     #: nothing.
     unoffered_traditions: tuple[str, ...] = ()
+    #: At most one for each realm on each kind of day.
+    aura_changes: tuple[AuraChange, ...] = ()
 
     def __post_init__(self) -> None:
+        _check_distinct(
+            [(each.realm, each.day_kind) for each in self.aura_changes], "aura_changes"
+        )
         _check_distinct([choice.key for choice in self.rule_choices], "rule_choices")
         for tradition_id in self.unoffered_traditions:
             check_catalog_id(tradition_id, "unoffered tradition id")

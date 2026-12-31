@@ -10,7 +10,7 @@ from itertools import takewhile
 from ..calendarium import falls_on
 from ..catalog import Catalog
 from ..records import CalendarEntry, Place
-from ..rules import ActingAura, AuraChanges, Today, sway_over
+from ..rules import ActingAura, Today, aura_changes_of, sway_over
 from ..seats import Viewer, as_seen, can_read, seen
 from ..store import SagaReads
 from .calendar_entries import kinds_on
@@ -44,7 +44,7 @@ def aura_at(
         ).record
         for each in takewhile(lambda each: can_read(viewer, each), places)
     )
-    changes: AuraChanges = {}
+    changes = aura_changes_of(saga.info())
     whole = sway_over(places, _today(saga, catalog), changes)
     read = sway_over(
         shown,

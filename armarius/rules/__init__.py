@@ -297,7 +297,7 @@ from .stage_years import (
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
 from .supernatural import check_supernatural_abilities
-from .sway import AuraChanges, Sway, Today, sway_over
+from .sway import AuraChanges, Sway, Today, aura_changes_of, sway_over
 from .taking import (
     as_created,
     drop_entry,
@@ -427,6 +427,7 @@ __all__ = [
     "as_new_type",
     "as_they_were",
     "attunements",
+    "aura_changes_of",
     "award_confidence",
     "bare_casting_score",
     "base_botch_dice",

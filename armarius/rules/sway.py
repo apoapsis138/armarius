@@ -14,11 +14,17 @@ from ..records import (
     DayRating,
     Place,
     Realm,
+    SagaInfo,
     SupernaturalRealm,
 )
 
 #: How much each kind of day moves each realm's auras in a saga.
 AuraChanges = Mapping[tuple[SupernaturalRealm, DayKind], int]
+
+
+def aura_changes_of(saga: SagaInfo) -> AuraChanges:
+    return {(each.realm, each.day_kind): each.amount for each in saga.aura_changes}
+
 
 #: What each kind of day is called as the reason for a rating.
 _KIND_WORDS: Final[Mapping[DayKind, str]] = {

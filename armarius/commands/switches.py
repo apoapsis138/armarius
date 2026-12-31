@@ -7,10 +7,12 @@ from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..records import (
+    DAY_KINDS,
     MEDALLION_SETS,
     MEDALLION_STYLES,
     WHO_ROLLS_LABELS,
     WHO_ROLLS_VALUES,
+    AuraChange,
     MedallionSet,
     RuleChoice,
     SagaInfo,
@@ -157,6 +159,36 @@ class SetMedallionStyle(Command):
         return (
             f"Medallion style was changed to {MEDALLION_STYLES[self.medallions].name}."
         )
+
+
+def _in_order(changes: tuple[AuraChange, ...]) -> tuple[AuraChange, ...]:
+    return tuple(
+        sorted(changes, key=lambda each: (each.realm, DAY_KINDS.index(each.day_kind)))
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetAuraChanges(Command):
+    """Have each realm's auras change by this much on each kind of day, and by
+    nothing on any other, refusing as stale if that changed while the form was
+    open."""
+
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+    #: In any order, as `changes` are.
+    instead_of: tuple[AuraChange, ...]
+    changes: tuple[AuraChange, ...]
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if _in_order(info.aura_changes) != _in_order(self.instead_of):
+            raise Refusal("Auras by Day changed since it was opened.", reason="stale")
+        try:
+            after = replace(info, aura_changes=_in_order(self.changes))
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if after != info:
+            change.write.set_info(after)
+        return "Auras by Day was changed."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
