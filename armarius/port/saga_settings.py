@@ -577,6 +577,7 @@ def load_settings_form(
         medallions=preset.medallions,
         who_rolls=preset.who_rolls,
         rule_choices=preset.rule_choices,
+        aura_changes=preset.aura_changes,
     )
     plan = LoadSettingsPlan(command=command, expected=preset)
     says = (

@@ -83,6 +83,8 @@ def test_only_a_storyguide_sets_them_and_a_stale_change_is_refused(tmp_path: Pat
         taken_off = replace(again, actor=Desk(), changes=())
         assert isinstance(writer.submit(taken_off).result(10), Applied)
         assert saga.info() == INFO
+    # However they were listed when the saga was made, they are kept in one order.
+    assert replace(INFO, aura_changes=KEPT[::-1]).aura_changes == KEPT
 
 
 def test_a_players_view_never_says_what_is_set_or_that_anything_is(tmp_path: Path):

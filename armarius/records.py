@@ -533,6 +533,14 @@ class AuraChange(Kept):
             raise ValueError("An aura's change is never 0.")
 
 
+def aura_changes_in_order(changes: Iterable[AuraChange]) -> tuple[AuraChange, ...]:
+    """`changes` by realm and kind of day, so that two lists of the same ones
+    are equal."""
+    return tuple(
+        sorted(changes, key=lambda each: (each.realm, DAY_KINDS.index(each.day_kind)))
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaInfo(Kept):
     """The saga itself: its name, the date it has reached and the rules it
@@ -563,6 +571,9 @@ class SagaInfo(Kept):
     def __post_init__(self) -> None:
         _check_distinct(
             [(each.realm, each.day_kind) for each in self.aura_changes], "aura_changes"
+        )
+        object.__setattr__(
+            self, "aura_changes", aura_changes_in_order(self.aura_changes)
         )
         _check_distinct([choice.key for choice in self.rule_choices], "rule_choices")
         for tradition_id in self.unoffered_traditions:
