@@ -383,6 +383,8 @@ class SavedSagaSettings:
 
 
 def _parse_aura_changes(raw: object) -> tuple[AuraChange, ...] | None:
+    """The changes that can be read; None if some were saved and none can, as
+    loading an empty list would take away the saga's own."""
     if not isinstance(raw, list):
         return None
     kinds: dict[tuple[str, str], tuple[SupernaturalRealm, DayKind]] = {
@@ -406,7 +408,7 @@ def _parse_aura_changes(raw: object) -> tuple[AuraChange, ...] | None:
         with suppress(ValueError):
             change = AuraChange(realm=known[0], day_kind=known[1], amount=amount)
             found.setdefault(known, change)
-    return tuple(found.values())
+    return tuple(found.values()) if found or not raw else None
 
 
 def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:

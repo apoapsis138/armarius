@@ -463,13 +463,24 @@ def test_loading_saved_aura_changes_catches_a_stale_saga_and_older_settings_keep
 
         saved = cast("dict[str, object]", load_settings()[SAVED_SAGA_SETTINGS_KEY])
         without = {key: saved[key] for key in saved if key != "aura_changes"}
-        for older in (without, {**saved, "aura_changes": 7}):
-            update_settings(**{SAVED_SAGA_SETTINGS_KEY: older})
+        past = {"realm": "divine", "day_kind": "sunday", "amount": 10}
+        cases: tuple[tuple[dict[str, object], object, str | None], ...] = (
+            (without, AURA_CHANGES, None),
+            ({**saved, "aura_changes": 7}, AURA_CHANGES, None),
+            ({**saved, "aura_changes": [past]}, AURA_CHANGES, None),
+            ({**saved, "aura_changes": []}, (), "Auras by Day: no changes"),
+        )
+        for held, kept, line in cases:
+            update_settings(**{SAVED_SAGA_SETTINGS_KEY: held})
             preset = saved_saga_settings()
-            assert preset is not None and preset.aura_changes is None
-            keeps = load_settings_form(reader.info(), preset).command({}).command
-            assert isinstance(writer.submit(keeps).result(10), Applied)
-            assert reader.info().aura_changes == AURA_CHANGES
+            assert preset is not None
+            view = saga_view(reader, DESKTOP, CATALOG, saved_settings=preset)
+            assert view.settings is not None and view.settings.saved is not None
+            said = [x for x in view.settings.saved.general_lines if "Auras" in x]
+            assert said == ([line] if line else [])
+            loads = load_settings_form(reader.info(), preset).command({}).command
+            assert isinstance(writer.submit(loads).result(10), Applied)
+            assert reader.info().aura_changes == kept
 
 
 def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
@@ -577,7 +588,6 @@ def test_auras_by_day_is_asked_of_a_storyguide_as_a_table(tmp_path: Path) -> Non
         assert isinstance(writer.submit(command).result(10), Applied)
         stale = assert_refused_unchanged(writer, path, command, reason="stale")
 
-        # Another storyguide's change to a cell typed in is named by its row.
         open_box = FormBaseline(request=asks).answer("divine_night", -3)
         newer = AuraChangesForm().request(reader, SG2, CATALOG)
         assert reconcile(open_box, stale, newer).conflicts == ("Divine, Night",)
