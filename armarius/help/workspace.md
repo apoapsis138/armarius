@@ -135,10 +135,14 @@ What the storyguide sets for the whole saga. Click any setting card to read abou
 - **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
 - **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
 - **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
-  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting and optional rule choices on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
-  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting and optional rules onto this saga in one step. Rules that this version lacks are skipped.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting, optional rule choices and Auras by Day on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting, optional rules and Auras by Day onto this saga in one step. Rules that this version lacks are skipped, and settings saved without Auras by Day leave this saga's own as they are.
   - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
 - **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
+- **Auras by Day**, under **Realms and Auras**, is how much each realm's auras change on a Sunday, a holy day, an evil day, Easter Saturday and at night. **Edit Auras by Day** opens a grid with a number from -9 to +9 for each. Only a storyguide sees it.
+  - Every number starts at 0, as the book says which way an aura changes and not by how much. "On Sundays and holy days the power of the Dominion increases; at night and on evil days it wanes" (DE p. 418). Infernal auras "tend to reduce in strength during the day, and particularly on holy days, and to increase in power at night", and are "particularly strong on Easter Saturday" (DE p. 415).
+  - On a day of several kinds, such as a Sunday night, the biggest rise and the biggest fall both count. The changes never take an aura below 1 or above 10, and an aura with its own rating for that day uses that instead. The book doesn't settle these, so this is how Armarius reads it.
+  - The card shows while **Realm Interaction** is on. Switching that off keeps the numbers for when it is on again.
 
 ### Compendium
 <!-- help: saga-compendium -->

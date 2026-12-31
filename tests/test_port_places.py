@@ -30,6 +30,7 @@ from armarius.port import (
 )
 from armarius.records import (
     Aura,
+    AuraChange,
     CalendarEntry,
     Covenant,
     DayRating,
@@ -181,6 +182,31 @@ def test_a_day_that_takes_the_last_aura_away_is_told_of(tmp_path: Path) -> None:
         ("Holds sway today", "Mundane"),
         ("Why", "Magic 0, its own rating on Old Feast Day"),
     ]
+
+
+def test_the_sagas_changes_move_an_aura_and_say_why(tmp_path: Path) -> None:
+    """A Sunday, with a rise that a roll there would have too."""
+    own = replace(DIVINE, day_ratings=(DayRating(rating=5, day_kind="sunday"),))
+    sunday = replace(
+        FEAST_DAY,
+        date=SagaDate(year=1220, month=6, day=21),
+        aura_changes=(
+            AuraChange(realm="magic", day_kind="sunday", amount=-1),
+            AuraChange(realm="divine", day_kind="sunday", amount=1),
+        ),
+    )
+    rated = replace(MOUND, auras=(own,))
+    path = new_saga(tmp_path, WOOD, rated, info=sunday)
+    assert _said(_places(path, SG), "wood")[2][:2] == [
+        ("Holds sway today", "Magic 2"),
+        ("Why", "Sunday, -1"),
+    ]
+    # Its own rating for the day is in place of the saga's change.
+    assert _said(_places(path, SG), "mound")[2][:2] == [
+        ("Holds sway today", "Divine 5"),
+        ("Why", "Its own rating on a Sunday"),
+    ]
+    assert _said(_places(path, ANA), "wood")[2] == [("Aura today", "Magic 2")]
 
 
 def test_places_inside_one_another_are_listed_however_deep(tmp_path: Path) -> None:

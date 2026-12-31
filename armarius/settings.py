@@ -21,10 +21,15 @@ from urllib.parse import urlsplit, urlunsplit
 
 from . import paths
 from .records import (
+    DAY_KINDS,
     STAINED_GLASS,
+    SUPERNATURAL_REALMS,
+    AuraChange,
+    DayKind,
     MedallionSet,
     RuleChoice,
     SagaInfo,
+    SupernaturalRealm,
     WhoRolls,
     check_plain_id,
     medallion_named,
@@ -370,9 +375,40 @@ class SavedSagaSettings:
     #: None when the saved settings don't hold it; the saga keeps its own.
     who_rolls: WhoRolls | None = None
     rule_choices: tuple[RuleChoice, ...] = ()
+    #: None when the saved settings don't hold them; the saga keeps its own.
+    aura_changes: tuple[AuraChange, ...] | None = None
 
     def __post_init__(self) -> None:
         date.fromisoformat(self.saved_on)
+
+
+def _parse_aura_changes(raw: object) -> tuple[AuraChange, ...] | None:
+    """The changes that can be read; None if some were saved and none can, as
+    loading an empty list would take away the saga's own."""
+    if not isinstance(raw, list):
+        return None
+    kinds: dict[tuple[str, str], tuple[SupernaturalRealm, DayKind]] = {
+        (realm, kind): (realm, kind)
+        for realm in SUPERNATURAL_REALMS
+        for kind in DAY_KINDS
+    }
+    found: dict[tuple[SupernaturalRealm, DayKind], AuraChange] = {}
+    for entry in cast("list[object]", raw):
+        if not isinstance(entry, dict):
+            continue
+        said = cast("dict[str, object]", entry)
+        realm, day_kind, amount = (
+            said.get(key) for key in ("realm", "day_kind", "amount")
+        )
+        if not (isinstance(realm, str) and isinstance(day_kind, str)):
+            continue
+        known = kinds.get((realm, day_kind))
+        if known is None or type(amount) is not int:
+            continue
+        with suppress(ValueError):
+            change = AuraChange(realm=known[0], day_kind=known[1], amount=amount)
+            found.setdefault(known, change)
+    return tuple(found.values()) if found or not raw else None
 
 
 def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
@@ -414,6 +450,7 @@ def _parse_saved_saga_settings(entry: object) -> SavedSagaSettings | None:
         medallions=medallions,
         who_rolls=who_rolls,
         rule_choices=choices,
+        aura_changes=_parse_aura_changes(raw.get("aura_changes")),
     )
 
 
@@ -430,8 +467,8 @@ def save_saga_settings(
     *,
     expected: SavedSagaSettings | None,
 ) -> bool:
-    """Save `info`'s medallion style and optional rule choices on this
-    computer for new sagas and Load Saved Settings. Returns False without
+    """Save `info`'s medallion style, who rolls, optional rule choices and aura
+    changes on this computer for new sagas and Load Saved Settings. Returns False without
     modifying `app_settings.json` if the stored preset no longer matches
     `expected`."""
     path = paths.settings_file()
@@ -440,6 +477,7 @@ def save_saga_settings(
         "medallions": info.medallions,
         "who_rolls": info.who_rolls,
         "rule_options": {key: is_on(info, key) for key in OPTIONS},
+        "aura_changes": [asdict(each) for each in info.aura_changes],
     }
     with _settings_lock(path):
         damaged_bytes: bytes | None = None
@@ -481,8 +519,12 @@ def clear_saga_settings(*, expected: SavedSagaSettings) -> bool:
 
 
 def apply_saved_saga_settings(info: SagaInfo, preset: SavedSagaSettings) -> SagaInfo:
-    """`info` with `preset`'s medallion style, who rolls and known rule choices
-    applied."""
+    """`info` with `preset`'s medallion style, who rolls, known rule choices and
+    aura changes applied."""
     return apply_settings_choices(
-        info, preset.medallions, preset.rule_choices, who_rolls=preset.who_rolls
+        info,
+        preset.medallions,
+        preset.rule_choices,
+        who_rolls=preset.who_rolls,
+        aura_changes=preset.aura_changes,
     )

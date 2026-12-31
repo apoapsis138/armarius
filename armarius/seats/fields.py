@@ -17,6 +17,7 @@ from ..records import (
     AbilityXp,
     ArtXp,
     Aura,
+    AuraChange,
     CalendarEntry,
     Character,
     Chosen,
@@ -177,16 +178,21 @@ def _open(*names: str) -> Shape:
 
 FIELDS: Table = {
     SagaDate: _open("year", "month", "day", "night"),
-    SagaInfo: _open(
-        "name",
-        "date",
-        "storyguide",
-        "description",
-        "medallions",
-        "who_rolls",
-        "rule_choices",
-        "unoffered_traditions",
+    SagaInfo: Shape(
+        {
+            "name": Field("anyone"),
+            "date": Field("anyone"),
+            "storyguide": Field("anyone"),
+            "description": Field("anyone"),
+            "medallions": Field("anyone"),
+            "who_rolls": Field("anyone"),
+            "rule_choices": Field("anyone"),
+            "unoffered_traditions": Field("anyone"),
+            "aura_changes": Field("storyguide"),
+        },
+        shown=_always,
     ),
+    AuraChange: _open("realm", "day_kind", "amount"),
     RuleChoice: _open("key", "on"),
     SagaSource: Shape(
         {

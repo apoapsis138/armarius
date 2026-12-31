@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from conftest import KeepAsIs, writer_on
+from conftest import KeepAsIs, saga_snapshot, writer_on
 from seat_kit import (
     connect,
     edit_ana,
@@ -58,7 +58,13 @@ from armarius.port.identity import SetScoreForm
 from armarius.port.pages import Page, PageAsk, PageKind, read_page
 from armarius.port.saga_settings import MedallionStyleForm
 from armarius.port.table_asks import SaveRow
-from armarius.records import Character, PlayState, SagaSource, SourceEntry
+from armarius.records import (
+    AuraChange,
+    Character,
+    PlayState,
+    SagaSource,
+    SourceEntry,
+)
 from armarius.remote import identity as ident
 from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
@@ -321,6 +327,42 @@ async def test_a_form_is_opened_answered_and_made_over_wire(
     assert isinstance(odd, TurnedDown) and odd.reason == "invalid"
     refused = await seat.raw({"": "PageAsk", "kind": "diary"})
     assert refused["code"] == "malformed"
+    pipe.close_peer()
+
+
+async def test_a_storyguides_seat_sets_the_auras_by_day_and_a_players_has_none(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+    edit = "Edit Auras by Day"
+    opened = await seat.open(act_named(await seat(PageAsk(kind="saga")), edit))
+    unset = {each.key: each.now for each in opened.asked.questions}
+    assert len(unset) == 20 and set(unset.values()) == {0}
+    past = {**unset, "divine_sunday": 10}
+    before = saga_snapshot(saga_path)
+    refused = await seat(SubmitForm(form_id=opened.form_id, given=past))
+    assert isinstance(refused, TurnedDown) and refused.again
+    assert "Divine, Sunday: from -9 to +9." in refused.words
+    assert saga_snapshot(saga_path) == before
+    given = {**unset, "divine_sunday": 1, "infernal_night": -9}
+    made = await seat(SubmitForm(form_id=opened.form_id, given=given))
+    assert isinstance(made, Made)
+    with SagaReader.open(saga_path) as saga:
+        assert saga.info().aura_changes == (
+            AuraChange(realm="divine", day_kind="sunday", amount=1),
+            AuraChange(realm="infernal", day_kind="night", amount=-9),
+        )
+
+    # What it had open closes once it is a player's, whose page has no such card.
+    held = await seat.open(act_named(await seat(PageAsk(kind="saga")), edit))
+    host.set_role("ana", "player")
+    before = saga_snapshot(saga_path)
+    late = await seat(SubmitForm(form_id=held.form_id, given=unset), "player")
+    assert isinstance(late, TurnedDown) and not late.again
+    assert saga_snapshot(saga_path) == before
+    page = await seat(PageAsk(kind="saga"), "player")
+    assert "Auras by Day" not in repr(page)
     pipe.close_peer()
 
 

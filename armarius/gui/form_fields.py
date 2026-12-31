@@ -267,9 +267,19 @@ class FormRow:
     beside: QLabel | None
     #: The field with what is beside it, or the field alone.
     cell: QWidget
+    #: What it is asked of, shown only in a table (`form_table.py`).
+    of: QLabel
 
     def widgets(self) -> tuple[QWidget, ...]:
-        return self.label, self.cell, self.note
+        return self.label, self.cell, self.note, self.of
+
+    def say(self, question: Question) -> None:
+        """Say what goes with the field, once it is placed: a note shown
+        before then would open as a window of its own."""
+        self.note.setText(question.note)
+        self.note.setVisible(bool(question.note))
+        if self.beside:
+            self.beside.setText(question.beside)
 
 
 def make_row(question: Question, field: Field, p: Palette) -> FormRow:
@@ -303,7 +313,11 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
         column.setSpacing(S)
         for each in (FleuronRule(p), note, field.widget):
             column.addWidget(each)
-    return FormRow(label, field, note, beside, cell)
+    of = text(question.of.replace("&", "&&"), p["label"], serif(LABEL))
+    of.setBuddy(field.widget)
+    if question.of:  # its headings are each over several fields
+        field.widget.setAccessibleName(question.named)
+    return FormRow(label, field, note, beside, cell, of)
 
 
 def mnemonic_labels(labels: list[str]) -> list[str]:

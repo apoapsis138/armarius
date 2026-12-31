@@ -701,6 +701,12 @@ def _migrate_v26(connection: Connection) -> None:
         )
 
 
+#: A saga may keep how much each kind of day changes its auras. The version
+#: keeps an Armarius that can't read them from opening it. A saga that holds
+#: none has no changes, so nothing is rewritten.
+_V27: tuple[str, ...] = ()
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -728,4 +734,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V24),
     _statements(_V25),
     _migrate_v26,
+    _statements(_V27),
 )

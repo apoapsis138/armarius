@@ -87,6 +87,7 @@ from ..commands import (
     RollReputation,
     RollTonightsSleep,
     Seat,
+    SetAuraChanges,
     SetCreationXp,
     SetDate,
     SetDeathProphecyMet,
@@ -111,6 +112,7 @@ from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
+    DAY_KINDS,
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
     MOST_DAMAGE,
@@ -122,6 +124,7 @@ from ..records import (
     MOST_TENDED,
     SUPERNATURAL_REALMS,
     Aura,
+    AuraChange,
     Characteristic,
     CharacterType,
     Chosen,
@@ -414,6 +417,21 @@ class SwitchRuleMsg(_WireModel):
     request_id: PlainId
     key: PlainId
     on: bool
+    as_role: Role
+
+
+#: No more than there are realms and kinds of day to pair. That no pair comes
+#: twice is the command's to check.
+_SaidAuraChanges = Annotated[
+    list[AuraChange], Field(max_length=len(SUPERNATURAL_REALMS) * len(DAY_KINDS))
+]
+
+
+class SetAuraChangesMsg(_WireModel):
+    type: Literal["set_aura_changes"]
+    request_id: PlainId
+    instead_of: _SaidAuraChanges
+    changes: _SaidAuraChanges
     as_role: Role
 
 
@@ -1200,6 +1218,7 @@ CommandMessage = (
     | AdvanceSeasonMsg
     | UndoAdvanceMsg
     | SwitchRuleMsg
+    | SetAuraChangesMsg
     | CastSpellMsg
     | RollAbilityMsg
     | RollPersonalityMsg
@@ -1940,6 +1959,12 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
         case SwitchRuleMsg():
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
+            )
+        case SetAuraChangesMsg():
+            return SetAuraChanges(
+                actor=actor,
+                instead_of=tuple(message.instead_of),
+                changes=tuple(message.changes),
             )
         case (
             CastSpellMsg()

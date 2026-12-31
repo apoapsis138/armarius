@@ -24,6 +24,7 @@ from armarius.commands import (
     EditSaga,
     SagaDetails,
     Seat,
+    SetAuraChanges,
     SetMedallionStyle,
     SwitchRule,
     current_saga_details,
@@ -38,6 +39,7 @@ from armarius.port import (
     saga_view,
     save_settings_form,
 )
+from armarius.port.auras_by_day import AURAS_BY_DAY_KEY, AuraChangesForm
 from armarius.port.saga_settings import (
     WHO_ROLLS_KEY,
     EditSagaForm,
@@ -45,7 +47,7 @@ from armarius.port.saga_settings import (
     ToggleRuleForm,
     WhoRollsForm,
 )
-from armarius.records import Character, RuleChoice, SagaInfo
+from armarius.records import AuraChange, Character, RuleChoice, SagaInfo
 from armarius.rules import OPTIONS, is_on
 from armarius.seats import DESKTOP, Viewer, seat_view
 from armarius.settings import (
@@ -61,6 +63,10 @@ from armarius.store import SagaReader
 CATALOG = load_definitive_edition()
 ANA = Viewer("ana", "player")
 SG2 = Viewer("sg2", "storyguide")
+AURA_CHANGES = (
+    AuraChange(realm="divine", day_kind="sunday", amount=1),
+    AuraChange(realm="infernal", day_kind="night", amount=2),
+)
 
 
 @pytest.fixture
@@ -347,6 +353,7 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
             RuleChoice(key="stress_dice", on=False),
             RuleChoice(key="strict_creation", on=True),
         ),
+        aura_changes=AURA_CHANGES,
     )
     save_plan = save_settings_form(source_info, None).command({})
     assert save_saga_settings(
@@ -384,11 +391,23 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
         fresh_info.medallions == "book_of_hours"
         and not is_on(fresh_info, "stress_dice")
         and is_on(fresh_info, "strict_creation")
+        and fresh_info.aura_changes == AURA_CHANGES
     )
 
     # Saved settings naming a rule this version lacks, or wrong types, degrade safely.
     settings_path = paths.settings_file()
     raw = json.loads(settings_path.read_text(encoding="utf-8"))
+    sunday, night = raw[SAVED_SAGA_SETTINGS_KEY]["aura_changes"]
+    raw[SAVED_SAGA_SETTINGS_KEY]["aura_changes"] = [
+        sunday,
+        {**sunday, "amount": 3},
+        *({**night, "amount": amount} for amount in (0, 10, "1", True, None)),
+        {**night, "realm": "fae"},
+        {**night, "day_kind": ["night"]},
+        {"realm": "divine"},
+        "night",
+        night,
+    ]
     raw[SAVED_SAGA_SETTINGS_KEY]["rule_options"]["future_rule"] = True
     raw[SAVED_SAGA_SETTINGS_KEY]["rule_options"]["magical_focus"] = "not_a_bool"
     raw[SAVED_SAGA_SETTINGS_KEY]["medallions"] = "stained_glass"
@@ -408,6 +427,7 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
             reader.info().medallions == "stained_glass"
             and not is_on(reader.info(), "stress_dice")
             and is_on(reader.info(), "strict_creation")
+            and reader.info().aura_changes == AURA_CHANGES
             and len(reader.diary()) == 1
         )
 
@@ -420,6 +440,47 @@ def test_saved_saga_settings_round_trip_preserves_v5_and_checks_expected_preset(
     assert clear_saga_settings(expected=clear_plan.expected)
     assert saved_saga_settings() is None
     _assert_v5_preserved(v5_entry)
+
+
+def test_loading_saved_aura_changes_catches_a_stale_saga_and_older_settings_keep_its_own(
+    tmp_path: Path, isolated_data: Path
+) -> None:
+    path = new_saga(tmp_path, info=replace(INFO, aura_changes=AURA_CHANGES))
+    with writer_on(path) as writer, SagaReader.open(path) as reader:
+        assert save_saga_settings(reader.info(), date(2026, 12, 28), expected=None)
+        preset = saved_saga_settings()
+        assert preset is not None and preset.aura_changes == AURA_CHANGES
+        opened = load_settings_form(reader.info(), preset).command({}).command
+        emptied = SetAuraChanges(actor=Desk(), instead_of=AURA_CHANGES, changes=())
+        assert isinstance(writer.submit(emptied).result(10), Applied)
+        assert_refused_unchanged(writer, path, opened, reason="stale")
+
+        reopened = load_settings_form(reader.info(), preset).command({}).command
+        twice = replace(reopened, aura_changes=(*AURA_CHANGES, *AURA_CHANGES))
+        assert_refused_unchanged(writer, path, twice)
+        assert isinstance(writer.submit(reopened).result(10), Applied)
+        assert reader.info().aura_changes == AURA_CHANGES
+
+        saved = cast("dict[str, object]", load_settings()[SAVED_SAGA_SETTINGS_KEY])
+        without = {key: saved[key] for key in saved if key != "aura_changes"}
+        past = {"realm": "divine", "day_kind": "sunday", "amount": 10}
+        cases: tuple[tuple[dict[str, object], object, str | None], ...] = (
+            (without, AURA_CHANGES, None),
+            ({**saved, "aura_changes": 7}, AURA_CHANGES, None),
+            ({**saved, "aura_changes": [past]}, AURA_CHANGES, None),
+            ({**saved, "aura_changes": []}, (), "Auras by Day: no changes"),
+        )
+        for held, kept, line in cases:
+            update_settings(**{SAVED_SAGA_SETTINGS_KEY: held})
+            preset = saved_saga_settings()
+            assert preset is not None
+            view = saga_view(reader, DESKTOP, CATALOG, saved_settings=preset)
+            assert view.settings is not None and view.settings.saved is not None
+            said = [x for x in view.settings.saved.general_lines if "Auras" in x]
+            assert said == ([line] if line else [])
+            loads = load_settings_form(reader.info(), preset).command({}).command
+            assert isinstance(writer.submit(loads).result(10), Applied)
+            assert reader.info().aura_changes == kept
 
 
 def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
@@ -468,7 +529,7 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         by_key = {
             item.key: item for group in settings.rule_groups for item in group.items
         }
-        assert set(by_key) == set(OPTIONS) | {WHO_ROLLS_KEY}
+        assert set(by_key) == set(OPTIONS) | {WHO_ROLLS_KEY, AURAS_BY_DAY_KEY}
         assert by_key[WHO_ROLLS_KEY].choice == "The app rolls"
         assert WhoRollsForm().request(reader, ANA, CATALOG) is None
         assert WhoRollsForm().request(reader, SG2, CATALOG) is None
@@ -484,3 +545,49 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         assert toggle.command({}) == SwitchRule(
             actor=Desk(), key="strict_creation", on=True
         )
+
+
+def test_auras_by_day_is_asked_of_a_storyguide_as_a_table(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, info=replace(INFO, aura_changes=AURA_CHANGES))
+    with writer_on(path) as writer, SagaReader.open(path) as reader:
+        assert AuraChangesForm().request(reader, ANA, CATALOG) is None
+        writer.admit("sg2", "storyguide")
+        asks = AuraChangesForm().request(reader, SG2, CATALOG)
+        assert asks is not None
+        questions = asks.asked().questions
+        assert [(q.of, q.label) for q in questions] == [
+            (realm, day)
+            for realm in ("Divine", "Faerie", "Infernal", "Magic")
+            for day in ("Sunday", "Holy day", "Evil day", "Easter Saturday", "Night")
+        ]
+        assert {q.key: q.now for q in questions if q.now} == {
+            "divine_sunday": 1,
+            "infernal_night": 2,
+        }
+        for amount, problem in (
+            (-9, ""),
+            (9, ""),
+            (-10, "Divine, Sunday: from -9 to +9."),
+            (10, "Divine, Sunday: from -9 to +9."),
+        ):
+            assert asks.asked({"divine_sunday": amount}).problem == problem
+
+        # Back to 0 is no change at all, and what the form was opened on is
+        # named, so a change made meanwhile isn't lost.
+        given = {q.key: q.now for q in questions} | {
+            "divine_sunday": 0,
+            "divine_night": -1,
+        }
+        night = AuraChange(realm="divine", day_kind="night", amount=-1)
+        command = asks.command(given)
+        assert command == SetAuraChanges(
+            actor=Seat("sg2"),
+            instead_of=AURA_CHANGES,
+            changes=(night, AURA_CHANGES[1]),
+        )
+        assert isinstance(writer.submit(command).result(10), Applied)
+        stale = assert_refused_unchanged(writer, path, command, reason="stale")
+
+        open_box = FormBaseline(request=asks).answer("divine_night", -3)
+        newer = AuraChangesForm().request(reader, SG2, CATALOG)
+        assert reconcile(open_box, stale, newer).conflicts == ("Divine, Night",)

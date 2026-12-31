@@ -32,6 +32,8 @@ A Place with no aura of its own has the auras of the Place it is inside. One wit
 
 An aura with a rating **On particular days** has that rating while such a day lasts, in place of its usual one. A 0 means it isn't there on that day. An aura whose usual rating is 0 is there only on its own days.
 
+On any other day, the saga's [Auras by Day](help:saga-settings) may raise or lower an aura that has a usual rating.
+
 The book's example is a village on an ancient faerie mound: the Dominion is there normally, but "at night (when Dominion power wanes) or on the days of ancient pagan holidays" the Faerie aura rises (DE p. 410). To build it, give the village a Divine aura and a weaker Faerie one, then add **Night** to the Faerie aura with a rating above the Divine one.
 
 ### What players see
@@ -43,5 +45,6 @@ A player sees the Places they know, and the auras there that they know, at today
 <!-- help: places-readings -->
 
 - **Two auras as strong as each other.** The book doesn't say which holds sway. Armarius takes the one listed first, so put them in the order you want.
-- **How much a day changes an aura.** The book says that the Dominion increases on Sundays and holy days and wanes at night and on evil days (DE p. 418), and that Infernal auras do much the reverse (p. 415). It gives no figures, so an aura keeps its usual rating unless you give it one for the day.
-- **A day of more than one kind.** Where an aura has several ratings for the same day, one for a named day or a calendar entry comes before one for a kind of day. Between two alike, the one furthest from the usual rating counts, and the higher if they are as far.
+- **How much a day changes an aura.** The book says that the Dominion increases on Sundays and holy days and wanes at night and on evil days (DE p. 418), and that Infernal auras do much the reverse (p. 415). It gives no figures, so an aura keeps its usual rating unless you give it one of its own for the day, or set how much such a day changes its realm under **Auras by Day** in [Saga Settings](help:saga-settings). An aura's own rating for the day is used instead of those changes.
+- **The saga's changes on a day of several kinds.** On a Sunday night, say, the biggest rise and the biggest fall from **Auras by Day** both count. Those changes never take an aura below 1 or above 10.
+- **An aura's own ratings on a day of several kinds.** Where an aura has several ratings for the same day, one for a named day or a calendar entry comes before one for a kind of day. Between two alike, the one furthest from the usual rating counts, and the higher if they are as far.

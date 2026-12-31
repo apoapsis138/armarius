@@ -78,6 +78,7 @@ from .sources import (
 from .switches import (
     ApplySagaSettings,
     EditSaga,
+    SetAuraChanges,
     SetMedallionStyle,
     SetWhoRolls,
     SwitchRule,
@@ -290,6 +291,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     UndoAdvance: _a_storyguide,
     SwitchRule: _a_storyguide,
     EditSaga: _a_storyguide,
+    SetAuraChanges: _a_storyguide,
     SetMedallionStyle: _a_storyguide,
     SetWhoRolls: _host_only,
     ApplySagaSettings: _host_only,

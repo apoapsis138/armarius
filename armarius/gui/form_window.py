@@ -35,16 +35,17 @@ from ..port import (
     Ticked,
     reconcile,
 )
-from . import eval_seam, form_fields, form_lines
+from . import eval_seam, form_fields, form_lines, form_table
 from .choices import PickerButton
 from .form_blocks import field_for
 from .form_fields import Field, FormRow, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked
 from .style.frame import CLOSE
-from .style.pieces import data_font, serif
+from .style.pieces import data_font, serif, text
 from .style.tokens import (
     DATA,
+    HINT,
     PICKER_HEIGHT,
     PICKER_WIDTH,
     VALUE,
@@ -102,6 +103,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self._shown_keys: list[str] = []
         self._stops: list[QWidget] = []
         self.add_heading(request.title)
+        self.intro = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
+        self.column.addWidget(self.intro)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(L)
         self.grid.setVerticalSpacing(S)
@@ -231,9 +234,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if relayout:
             form_fields.clear_stale_rows(self.grid, self._rows, keys)
             self._shown_keys = []
-        labels = form_fields.mnemonic_labels(
-            ["" if self._listing else q.label for q in shown]
-        )
+        self.intro.setText(asked.intro)
+        self.intro.setVisible(bool(asked.intro))
+        labels = form_table.row_labels(shown, listing=self._listing)
         for question, words in zip(shown, labels, strict=True):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
@@ -242,14 +245,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 return  # It answered as it was shown, and that has been drawn.
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._baseline.over)
-            row.note.setText(question.note)
-            if row.beside:
-                row.beside.setText(question.beside)
-        placed = [(question, self._rows[question.key]) for question in shown]
         if relayout:
-            form_lines.place(self.grid, placed, listing=self._listing)
-        for question, row in placed:
-            row.note.setVisible(bool(question.note))
+            form_table.place_rows(self.grid, shown, self._rows, listing=self._listing)
+        for question in shown:
+            self._rows[question.key].say(question)
         self._aside_act = asked.aside if self._run_aside_act is not None else None
         show_aside = self._aside_act is not None and not self._listing
         if self._aside_act is not None:

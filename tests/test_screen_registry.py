@@ -43,9 +43,9 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 779,
+    "control": 780,
     "dialog-part": 95,
-    "inspector": 104,
+    "inspector": 105,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.

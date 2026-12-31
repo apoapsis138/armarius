@@ -13,9 +13,9 @@ from ..catalog import Catalog
 from ..records import CalendarEntry, Place
 from ..rules import (
     ActingAura,
-    AuraChanges,
     AuraToday,
     Today,
+    aura_changes_of,
     aura_today,
     holder_of,
     strongest,
@@ -56,7 +56,7 @@ def aura_at(
         ).record
         for each in takewhile(lambda each: can_read(viewer, each), places)
     )
-    changes = _changes()
+    changes = aura_changes_of(saga.info())
     whole = sway_over(places, _today(saga, catalog), changes)
     read = sway_over(
         shown,
@@ -115,7 +115,7 @@ def auras_today(
     whole, read, changes = (
         _today(saga, catalog),
         _today(saga, catalog, viewer),
-        _changes(),
+        aura_changes_of(saga.info()),
     )
     found: dict[str, AurasToday] = {}
     for place in places.values():
@@ -168,11 +168,6 @@ def _as_read(true: AuraToday, read: AuraToday) -> AuraToday:
     if read == true and read.given_by == true.given_by:
         return true
     return replace(true, because_of=(), given_by=())
-
-
-def _changes() -> AuraChanges:
-    """How much each kind of day moves each realm's auras in the saga."""
-    return {}
 
 
 def _outward(place: Place, find: Callable[[str], Place]) -> Iterator[Place]:
