@@ -50,11 +50,14 @@ def _data_folder_askers(paths_file: Path) -> frozenset[str]:
             ):
                 askers.add(node.name)
             elif (
-                isinstance(node, ast.Assign)
+                isinstance(node, ast.Assign | ast.AnnAssign)
                 and isinstance(node.value, ast.Name)
                 and node.value.id in askers
             ):
-                askers |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+                targets = (
+                    node.targets if isinstance(node, ast.Assign) else [node.target]
+                )
+                askers |= {t.id for t in targets if isinstance(t, ast.Name)}
     return frozenset(askers)
 
 
@@ -101,7 +104,7 @@ def test_the_data_folder_is_not_asked_for_on_import(tmp_path: Path):
         "def sagas_dir():\n    return data_dir()\n"
         "HERE = data_dir()\n"
         "def backups_dir():\n    return sagas_dir()\n"
-        "where = data_dir\n"
+        "where: object = data_dir\n"
         "THERE = where(), backups_dir()\n",
         encoding="utf-8",
     )
