@@ -260,18 +260,6 @@ its own. 6.0.0 is the merge of `summer` into `main` (ADR 0050).
 
 ## Seeing the screen
 
-`uv run python -m tools.ui_tweaker` opens the app on a throwaway copy of the
-test saga with a panel beside it: switch theme, Light or Dark, window size and
-Storyguide or player, then click anything to read what it is. Give it another
-type size, spacing, colour or words, for it alone or for all built alike, or
-move it, hide it or change its columns. Add a box beside it to stand for
-something not built yet, and compare with Undo, Reset and Show original.
-Its Shared tab changes a type size, spacing step or dialog width everywhere at
-once, and says which files use it.
-Copy changes puts the changes on the clipboard as a list to build from, and Save
-pictures writes that list and a before and an after `.webp` picture to a folder
-you choose. Changes last until it closes.
-
 Passing tests don't prove a layout is right. The offscreen probe kit and
 the Place-by-Place screenshots come back with the desktop's port, and with
 them screenshot parity: a ported page looks as it does in 5.x, and a page
