@@ -53,6 +53,8 @@ class ActingAura:
         if self.realm == "mundane":
             if self.rating != 0:
                 raise ValueError("A mundane place has aura 0.")
+            if self.in_regio:
+                raise ValueError("A regio has an aura.")
         elif not 1 <= self.rating <= STRONGEST_AURA:
             raise ValueError(
                 f"A {self.realm} aura must be between 1 and {STRONGEST_AURA}."

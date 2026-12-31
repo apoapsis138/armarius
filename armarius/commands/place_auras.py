@@ -46,7 +46,12 @@ def aura_at(
     )
     changes: AuraChanges = {}
     whole = sway_over(places, _today(saga, catalog), changes)
-    read = sway_over(shown, _today(saga, catalog, viewer), changes)
+    read = sway_over(
+        shown,
+        _today(saga, catalog, viewer),
+        # The saga's changes are its storyguides' to read.
+        changes if viewer.role == "storyguide" else {},
+    )
     aura = ActingAura(
         realm=whole.realm,
         rating=whole.rating,

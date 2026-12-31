@@ -373,6 +373,7 @@ def _raw(message: dict[str, Any]) -> bytes:
         ({"realm": "faerie"}, None),
         ({"aura": 5}, None),
         ({**STATED, "realm": "mundane"}, None),
+        ({"realm": "mundane", "aura": 0, "in_regio": True}, None),
         ({**STATED, "in_regio": 1}, None),
         ({**STATED, "because_of": ["night"]}, None),
         ({**STATED, "realm_told": False}, None),
