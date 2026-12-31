@@ -21,7 +21,13 @@ from armarius.commands import (
     SwitchRule,
 )
 from armarius.gui.step_lab_years import reconcile_lab_drafts
-from armarius.port import Edit, Typed, WorksheetView, character_worksheet
+from armarius.port import (
+    Edit,
+    SheetView,
+    Typed,
+    WorksheetView,
+    character_worksheet,
+)
 from armarius.port.pages import PageAsk, read_page
 from armarius.records import Character
 from armarius.seats import DESKTOP
@@ -116,17 +122,24 @@ def test_a_page_read_again_says_whether_anything_typed_was_let_go(
         )
         with SagaReader.open(path) as saga:
             page = read_page(saga, ANA, CATALOG, ask)
+        assert isinstance(page.view, WorksheetView | SheetView)
         rows = page.tables.get(stage)
         return page.superseded, rows.typed if rows else None
 
     assert read() == (False, typed)
     # Typed for another year than the table now shows.
     assert read(**{LATER: 12}) == (True, Typed())
+    # A row only added has nothing typed to lose.
+    added = Typed(added=(("ab_swim", ""),))
+    typed = added
+    assert read(**{LATER: 12}) == (False, Typed())
     typed = Typed().with_xp("ab_awareness", 9, 15)
     assert read() == (True, Typed())
     # Their sheet takes the worksheet's place.
-    _keep(path, replace(NOVA, owner="ben"))
+    _keep(path, replace(NOVA, owner="ben", known=True))
     assert read() == (True, None)
+    typed = added
+    assert read() == (False, None)
 
 
 def test_typed_lab_seasons_last_until_their_year_changes(tmp_path: Path) -> None:
@@ -197,3 +210,5 @@ def test_typed_lab_seasons_last_until_their_year_changes(tmp_path: Path) -> None
     assert reconcile_lab_drafts(shown(29), both) == (both, False)
     lab(30, 0)
     assert reconcile_lab_drafts(shown(29), both) == (typed, True)
+    born(1193)
+    assert reconcile_lab_drafts(shown(29), typed) == ({}, True)
