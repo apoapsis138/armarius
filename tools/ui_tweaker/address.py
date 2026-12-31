@@ -109,6 +109,16 @@ def screen_of(top: QWidget) -> tuple[object, ...]:
     return (type(top).__qualname__, top.windowTitle())
 
 
+def screen_words(screen: tuple[object, ...]) -> str:
+    """What the screen `screen_of` gave is called."""
+    kind, *names = screen
+    if kind != "main":
+        return f"Dialog “{names[0] or kind}”"
+    *crumbs, chapter = names
+    where = " › ".join(map(str, crumbs))
+    return f"{where}, {chapter}" if chapter else where
+
+
 @dataclass(frozen=True, slots=True)
 class _Step:
     """One widget on the way down from the window, among its like."""

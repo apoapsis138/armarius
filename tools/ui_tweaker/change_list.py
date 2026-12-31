@@ -24,6 +24,7 @@ from .address import (
     BoxAddress,
     box_in,
     built,
+    headline,
     hold_built,
     let_built_go,
     screen_of,
@@ -31,7 +32,7 @@ from .address import (
 )
 from .address import of as address_of
 from .alike import Likeness, alike, likeness
-from .arrange import RefusedError, is_placed
+from .arrange import RefusedError, is_placed, room_of
 from .box import Box
 from .describe import (
     colour_name,
@@ -60,6 +61,8 @@ class Target:
     words: str
     like: Likeness
     only: bool = False
+    #: What heads the card or section the thing is in, or "".
+    room: str = ""
 
     def find(self, top: QWidget) -> list[QWidget]:
         if not self.only:
@@ -72,9 +75,14 @@ class Target:
 class Change(ABC):
     target: Target
 
+    @property
     @abstractmethod
+    def done(self) -> str:
+        """What is done to the thing, as the panel says it."""
+
     def describe(self) -> str:
         """What it is a change of, and to what, as the panel says it."""
+        return f"{self.target.title}, {self.done}"
 
     @property
     def other(self) -> Target | None:
@@ -104,10 +112,10 @@ class Look(Change):
     def put_on(self, widget: QWidget, p: Palette) -> tuple[AnyPut, ...]:
         """Change `widget`, which takes it."""
 
+    @property
     @override
-    def describe(self) -> str:
-        what = self.what.lower()
-        return f"{self.target.title}, {what} {self.was} → {self.now}"
+    def done(self) -> str:
+        return f"{self.what.lower()} {self.was} → {self.now}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,21 +127,12 @@ class Arrangement(Change):
         if not self.target.only:
             raise ValueError("an arrangement is for one thing alone")
 
-    @property
-    @abstractmethod
-    def done(self) -> str:
-        """What is done to the thing, as the panel says it."""
-
     @abstractmethod
     def arrange(
         self, widget: QWidget, other: QWidget | None, p: Palette
     ) -> tuple[AnyPut, ...]:
         """Do it to `widget`, with `other` found on screen; RefusedError, and
         nothing done, where the screen can't take it."""
-
-    @override
-    def describe(self) -> str:
-        return f"{self.target.title}, {self.done}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,9 +270,13 @@ class WordsChange(Look):
 
 def target_of(widget: QWidget) -> Target:
     """`widget`, which is on screen, and all built alike."""
-    made = built(widget)
+    made, room = built(widget), room_of(widget)
     return Target(
-        address_of(widget), title_of(widget, made.words), made.words, likeness(widget)
+        address_of(widget),
+        title_of(widget, made.words),
+        made.words,
+        likeness(widget),
+        room="" if room is None or room is widget else headline(room).strip(),
     )
 
 
@@ -355,8 +358,15 @@ class ChangeList:
         return tuple(self._changes)
 
     @property
+    def told(self) -> list[tuple[AnyChange, bool]]:
+        """The changes in order, each with whether it was applied when its
+        screen was last on show."""
+        missing = self._lost | set(self._refused)
+        return [(each, turn not in missing) for turn, each in enumerate(self._changes)]
+
+    @property
     def lost(self) -> list[AnyChange]:
-        return [self._changes[turn] for turn in sorted(self._lost | set(self._refused))]
+        return [change for change, applied in self.told if not applied]
 
     @property
     def refusal(self) -> str | None:

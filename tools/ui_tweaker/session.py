@@ -12,8 +12,8 @@ from dataclasses import replace
 from typing import override
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
+from PySide6.QtGui import QMouseEvent, QPixmap
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
 from armarius.gui import joined
@@ -54,6 +54,7 @@ from .describe import (
 from .dresser import Dresser
 from .outline import Outline, outlined
 from .panel import MODES, WIDTH, Held, TweakerPanel, changes_words
+from .snapshot import picture, scroll_back, scrolled
 from .tuner import Tuner
 
 #: How often, in ms, the selection is looked for again after a redraw.
@@ -310,6 +311,29 @@ class Tweaker(QObject):
         self.changes.original = on
         self._put_on()
 
+    def pictures(self) -> tuple[QPixmap, QPixmap]:
+        """The app's window without the changes and with them; it is left as it
+        was, "Show original" too."""
+        self.look_again()
+        was, places = self.changes.original, scrolled(self._screens())
+        taken: dict[bool, QPixmap] = {}
+        try:
+            for original in (not was, was):
+                self.changes.original = original
+                self._refresh()
+                # Qt shows what is added to a page already on show only from its
+                # next turn, and that asks for the changes to be put on again.
+                QCoreApplication.sendPostedEvents()
+                scroll_back(self._screens(), places)
+                dialogs = [top for top in self._screens() if isinstance(top, QDialog)]
+                taken[original] = picture(self.window, dialogs)
+        finally:
+            if self.changes.original != was:
+                self.changes.original = was
+                self._refresh()
+            self._show()
+        return taken[True], taken[False]
+
     def _forget_asked(self) -> None:
         self._arranger.forget()
         self._boxer.forget()
@@ -380,11 +404,14 @@ class Tweaker(QObject):
             self._seek()
             as_built()
 
+        # A page is shorter while a change to it is off, and would scroll up.
+        places = scrolled(self._screens())
         self._stale, self._refreshing = False, True
         try:
             self.changes.refresh(self.window.palette_, look)
         finally:
             self._refreshing = False
+        scroll_back(self._screens(), places)
         self._seek_box()
 
     def _seek_box(self) -> None:
