@@ -740,6 +740,7 @@ class _PlaceMsg(_WireModel):
 
 class AddPlaceMsg(_SaidPlaceMsg):
     type: Literal["add_place"]
+    known: bool = False
     #: The asker's own id, to keep the Place from the other storyguides.
     storyguide_id: Literal[""] | PlainId = ""
 
@@ -748,6 +749,8 @@ class EditPlaceMsg(_SaidPlaceMsg, _PlaceMsg):
     type: Literal["edit_place"]
     #: The Place it is inside, as the asker read it.
     leaves: PlainId | None = None
+    #: None leaves whether the players know of it as it is.
+    known: bool | None = None
 
 
 class DeletePlaceMsg(_PlaceMsg):
@@ -1721,6 +1724,7 @@ def _place_command(
             relation=message.relation,
             auras=tuple(message.auras),
             mundane=message.mundane,
+            known=message.known,
             storyguide_id=message.storyguide_id,
         )
     read, place_id = RecordsRead(message.read), message.place_id
@@ -1735,6 +1739,7 @@ def _place_command(
             relation=message.relation,
             auras=tuple(message.auras),
             mundane=message.mundane,
+            known=message.known,
         )
     if isinstance(message, DeletePlaceMsg):
         return DeletePlace(actor=actor, read=read, place_id=place_id)

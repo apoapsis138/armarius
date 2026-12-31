@@ -102,8 +102,15 @@ from .permissions import (
     Rule,
 )
 from .personality import RollPersonality, RollReputation
-from .place_auras import AtPlace
-from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
+from .place_auras import AtPlace, AurasToday, auras_today
+from .places import (
+    AddPlace,
+    DeletePlace,
+    EditPlace,
+    HidePlace,
+    RevealPlace,
+    place_held,
+)
 from .questions import (
     BotchDice,
     EnteredRollProbe,
@@ -215,6 +222,7 @@ __all__ = [
     "ApplySagaSettings",
     "ArmorDraft",
     "AtPlace",
+    "AurasToday",
     "AuthoredBlankKind",
     "AwardConfidence",
     "BlankDraft",
@@ -338,6 +346,7 @@ __all__ = [
     "WorkedOut",
     "XpSpend",
     "ask",
+    "auras_today",
     "clean_saga_line",
     "current_saga_details",
     "current_settings_state",
@@ -345,6 +354,7 @@ __all__ = [
     "draft_rules_changed",
     "entered_roll_probe",
     "kinds_on",
+    "place_held",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",

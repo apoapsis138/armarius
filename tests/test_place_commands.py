@@ -495,6 +495,33 @@ def test_the_diary_names_an_aura_only_when_players_know_all_that_changed(
     assert _words(path) == [f"The Place Oak was changed. {said}".strip()]
 
 
+def test_an_add_or_an_edit_says_whether_the_players_know(
+    seated: SingleWriter, path: Path
+):
+    made = _apply(seated, AddPlace(actor=SG_SEAT, name="Dell", known=True)).created_id
+    assert made
+    dell = _places(path)[made]
+    assert dell.known
+
+    def edit(**changed: Any) -> None:
+        with SagaReader.open(path) as reader:
+            version = reader.get(Place, made).version
+        _apply(seated, _edit(SG_SEAT, dell, version, **changed))
+
+    # What the players learn of the auras they didn't see change isn't told.
+    edit(known=False, auras=(MAGIC,))
+    edit(known=True, auras=(FAERIE,))
+    edit(name="The Dell")
+    assert _places(path)[made] == replace(dell, name="The Dell")
+    assert _words(path) == [
+        "The Place Dell was added.",
+        "The Place Dell was changed. It was hidden.",
+        "The Place Dell was changed. It was Revealed.",
+        "The Place Dell was changed, and is called The Dell. "
+        "It lost its Faerie aura of 2.",
+    ]
+
+
 def test_a_place_something_stands_on_or_is_inside_isnt_deleted(tmp_path: Path):
     ground = Place(id="ground", name="Durenmar")
     held: tuple[Record, ...] = (
@@ -657,7 +684,7 @@ EDITED: dict[str, Any] = {
     [
         (ADDED, {"name": " \n "}),
         (ADDED, {"name": "x" * 201}),
-        (ADDED, {"known": True}),
+        (ADDED, {"known": "yes"}),
         (ADDED, {"id": "mine"}),
         (ADDED, {"read": {}}),
         (ADDED, {"leaves": "p"}),

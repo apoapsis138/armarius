@@ -1,17 +1,26 @@
-"""The aura of a saved Place on the saga's date, worked out on the host, and what
-whoever asked may be told of it."""
+"""The auras of saved Places on the saga's date, worked out on the host, and what
+whoever asked may be told of them."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import takewhile
 
 from ..calendarium import falls_on
 from ..catalog import Catalog
 from ..records import CalendarEntry, Place
-from ..rules import ActingAura, AuraChanges, Today, sway_over
-from ..seats import Viewer, as_seen, can_read, seen
+from ..rules import (
+    ActingAura,
+    AuraChanges,
+    AuraToday,
+    Today,
+    aura_today,
+    holder_of,
+    strongest,
+    sway_over,
+)
+from ..seats import Seen, Viewer, as_seen, can_read, seen
 from ..store import SagaReads
 from .calendar_entries import kinds_on
 from .command import Refusal
@@ -44,7 +53,7 @@ def aura_at(
         ).record
         for each in takewhile(lambda each: can_read(viewer, each), places)
     )
-    changes: AuraChanges = {}
+    changes = _changes()
     whole = sway_over(places, _today(saga, catalog), changes)
     read = sway_over(
         shown,
@@ -71,6 +80,96 @@ def aura_at(
         ),
         regio_told=any(each.relation == "regio" for each in shown),
     )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AurasToday:
+    """The auras over a Place as one viewer may read them."""
+
+    #: As the viewer may have it.
+    place: Seen[Place]
+    #: In their Place's order, one that isn't there today included.
+    auras: tuple[AuraToday, ...]
+    #: Whose auras they are, for a viewer who may read all of them, in which
+    #: case the strongest holds sway. None if no aura is set, or for a viewer who
+    #: may not: they are told of the Place's own alone, and never that another
+    #: could be there.
+    holder: Place | None = None
+    #: Whether the viewer reads every aura there is over it.
+    in_full: bool = False
+
+    @property
+    def in_sway(self) -> AuraToday | None:
+        return strongest(self.auras) if self.in_full else None
+
+
+def auras_today(
+    saga: SagaReads, catalog: Catalog, viewer: Viewer
+) -> dict[str, AurasToday]:
+    """The auras now of each Place `viewer` can read, by its id. The ratings are
+    the day's own whoever asks, and the reasons only those `viewer` can read."""
+    places = {each.record.id: each.record for each in saga.find(Place)}
+    whole, read, changes = (
+        _today(saga, catalog),
+        _today(saga, catalog, viewer),
+        _changes(),
+    )
+    found: dict[str, AurasToday] = {}
+    for place in places.values():
+        if not can_read(viewer, place):
+            continue
+        shown = as_seen(
+            place,
+            viewer.standing(place),
+            lambda linked: linked in places and can_read(viewer, places[linked]),
+        )
+        own = {each.realm: each for each in place.auras}
+        holder = holder_of(_line_of(place, places))
+        if not viewer.runs(place) or (holder and not viewer.runs(holder)):
+            told = [
+                replace(
+                    aura_today(own[each.realm], whole, changes),
+                    aura=each,
+                    because_of=(),
+                    given_by=(),
+                )
+                for each in shown.record.auras
+            ]
+            found[place.id] = AurasToday(place=shown, auras=tuple(told))
+            continue
+        found[place.id] = AurasToday(
+            place=shown,
+            auras=tuple(
+                _as_read(
+                    aura_today(each, whole, changes), aura_today(each, read, changes)
+                )
+                for each in (holder.auras if holder else ())
+            ),
+            holder=holder,
+            in_full=True,
+        )
+    return found
+
+
+def _as_read(true: AuraToday, read: AuraToday) -> AuraToday:
+    """`true`, without its reasons unless they are those of `read`, what its
+    reader could work out: another for the same rating isn't what gave it."""
+    if read == true and read.given_by == true.given_by:
+        return true
+    return replace(true, because_of=(), given_by=())
+
+
+def _changes() -> AuraChanges:
+    """How much each kind of day moves each realm's auras in the saga."""
+    return {}
+
+
+def _line_of(place: Place, places: Mapping[str, Place]) -> Sequence[Place]:
+    """It, and each Place it is inside in turn, out of `places`."""
+    line = [place]
+    while line[-1].parent_id is not None:
+        line.append(places[line[-1].parent_id])
+    return line
 
 
 def _outward(place: Place, saga: SagaReads) -> Iterator[Place]:

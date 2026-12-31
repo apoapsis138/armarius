@@ -59,26 +59,59 @@ class Sway:
     given_by: tuple[DayRating, ...] = field(default=(), compare=False)
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuraToday:
+    """One aura as a day makes it."""
+
+    aura: Aura
+    #: 0 while it isn't there.
+    rating: int
+    #: What of the day gives it another rating than its usual one.
+    because_of: tuple[str, ...] = ()
+    #: Its own ratings for the day that give it; none where the saga's changes
+    #: do, or its usual rating stands.
+    given_by: tuple[DayRating, ...] = field(default=(), compare=False)
+
+
+def holder_of(places: Sequence[Place]) -> Place | None:
+    """The first of `places`, each inside the next, to have auras of its own or
+    be marked mundane: its auras are those of every one before it."""
+    return next((each for each in places if each.mundane or each.auras), None)
+
+
+def aura_today(aura: Aura, today: Today, changes: AuraChanges) -> AuraToday:
+    rating, because_of, given_by = _rated(aura, today, changes)
+    return AuraToday(
+        aura=aura,
+        rating=rating,
+        because_of=because_of if rating != aura.rating else (),
+        given_by=given_by,
+    )
+
+
+def strongest(auras: Sequence[AuraToday]) -> AuraToday | None:
+    """Which of a Place's auras, in its order, holds sway: the strongest (DE p.
+    410), and the first listed of those as strong. None if none is there."""
+    most = max(auras, key=lambda each: each.rating, default=None)
+    return most if most and most.rating else None
+
+
 def sway_over(places: Sequence[Place], today: Today, changes: AuraChanges) -> Sway:
-    """What holds sway in the first of `places`, each inside the next. A Place
-    with no auras of its own has those of the one it is inside, unless it is
-    marked mundane. The strongest holds sway (DE p. 410), and the first listed
-    of those as strong."""
+    """What holds sway in the first of `places`, each inside the next."""
     in_regio = any(each.relation == "regio" for each in places)
-    holder = next((each for each in places if each.mundane or each.auras), None)
-    if holder is None or not holder.auras:
+    holder = holder_of(places)
+    if holder is None:
         return Sway(in_regio=in_regio)
-    rated = [(aura, *_rated(aura, today, changes)) for aura in holder.auras]
-    aura, rating, because_of, given_by = max(rated, key=lambda each: each[1])
-    if not rating:
+    held = strongest([aura_today(each, today, changes) for each in holder.auras])
+    if held is None:
         return Sway(in_regio=in_regio)
     return Sway(
         place_id=holder.id,
-        realm=aura.realm,
-        rating=rating,
+        realm=held.aura.realm,
+        rating=held.rating,
         in_regio=in_regio,
-        because_of=because_of if rating != aura.rating else (),
-        given_by=given_by,
+        because_of=held.because_of,
+        given_by=held.given_by,
     )
 
 

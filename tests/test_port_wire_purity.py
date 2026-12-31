@@ -59,13 +59,16 @@ from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
     AbilityXp,
     ArtXp,
+    Aura,
     Character,
     Chosen,
     Covenant,
     CreationSpend,
+    DayRating,
     GearItem,
     LabSeasons,
     PersonalityTrait,
+    Place,
     Reputation,
     Secret,
     SourceEntry,
@@ -173,7 +176,7 @@ def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
             CreationSpend(budget="stage_later_life", target="ab_awareness", amount=5),
         ),
     )
-    path = new_saga(tmp_path, KNOWN, FLAMMA, creating)
+    path = new_saga(tmp_path, KNOWN, DELL, FLAMMA, creating)
     # Give `creating` a kept portrait so `PortraitEdits.another` is populated too.
     png = (
         b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -271,6 +274,15 @@ STUDIES = replace(
         TakenEntry(id="vf_major_magical_focus", copy_id="c-focus"),
     ),
 )
+NIGHT = DayRating(rating=5, day_kind="night")
+DELL = Place(
+    id="dell",
+    name="The Dell",
+    auras=(
+        Aura(realm="faerie", rating=2, day_ratings=(NIGHT,)),
+        Aura(realm="divine", rating=3),
+    ),
+)
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
@@ -318,7 +330,7 @@ def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[An
 def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     """What each form in the port asks round-trips through JSON, whoever it is
     asked of. A form added later is found here, and fails until it is opened."""
-    path = new_saga(tmp_path, KNOWN, *CAST)
+    path = new_saga(tmp_path, KNOWN, DELL, *CAST)
     marsh = pack(tmp_path, MARSH_BORN, FEN_LORE, PACK_TRADITION)
     with_sources(
         path,
@@ -347,6 +359,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
             "place": ("in_hand",),
+            "place_id": (DELL.id,),
             "SecretForm.secret_id": ("", "s-1"),
             "reveal": (True, False),
             "stage": (LATER, SPELLS, "stage_native_language", AFTER),

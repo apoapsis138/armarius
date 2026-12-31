@@ -1,0 +1,384 @@
+"""The saga's Places at the port: what each viewer may read of one and of its
+auras today, and the forms that make, change and delete one.
+
+Auras are from *Ars Magica Fifth Edition: Definitive Edition*, printed pages
+409-410 and 418-419."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import new_saga, writer_on
+
+from armarius.catalog import load_definitive_edition
+from armarius.commands import Applied, Seat
+from armarius.port import (
+    ActForm,
+    Answer,
+    DeletePlaceForm,
+    EditPlaceForm,
+    FormRequest,
+    NewPlaceForm,
+    PlacesView,
+    Question,
+    Ticked,
+    saga_view,
+)
+from armarius.records import (
+    Aura,
+    CalendarEntry,
+    Covenant,
+    DayRating,
+    Place,
+    Record,
+    SagaDate,
+    SagaInfo,
+)
+from armarius.seats import DESKTOP, Viewer
+from armarius.store import SagaReader
+
+CATALOG = load_definitive_edition()
+SG, OTHER_SG = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
+ANA = Viewer("ana", "player")
+#: Midsummer's Day, a Wednesday.
+FEAST_DAY = SagaInfo(name="Matrix", date=SagaDate(year=1220, month=6, day=24))
+FEAST = CalendarEntry(
+    id="feast",
+    name="Old Feast Day",
+    month=6,
+    day=24,
+    repeat="yearly",
+    day_kind="neither",
+)
+SG_FEAST = replace(FEAST, id="sg-feast", name="CLOSED-DAY", storyguide_id="sg")
+
+DIVINE = Aura(realm="divine", rating=2)
+FAERIE = Aura(
+    realm="faerie",
+    rating=0,
+    day_ratings=(DayRating(rating=4, entry_id="feast"),),
+)
+MAGIC = Aura(realm="magic", rating=3)
+SECRET = Aura(realm="infernal", rating=5, known=False)
+WOOD = Place(id="wood", name="Schwarzwald", known=True, auras=(MAGIC,))
+MOUND = Place(
+    id="mound",
+    name="The old mound",
+    known=True,
+    parent_id="wood",
+    relation="regio",
+    auras=(DIVINE, FAERIE),
+)
+KEEP = Place(id="keep", name="Keep", known=True, parent_id="mound")
+MARKET = Place(id="market", name="market", mundane=True)
+FENGHELD = Covenant(id="cov", name="Fengheld", known=True, place_id="mound")
+
+
+def _saga(tmp_path: Path, *records: Record) -> Path:
+    return new_saga(tmp_path, *records, info=FEAST_DAY)
+
+
+def _places(path: Path, viewer: Viewer) -> PlacesView | None:
+    with SagaReader.open(path) as reader:
+        return saga_view(reader, viewer, CATALOG).places
+
+
+def _said(view: PlacesView | None, place_id: str) -> tuple[Any, ...]:
+    """A Place's cells, the line under its name, and what is said of it."""
+    assert view is not None
+    [entry] = [each for each in view.listed.entries if each.key == place_id]
+    assert entry.details is not None
+    facts = [(each.label, each.value) for each in entry.details.facts]
+    return entry.cells, entry.details.subtitle, facts
+
+
+def test_whoever_runs_the_places_reads_what_holds_sway_and_why(tmp_path: Path) -> None:
+    path = _saga(tmp_path, WOOD, MOUND, KEEP, MARKET, FENGHELD, FEAST)
+    view = _places(path, DESKTOP)
+    assert view is not None
+    assert view.listed.columns == ("Place", "Usual aura", "Aura today")
+    # Each comes under the one it is inside, and by name there.
+    assert [each.cells for each in view.listed.entries] == [
+        ("market", "Mundane", "Mundane"),
+        ("Schwarzwald", "Magic 3", "Magic 3"),
+        ("The old mound (regio)", "Divine 2", "Faerie 4"),
+        # With no aura of its own, it has the mound's.
+        ("Keep", "Divine 2", "Faerie 4"),
+    ]
+    assert view.depths == (0, 0, 1, 2)
+    assert _said(view, "mound")[1:] == (
+        "Regio inside Schwarzwald",
+        [
+            ("Holds sway today", "Faerie 4"),
+            ("Why", "Its own rating on Old Feast Day"),
+            ("Other aura", "Divine 2, players know"),
+            ("Usual", "Divine 2; Faerie 0, players don't know"),
+            ("Stands here", "Fengheld, Keep"),
+        ],
+    )
+    assert ("From", "The old mound") in _said(view, "keep")[2]
+    assert _said(view, "market")[1:] == (
+        "",
+        [("Holds sway today", "Mundane"), ("Stands here", "—")],
+    )
+    assert [act.label for act in view.listed.acts] == ["New Place"]
+    assert {tuple(act.label for act in each.acts) for each in view.listed.entries} == {
+        ("Edit Place", "Delete")
+    }
+
+
+def test_a_player_reads_a_place_with_a_hidden_aura_as_one_with_none(
+    tmp_path: Path,
+) -> None:
+    """The players' own auras alone, at today's rating, whatever else is there."""
+    hidden = Place(id="hidden", name="HIDDEN-PLACE", auras=(SECRET,))
+    inside = replace(KEEP, id="inside", parent_id="hidden", auras=(MAGIC, SECRET))
+    bare = replace(KEEP, id="bare", name="Bare", auras=(SECRET,))
+    path = _saga(tmp_path, WOOD, MOUND, KEEP, hidden, inside, bare, MARKET, FEAST)
+    view = _places(path, ANA)
+    assert view is not None
+    assert view.listed.columns == ("Place", "Aura today")
+    nothing = [("Aura today", "—")]
+    assert _said(view, "bare")[2] == _said(view, "keep")[2] == nothing
+    assert _said(view, "inside") == (
+        ("Keep", "Magic 3"),
+        "",
+        [("Aura today", "Magic 3")],
+    )
+    assert _said(view, "mound") == (
+        ("The old mound (regio)", "Divine 2"),
+        "Regio inside Schwarzwald",
+        [("Aura today", "Divine 2")],
+    )
+    assert not view.listed.acts
+    assert not any(each.acts for each in view.listed.entries)
+    assert not any(word in repr(view) for word in ("HIDDEN", "Infernal", "Faerie"))
+
+
+def test_only_who_knows_a_place_has_the_chapter(tmp_path: Path) -> None:
+    path = _saga(tmp_path, replace(WOOD, known=False))
+    assert _places(path, ANA) is None
+    assert _places(path, SG) is not None
+    (tmp_path / "bare").mkdir()
+    empty = _places(_saga(tmp_path / "bare"), DESKTOP)
+    assert empty is not None
+    assert empty.listed.empty == "No Places yet. New Place makes the first one."
+
+
+def test_a_storyguide_isnt_told_of_what_another_keeps(tmp_path: Path) -> None:
+    """Neither a Calendar entry that gives a rating, nor the auras of a Place
+    that the one they run is inside."""
+    rated = Aura(
+        realm="magic",
+        rating=3,
+        day_ratings=(DayRating(rating=6, entry_id="sg-feast"),),
+    )
+    shared = replace(WOOD, auras=(rated,))
+    theirs = replace(WOOD, id="theirs", storyguide_id="sg", auras=(MAGIC, SECRET))
+    ours = Place(id="ours", name="Ours", parent_id="theirs")
+    path = _saga(tmp_path, shared, theirs, ours, SG_FEAST)
+    assert ("Why", "Its own rating on CLOSED-DAY") in _said(_places(path, SG), "wood")[
+        2
+    ]
+    view = _places(path, OTHER_SG)
+    assert _said(view, "wood")[2][:2] == [
+        ("Holds sway today", "Magic 6"),
+        ("Usual", "Magic 3"),
+    ]
+    assert _said(view, "ours")[0] == ("Ours", "—", "—")
+    assert _said(view, "theirs")[0] == ("Schwarzwald", "Magic 3", "Magic 3")
+    assert "CLOSED-DAY" not in repr(view)
+    assert "Infernal" not in repr(view)
+
+
+def _ask(
+    path: Path, form: ActForm, viewer: Viewer = DESKTOP
+) -> FormRequest[Any] | None:
+    with SagaReader.open(path) as reader:
+        return form.request(reader, viewer, CATALOG)
+
+
+def _answers(asked: FormRequest[Any], **given: Answer) -> dict[str, Answer]:
+    return {each.key: each.now for each in asked.asked(given).questions}
+
+
+def _auras(asked: FormRequest[Any], **given: Answer) -> Question:
+    return {each.key: each for each in asked.asked(given).questions}["auras"]
+
+
+def _aura(at: int, realm: str, rating: int, *days: tuple[str, int]) -> Ticked:
+    said = (
+        Ticked(value=str(n), answers=(("day", day), ("rating", strong)))
+        for n, (day, strong) in enumerate(days, 1)
+    )
+    return Ticked(
+        value=str(at),
+        answers=(
+            ("realm", realm),
+            ("rating", rating),
+            ("known", True),
+            ("days", tuple(said)),
+        ),
+    )
+
+
+def test_a_place_is_made_and_changed_by_its_form(tmp_path: Path) -> None:
+    path = _saga(tmp_path, WOOD, MOUND, KEEP, FENGHELD, FEAST)
+    new, edit = _ask(path, NewPlaceForm()), _ask(path, EditPlaceForm(place_id="mound"))
+    assert new
+    assert edit
+    # Nothing it may be put inside is inside it.
+    [parent] = [q for q in edit.asked().questions if q.key == "parent"]
+    assert [each.label for each in parent.choices] == ["(none)", "Schwarzwald"]
+    assert "Stands here: Fengheld, Keep" in _auras(edit).note
+    kept = _auras(edit).now
+    assert isinstance(kept, tuple)
+    nightly = _aura(3, "magic", 1, ("kind:night", 0), ("entry:feast", 7))
+    with writer_on(path) as writer:
+        for asked, given in (
+            (new, {"name": " The  Dell ", "known": True, "auras": (nightly,)}),
+            (edit, {"auras": (*kept[::-1], nightly)}),
+        ):
+            command = asked.command(_answers(asked, **given))
+            assert isinstance(writer.submit(command).result(10), Applied)
+    with SagaReader.open(path) as reader:
+        found = {each.record.name: each.record for each in reader.find(Place)}
+    said = Aura(
+        realm="magic",
+        rating=1,
+        day_ratings=(
+            DayRating(rating=0, day_kind="night"),
+            DayRating(rating=7, entry_id="feast"),
+        ),
+    )
+    dell = found["The Dell"]
+    assert dell == Place(id=dell.id, name="The Dell", known=True, auras=(said,))
+    assert found["The old mound"] == replace(MOUND, auras=(FAERIE, DIVINE, said))
+
+
+@pytest.mark.parametrize(
+    ("given", "problem"),
+    [
+        ({}, "A Place's name must not be empty."),
+        ({"name": "Dell", "relation": "regio"}, "A regio needs an aura of its own."),
+        ({"auras": (_aura(1, "", 3),)}, "Realm: choose one."),
+        ({"auras": (_aura(1, "magic", 3, ("", 3)),)}, "Day: choose one."),
+        # One of each realm, and one rating for each day.
+        ({"auras": (_aura(1, "magic", 3), _aura(2, "magic", 4))}, "Realm: choose one."),
+        (
+            {"auras": (_aura(1, "magic", 3, ("kind:night", 1), ("kind:night", 2)),)},
+            "Day: choose one.",
+        ),
+        ({"auras": (_aura(1, "magic", 3, ("entry:sg-feast", 1)),)}, "Day: choose one."),
+        (
+            {"name": "Dell", "mundane": True, "auras": (_aura(1, "magic", 3),)},
+            "A mundane Place has no auras.",
+        ),
+        (
+            {"name": "Dell", "auras": (_aura(1, "magic", 11),)},
+            "An aura's usual rating is from 0 to 10.",
+        ),
+    ],
+)
+def test_the_form_says_why_no_place_may_be_what_is_answered(
+    tmp_path: Path, given: dict[str, Answer], problem: str
+) -> None:
+    asked = _ask(_saga(tmp_path, SG_FEAST), NewPlaceForm(), OTHER_SG)
+    assert asked
+    assert asked.asked(given).problem == problem
+    with pytest.raises(ValueError, match=problem):
+        asked.command(_answers(asked, **given))
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        (Ticked(value="x"), Ticked(value="-1"), Ticked(value="1" * 99)),
+        (Ticked(value="1", answers=(("realm", 7), ("rating", True), ("days", 3))),),
+        tuple(Ticked(value=str(at)) for at in range(1, 99)),
+        "magic",
+    ],
+)
+def test_answers_that_are_no_auras_start_again(tmp_path: Path, said: Answer) -> None:
+    """A seat may send anything as an answer."""
+    asked = _ask(_saga(tmp_path), NewPlaceForm(), SG)
+    assert asked
+    auras = _auras(asked, auras=said)
+    assert len(auras.blocks) <= 4
+    for block in auras.blocks:
+        found = {each.key: each.now for each in block.questions}
+        assert found == {"realm": "", "rating": 1, "known": True, "days": ()}
+
+
+def test_a_divine_aura_offers_the_books_usual_ratings(tmp_path: Path) -> None:
+    asked = _ask(_saga(tmp_path), NewPlaceForm())
+    assert asked
+    said = (_aura(1, "divine", 3), _aura(2, "magic", 3))
+    divine, magic = _auras(asked, auras=said).blocks
+    [usual] = [each for each in divine.questions if each.fills]
+    assert usual.fills == "rating"
+    assert [(each.value, each.label) for each in usual.choices] == [
+        ("1", "Fields around a village 1"),
+        ("2", "Village 2"),
+        ("3", "Town or city 3"),
+        ("4", "Place of worship 4"),
+        ("5", "Cathedral, important mosque or major monastery's church 5"),
+        ("6", "Relics of a very important saint 6"),
+        ("7", "Relics of Christ or the Virgin Mary 7"),
+        ("8", "Site of a saint's martyrdom 8"),
+        ("9", "Site of an apostle's martyrdom 9"),
+        ("10", "Place of God's direct intervention 10"),
+    ]
+    assert not [each for each in magic.questions if each.fills]
+    # Which one was picked isn't kept.
+    assert "dominion" not in dict(divine.answer.answers)
+
+
+def test_a_day_that_is_gone_can_still_be_kept(tmp_path: Path) -> None:
+    gone = DayRating(rating=5, named_day="pack:old_day")
+    place = replace(WOOD, auras=(replace(MAGIC, day_ratings=(gone,)),))
+    path = _saga(tmp_path, place)
+    asked = _ask(path, EditPlaceForm(place_id="wood"))
+    assert asked
+    [aura] = _auras(asked).blocks
+    [day] = aura.questions[-1].blocks
+    assert day.name == "A day not in play"
+    with writer_on(path) as writer:
+        command = asked.command(_answers(asked, name="Wood"))
+        assert isinstance(writer.submit(command).result(10), Applied)
+    with SagaReader.open(path) as reader:
+        assert reader.get(Place, "wood").record == replace(place, name="Wood")
+
+
+@pytest.mark.parametrize("form", [EditPlaceForm, DeletePlaceForm])
+def test_only_who_runs_a_place_is_asked_to_change_it(
+    tmp_path: Path, form: Callable[..., ActForm]
+) -> None:
+    path = _saga(tmp_path, replace(WOOD, storyguide_id="sg"))
+    assert _ask(path, form(place_id="wood"), SG)
+    for viewer in (OTHER_SG, ANA, DESKTOP):
+        assert _ask(path, form(place_id="wood"), viewer) is None
+    assert _ask(path, NewPlaceForm(), ANA) is None
+
+
+def test_a_place_is_deleted_once_nothing_stands_there(tmp_path: Path) -> None:
+    path = _saga(tmp_path, WOOD, MOUND)
+    held = _ask(path, DeletePlaceForm(place_id="wood"), SG)
+    free = _ask(path, DeletePlaceForm(place_id="mound"), SG)
+    assert held
+    assert free
+    assert held.asked().problem == (
+        "Schwarzwald can't be deleted: the Place The old mound is inside it."
+    )
+    assert free.title == "Delete The old mound?"
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        command = free.command({})
+        assert command.actor == Seat("sg")
+        assert isinstance(writer.submit(command).result(10), Applied)
+    with SagaReader.open(path) as reader:
+        assert reader.look_up("mound") is None
