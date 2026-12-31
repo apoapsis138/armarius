@@ -436,9 +436,32 @@ NIGHT = DayRating(rating=5, day_kind="night")
             "It lost its Magic aura of 3. It gained a Faerie aura of 2. "
             "It gained an Infernal aura of 2.",
         ),
-        # Reordered, which changes no aura.
-        (True, (MAGIC, FAERIE), (FAERIE, MAGIC), ""),
+        (
+            True,
+            (MAGIC, FAERIE),
+            (FAERIE, MAGIC),
+            "Its auras are now in the order Faerie, Magic.",
+        ),
+        (
+            True,
+            (MAGIC, FAERIE),
+            (FAERIE, DIVINE, replace(MAGIC, rating=5)),
+            "Its Magic aura went from 3 to 5. It gained a Divine aura of 4. "
+            "Its auras are now in the order Faerie, Divine, Magic.",
+        ),
+        # Those left are in the order they were.
+        (
+            True,
+            (MAGIC, DIVINE, FAERIE),
+            (MAGIC, FAERIE),
+            "It lost its Divine aura of 4.",
+        ),
+        (True, (MAGIC,), (FAERIE, MAGIC), "It gained a Faerie aura of 2."),
         # Some or all of it is what the players don't know.
+        (False, (MAGIC, FAERIE), (FAERIE, MAGIC), ""),
+        (True, (MAGIC, SECRET), (SECRET, MAGIC), ""),
+        (True, (MAGIC, FAERIE, SECRET), (FAERIE, MAGIC, SECRET), ""),
+        (True, (MAGIC, SECRET), (SECRET, replace(MAGIC, rating=5)), ""),
         (False, (MAGIC,), (replace(MAGIC, rating=5),), ""),
         (True, (MAGIC,), (replace(MAGIC, rating=5), SECRET), ""),
         (True, (MAGIC, SECRET), (replace(MAGIC, rating=5),), ""),

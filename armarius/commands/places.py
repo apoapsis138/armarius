@@ -226,9 +226,9 @@ def _refuse_unknown_day(change: Change, place: Place, rating: DayRating) -> None
 
 
 def _aura_words(old: Place, new: Place) -> tuple[str, ...]:
-    """What became of each aura, for the Diary; none unless the players know of
-    the Place and of all that changed, as naming the rest would show that
-    something was left out."""
+    """What became of each aura and of their order, for the Diary; none unless
+    the players know of the Place and of all that changed, as naming the rest
+    would show that something was left out. An order is of every aura there."""
     before = {aura.realm: aura for aura in old.auras}
     after = {aura.realm: aura for aura in new.auras}
     changed = [
@@ -238,7 +238,15 @@ def _aura_words(old: Place, new: Place) -> tuple[str, ...]:
     ]
     if not new.known or not all(_players_know(*pair) for pair in changed):
         return ()
-    return tuple(_became(*pair) for pair in changed)
+    words = tuple(_became(*pair) for pair in changed)
+    if [realm for realm in before if realm in after] == [
+        realm for realm in after if realm in before
+    ]:
+        return words
+    if not all(aura.known for aura in (*old.auras, *new.auras)):
+        return ()
+    order = ", ".join(realm.capitalize() for realm in after)
+    return (*words, f"Its auras are now in the order {order}.")
 
 
 def _players_know(was: Aura | None, now: Aura | None) -> bool:
