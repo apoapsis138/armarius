@@ -7,7 +7,7 @@ walk Qt's one tree of widgets.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import override
 
@@ -58,6 +58,9 @@ from .outline import Outline, outlined
 from .panel import MODES, WIDTH, Held, TweakerPanel, changes_words
 from .snapshot import Place, picture, scroll_back, scrolled
 from .tuner import Tuner
+
+#: A window, the address in it of something that scrolls, and how far it is.
+type _Scrolled = tuple[QWidget, Address | BoxAddress, Place]
 
 #: How often, in ms, the selection is looked for again after a redraw.
 _LOOK = 100
@@ -318,38 +321,51 @@ class Tweaker(QObject):
         """The app's window without the changes and with them; it is left as it
         was, "Show original" too."""
         self.look_again()
+        return self._shown(True, self._picture), self._shown(False, self._picture)
+
+    def with_changes[T](self, read: Callable[[], T]) -> T:
+        """What `read` gives while the app shows the changes, each just put on
+        what there is for it and the shared values as changed; the app is left
+        as it was, "Show original" too."""
+        self.look_again()
+        return self._shown(False, read)
+
+    def _picture(self) -> QPixmap:
+        dialogs = [top for top in self._screens() if isinstance(top, QDialog)]
+        return picture(self.window, dialogs)
+
+    def _shown[T](self, original: bool, read: Callable[[], T]) -> T:
+        """What `read` gives while the app shows without the changes if
+        `original`, else with them."""
         was, now = self.changes.original, scrolled(self._screens())
-        # A redraw makes what scrolls anew, so each is known by its address.
-        places: dict[Address | BoxAddress, Place] = {}
+        # A redraw makes what scrolls anew, so each is known by its address in
+        # its own window: two dialogs may be alike.
+        places: list[_Scrolled] = []
         self._refresh(
-            lambda: places.update(
-                (address_of(area), place) for area, place in now if on_screen(area)
+            lambda: places.extend(
+                (area.window(), address_of(area), place)
+                for area, place in now
+                if on_screen(area)
             )
         )
-        taken: dict[bool, QPixmap] = {}
         try:
-            for original in (not was, was):
-                self._show_as(original, places)
-                dialogs = [top for top in self._screens() if isinstance(top, QDialog)]
-                taken[original] = picture(self.window, dialogs)
+            self._show_as(original, places)
+            return read()
         finally:
             if self.changes.original != was:
                 self._show_as(was, places)
             self._show()
-        return taken[True], taken[False]
 
-    def _show_as(
-        self, original: bool, places: Mapping[Address | BoxAddress, Place]
-    ) -> None:
+    def _show_as(self, original: bool, places: Iterable[_Scrolled]) -> None:
         """Show the app without the changes if `original`, else with them,
         scrolled to `places`."""
         areas: list[tuple[QAbstractScrollArea, Place]] = []
 
         def look() -> None:
-            for top in self._screens():
-                for where, place in places.items():
-                    if isinstance(area := where.find(top), QAbstractScrollArea):
-                        areas.append((area, place))
+            for top, where, place in places:
+                area = where.find(top) if shiboken6.isValid(top) else None
+                if isinstance(area, QAbstractScrollArea):
+                    areas.append((area, place))
 
         self.changes.original = original
         self._refresh(look)
@@ -429,7 +445,8 @@ class Tweaker(QObject):
             self._seek()
             as_built()
 
-        # A page is shorter while a change to it is off, and would scroll up.
+        # Qt scrolls back what gets shorter, even if only until the changes are
+        # on again.
         places = scrolled(self._screens())
         self._stale, self._refreshing = False, True
         try:

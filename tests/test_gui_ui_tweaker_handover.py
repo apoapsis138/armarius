@@ -5,13 +5,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from gui_kit import app_fixture  # noqa: F401
 from PySide6.QtCore import QPoint
-from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QDialog, QLabel
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import (
+    QAbstractScrollArea,
+    QApplication,
+    QDialog,
+    QLabel,
+    QListWidget,
+)
 from test_gui_ui_tweaker import (
     click,
     label,
+    redraw,
     tweaker_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
 )
@@ -129,12 +137,16 @@ def test_the_list_has_every_other_kind_and_marks_what_is_not_applied(
     tweaker: Tweaker, window: MainWindow
 ) -> None:
     panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    click(panel.more)
+    choose(panel.step, "L")
     select(tweaker, label(window, "Prima"))
     click(panel.beside)
     click(label(window, "Age"))
     select(tweaker, label(window, "Domus Magna"))
     click(panel.move_to)
     click(label(window, "At a Glance"))
+    click(panel.hide_it)
     click(panel.hide_it)
     select(tweaker, label(window, "Hermetic Background"))
     click(panel.only)
@@ -152,9 +164,13 @@ def test_the_list_has_every_other_kind_and_marks_what_is_not_applied(
 
     assert lines[3:] == [
         "Sagas › Matrix › Leandro, Description",
+        "- Label “House”, in “Hermetic Background”: columns 3 → 4",
+        "- Label “House”, in “Hermetic Background”:"
+        " spacing 24 px · XL across, 8 px · S down → L · 18  (all alike)",
         "- Label “Prima”, in “Hermetic Background”: placed beside Label “Age”",
         "- Label “Domus Magna”, in “Hermetic Background”: moved to “At a Glance”",
         "- Label “Domus Magna”, in “Hermetic Background”: hidden",
+        "- Label “Domus Magna”, in “Hermetic Background”: shown again",
         "- Label “Hermetic Background”: type size Heading · 14 → Page title · 24"
         "  (this one only)  [not applied]",
         "",
@@ -162,6 +178,28 @@ def test_the_list_has_every_other_kind_and_marks_what_is_not_applied(
         "- Label “Line one and two”: colour Foreground → Accent  (all alike)",
     ]
     form.close()
+
+
+def test_the_list_is_the_same_while_the_original_shows(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    click(panel.only)
+    choose(panel.role, "Heading")
+
+    click(panel.original)
+    label(window, "House").hide()
+    assert "(this one only)  [not applied]" in copied(tweaker)
+    assert tweaker.changes.original
+
+    click(panel.original)
+    redraw(window)
+    enlarge(tweaker, "Heading", 2)
+    words = copied(tweaker)
+    assert "→ Heading · 15  (this one only)\n" in words
+    click(panel.original)
+    assert copied(tweaker) == words
 
 
 def test_closing_asks_again_only_once_what_was_copied_has_changed(
@@ -208,7 +246,10 @@ def test_with_no_changes_it_says_why_and_asks_for_no_folder(
 
 
 def test_saving_writes_both_pictures_and_the_list_and_never_over_a_file(
-    tweaker: Tweaker, window: MainWindow, tmp_path: Path
+    tweaker: Tweaker,
+    window: MainWindow,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     panel, folder = tweaker.panel, tmp_path / "chosen"
     folder.mkdir()
@@ -243,6 +284,15 @@ def test_saving_writes_both_pictures_and_the_list_and_never_over_a_file(
     assert panel.handed.text() == "Nothing was saved: the folder can't be written to."
     assert panel.count.text() == "2 changes"
 
+    # The second picture can't be saved once the first is.
+    monkeypatch.setattr(tweaker, "pictures", lambda: (before, QPixmap()))
+    kept_files = {each: each.read_bytes() for each in folder.iterdir()}
+    chosen.append(folder)
+    click(panel.save_pictures)
+    assert {each: each.read_bytes() for each in folder.iterdir()} == kept_files
+    assert panel.handed.text() == "Nothing was saved: the folder can't be written to."
+    assert panel.count.text() == "2 changes"
+
 
 def test_an_open_dialog_is_in_both_pictures(
     tweaker: Tweaker, window: MainWindow
@@ -260,3 +310,22 @@ def test_an_open_dialog_is_in_both_pictures(
         assert shot.toImage().pixelColor(400, 250).name() == "#ff00ff"
         assert shot.toImage().pixelColor(600, 250).name() != "#ff00ff"
     form.close()
+
+
+def test_two_dialogs_alike_each_stay_scrolled_where_they_were(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    forms = [QDialog(window), QDialog(window)]
+    lists = [QListWidget(form) for form in forms]
+    for form, held in zip(forms, lists, strict=True):
+        held.addItems([str(n) for n in range(100)])
+        form.show()
+    lists[0].verticalScrollBar().setValue(40)
+    select(tweaker, label(window, "House"))
+    choose(tweaker.panel.role, "Heading")
+
+    tweaker.pictures()
+
+    assert [held.verticalScrollBar().value() for held in lists] == [40, 0]
+    for form in forms:
+        form.close()

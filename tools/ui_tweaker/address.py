@@ -110,7 +110,7 @@ def screen_of(top: QWidget) -> tuple[object, ...]:
 
 
 def screen_words(screen: tuple[object, ...]) -> str:
-    """What the screen `screen_of` gave is called."""
+    """The app's page by its trail and chapter, a dialog by its title."""
     kind, *names = screen
     if kind != "main":
         return f"Dialog “{names[0] or kind}”"

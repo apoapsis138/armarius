@@ -40,6 +40,10 @@ class Holder(Protocol):
         """The app's window without the changes and with them."""
         ...
 
+    def with_changes[T](self, read: Callable[[], T]) -> T:
+        """What `read` gives while the app shows the changes."""
+        ...
+
 
 class Handover:
     def __init__(self, panel: TweakerPanel, holder: Holder) -> None:
@@ -68,7 +72,7 @@ class Handover:
 
     def _copy(self) -> None:
         if self._has_changes("copy"):
-            QApplication.clipboard().setText(self._listing())
+            QApplication.clipboard().setText(self._holder.with_changes(self._listing))
             self._hand_over("")
 
     def _save(self) -> None:
@@ -77,9 +81,10 @@ class Handover:
         if (folder := self.choose_folder()) is None:
             return
         before, after = self._holder.pictures()
+        words = self._holder.with_changes(self._listing)
         try:
             stem = _stem(folder, self._holder.window)
-            _write(folder, stem, before, after, self._listing())
+            _write(folder, stem, before, after, words)
         except OSError:
             self._say("Nothing was saved: the folder can't be written to.")
             return
@@ -137,6 +142,8 @@ def _write(
     pictures = {"1-before": before, "2-after": after}
     paths = {folder / f"{stem}-{what}.webp": shot for what, shot in pictures.items()}
     changes = folder / f"{stem}-changes.txt"
+    # Only one save can make the list, so what it takes away is its own.
+    changes.touch(exist_ok=False)
     try:
         for path, shot in paths.items():
             if not shot.save(str(path), "webp", _LOSSLESS):
