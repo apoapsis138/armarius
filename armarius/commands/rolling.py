@@ -53,6 +53,7 @@ from .command import (
     RollEvent,
     refuse_others_read,
 )
+from .place_auras import AtPlace, aura_at
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +76,8 @@ class WorkedOut:
     breakdown: Breakdown
     target: Line | None
     #: `breakdown` as whoever asked may read it: without what only a part they
-    #: can't read of whom the roll is with adds to it.
+    #: can't read of whom the roll is with adds to it, and naming no more of a
+    #: Place's aura than they may know.
     shown: Breakdown
 
 
@@ -107,7 +109,8 @@ class RollCommand(Command):
 
     read: RecordsRead
     character_id: str
-    place: ActingAura
+    #: The aura said to be where the roll is made, or a Place of the saga.
+    place: ActingAura | AtPlace
     mode: DieMode
     #: Botch dice to add to the base the rules give, or to take away.
     botch_adjustment: int = 0
@@ -201,13 +204,14 @@ class RollCommand(Command):
         return replace(whole, as_read=as_read)
 
     def judged_in(
-        self, saga: SagaReads, catalog: Catalog, character: Character
+        self, saga: SagaReads, catalog: Catalog, character: Character, aura: ActingAura
     ) -> RuleContext:
-        """What the roll's terms are judged in, were `character` to make it."""
+        """What the roll's terms are judged in, were `character` to make it in
+        that aura."""
         return RuleContext(
             saga=saga.info(),
             character=character,
-            aura=self.place,
+            aura=aura,
             catalog=catalog,
             claimed_circumstances=frozenset(self.claimed_circumstances),
             picked_amounts=self.picked_amounts,
@@ -236,14 +240,17 @@ class RollCommand(Command):
             raise Refusal(f"{character.name} is Incapacitated and can't act.")
         if self.is_action and is_unconscious(character):
             raise Refusal(f"{character.name} is Unconscious and can't act.")
-        context = self.prepared(self.judged_in(saga, catalog, character), saga)
+        aura = told = self.place
+        if isinstance(aura, AtPlace):
+            aura, told = aura_at(aura.place_id, saga, catalog, viewer)
+        context = self.prepared(self.judged_in(saga, catalog, character, aura), saga)
         claimed = context.claimed_circumstances
         other = self._other(context, saga, viewer)
         whole = other and replace(other, as_read=None)
         # A refusal is an answer too, so a claim is judged by what the asker may
         # read and by nothing else.
-        as_read = replace(context, other=other and (other.as_read or other))
-        askers = replace(context, other=other)
+        askers = replace(context, aura=told, other=other)
+        as_read = replace(askers, other=other and (other.as_read or other))
         context = replace(context, other=whole)
         try:
             # First, so a roll the rules don't allow is refused in their words.
@@ -255,9 +262,11 @@ class RollCommand(Command):
             lines = (*breakdown.terms, *breakdown.botch_dice, *breakdown.passed_over)
             check_picked(self.picked_amounts, lines)
             shown = breakdown
-            # With a character, always: skipping it when they have nothing
+            # With a character or at a Place, always: skipping it when nothing is
             # hidden would let the time it takes tell so.
-            if isinstance(self.with_whom, WithCharacter):
+            if isinstance(self.with_whom, WithCharacter) or isinstance(
+                self.place, AtPlace
+            ):
                 shown, _ = self.all_terms(askers)
             return WorkedOut(context, breakdown, target, shown)
         except ValueError as error:

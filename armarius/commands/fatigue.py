@@ -143,7 +143,7 @@ class StopDrawingOnReserves(FatigueRoll):
         later = throws[[each.id for each in throws].index(held.id) + 1 :]
         for each in later:
             thrower = regain_fatigue(each.character, now, short_term=spared)
-            context = self.judged_in(change.saga, change.catalog, thrower)
+            context = self.judged_in(change.saga, change.catalog, thrower, NO_AURA)
             breakdown, target = self.all_terms(context)
             again = replace(each.roll, breakdown=breakdown, target=target)
             back = _cost(each.roll) - _cost(again)

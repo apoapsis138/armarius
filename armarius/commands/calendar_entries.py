@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from ..calendarium import DayKind, kinds_of_day
 from ..catalog import Catalog
 from ..records import CalendarEntry, DayMark, Repeat, SagaDate, one_line
+from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
@@ -130,9 +131,15 @@ def _entry(change: Change, read: RecordsRead, entry_id: str) -> CalendarEntry:
     return change.saga.get(CalendarEntry, entry_id).record
 
 
-def kinds_on(date: SagaDate, saga: SagaReads, catalog: Catalog) -> frozenset[DayKind]:
+def kinds_on(
+    date: SagaDate, saga: SagaReads, catalog: Catalog, viewer: Viewer | None = None
+) -> frozenset[DayKind]:
     """Every kind of day `date` is in this saga, for a rule worked out on the
     host. Closed entries count, so an answer for a seat never says which entry
-    made it so."""
-    entries = [stored.record for stored in saga.find(CalendarEntry)]
+    made it so. With a `viewer`, only what the entries they can read make it."""
+    entries = [
+        stored.record
+        for stored in saga.find(CalendarEntry)
+        if viewer is None or can_read(viewer, stored.record)
+    ]
     return kinds_of_day(date, catalog.named_days, entries)

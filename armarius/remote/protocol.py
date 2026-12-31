@@ -16,7 +16,7 @@ import base64
 import json
 from collections.abc import Mapping
 from dataclasses import asdict, replace
-from typing import Annotated, Any, Literal, TypedDict, cast
+from typing import Annotated, Any, Literal, Self, TypedDict, cast
 
 from pydantic import (
     AfterValidator,
@@ -39,6 +39,7 @@ from ..commands import (
     Advance,
     AdvanceSeason,
     AggravateLingeringInjury,
+    AtPlace,
     AwardConfidence,
     BuyCharacteristics,
     CastSpell,
@@ -437,9 +438,33 @@ class _RollChoices(_WireModel):
 
 
 class _PlacedChoices(_RollChoices):
-    realm: Realm
-    aura: int = Field(ge=0, le=10)
+    """A roll an aura may change. It names a Place of the saga, whose aura is
+    the host's to say, or says what aura there is somewhere else."""
+
+    place_id: PlainId | None = None
+    realm: Realm | None = None
+    aura: int | None = None
+    in_regio: bool | None = None
     mode: DieMode
+
+    @property
+    def place(self) -> ActingAura | AtPlace:
+        """ValueError for a message that says both, or neither whole."""
+        said = (self.realm, self.aura, self.in_regio)
+        if self.place_id is not None:
+            if said != (None, None, None):
+                raise ValueError("A roll at a Place says nothing of its aura.")
+            return AtPlace(self.place_id)
+        if self.realm is None or self.aura is None:
+            raise ValueError("A roll names a Place, or a realm and its aura.")
+        return ActingAura(
+            realm=self.realm, rating=self.aura, in_regio=bool(self.in_regio)
+        )
+
+    @model_validator(mode="after")
+    def _one_place(self) -> Self:
+        _ = self.place
+        return self
 
 
 class CastChoices(_PlacedChoices):
@@ -1371,16 +1396,12 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             botch_adjustment=choices.botch_adjustment,
             cant_botch=choices.cant_botch,
         )
-    try:
-        place = ActingAura(realm=choices.realm, rating=choices.aura)
-    except ValueError as exc:
-        raise WireProtocolError("malformed", str(exc)) from exc
     if isinstance(choices, CastChoices):
         return CastSpell(
             actor=actor,
             read=read,
             character_id=choices.character_id,
-            place=place,
+            place=choices.place,
             mode=choices.mode,
             botch_adjustment=choices.botch_adjustment,
             cant_botch=choices.cant_botch,
@@ -1391,7 +1412,7 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
         actor=actor,
         read=read,
         character_id=choices.character_id,
-        place=place,
+        place=choices.place,
         mode=choices.mode,
         botch_adjustment=choices.botch_adjustment,
         cant_botch=choices.cant_botch,
