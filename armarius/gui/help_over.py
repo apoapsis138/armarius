@@ -196,14 +196,14 @@ class HelpOver:
             body.activate()
         self.window.draw_trail()
 
-    def redraw(self, *, anew: bool = False) -> bool:
+    def redraw(self) -> bool:
         """Leave the page behind Help to be drawn again when it closes, and draw
-        Help again at once in a new theme or with `anew`. False if Help isn't open."""
+        Help again at once in a new theme. False if Help isn't open."""
         old = self.page
         if old is None:
             return False
         self._stale = True
-        if anew or old.p != self.window.palette_:
+        if old.p != self.window.palette_:
             place = widgets.focused(old)
             page = self._made(old.here, old.where, old.places)
             old.hide()
