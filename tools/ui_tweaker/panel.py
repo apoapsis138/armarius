@@ -144,6 +144,11 @@ class TweakerPanel(Paper):
         column.addWidget(self.count)
         column.addWidget(self.lost)
         column.addLayout(_row(self.undo, self.reset, self.original))
+        self.copy_changes = QPushButton("Copy changes")
+        self.save_pictures = QPushButton("Save pictures…")
+        self.handed = text("", p["dim"], serif(HINT, italic=True), wrap=True)
+        column.addLayout(_row(self.copy_changes, self.save_pictures))
+        column.addWidget(self.handed)
         self._held = Held()
         self.shown: Readout | None = None
         self._words_stale = False
@@ -343,11 +348,20 @@ class TweakerPanel(Paper):
             button.setChecked(chosen)
             button.setEnabled(can_aim)
 
-    def show_changes(self, count: int, lost: Sequence[str], *, original: bool) -> None:
-        """Say how many changes there are and which are not applied, and
-        whether the app shows without them."""
+    def show_handover(self, said: str) -> None:
+        """`said` is what became of the last list or pictures asked for."""
+        self.handed.setText(said)
+        self.handed.setVisible(bool(said))
+
+    def show_changes(
+        self, count: int, lost: Sequence[str], *, original: bool, copied: bool
+    ) -> None:
+        """Say how many changes there are and which are not applied, whether
+        the app shows without them and whether they were handed over."""
+        handed = " · copied" if copied else ""
+        _press(self.copy_changes, count > 0 and not copied)
         missing = f" · {len(lost)} not applied" if lost else ""
-        self.count.setText(changes_words(count) + missing)
+        self.count.setText(changes_words(count) + handed + missing)
         self.lost.setText("\n".join(f"Not applied: {change}" for change in lost))
         self.lost.setVisible(bool(lost))
         self.undo.setEnabled(count > 0 and not original)
@@ -394,6 +408,7 @@ class TweakerPanel(Paper):
             self.lost,
             self.said,
             self.box_said,
+            self.handed,
             *self.shared_notes,
         ):
             set_ink(quiet, p["dim"])
