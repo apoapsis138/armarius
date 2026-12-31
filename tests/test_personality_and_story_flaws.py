@@ -62,7 +62,7 @@ def flaw(key: str, **choices: str) -> TakenEntry:
 
 def whoever(*holds: TakenEntry) -> RuleContext:
     now = replace(MAKING, virtues_and_flaws=holds)
-    return RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=SHIPPED)
+    return RuleContext(saga=INFO, character=now, aura=NO_AURA, catalog=SHIPPED)
 
 
 def may_learn(context: RuleContext, *asked: str) -> dict[str, bool]:

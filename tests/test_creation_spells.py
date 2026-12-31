@@ -102,7 +102,7 @@ def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Cat
     ) -> Breakdown:
         virtues = tuple(TakenEntry(id=key) for key in held_ids)
         who = replace(APPRENTICED, virtues_and_flaws=virtues, **changed)
-        context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=spells)
+        context = RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=spells)
         return starting_spell_limit(context, stage, of, within_focus=within_focus)
 
     # His Puissant Perdo makes 13 of 10, and his Puissant Magic Theory 6 of 4.
@@ -777,7 +777,7 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
         virtues_and_flaws=(TakenEntry(id="vf_theory"),),
         creation_ledger=(LabSeasons(budget=AFTER, age=40, seasons=1),),
     )
-    context = RuleContext(saga=INFO, character=whole, place=NO_AURA, catalog=spells)
+    context = RuleContext(saga=INFO, character=whole, aura=NO_AURA, catalog=spells)
     stage = spells.get(AFTER)
     assert isinstance(stage, CreationStage)
     vis = yearly_vis(context, stage)

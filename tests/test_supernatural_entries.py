@@ -140,7 +140,7 @@ def test_what_one_gives_is_held_for_nothing_until_it_is_dropped(
     (given,) = (e for e in now.virtues_and_flaws if e.id == gift)
     assert given.grant and (given.grant.by, given.grant.page) == (giver.id, page)
     context = RuleContext(
-        saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=now, aura=NO_AURA, catalog=load_definitive_edition()
     )
     assert (points_held(context, "virtue"), points_held(context, "flaw")) == points
     assert isinstance(drop(writer, path, giver.id, value_of(giver)), Applied)
@@ -178,7 +178,7 @@ def test_a_fay_heritage_adds_what_that_blood_gives_and_no_other(
         MAKING, presence=saved, virtues_and_flaws=(_taken(blood, heritage=heritage),)
     )
     context = RuleContext(
-        saga=INFO, character=bearer, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=bearer, aura=NO_AURA, catalog=load_definitive_edition()
     )
 
     def lines(context: RuleContext) -> dict[str, int]:
@@ -208,7 +208,7 @@ def test_the_blood_of_the_nephilim_makes_them_larger_and_opens_dominion_lore() -
     def known(*held: TakenEntry) -> tuple[Breakdown, bool]:
         character = replace(MAKING, virtues_and_flaws=held)
         context = RuleContext(
-            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
         return size_total(context), ability_access(context, lore, later).allowed
 
@@ -304,7 +304,7 @@ def test_a_share_of_what_the_catalog_lacks_is_not_known() -> None:
     gone = TakenEntry(id="pack:vf_power")
     who = replace(MAKING, virtues_and_flaws=(gone, gone))
     context = RuleContext(
-        saga=INFO, character=who, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=who, aura=NO_AURA, catalog=load_definitive_edition()
     )
     assert standing(HoldsShare(entry=gone.id, share=2), context) == "unknown"
 
@@ -374,7 +374,7 @@ def test_each_corrupted_ability_is_better_for_sin_and_worse_for_good(
     taken = TakenEntry(id="vf_corrupted_abilities", choices=choices)
     catalog = load_definitive_edition()
     catalog.check_choices(taken)
-    context = RuleContext(saga=INFO, character=MAKING, place=NO_AURA, catalog=catalog)
+    context = RuleContext(saga=INFO, character=MAKING, aura=NO_AURA, catalog=catalog)
 
     def added(*claims: str, held: TakenEntry = taken) -> list[int]:
         claimed = replace(
@@ -416,7 +416,7 @@ def test_magic_blood_gives_an_animal_s_feature_or_a_human_s_reputation(
     def told(being: str) -> tuple[int, set[tuple[str, int, bool]]]:
         """What the claim changes on Strength + Swim, and their Reputations."""
         bearer = replace(MAKING, virtues_and_flaws=(_taken(id, being=being),))
-        plain = RuleContext(saga=INFO, character=bearer, place=NO_AURA, catalog=catalog)
+        plain = RuleContext(saga=INFO, character=bearer, aura=NO_AURA, catalog=catalog)
         claimed = replace(
             plain,
             claimed_circumstances=frozenset({claim}),
@@ -452,7 +452,7 @@ def test_blood_of_a_magic_human_moves_the_characteristic_chosen(
     entry = _taken(id, being=being, characteristic="stamina")
     bearer = replace(MAKING, stamina=saved, virtues_and_flaws=(entry,))
     context = RuleContext(
-        saga=INFO, character=bearer, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=bearer, aura=NO_AURA, catalog=load_definitive_edition()
     )
     assert characteristic_total(context, "stamina").total == saved + added
     assert characteristic_total(context, "strength").total == 0

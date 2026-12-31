@@ -74,8 +74,8 @@ from armarius.records import (
 from armarius.rules import (
     MOST_BOTCH_DICE,
     OPTIONS,
+    ActingAura,
     Breakdown,
-    Place,
     RuleContext,
     casting_score,
     has_the_gift,
@@ -129,7 +129,7 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
     assert replace(reopened, virtues_and_flaws=kept) == replace(focused, id=avis_id)
 
     def score(who: Character, spell: Spell, *, within_focus: bool) -> Breakdown:
-        context = RuleContext(saga=info, character=who, place=MUNDANE, catalog=catalog)
+        context = RuleContext(saga=info, character=who, aura=MUNDANE, catalog=catalog)
         return casting_score(context, spell, within_focus=within_focus)
 
     assert score(reopened, to_flame, within_focus=True) == Breakdown(
@@ -161,7 +161,7 @@ def test_a_rule_switched_off_loses_every_effect_and_gets_them_back(
             context = RuleContext(
                 saga=saga.info(),
                 character=FLAMMA,
-                place=Place(realm="faerie", aura=5),
+                aura=ActingAura(realm="faerie", rating=5),
                 catalog=catalog,
             )
         made = casting_score(context, pilum, within_focus=True)
@@ -325,7 +325,7 @@ def test_a_suppressed_gift_is_still_the_gift() -> None:
     context = RuleContext(
         saga=INFO,
         character=replace(FLAMMA, virtues_and_flaws=(GIFT, SUPPRESSED)),
-        place=MUNDANE,
+        aura=MUNDANE,
         catalog=load_definitive_edition(),
     )
     assert has_the_gift(context)
@@ -355,7 +355,7 @@ def test_each_tradition_has_a_rule_of_its_own(
         context = RuleContext(
             saga=INFO,
             character=replace(FLAMMA, virtues_and_flaws=entries),
-            place=MUNDANE,
+            aura=MUNDANE,
             catalog=catalog,
         )
         found = (hindrance(context, each) for each in ("hermetic_magic", hedge))

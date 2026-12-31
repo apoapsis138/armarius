@@ -741,7 +741,7 @@ def test_tradition_source_holders_and_out_of_play_checks(tmp_path: Path) -> None
             RuleContext(
                 saga=INFO,
                 character=ana,
-                place=NO_AURA,
+                aura=NO_AURA,
                 catalog=out_catalog,
             )
         )
@@ -856,7 +856,7 @@ def test_tradition_before_house_required_slot_flaw_and_unloaded_house(
             t.id for t in char.virtues_and_flaws if t.grant and t.grant.by_house
         } == {"vf_subtle_magic", "vf_summon_animals", "vf_study_requirement"}
         chk_missing_slot = check_tradition(
-            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+            RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         )
         assert chk_missing_slot is not None and chk_missing_slot.mark == "✘"
 
@@ -878,7 +878,7 @@ def test_tradition_before_house_required_slot_flaw_and_unloaded_house(
         with SagaReader.open(path) as saga:
             char = saga.get(Character, "ch-m").record
         chk_ok = check_tradition(
-            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+            RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         )
         assert chk_ok is not None and chk_ok.mark == "✔"
 
@@ -900,7 +900,7 @@ def test_tradition_before_house_required_slot_flaw_and_unloaded_house(
         with SagaReader.open(path) as saga:
             char = saga.get(Character, "ch-m").record
         chk_dropped = check_tradition(
-            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+            RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         )
         assert chk_dropped is not None and chk_dropped.mark == "✘"
 

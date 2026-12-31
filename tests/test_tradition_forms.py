@@ -447,7 +447,7 @@ def test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals(
         assert ana_after == ana_before and ben_after == ben_before
 
         check = check_tradition(
-            RuleContext(saga=info, character=ana_after, place=NO_AURA, catalog=cat)
+            RuleContext(saga=info, character=ana_after, aura=NO_AURA, catalog=cat)
         )
         assert check is not None and check.mark == "✘"
 

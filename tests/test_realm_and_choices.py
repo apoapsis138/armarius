@@ -259,13 +259,13 @@ def test_a_realm_is_advised_of_until_play_and_opens_its_lore():
 
     def said(state: PlayState, *holds: TakenEntry) -> set[str]:
         who = replace(MAKING, virtues_and_flaws=holds, play_state=state)
-        context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=SHIPPED)
+        context = RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=SHIPPED)
         return {f"{c.mark} {c.words}" for c in check_requirements(context)}
 
     assert {SPIRIT, WARPING} <= said("In Creation", warped, pact)
     assert not {SPIRIT, WARPING} & said("In Play", warped, pact)
     learns = replace(MAKING, virtues_and_flaws=(warped,))
-    context = RuleContext(saga=INFO, character=learns, place=NO_AURA, catalog=SHIPPED)
+    context = RuleContext(saga=INFO, character=learns, aura=NO_AURA, catalog=SHIPPED)
     later = SHIPPED.get("stage_later_life")
     assert isinstance(later, CreationStage)
     lores = {f"ab_{of}_lore" for of in ("magic", "faerie", "infernal", "dominion")}
@@ -289,7 +289,7 @@ def taken(entry: str, /, **answers: str | tuple[str, ...]) -> TakenEntry:
 
 def whoever(*holds: TakenEntry, **changed: Any) -> RuleContext:
     who = replace(MAKING, **{"virtues_and_flaws": holds, **changed})
-    return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=SHIPPED)
+    return RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=SHIPPED)
 
 
 AWAY = {"where_they_are": "away", "pretended_status": "Merchant"}

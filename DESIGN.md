@@ -306,8 +306,8 @@ changes the total itself or its stress-roll `botch_dice` (`affects`, where
 the total accepts it), and optionally a declarative `when` condition
 (`Condition`) evaluated by the data-driven `Modifier` Interpreter
 (`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
-saga, character, place, loaded `Catalog`, the circumstances a roller
-claims and the other person, whom a roll is with (ADR 0002, ADR 0053). A
+saga, character, the aura they act in (`ActingAura`), loaded `Catalog`, the
+circumstances a roller claims and the other person, whom a roll is with (ADR 0002, ADR 0053). A
 condition is a state the character holds, a circumstance, such as a roll that
 involves sight, the other person, of one kind of being or any, or gear in use:
 a weapon in hand or armor worn, of any cost but the one it names (`UsesGear`).

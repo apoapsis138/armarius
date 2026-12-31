@@ -85,7 +85,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import (
-    Place,
+    ActingAura,
     RuleContext,
 )
 from armarius.rules.structural import HANDLERS
@@ -327,11 +327,11 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         long_term_fatigue=2,
         wounds=(wound("Light"),),
     )
-    place = Place(realm="mundane", aura=0)
+    place = ActingAura(realm="mundane", rating=0)
     context = RuleContext(
         saga=INFO,
         character=held,
-        place=place,
+        aura=place,
         catalog=pack,
     )
     asker: dict[str, Any] = {

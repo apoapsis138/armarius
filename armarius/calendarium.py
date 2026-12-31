@@ -151,6 +151,12 @@ class MarkedDay(Protocol):
         ...
 
 
+def falls_on(marked: MarkedDay, date: SagaDate) -> bool:
+    """Whether `date` is that day, by day or by night."""
+    falls = marked.in_year(date.year)
+    return falls is not None and days_between(date, falls) == 0
+
+
 def kinds_of_day(
     date: SagaDate,
     named_days: Iterable[MarkedDay],
@@ -166,10 +172,7 @@ def kinds_of_day(
     if days_between(date, easter(date.year)) == 1:
         kinds.add("easter_saturday")
     for marked in chain(named_days, calendar_entries):
-        if marked.day_kind == "neither":
-            continue
-        falls = marked.in_year(date.year)
-        if falls is not None and days_between(date, falls) == 0:
+        if marked.day_kind != "neither" and falls_on(marked, date):
             kinds.add(marked.day_kind)
     return frozenset(kinds)
 

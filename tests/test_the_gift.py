@@ -81,7 +81,7 @@ def _to(entry: str, kind: BeingKind) -> TakenEntry:
 def _context(*held: TakenEntry, **fields: Any) -> RuleContext:
     who = Character(id="ch-x", name="X", virtues_and_flaws=held, **fields)
     return RuleContext(
-        saga=INFO, character=who, place=MUNDANE, catalog=load_definitive_edition()
+        saga=INFO, character=who, aura=MUNDANE, catalog=load_definitive_edition()
     )
 
 

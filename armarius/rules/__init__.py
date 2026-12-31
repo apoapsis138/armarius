@@ -52,8 +52,8 @@ from .confidence import (
 from .context import (
     MOST_CLAIMED,
     NO_AURA,
+    ActingAura,
     OtherPerson,
-    Place,
     RuleContext,
     check_claimed,
 )
@@ -297,6 +297,7 @@ from .stage_years import (
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
 from .supernatural import check_supernatural_abilities
+from .sway import AuraChanges, Sway, Today, sway_over
 from .taking import (
     as_created,
     drop_entry,
@@ -364,6 +365,8 @@ __all__ = [
     "WOUND_PENALTIES",
     "Access",
     "AccessReason",
+    "ActingAura",
+    "AuraChanges",
     "Breakdown",
     "Check",
     "CreationPart",
@@ -386,7 +389,6 @@ __all__ = [
     "Outcome",
     "Passing",
     "Pick",
-    "Place",
     "RatioLine",
     "Roll",
     "RuleContext",
@@ -395,8 +397,10 @@ __all__ = [
     "SeededDice",
     "SharedApprenticeship",
     "SpendRow",
+    "Sway",
     "SystemDice",
     "TimeOfLife",
+    "Today",
     "abilities_from",
     "ability_access",
     "ability_held",
@@ -616,6 +620,7 @@ __all__ = [
     "starting_spell_limit",
     "status_refusal",
     "steps_emptied",
+    "sway_over",
     "switch_tradition",
     "switched",
     "take_and_settle_house",

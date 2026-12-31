@@ -373,7 +373,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     of_a_lost_kind = replace(now, mythic_kind="kind_lost")
     lost = check_mythic_kind(
         RuleContext(
-            saga=INFO, character=of_a_lost_kind, place=NO_AURA, catalog=without_it
+            saga=INFO, character=of_a_lost_kind, aura=NO_AURA, catalog=without_it
         )
     )
     assert lost and lost[0].mark == "✘"
@@ -498,7 +498,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         apart = (replace(each, copy_id=f"copy_{n}") for n, each in enumerate(copies))
         character = replace(now, virtues_and_flaws=(*rest, *apart))
         found = check_mythic_kind(
-            RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=houses)
+            RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=houses)
         )
         assert found and found[0].mark == mark and words in found[0].words
     # Two can't fill it, whatever the one whose pack is gone was.
@@ -511,7 +511,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     )
     left = Catalog({k: e for k, e in houses.entries.items() if k != "vf_boon"})
     context = RuleContext(
-        saga=INFO, character=held(path)[0], place=NO_AURA, catalog=left
+        saga=INFO, character=held(path)[0], aura=NO_AURA, catalog=left
     )
     found = check_mythic_kind(context)
     assert found and found[0].mark == "✘"

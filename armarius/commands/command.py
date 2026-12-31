@@ -95,9 +95,12 @@ class RollEvent:
     #: The character as they were when it was rolled, so that a later change
     #: to who may read them, or their id used again, changes nothing here.
     character: Character
+    #: Whole, for the host's own listeners and nobody to read as it is: it may
+    #: name an aura or a Calendar entry that the host's storyguide can't read.
     roll: Roll
     #: `roll` without what its asker may not read of whom it was made with: the
-    #: same throw, with those lines left out of the total too.
+    #: same throw, with those lines left out of the total too. A hidden aura of
+    #: the Place it was made at counts, and isn't named.
     shown: Roll
     #: Names the roll until its asker rolls for the character again. Random, so it never
     #: names another, even once the app has restarted. A roll heard again

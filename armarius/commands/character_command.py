@@ -47,7 +47,7 @@ def read_character(
     return RuleContext(
         saga=saga.info(),
         character=saga.get(Character, character_id).record,
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=catalog,
     )
 

@@ -168,7 +168,7 @@ def test_an_entry_that_changes_the_points_shows_as_a_line(
         dexterity=1,
         virtues_and_flaws=tuple(TakenEntry(id=key) for key in entries),
     )
-    context = RuleContext(saga=INFO, character=darius, place=NO_AURA, catalog=pack)
+    context = RuleContext(saga=INFO, character=darius, aura=NO_AURA, catalog=pack)
     budget = characteristic_points(context)
 
     assert budget.total == points

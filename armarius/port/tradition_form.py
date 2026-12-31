@@ -106,7 +106,7 @@ def _blank_context(catalog: Catalog) -> RuleContext:
     return RuleContext(
         saga=SagaInfo(name="", date=SagaDate(year=1220, month=3, day=1)),
         character=Character(id="", name=""),
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=catalog,
     )
 

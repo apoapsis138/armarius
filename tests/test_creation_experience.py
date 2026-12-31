@@ -373,7 +373,7 @@ def test_more_experience_never_lowers_a_score(
             arts=(ArtXp(art="creo", xp=xp),),
             abilities=(AbilityXp(id="ab_awareness", xp=xp),),
         )
-        context = RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=catalog)
+        context = RuleContext(saga=INFO, character=now, aura=NO_AURA, catalog=catalog)
         if art:
             return art_total(context, "creo", P48).total
         return ability_score(context, now.abilities[0])

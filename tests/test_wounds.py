@@ -250,7 +250,7 @@ def test_wounds_add_up_and_what_is_held_changes_the_total_once(
 
     def context(*held: str, **changed: Any) -> RuleContext:
         who = holding(*held, wounds=wounds(*levels), **changed)
-        return RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+        return RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=catalog)
 
     assert wound_penalty(context()).total == plain
     assert wound_penalty(context("vf_enduring_constitution")).total == enduring
@@ -279,7 +279,7 @@ def test_wounds_and_fatigue_are_each_eased_and_neither_becomes_a_bonus(
     }
     catalog = made_up_pack(tmp_path / "pack", hardy, base=load_definitive_edition())
     who = holding("vf_enduring_constitution", "vf_hardy", wounds=wounds("Light"))
-    context = RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+    context = RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=catalog)
     assert wound_penalty(context).total == 0
     worse = replace(who, wounds=wounds("Light", "Medium"))
     assert wound_penalty(replace(context, character=worse)).total == -1
@@ -388,7 +388,7 @@ def test_a_guardian_angel_adds_to_soak_while_they_do_gods_will(tmp_path: Path) -
         ]
         alone = replace(saved(path), states=())
     catalog = load_definitive_edition()
-    context = RuleContext(saga=INFO, character=alone, place=MUNDANE, catalog=catalog)
+    context = RuleContext(saga=INFO, character=alone, aura=MUNDANE, catalog=catalog)
     assert soak_total(context).total == 1
 
 

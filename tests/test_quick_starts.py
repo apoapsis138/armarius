@@ -93,7 +93,7 @@ def made(
 
 
 def rules_of(who: Character) -> RuleContext:
-    return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=CATALOG)
+    return RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=CATALOG)
 
 
 def scores(who: Character) -> dict[tuple[str, str], int]:

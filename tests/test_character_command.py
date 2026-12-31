@@ -314,7 +314,7 @@ def test_a_form_previews_what_its_save_writes(
     with SagaReader.open(path) as saga:
         request = form.request(saga, DESKTOP, catalog)
         before = RuleContext(
-            saga=saga.info(), character=was, place=NO_AURA, catalog=catalog
+            saga=saga.info(), character=was, aura=NO_AURA, catalog=catalog
         )
     assert isinstance(request, FormRequest)
     answers = {

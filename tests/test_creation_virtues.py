@@ -346,7 +346,7 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
 
     def counted() -> list[str]:
         context = RuleContext(
-            saga=INFO, character=held(path)[0], place=NO_AURA, catalog=catalog
+            saga=INFO, character=held(path)[0], aura=NO_AURA, catalog=catalog
         )
         lines = soak_total(context).lines
         return [line.label for line in lines if line.source_id == "vf_fond"]
@@ -397,7 +397,7 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
         272,
     )
     context = RuleContext(
-        saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=now, aura=NO_AURA, catalog=load_definitive_edition()
     )
     assert soak_total(context).total == 1 + 3
     # One chosen wrongly is exchanged as it was gained, in its own place, by
@@ -937,7 +937,7 @@ def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):
         TakenEntry(id="vf_small", grant=replace(house, by="vf_rank", by_house=False)),
     )
     character = replace(MAKING, type="companion", virtues_and_flaws=entries)
-    context = RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=sorts)
+    context = RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=sorts)
     flaws, virtues = flaw_points(context), virtue_points(context)
     assert flaws and virtues
     assert [

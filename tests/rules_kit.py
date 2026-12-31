@@ -38,14 +38,14 @@ from armarius.records import (
     WoundLevel,
 )
 from armarius.rules import (
+    ActingAura,
     Line,
-    Place,
     Roll,
     RuleKey,
 )
 from armarius.store import SagaStore
 
-MUNDANE = Place(realm="mundane", aura=0)
+MUNDANE = ActingAura(realm="mundane", rating=0)
 
 
 def wound(level: WoundLevel, wound_id: str = "w-1") -> Wound:
@@ -174,7 +174,7 @@ CAST = CastSpell(
     read=RecordsRead({"ch-flamma": 1}),
     character_id="ch-flamma",
     spell_id="spell_pilum_of_fire",
-    place=Place(realm="faerie", aura=5),
+    place=ActingAura(realm="faerie", rating=5),
     mode="simple",
     botch_adjustment=1,
     within_focus=True,
@@ -186,7 +186,7 @@ LOOK = RollAbility(
     actor=Desk(),
     read=RecordsRead({"ch-flamma": 1}),
     character_id="ch-flamma",
-    place=Place(realm="faerie", aura=5),
+    place=ActingAura(realm="faerie", rating=5),
     mode="stress",
     ability_id="ab_awareness",
     characteristic="stamina",

@@ -409,5 +409,5 @@ def _name(character: Character) -> str:
 
 def _context(saga: SagaReads, catalog: Catalog, character: Character) -> RuleContext:
     return RuleContext(
-        saga=saga.info(), character=character, place=NO_AURA, catalog=catalog
+        saga=saga.info(), character=character, aura=NO_AURA, catalog=catalog
     )

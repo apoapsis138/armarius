@@ -34,9 +34,9 @@ from ..records import (
 )
 from ..rules import (
     NO_AURA,
+    ActingAura,
     Breakdown,
     Mark,
-    Place,
     RuleContext,
     hermetic_arts_open,
     times,
@@ -356,7 +356,7 @@ class SeenContext:
     saga: SagaInfo
     seen: SeenCharacter
     catalog: Catalog
-    place: Place = NO_AURA
+    aura: ActingAura = NO_AURA
 
     @property
     def character(self) -> Character:
@@ -371,7 +371,7 @@ class SeenContext:
         return RuleContext(
             saga=self.saga,
             character=self.seen.character,
-            place=self.place,
+            aura=self.aura,
             catalog=self.catalog,
         )
 

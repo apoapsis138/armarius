@@ -505,7 +505,7 @@ def test_a_houses_gift_with_no_room_left_for_it_is_marked(
     # So it is where a damaged save gives none of them an id.
     now, _ = held(path)
     without = replace(now, virtues_and_flaws=bare(now.virtues_and_flaws))
-    context = RuleContext(saga=INFO, character=without, place=NO_AURA, catalog=houses)
+    context = RuleContext(saga=INFO, character=without, aura=NO_AURA, catalog=houses)
     assert check_house(context) == check
 
 
@@ -517,7 +517,7 @@ def test_a_choice_the_catalog_has_as_something_else_stands(houses: Catalog):
     odd = TakenEntry(id="ab_awareness", grant=gave)
     magus = replace(MAKING, type="magus", house="house_odd", virtues_and_flaws=(odd,))
     check = check_house(
-        RuleContext(saga=INFO, character=magus, place=NO_AURA, catalog=houses)
+        RuleContext(saga=INFO, character=magus, aura=NO_AURA, catalog=houses)
     )
     assert check and (check.mark, check.words) == ("✔", "")
 
@@ -622,7 +622,7 @@ def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
 
     def of(character: Character, catalog: Catalog = houses) -> RuleContext:
         return RuleContext(
-            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
 
     def check(context: RuleContext) -> Mark:

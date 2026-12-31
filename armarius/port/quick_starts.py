@@ -310,7 +310,7 @@ class QuickStartForm:
         nobody = RuleContext(
             saga=saga.info(),
             character=Character(id="", name=self.name, play_state="In Creation"),
-            place=NO_AURA,
+            aura=NO_AURA,
             catalog=catalog,
         )
         alone = CreateAndTake(

@@ -46,7 +46,7 @@ def _made_for(
     return RuleContext(
         saga=change.saga.info(),
         character=put_back(viewer, change.saga, new, read.versions),
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=change.catalog,
     )
 

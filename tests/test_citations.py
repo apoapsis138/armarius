@@ -184,10 +184,10 @@ def _assert_unpaged_rules_and_sheet(
         saved_mythic = saga.get(Character, "ch").record
 
     magus_ctx = RuleContext(
-        saga=info, character=saved_magus, place=NO_AURA, catalog=catalog
+        saga=info, character=saved_magus, aura=NO_AURA, catalog=catalog
     )
     mythic_ctx = RuleContext(
-        saga=info, character=saved_mythic, place=NO_AURA, catalog=catalog
+        saga=info, character=saved_mythic, aura=NO_AURA, catalog=catalog
     )
     house_check = check_house(magus_ctx)
     assert house_check is not None

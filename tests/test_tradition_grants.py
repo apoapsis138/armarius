@@ -93,7 +93,7 @@ def _fen(folder: Path, *entries: dict[str, Any], **tradition: Any) -> Catalog:
 
 
 def _context(catalog: Catalog, character: Character) -> RuleContext:
-    return RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=catalog)
+    return RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=catalog)
 
 
 def _stands(catalog: Catalog, character: Character) -> Check:

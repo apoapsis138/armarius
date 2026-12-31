@@ -36,7 +36,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import (
-    Place,
+    ActingAura,
     RuleContext,
     ability_total,
     casting_score,
@@ -93,7 +93,7 @@ def test_catalog_loads_a_pack_with_unverified_lines_and_custom_state(
             virtues_and_flaws=(TakenEntry(id="vf_house_hide"),),
             states=("in_animal_form",),
         ),
-        place=Place(realm="mundane", aura=0),
+        aura=ActingAura(realm="mundane", rating=0),
         catalog=combined,
     )
     breakdown = soak_total(context)
@@ -132,7 +132,7 @@ def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
             abilities=(AbilityXp(id="ab_awareness", xp=5),),
             virtues_and_flaws=(TakenEntry(id="vf_house_ox"), TakenEntry(id="vf_gone")),
         ),
-        place=Place(realm="mundane", aura=0),
+        aura=ActingAura(realm="mundane", rating=0),
         catalog=catalog,
     )
     awareness, pilum = catalog.get("ab_awareness"), catalog.get("spell_pilum_of_fire")

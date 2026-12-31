@@ -105,7 +105,7 @@ from armarius.records import (
     SagaDate,
     TakenEntry,
 )
-from armarius.rules import OPTIONS, Place
+from armarius.rules import OPTIONS, ActingAura
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP, TROUPE, Role, Viewer
 from armarius.store import SagaReader
@@ -463,7 +463,7 @@ def test_who_may_roll_for_which_character(
     heard: list[RollEvent] = []
     writer.on_roll(heard.append)
     read = RecordsRead({character_id: SEEDED})
-    nowhere = Place(realm="mundane", aura=0)
+    nowhere = ActingAura(realm="mundane", rating=0)
     casting = CastSpell(
         actor=actor,
         read=read,
@@ -529,7 +529,7 @@ def look(actor: Actor, character_id: str, version: int = SEEDED) -> RollAbility:
         actor=actor,
         read=RecordsRead({character_id: version}),
         character_id=character_id,
-        place=Place(realm="mundane", aura=0),
+        place=ActingAura(realm="mundane", rating=0),
         mode="simple",
         ability_id="ab_awareness",
         characteristic="perception",

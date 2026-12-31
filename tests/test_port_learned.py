@@ -60,7 +60,7 @@ from armarius.port.spell_focus import EditSpellForm
 from armarius.records import ArtXp, Character, TakenEntry
 from armarius.rules import (
     NO_AURA,
-    Place,
+    ActingAura,
     RuleContext,
     learning_limit,
     magnitude,
@@ -380,7 +380,7 @@ def context_of_fixture(tmp_path: Path) -> Callable[[Character], RuleContext]:
     return lambda who: RuleContext(
         saga=info,
         character=who,
-        place=Place(realm="faerie", aura=5),
+        aura=ActingAura(realm="faerie", rating=5),
         catalog=CATALOG,
     )
 

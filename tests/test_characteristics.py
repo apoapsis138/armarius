@@ -77,7 +77,7 @@ def test_a_childs_age_lowers_every_characteristic_and_size(
     with SagaReader.open(path) as saga:
         saved, info = saga.get(Character, child_id).record, saga.info()
     context = RuleContext(
-        saga=info, character=saved, place=MUNDANE, catalog=load_definitive_edition()
+        saga=info, character=saved, aura=MUNDANE, catalog=load_definitive_edition()
     )
 
     def child(amount: int | None) -> tuple[Line, ...]:
@@ -131,7 +131,7 @@ def test_size_adds_a_line_for_each_entry_that_changes_it(
         virtues_and_flaws=tuple(TakenEntry(id=key) for key in held),
     )
     made = size_total(
-        RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+        RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=catalog)
     )
     assert made.total == total
     assert made.lines == (

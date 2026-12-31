@@ -242,7 +242,7 @@ def test_a_held_entry_changes_a_penalty_only_where_there_is_one(
 
     def context(long_term: int, short_term: int = 0) -> RuleContext:
         who = holding(*held, long_term_fatigue=long_term, short_term_fatigue=short_term)
-        return RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+        return RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=catalog)
 
     assert [fatigue_penalty(context(level)).total for level in range(5)] == by_level
     # Both kinds count together.
@@ -269,7 +269,7 @@ def test_however_much_is_taken_off_a_penalty_it_is_never_a_bonus(
     }
     catalog = made_up_pack(tmp_path / "pack", hardy, base=load_definitive_edition())
     who = holding("vf_enduring_constitution", "vf_hardy", long_term_fatigue=2)
-    context = RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+    context = RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=catalog)
     assert fatigue_penalty(context).total == 0
     tired = replace(context, character=replace(who, long_term_fatigue=4))
     assert fatigue_penalty(tired).total == -2

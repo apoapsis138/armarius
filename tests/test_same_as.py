@@ -89,7 +89,7 @@ def test_the_same_as_another_does_what_it_does_and_never_counts_as_it(
                 TakenEntry(id="mypack:needs", copy_id="b"),
             ),
         )
-        context = RuleContext(saga=SAGA, character=who, place=NO_AURA, catalog=catalog)
+        context = RuleContext(saga=SAGA, character=who, aura=NO_AURA, catalog=catalog)
         steps = [check.step for check in check_requirements(context)]
         assert ("What Needs requires" in steps) is lacking
 
@@ -104,7 +104,7 @@ def test_what_is_chosen_for_the_blank_of_the_twin_is_what_changes(
     context = RuleContext(
         saga=SAGA,
         character=Character(id="ch", name="Bo", virtues_and_flaws=(held,)),
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=load_pack(tmp_path, base=load_definitive_edition()),
     )
     assert characteristic_total(context, "strength").total == 1

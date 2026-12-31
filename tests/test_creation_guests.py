@@ -82,7 +82,7 @@ def test_a_guest_in_play_goes_on_with_what_their_house_of_origin_taught(
         virtues_and_flaws=(taken_as(GUEST, origin),),
         abilities=(AbilityXp(id=ability, xp=5),),
     )
-    context = RuleContext(saga=INFO, character=magus, place=NO_AURA, catalog=catalog)
+    context = RuleContext(saga=INFO, character=magus, aura=NO_AURA, catalog=catalog)
     entry = catalog.get(ability)
     assert isinstance(entry, Ability)
     assert ability_access(context, entry, "in_play").reason == reason

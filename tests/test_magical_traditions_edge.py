@@ -189,7 +189,7 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
             char = saga.get(Character, "ch-m").record
         cat = load_pack(pack_dir, base=base)
         chk = check_tradition(
-            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=cat)
+            RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=cat)
         )
         assert chk is not None and chk.mark == "✔"
 

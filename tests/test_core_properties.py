@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 from ast_kit import parsed
 from conftest import INFO, PURE_MEMORY
@@ -26,21 +26,29 @@ from armarius.catalog import (
 )
 from armarius.records import (
     TROUPE,
+    Aura,
     Character,
     Covenant,
+    DayKind,
+    DayRating,
     GearItem,
+    Place,
     Record,
     RuleChoice,
     SagaInfo,
     Secret,
+    SupernaturalRealm,
 )
 from armarius.rules import (
-    Place,
+    ActingAura,
     RuleContext,
+    Sway,
+    Today,
     burden_total,
     encumbrance_total,
     handed_over,
     load_total,
+    sway_over,
 )
 from armarius.rules.breakdown import Breakdown, Line, RatioLine
 from armarius.rules.dice import SeededDice
@@ -397,8 +405,8 @@ def _having(who: str, gear: list[GearItem], **about: int) -> Character:
 @given(_GEAR, st.integers(-3, 3))
 def test_encumbrance_is_from_nothing_to_burden(gear: list[GearItem], strength: int):
     who = _having("a", gear, strength=strength)
-    place = Place(realm="mundane", aura=0)
-    context = RuleContext(saga=INFO, character=who, place=place, catalog=_BOOK)
+    place = ActingAura(realm="mundane", rating=0)
+    context = RuleContext(saga=INFO, character=who, aura=place, catalog=_BOOK)
     burden = burden_total(context).total
     assert 0 <= encumbrance_total(context).total <= burden <= load_total(context).total
 
@@ -427,6 +435,47 @@ def test_giving_gear_loses_none_and_makes_none(
     assert [each.id for each in left.gear] == [
         each.id for each in giver.gear if not (whole and each.id == piece.id)
     ]
+
+
+_REALMS = st.sampled_from(get_args(SupernaturalRealm))
+_KINDS = st.sampled_from(get_args(DayKind))
+_DAY_RATINGS = st.builds(
+    DayRating, rating=st.integers(0, 10), day_kind=_KINDS, entry_id=st.none()
+)
+_AURAS = st.lists(
+    st.builds(
+        Aura,
+        realm=_REALMS,
+        rating=st.integers(1, 10),
+        day_ratings=st.lists(_DAY_RATINGS, unique_by=lambda each: each.day).map(tuple),
+    ),
+    min_size=1,
+    unique_by=lambda each: each.realm,
+).map(tuple)
+
+
+@PURE_MEMORY
+@given(
+    _AURAS,
+    st.frozensets(_KINDS),
+    st.dictionaries(st.tuples(_REALMS, _KINDS), st.integers(-20, 20)),
+)
+def test_an_aura_stays_from_1_to_10_and_nothing_changes_it_unasked(
+    auras: tuple[Aura, ...],
+    kinds: frozenset[DayKind],
+    changes: dict[tuple[SupernaturalRealm, DayKind], int],
+):
+    place, today = Place(id="p", name="Here", auras=auras), Today(kinds=kinds)
+    sway = sway_over((place,), today, changes)
+    assert 1 <= sway.rating <= 10 or sway == Sway()
+
+    # With no rating of its own for a day, and no change that isn't 0.
+    usual = replace(place, auras=tuple(replace(a, day_ratings=()) for a in auras))
+    first = max(auras, key=lambda each: each.rating)
+    assert 1 <= sway_over((usual,), today, changes).rating <= 10
+    assert sway_over((usual,), today, dict.fromkeys(changes, 0)) == Sway(
+        place_id="p", realm=first.realm, rating=first.rating
+    )
 
 
 #: What would put a disk, a database or a writer under these properties.

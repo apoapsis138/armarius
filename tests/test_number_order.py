@@ -186,7 +186,7 @@ def _context(folder: Path, *held: str, claims: tuple[str, ...] = ()) -> RuleCont
             name="Bo",
             virtues_and_flaws=tuple(TakenEntry(id=f"vf_{each}") for each in held),
         ),
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=made_up_pack(folder, *MADE_UP, base=load_definitive_edition()),
         claimed_circumstances=frozenset(claims),
     )

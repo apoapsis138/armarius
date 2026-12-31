@@ -102,6 +102,7 @@ from .permissions import (
     Rule,
 )
 from .personality import RollPersonality, RollReputation
+from .place_auras import AtPlace
 from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
 from .questions import (
     BotchDice,
@@ -213,6 +214,7 @@ __all__ = [
     "Applied",
     "ApplySagaSettings",
     "ArmorDraft",
+    "AtPlace",
     "AuthoredBlankKind",
     "AwardConfidence",
     "BlankDraft",
