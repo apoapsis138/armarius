@@ -95,8 +95,8 @@ class RollEvent:
     #: The character as they were when it was rolled, so that a later change
     #: to who may read them, or their id used again, changes nothing here.
     character: Character
-    #: Whole. It may name the hidden aura, Place or Calendar entry of a
-    #: storyguide who runs neither the character nor the host.
+    #: Whole, for the host's own listeners and nobody to read as it is: it may
+    #: name an aura or a Calendar entry that the host's storyguide can't read.
     roll: Roll
     #: `roll` without what its asker may not read of whom it was made with: the
     #: same throw, with those lines left out of the total too. A hidden aura of

@@ -104,7 +104,7 @@ class DeleteCalendarEntry(Command):
             stored.record
             for stored in change.saga.find(Place)
             if any(
-                _is_for(old, each)
+                _names_entry(each, old)
                 for aura in stored.record.auras
                 for each in aura.day_ratings
             )
@@ -167,13 +167,13 @@ class HideCalendarEntry(Command):
         return f"The Calendar entry {entry.name} was hidden."
 
 
-def _is_for(entry: CalendarEntry, rating: DayRating) -> bool:
+def _names_entry(rating: DayRating, entry: CalendarEntry) -> bool:
     return rating.entry_id == entry.id
 
 
 def _without(entry: CalendarEntry, aura: Aura) -> tuple[DayRating, ...]:
     """The aura's ratings for every other day."""
-    return tuple(each for each in aura.day_ratings if not _is_for(entry, each))
+    return tuple(each for each in aura.day_ratings if not _names_entry(each, entry))
 
 
 def _entry(change: Change, read: RecordsRead, entry_id: str) -> CalendarEntry:
