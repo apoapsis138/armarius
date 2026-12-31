@@ -420,7 +420,8 @@ class SwitchRuleMsg(_WireModel):
     as_role: Role
 
 
-#: At most one for each realm on each kind of day.
+#: No more than there are realms and kinds of day to pair. That no pair comes
+#: twice is the command's to check.
 _SaidAuraChanges = Annotated[
     list[AuraChange], Field(max_length=len(SUPERNATURAL_REALMS) * len(DAY_KINDS))
 ]

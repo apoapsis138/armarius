@@ -701,8 +701,9 @@ def _migrate_v26(connection: Connection) -> None:
         )
 
 
-#: A saga may keep how much each kind of day changes its auras. As with `_V24`,
-#: nothing is rewritten.
+#: A saga may keep how much each kind of day changes its auras. The version
+#: keeps an Armarius that can't read them from opening it. A saga that holds
+#: none has no changes, so nothing is rewritten.
 _V27: tuple[str, ...] = ()
 
 
