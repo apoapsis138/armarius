@@ -5,10 +5,11 @@ by eye: invisible characters, story numbers in the code, and tracker ids.
   byte-order mark, a soft hyphen, a line or paragraph separator, or a
   bidirectional control (the "Trojan Source" characters): a copy-paste or a
   botched rewrite can slip one in, and it is invisible in a diff.
-- Story and feature numbers (STORY-n, FEAT-nn) belong in commit messages and
-  pull requests, not in the code, the workflows or changelog fragments
-  (CONTRIBUTING.md, "Code rules"): the code states the rule plainly. Test
-  files that still carry one are listed below, and that list only shrinks.
+- Story, feature and spec numbers (STORY-n, FEAT-nn, SPEC-nnn) belong in
+  commit messages and pull requests, not in the code, the workflows or
+  changelog fragments (CONTRIBUTING.md, "Code rules"): the code states the
+  rule plainly. Test files that still carry one are listed below, and that
+  list only shrinks.
 - No tracked text file names a tracker id (a prefix in CLAIM_PREFIXES, a dash
   and a number): a rule in the code cites the book and printed page.
 """
@@ -32,7 +33,7 @@ _INVISIBLE_CODES = (
     *range(0x202A, 0x202F), *range(0x2066, 0x206A),
 )  # fmt: skip
 INVISIBLE = re.compile("[" + "".join(map(chr, _INVISIBLE_CODES)) + "]")
-STORY_NUMBER = re.compile(r"\b(?:STORY|FEAT)-\d+")
+STORY_NUMBER = re.compile(r"\b(?:STORY|FEAT|SPEC)-\d+")
 
 #: Tracker-id prefixes: a new prefix in the tracker is added here too.
 CLAIM_PREFIXES = (
@@ -109,7 +110,8 @@ def test_the_checks_catch_what_they_look_for():
     assert not INVISIBLE.search("plain text, ‘quotes’, é and — dashes")
     assert STORY_NUMBER.search("see STORY" + "-2348")
     assert STORY_NUMBER.search("FEAT" + "-16's")
-    assert not STORY_NUMBER.search("STORY_CHECK and FEATURES-1")
+    assert STORY_NUMBER.search("SPEC" + "-001 says")
+    assert not STORY_NUMBER.search("STORY_CHECK, SPEC_ID and FEATURES-1")
     assert NUMBER_FREE.search("main.py") and NUMBER_FREE.search(
         ".github/workflows/x.yml"
     )
