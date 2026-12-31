@@ -22,26 +22,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.gui.style import liveries, tokens
+from armarius.gui.style import liveries
 from armarius.gui.themes import Palette
 from armarius.gui.widgets.layouts import FlowLayout
 
 from .address import is_rich, words_of
 from .box import Box
+from .scale import ROLES, STEPS, role_named, step_named
 
 #: The palette's names a colour is said by, before any other that matches it.
 _INKS = ("foreground", "heading", "label", "dim", "accent", "text-accent")
-STEPS: dict[str, int] = dict(
-    zip(("XS", "S", "M", "L", "XL"), tokens.SPACING, strict=True)
-)
-ROLES = {
-    "Page title": tokens.PAGE_TITLE,
-    "Heading": tokens.HEADING,
-    "Label": tokens.LABEL,
-    "Value": tokens.VALUE,
-    "Data": tokens.DATA,
-    "Hint": tokens.HINT,
-}
 _TEXT_WIDGETS = (
     QAbstractButton,
     QAbstractItemView,
@@ -84,8 +74,9 @@ def _kind(widget: QWidget) -> str:
 
 
 def _px(value: int) -> str:
-    step = next((name for name, gap in STEPS.items() if gap == value), None)
-    return f"{value} px · {step}" if step else f"{value} px"
+    steps = [name for name in STEPS if step_named(name) == value]
+    # Which of two of one size it was set to, the number can't say.
+    return f"{value} px · {steps[0]}" if len(steps) == 1 else f"{value} px"
 
 
 def _margins(widget: QWidget) -> str:
@@ -107,9 +98,9 @@ def spaced_by(widget: QWidget) -> QLayout | None:
 
 
 def step_of(widget: QWidget) -> str:
-    """The step `widget`'s one gap is, or ""."""
+    """The step `widget`'s one gap is, or "" for none or one of several."""
     said = spacing_of(widget)
-    return next((step for step in STEPS if said == _px(STEPS[step])), "")
+    return next((s for s in STEPS if said == f"{step_named(s)} px · {s}"), "")
 
 
 def spacing_of(widget: QWidget) -> str:
@@ -182,7 +173,7 @@ def face_of(role: str, p: Palette) -> str:
     """The family a type role is set in by the theme `p`."""
     look = liveries.look(p)
     themed = {"Page title": look.title_family, "Heading": look.heading_family}
-    return themed.get(role, ROLES[role].face)
+    return themed.get(role, role_named(role).face)
 
 
 def role_of(widget: QWidget, p: Palette) -> str | None:
@@ -191,33 +182,38 @@ def role_of(widget: QWidget, p: Palette) -> str | None:
     return next(
         (
             name
-            for name, role in ROLES.items()
-            if font.family() in (role.face, face_of(name, p))
-            and font.pointSizeF() == role.size
+            for name in ROLES
+            if font.family() in (role_named(name).face, face_of(name, p))
+            and font.pointSizeF() == role_named(name).size
         ),
         None,
     )
 
 
+def _points(size: float) -> str:
+    """A type size, without what `scale` adds to tell one from another."""
+    return f"{round(size, 3):g}"
+
+
 def role_words(role: str) -> str:
-    return f"{role} · {ROLES[role].size:g}"
+    return f"{role} · {_points(role_named(role).size)}"
 
 
 def type_words(widget: QWidget, p: Palette) -> str:
     """The text style of `widget`'s words, as the panel's choices say it."""
     if role := role_of(widget, p):
         return role_words(role)
-    return f"{widget.font().family()} · {widget.font().pointSizeF():g}"
+    return f"{widget.font().family()} · {_points(widget.font().pointSizeF())}"
 
 
 def step_words(step: str) -> str:
-    return f"{step} · {STEPS[step]}"
+    return f"{step} · {step_named(step)}"
 
 
 def _text_style(widget: QWidget, p: Palette) -> str:
     font, role = widget.font(), role_of(widget, p)
     style = f"{role} style" if role else "No text style"
-    return f"{style} · {font.family()} · {font.pointSizeF():g} pt"
+    return f"{style} · {font.family()} · {_points(font.pointSizeF())} pt"
 
 
 def title_of(widget: QWidget, words: str) -> str:

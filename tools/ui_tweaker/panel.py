@@ -4,7 +4,7 @@ selected thing and the controls that change it. It only shows and asks;
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -21,25 +21,25 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.gui.style import liveries, tokens
+from armarius.gui.style import liveries
 from armarius.gui.style.paper import Paper
 from armarius.gui.style.pieces import Card, serif, set_ink, text, title
+from armarius.gui.style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
 from armarius.gui.themes import Palette
 
 from .arrange import Side, Way
 from .box import STEPS as BOX_STEPS
 from .box import Dimension, Shape, Size
 from .describe import (
-    ROLES,
-    STEPS,
     Readout,
     colour_name,
     palette_keys,
     role_words,
     step_words,
 )
+from .scale import GROUPS, ROLES, STEPS
 
-WIDTH = 340
+WIDTH = 384
 MODES = ("Light", "Dark")
 SIZES = ((1280, 720), (1366, 768), (1920, 1080))
 _HOW_TO = "Choose Inspect, then click anything in the app."
@@ -68,6 +68,15 @@ class Held:
     box: Shape | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class Shared:
+    """One of the app's shared values, as the panel says it."""
+
+    words: str
+    #: Whether it may be no smaller.
+    least: bool
+
+
 #: What a click in the app is waited for: the thing to go beside, or the card
 #: or section to go into.
 type Choosing = Literal["beside", "room"]
@@ -82,6 +91,8 @@ _BOXES: dict[Size, str] = {"field": "Field", "button": "Button", "card": "Card"}
 _DIMENSIONS: dict[Dimension, str] = {"width": "Width", "height": "Height"}
 #: Room for a dimension in pixels, so the buttons round it stay still.
 _PX_ROOM = 48
+#: Room for a shared value and how many files use it.
+_SHARED_ROOM = 136
 _ASKS: dict[Choosing, str] = {
     "beside": "Click the thing to place it beside.",
     "room": "Click the card or section to move it to.",
@@ -109,8 +120,8 @@ class TweakerPanel(Paper):
         self.inspect.setCheckable(True)
         self.up = QPushButton("Up a level")
         column = QVBoxLayout(self)
-        column.setContentsMargins(tokens.M, tokens.M, tokens.M, tokens.M)
-        column.setSpacing(tokens.S)
+        column.setContentsMargins(M, M, M, M)
+        column.setSpacing(S)
         column.addLayout(_row(self.theme, self.mode, self.size_choice))
         column.addLayout(_row(self.storyguide, self.player, gap=0))
         column.addLayout(_row(self.inspect, self.up))
@@ -121,10 +132,11 @@ class TweakerPanel(Paper):
         self.tabs.addTab(self._change_tab(p), "Change")
         self.tabs.addTab(self._arrange_tab(p), "Arrange")
         self.tabs.addTab(self._box_tab(p), "Add a box")
+        self.tabs.addTab(self._shared_tab(p), "Shared")
         column.addWidget(self.tabs)
         column.addStretch(1)
-        self.count = text("", p["dim"], serif(tokens.HINT, italic=True))
-        self.lost = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        self.count = text("", p["dim"], serif(HINT, italic=True))
+        self.lost = text("", p["dim"], serif(HINT, italic=True), wrap=True)
         self.undo = QPushButton("Undo")
         self.reset = QPushButton("Reset")
         self.original = QPushButton()
@@ -134,6 +146,7 @@ class TweakerPanel(Paper):
         column.addLayout(_row(self.undo, self.reset, self.original))
         self._held = Held()
         self.shown: Readout | None = None
+        self._words_stale = False
         self.card: Card | None = None
 
     def _change_tab(self, p: Palette) -> QWidget:
@@ -170,10 +183,10 @@ class TweakerPanel(Paper):
         self.fewer, self.more = QPushButton("−"), QPushButton("+")
         self.fewer.setAccessibleName("Fewer columns")
         self.more.setAccessibleName("More columns")
-        self.columns = text("", p["foreground"], serif(tokens.VALUE))
+        self.columns = text("", p["foreground"], serif(VALUE))
         self.beside, self.move_to = QPushButton(), QPushButton()
         self.hide_it, self.cancel = QPushButton(), QPushButton("Cancel")
-        self.said = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        self.said = text("", p["dim"], serif(HINT, italic=True), wrap=True)
         page = QWidget()
         rows = _rows(page)
         self._add_row(rows, "Move").addLayout(_row(*self.arrows.values()))
@@ -195,7 +208,7 @@ class TweakerPanel(Paper):
             size: _choice(name) for size, name in _BOXES.items()
         }
         self.add_box = QPushButton("Add box")
-        self.box_said = text("", p["dim"], serif(tokens.HINT, italic=True), wrap=True)
+        self.box_said = text("", p["dim"], serif(HINT, italic=True), wrap=True)
         self.dimensions: dict[Dimension, tuple[QPushButton, QLabel, QPushButton]] = {}
         self.box_label = QLineEdit()
         self.box_label.setAccessibleName("Label")
@@ -207,23 +220,41 @@ class TweakerPanel(Paper):
         rows.addLayout(_row(self.add_box), at, 0, 1, 2)
         rows.addWidget(self.box_said, at + 1, 0, 1, 2)
         for dimension, name in _DIMENSIONS.items():
-            less, more = QPushButton("−"), QPushButton("+")
-            less.setAccessibleName(f"Less {dimension}")
-            more.setAccessibleName(f"More {dimension}")
-            less.setAutoRepeat(True)
-            more.setAutoRepeat(True)
-            px = text("", p["foreground"], serif(tokens.VALUE))
-            px.setMinimumWidth(_PX_ROOM)
-            px.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._add_row(rows, name).addLayout(_row(less, px, more))
-            self.dimensions[dimension] = less, px, more
+            self.dimensions[dimension] = stepper = _stepper(p, dimension, _PX_ROOM)
+            self._add_row(rows, name).addLayout(_row(*stepper))
         self._add_row(rows, "Label").addWidget(self.box_label)
         rows.setRowStretch(rows.rowCount(), 1)
         return page
 
+    def _shared_tab(self, p: Palette) -> QWidget:
+        """The controls that change what the whole app shares, a group of
+        them at a time."""
+        self.groups = {name: _choice(name) for name in GROUPS}
+        self.shared: dict[str, tuple[QPushButton, QLabel, QPushButton]] = {}
+        self._group_rows: dict[str, QWidget] = {}
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, S, 0, 0)
+        column.setSpacing(XS)
+        column.addLayout(_row(*self.groups.values(), gap=0))
+        for name, group in GROUPS.items():
+            self._group_rows[name] = held = QWidget()
+            rows = _rows(held, above=0)
+            for member in group.members:
+                self.shared[member] = stepper = _stepper(p, member, _SHARED_ROOM)
+                self._add_row(rows, member).addLayout(_row(*stepper))
+            column.addWidget(held)
+        self.shared_notes = [
+            text("", p["dim"], serif(HINT, italic=True), wrap=True) for _ in range(3)
+        ]
+        for note in self.shared_notes:
+            column.addWidget(note)
+        column.addStretch(1)
+        return page
+
     def _add_row(self, rows: QGridLayout, name: str) -> QHBoxLayout:
         """A row named `name`, and where its controls go."""
-        label = text(name, self.p["label"], serif(tokens.LABEL))
+        label = text(name, self.p["label"], serif(LABEL))
         self._names.append(label)
         at, room = rows.rowCount(), QHBoxLayout()
         rows.addWidget(label, at, 0)
@@ -275,8 +306,27 @@ class TweakerPanel(Paper):
         self.box_label.setEnabled(box is not None)
         _write(self.box_label, box.words if box else "")
 
+    def show_shared(
+        self, group: str, values: Mapping[str, Shared], notes: Sequence[str]
+    ) -> None:
+        """Show the values of `group`, and under them `notes`, a line each."""
+        for name, button in self.groups.items():
+            button.setChecked(name == group)
+            _press(button, name == group)
+            self._group_rows[name].setVisible(name == group)
+        for name, value in values.items():
+            less, said, more = self.shared[name]
+            said.setText(value.words)
+            less.setEnabled(not value.least and not self._held.fixed)
+            more.setEnabled(not self._held.fixed)
+        for at, note in enumerate(self.shared_notes):
+            note.setText(notes[at] if at < len(notes) else "")
+            note.setVisible(at < len(notes))
+
     def show_held(self, held: Held) -> None:
         self._held = held
+        _reword(self.role, role_words)
+        _reword(self.step, step_words)
         for box, value in (
             (self.role, held.role),
             (self.step, held.step),
@@ -322,42 +372,52 @@ class TweakerPanel(Paper):
         _press(self.inspect, on)
         self.up.setEnabled(can_go_up)
 
+    def redraw_words(self) -> None:
+        """Have the next readout ink every word again."""
+        self._words_stale = True
+
     def show_readout(self, readout: Readout | None, p: Palette) -> None:
         """Draw `readout` in the theme `p`; None says how to select."""
-        if readout == self.shown and p == self.p and self.card is not None:
+        inked = p == self.p and not self._words_stale
+        if readout == self.shown and inked and self.card is not None:
             return
-        if p != self.p:
+        self._words_stale = False
+        if not inked:
             # A line of text keeps the last theme's ink until it is polished.
             _polish(self.words)
             _polish(self.box_label)
         self.shown, self.p = readout, p
         for name in self._names:
             set_ink(name, p["label"])
-        set_ink(self.count, p["dim"])
-        set_ink(self.lost, p["dim"])
-        set_ink(self.said, p["dim"])
-        set_ink(self.box_said, p["dim"])
-        for value in (self.columns, *(px for _, px, _ in self.dimensions.values())):
+        for quiet in (
+            self.count,
+            self.lost,
+            self.said,
+            self.box_said,
+            *self.shared_notes,
+        ):
+            set_ink(quiet, p["dim"])
+        steppers = (*self.dimensions.values(), *self.shared.values())
+        for value in (self.columns, *(said for _, said, _ in steppers)):
             set_ink(value, p["foreground"])
         if self.card is not None:
             self.card.hide()
             self.card.deleteLater()
-        self.card = card = Card(p)
-        card.column.setSpacing(tokens.XS)
-        quiet = serif(tokens.HINT)
-        quiet.setItalic(True)
+        self.card = card = Card(p, pad=M)
+        card.column.setSpacing(XS)
+        hint = serif(HINT, italic=True)
         if readout is None:
-            card.column.addWidget(text(_HOW_TO, p["dim"], quiet, wrap=True))
+            card.column.addWidget(text(_HOW_TO, p["dim"], hint, wrap=True))
         else:
-            heading = title(tokens.HEADING, p)
+            heading = title(HEADING, p)
             card.column.addWidget(
                 text(readout.title, p["foreground"], heading, wrap=True)
             )
             for line in readout.lines:
                 card.column.addWidget(
-                    text(line, p["foreground"], serif(tokens.VALUE), wrap=True)
+                    text(line, p["foreground"], serif(VALUE), wrap=True)
                 )
-            card.column.addWidget(text(readout.warning, p["dim"], quiet, wrap=True))
+            card.column.addWidget(text(readout.warning, p["dim"], hint, wrap=True))
         self._readout.addWidget(card)
         self.update()
 
@@ -385,6 +445,27 @@ def _choice(name: str) -> QPushButton:
     return button
 
 
+def _stepper(p: Palette, of: str, room: int) -> tuple[QPushButton, QLabel, QPushButton]:
+    """A number with minus and plus round it, which repeat while held; `room`
+    is its own, so they stay still."""
+    less, more = QPushButton("−"), QPushButton("+")
+    less.setAccessibleName(f"Less {of}")
+    more.setAccessibleName(f"More {of}")
+    less.setAutoRepeat(True)
+    more.setAutoRepeat(True)
+    number = text("", p["foreground"], serif(VALUE))
+    number.setMinimumWidth(room)
+    number.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    return less, number, more
+
+
+def _reword(box: QComboBox, words: Callable[[str], str]) -> None:
+    """Have each choice of `box` read as `words` says it now."""
+    for at in range(box.count()):
+        if (now := words(box.itemData(at))) != box.itemText(at):
+            box.setItemText(at, now)
+
+
 def _write(line: QLineEdit, words: str) -> None:
     """Have `line` read `words`. Setting the same again would move the caret of
     whoever is typing."""
@@ -392,17 +473,17 @@ def _write(line: QLineEdit, words: str) -> None:
         line.setText(words)
 
 
-def _rows(tab: QWidget) -> QGridLayout:
+def _rows(tab: QWidget, above: int = S) -> QGridLayout:
     """Lay `tab` out in rows, each with a name and what it names."""
     rows = QGridLayout(tab)
-    rows.setContentsMargins(0, tokens.S, 0, 0)
-    rows.setHorizontalSpacing(tokens.S)
-    rows.setVerticalSpacing(tokens.XS)
+    rows.setContentsMargins(0, above, 0, 0)
+    rows.setHorizontalSpacing(S)
+    rows.setVerticalSpacing(XS)
     rows.setColumnStretch(1, 1)
     return rows
 
 
-def _row(*widgets: QWidget, gap: int = tokens.XS) -> QHBoxLayout:
+def _row(*widgets: QWidget, gap: int = XS) -> QHBoxLayout:
     row = QHBoxLayout()
     row.setSpacing(gap)
     for widget in widgets:
