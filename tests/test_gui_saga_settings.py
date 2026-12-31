@@ -578,7 +578,6 @@ def test_auras_by_day_are_set_in_a_grid_from_the_card_and_the_inspector(
         assert isinstance(box, FormWindow)
         said = _plain(box)
         assert "How much an aura changes on each kind of day, -9 to +9." in said
-        # Each heading is said once, over or beside all of its fields.
         for heading in ("Divine", "Magic", "Sunday", "Easter Saturday"):
             assert said.count(heading) == 1
         divine, magic = _cell(box, "Divine, Night"), _cell(box, "Magic, Night")

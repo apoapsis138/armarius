@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from conftest import KeepAsIs, writer_on
+from conftest import KeepAsIs, saga_snapshot, writer_on
 from seat_kit import (
     connect,
     edit_ana,
@@ -340,9 +340,11 @@ async def test_a_storyguides_seat_sets_the_auras_by_day_and_a_players_has_none(
     unset = {each.key: each.now for each in opened.asked.questions}
     assert len(unset) == 20 and set(unset.values()) == {0}
     past = {**unset, "divine_sunday": 10}
+    before = saga_snapshot(saga_path)
     refused = await seat(SubmitForm(form_id=opened.form_id, given=past))
     assert isinstance(refused, TurnedDown) and refused.again
     assert "Divine, Sunday: from -9 to +9." in refused.words
+    assert saga_snapshot(saga_path) == before
     given = {**unset, "divine_sunday": 1, "infernal_night": -9}
     made = await seat(SubmitForm(form_id=opened.form_id, given=given))
     assert isinstance(made, Made)
@@ -355,8 +357,10 @@ async def test_a_storyguides_seat_sets_the_auras_by_day_and_a_players_has_none(
     # What it had open closes once it is a player's, whose page has no such card.
     held = await seat.open(act_named(await seat(PageAsk(kind="saga")), edit))
     host.set_role("ana", "player")
-    late = await seat(SubmitForm(form_id=held.form_id, given=given), "player")
+    before = saga_snapshot(saga_path)
+    late = await seat(SubmitForm(form_id=held.form_id, given=unset), "player")
     assert isinstance(late, TurnedDown) and not late.again
+    assert saga_snapshot(saga_path) == before
     page = await seat(PageAsk(kind="saga"), "player")
     assert "Auras by Day" not in repr(page)
     pipe.close_peer()

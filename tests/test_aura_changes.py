@@ -34,6 +34,7 @@ from seat_kit import (
 from armarius.commands import (
     Applied,
     AtPlace,
+    BotchDice,
     Command,
     Desk,
     Seat,
@@ -56,6 +57,7 @@ SG, ANA = Viewer("sg", "storyguide"), Viewer("ana", "player")
 
 SUNDAY = AuraChange(realm="divine", day_kind="sunday", amount=1)
 NIGHT = AuraChange(realm="divine", day_kind="night", amount=-1)
+FAERIE_SUNDAY = AuraChange(realm="faerie", day_kind="sunday", amount=-3)
 FAERIE_NIGHT = AuraChange(realm="faerie", day_kind="night", amount=2)
 KEPT = (SUNDAY, NIGHT, FAERIE_NIGHT)
 
@@ -76,7 +78,8 @@ def test_only_a_storyguide_sets_them_and_a_stale_change_is_refused(tmp_path: Pat
         refused(replace(asked, changes=(SUNDAY, replace(SUNDAY, amount=2))), "invalid")
         assert isinstance(writer.submit(asked).result(10), Applied)
         assert saga.info() == replace(INFO, aura_changes=KEPT)
-        refused(asked, "stale")
+        words = "Auras by Day changed since it was opened."
+        assert_refused_unchanged(writer, path, asked, reason="stale", match=words)
         # The same ones in another order are what was read, and change nothing.
         again = replace(asked, instead_of=(NIGHT, FAERIE_NIGHT, SUNDAY))
         assert writer.submit(again).result(10) == Applied(None)
@@ -98,26 +101,31 @@ def test_a_players_view_never_says_what_is_set_or_that_anything_is(tmp_path: Pat
         assert replace(after, change_counter=before.change_counter) == before
         assert "aura" not in repr(after.info)
         for viewer in (SG, DESKTOP):
-            sent = dict(serialize_seat_view(seat_view(saga, viewer)))
-            assert parse_remote_view(sent).info.aura_changes == KEPT
+            seen = parse_remote_view(dict(serialize_seat_view(seat_view(saga, viewer))))
+            assert seen.info.aura_changes == KEPT
+            assert [each.words for each in seen.diary] == ["Auras by Day was changed."]
 
 
 @pytest.mark.parametrize(
-    ("changes", "night", "storyguides", "players"),
+    ("changes", "day", "night", "rating", "reason"),
     [
-        (KEPT, True, "Faerie aura 7 (night)", "Faerie aura 7"),
-        (KEPT, False, "Faerie aura 5", "Faerie aura 5"),
-        ((), True, "Faerie aura 5", "Faerie aura 5"),
+        (KEPT, 2, True, 7, " (night)"),
+        (KEPT, 2, False, 5, ""),
+        ((), 2, True, 5, ""),
+        ((FAERIE_SUNDAY, FAERIE_NIGHT), 1, True, 4, " (Sunday and night)"),
     ],
 )
 def test_a_roll_at_a_place_has_the_change_and_only_a_storyguide_the_reason(
     tmp_path: Path,
     changes: tuple[AuraChange, ...],
+    day: int,
     night: bool,
-    storyguides: str,
-    players: str,
+    rating: int,
+    reason: str,
 ):
-    date = SagaDate(year=1220, month=3, day=2, night=night)
+    """DE p. 411: a Faerie aura adds half its rating, rounded down, to magic,
+    and a botch die for each point. 1 March 1220 was a Sunday."""
+    date = SagaDate(year=1220, month=3, day=day, night=night)
     mound = Place(
         id="mound", name="Mound", auras=(Aura(realm="faerie", rating=5),), known=True
     )
@@ -127,18 +135,28 @@ def test_a_roll_at_a_place_has_the_change_and_only_a_storyguide_the_reason(
         mound,
         info=replace(INFO, date=date, aura_changes=changes),
     )
-    with writer_on(path, dice=Falls(*[5] * 20)) as writer:
+    with (
+        writer_on(path, dice=Falls(*[5] * 20)) as writer,
+        SagaReader.open(path) as saga,
+    ):
         writer.admit("ana", "player")
         writer.admit("sg", "storyguide")
-        for seat, label in ((SG_SEAT, storyguides), (ANA_SEAT, players)):
+        for seat, why in ((SG_SEAT, reason), (ANA_SEAT, "")):
             cast = replace(CAST, actor=seat, place=AtPlace("mound"), mode="stress")
+            base = writer.base_botch_dice(cast, saga)
             made = writer.submit(cast).result(10)
-            assert isinstance(made, Applied)
+            assert isinstance(base, BotchDice) and isinstance(made, Applied)
             (shown,) = made.rolls
-            for lines in (shown.lines, shown.breakdown.botch_dice):
-                assert [each.label for each in lines if each.source_id == "aura"] == [
-                    label
-                ]
+            for lines, amount in (
+                (shown.lines, rating // 2),
+                (shown.breakdown.botch_dice, rating),
+                (base.lines, rating),
+            ):
+                assert [
+                    (each.label, each.amount)
+                    for each in lines
+                    if each.source_id == "aura"
+                ] == [(f"Faerie aura {rating}{why}", amount)]
 
 
 SAID: dict[str, Any] = {"realm": "faerie", "day_kind": "night", "amount": 2}
