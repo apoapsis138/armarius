@@ -228,7 +228,7 @@ class FlowLayout(QLayout):
         super().__init__(parent)
         self._items: list[QLayoutItem] = []
         self.setSpacing(spacing)
-        self.row_spacing = spacing if row_spacing is None else row_spacing
+        self._row_spacing = spacing if row_spacing is None else row_spacing
 
     def addItem(self, item: QLayoutItem) -> None:
         self._items.append(item)
@@ -312,5 +312,5 @@ class FlowLayout(QLayout):
                 for start, item, hint in line:
                     top = y + (tall - hint.height()) // 2
                     item.setGeometry(QRect(QPoint(start, top), hint))
-            y += tall + self.row_spacing
-        return y - self.row_spacing - rect.y() + self.contentsMargins().bottom()
+            y += tall + self._row_spacing
+        return y - self._row_spacing - rect.y() + self.contentsMargins().bottom()
