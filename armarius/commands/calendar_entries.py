@@ -7,10 +7,20 @@ from dataclasses import dataclass, field, replace
 
 from ..calendarium import DayKind, kinds_of_day
 from ..catalog import Catalog
-from ..records import CalendarEntry, DayMark, Repeat, SagaDate, one_line
+from ..records import (
+    Aura,
+    CalendarEntry,
+    DayMark,
+    DayRating,
+    Place,
+    Repeat,
+    SagaDate,
+    one_line,
+)
 from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .places import cant_be_deleted
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -82,13 +92,47 @@ class EditCalendarEntry(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeleteCalendarEntry(Command):
-    """Take a Calendar entry off the saga's calendar."""
+    """Take a Calendar entry off the saga's calendar, with every rating an aura
+    has for it. One that is all an aura has stays."""
 
     read: RecordsRead
     entry_id: str
 
     def apply(self, change: Change) -> str:
         old = _entry(change, self.read, self.entry_id)
+        rated = [
+            stored.record
+            for stored in change.saga.find(Place)
+            if any(
+                _is_for(old, each)
+                for aura in stored.record.auras
+                for each in aura.day_ratings
+            )
+        ]
+        if held := [
+            (
+                change.viewer.runs(place),
+                f"the {aura.realm.capitalize()} aura of the Place {place.name} is"
+                " there only on that day",
+            )
+            for place in rated
+            for aura in place.auras
+            if not aura.rating and not any(each.rating for each in _without(old, aura))
+        ]:
+            raise Refusal(
+                cant_be_deleted(
+                    old.name,
+                    held,
+                    unseen="something you can't see is there only on that day",
+                )
+            )
+        for place in rated:
+            auras = tuple(
+                replace(aura, day_ratings=_without(old, aura)) for aura in place.auras
+            )
+            change.write.put(replace(place, auras=auras))
+            # A line about both would keep it from whoever runs only one.
+            change.enter(f"The Place {place.name} was changed.", ())
         change.write.delete(CalendarEntry, old.id)
         return f"The Calendar entry {old.name} was deleted."
 
@@ -121,6 +165,15 @@ class HideCalendarEntry(Command):
             raise Refusal("That Calendar entry is already hidden.")
         change.write.put(replace(entry, known=False))
         return f"The Calendar entry {entry.name} was hidden."
+
+
+def _is_for(entry: CalendarEntry, rating: DayRating) -> bool:
+    return rating.entry_id == entry.id
+
+
+def _without(entry: CalendarEntry, aura: Aura) -> tuple[DayRating, ...]:
+    """The aura's ratings for every other day."""
+    return tuple(each for each in aura.day_ratings if not _is_for(entry, each))
 
 
 def _entry(change: Change, read: RecordsRead, entry_id: str) -> CalendarEntry:

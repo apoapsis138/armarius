@@ -52,8 +52,11 @@ from armarius.commands import (
 )
 from armarius.records import (
     MOST_DAY_NAME,
+    Aura,
     CalendarEntry,
     Covenant,
+    DayRating,
+    Place,
     SagaDate,
 )
 from armarius.remote import identity as ident
@@ -428,6 +431,96 @@ def test_what_kinds_of_day_the_sagas_entries_make_a_date(tmp_path: Path):
         assert kinds(1221, 3, 28) == set()
         assert kinds(1224, 2, 29) == kinds(1221, 2, 28) == {"holy_day"}
         assert kinds(1224, 2, 28) == set()
+
+
+def _mound(rating: int, *days: DayRating, **said: Any) -> Place:
+    faerie = Aura(realm="faerie", rating=rating, day_ratings=days)
+    of: dict[str, Any] = {"id": "mound", "name": "MOUND", "known": True, **said}
+    return Place(auras=(faerie,), **of)
+
+
+ON_SHARED = DayRating(rating=5, entry_id="shared")
+AT_NIGHT = DayRating(rating=7, day_kind="night")
+ON_OPEN = DayRating(rating=0, entry_id="open")
+
+
+@pytest.mark.parametrize("runs", ["", "sg", "other"])
+def test_deleting_an_entry_drops_every_rating_for_it(tmp_path: Path, runs: str):
+    """In one transaction, with a Diary line of its own for each Place, which
+    only whoever runs that Place reads."""
+    mound = _mound(0, ON_SHARED, AT_NIGHT, ON_OPEN, storyguide_id=runs)
+    hill = _mound(3, ON_SHARED, id="hill", name="HILL")
+    untouched = _mound(3, ON_OPEN, id="dell", name="DELL")
+    path = new_saga(tmp_path, SHARED, OPEN, mound, hill, untouched)
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        writer.admit("other", "storyguide")
+        done = writer.submit(_changes(SG_SEAT, "shared")["delete"]).result(10)
+    assert isinstance(done, Applied)
+    with SagaReader.open(path) as saga:
+        left = {each.record.id: each.record for each in saga.find(Place)}
+        versions = {each.record.id: each.version for each in saga.find(Place)}
+        diary = {
+            viewer: {entry.words for entry in seat_view(saga, viewer).diary}
+            for viewer in (SG, OTHER_SG, ANA)
+        }
+    assert left == {
+        "mound": _mound(0, AT_NIGHT, ON_OPEN, storyguide_id=runs),
+        "hill": _mound(3, id="hill", name="HILL"),
+        "dell": untouched,
+    }
+    assert versions == {"mound": 2, "hill": 2, "dell": 1}
+    ours, everyones = "The Place MOUND was changed.", "The Place HILL was changed."
+    for viewer in (SG, OTHER_SG):
+        assert everyones in diary[viewer]
+        assert (ours in diary[viewer]) is (runs in ("", viewer.id))
+    assert not diary[ANA]
+
+
+@pytest.mark.parametrize(
+    ("places", "why"),
+    [
+        (
+            [_mound(0, ON_SHARED)],
+            "the Faerie aura of the Place MOUND is there only on that day",
+        ),
+        # A rating of 0 for another day leaves it there on none.
+        (
+            [_mound(0, ON_SHARED, ON_OPEN)],
+            "the Faerie aura of the Place MOUND is there only on that day",
+        ),
+        # Another storyguide's, though its Place is known.
+        (
+            [_mound(0, ON_SHARED, storyguide_id="other")],
+            "something you can't see is there only on that day",
+        ),
+        (
+            [
+                _mound(0, ON_SHARED, storyguide_id="other", known=False),
+                _mound(0, ON_SHARED, storyguide_id="other", id="hill"),
+            ],
+            "something you can't see is there only on that day",
+        ),
+        (
+            [
+                _mound(0, ON_SHARED),
+                _mound(0, ON_SHARED, storyguide_id="other", id="hill"),
+                _mound(3, ON_SHARED, id="dell"),
+            ],
+            "the Faerie aura of the Place MOUND is there only on that day, and"
+            " something you can't see is there only on that day",
+        ),
+    ],
+)
+def test_an_entry_that_is_all_an_aura_has_isnt_deleted(
+    tmp_path: Path, places: list[Place], why: str
+):
+    path = new_saga(tmp_path, SHARED, OPEN, *places)
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        asked = _changes(SG_SEAT, "shared")["delete"]
+        refused = assert_refused_unchanged(writer, path, asked, reason="invalid")
+    assert refused.words == f"SHARED-DAY can't be deleted: {why}."
 
 
 def test_undo_advance_gives_back_what_was_deleted_changed_and_added(

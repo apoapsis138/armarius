@@ -161,12 +161,21 @@ def place_held(saga: SagaReads, viewer: Viewer, place: Place) -> str:
     ]
     if not held:
         return ""
+    return cant_be_deleted(
+        place.name, held, unseen="something you can't see stands on it or is inside it"
+    )
+
+
+def cant_be_deleted(name: str, held: list[tuple[bool, str]], *, unseen: str) -> str:
+    """The refusal to delete what goes by `name`. Each of `held` is something
+    that keeps it, in words said only if the asker may read them; `unseen` is
+    said once for all the others."""
     clauses = [words for readable, words in held if readable]
     if len(clauses) < len(held):
-        clauses.append("something you can't see stands on it or is inside it")
+        clauses.append(unseen)
     *others, last = clauses
     listed = f"{', '.join(others)}, and {last}" if others else last
-    return f"{place.name} can't be deleted: {listed}."
+    return f"{name} can't be deleted: {listed}."
 
 
 def _holding(saga: SagaReads, place: Place) -> Iterator[tuple[Covenant | Place, str]]:

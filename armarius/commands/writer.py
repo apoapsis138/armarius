@@ -64,6 +64,7 @@ from ..store import (
     player_reference_problem,
 )
 from ..store import snapshot as season_snapshot
+from .calendar_entries import DeleteCalendarEntry
 from .checks import refusal, store_error_refusal
 from .command import (
     LEFT_TO_HOST,
@@ -787,6 +788,10 @@ def _found(command: Command) -> set[str]:
     whom it is made with can't keep the entry from the character's storyguide."""
     if isinstance(command, RollCommand):
         return {command.character_id}
+    if isinstance(command, DeleteCalendarEntry):
+        # A deleted record's lines are read by nobody, and each Place that had
+        # a rating for the day has a line that its storyguide reads.
+        return set()
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
