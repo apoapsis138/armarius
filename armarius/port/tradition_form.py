@@ -3,7 +3,8 @@
 or Choose Tradition.
 
 Pattern: Form Builder (`FormRequest` / `asks(given)` progressive disclosure
-sharing `Box`, `box_request`, and `confirm_held_edit` with `house_rules.py`) +
+sharing `Box` and `box_request` with every House rule form, and
+`confirm_held_edit` with `house_rules.py`) +
 Command (`SaveHouseRule`, `SaveTraditionAndJoin`).
 """
 
@@ -75,6 +76,7 @@ from .entry_choices import (
     tick_ability,
     tick_from,
 )
+from .form_box import Box, box_request
 from .forms import (
     ActForm,
     Answer,
@@ -85,7 +87,7 @@ from .forms import (
     Ticked,
     actor_for,
 )
-from .house_rules import Box, box_request, confirm_held_edit, kept_entry
+from .house_rules import confirm_held_edit, kept_entry
 from .sheet import Entry, Passage, SectionView
 from .sources import agreeing, everyone, own_source
 from .subject import subject

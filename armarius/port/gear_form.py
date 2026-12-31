@@ -22,8 +22,8 @@ from ..catalog import (
 from ..commands import ArmorDraft, CoverageDraft, Draft, WeaponDraft
 from ..rules import count
 from .creation import signed
+from .form_box import Box
 from .sheet import Fact
-from .virtue_form import FormBox
 
 _TYPES: Final[Mapping[WeaponType, str]] = {
     each: each.capitalize() for each in WEAPON_TYPES
@@ -33,7 +33,7 @@ COSTS: Final[Mapping[CostClass, str]] = {
 }
 
 
-def weapon_asked(box: FormBox, was: Draft | None, catalog: Catalog) -> WeaponDraft:
+def weapon_asked(box: Box, was: Draft | None, catalog: Catalog) -> WeaponDraft:
     old = was if isinstance(was, WeaponDraft) else None
     name = box.words(
         "name",
@@ -94,7 +94,7 @@ def weapon_asked(box: FormBox, was: Draft | None, catalog: Catalog) -> WeaponDra
     )
 
 
-def armor_asked(box: FormBox, was: Draft | None) -> ArmorDraft:
+def armor_asked(box: Box, was: Draft | None) -> ArmorDraft:
     old = was if isinstance(was, ArmorDraft) else None
     name = box.words(
         "name",
@@ -125,7 +125,7 @@ _NEW: Final = CoverageDraft(protection=0, load=0)
 
 
 def _worn(
-    box: FormBox, key: str, label: str, start: CoverageDraft | None
+    box: Box, key: str, label: str, start: CoverageDraft | None
 ) -> CoverageDraft | None:
     if not box.yes(key, f"Can be worn as {key} armor", start is not None):
         return None
@@ -137,7 +137,7 @@ def _worn(
 
 
 def _figure(
-    box: FormBox,
+    box: Box,
     key: str,
     label: str,
     start: int | None,
@@ -152,7 +152,7 @@ def _figure(
     return figure
 
 
-def _cost(box: FormBox, start: CostClass | None) -> CostClass:
+def _cost(box: Box, start: CostClass | None) -> CostClass:
     first: CostClass = start or "standard"
     return cast("CostClass", box.pick("cost", "Cost", COSTS, first) or first)
 
