@@ -34,6 +34,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
+    QLineEdit,
     QPlainTextEdit,
     QPushButton,
     QWidget,
@@ -54,7 +55,7 @@ from armarius.gui.widgets import Codex
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_view
-from armarius.records import MEDALLION_SETS, MEDALLION_STYLES, Character
+from armarius.records import MEDALLION_SETS, MEDALLION_STYLES, AuraChange, Character
 from armarius.rules import OPTIONS, is_on
 from armarius.seats import Viewer
 from armarius.settings import (
@@ -541,3 +542,109 @@ def test_stale_and_unwritable_local_saved_settings_paths_refuse_safely(
     answers(window, _asked("Cancel", "15 December 2026"))
     press_on(_chapter(window), "Save Current Settings")
     _assert_unwritable_and_unreadable_paths(window, monkeypatch)
+
+
+def _cell(box: QDialog, name: str) -> QLineEdit:
+    [found] = [x for x in box.findChildren(QLineEdit) if x.accessibleName() == name]
+    return found
+
+
+def _enter(box: QDialog, name: str, number: str) -> None:
+    cell = _cell(box, name)
+    cell.selectAll()
+    QTest.keyClicks(cell, number)
+
+
+def _aura_changes(path: Path) -> dict[tuple[str, str], int]:
+    with SagaReader.open(path) as reader:
+        return {(c.realm, c.day_kind): c.amount for c in reader.info().aura_changes}
+
+
+@pytest.mark.shows("tab/saga/Saga Settings | Auras by Day")
+@pytest.mark.shows("tab/saga/Saga Settings | Inspector: Auras by Day")
+def test_auras_by_day_are_set_in_a_grid_from_the_card_and_the_inspector(
+    window: MainWindow, sagas: Path
+) -> None:
+    path = saga(sagas, LED, RECORDS)
+    card = _card(_open_settings(window, path), "Auras by Day")
+    assert "No changes set." in words(card)
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    insp = _inspector_text(window)
+    for said in ("Auras by Day", "Realms and Auras", "No changes set.", "p. 418"):
+        assert said in insp
+    assert insp.index("below 1 or above 10") < insp.index("No changes set.")
+
+    def fill(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        said = _plain(box)
+        assert "How much an aura changes on each kind of day, -9 to +9." in said
+        # Each heading is said once, over or beside all of its fields.
+        for heading in ("Divine", "Magic", "Sunday", "Easter Saturday"):
+            assert said.count(heading) == 1
+        divine, magic = _cell(box, "Divine, Night"), _cell(box, "Magic, Night")
+        assert divine.x() == magic.x() and divine.y() < magic.y()
+        sunday = _cell(box, "Divine, Sunday")
+        assert box.focusWidget() is sunday
+        QTest.keyClick(sunday, Qt.Key.Key_Tab)
+        assert box.focusWidget() is _cell(box, "Divine, Holy day")
+
+        out_of_range = "Divine, Sunday: from -9 to +9."
+        _enter(box, "Divine, Sunday", "12")
+        press(box, "Save")
+        assert out_of_range in _plain(box) and box.outcome is None
+        _enter(box, "Divine, Sunday", "1")
+        _enter(box, "Divine, Night", "-1")
+        _enter(box, "Infernal, Night", "2")
+        assert out_of_range not in _plain(box)
+        press(box, "Save")
+
+    titles = answers(window, fill)
+    press_on(card, "Edit Auras by Day")
+    assert titles == ["Auras by Day"]
+    saved = {("divine", "sunday"): 1, ("divine", "night"): -1, ("infernal", "night"): 2}
+    assert _aura_changes(path) == saved
+    card = _card(_chapter(window), "Auras by Day")
+    assert "Divine: Sunday\xa0+1, night\xa0-1. Infernal: night\xa0+2." in words(card)
+    assert "Divine: Sunday\xa0+1, night\xa0-1." in _inspector_text(window)
+
+    def cancelled(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert _cell(box, "Divine, Night").text() == "-1"
+        _enter(box, "Divine, Night", "5")
+        press(box, "Cancel")
+
+    answers(window, cancelled)
+    press_on(_codex(window.page()).inspector, "Edit Auras by Day")
+    assert _aura_changes(path) == saved
+
+
+def test_auras_by_day_are_kept_while_realm_interaction_is_off_and_in_saved_settings(
+    window: MainWindow, sagas: Path
+) -> None:
+    night = AuraChange(realm="faerie", day_kind="night", amount=2)
+    first = saga(
+        sagas, replace(LED, name="Source Saga", aura_changes=(night,)), RECORDS
+    )
+    second = saga(sagas, replace(LED, name="Target Saga"), RECORDS)
+
+    def realm_switch() -> StateSwitch:
+        card = _card(_chapter(window), "Realm Interaction")
+        return card.findChildren(StateSwitch)[0]
+
+    _open_settings(window, first)
+    assert "Auras by Day" in words(_chapter(window))
+    _click_switch(realm_switch())
+    assert "Auras by Day" not in words(_chapter(window))
+    assert _aura_changes(first) == {("faerie", "night"): 2}
+    _click_switch(realm_switch())
+    assert "Faerie: night\xa0+2." in words(_card(_chapter(window), "Auras by Day"))
+
+    press_on(_chapter(window), "Save Current Settings")
+    QTest.mouseClick(
+        _card(_chapter(window), "Saved Saga Settings"), Qt.MouseButton.LeftButton
+    )
+    assert "• Auras by Day: Faerie: night\xa0+2." in _inspector_text(window)
+    _open_settings(window, second)
+    answers(window, _asked("Load", "Replace this saga's settings"))
+    press_on(_chapter(window), "Load Saved Settings")
+    assert _aura_changes(second) == {("faerie", "night"): 2}

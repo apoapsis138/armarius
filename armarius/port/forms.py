@@ -105,6 +105,9 @@ class Question:
     kind: AnswerKind
     #: The answer as it stands: the one given, or else the one to start from.
     now: Answer
+    #: What it is asked of, in a form that asks the same of several: a table,
+    #: with a row for each of these and a column for each `label`.
+    of: str = ""
     #: What a pick is made from. None is picked while `now` is empty.
     choices: tuple[Choice, ...] = ()
     #: What it is made from in place of `choices`, for a long list to search:
@@ -150,6 +153,11 @@ class Question:
         return f"{NO_AGE}{said}" if said else ""
 
     @property
+    def named(self) -> str:
+        """What it is called away from its table: "Divine, Sunday"."""
+        return f"{self.of}, {self.label}" if self.of else self.label
+
+    @property
     def unmade(self) -> bool:
         """Whether something is still to be picked or ticked."""
         return not self.may_be_empty and self.now == _UNMADE.get(self.kind)
@@ -178,6 +186,8 @@ class Asked:
     """What a form asks, given the answers so far."""
 
     questions: tuple[Question, ...]
+    #: What to know before answering any of them, said over them all.
+    intro: str = ""
     #: What they are asked for, said under a `problem` and over what it `says`.
     about: str = ""
     #: What these answers would do.
@@ -259,6 +269,8 @@ class FormRequest[Built = Command]:
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
+        if len({bool(question.of) for question in asked.questions}) > 1:
+            raise ValueError(f"{self.title} asks only some of it in a table.")
         if self.tick is None and any(q.kind == "several" for q in asked.questions):
             raise ValueError(f"{self.title} has nothing to tick.")
         questions = tuple(_answered(question, given) for question in asked.questions)

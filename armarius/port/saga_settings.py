@@ -40,6 +40,14 @@ from ..rules import OPTIONS, ROLL_CITATION, RULE_GROUPS, RuleKey, is_on
 from ..seats import DESKTOP, Viewer
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
+from .auras_by_day import (
+    AURAS_BY_DAY,
+    AURAS_BY_DAY_CITATION,
+    AURAS_BY_DAY_KEY,
+    AURAS_BY_DAY_SAID,
+    AuraChangesForm,
+    aura_change_lines,
+)
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
 from .sheet import Entry, Fact, Summary
 
@@ -61,15 +69,17 @@ LocalActionKey = Literal["save", "load", "clear"]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SettingView:
-    """One setting on Saga Settings: either a value chosen from a list
-    (`choice` non-empty) or an on/off switch (`on`)."""
+    """One setting on Saga Settings: a value chosen from a list (`choice`
+    non-empty), a window its act `opens`, or an on/off switch."""
 
     key: str
     title: str
     summary: str
     entry: Entry
+    #: Whether it is switched on, or anything in its window is set.
     on: bool = False
     choice: str = ""
+    opens: bool = False
     act: Act | None = None
     refused: str = ""
 
@@ -281,6 +291,11 @@ def _rule_groups(info: SagaInfo, *, local: bool) -> tuple[RuleGroupView, ...]:
             if heading == "Dice and Combat"
             else ()
         )
+        last = (
+            (_auras_by_day_setting(info),)
+            if heading == "Realms and Auras" and is_on(info, "realm_interaction")
+            else ()
+        )
         items = (
             *leading,
             *(
@@ -288,6 +303,7 @@ def _rule_groups(info: SagaInfo, *, local: bool) -> tuple[RuleGroupView, ...]:
                 for key, option in OPTIONS.items()
                 if option.group == heading
             ),
+            *last,
         )
         if items:
             groups.append(RuleGroupView(heading=heading, items=items))
@@ -317,6 +333,30 @@ def _rule_setting(info: SagaInfo, key: RuleKey) -> SettingView:
             label="Off" if active else "On",
             form=ToggleRuleForm(key=key, on=not active),
         ),
+    )
+
+
+def _auras_by_day_setting(info: SagaInfo) -> SettingView:
+    lines = aura_change_lines(info.aura_changes) or ("No changes set.",)
+    entry = Entry(
+        key=AURAS_BY_DAY_KEY,
+        cells=(AURAS_BY_DAY,),
+        citation=AURAS_BY_DAY_CITATION,
+        details=Summary(
+            title=AURAS_BY_DAY,
+            subtitle="Realms and Auras",
+            description=AURAS_BY_DAY_SAID,
+            note="\n".join(lines),
+        ),
+    )
+    return SettingView(
+        key=AURAS_BY_DAY_KEY,
+        title=AURAS_BY_DAY,
+        summary=" ".join(lines),
+        entry=entry,
+        on=bool(info.aura_changes),
+        opens=True,
+        act=Act(label=f"Edit {AURAS_BY_DAY}", form=AuraChangesForm()),
     )
 
 
@@ -370,6 +410,14 @@ def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
         *(
             f"{option.name}: {'on' if by_key.get(key, option.on_by_default) else 'off'}"
             for key, option in OPTIONS.items()
+        ),
+        *(
+            (
+                f"{AURAS_BY_DAY}: "
+                f"{' '.join(aura_change_lines(preset.aura_changes)) or 'no changes'}",
+            )
+            if preset.aura_changes is not None
+            else ()
         ),
     )
     entry = Entry(

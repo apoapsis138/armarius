@@ -39,6 +39,7 @@ from armarius.port import (
     saga_view,
     save_settings_form,
 )
+from armarius.port.auras_by_day import AURAS_BY_DAY_KEY, AuraChangesForm
 from armarius.port.saga_settings import (
     WHO_ROLLS_KEY,
     EditSagaForm,
@@ -517,7 +518,7 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         by_key = {
             item.key: item for group in settings.rule_groups for item in group.items
         }
-        assert set(by_key) == set(OPTIONS) | {WHO_ROLLS_KEY}
+        assert set(by_key) == set(OPTIONS) | {WHO_ROLLS_KEY, AURAS_BY_DAY_KEY}
         assert by_key[WHO_ROLLS_KEY].choice == "The app rolls"
         assert WhoRollsForm().request(reader, ANA, CATALOG) is None
         assert WhoRollsForm().request(reader, SG2, CATALOG) is None
@@ -533,3 +534,50 @@ def test_saga_settings_port_view_hides_from_players_and_keeps_preset_local(
         assert toggle.command({}) == SwitchRule(
             actor=Desk(), key="strict_creation", on=True
         )
+
+
+def test_auras_by_day_is_asked_of_a_storyguide_as_a_table(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, info=replace(INFO, aura_changes=AURA_CHANGES))
+    with writer_on(path) as writer, SagaReader.open(path) as reader:
+        assert AuraChangesForm().request(reader, ANA, CATALOG) is None
+        writer.admit("sg2", "storyguide")
+        asks = AuraChangesForm().request(reader, SG2, CATALOG)
+        assert asks is not None
+        questions = asks.asked().questions
+        assert [(q.of, q.label) for q in questions] == [
+            (realm, day)
+            for realm in ("Divine", "Faerie", "Infernal", "Magic")
+            for day in ("Sunday", "Holy day", "Evil day", "Easter Saturday", "Night")
+        ]
+        assert {q.key: q.now for q in questions if q.now} == {
+            "divine_sunday": 1,
+            "infernal_night": 2,
+        }
+        for amount, problem in (
+            (-9, ""),
+            (9, ""),
+            (-10, "Divine, Sunday: from -9 to +9."),
+            (10, "Divine, Sunday: from -9 to +9."),
+        ):
+            assert asks.asked({"divine_sunday": amount}).problem == problem
+
+        # Back to 0 is no change at all, and what the form was opened on is
+        # named, so a change made meanwhile isn't lost.
+        given = {q.key: q.now for q in questions} | {
+            "divine_sunday": 0,
+            "divine_night": -1,
+        }
+        night = AuraChange(realm="divine", day_kind="night", amount=-1)
+        command = asks.command(given)
+        assert command == SetAuraChanges(
+            actor=Seat("sg2"),
+            instead_of=AURA_CHANGES,
+            changes=(night, AURA_CHANGES[1]),
+        )
+        assert isinstance(writer.submit(command).result(10), Applied)
+        stale = assert_refused_unchanged(writer, path, command, reason="stale")
+
+        # Another storyguide's change to a cell typed in is named by its row.
+        open_box = FormBaseline(request=asks).answer("divine_night", -3)
+        newer = AuraChangesForm().request(reader, SG2, CATALOG)
+        assert reconcile(open_box, stale, newer).conflicts == ("Divine, Night",)
