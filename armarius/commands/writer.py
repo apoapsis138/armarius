@@ -84,6 +84,7 @@ from .command import (
 )
 from .creation import FinishCreation
 from .dates import UndoAdvance
+from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
@@ -867,7 +868,13 @@ def _enter(
     """Write a Diary entry for what `tx` changed since its last one, in the name
     of whoever asked for `command`. The ids of the records it is about, which an
     entry every seat reads must not have."""
-    about = frozenset(tx.fresh | _found(command) | set(also_about))
+    changed = tx.fresh
+    if isinstance(command, Create | Put):
+        # An entry is read by whoever runs, or may know of, all it is about.
+        # The Place made or handed on with a covenant may be neither to
+        # somebody the covenant's entry is for.
+        changed = {tx.created_id or command.record.id}
+    about = frozenset(changed | _found(command) | set(also_about))
     if read_by_all and about:
         raise RuntimeError(
             f"{type(command).__name__} changed {sorted(about)} without an entry of"

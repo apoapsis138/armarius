@@ -16,12 +16,14 @@ from ..records import (
     CHARACTERISTICS,
     AbilityXp,
     ArtXp,
+    Aura,
     CalendarEntry,
     Character,
     Chosen,
     Condition,
     Covenant,
     CreationSpend,
+    DayRating,
     GearItem,
     Grant,
     Kept,
@@ -29,6 +31,7 @@ from ..records import (
     MagicalAid,
     Medic,
     PersonalityTrait,
+    Place,
     Record,
     Reputation,
     RuleChoice,
@@ -75,6 +78,10 @@ class Field:
     #: record from anyone but its storyguide must have one of them, and its
     #: default isn't one by itself. So its player must be let set it.
     starts: tuple[str, ...] = ()
+    #: Another field of the same record that must hold something its viewer may
+    #: read before they are told this one, which reads as its default until then.
+    #: For what would say that the other holds something hidden.
+    told_with: str = ""
 
     def __post_init__(self) -> None:
         says_it_differs = self.closed or self.fixed
@@ -111,6 +118,10 @@ def _always(_: Kept) -> bool:
     return True
 
 
+def _never(_: Kept) -> bool:
+    return False
+
+
 def _known(record: Record) -> bool:
     return record.known
 
@@ -121,6 +132,11 @@ def _known_or_played(character: Character) -> bool:
 
 def _revealed(secret: Secret) -> bool:
     return secret.revealed is not None
+
+
+def _known_aura(aura: Aura) -> bool:
+    """One of 0 would say that it has a rating of its own for some day."""
+    return aura.known and aura.rating > 0
 
 
 def _in_play(character: Character) -> bool:
@@ -208,8 +224,41 @@ FIELDS: Table = {
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),
+            "place_id": Field("anyone", None, link=True),
         },
         shown=_known,
+    ),
+    Place: Shape(
+        {
+            "id": Field("anyone", None),
+            "name": Field("anyone", None),
+            "parent_id": Field("anyone", None, link=True),
+            # A regio has an aura, so one seen with none has a hidden one.
+            "relation": Field("anyone", None, told_with="auras"),
+            "auras": Field("anyone", None),
+            "mundane": Field("anyone", None),
+            "known": Field("storyguide", None),
+            "storyguide_id": Field("storyguide", None),
+        },
+        shown=_known,
+    ),
+    Aura: Shape(
+        {
+            "realm": Field("anyone", None),
+            "rating": Field("anyone", None),
+            "known": Field("storyguide", None),
+            "day_ratings": Field("storyguide", None),
+        },
+        shown=_known_aura,
+    ),
+    DayRating: Shape(
+        {
+            "rating": Field("storyguide", None),
+            "day_kind": Field("storyguide", None),
+            "entry_id": Field("storyguide", None),
+            "named_day": Field("storyguide", None),
+        },
+        shown=_never,
     ),
     CalendarEntry: Shape(
         {

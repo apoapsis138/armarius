@@ -462,10 +462,10 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     assert plain_id not in found
 
     covered_record_fields = {(cls, field) for cls, field, _ in probe_ids}
-    declared_record_fields = {
+    declared_record_fields = {  # No character holds the two left out.
         (cls, name)
         for cls, roles in FIELD_ROLES.items()
-        if issubclass(cls, Kept) and cls is not records.SagaInfo
+        if issubclass(cls, Kept) and cls not in (records.SagaInfo, records.DayRating)
         for name, role in roles.items()
         if role == "entry_id"
     }

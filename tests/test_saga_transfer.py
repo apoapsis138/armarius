@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import JSON_VALUES
+from conftest import JSON_VALUES, drop_places
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -210,6 +210,7 @@ def _older(document: dict[str, Any]) -> None:
         fields[f"{prefix}year"] = held and held["year"]
         fields[f"{prefix}season"] = season and season[held["month"]]
 
+    drop_places(document)
     document["format_version"] = 1
     undated(document["info"], "date")
     for line in document["diary"]:
@@ -217,6 +218,15 @@ def _older(document: dict[str, Any]) -> None:
     for kind in document["records"].values():
         for secret in (each for record in kind for each in record["secrets"]):
             undated(secret, "revealed", "revealed_")
+
+
+def _placeless(text: str) -> dict[str, Any]:
+    """An export without the Place its covenant was given as it came in."""
+    document = json.loads(text)
+    assert len(document["records"]["place"]) == 1
+    document["records"]["place"] = []
+    document["records"]["covenant"][0]["place_id"] = None
+    return document
 
 
 def _older_with_a_date(document: dict[str, Any]) -> None:
@@ -298,9 +308,9 @@ def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
     text = export_saga(saga)
 
     with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
-        assert export_saga(copy) == text
+        assert _placeless(export_saga(copy)) == json.loads(text)
 
-    huge = text.replace('"format_version": 3', '"format_version": 1')
+    huge = text.replace('"format_version": 4', '"format_version": 1')
     huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
     assert huge.count("9" * 5000) == 1
     with pytest.raises(InvalidRecord):
@@ -314,6 +324,7 @@ def test_an_export_with_typed_armor_and_encumbrance_imports_without_them(
     as anything unknown is."""
 
     def typed(document: dict[str, Any]) -> None:
+        drop_places(document)
         document["format_version"] = 2
         for each in document["records"]["character"]:
             each |= {"armor_protection": 9, "encumbrance": 3}
@@ -330,7 +341,7 @@ def test_an_export_with_typed_armor_and_encumbrance_imports_without_them(
     for at, change in enumerate((typed, typed_and_dated_by_season)):
         target = _target(tmp_path).with_name(f"{at}.armarius")
         with import_saga(_broken(text, change), target) as copy:
-            assert export_saga(copy) == text
+            assert _placeless(export_saga(copy)) == json.loads(text)
     with pytest.raises(InvalidRecord, match="damaged"):
         import_saga(_broken(text, unasked), _target(tmp_path).with_name("3.armarius"))
 
@@ -379,7 +390,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 3
+    assert json.loads(export_saga(saga))["format_version"] == 4
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

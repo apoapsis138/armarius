@@ -102,6 +102,7 @@ from .permissions import (
     Rule,
 )
 from .personality import RollPersonality, RollReputation
+from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
 from .questions import (
     BotchDice,
     EnteredRollProbe,
@@ -204,6 +205,7 @@ __all__ = [
     "AddCalendarEntry",
     "AddCondition",
     "AddEmptySource",
+    "AddPlace",
     "AddSource",
     "Advance",
     "AdvanceSeason",
@@ -234,6 +236,7 @@ __all__ = [
     "DeleteCalendarEntry",
     "DeleteCondition",
     "DeleteHouseRule",
+    "DeletePlace",
     "Desk",
     "DeviceRevocation",
     "Draft",
@@ -241,6 +244,7 @@ __all__ = [
     "DropVirtueOrFlaw",
     "EditCalendarEntry",
     "EditCondition",
+    "EditPlace",
     "EditSaga",
     "EditSource",
     "EnteredRollProbe",
@@ -254,6 +258,7 @@ __all__ = [
     "GivenReputationDraft",
     "HermeticFact",
     "HideCalendarEntry",
+    "HidePlace",
     "JoinHouse",
     "LatestRoll",
     "ModifierDraft",
@@ -281,6 +286,7 @@ __all__ = [
     "RestEveryone",
     "Result",
     "RevealCalendarEntry",
+    "RevealPlace",
     "RollAbility",
     "RollEvent",
     "RollPersonality",

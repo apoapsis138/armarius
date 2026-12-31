@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import assert_refused_unchanged, drop_places, new_saga, writer_on
 
 from armarius.commands import (
     LEFT_TO_HOST,
@@ -218,6 +218,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         Applied,
     )
     with SagaReader.open(autumn) as saga:
+        ground = str(saga.get(Covenant, cov2).record.place_id)
         counter_after_edits = saga.change_counter
         diary_before_undo = saga.diary()
 
@@ -225,7 +226,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
 
     assert isinstance(warning, NeedsConfirmation)
     assert warning.change_counter == counter_after_edits
-    assert warning.changed_records == tuple(sorted(("ch-1", "cov-1", cov2)))
+    assert warning.changed_records == tuple(sorted(("ch-1", "cov-1", cov2, ground)))
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == WINTER
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar Nova"
@@ -240,7 +241,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         assert saga.info().date == AUTUMN
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert saga.get(Character, "ch-1").record.name == "Bonisagus"
-        assert saga.versions([cov2]) == {}
+        assert saga.versions([cov2, ground]) == {}
         assert saga.diary()[:-1] == diary_before_undo
 
 
@@ -267,10 +268,12 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
 
     assert isinstance(relisted, NeedsConfirmation)
     assert relisted.change_counter > first_warning.change_counter
-    assert relisted.changed_records == tuple(sorted(("cov-1", cov2)))
     with SagaReader.open(autumn) as saga:
         assert saga.info().date == WINTER
-        assert saga.get(Covenant, cov2).record.name == "Late edit"
+        made = saga.get(Covenant, cov2).record
+        assert made.name == "Late edit"
+    listed = sorted(("cov-1", cov2, str(made.place_id)))
+    assert relisted.changed_records == tuple(listed)
 
     confirmed = writer.submit(
         UndoAdvance(actor=Desk(), confirm_at=relisted.change_counter)
@@ -427,6 +430,7 @@ def test_a_snapshot_dated_by_season_still_undoes(autumn: Path, writer: SingleWri
 
     def dated_by(info: tuple[int, str], advanced_to: tuple[int, str]) -> None:
         document = json.loads(kept.read_text("utf-8"))
+        drop_places(document)
         for held in (document["info"], document):
             for name in ("date", "advanced_to", "year", "season"):
                 held.pop(name, None)
@@ -454,6 +458,7 @@ def test_a_snapshot_with_typed_armor_and_encumbrance_still_undoes(
     assert isinstance(advance(writer, autumn), Applied)
     kept = snapshot.snapshot_path(autumn)
     document = json.loads(kept.read_text("utf-8"))
+    drop_places(document)
     for each in document["records"]["character"]:
         each |= {"armor_protection": 9, "encumbrance": 3}
     # A piece with no id could never be given or told from another.

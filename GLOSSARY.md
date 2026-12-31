@@ -640,15 +640,16 @@ _Avoid_: World, setting, map
 
 **Neighbour**:
 Anyone or anything of the Region the troupe deals with: a lord, town,
-church, university, faction, place or custom. A lord neighbour is
+church, university, faction or custom. A lord neighbour is
 the lordship, not the man: its lands, manors, household and Diary pass from
 holder to holder at an inheritance, and the holder of the day is its ruler.
 Its name may carry the holder's name, and may change with the holder.
 _Avoid_: NPC, contact, location
 
 **Place**:
-Somewhere the saga's records can be (a forest, a ruin, a regio); a
-neighbour with no attitude and no ruler. Not the Index Locorum's **Place**.
+Somewhere in the saga (a forest, a ruin, a regio, the ground a covenant
+stands on), kept with its own **Auras**. It may be inside another Place. Not
+a **Neighbour**, and not the Index Locorum's **Place**.
 _Avoid_: Location, site
 
 **Custom**:
@@ -982,7 +983,7 @@ _Avoid_: feature map, sitemap, route list
 **Place** (in the Index Locorum):
 One entry in the Index Locorum: a page, one of its tabs, a section, or a
 process dialog. A record's row (one spell, one book) is not a Place; the
-section holding it is. Not the saga's **Place**, a neighbour with no ruler.
+section holding it is. Not the saga's **Place**, somewhere in its world.
 _Avoid_: screen, view, location
 
 **Story**:
@@ -1432,8 +1433,9 @@ grogs, or the covenfolk.
 
 **Aura**:
 The strength, from 1 to 10, of one realm's influence over a place, which
-modifies supernatural acts there; a place without one is mundane.
-(DE p. 410)
+modifies supernatural acts there; a place without one is mundane. Its usual
+rating is the one it has on any day with no rating of its own. Where two
+realms share a place, only the stronger holds sway. (DE p. 410)
 
 **Realm**:
 One of the four sources of supernatural power: the Divine, Faerie, the
@@ -1441,7 +1443,8 @@ Infernal and Magic. (DE pp. 5, 409)
 
 **Regio**:
 A place where levels of ever stronger aura share one spot of ground, each
-hidden from the level below. (DE p. 420)
+hidden from the level below. Each level is a **Place** of its own, inside the
+one below it. (DE p. 420)
 
 **Gift**:
 The capacity to work magic; only the Gifted can learn Hermetic magic, and
