@@ -136,6 +136,7 @@ class FormBaseline[Built = Command]:
         return replace(
             asked,
             questions=tuple(q for q in asked.questions if q.key in allowed),
+            intro="",
             about="",
             says="",
             problem="",
@@ -282,7 +283,7 @@ def reconcile[Built = Command](
             _visible=surviving,
         )
         shown = frozenset(q.key for q in locked.asked().questions)
-        labels = {q.key: q.label for q in current_asked}
+        labels = {q.key: q.named for q in current_asked}
         dropped = tuple(
             labels[entry.key]
             for entry in active_entries
@@ -304,7 +305,7 @@ def reconcile[Built = Command](
 
     kept_map = _still_answered(newer, touched)
     labels = {
-        each.key: each.label
+        each.key: each.named
         for form in (*chain.from_iterable(baselines.values()), newer)
         for each in form.asked(touched).questions
     }
@@ -351,6 +352,11 @@ def reconcile[Built = Command](
     )
 
 
+def _listed(labels: tuple[str, ...]) -> str:
+    """The labels in a row, kept apart where one has a comma of its own."""
+    return ("; " if any("," in each for each in labels) else ", ").join(labels)
+
+
 def _stale_words[Built](
     newer: FormRequest[Built],
     kept: Mapping[str, Answer],
@@ -360,14 +366,14 @@ def _stale_words[Built](
 ) -> str:
     said = [OUT_OF_DATE]
     if dropped:
-        said.append(f"Your answer for {', '.join(dropped)} can't be kept.")
+        said.append(f"Your answer for {_listed(dropped)} can't be kept.")
     if partial:
-        said.append(f"Part of your answer for {', '.join(partial)} can't be kept.")
+        said.append(f"Part of your answer for {_listed(partial)} can't be kept.")
     if kept:
         rest = "The rest of what" if dropped or partial else "What"
         said.append(f"{rest} you answered is still here.")
     if conflicts:
-        said.append(f"It would replace what is now saved for {', '.join(conflicts)}.")
+        said.append(f"It would replace what is now saved for {_listed(conflicts)}.")
     asked = newer.asked(kept)
     if (kept or not dropped) and not asked.problem:
         confirm = asked.confirm or newer.confirm

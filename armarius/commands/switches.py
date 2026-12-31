@@ -11,10 +11,12 @@ from ..records import (
     MEDALLION_STYLES,
     WHO_ROLLS_LABELS,
     WHO_ROLLS_VALUES,
+    AuraChange,
     MedallionSet,
     RuleChoice,
     SagaInfo,
     WhoRolls,
+    aura_changes_in_order,
 )
 from ..rules import OPTIONS, RuleKey, apply_settings_choices, is_on, switched
 from .command import Change, Command, RecordsRead, Refusal
@@ -65,21 +67,23 @@ def current_saga_details(info: SagaInfo) -> SagaDetails:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaSettingsState:
-    """Snapshot of `info`'s medallion style, who rolls and optional rule states
-    for `ApplySagaSettings.instead_of`."""
+    """Snapshot of `info`'s medallion style, who rolls, optional rule states and
+    aura changes for `ApplySagaSettings.instead_of`."""
 
     medallions: MedallionSet
     who_rolls: WhoRolls
     rule_choices: tuple[RuleChoice, ...]
+    aura_changes: tuple[AuraChange, ...]
 
 
 def current_settings_state(info: SagaInfo) -> SagaSettingsState:
-    """The medallion style, who rolls and known rule states of `info`, for
-    concurrency checks."""
+    """The medallion style, who rolls, known rule states and aura changes of
+    `info`, for concurrency checks."""
     return SagaSettingsState(
         medallions=info.medallions,
         who_rolls=info.who_rolls,
         rule_choices=tuple(RuleChoice(key=key, on=is_on(info, key)) for key in OPTIONS),
+        aura_changes=info.aura_changes,
     )
 
 
@@ -160,6 +164,30 @@ class SetMedallionStyle(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SetAuraChanges(Command):
+    """Have each realm's auras change by this much on each kind of day, and by
+    nothing on any other, refusing as stale if that changed while the form was
+    open."""
+
+    read: RecordsRead = field(init=False, default=RecordsRead({}))
+    #: In any order, as `changes` are.
+    instead_of: tuple[AuraChange, ...]
+    changes: tuple[AuraChange, ...]
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if info.aura_changes != aura_changes_in_order(self.instead_of):
+            raise Refusal("Auras by Day changed since it was opened.", reason="stale")
+        try:
+            after = replace(info, aura_changes=self.changes)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if after != info:
+            change.write.set_info(after)
+        return "Auras by Day was changed."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SetWhoRolls(Command):
     """Choose who rolls the saga's dice (host-only), refusing as stale if the
     setting changed while the form was open."""
@@ -184,9 +212,9 @@ class SetWhoRolls(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ApplySagaSettings(Command):
-    """Apply saved medallion style, who rolls and optional rule choices onto
-    the saga in one transaction, refusing as stale if saga settings changed
-    while confirming."""
+    """Apply saved medallion style, who rolls, optional rule choices and aura
+    changes onto the saga in one transaction, refusing as stale if saga settings
+    changed while confirming."""
 
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: SagaSettingsState
@@ -194,6 +222,8 @@ class ApplySagaSettings(Command):
     #: None when the saved settings don't hold it; the saga keeps its own.
     who_rolls: WhoRolls | None
     rule_choices: tuple[RuleChoice, ...]
+    #: None when the saved settings don't hold them; the saga keeps its own.
+    aura_changes: tuple[AuraChange, ...] | None = None
 
     def apply(self, change: Change) -> str:
         info = change.saga.info()
@@ -212,9 +242,16 @@ class ApplySagaSettings(Command):
             if choice.key in seen_keys:
                 raise Refusal("Each rule may only be given once.")
             seen_keys.add(choice.key)
-        after = apply_settings_choices(
-            info, self.medallions, self.rule_choices, who_rolls=self.who_rolls
-        )
+        try:
+            after = apply_settings_choices(
+                info,
+                self.medallions,
+                self.rule_choices,
+                who_rolls=self.who_rolls,
+                aura_changes=self.aura_changes,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
         if after != info:
             change.write.set_info(after)
         return "Saved saga settings were loaded."

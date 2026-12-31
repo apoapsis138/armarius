@@ -1,0 +1,1 @@
+**Auras by Day in Saga Settings.** A storyguide sets how much each realm's auras change on Sundays, holy days, evil days, Easter Saturday and at night, from -9 to +9 (DE pp. 415, 418). Every change starts at 0. Save Current Settings keeps them for new sagas.

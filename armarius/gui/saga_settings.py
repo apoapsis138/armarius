@@ -218,6 +218,12 @@ class SettingsChapter:
         )
         return at(chosen, place, item.key, "choice")
 
+    def _opener(self, item: SettingView, *, place: str = SETTINGS_SECTION) -> QWidget:
+        words = item.act.label if item.act is not None else item.title
+        button = edit_button(words, self.p, partial(self._change, item), "edit")
+        button.setEnabled(item.act is not None)
+        return at(button, place, item.key, "open")
+
     def _switch(
         self, item: SettingView, *, place: str = SETTINGS_SECTION
     ) -> StateSwitch:
@@ -247,6 +253,9 @@ class SettingsChapter:
         if item.choice:
             drawn.column.addWidget(self._dropdown(item), 0, Qt.AlignmentFlag.AlignLeft)
             drawn.setAccessibleName(f"{item.title}: {item.choice}")
+        elif item.opens:
+            drawn.column.addWidget(self._opener(item), 0, Qt.AlignmentFlag.AlignLeft)
+            drawn.setAccessibleName(f"{item.title}: {item.summary}")
         else:
             top.addWidget(self._switch(item))
             drawn.setAccessibleName(f"{item.title}: {'On' if item.on else 'Off'}")
@@ -316,20 +325,21 @@ class SettingsChapter:
     def _inspect_action(self, entry: Entry) -> QWidget | None:
         if entry.key == MEDALLIONS_KEY:
             return self._dropdown(self.settings.medallion, place="Inspector")
-        if (item := self._rules.get(entry.key)) is not None:
-            return (
-                self._dropdown(item, place="Inspector")
-                if item.choice
-                else self._switch(item, place="Inspector")
-            )
-        return None
+        if (item := self._rules.get(entry.key)) is None:
+            return None
+        if item.opens:
+            return None
+        if item.choice:
+            return self._dropdown(item, place="Inspector")
+        return self._switch(item, place="Inspector")
 
     def _inspect_extra(self, entry: Entry) -> QWidget | None:
         if entry.key == MEDALLIONS_KEY:
             return self._medallion_sets()
         if entry.key == SAVED_SETTINGS_KEY:
             return self._saved_details()
-        return None
+        item = self._rules.get(entry.key)
+        return self._opener(item, place="Inspector") if item and item.opens else None
 
     def _saved_details(self) -> QWidget | None:
         saved = self.settings.saved

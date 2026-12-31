@@ -248,7 +248,9 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         pictures |= _pictures(record, viewer, table)
     return SeatView(
         change_counter=counter,
-        info=project.fields_of(info, "anyone"),
+        info=project.fields_of(
+            info, "storyguide" if viewer.role == "storyguide" else "anyone"
+        ),
         records=tuple(records),
         pictures=frozenset(pictures),
         diary=tuple(
