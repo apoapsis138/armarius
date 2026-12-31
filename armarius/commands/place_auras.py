@@ -10,7 +10,7 @@ from itertools import takewhile
 from ..calendarium import falls_on
 from ..catalog import Catalog
 from ..records import CalendarEntry, Place
-from ..rules import ActingAura, AuraChanges, Sway, Today, sway_over
+from ..rules import ActingAura, AuraChanges, Today, sway_over
 from ..seats import Viewer, as_seen, can_read, seen
 from ..store import SagaReads
 from .calendar_entries import kinds_on
@@ -30,8 +30,8 @@ def aura_at(
     """The aura there now, whole and as `viewer` may be told of it. Refusal, in
     the same words, for a Place they can't read and for none.
 
-    Both are always worked out, so the time taken doesn't tell whether something
-    is hidden. They always agree on the rating, which every total shows."""
+    Both are worked out even with nothing hidden. They always agree on the
+    rating, which every total shows."""
     found = seen(viewer, saga, place_id)
     if found is None or not isinstance(found.record, Place):
         raise Refusal("There is no such Place to make the roll at.")
@@ -55,24 +55,20 @@ def aura_at(
     aura = ActingAura(
         realm=whole.realm,
         rating=whole.rating,
-        in_regio=whole.in_regio,
+        in_regio=whole.in_regio and whole.rating > 0,
         because_of=whole.because_of,
     )
     return aura, replace(
         aura,
-        because_of=read.because_of if _is_same(read, whole) else (),
+        # Another reason they could give for the same rating isn't what gave it.
+        because_of=whole.because_of
+        if replace(read, in_regio=whole.in_regio) == whole
+        else (),
         realm_told=any(
             each.id == whole.place_id and whole.realm in {a.realm for a in each.auras}
             for each in shown
         ),
         regio_told=any(each.relation == "regio" for each in shown),
-    )
-
-
-def _is_same(one: Sway, other: Sway) -> bool:
-    """Whether they are the same aura at the same rating, whatever gives it."""
-    return replace(one, because_of=(), in_regio=False) == replace(
-        other, because_of=(), in_regio=False
     )
 
 

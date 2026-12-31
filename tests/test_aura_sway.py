@@ -187,3 +187,7 @@ def test_a_place_with_no_aura_has_that_of_the_one_it_is_inside():
     assert sway_over((mundane, outer), PLAIN, {}) == Sway()
     # Its own auras are the ones it has, even on a day none of them is there.
     assert sway_over((asleep, outer), _today("sunday"), {}) == Sway()
+    # In a regio with no aura today is in it all the same.
+    nightly = replace(regio, auras=(NIGHTLY,))
+    assert sway_over((nightly, outer), PLAIN, {}) == Sway(in_regio=True)
+    assert sway_over((mundane, regio, outer), PLAIN, {}) == Sway(in_regio=True)

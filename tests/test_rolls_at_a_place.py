@@ -19,12 +19,14 @@ from conftest import (
     Falls,
     assert_refused_unchanged,
     holding,
+    made_up_pack,
     new_saga,
     taken_as,
     writer_on,
 )
 from rules_kit import CAST, FLAMMA, switch_rule
 
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
     AtPlace,
@@ -60,7 +62,7 @@ SG_SEAT, OTHER_SEAT, ANA_SEAT = Seat("sg"), Seat("other"), Seat("ana")
 FAERIE = Aura(realm="faerie", rating=5)
 HIDDEN_FAERIE = replace(FAERIE, known=False)
 MAGIC = Aura(realm="magic", rating=3)
-#: Known to everyone, and run by `sg`.
+#: Known to everyone, and run by every storyguide.
 MOUND = Place(id="mound", name="Old Mound", auras=(FAERIE,), known=True)
 WEEKDAY = SagaDate(year=1220, month=3, day=2)
 
@@ -75,10 +77,11 @@ def _saga(
     *records: Record,
     flamma: Character = FLAMMA,
     date: SagaDate = WEEKDAY,
+    **options: Any,
 ) -> Generator[tuple[SingleWriter, SagaReader]]:
     flamma = replace(flamma, owner="ana")
     path = new_saga(folder, flamma, *records, info=replace(INFO, date=date))
-    with writer_on(path, dice=Falls(*[5] * 50)) as writer:
+    with writer_on(path, **{"dice": Falls(*[5] * 50), **options}) as writer:
         writer.admit("ana", "player")
         writer.admit("sg", "storyguide")
         writer.admit("other", "storyguide")
@@ -249,11 +252,12 @@ def test_a_place_its_asker_cant_read_is_refused_as_one_that_isnt_there(
         id="feast", name="Feast", month=6, day=24, repeat="yearly", day_kind="holy_day"
     )
     path = tmp_path / f"{INFO.name}.armarius"
-    with _saga(tmp_path, HILL, feast) as (writer, saga):
+    dice = Falls(*[5] * 50)
+    with _saga(tmp_path, HILL, feast, dice=dice) as (writer, saga):
         asked = _cast(ANA_SEAT, place_id)
         words = "There is no such Place to make the roll at."
         refused = assert_refused_unchanged(
-            writer, path, asked, reason="invalid", match=words
+            writer, path, asked, reason="invalid", match=words, dice=dice
         )
         assert refused.words == words
         assert writer.base_botch_dice(asked, saga) == refused
@@ -264,13 +268,13 @@ def test_a_place_its_asker_cant_read_is_refused_as_one_that_isnt_there(
 @pytest.mark.parametrize(
     ("date", "marks", "sgs", "others"),
     [
-        # One storyguide's own entry makes it a holy day, and the other may
-        # know of the Sunday alone.
+        # One storyguide's own entry makes it a holy day. The other, who may
+        # know of the Sunday alone, isn't told it as the whole reason.
         (
             SagaDate(year=1220, month=3, day=1),
             {"month": 3, "day": 1},
             "Faerie aura 7 (Sunday and a holy day)",
-            "Faerie aura 7 (Sunday)",
+            "Faerie aura 7",
         ),
         (
             WEEKDAY,
@@ -305,6 +309,58 @@ def test_a_reason_rests_only_on_days_its_reader_may_know_of(
     with _saga(tmp_path, mound, own, date=date) as (writer, saga):
         for seat, label in ((SG_SEAT, sgs), (OTHER_SEAT, others)):
             assert _told(writer, saga, _cast(seat))[0][0][0] == label
+
+
+def test_a_named_day_comes_first_and_is_named_only_to_who_may_know_of_it(
+    tmp_path: Path,
+):
+    own = CalendarEntry(
+        id="own",
+        name="OWN-DAY",
+        month=3,
+        day=1,
+        repeat="yearly",
+        day_kind="neither",
+        storyguide_id="sg",
+    )
+    fair = {
+        "id": "fair",
+        "name": "Fair",
+        "kind": "named_day",
+        "day_kind": "neither",
+        "month": 3,
+        "day": 1,
+    }
+    pack = made_up_pack(tmp_path / "pack", fair, base=load_definitive_edition())
+    on_sunday = DayRating(rating=7, day_kind="sunday")
+    on_own = DayRating(rating=7, entry_id="own")
+    on_fair = DayRating(rating=8, named_day="fair")
+    for number, (days, options, sgs, others) in enumerate(
+        (
+            # The Sunday would give the same rating, and isn't what gave it.
+            ((on_sunday, on_own), {}, "Faerie aura 7 (OWN-DAY)", "Faerie aura 7"),
+            (
+                (on_sunday, on_fair),
+                {"catalog": pack},
+                "Faerie aura 8 (Fair)",
+                "Faerie aura 8 (Fair)",
+            ),
+            # With its pack off.
+            (
+                (on_sunday, on_fair),
+                {},
+                "Faerie aura 7 (Sunday)",
+                "Faerie aura 7 (Sunday)",
+            ),
+        )
+    ):
+        folder = tmp_path / str(number)
+        folder.mkdir()
+        mound = replace(MOUND, auras=(replace(FAERIE, day_ratings=days),))
+        sunday = replace(WEEKDAY, day=1)
+        with _saga(folder, mound, own, date=sunday, **options) as (writer, saga):
+            for seat, label in ((SG_SEAT, sgs), (OTHER_SEAT, others)):
+                assert _told(writer, saga, _cast(seat))[0][0][0] == label
 
 
 def test_the_aura_is_the_one_there_when_the_roll_is_made(tmp_path: Path):
@@ -349,6 +405,15 @@ ROLL: dict[str, Any] = {
 }
 
 
+SPELL: dict[str, Any] = {
+    "type": "cast_spell",
+    "character_id": "ch-flamma",
+    "read": {"ch-flamma": 1},
+    "mode": "stress",
+    "spell_id": "spell_pilum_of_fire",
+}
+
+
 def _raw(message: dict[str, Any]) -> bytes:
     return json.dumps(message).encode()
 
@@ -385,17 +450,18 @@ def test_a_message_names_a_place_or_says_an_aura_and_never_both(
 ):
     envelope = {"request_id": "r1", "as_role": "player"}
 
-    def build() -> AtPlace | ActingAura:
+    def build(roll: dict[str, Any]) -> AtPlace | ActingAura:
         asked = decode_client_message(
-            _raw({"type": "base_botch_dice", "roll": {**ROLL, **said}, **envelope})
+            _raw({"type": "base_botch_dice", "roll": {**roll, **said}, **envelope})
         )
         assert isinstance(asked, BaseBotchDiceMsg)
         return build_roll(asked.roll, "ana").place
 
-    if place is None:
-        with pytest.raises(WireProtocolError):
-            build()
-        with pytest.raises(WireProtocolError):
-            decode_client_message(_raw({**ROLL, **said, **envelope}))
-    else:
-        assert build() == place
+    for roll in (ROLL, SPELL):
+        if place is None:
+            with pytest.raises(WireProtocolError):
+                build(roll)
+            with pytest.raises(WireProtocolError):
+                decode_client_message(_raw({**roll, **said, **envelope}))
+        else:
+            assert build(roll) == place

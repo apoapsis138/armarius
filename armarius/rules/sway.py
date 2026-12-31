@@ -42,12 +42,14 @@ class Today:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Sway:
-    """The aura that holds sway over a Place. With none, all is at its default."""
+    """The aura that holds sway over a Place. With none, all but `in_regio` is
+    at its default."""
 
     #: The Place whose own aura it is.
     place_id: str | None = None
     realm: Realm = "mundane"
     rating: int = 0
+    #: Whether the Place is in a regio, with an aura today or not.
     in_regio: bool = False
     #: What of the day gives it another rating than its usual one.
     because_of: tuple[str, ...] = ()
@@ -58,18 +60,19 @@ def sway_over(places: Sequence[Place], today: Today, changes: AuraChanges) -> Sw
     with no auras of its own has those of the one it is inside, unless it is
     marked mundane. The strongest holds sway (DE p. 410), and the first listed
     of those as strong."""
+    in_regio = any(each.relation == "regio" for each in places)
     holder = next((each for each in places if each.mundane or each.auras), None)
     if holder is None or not holder.auras:
-        return Sway()
+        return Sway(in_regio=in_regio)
     rated = [(aura, *_rated(aura, today, changes)) for aura in holder.auras]
     aura, rating, because_of = max(rated, key=lambda each: each[1])
     if not rating:
-        return Sway()
+        return Sway(in_regio=in_regio)
     return Sway(
         place_id=holder.id,
         realm=aura.realm,
         rating=rating,
-        in_regio=any(each.relation == "regio" for each in places),
+        in_regio=in_regio,
         because_of=because_of if rating != aura.rating else (),
     )
 
