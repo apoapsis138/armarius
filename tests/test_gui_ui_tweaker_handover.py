@@ -294,6 +294,34 @@ def test_saving_writes_both_pictures_and_the_list_and_never_over_a_file(
     assert panel.count.text() == "2 changes"
 
 
+def test_a_save_whose_name_another_takes_first_has_the_next_number(
+    tweaker: Tweaker,
+    window: MainWindow,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    folder = tmp_path / "chosen"
+    folder.mkdir()
+    tweaker.handover.choose_folder = lambda: folder
+    touch, others = Path.touch, list[Path]()
+
+    def beaten(path: Path, *, exist_ok: bool) -> None:
+        if not others:
+            others.append(path)
+            path.write_text("another's", encoding="utf-8")
+        touch(path, exist_ok=exist_ok)
+
+    monkeypatch.setattr(Path, "touch", beaten)
+    select(tweaker, label(window, "House"))
+    choose(tweaker.panel.role, "Heading")
+
+    click(tweaker.panel.save_pictures)
+
+    assert "“02-leandro-description-light”" in tweaker.panel.handed.text()
+    assert others[0].read_text(encoding="utf-8") == "another's"
+    assert len(list(folder.iterdir())) == 4
+
+
 def test_an_open_dialog_is_in_both_pictures(
     tweaker: Tweaker, window: MainWindow
 ) -> None:

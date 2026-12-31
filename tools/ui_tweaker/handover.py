@@ -83,7 +83,7 @@ class Handover:
         before, after = self._holder.pictures()
         words = self._holder.with_changes(self._listing)
         try:
-            stem = _stem(folder, self._holder.window)
+            stem = _claim(folder, self._holder.window)
             _write(folder, stem, before, after, words)
         except OSError:
             self._say("Nothing was saved: the folder can't be written to.")
@@ -123,6 +123,22 @@ class Handover:
         return Path(chosen) if chosen else None
 
 
+def _claim(folder: Path, window: MainWindow) -> str:
+    """The name for the files of one save in `folder`, which no other save can
+    take: the empty list is there from now on."""
+    while True:
+        stem = _stem(folder, window)
+        try:
+            _list_in(folder, stem).touch(exist_ok=False)
+        except FileExistsError:
+            continue
+        return stem
+
+
+def _list_in(folder: Path, stem: str) -> Path:
+    return folder / f"{stem}-changes.txt"
+
+
 def _stem(folder: Path, window: MainWindow) -> str:
     """What the files saved in `folder` are named, before what each is: the
     first number no file there starts with, the screen and the mode."""
@@ -138,12 +154,11 @@ def _stem(folder: Path, window: MainWindow) -> str:
 def _write(
     folder: Path, stem: str, before: QPixmap, after: QPixmap, words: str
 ) -> None:
-    """Save both pictures and the list, or raise OSError and leave none."""
+    """Save both pictures and the list as the claimed `stem`, or raise OSError
+    and leave none."""
     pictures = {"1-before": before, "2-after": after}
     paths = {folder / f"{stem}-{what}.webp": shot for what, shot in pictures.items()}
-    changes = folder / f"{stem}-changes.txt"
-    # Only one save can make the list, so what it takes away is its own.
-    changes.touch(exist_ok=False)
+    changes = _list_in(folder, stem)
     try:
         for path, shot in paths.items():
             if not shot.save(str(path), "webp", _LOSSLESS):
