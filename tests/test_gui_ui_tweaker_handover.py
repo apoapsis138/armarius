@@ -180,6 +180,33 @@ def test_the_list_has_every_other_kind_and_marks_what_is_not_applied(
     form.close()
 
 
+def test_boxes_are_numbered_in_the_list_once_there_are_two(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    panel = tweaker.panel
+    select(tweaker, label(window, "House"))
+    add(tweaker, "right", "field")
+    # One taken back doesn't count.
+    click(panel.undo)
+    select(tweaker, label(window, "House"))
+    first = add(tweaker, "right", "field")
+    assert "field box added to the right" in copied(tweaker)
+    select(tweaker, label(window, "Prima"))
+    add(tweaker, "right", "field")
+    relabel(tweaker, "Sept")
+    click(panel.dimensions["width"][2])
+    click(panel.beside)
+    click(first)
+
+    assert copied(tweaker).splitlines()[4:] == [
+        "- Label “House”, in “Hermetic Background”: field box 1 added to the right",
+        "- Label “Prima”, in “Hermetic Background”: field box 2 added to the right",
+        "- Box 2, in “Hermetic Background”: label “” → “Sept”",
+        "- Box 2 “Sept”, in “Hermetic Background”: width 200 → 224 px",
+        "- Box 2 “Sept”, in “Hermetic Background”: placed beside Box 1",
+    ]
+
+
 def test_the_list_is_the_same_while_the_original_shows(
     tweaker: Tweaker, window: MainWindow
 ) -> None:

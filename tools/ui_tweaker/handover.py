@@ -4,7 +4,8 @@ a list to build from, and the app before and after them."""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from itertools import count
 from pathlib import Path
 from typing import Protocol
@@ -15,8 +16,16 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 from armarius.gui.window import MainWindow
 from armarius.seats import TABLE
 
-from .address import screen_of, screen_words
-from .change_list import AnyChange, ChangeList, Look, SharedChange
+from .address import BoxAddress, screen_of, screen_words
+from .arrangements import AddBoxChange, BesideChange
+from .change_list import (
+    AnyChange,
+    Arrangement,
+    ChangeList,
+    Look,
+    SharedChange,
+    Target,
+)
 from .panel import MODES, TweakerPanel, changes_words
 
 #: Qt's WebP writer keeps every pixel as it is only at this quality.
@@ -175,10 +184,14 @@ def listing(told: Sequence[tuple[AnyChange, bool]], tried: str) -> str:
     are on and in the order they were made; `tried` says how the app was shown."""
     shared: list[str] = []
     screens: dict[str, list[str]] = {}
+    added = [each.number for each, _ in told if isinstance(each, AddBoxChange)]
+    # One box needs no telling from another.
+    turns = {number: turn for turn, number in enumerate(added, 1) if len(added) > 1}
     for change, applied in told:
         if isinstance(change, SharedChange):
             shared.append(_line(change.describe(), applied=applied))
             continue
+        change = _numbered(change, turns)
         target = change.target
         thing = f"{target.title}, in “{target.room}”" if target.room else target.title
         reach = ""
@@ -191,6 +204,27 @@ def listing(told: Sequence[tuple[AnyChange, bool]], tried: str) -> str:
     return "\n".join(
         [head, *("\n".join([name, *each, ""]) for name, each in groups.items())]
     )
+
+
+def _numbered(
+    change: Look | Arrangement, turns: Mapping[int, int]
+) -> Look | Arrangement:
+    """`change` with each box it names told by its turn among those added, if it
+    is in `turns`."""
+
+    def told(target: Target) -> Target:
+        box = target.chosen
+        if not isinstance(box, BoxAddress) or box.number not in turns:
+            return target
+        label = target.title.removeprefix("Box")
+        return replace(target, title=f"Box {turns[box.number]}{label}")
+
+    change = replace(change, target=told(change.target))
+    if isinstance(change, BesideChange):
+        return replace(change, beside=told(change.beside))
+    if isinstance(change, AddBoxChange) and change.number in turns:
+        return replace(change, called=f"box {turns[change.number]}")
+    return change
 
 
 def _line(words: str, *, applied: bool) -> str:
