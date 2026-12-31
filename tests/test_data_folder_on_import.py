@@ -13,16 +13,20 @@ PACKAGE = "armarius"
 CHECKED = frozenset({PACKAGE, "tools"})
 PATHS_FILE = f"{PACKAGE}/paths.py"
 PATHS_MODULE = f"{PACKAGE}.paths"
+MAIN_GUARD = "__name__ == '__main__'"
 
 
 def _run_on_import(node: ast.AST) -> Iterator[ast.AST]:
-    """`node` and what under it runs when its module does: of a function or a
-    lambda only the decorators and default values, not the body."""
+    """`node` and what under it runs when its module is imported: of a function
+    or a lambda only the decorators and default values, not the body, and of
+    `if __name__ == "__main__":` only the `else`."""
     yield node
     if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
         decorators = [] if isinstance(node, ast.Lambda) else node.decorator_list
         defaults = [*node.args.defaults, *node.args.kw_defaults]
         children = [*decorators, *(d for d in defaults if d is not None)]
+    elif isinstance(node, ast.If) and ast.unparse(node.test) == MAIN_GUARD:
+        children = list(node.orelse)
     else:
         children = list(ast.iter_child_nodes(node))
     for child in children:
@@ -30,18 +34,28 @@ def _run_on_import(node: ast.AST) -> Iterator[ast.AST]:
 
 
 def _data_folder_askers(paths_file: Path) -> frozenset[str]:
-    """`data_dir` and the functions of paths.py that call it."""
-    return frozenset({"data_dir"}) | {
-        node.name
-        for node in parsed(paths_file).body
-        if isinstance(node, ast.FunctionDef)
-        and any(
-            isinstance(call, ast.Call)
-            and isinstance(call.func, ast.Name)
-            and call.func.id == "data_dir"
-            for call in ast.walk(node)
-        )
-    }
+    """`data_dir`, the functions of paths.py that call it directly or through
+    one another, and the names paths.py gives any of them."""
+    body = parsed(paths_file).body
+    askers = {"data_dir"}
+    before: set[str] = set()
+    while askers != before:
+        before = set(askers)
+        for node in body:
+            if isinstance(node, ast.FunctionDef) and any(
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Name)
+                and call.func.id in askers
+                for call in ast.walk(node)
+            ):
+                askers.add(node.name)
+            elif (
+                isinstance(node, ast.Assign)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in askers
+            ):
+                askers |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+    return frozenset(askers)
 
 
 def import_time_data_dir_violations(files: list[Path], repo: Path) -> list[str]:
@@ -85,7 +99,10 @@ def test_the_data_folder_is_not_asked_for_on_import(tmp_path: Path):
     (pkg / "paths.py").write_text(
         "def data_dir(): ...\n"
         "def sagas_dir():\n    return data_dir()\n"
-        "HERE = data_dir()\n",
+        "HERE = data_dir()\n"
+        "def backups_dir():\n    return sagas_dir()\n"
+        "where = data_dir\n"
+        "THERE = where(), backups_dir()\n",
         encoding="utf-8",
     )
     (pkg / "eager.py").write_text(
@@ -104,8 +121,18 @@ def test_the_data_folder_is_not_asked_for_on_import(tmp_path: Path):
         "def other(data_dir):\n    return data_dir()\n",
         encoding="utf-8",
     )
-    files = [pkg / "eager.py", pkg / "paths.py"]
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "look.py").write_text(
+        "from armarius.paths import backups_dir\n"
+        "OLD = backups_dir()\n"
+        "if __name__ == '__main__':\n    print(backups_dir())\n",
+        encoding="utf-8",
+    )
+    files = [pkg / "eager.py", pkg / "paths.py", tools / "look.py"]
     assert import_time_data_dir_violations(files, tmp_path) == [
         *(f"{PACKAGE}/eager.py:{line}" for line in (4, 5, 7, 8, 8, 9, 10)),
         f"{PACKAGE}/paths.py:4",
+        *(f"{PACKAGE}/paths.py:{line}" for line in (8, 8)),
+        "tools/look.py:2",
     ]

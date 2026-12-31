@@ -119,7 +119,8 @@ can hold yet are listed at the end with what will hold them.
 ## Code rules
 
 - **User data lives in the data folder, asked for each time.** Nothing calls
-  `paths.data_dir()`, or a function built on it, while a module is imported
+  `paths.data_dir()`, or a function of `paths.py` built on it, while a module
+  is imported
   (`tests/test_data_folder_on_import.py`, `tests/test_paths.py`), and no test
   touches the computer's own (`own_data_folder` in `tests/conftest.py`).
 - **An import inside a function says why** in a `# start-up:` or

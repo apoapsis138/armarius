@@ -114,7 +114,9 @@ naming the change, who asks for it, and the version of each record it read.
 One single-writer executor applies each in one transaction (or, for one that
 writes nothing, on one commit of the saga), refusing it if a record it read
 has changed since, writes its Diary entry unless the Command class opts out,
-then signals what changed (ADR 0048). Saved-seat persistence and seat
+then signals what changed (ADR 0048). Each class that opts out is listed in
+`tests/test_disclosure_guard.py`, and still records which storyguide acted, so
+Undo Advance holds across restarts. Saved-seat persistence and seat
 admissions live on its `SeatWriter` collaborator (`armarius/commands/seats.py`),
 which shares the writer's transaction lock, so revoking a seat waits for the
 open transaction and a revoked seat's queued Command never applies.
@@ -161,7 +163,10 @@ open transaction and a revoked seat's queued Command never applies.
   they never wait for the file to be free to write. One that costs something as
   it is thrown saves the cost in the same transaction, so a roll whose cost
   can't be saved is never told to anyone, and several throws of one Command are
-  saved together or not at all. A Command that depends on a rule carries the
+  saved together or not at all. A roll that claims a circumstance may write
+  too, since its botch can aggravate an injury. A `SingleWriter.on_roll`
+  listener, the hook an extension uses, gets the character as they were and who
+  asked. A Command that depends on a rule carries the
   person's choices, never a figure worked out before, and is refused if a rule
   it needs has been switched off while it waited.
 - **A roll may be amended.** The writer holds the latest roll each asker made
@@ -188,12 +193,12 @@ open transaction and a revoked seat's queued Command never applies.
   for, so a pack adds one without a change to a Command. A stage that follows
   another goes one year at a time (`armarius/rules/stage_years.py`), unless the
   saga switches on spending those years as one sum.
-- **What an entry gives for free is data.** A House, a kind of Mythic Companion
-  and a magical tradition are catalog entries whose `Grants`
-  (`armarius/rules/grants.py`) list Virtues and Flaws, choices among them, open
-  slots and Abilities. Choosing one writes each onto the character with a
-  `Grant` saying what gave it, why and on which page, in place of what the one
-  before gave. A player's edit can't touch those marks.
+- **What an entry gives is data.** A House, a kind of Mythic Companion and a
+  magical tradition are catalog entries naming what they give and require,
+  mostly as `Grants` (`armarius/rules/grants.py`). Choosing one writes each
+  onto the character with a `Grant` saying what gave it, why and on which page,
+  in place of what the one before gave; a copy already paid for that meets what
+  a tradition requires stays as it is. A player's edit can't touch those marks.
 - **A Virtue or Flaw is taken and dropped one at a time,** always through
   `armarius/rules/taking.py`, and a player has no other way to. A take past how
   often an entry may be taken is refused; a limit of creation is only marked
@@ -321,7 +326,7 @@ an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   source, and whoever reads the saga gets the one that goes with what they read
   (`catalog_for`). An entry no source provides any more leaves its holder be:
   the saga still opens, with what is missing listed by prefixed id as not in the
-  catalog, and unknown ids never echoed over the wire.
+  catalog, and creation checks and refusals never echo an unknown id.
   - **Cited tables (`CitedTable`):** a book's lookup table mapping numbers or
     ranges to named columns, with disjoint rows and declared column types. Each
     says what it measures (`TABLE_MEASURES`): a measure holding one table is
@@ -334,13 +339,14 @@ an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     must be so of whoever takes it; it is read as the character stands, so it
     turns no modifier or fact on or off (`armarius/rules/requirements.py`). A
     state a modifier waits on counts only while something they hold offers it.
-  - **What an entry gives is worked out, never saved:** Reputations
+  - **Given Reputations and Traits are worked out, never saved:** Reputations
     (`armarius/rules/reputations.py`) and Personality Traits
     (`armarius/rules/personality.py`) come from the held entry each time, so
     they go when it does.
   - **Limits and openings are marked, not refused:** a Trait beyond an entry's
     limits, and experience spent past what a fact opens or in other than what an
-    entry requires, are saved and marked (`armarius/rules/access.py`), and only
+    entry requires, are saved and marked (`armarius/rules/personality.py`,
+    `armarius/rules/access.py`), and only
     a saga with strict creation refuses to finish the character.
   - **Rules of creation an entry changes** are its `creation` field
     (`CreationRules`). The saved experience and ledger keep only what was paid;
