@@ -337,7 +337,7 @@ def stages_fixture(tmp_path: Path) -> Catalog:
 def stands(catalog: Catalog, saga: SagaInfo = INFO, **changed: Any) -> dict[str, Check]:
     """How each step stands for Darius with these changes, by its name."""
     context = RuleContext(
-        saga=saga, character=replace(MAKING, **changed), place=NO_AURA, catalog=catalog
+        saga=saga, character=replace(MAKING, **changed), aura=NO_AURA, catalog=catalog
     )
     checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
     return {check.step: check for check in checks}

@@ -502,13 +502,13 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
     info = SagaInfo(name="Test", date=INFO.date)
     # Updated modifier propagates live on Gunnar (In Play, capped to 1 copy × +2).
     ctx_play = RuleContext(
-        saga=info, character=gunnar_after, place=NO_AURA, catalog=catalog
+        saga=info, character=gunnar_after, aura=NO_AURA, catalog=catalog
     )
     assert characteristic_total(ctx_play, "stamina").total == 2
     assert check_virtues_and_flaws_fit(ctx_play) == ()
     # In Creation checks flag unfitting Ability detail, Virtue choices, realm, and copy count ✘.
     ctx_create = RuleContext(
-        saga=info, character=alys_after, place=NO_AURA, catalog=catalog
+        saga=info, character=alys_after, aura=NO_AURA, catalog=catalog
     )
     vf_checks = check_virtues_and_flaws_fit(ctx_create)
     assert len(vf_checks) == 2 and all(c.mark == "✘" for c in vf_checks)
@@ -523,7 +523,7 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         play_state="In Creation",
         virtues_and_flaws=(TakenEntry(id="vf_turb_trained", copy_id="t1"),),
     )
-    ctx_turb = RuleContext(saga=info, character=turb, place=NO_AURA, catalog=catalog)
+    ctx_turb = RuleContext(saga=info, character=turb, aura=NO_AURA, catalog=catalog)
     assert check_virtues_and_flaws_fit(ctx_turb) == ()
 
 
@@ -687,7 +687,7 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
         assert [opt["id"] for opt in raw1["blanks"][2]["options"]] == ["north", "south"]
         cat1 = played(writer, path)
         checks1 = check_virtues_and_flaws_fit(
-            RuleContext(saga=info, character=holder_c, place=NO_AURA, catalog=cat1)
+            RuleContext(saga=info, character=holder_c, aura=NO_AURA, catalog=cat1)
         )
         assert any(c.mark == "✘" for c in checks1)
 
@@ -713,7 +713,7 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
         assert opts2["C++"] != "c"
         cat2 = played(writer, path)
         checks2 = check_virtues_and_flaws_fit(
-            RuleContext(saga=info, character=holder_c, place=NO_AURA, catalog=cat2)
+            RuleContext(saga=info, character=holder_c, aura=NO_AURA, catalog=cat2)
         )
         assert any(c.mark == "✘" for c in checks2)
 

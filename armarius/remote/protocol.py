@@ -144,13 +144,13 @@ from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
     MOST_TERRIFIED,
+    ActingAura,
     Breakdown,
     Check,
     DieMode,
     Line,
     Mark,
     Pick,
-    Place,
     Roll,
     base_botch_dice,
     check_claimed,
@@ -1372,7 +1372,7 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             cant_botch=choices.cant_botch,
         )
     try:
-        place = Place(realm=choices.realm, aura=choices.aura)
+        place = ActingAura(realm=choices.realm, rating=choices.aura)
     except ValueError as exc:
         raise WireProtocolError("malformed", str(exc)) from exc
     if isinstance(choices, CastChoices):

@@ -137,7 +137,7 @@ def made(writer: SingleWriter, path: Path, asked: CreateFromTemplate) -> Charact
 
 
 def rules_of(who: Character, catalog: Catalog = CATALOG) -> RuleContext:
-    return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=catalog)
+    return RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=catalog)
 
 
 def spent(who: Character) -> dict[str, int]:

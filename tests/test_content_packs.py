@@ -684,7 +684,7 @@ def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
         assert by_key["spells"].entries[0].note == "Not in the catalog"
 
         ctx = RuleContext(
-            saga=reopened.info(), character=talia, place=NO_AURA, catalog=de
+            saga=reopened.info(), character=talia, aura=NO_AURA, catalog=de
         )
         soak = soak_total(ctx)
         assert soak.total == 1 and soak.unknown == ("gonepack:vf_iron_hide",)
@@ -693,7 +693,7 @@ def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
         assert virtue_check is not None and "catalog" in virtue_check.words
         assert any("catalog" in chk.words for chk in check_experience(ctx))
         mc_ctx = RuleContext(
-            saga=reopened.info(), character=rowan, place=NO_AURA, catalog=de
+            saga=reopened.info(), character=rowan, aura=NO_AURA, catalog=de
         )
         kind_checks = check_mythic_kind(mc_ctx)
         assert kind_checks is not None and "catalog" in kind_checks[0].words
@@ -878,9 +878,7 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
         assert ch.virtues_and_flaws[1].grant is not None
         assert ch.virtues_and_flaws[1].grant.by == "mypack:vf_patron"
         checks = check_requirements(
-            RuleContext(
-                character=ch, catalog=catalog, saga=reader.info(), place=NO_AURA
-            )
+            RuleContext(character=ch, catalog=catalog, saga=reader.info(), aura=NO_AURA)
         )
         assert "What Forest Patron requires" not in {c.step for c in checks}
 

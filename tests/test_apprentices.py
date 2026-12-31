@@ -162,7 +162,7 @@ def test_abandoned_at_validation_saved_bad_dates_and_older_saves(
     later_stage = CATALOG.get(LATER)
     assert isinstance(later_stage, CreationStage)
     years, _ = years_given(
-        RuleContext(saga=INFO, character=saved_bad, place=NO_AURA, catalog=CATALOG),
+        RuleContext(saga=INFO, character=saved_bad, aura=NO_AURA, catalog=CATALOG),
         later_stage,
     )
     # Ages 6..22 = 17 years (ages 8..10 are NOT counted twice).
@@ -701,7 +701,7 @@ def test_hermetic_arts_open_and_character_sheet_visibility(tmp_path: Path) -> No
     path = new_saga(tmp_path, *(char for _, char, _ in cases))
     with SagaReader.open(path) as saga:
         for char_id, char, expected in cases:
-            ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=CATALOG)
+            ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=CATALOG)
             assert hermetic_arts_open(ctx) is expected, char_id
             sheet = character_sheet(saga, DESKTOP, char_id, CATALOG)
             assert sheet is not None

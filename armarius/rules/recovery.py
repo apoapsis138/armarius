@@ -234,7 +234,7 @@ def _tended(context: RuleContext, wound: Wound) -> int:
     if who is None or ability is None or not has_days(who) or is_incapacitated(who):
         return 0
     tending = RuleContext(
-        saga=context.saga, character=who, place=context.place, catalog=context.catalog
+        saga=context.saga, character=who, aura=context.aura, catalog=context.catalog
     )
     held = ability_held(who, ability.id, "")
     if not held.xp:

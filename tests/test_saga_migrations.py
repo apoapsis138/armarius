@@ -25,7 +25,7 @@ from armarius.records import (
     SourceEntry,
     TakenEntry,
 )
-from armarius.rules import Place, RuleContext, soak_total
+from armarius.rules import ActingAura, RuleContext, soak_total
 from armarius.store import (
     InvalidRecord,
     LinkError,
@@ -147,7 +147,7 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
                 RuleContext(
                     saga=saga.info(),
                     character=each,
-                    place=Place(realm="mundane", aura=0),
+                    aura=ActingAura(realm="mundane", rating=0),
                     catalog=load_definitive_edition(),
                 )
             )

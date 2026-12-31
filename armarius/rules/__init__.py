@@ -52,8 +52,8 @@ from .confidence import (
 from .context import (
     MOST_CLAIMED,
     NO_AURA,
+    ActingAura,
     OtherPerson,
-    Place,
     RuleContext,
     check_claimed,
 )
@@ -364,6 +364,7 @@ __all__ = [
     "WOUND_PENALTIES",
     "Access",
     "AccessReason",
+    "ActingAura",
     "Breakdown",
     "Check",
     "CreationPart",
@@ -386,7 +387,6 @@ __all__ = [
     "Outcome",
     "Passing",
     "Pick",
-    "Place",
     "RatioLine",
     "Roll",
     "RuleContext",

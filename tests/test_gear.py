@@ -67,7 +67,7 @@ ROPE = GearItem(name="Rope")
 def _context(*gear: GearItem, **about: Any) -> RuleContext:
     catalog = about.pop("catalog", CATALOG)
     who = Character(id="ch", name="Hugo", gear=gear, **about)
-    return RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+    return RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=catalog)
 
 
 @pytest.mark.parametrize(
@@ -459,7 +459,7 @@ def test_gear_its_catalog_lost_stays_and_counts_for_nothing(tmp_path: Path, path
                 context = RuleContext(
                     saga=saga.info(),
                     character=saga.get(Character, "anas").record,
-                    place=MUNDANE,
+                    aura=MUNDANE,
                     catalog=writer.catalog_for(saga),
                 )
             load, soak = load_total(context), soak_total(context)

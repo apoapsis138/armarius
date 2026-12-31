@@ -1,6 +1,6 @@
 """The frozen context every rule-engine calculation requires.
 
-Pattern: Parameter Object. The saga, character, place and catalog have no
+Pattern: Parameter Object. The saga, character, aura and catalog have no
 defaults, so pyright refuses a caller that omits one. Only a roll has claimed
 circumstances and picked amounts, so those default to none.
 """
@@ -21,6 +21,7 @@ from ..catalog import (
 )
 from ..records import (
     REALMS,
+    STRONGEST_AURA,
     Character,
     Realm,
     SagaInfo,
@@ -30,26 +31,36 @@ from ..records import (
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Place:
-    """Where a character acts: its supernatural realm and aura rating
-    (DE p. 410: mundane places have aura 0; supernatural auras rate 1 to 10)."""
+class ActingAura:
+    """The aura a character acts in: its realm and rating (DE p. 410: mundane
+    places have aura 0; supernatural auras rate 1 to 10)."""
 
     realm: Realm
-    aura: int
+    rating: int
+    #: Whether it is the aura of a regio level (DE p. 421).
+    in_regio: bool = False
+    #: What of today gives it another rating than its usual one.
+    because_of: tuple[str, ...] = ()
+    #: Whether whoever reads the total may know which realm's it is.
+    realm_told: bool = True
+    #: Whether they may know that it is in a regio.
+    regio_told: bool = True
 
     def __post_init__(self) -> None:
         if self.realm not in REALMS:
             raise ValueError(f"{self.realm!r} is not a known realm.")
-        check_int(self.aura, "aura")
+        check_int(self.rating, "aura")
         if self.realm == "mundane":
-            if self.aura != 0:
+            if self.rating != 0:
                 raise ValueError("A mundane place has aura 0.")
-        elif not 1 <= self.aura <= 10:
-            raise ValueError(f"A {self.realm} aura must be between 1 and 10.")
+        elif not 1 <= self.rating <= STRONGEST_AURA:
+            raise ValueError(
+                f"A {self.realm} aura must be between 1 and {STRONGEST_AURA}."
+            )
 
 
 #: For a total no aura can change.
-NO_AURA = Place(realm="mundane", aura=0)
+NO_AURA = ActingAura(realm="mundane", rating=0)
 
 #: The most circumstances one roll may claim. The book has no limit; this keeps
 #: a hostile message small.
@@ -129,7 +140,7 @@ class RuleContext:
 
     saga: SagaInfo
     character: Character
-    place: Place
+    aura: ActingAura
     catalog: Catalog
     #: What the roller says is so, such as that the roll involves sight. The
     #: troupe judges whether it is.

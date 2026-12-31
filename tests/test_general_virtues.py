@@ -45,7 +45,7 @@ def _of(character: Character) -> RuleContext:
     return RuleContext(
         saga=INFO,
         character=character,
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=load_definitive_edition(),
     )
 

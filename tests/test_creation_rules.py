@@ -105,7 +105,7 @@ LATIN = ("ab_dead_language", "Latin")
 
 
 def _of(character: Character) -> RuleContext:
-    return RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=CATALOG)
+    return RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=CATALOG)
 
 
 def _affinity(ability: str, detail: str = "") -> TakenEntry:

@@ -216,7 +216,7 @@ def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: 
                 RuleContext(
                     saga=saga.info(),
                     character=stored.record,
-                    place=NO_AURA,
+                    aura=NO_AURA,
                     catalog=writer.catalog_for(saga),
                 )
             )

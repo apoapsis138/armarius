@@ -306,7 +306,7 @@ def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
             two = tuple(AbilityXp(id="ab_ours", detail=kind, xp=5) for kind in kinds)
             now = replace(held(path)[0], abilities=two)
             context = RuleContext(
-                saga=INFO, character=now, place=NO_AURA, catalog=catalog
+                saga=INFO, character=now, aura=NO_AURA, catalog=catalog
             )
             room = gifted and type != "magus" and len(kinds) < 2
             assert ability_access(context, ours, stage).allowed is room
@@ -662,7 +662,7 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
         catalog = load_definitive_edition()
         return has_the_gift(
             RuleContext(
-                saga=INFO, character=held(path)[0], place=NO_AURA, catalog=catalog
+                saga=INFO, character=held(path)[0], aura=NO_AURA, catalog=catalog
             )
         )
 
@@ -764,7 +764,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
         fields = {"type": "companion", **fields, "virtues_and_flaws": entries}
         character = Character(id="c", name="Ada", **fields)
         context = RuleContext(
-            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
         assert (confidence_score(context).total == 0) is so
         assert ("house_mercere" in fact_targets(context, Opens)) is so

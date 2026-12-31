@@ -96,7 +96,7 @@ def character_read(
             standing,
             lambda other: bool(other) and seen(reader, saga, other) is not None,
         )
-    viewed = SeenContext(saga=info, seen=seen_character, place=NO_AURA, catalog=catalog)
+    viewed = SeenContext(saga=info, seen=seen_character, aura=NO_AURA, catalog=catalog)
     return viewed, stored.version
 
 

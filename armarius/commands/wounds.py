@@ -211,6 +211,6 @@ def _context(change: Change, character: Character) -> RuleContext:
     return RuleContext(
         saga=change.saga.info(),
         character=character,
-        place=NO_AURA,
+        aura=NO_AURA,
         catalog=change.catalog,
     )

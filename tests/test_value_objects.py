@@ -165,7 +165,7 @@ def test_ability_lookups_grants_ledger_and_modifiers_match_across_case_and_space
         abilities=character.abilities,
         virtues_and_flaws=(TakenEntry(id=bonus.id, copy_id="c1"),),
     )
-    vctx = RuleContext(saga=SAGA, character=with_virtue, place=None, catalog=cat)
+    vctx = RuleContext(saga=SAGA, character=with_virtue, aura=None, catalog=cat)
     used = ability_score_total(vctx, ability, detail="  latin  ", specialty=True)
     assert used.total == 5  # score 2 (15 xp) + 1 specialty + 2 Latin Scholar
     mod_lines, _ = collect_modifiers(
@@ -231,7 +231,7 @@ def test_lines_in_any_case_are_the_one_abilitys_in_as_they_were_refund_and_advic
     )
 
     def context(character: Character) -> RuleContext:
-        return RuleContext(saga=SAGA, character=character, place=None, catalog=CATALOG)
+        return RuleContext(saga=SAGA, character=character, aura=None, catalog=CATALOG)
 
     earlier = as_they_were(context(titus), childhood, None)
     assert [(held.detail, held.xp) for held in earlier.abilities] == [("Latin", 10)]
@@ -365,7 +365,7 @@ def test_traits_and_reputations_match_in_any_case(tmp_path: Path) -> None:
         assert now.now == f"{_LOCAL} coward"
         assert [choice.label for choice in now.choices][1:] == ["Coward"]
 
-    ctx = RuleContext(saga=SAGA, character=character, place=None, catalog=CATALOG)
+    ctx = RuleContext(saga=SAGA, character=character, aura=None, catalog=CATALOG)
     assert held_traits(ctx)[0].name == "Brave"
     breakdown, _ = personality_roll(ctx, trait="  brave  ", ease_factor=9)
     assert breakdown.total == 2
@@ -428,7 +428,7 @@ def test_an_ability_given_again_in_another_case_is_neither_lost_nor_gained() -> 
         )
         return Character(id="ch-3", name="Marcus", abilities=(latin,))
 
-    ctx = RuleContext(saga=SAGA, character=taught("Latin"), place=None, catalog=CATALOG)
+    ctx = RuleContext(saga=SAGA, character=taught("Latin"), aura=None, catalog=CATALOG)
     assert list(told(ctx, taught("LATIN"))) == []
 
 
@@ -454,11 +454,11 @@ def test_takes_drops_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None
         play_state="In Creation",
         year_of_birth=1200,
     )
-    ctx = RuleContext(saga=SAGA, character=character, place=None, catalog=cat)
+    ctx = RuleContext(saga=SAGA, character=character, aura=None, catalog=cat)
     once = take_entry(
         ctx, EntryRef(id=entry.id, choices=(Chosen(blank="subject", value="Fire"),))
     )
-    ctx2 = RuleContext(saga=SAGA, character=once, place=None, catalog=cat)
+    ctx2 = RuleContext(saga=SAGA, character=once, aura=None, catalog=cat)
     lower_ref = EntryRef(id=entry.id, choices=(Chosen(blank="subject", value="fire"),))
     with pytest.raises(ValueError):
         take_entry(ctx2, lower_ref)

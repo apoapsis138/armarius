@@ -358,7 +358,7 @@ def test_required_abilities_held_member_warning_and_creation_check(
             info = saga.info()
             ana = saga.get(Character, "ch-ana").record
         missing = check_tradition(
-            RuleContext(saga=info, character=ana, place=NO_AURA, catalog=cat)
+            RuleContext(saga=info, character=ana, aura=NO_AURA, catalog=cat)
         )
         assert missing is not None and missing.mark == "✘"
         assert "Ability" in missing.words
@@ -378,7 +378,7 @@ def test_required_abilities_held_member_warning_and_creation_check(
                 RuleContext(
                     saga=saga.info(),
                     character=saga.get(Character, "ch-ana").record,
-                    place=NO_AURA,
+                    aura=NO_AURA,
                     catalog=cat,
                 )
             )

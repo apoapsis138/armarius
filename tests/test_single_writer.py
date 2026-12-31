@@ -35,7 +35,7 @@ from armarius.commands import (
     SpendConfidence,
 )
 from armarius.records import HOST, Character, Covenant, Record
-from armarius.rules import Place
+from armarius.rules import ActingAura
 from armarius.rules.dice import DieSource, SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
@@ -351,7 +351,7 @@ def test_a_roll_is_made_while_something_else_has_the_file_to_write(
         character_id=who,
         ability_id="ab_awareness",
         characteristic="perception",
-        place=Place(realm="mundane", aura=0),
+        place=ActingAura(realm="mundane", rating=0),
         mode="simple",
         request_id="req-1",
     )
@@ -516,7 +516,7 @@ def test_a_character_made_again_has_no_roll_to_spend_confidence_on(
         actor=Desk(),
         read=RecordsRead({who: made.event.change_counter}),
         character_id=who,
-        place=Place(realm="mundane", aura=0),
+        place=ActingAura(realm="mundane", rating=0),
         mode="simple",
         ability_id="ab_awareness",
         characteristic="perception",
@@ -756,7 +756,7 @@ def test_seat_wide_resets_drop_remote_rolls_and_keep_desk_rolls(
                 ability_id="ab_awareness",
                 characteristic="perception",
                 mode="simple",
-                place=Place(realm="mundane", aura=0),
+                place=ActingAura(realm="mundane", rating=0),
             )
         ).result(10)
         assert isinstance(res, Applied) and res.roll_ids

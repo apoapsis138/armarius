@@ -111,7 +111,7 @@ def test_an_entry_gives_what_the_book_says_until_it_is_dropped(
     def given() -> tuple[set[str], set[tuple[str, int, bool]], set[int]]:
         now = held(path)[0]
         known = held_reputations(
-            RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=catalog)
+            RuleContext(saga=INFO, character=now, aura=NO_AURA, catalog=catalog)
         )
         return (
             {taken.id for taken in now.virtues_and_flaws} - {status},
@@ -144,7 +144,7 @@ def test_a_poor_doctor_is_known_for_what_befell_them(status: str, page: int) -> 
 
     def known(*taken: TakenEntry) -> set[tuple[int, bool, int | None]]:
         who = replace(MAKING, virtues_and_flaws=taken)
-        context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=catalog)
+        context = RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=catalog)
         return {
             (each.line.amount, each.bad, each.line.citation and each.line.citation.page)
             for each in held_reputations(context)

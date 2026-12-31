@@ -408,7 +408,7 @@ def test_prefixed_catalog_ids_round_trip_through_store_rules_and_sheet(
         assert by_key["spells"].entries[0].cells[0] == "Spark of Hearth"
 
         context = RuleContext(
-            saga=reopened.info(), character=saved, place=NO_AURA, catalog=catalog
+            saga=reopened.info(), character=saved, aura=NO_AURA, catalog=catalog
         )
         soak = soak_total(context)
         assert soak.total == 3

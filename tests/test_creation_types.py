@@ -86,7 +86,7 @@ def opened(path: Path, who: Character = MAKING) -> Generator[SingleWriter]:
 
 
 def context_of(who: Character) -> RuleContext:
-    return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=drawn())
+    return RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=drawn())
 
 
 def retype(

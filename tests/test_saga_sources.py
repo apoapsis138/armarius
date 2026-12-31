@@ -80,7 +80,7 @@ from armarius.port import (
 )
 from armarius.records import AbilityXp, Character, Chosen, SagaSource, TakenEntry
 from armarius.rules import (
-    Place,
+    ActingAura,
     RuleContext,
     check_house,
     check_mythic_kind,
@@ -583,9 +583,9 @@ def test_what_a_character_has_from_a_source_out_of_play_does_nothing_and_can_go(
     def standing() -> tuple[int, int, SheetView]:
         with SagaReader.open(path) as saga:
             alys = saga.get(Character, "alys").record
-            at = Place(realm="mundane", aura=0)
+            at = ActingAura(realm="mundane", rating=0)
             context = RuleContext(
-                saga=saga.info(), character=alys, place=at, catalog=played(writer, path)
+                saga=saga.info(), character=alys, aura=at, catalog=played(writer, path)
             )
             soak = soak_total(context)
             assert soak.unknown == ()
@@ -655,10 +655,10 @@ def test_a_house_or_a_kind_from_a_source_out_of_play_is_marked(
         with SagaReader.open(path) as saga:
             sheet = character_sheet(saga, DESKTOP, "magus", catalog)
             worksheet = character_worksheet(saga, DESKTOP, "magus", catalog)
-            place = Place(realm="mundane", aura=0)
+            place = ActingAura(realm="mundane", rating=0)
             of_magus, of_mythic = (
                 RuleContext(
-                    saga=saga.info(), character=each, place=place, catalog=catalog
+                    saga=saga.info(), character=each, aura=place, catalog=catalog
                 )
                 for each in (magus, mythic)
             )

@@ -42,22 +42,22 @@ def aura_on_magic(context: RuleContext) -> tuple[tuple[Line, ...], tuple[Line, .
     the botch dice it adds: one for each point of an aura of another realm.
     One they are attuned to counts as Magic's own does (DE p. 236). Neither
     while Realm Interaction is switched off."""
-    place = context.place
-    per_point = MAGIC_PER_POINT.get(place.realm)
+    aura = context.aura
+    per_point = MAGIC_PER_POINT.get(aura.realm)
     if per_point is None or not is_on(context.saga, "realm_interaction"):
         return (), ()
 
     def line(amount: int, page: Citation = REALM_INTERACTION_CITATION) -> Line:
         return Line(
             source_id="aura",
-            label=f"{place.realm.capitalize()} aura {place.aura}",
+            label=f"{aura.realm.capitalize()} aura {aura.rating}",
             amount=amount,
             citation=page,
         )
 
-    if place.realm == "magic":
-        return (line(place.aura),), ()
+    if aura.realm == "magic":
+        return (line(aura.rating),), ()
     for _, realm, page in attunements(context):
-        if realm == place.realm:
-            return (line(place.aura, page),), ()
-    return (line(round_down(per_point * place.aura)),), (line(place.aura),)
+        if realm == aura.realm:
+            return (line(aura.rating, page),), ()
+    return (line(round_down(per_point * aura.rating)),), (line(aura.rating),)

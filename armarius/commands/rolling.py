@@ -17,6 +17,7 @@ from ..catalog import BeingKind, Catalog
 from ..records import UNNAMED, Character, SagaInfo
 from ..rules import (
     NO_AURA,
+    ActingAura,
     Breakdown,
     DieMode,
     DieNeed,
@@ -26,7 +27,6 @@ from ..rules import (
     Line,
     NeedDie,
     OtherPerson,
-    Place,
     Roll,
     RuleContext,
     aggravated,
@@ -107,7 +107,7 @@ class RollCommand(Command):
 
     read: RecordsRead
     character_id: str
-    place: Place
+    place: ActingAura
     mode: DieMode
     #: Botch dice to add to the base the rules give, or to take away.
     botch_adjustment: int = 0
@@ -207,7 +207,7 @@ class RollCommand(Command):
         return RuleContext(
             saga=saga.info(),
             character=character,
-            place=self.place,
+            aura=self.place,
             catalog=catalog,
             claimed_circumstances=frozenset(self.claimed_circumstances),
             picked_amounts=self.picked_amounts,
@@ -404,7 +404,7 @@ class RollCommand(Command):
 class StressRoll(RollCommand):
     """A roll the book always makes with a stress die, and no aura changes."""
 
-    place: Place = field(init=False, default=NO_AURA)
+    place: ActingAura = field(init=False, default=NO_AURA)
     mode: DieMode = field(init=False, default="stress")
 
 

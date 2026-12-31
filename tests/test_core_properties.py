@@ -35,7 +35,7 @@ from armarius.records import (
     Secret,
 )
 from armarius.rules import (
-    Place,
+    ActingAura,
     RuleContext,
     burden_total,
     encumbrance_total,
@@ -397,8 +397,8 @@ def _having(who: str, gear: list[GearItem], **about: int) -> Character:
 @given(_GEAR, st.integers(-3, 3))
 def test_encumbrance_is_from_nothing_to_burden(gear: list[GearItem], strength: int):
     who = _having("a", gear, strength=strength)
-    place = Place(realm="mundane", aura=0)
-    context = RuleContext(saga=INFO, character=who, place=place, catalog=_BOOK)
+    place = ActingAura(realm="mundane", rating=0)
+    context = RuleContext(saga=INFO, character=who, aura=place, catalog=_BOOK)
     burden = burden_total(context).total
     assert 0 <= encumbrance_total(context).total <= burden <= load_total(context).total
 

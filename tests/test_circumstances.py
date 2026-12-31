@@ -630,7 +630,7 @@ def test_a_claim_counts_by_the_lines_it_adds_to_the_roll_made(tmp_path: Path) ->
         context = RuleContext(
             saga=INFO,
             character=replace(FLAMMA, virtues_and_flaws=tuple(copies)),
-            place=MUNDANE,
+            aura=MUNDANE,
             catalog=catalog,
             claimed_circumstances=frozenset({"windy"}),
             picked_amounts={"vf_roamer": 2},

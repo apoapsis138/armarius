@@ -122,7 +122,7 @@ def whoever(
         presence=presence,
         communication=communication,
     )
-    return RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=SHIPPED)
+    return RuleContext(saga=INFO, character=now, aura=NO_AURA, catalog=SHIPPED)
 
 
 @pytest.mark.parametrize(

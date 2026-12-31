@@ -58,7 +58,7 @@ def _rules_of(catalog: Catalog, type: CharacterType) -> tuple[object, ...]:
             id="c", name="Ada", type=type, virtues_and_flaws=entries, **more
         )
         return RuleContext(
-            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
 
     def said(gained: str, *held: str) -> str:
@@ -142,9 +142,7 @@ def test_what_a_grog_is_warned_of_comes_in_one_order() -> None:
     character = Character(
         id="c", name="Ada", type="grog", virtues_and_flaws=(knight, *held)
     )
-    context = RuleContext(
-        saga=INFO, character=character, place=NO_AURA, catalog=catalog
-    )
+    context = RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=catalog)
     noble = catalog.get("vf_landed_noble")
     assert isinstance(noble, VirtueOrFlaw)
     caution, keeps = gain_notes(context, noble, EntryRef(id=noble.id))

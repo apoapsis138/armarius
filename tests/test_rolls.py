@@ -33,10 +33,10 @@ from armarius.catalog import (
 )
 from armarius.records import AbilityXp, Character, Realm, SagaDate, SagaInfo, TakenEntry
 from armarius.rules import (
+    ActingAura,
     Breakdown,
     DieMode,
     Line,
-    Place,
     RuleContext,
     ability_score,
     ability_score_total,
@@ -56,12 +56,12 @@ from armarius.rules import (
 
 PAGE = Citation(book=DE_BOOK, page=7, verified=True)
 CATALOG = load_definitive_edition()
-MUNDANE = Place(realm="mundane", aura=0)
+MUNDANE = ActingAura(realm="mundane", rating=0)
 SAGA = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 
 
-def _context(character: Character, place: Place = MUNDANE) -> RuleContext:
-    return RuleContext(saga=SAGA, character=character, place=place, catalog=CATALOG)
+def _context(character: Character, aura: ActingAura = MUNDANE) -> RuleContext:
+    return RuleContext(saga=SAGA, character=character, aura=aura, catalog=CATALOG)
 
 
 def _ability(entry_id: str) -> Ability:
@@ -313,7 +313,9 @@ def test_an_aura_helps_or_hinders_magic(
     assert isinstance(pilum, Spell)
     burdened = Character(id="ch-c", name="C", gear=(worn("armor_chain_mail"),))
     score = casting_score(
-        _context(burdened, Place(realm=realm, aura=aura)), pilum, within_focus=False
+        _context(burdened, ActingAura(realm=realm, rating=aura)),
+        pilum,
+        within_focus=False,
     )
     assert score.total == (modifier or 0) - 3
     added = [line.amount for line in score.lines if line.source_id == "aura"]
@@ -502,7 +504,7 @@ def test_bare_characteristic_roll_rules_function(tmp_path: Path) -> None:
         stamina=1,
         virtues_and_flaws=(TakenEntry(id="vf_iron_will"),),
     )
-    context = RuleContext(saga=SAGA, character=child, place=MUNDANE, catalog=catalog)
+    context = RuleContext(saga=SAGA, character=child, aura=MUNDANE, catalog=catalog)
     # Stamina 1 - 2 (child aged 10) + 2 (Iron Will) = 1; die 8 -> total 9 vs EF 9.
     made = characteristic_roll(
         Falls(8), context, "stamina", mode="stress", ease_factor=9

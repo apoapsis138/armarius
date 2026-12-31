@@ -253,7 +253,7 @@ def test_confidence_shows_each_part_of_its_score_and_points(tmp_path: Path) -> N
 
     def totals(**fields: Any) -> tuple[Breakdown, Breakdown]:
         who = Character(id="ch-c", name="Milo", **fields)
-        context = RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=brave)
+        context = RuleContext(saga=INFO, character=who, aura=MUNDANE, catalog=brave)
         return confidence_score(context), confidence_points(context)
 
     def house(key: str, label: str, amount: int) -> Line:

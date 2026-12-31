@@ -186,7 +186,7 @@ def answer(
             TakenEntry(id=key, copy_id=f"copy_{key}") for key in holds
         )
     context = RuleContext(
-        saga=INFO, character=replace(MAKING, **who), place=NO_AURA, catalog=catalog
+        saga=INFO, character=replace(MAKING, **who), aura=NO_AURA, catalog=catalog
     )
     entry, stage = catalog.get(ability), catalog.get(at)
     assert isinstance(entry, Ability)
@@ -437,9 +437,7 @@ def test_a_condition_asks_for_that_very_fact_or_answer(
     held = tuple(TakenEntry(id=k) for k in CONDITIONED)
     away = TakenEntry(id="vf_away", choices=(Chosen(**FIRST),))
     character = replace(MAKING, virtues_and_flaws=(*held, away))
-    context = RuleContext(
-        saga=INFO, character=character, place=NO_AURA, catalog=catalog
-    )
+    context = RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=catalog)
     assert matches(entry.requires[0].condition, context) is so
 
 

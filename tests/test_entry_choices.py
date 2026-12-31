@@ -84,7 +84,7 @@ GREAT = "vf_great_characteristic"
 
 def now_of(path: Path) -> RuleContext:
     return RuleContext(
-        saga=INFO, character=held(path)[0], place=NO_AURA, catalog=SHIPPED
+        saga=INFO, character=held(path)[0], aura=NO_AURA, catalog=SHIPPED
     )
 
 

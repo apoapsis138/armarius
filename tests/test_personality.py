@@ -304,7 +304,7 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
         character = replace(DARIUS, reputations=held)
         catalog = load_definitive_edition()
         return RuleContext(
-            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
 
     for before, now, left in (
@@ -390,7 +390,7 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         context = RuleContext(
             saga=saga.info(),
             character=saga.get(Character, "ch").record,
-            place=NO_AURA,
+            aura=NO_AURA,
             catalog=pack,
         )
     known = held_reputations(context)
@@ -532,7 +532,7 @@ def test_an_answer_says_which_reputation_an_entry_gives(tmp_path: Path):
         entries += (TakenEntry(id="vf_barred"),)
         character = replace(DARIUS, virtues_and_flaws=entries, reputations=())
         context = RuleContext(
-            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
         assert [known.bad for known in held_reputations(context)] == said
         assert bool(check_good_reputations(context)) is (chosen == "good")
@@ -661,7 +661,7 @@ def test_a_held_entry_gives_its_traits_while_it_is_held(
     with SagaReader.open(path) as saga:
         now = saga.get(Character, "ch").record
         context = RuleContext(
-            saga=saga.info(), character=now, place=NO_AURA, catalog=catalog
+            saga=saga.info(), character=now, aura=NO_AURA, catalog=catalog
         )
     assert now.personality_traits == own
     traits = held_traits(context)

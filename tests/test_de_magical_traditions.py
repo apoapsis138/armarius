@@ -135,7 +135,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
             "vf_incompatible_arts",
         }
 
-        ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         assert character_tradition(ctx) == beast
         trad_check = check_tradition(ctx)
         assert trad_check is not None and trad_check.mark == "☞"
@@ -156,7 +156,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
         ).result(5)
         assert isinstance(flaw_res, Applied)
         char, v = _read_version(path, "ch-m")
-        ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         vp_after = virtue_points(ctx)
         fp_after = flaw_points(ctx)
         assert vp_after is not None and vp_after.total == 0
@@ -178,7 +178,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
         ).result(5)
         assert isinstance(bad_flaw, Applied)
         char, v = _read_version(path, "ch-m")
-        ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         req_checks = check_requirements(ctx)
         assert any(c.mark == "✘" for c in req_checks)
 
@@ -195,7 +195,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
         assert isinstance(dropped, Applied)
         char, _ = _read_version(path, "ch-m")
         after_drop = check_tradition(
-            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+            RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         )
         assert after_drop is not None and after_drop.mark == "✘"
 
@@ -227,7 +227,7 @@ def test_nemthengacha_and_tempestaria_including_or_similar_swap(tmp_path: Path) 
             "vf_embitterment",
             "vf_deficient_technique",
         }
-        ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         chk = check_tradition(ctx)
         assert chk is not None and chk.mark == "✔"
 
@@ -288,7 +288,7 @@ def test_nemthengacha_and_tempestaria_including_or_similar_swap(tmp_path: Path) 
             "vf_shapeshifter",
             "vf_necessary_condition",
         }
-        ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         t_chk = check_tradition(ctx)
         assert t_chk is not None and t_chk.mark == "☞"
         assert "weather Virtue" in t_chk.words
@@ -370,7 +370,7 @@ def test_quick_tradition_outsiders_and_leaving_house(tmp_path: Path) -> None:
         assert char.house == "house_tremere"
         assert char.tradition_id == "tradition_beast_masters"
         assert not any(t.grant and t.grant.by_tradition for t in char.virtues_and_flaws)
-        ctx = RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         house_chk = check_house(ctx)
         assert house_chk is not None and house_chk.mark == "✔"
         trad_chk = check_tradition(ctx)
@@ -699,7 +699,7 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             cat = saga_catalog(base, saga.saga_sources())
         assert (
             check_tradition(
-                RuleContext(saga=INFO, character=b_rec, place=NO_AURA, catalog=cat)
+                RuleContext(saga=INFO, character=b_rec, aura=NO_AURA, catalog=cat)
             )
             is None
         )
@@ -812,9 +812,7 @@ def test_tradition_slot_and_out_of_play_house_guards(tmp_path: Path) -> None:
         ),
     )
     chk_missing = check_tradition(
-        RuleContext(
-            saga=INFO, character=char_missing_house, place=NO_AURA, catalog=base
-        )
+        RuleContext(saga=INFO, character=char_missing_house, aura=NO_AURA, catalog=base)
     )
     assert chk_missing is not None and chk_missing.mark == "☞"
     assert "House isn't in play" in chk_missing.words
@@ -885,7 +883,7 @@ def test_required_no_room_switch_off_and_older_save_compatibility(
         )
         char, _ = _read_version(path, "ch-m")
         chk = check_tradition(
-            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+            RuleContext(saga=INFO, character=char, aura=NO_AURA, catalog=catalog)
         )
         assert chk is not None and chk.mark == "✘"
         assert "no room" in chk.words
@@ -906,7 +904,7 @@ def test_required_no_room_switch_off_and_older_save_compatibility(
             t.id
             for t in offered_traditions(
                 RuleContext(
-                    saga=info_off, character=char, place=NO_AURA, catalog=catalog
+                    saga=info_off, character=char, aura=NO_AURA, catalog=catalog
                 )
             )
         }

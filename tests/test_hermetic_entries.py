@@ -210,7 +210,7 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
 
     def of(*entries: TakenEntry) -> RuleContext:
         who = replace(MAKING, type="magus", virtues_and_flaws=entries)
-        return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=catalog)
+        return RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=catalog)
 
     # Order Reputations (DE pp. 85, 132, 134).
     for entry, bad, score, content, page in (
@@ -613,7 +613,7 @@ def test_hermetic_gifts_grant_and_drop_cleanly(
         (given,) = (e for e in now.virtues_and_flaws if e.id == gift_id)
         assert given.grant and (given.grant.by, given.grant.page) == (giver.id, page)
     context = RuleContext(
-        saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=now, aura=NO_AURA, catalog=load_definitive_edition()
     )
     assert (points_held(context, "virtue"), points_held(context, "flaw")) == points
     if giver.id == "vf_mythic_blood":
@@ -715,7 +715,7 @@ def test_affinity_with_art_increases_creation_art_xp_rounded_up_once(
     def art_state(art: Art) -> tuple[int, int, int]:
         now, _ = held(path)
         saved = next((a.xp for a in now.arts if a.art == art), 0)
-        ctx = RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=catalog)
+        ctx = RuleContext(saga=INFO, character=now, aura=NO_AURA, catalog=catalog)
         return saved, counted_art_xp(ctx, art), art_score(ctx, art)
 
     assert art_state("ignem") == (3, 5, 2)
@@ -784,7 +784,7 @@ def test_elemental_magic_shares_half_of_what_each_form_was_assigned(
         ),
     )
     context = RuleContext(
-        saga=INFO, character=who, place=NO_AURA, catalog=load_definitive_edition()
+        saga=INFO, character=who, aura=NO_AURA, catalog=load_definitive_edition()
     )
     assert tuple(counted_art_xp(context, art) - 4 for art in forms) == counts
     assert counted_art_xp(context, "creo") == 19
