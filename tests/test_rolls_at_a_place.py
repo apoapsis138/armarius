@@ -353,6 +353,13 @@ def test_a_named_day_comes_first_and_is_named_only_to_who_may_know_of_it(
         (
             # The Sunday would give the same rating, and isn't what gave it.
             ((on_sunday, on_own), {}, "Faerie aura 7 (OWN-DAY)", "Faerie aura 7"),
+            # Nor is it when the entry that did has its name.
+            (
+                (on_sunday, on_own),
+                {"named": "Sunday"},
+                "Faerie aura 7 (Sunday)",
+                "Faerie aura 7",
+            ),
             (
                 (on_sunday, on_fair),
                 {"catalog": pack},
@@ -372,7 +379,8 @@ def test_a_named_day_comes_first_and_is_named_only_to_who_may_know_of_it(
         folder.mkdir()
         mound = replace(MOUND, auras=(replace(FAERIE, day_ratings=days),))
         sunday = replace(WEEKDAY, day=1)
-        with _saga(folder, mound, own, date=sunday, **options) as (writer, saga):
+        entry = replace(own, name=options.pop("named", own.name))
+        with _saga(folder, mound, entry, date=sunday, **options) as (writer, saga):
             for seat, label in ((SG_SEAT, sgs), (OTHER_SEAT, others)):
                 assert _told(writer, saga, _cast(seat))[0][0][0] == label
 

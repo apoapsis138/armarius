@@ -63,6 +63,7 @@ def aura_at(
         # Another reason they could give for the same rating isn't what gave it.
         because_of=whole.because_of
         if replace(read, in_regio=whole.in_regio) == whole
+        and read.given_by == whole.given_by
         else (),
         realm_told=any(
             each.id == whole.place_id and whole.realm in {a.realm for a in each.auras}

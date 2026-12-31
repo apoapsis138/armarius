@@ -11,6 +11,7 @@ from ..records import (
     STRONGEST_AURA,
     Aura,
     DayKind,
+    DayRating,
     Place,
     Realm,
     SupernaturalRealm,
@@ -53,6 +54,9 @@ class Sway:
     in_regio: bool = False
     #: What of the day gives it another rating than its usual one.
     because_of: tuple[str, ...] = ()
+    #: The aura's own ratings for the day that give it, as two days can share a
+    #: name.
+    given_by: tuple[DayRating, ...] = field(default=(), compare=False)
 
 
 def sway_over(places: Sequence[Place], today: Today, changes: AuraChanges) -> Sway:
@@ -65,7 +69,7 @@ def sway_over(places: Sequence[Place], today: Today, changes: AuraChanges) -> Sw
     if holder is None or not holder.auras:
         return Sway(in_regio=in_regio)
     rated = [(aura, *_rated(aura, today, changes)) for aura in holder.auras]
-    aura, rating, because_of = max(rated, key=lambda each: each[1])
+    aura, rating, because_of, given_by = max(rated, key=lambda each: each[1])
     if not rating:
         return Sway(in_regio=in_regio)
     return Sway(
@@ -74,27 +78,32 @@ def sway_over(places: Sequence[Place], today: Today, changes: AuraChanges) -> Sw
         rating=rating,
         in_regio=in_regio,
         because_of=because_of if rating != aura.rating else (),
+        given_by=given_by,
     )
 
 
 def _rated(
     aura: Aura, today: Today, changes: AuraChanges
-) -> tuple[int, tuple[str, ...]]:
-    """The aura's rating on the day, 0 if it isn't there, and what gives it: a
-    rating of its own for a named day, else for a kind of day, else its usual
-    one with the most that the kinds of day raise and lower it by."""
+) -> tuple[int, tuple[str, ...], tuple[DayRating, ...]]:
+    """The aura's rating on the day, 0 if it isn't there, the reasons for it, and
+    those of its own ratings that give it. One for a named day comes first, then
+    one for a kind of day, then its usual rating with the most that the kinds of
+    day raise and lower it by."""
     own = [*_for_named_days(aura, today)] or [
-        (each.rating, _KIND_WORDS[each.day_kind])
+        (each, _KIND_WORDS[each.day_kind])
         for each in aura.day_ratings
         if each.day_kind is not None and each.day_kind in today.kinds
     ]
     if own:
         rating = max(
-            (each for each, _ in own), key=lambda each: (abs(each - aura.rating), each)
+            (each.rating for each, _ in own),
+            key=lambda each: (abs(each - aura.rating), each),
         )
-        return rating, tuple(dict.fromkeys(why for each, why in own if each == rating))
+        gave = [(each, why) for each, why in own if each.rating == rating]
+        words = dict.fromkeys(why for _, why in gave)
+        return rating, tuple(words), tuple(each for each, _ in gave)
     if not aura.rating:
-        return 0, ()
+        return 0, (), ()
     moved: dict[DayKind, int] = {
         kind: changes.get((aura.realm, kind), 0)
         for kind in _KIND_WORDS
@@ -103,14 +112,15 @@ def _rated(
     up, down = max((0, *moved.values())), min((0, *moved.values()))
     rating = min(max(aura.rating + up + down, 1), STRONGEST_AURA)
     counted = {up, down} - {0}
-    return rating, tuple(_KIND_WORDS[kind] for kind in moved if moved[kind] in counted)
+    words = tuple(_KIND_WORDS[kind] for kind in moved if moved[kind] in counted)
+    return rating, words, ()
 
 
-def _for_named_days(aura: Aura, today: Today) -> Iterator[tuple[int, str]]:
+def _for_named_days(aura: Aura, today: Today) -> Iterator[tuple[DayRating, str]]:
     for each in aura.day_ratings:
         for names, day in (
             (today.named_days, each.named_day),
             (today.entries, each.entry_id),
         ):
             if day is not None and day in names:
-                yield each.rating, names[day]
+                yield each, names[day]
