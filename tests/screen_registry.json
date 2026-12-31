@@ -215,6 +215,7 @@
 {"screen": "tab/saga/Stories", "help": "saga-stories", "moment": 7},
 {"screen": "tab/saga/The Atlas", "help": "saga-atlas", "moment": 7},
 {"screen": "tab/saga/The Covenants", "help": "saga", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_the_covenants_lists_who_is_in_none_and_is_come_back_to"},
+{"screen": "tab/saga/Places", "help": "places-and-auras", "on_screen": true, "test": "tests/test_gui_places.py::test_the_places_are_listed_and_one_chosen_is_told_of"},
 {"screen": "tab/saga/The Region", "help": "saga", "moment": 7},
 {"screen": "tab/saga/The Troupe", "help": "saga-troupe", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_the_troupe_lists_every_character_and_a_card_opens_their_sheet"},
 {"screen": "tab/tribunal/Ambassadors", "help": "tab-trib-ambassadors", "left": "supplement only, waits for its book"},

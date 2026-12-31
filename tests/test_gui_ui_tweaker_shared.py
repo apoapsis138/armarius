@@ -190,7 +190,7 @@ def test_the_lines_name_who_uses_the_value_last_changed(tweaker: Tweaker) -> Non
 
     click(panel.groups["Widths"])
     assert notes(tweaker) == [
-        "Wide: Fields dialog, Form window, Join.",
+        "Wide: Fields dialog, Form lines, Join.",
         "Picker follows Wide until it is changed itself.",
         "Numbers written in the code don't follow.",
     ]

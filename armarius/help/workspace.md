@@ -60,6 +60,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant.
+- **Places** lists where things are and the auras felt there (see [Places and auras](help:places-and-auras)). A player has it once they know of a Place.
 - **Saga Management**, for the storyguide, keeps the saga's players and hosts it for them (see [Saga Management](help:saga-management)).
 - **Saga Settings**, for the storyguide, holds the saga's details, its medallion style, [Saga Content](help:saga-content), saved default settings for new sagas and the Definitive Edition's optional rules (see [Saga Settings](help:saga-settings)). A player finds [Saga Content](help:saga-content) on the **Compendium** in its place.
 

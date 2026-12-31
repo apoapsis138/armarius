@@ -43,7 +43,7 @@ _ICONS: Mapping[str, Concept] = {
     "Import Pack": "import",
     "Issue Invite": "players",
     "Move to Source": "open",
-    "New Source": "add",
+    "New": "add",
     "Remove": "delete",
     "Reveal": "open",
     "Roll": "d10",

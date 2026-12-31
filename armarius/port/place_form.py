@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from itertools import count
 from typing import Final, cast
 
 from ..catalog import Catalog
@@ -37,9 +38,9 @@ from .forms import (
     actor_for,
 )
 
-#: The parent pick's answers: none, or a Place's id behind `_IN`, so that no id
+#: The parent pick's answers: none, or a Place's id behind `_INSIDE`, so that no id
 #: can be taken for none.
-_NO_PARENT, _IN = "none", "in:"
+_NO_PARENT, _INSIDE = "none", "inside:"
 #: What a day pick's answers start with, by which of the three a rating names.
 _KIND, _ENTRY, _NAMED = "kind:", "entry:", "day:"
 _DAY_KINDS: Final[Mapping[DayKind, str]] = {
@@ -179,6 +180,8 @@ class _Offers:
 
     parents: tuple[Choice, ...]
     days: tuple[Choice, ...]
+    #: Each day no longer in play that a realm's aura is saved with a rating for.
+    gone: Mapping[str, tuple[Choice, ...]]
     #: Each usual rating of the Dominion, by how strong it is.
     dominion: tuple[Choice, ...]
     #: What stands on it or is inside it, by name.
@@ -205,21 +208,27 @@ def _offers(
         f"{_ENTRY}{each.id}": each.name
         for each in sorted(entries, key=lambda each: (each.name.casefold(), each.id))
     }
-    for aura in place.auras if place else ():
-        for rating in aura.day_ratings:
-            days.setdefault(_day_value(rating), _NO_SUCH_DAY)
+    gone = {
+        aura.realm: tuple(
+            Choice(value=day, label=_NO_SUCH_DAY)
+            for day in map(_day_value, aura.day_ratings)
+            if day not in days
+        )
+        for aura in (place.auras if place else ())
+    }
     within = _within(here, places)
     table = catalog.table_for("usual_dominion_rating")
     return _Offers(
         parents=(
             Choice(value=_NO_PARENT, label="(none)"),
             *(
-                Choice(value=f"{_IN}{each.id}", label=each.name)
+                Choice(value=f"{_INSIDE}{each.id}", label=each.name)
                 for each in places
                 if each.id not in within
             ),
         ),
         days=tuple(Choice(value=value, label=label) for value, label in days.items()),
+        gone=gone,
         dominion=tuple(
             Choice(value=str(row.low), label=f"{row.text('label')} {row.low}")
             for row in (table.rows if table else ())
@@ -251,7 +260,7 @@ def _asks(given: Given, offers: _Offers, now: Place | None) -> Asked:
             key="parent",
             label="Parent",
             kind="pick",
-            now=f"{_IN}{now.parent_id}" if now and now.parent_id else _NO_PARENT,
+            now=f"{_INSIDE}{now.parent_id}" if now and now.parent_id else _NO_PARENT,
             choices=offers.parents,
         ),
         Question(
@@ -299,7 +308,8 @@ def _asks(given: Given, offers: _Offers, now: Place | None) -> Asked:
 
 def _new_block(blocks: tuple[Block, ...]) -> Ticked:
     """One more block, all of it at what it starts from."""
-    return Ticked(value=str(max((int(each.value) for each in blocks), default=0) + 1))
+    taken = {each.value for each in blocks}
+    return Ticked(value=next(str(at) for at in count(1) if str(at) not in taken))
 
 
 def _aura_blocks(
@@ -336,7 +346,8 @@ def _aura_blocks(
 def _about_aura(
     realm: str, taken: set[Answer | None], answers: Given, offers: _Offers
 ) -> tuple[Question, ...]:
-    days = _day_blocks(answers.get("days"), offers)
+    offered = (*offers.days, *offers.gone.get(realm, ()))
+    days = _day_blocks(answers.get("days"), offered)
     usual = Question(
         key="dominion",
         label="Usual ratings",
@@ -376,15 +387,15 @@ def _about_aura(
             blocks=days,
             adds="Add Day",
             new=_new_block(days)
-            if len(days) < min(MOST_DAY_RATINGS, len(offers.days))
+            if len(days) < min(MOST_DAY_RATINGS, len(offered))
             else None,
         ),
     )
 
 
-def _day_blocks(given: Answer | None, offers: _Offers) -> tuple[Block, ...]:
+def _day_blocks(given: Answer | None, days: tuple[Choice, ...]) -> tuple[Block, ...]:
     said = _blocks_of(given, MOST_DAY_RATINGS) if isinstance(given, tuple) else []
-    offered = {each.value: each.label for each in offers.days}
+    offered = {each.value: each.label for each in days}
     picked = [str(dict(each.answers).get("day", "")) for each in said]
     blocks: list[Block] = []
     for at, each in enumerate(said):
@@ -405,9 +416,7 @@ def _day_blocks(given: Answer | None, offers: _Offers) -> tuple[Block, ...]:
                         kind="pick",
                         now=day,
                         choices=tuple(
-                            c
-                            for c in offers.days
-                            if c.value == day or c.value not in others
+                            c for c in days if c.value == day or c.value not in others
                         ),
                     ),
                     _number("rating", "Rating", dict(each.answers), 0),
@@ -483,9 +492,9 @@ def _place(answers: Given) -> Place:
     """The Place `answers` say; ValueError if there may be none such."""
     parent = str(answers["parent"])
     return Place(
-        id="new",
+        id="",
         name=one_line(str(answers["name"])),
-        parent_id=parent.removeprefix(_IN) if parent.startswith(_IN) else None,
+        parent_id=parent.removeprefix(_INSIDE) if parent.startswith(_INSIDE) else None,
         relation=cast("PlaceRelation", answers["relation"]),
         auras=tuple(_aura(each) for each in _given_blocks(answers["auras"])),
         mundane=answers["mundane"] is True,

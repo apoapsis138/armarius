@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from itertools import takewhile
 
 from ..calendarium import falls_on
@@ -90,12 +91,12 @@ class AurasToday:
     place: Seen[Place]
     #: In their Place's order, one that isn't there today included.
     auras: tuple[AuraToday, ...]
-    #: Whose auras they are, for a viewer who may read all of them, in which
-    #: case the strongest holds sway. None if no aura is set, or for a viewer who
-    #: may not: they are told of the Place's own alone, and never that another
-    #: could be there.
+    #: Whose auras they are, as the viewer may have it, for one who runs it and
+    #: each Place between, in which case the strongest holds sway. None if no aura
+    #: is set, or for any other viewer: they are told of the Place's own alone,
+    #: and never that another could be there.
     holder: Place | None = None
-    #: Whether the viewer reads every aura there is over it.
+    #: Whether the viewer runs each Place its auras could come from.
     in_full: bool = False
 
     @property
@@ -118,14 +119,21 @@ def auras_today(
     for place in places.values():
         if not can_read(viewer, place):
             continue
-        shown = as_seen(
-            place,
-            viewer.standing(place),
-            lambda linked: linked in places and can_read(viewer, places[linked]),
+        # A Place inside one they can't read is to them inside none.
+        line = [*takewhile(partial(can_read, viewer), _line_of(place, places))]
+        run = [*takewhile(viewer.runs, line)]
+        shown, *over = (
+            as_seen(
+                each,
+                viewer.standing(each),
+                lambda linked: linked in places and can_read(viewer, places[linked]),
+            )
+            for each in line
         )
         own = {each.realm: each for each in place.auras}
-        holder = holder_of(_line_of(place, places))
-        if not viewer.runs(place) or (holder and not viewer.runs(holder)):
+        holder = holder_of([each.record for each in (shown, *over)][: len(run)])
+        # Which it is may not turn on what is there that they can't read.
+        if holder is None and len(run) < len(line):
             told = [
                 replace(
                     aura_today(own[each.realm], whole, changes),

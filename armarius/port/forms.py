@@ -332,7 +332,8 @@ class FormRequest[Built = Command]:
             raise ValueError(f"{self.title} wasn't given an answer to each question.")
         if asked.problem:
             raise ValueError(asked.problem)
-        return self.build(answers)
+        # `True` is equal to 1, and what was asked is of the right kind.
+        return self.build({question.key: question.now for question in asked.questions})
 
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:

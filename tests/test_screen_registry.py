@@ -21,7 +21,7 @@ from screen_registry import (
 from test_import_contracts import QUARANTINED
 
 #: How many places 5.x had of each kind, so none can drop out of the list.
-KINDS = {"page": 18, "tab": 219, "dialog": 169}
+KINDS = {"page": 18, "tab": 220, "dialog": 169}
 
 #: Waiting places for each moment. A port lowers its moment's number; no new
 #: place may start waiting, so the sum never rises.
@@ -43,9 +43,9 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 767,
+    "control": 779,
     "dialog-part": 95,
-    "inspector": 103,
+    "inspector": 104,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.

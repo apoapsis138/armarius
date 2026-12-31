@@ -35,20 +35,19 @@ from ..port import (
     Ticked,
     reconcile,
 )
-from . import eval_seam, form_fields
+from . import eval_seam, form_fields, form_lines
 from .choices import NarrowingPick, PickerButton
-from .form_fields import FIELDS, Field, FormRow, Said
+from .form_blocks import field_for
+from .form_fields import Field, FormRow, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked
 from .style.frame import CLOSE
 from .style.pieces import data_font, serif
 from .style.tokens import (
     DATA,
-    NARROW,
     PICKER_HEIGHT,
     PICKER_WIDTH,
     VALUE,
-    WIDE,
     L,
     S,
 )
@@ -101,7 +100,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         #: Each question on show, by its key.
         self._rows: dict[str, FormRow] = {}
         self._shown_keys: list[str] = []
-        self._shown_aside: bool | None = None
+        self._stops: list[QWidget] = []
         self.add_heading(request.title)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(L)
@@ -131,7 +130,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.resize(PICKER_WIDTH, PICKER_HEIGHT)
             next(iter(self._rows.values())).field.widget.setFocus()
             return
-        width = NARROW if confirming else WIDE
+        width = form_lines.width_of(questions)
         self.resize(width, self._height(width))
 
     def _add_buttons(self, *, confirming: bool) -> None:
@@ -235,7 +234,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         labels = form_fields.mnemonic_labels(
             ["" if self._listing else q.label for q in shown]
         )
-        for at, (question, words) in enumerate(zip(shown, labels, strict=True)):
+        for question, words in zip(shown, labels, strict=True):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
@@ -246,18 +245,19 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row.note.setText(question.note)
             if row.beside:
                 row.beside.setText(question.beside)
-            if relayout:
-                form_fields.place_row(self.grid, row, at, listing=self._listing)
+        placed = [(question, self._rows[question.key]) for question in shown]
+        if relayout:
+            form_lines.place(self.grid, placed, listing=self._listing)
+        for question, row in placed:
             row.note.setVisible(bool(question.note))
         self._aside_act = asked.aside if self._run_aside_act is not None else None
         show_aside = self._aside_act is not None and not self._listing
         if self._aside_act is not None:
             self.aside.setText(self._aside_act.label)
         self.aside.setVisible(show_aside)
-        if relayout or show_aside != self._shown_aside:
-            tail = [*([self.aside] if show_aside else []), self.cancel, self.confirm]
-            form_fields.wire_tab_order(self._rows, keys, tail)
-            self._shown_keys, self._shown_aside = keys, show_aside
+        tail = [*([self.aside] if show_aside else []), self.cancel, self.confirm]
+        stops = form_fields.wire_tab_order(self._rows, keys, tail, self._stops)
+        self._shown_keys, self._stops = keys, stops
         problem = "" if later else asked.problem
         lines = (problem, asked.about, "" if problem else asked.says)
         words = marked("\n".join(filter(None, lines)))
@@ -303,7 +303,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._answered(key, answer)
 
         if question.listing is None:
-            field = FIELDS[question.kind](question, said)
+            field = field_for(question, said, self.p)
         elif self._listing:
             asks = Asks(
                 said=said,

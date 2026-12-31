@@ -15,7 +15,7 @@ import pytest
 from conftest import new_saga, writer_on
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Seat
+from armarius.commands import AddPlace, Applied, Seat, auras_today
 from armarius.port import (
     ActForm,
     Answer,
@@ -195,6 +195,31 @@ def test_a_storyguide_isnt_told_of_what_another_keeps(tmp_path: Path) -> None:
     assert "Infernal" not in repr(view)
 
 
+@pytest.mark.parametrize("known", [True, False])
+def test_what_another_keeps_changes_nothing_a_storyguide_is_told(
+    tmp_path: Path, known: bool
+) -> None:
+    """The Place theirs is inside, whether or not they know of it."""
+    top = replace(WOOD, name="Top")
+    between = Place(
+        id="between", name="KEPT", known=known, storyguide_id="sg", parent_id="wood"
+    )
+    ours = Place(id="ours", name="Ours", parent_id="between")
+    told: list[tuple[Any, ...]] = []
+    for at, kept in enumerate(
+        (between, replace(between, auras=(SECRET,)), replace(between, mundane=True))
+    ):
+        (tmp_path / str(at)).mkdir()
+        path = _saga(tmp_path / str(at), top, kept, ours)
+        told.append(_said(_places(path, OTHER_SG), "ours"))
+        with SagaReader.open(path) as reader:
+            assert auras_today(reader, CATALOG, OTHER_SG)["ours"].holder is None
+    assert told[0] == told[1] == told[2]
+    # Inside none they know of, it is a Place no aura is set for.
+    says = "—" if known else "Mundane"
+    assert told[0][0] == ("Ours", says, says)
+
+
 def _ask(
     path: Path, form: ActForm, viewer: Viewer = DESKTOP
 ) -> FormRequest[Any] | None:
@@ -258,6 +283,14 @@ def test_a_place_is_made_and_changed_by_its_form(tmp_path: Path) -> None:
     dell = found["The Dell"]
     assert dell == Place(id=dell.id, name="The Dell", known=True, auras=(said,))
     assert found["The old mound"] == replace(MOUND, auras=(FAERIE, DIVINE, said))
+    # A seat's 1 is equal to True, and is taken as what was asked.
+    odd = replace(
+        nightly,
+        answers=tuple((k, 1 if k == "known" else said) for k, said in nightly.answers),
+    )
+    made = new.command(_answers(new, name="Dell") | {"auras": (odd,)})
+    assert isinstance(made, AddPlace)
+    assert made.auras == (said,)
 
 
 @pytest.mark.parametrize(
@@ -300,6 +333,7 @@ def test_the_form_says_why_no_place_may_be_what_is_answered(
         (Ticked(value="x"), Ticked(value="-1"), Ticked(value="1" * 99)),
         (Ticked(value="1", answers=(("realm", 7), ("rating", True), ("days", 3))),),
         tuple(Ticked(value=str(at)) for at in range(1, 99)),
+        (Ticked(value="999999"),),
         "magic",
     ],
 )
@@ -309,6 +343,9 @@ def test_answers_that_are_no_auras_start_again(tmp_path: Path, said: Answer) -> 
     assert asked
     auras = _auras(asked, auras=said)
     assert len(auras.blocks) <= 4
+    if auras.new:
+        more = _auras(asked, auras=(*(b.answer for b in auras.blocks), auras.new))
+        assert len(more.blocks) == len(auras.blocks) + 1
     for block in auras.blocks:
         found = {each.key: each.now for each in block.questions}
         assert found == {"realm": "", "rating": 1, "known": True, "days": ()}
@@ -347,6 +384,10 @@ def test_a_day_that_is_gone_can_still_be_kept(tmp_path: Path) -> None:
     [aura] = _auras(asked).blocks
     [day] = aura.questions[-1].blocks
     assert day.name == "A day not in play"
+    # No other realm's aura may be given it.
+    other = _aura(2, "faerie", 1, (str(day.questions[0].now), 5))
+    faerie = _auras(asked, auras=(aura.answer, other)).blocks[1]
+    assert faerie.questions[-1].blocks[0].name == "New day"
     with writer_on(path) as writer:
         command = asked.command(_answers(asked, name="Wood"))
         assert isinstance(writer.submit(command).result(10), Applied)
