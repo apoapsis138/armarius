@@ -131,7 +131,11 @@ open transaction and a revoked seat's queued Command never applies.
   `AdvanceSeason` does the same to that night, runs the season's steps, begins
   the next season and works out what is due by its first morning. A stop before
   the season's work leaves the season open; a stop after it leaves the work
-  done, and done once. `DUE_SOURCES` and `SEASON_STEPS` are plain lists each
+  done, and done once. A season doesn't begin to end while a player's magus or
+  companion has no Season plan they can carry out. `season_work.py` works every
+  plan out from the saga as it stood and only then saves them, so their order
+  changes nothing, and what each activity gives is a Strategy in
+  `rules/seasons.py`. `DUE_SOURCES` and `SEASON_STEPS` are plain lists each
   rule adds its own to (Strategy), since order and stopping matter; what a due
   source is given and gives is in `due.py`. A move also stops for a wound roll
   that whoever asked may spend Confidence on, and on the host's desktop it may

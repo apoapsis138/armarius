@@ -62,6 +62,7 @@ from ..rules import (
     Pick,
     RuleContext,
     has_tradition_house,
+    joined,
 )
 from ..seats import Viewer, as_read_by
 from ..store import SagaReads
@@ -69,7 +70,6 @@ from .creation import called, text
 from .entry_choices import (
     Asking,
     by_name,
-    joined,
     listed_ability,
     listed_entry,
     standing_alone,

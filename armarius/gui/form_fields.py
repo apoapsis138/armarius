@@ -295,7 +295,7 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
     note = text("", p["label"], serif(HINT, italic=True), wrap=True)
     note.setTextFormat(Qt.TextFormat.PlainText)
     beside, cell = None, field.widget
-    if question.kind == "short_text":
+    if question.kind in {"short_text", "date"}:
         cell = QWidget()
         beside = text("", p["label"], serif(HINT, italic=True))
         across = QHBoxLayout(cell)

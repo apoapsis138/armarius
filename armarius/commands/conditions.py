@@ -105,7 +105,7 @@ def _keep(change: Change, who: Character, conditions: tuple[Condition, ...]) -> 
     change.write.put(after)
 
 
-def _clears_on(held: Condition) -> SagaDate | None:
+def condition_clears_on(held: Condition) -> SagaDate | None:
     """The morning after its last day; None if it never clears by itself."""
     if held.last_day is None:
         return None
@@ -128,7 +128,8 @@ def conditions_due(saga: SagaReads, last: SagaDate, _: Catalog) -> Due | None:
             mornings := [
                 morning
                 for held in stored.record.conditions
-                if (morning := _clears_on(held)) is not None and morning <= last
+                if (morning := condition_clears_on(held)) is not None
+                and morning <= last
             ]
         )
     ]
@@ -142,7 +143,7 @@ def conditions_due(saga: SagaReads, last: SagaDate, _: Catalog) -> Due | None:
         kept: list[Condition] = []
         cleared: list[str] = []
         for held in who.conditions:
-            morning = _clears_on(held)
+            morning = condition_clears_on(held)
             if morning is not None and morning <= now:
                 cleared.append(held.name)
             else:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -60,6 +61,9 @@ class Manner:
     #: What to say under the title in place of what kind of thing it is, which
     #: then opens the words, after its name.
     under: str = ""
+    #: Whether a passage is a bold title over dotted lines, or plain lines with
+    #: its names in bold wherever they stand.
+    listed: Literal["dotted", "plain"] = "dotted"
 
 
 class Inspect(Protocol):
@@ -121,6 +125,11 @@ def summary_markup(
         facts.insert(0, named)
     passages = [
         [_opening(each), *(f"{BULLET} {escape(line)}" for line in each.lines)]
+        if manner.listed == "dotted"
+        else [
+            f"[$label]{escape(each.title)}[/]",
+            *(_named(each, n) for n in each.lines),
+        ]
         for each in summary.passages
     ]
     parts = [
@@ -134,6 +143,19 @@ def summary_markup(
     if idle:
         parts.append([f"[dim]{IDLE_HINT}[/]"])
     return "\n\n".join("\n".join(part) for part in parts if part)
+
+
+def _named(passage: Passage, line: str) -> str:
+    """A line of it, with each name in it in bold."""
+    if not passage.names:
+        return escape(line)
+    # The longest first, so a name is never taken for part of another.
+    names = sorted(passage.names, key=len, reverse=True)
+    told = re.split(rf"(?<!\w)({'|'.join(map(re.escape, names))})(?!\w)", line)
+    return "".join(
+        f"[b]{escape(part)}[/]" if n % 2 else escape(part)
+        for n, part in enumerate(told)
+    )
 
 
 def _opening(passage: Passage) -> str:
@@ -296,6 +318,7 @@ class Inspector(QFrame):
         self.subtitle.setText(subtitle)
         self.subtitle.setVisible(bool(subtitle))
         self.body.setText(to_html(markup, self.p))
+        self.body.setVisible(bool(markup))
         if symbol is None:
             self.symbol.hide()
         else:

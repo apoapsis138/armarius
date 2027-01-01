@@ -10,7 +10,7 @@ order matters and any of them may stop the move.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
@@ -22,7 +22,7 @@ from ..calendarium import (
     next_season,
     season_of,
 )
-from ..records import LAST_YEAR, Record, SagaDate
+from ..records import LAST_YEAR, Record, SagaDate, SeasonPlan
 from ..seats import DESKTOP, runs_all
 from .command import (
     Actor,
@@ -37,10 +37,11 @@ from .command import (
     WorkedOut,
 )
 from .conditions import conditions_due
-from .due import Due, DueSource, Offered, Working
+from .due import Due, DueSource, Offered, SeasonStep, SeasonWorking
 from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
+from .season_work import spend_season, unready
 from .vis_hunger import vis_hunger_due
 
 #: Every due source. Things due at one moment are worked out in this order,
@@ -55,23 +56,9 @@ DUE_SOURCES: tuple[DueSource, ...] = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class SeasonWork:
-    """What a season's work came to. Who may read its words is settled by the
-    records they are about, along with those it changed."""
-
-    words: str
-    #: The ids of every record its words tell of, changed or not.
-    about: frozenset[str]
-
-
-#: A season's work: it makes its changes and tells of them, or gives None if it
-#: changed nothing and has nothing to tell.
-SeasonStep = Callable[[Working], SeasonWork | None]
-
 #: The work every season advance does, in order, on the last night of the
 #: season it leaves.
-SEASON_STEPS: tuple[SeasonStep, ...] = ()
+SEASON_STEPS: tuple[SeasonStep, ...] = (spend_season,)
 
 
 class _Mover:
@@ -91,7 +78,15 @@ class _Mover:
         self._rolled_for: str | None = None
         #: Whether each die that falls due is left for the host to throw.
         self._own_dice = own_dice
-        self._working = Working(change.saga, self._put, change.dice, change.catalog)
+        self._working = SeasonWorking(
+            change.saga,
+            self._put,
+            change.dice,
+            change.catalog,
+            plan=self._plan,
+            drop=self._drop,
+            tell=self._enter,
+        )
         #: Whether anything was put since the last Diary entry.
         self._untold = False
         #: Each with the records it is about.
@@ -105,6 +100,14 @@ class _Mover:
         if self._change.saga.look_up(record.id) is None:
             raise RuntimeError(f"A move of the date can't add {record.id!r}.")
         self._change.write.put(record)
+        self._untold = True
+
+    def _plan(self, plan: SeasonPlan) -> str:
+        self._untold = True
+        return self._change.write.create(plan)
+
+    def _drop(self, plan: SeasonPlan) -> None:
+        self._change.write.delete(SeasonPlan, plan.id)
         self._untold = True
 
     def rest_on(self, date: SagaDate) -> None:
@@ -201,6 +204,10 @@ class _Mover:
                     "A season's work changed something and told nothing."
                 )
 
+    def unready(self) -> str:
+        """Why the season can't end as things stand; empty if it can."""
+        return unready(self._change.saga, self._change.catalog)
+
     def _enter(self, words: str, about: Collection[str]) -> None:
         kept_about = self._change.enter(words, about)
         self._worked.append((WorkedOut(self.now, words), kept_about))
@@ -288,9 +295,10 @@ class Advance(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeason(Command):
     """Move the date on to the season's last night, do the season's work, and
-    begin the next, working out what falls due by its first morning. What stops
-    the move before the season's work ends it there, with none of that work done;
-    what stops it after leaves the date on that morning."""
+    begin the next, working out what falls due by its first morning. It is
+    refused while a player's magus or companion has no plan they can carry out.
+    What stops the move before the season's work ends it there, with none of that
+    work done; what stops it after leaves the date on that morning."""
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
@@ -312,8 +320,13 @@ class AdvanceSeason(Command):
         if season.year > LAST_YEAR:
             raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
         mover.refuse_waiting()
+        if why := mover.unready():
+            raise Refusal(why)
         if stopped := mover.pass_until(last_night(ending), self.sources):
             mover.end(stopped, _WHY[stopped])
+            return _rested(mover)
+        if why := mover.unready():
+            mover.end("plans", why)
             return _rested(mover)
         mover.work_season(self.steps)
         # The new season has begun before anything due by its first morning is

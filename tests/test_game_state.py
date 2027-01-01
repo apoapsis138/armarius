@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import new_saga, watching, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, WholeSaga
 from armarius.records import (
@@ -44,6 +45,7 @@ def path_fixture(tmp_path: Path) -> Path:
             recurrence=Recurrence(recurs="yearly", month=9, day=29),
             day_kind="neither",
         ),
+        replace(watching("ch-1"), place_id="place-1"),
     )
     with SagaStore.open(path) as store, store.write() as tx:
         tx.keep_picture("maps", PNG)
@@ -97,7 +99,10 @@ def _old_state(version: int) -> dict[str, Any]:
     character["virtues_and_flaws"] = [{"id": "vf_tough"}, {"id": "vf_tough"}]
     covenant: dict[str, Any] = {"id": "cov-1", "name": "Durenmar"}
     fair: dict[str, Any] = {"id": "fair", "name": "Fair", "day_kind": "neither"}
-    fair |= {"repeat": "yearly", "month": 9, "day": 29, "year": None}
+    if version >= 5:
+        fair["recurrence"] = {"recurs": "yearly", "month": 9, "day": 29}
+    else:
+        fair |= {"repeat": "yearly", "month": 9, "day": 29, "year": None}
     records: dict[str, Any] = {
         "character": [character],
         "covenant": [covenant],
@@ -146,7 +151,7 @@ def _from_snapshot(state: dict[str, Any], version: int, folder: Path) -> list[An
 Read = Callable[[dict[str, Any], int, Path], list[Any]]
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5])
 @pytest.mark.parametrize("read", [_from_export, _from_snapshot])
 def test_either_file_brings_each_older_version_up_to_date(
     tmp_path: Path, version: int, read: Read

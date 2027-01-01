@@ -7,7 +7,13 @@ import math
 from math import ceil
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QFont, QFontMetricsF, QPainter, QPaintEvent, QResizeEvent
+from PySide6.QtGui import (
+    QFont,
+    QFontMetricsF,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 from ...style import fonts
@@ -54,16 +60,23 @@ class GiltName(RichLabel):
     the name as rich text, so it reads (and is read) as a plain label;
     only its painting is its own. Once `cut` is set (set_cut) it asks for
     no more than its initial and "…", and is cut short with "…" where room
-    runs out, the whole name in its tooltip."""
+    runs out, the whole name in its tooltip. One that is `even` has an
+    initial of the rest's own face and size, all of it in the heading colour."""
 
     #: The room it leaves past the name, so the last letter isn't clipped.
     SLACK = 4
 
-    def __init__(self, name: str, p: Palette, size: float) -> None:
+    def __init__(
+        self, name: str, p: Palette, size: float, *, even: bool = False
+    ) -> None:
         super().__init__()
         self.name, self.p, self.cut = name, p, False
-        self.initial = QFont(fonts.DISPLAY)
-        self.setObjectName("sheetName")
+        self.initial = serif(PAGE_TITLE) if even else QFont(fonts.DISPLAY)
+        if even:
+            self.setFont(self.initial)
+            set_ink(self, p["heading"])
+        else:
+            self.setObjectName("sheetName")
         self._set_initial(size)
 
     def set_cut(self, cut: bool) -> None:
@@ -90,7 +103,7 @@ class GiltName(RichLabel):
     def _set_initial(self, size: float) -> None:
         first, rest = html.escape(self.name[0]), html.escape(self.name[1:])
         self.setText(
-            f"<span style=\"font-family:'{fonts.DISPLAY}';"
+            f"<span style=\"font-family:'{self.initial.family()}';"
             f'font-size:{size}pt">{first}</span>{rest}'
         )
         self.initial.setPointSizeF(size)

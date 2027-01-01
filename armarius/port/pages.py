@@ -36,6 +36,9 @@ class PageAsk:
     kind: PageKind = "saga"
     #: Whose sheet or worksheet it is; empty for a page of the saga's own.
     character_id: str = ""
+    #: The month the saga's Calendarium is turned to, as its view counts them;
+    #: None for the saga's own.
+    month: int | None = None
     #: The year chosen in each stage given year by year.
     chosen_years: Mapping[str, int | None] = field(
         default_factory=dict[str, int | None]
@@ -85,7 +88,7 @@ def read_page(
         if sheet is not None:
             return Page(view=sheet, superseded=lost)
         kept = saved_settings() if saved_settings is not None else None
-        front = saga_view(saga, viewer, catalog, saved_settings=kept)
+        front = saga_view(saga, viewer, catalog, saved_settings=kept, month=ask.month)
         return Page(view=front, superseded=lost)
 
 

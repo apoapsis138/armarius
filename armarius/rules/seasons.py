@@ -1,0 +1,183 @@
+"""What a character does with a season, and what it teaches them (DE p. 376).
+
+Pattern: Strategy, a dict by activity. Each says whether a character can do it
+and what it gives, and both planning a season and ending one ask the same two.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from typing import Final
+
+from ..catalog import DE_BOOK, Ability, Citation
+from ..records import (
+    UNNAMED,
+    Activity,
+    ActivityName,
+    Character,
+    PlanGain,
+    PlanSubject,
+)
+from .abilities import ability_held, blank_problem
+from .access import ability_access
+from .context import RuleContext
+from .counted_xp import ability_score, art_score
+from .experience import with_ability, with_art_xp
+from .ledger import joined, label_of
+from .modifiers import has_the_gift
+from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
+
+#: The Source Quality of Exposure, which may be split evenly between two
+#: subjects (DE p. 376).
+EXPOSURE_QUALITY: Final = 2
+EXPOSURE_CITATION: Final = Citation(book=DE_BOOK, page=376, verified=True)
+
+
+@dataclass(frozen=True, slots=True)
+class _Doing:
+    name: str
+    #: What stops them; None if nothing does.
+    hindrance: Callable[[RuleContext, Activity], Hindrance | None]
+    #: What a season of it gives one whom nothing stops.
+    gains: Callable[[RuleContext, Activity], tuple[PlanGain, ...]]
+
+
+def _unexposed(context: RuleContext, activity: Activity) -> Hindrance | None:
+    found = (_closed(context, each) for each in activity.subjects)
+    return next((each for each in found if each), None)
+
+
+def _exposure(_: RuleContext, activity: Activity) -> tuple[PlanGain, ...]:
+    each_gives = EXPOSURE_QUALITY // len(activity.subjects)
+    return tuple(PlanGain(subject=each, xp=each_gives) for each in activity.subjects)
+
+
+ACTIVITIES: Mapping[ActivityName, _Doing] = {
+    "exposure": _Doing("Exposure", _unexposed, _exposure),
+}
+
+
+def _closed(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
+    """What keeps them from learning the subject in play; None if nothing does."""
+    if subject.ability_id is None:
+        if not has_the_gift(context):
+            who = context.character.name or UNNAMED
+            words = f"Without The Gift, {who} can't learn an Art."
+            return Hindrance(words=words, citation=TAUGHT_CITATION)
+        return arts_hindrance(context)
+    ability = context.catalog.get(subject.ability_id)
+    if not isinstance(ability, Ability):
+        return Hindrance(
+            words="The catalog has no such Ability.", citation=EXPOSURE_CITATION
+        )
+    if why := blank_problem(ability, subject.detail):
+        return Hindrance(words=why, citation=ability.citation)
+    access = ability_access(context, ability, "in_play", subject.detail)
+    if access.allowed:
+        return None
+    return Hindrance(words=access.words, citation=access.citation)
+
+
+def season_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """What stops them spending a season so; None if nothing does."""
+    return ACTIVITIES[activity.name].hindrance(context, activity)
+
+
+def season_gains(context: RuleContext, activity: Activity) -> tuple[PlanGain, ...]:
+    """What a season of it gives them in each subject."""
+    return ACTIVITIES[activity.name].gains(context, activity)
+
+
+def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
+    for gain in gains:
+        subject = gain.subject
+        if subject.art is not None:
+            character = with_art_xp(character, subject.art, gain.xp)
+        elif subject.ability_id is not None:
+            held = ability_held(character, subject.ability_id, subject.detail)
+            character = with_ability(character, replace(held, xp=held.xp + gain.xp))
+    return character
+
+
+def default_activity(context: RuleContext) -> Activity | None:
+    """What they do with a season nobody planned: what the storyguide set, or
+    Exposure to Magic Theory for a magus and to their best Ability that is no
+    language for anyone else, the first by name of several as good. None if
+    they have nothing they could learn so."""
+    character = context.character
+    if (own := character.default_plan) and season_hindrance(context, own) is None:
+        return own
+    if character.type == "magus":
+        theory = context.catalog.magus_default()
+        likely = [PlanSubject(ability_id=theory.id)] if theory else []
+    else:
+        likely = [
+            PlanSubject(ability_id=held.id, detail=held.detail)
+            for held in sorted(
+                (each for each in character.abilities if each.xp),
+                key=lambda each: (
+                    -ability_score(context, each),
+                    label_of(context, "abilities", each.id, each.detail).casefold(),
+                ),
+            )
+            if not _is_language(context, held.id)
+        ]
+    each_alone = (Activity(name="exposure", subjects=(one,)) for one in likely)
+    return next((a for a in each_alone if season_hindrance(context, a) is None), None)
+
+
+def _is_language(context: RuleContext, ability_id: str) -> bool:
+    ability = context.catalog.get(ability_id)
+    return isinstance(ability, Ability) and ability.is_language
+
+
+def subject_score(context: RuleContext, subject: PlanSubject) -> int:
+    if subject.art is not None:
+        return art_score(context, subject.art)
+    assert subject.ability_id is not None
+    held = ability_held(context.character, subject.ability_id, subject.detail)
+    return ability_score(context, held)
+
+
+def has_reached(context: RuleContext, activity: Activity, goal: int) -> bool:
+    return all(subject_score(context, each) >= goal for each in activity.subjects)
+
+
+def seasons_until(
+    context: RuleContext, activity: Activity, goal: int, most: int
+) -> int | None:
+    """How many seasons of it, as they now are, take every subject to `goal`;
+    None if it takes more than `most`."""
+    for count in range(most + 1):
+        if has_reached(context, activity, goal):
+            return count
+        gains = season_gains(context, activity)
+        context = replace(context, character=with_gains(context.character, gains))
+    return None
+
+
+def subject_label(context: RuleContext, subject: PlanSubject) -> str:
+    if subject.ability_id is None:
+        return str(subject.art).capitalize()
+    return label_of(context, "abilities", subject.ability_id, subject.detail)
+
+
+def gains_label(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
+    """What a season gave, in a sentence: "1 experience in Magic Theory and 1 in
+    Awareness". Empty if it gave nothing."""
+    if not gains:
+        return ""
+    return joined(
+        [
+            f"{gain.xp}{' experience' if not at else ''} in "
+            f"{subject_label(context, gain.subject)}"
+            for at, gain in enumerate(gains)
+        ]
+    )
+
+
+def season_label(context: RuleContext, activity: Activity) -> str:
+    """What they do, in a sentence: "Exposure to Magic Theory and Awareness"."""
+    subjects = [subject_label(context, each) for each in activity.subjects]
+    return f"{ACTIVITIES[activity.name].name} to {joined(subjects)}"

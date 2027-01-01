@@ -63,11 +63,11 @@ from ..records import (
     SupernaturalRealm,
     Technique,
 )
-from ..rules import SIZE_POINTS, count, short_arts
+from ..rules import SIZE_POINTS, count, joined, short_arts
 from ..seats import Viewer, as_read_by, readable
 from ..store import SagaReads
 from .description import tradition_summary
-from .entry_choices import by_name, joined, types_of
+from .entry_choices import by_name, types_of
 from .form_box import Box, box_request, ticking
 from .forms import (
     Act,
@@ -813,6 +813,8 @@ def _unasked(ability: Ability, box: Box) -> Iterator[str]:
         yield "that it is never rolled"
     if ability.protects_from_the_gift:
         yield "that it protects from The Gift"
+    if ability.magus_default:
+        yield "that a magus learns it in a season nobody planned"
     if ability.may_penetrate and kind == "supernatural":
         yield "that it may have to penetrate Magic Resistance"
     if ability.opened_by_penetrating:

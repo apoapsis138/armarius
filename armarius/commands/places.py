@@ -120,7 +120,8 @@ class EditPlace(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeletePlace(Command):
     """Take a Place out of the saga. One a covenant stands on, or another
-    Place is inside, stays."""
+    Place is inside, stays. A season planned at it is left with no Place, which
+    whoever reads the plan may never have been shown, so nobody is told."""
 
     read: RecordsRead
     place_id: str
@@ -129,6 +130,8 @@ class DeletePlace(Command):
         old = _place(change, self.read, self.place_id)
         if holds := place_held(change.saga, change.viewer, old):
             raise Refusal(holds)
+        for plan in change.saga.season_plans(place_id=old.id):
+            change.write.put(replace(plan.record, place_id=None))
         change.write.delete(Place, old.id)
         return f"The Place {old.name} was deleted."
 

@@ -4,12 +4,15 @@ Commands, and what kinds of day the saga's own entries make a date."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from typing import Final
 
 from ..calendarium import DayKind, kinds_of_day, recurrence_in_words
 from ..catalog import Catalog
 from ..records import (
+    UNNAMED,
     Aura,
     CalendarEntry,
+    Covenant,
     DayMark,
     DayRating,
     Place,
@@ -21,6 +24,9 @@ from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 from .places import cant_be_deleted
+
+#: The most covenants whose Diaries one Reveal writes in.
+MOST_COVENANTS_TOLD: Final = 200
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -127,10 +133,12 @@ class DeleteCalendarEntry(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RevealCalendarEntry(Command):
-    """Show the players a Calendar entry."""
+    """Show the players a Calendar entry, and write a line of it in the Diary of
+    each of the covenants named."""
 
     read: RecordsRead
     entry_id: str
+    covenant_ids: tuple[str, ...] = ()
 
     def apply(self, change: Change) -> str:
         entry = _entry(change, self.read, self.entry_id)
@@ -138,6 +146,13 @@ class RevealCalendarEntry(Command):
             raise Refusal("That Calendar entry is already Revealed.")
         change.write.put(replace(entry, known=True))
         falls = recurrence_in_words(entry.recurrence)
+        for covenant in _told(change, self.covenant_ids):
+            # A line each, so that no covenant's Diary names another.
+            change.enter(
+                f"{covenant.name or UNNAMED} was told of {entry.name}. It falls"
+                f" {falls}.",
+                (covenant.id,),
+            )
         return f"The Calendar entry {entry.name} was Revealed. It falls {falls}."
 
 
@@ -154,6 +169,21 @@ class HideCalendarEntry(Command):
             raise Refusal("That Calendar entry is already hidden.")
         change.write.put(replace(entry, known=False))
         return f"The Calendar entry {entry.name} was hidden."
+
+
+def _told(change: Change, covenant_ids: tuple[str, ...]) -> list[Covenant]:
+    """The covenants with those ids, each once. One the asker doesn't run, one
+    that is hidden and none at all are refused alike."""
+    if len(covenant_ids) > MOST_COVENANTS_TOLD:
+        raise Refusal("That is too many covenants to tell at once.")
+    found: list[Covenant] = []
+    for covenant_id in dict.fromkeys(covenant_ids):
+        stored = change.saga.look_up(covenant_id)
+        covenant = None if stored is None else stored.record
+        if not isinstance(covenant, Covenant) or not change.viewer.runs(covenant):
+            raise Refusal("One of those is no covenant whose Diary you may write in.")
+        found.append(covenant)
+    return found
 
 
 def _names_entry(rating: DayRating, entry: CalendarEntry) -> bool:

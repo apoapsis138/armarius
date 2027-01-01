@@ -180,6 +180,7 @@ FULL_ABILITY: dict[str, Any] = {
     "takes_specialization": False,
     "never_rolled": True,
     "protects_from_the_gift": True,
+    "magus_default": True,
     "may_penetrate": True,
     "opened_by_penetrating": True,
     "tends": ["injury"],

@@ -19,6 +19,8 @@ from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
+from .month_grid import MonthGridView, month_grid
+from .move_forms import date_panel
 from .new_character import NewCharacterForm
 from .places import PlacesView, places_view
 from .printing import has_player
@@ -64,6 +66,7 @@ class SagaView(PageView):
     new_character: Act | None
     #: Whether any of them has a player, so there is a troupe to print.
     prints_troupe: bool
+    calendarium: MonthGridView
     #: How many of the saga's own sources are in play.
     saga_sources: str
     #: Whether the viewer runs it.
@@ -88,14 +91,19 @@ def saga_view(
     catalog: Catalog,
     *,
     saved_settings: SavedSagaSettings | None = None,
+    month: int | None = None,
 ) -> SagaView:
     """The saga's own page as `viewer` may have it. `saved_settings` is the
-    host desktop's local preset and is ignored unless `viewer == DESKTOP`."""
+    host desktop's local preset and is ignored unless `viewer == DESKTOP`.
+    `month` is the one the Calendarium is turned to, as its view counts them;
+    None for the saga's own."""
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)
         characters = readable(saga, Character, viewer)
         places = auras_today(saga, catalog, viewer)
+        panel = date_panel(saga, viewer)
+        calendarium = month_grid(saga, viewer, catalog, month)
     known = {record.id for record in (*covenants, *characters)} | places.keys()
     read = characters_by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
@@ -109,6 +117,7 @@ def saga_view(
         saga_name=info.name,
         season=now.season,
         year=now.year,
+        panel=panel,
         book_codes=catalog.codes,
         medallions=info.medallions,
         subtitle=subtitle,
@@ -139,6 +148,7 @@ def saga_view(
         runs=runs,
         settings=saga_settings_view(info, preset, local=local) if runs else None,
         places=places_view(places, named, viewer),
+        calendarium=calendarium,
     )
 
 

@@ -3,11 +3,11 @@ is worked out."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..records import Character, Record, SagaDate
+from ..records import Character, Record, SagaDate, SeasonPlan
 from ..rules import DieSource, Roll
 from ..store import SagaReads
 from .command import Actor
@@ -26,6 +26,33 @@ class Working:
     put: Callable[[Record], None]
     dice: DieSource
     catalog: Catalog
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonWorking(Working):
+    """What a season's work has, which besides changing records makes and drops
+    Season plans. It makes no other record."""
+
+    plan: Callable[[SeasonPlan], str]
+    drop: Callable[[SeasonPlan], None]
+    #: Writes a Diary entry of its own for what was changed since the last one,
+    #: about that and the records with these ids.
+    tell: Callable[[str, Collection[str]], None]
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonWork:
+    """What a season's work came to. Who may read its words is settled by the
+    records they are about, along with those it changed."""
+
+    words: str
+    #: The ids of every record its words tell of, changed or not.
+    about: frozenset[str]
+
+
+#: A season's work: it makes its changes and tells of them, or gives None if it
+#: has nothing left to tell.
+SeasonStep = Callable[[SeasonWorking], SeasonWork | None]
 
 
 @dataclass(frozen=True, slots=True)

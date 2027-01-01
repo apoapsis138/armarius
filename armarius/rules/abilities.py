@@ -18,6 +18,16 @@ def ability_key(ability_id: str, detail: str) -> AbilityKey:
     return AbilityKey(ability_id, detail)
 
 
+def blank_problem(ability: Ability, detail: str) -> str:
+    """Why `detail` doesn't say which kind of the Ability is meant; empty if it
+    does."""
+    if detail and not ability.has_blank:
+        return f"{ability.name} is a single Ability, with no kinds."
+    if ability.has_blank and not detail:
+        return f"Which one has to be said: {ability.label()}."
+    return ""
+
+
 def ability_held(character: Character, ability_id: str, detail: str) -> AbilityXp:
     """What more experience in the Ability adds to: the one the character has, else
     one with nothing in it yet."""

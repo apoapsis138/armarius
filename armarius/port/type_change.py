@@ -7,8 +7,7 @@ from dataclasses import replace
 
 from ..catalog import Catalog
 from ..records import CharacterType
-from ..rules import RuleContext, as_new_type, steps_emptied, with_copy_ids
-from .entry_choices import joined
+from ..rules import RuleContext, as_new_type, joined, steps_emptied, with_copy_ids
 
 
 def begins_with(catalog: Catalog, kind: CharacterType, label: str) -> str:

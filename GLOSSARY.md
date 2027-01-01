@@ -575,8 +575,8 @@ beginning in March, and a Winter keeps the year it began in.
 _Avoid_: Calendar system, season rules
 
 **Season plan**:
-What one character is to do with one season, locked in ahead of time and
-applied only when the season ends.
+What one character is to do with one season. It may be changed until the season
+ends, which applies it, and it is then kept as what they did.
 _Avoid_: Action, schedule
 
 **Advance Season**:
@@ -592,9 +592,6 @@ What a season just advanced gave everyone, by covenant.
 The kept account of one past season: what everyone did and what it gave
 them.
 _Avoid_: Log, history
-
-**Yearly update**:
-A grog's year, worked out once in Winter instead of season by season.
 
 **The World Turns**:
 The yearly step in Winter that proposes what the year brought beyond the
@@ -826,7 +823,8 @@ _Avoid_: Visible, discovered
 
 **Reveal** / **Hide from the Players**:
 To tell the players of a record (which writes a dated line in each troupe
-covenant's Diary), or to take that back.
+covenant's Diary), or to take that back. For a Calendar entry, the storyguide
+picks the covenants whose Diaries get the line.
 
 **Player view**:
 The saga shown as the players may read it, with Secrets and unknown records
@@ -957,8 +955,8 @@ _Avoid_: home, my character page
 A Release of Armarius newer than the one running, with a Build for this
 platform. A security App update is one whose changelog has a bullet marked
 Security:.
-_Avoid_: a bare "Update" (taken by Yearly update and Update from a File),
-patch, upgrade, new version
+_Avoid_: a bare "Update" (taken by Update from a File), patch, upgrade, new
+version
 
 **App update notice**:
 How the app tells you an App update is waiting.

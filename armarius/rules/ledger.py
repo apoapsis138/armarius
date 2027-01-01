@@ -4,7 +4,7 @@ check names it."""
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import replace
 
 from ..catalog import Ability, CreationStage, Spell
@@ -158,6 +158,12 @@ def lost_step(context: RuleContext, spends: Iterable[CreationSpend], unit: str) 
 
 def listed(names: Iterable[str]) -> str:
     return ", ".join(sorted(set(names)))
+
+
+def joined(names: Sequence[str]) -> str:
+    """The names in a sentence: "Bows, Brawl and Swim"."""
+    *most, last = names
+    return f"{', '.join(most)} and {last}" if most else last
 
 
 def count(number: int, noun: str) -> str:

@@ -71,9 +71,7 @@ class SagaContentPage(QWidget):
         self.view, self.p = view, p
         self.ask, self.packs = ask, packs
         self.codex = Codex(p, view.summary, book_codes=view.book_codes)
-        self.codex.set_foot(
-            SeasonPanel(view.season, view.year, p, drawn_as=view.medallions)
-        )
+        self.codex.set_foot(SeasonPanel(view, p, ask))
         entries = {
             Pick(listed.key, entry.key): entry
             for listed in (

@@ -35,7 +35,7 @@ from ..port import (
     Ticked,
     reconcile,
 )
-from . import eval_seam, form_fields, form_lines, form_table
+from . import cautions, eval_seam, form_fields, form_lines, form_table
 from .choices import PickerButton
 from .form_blocks import field_for
 from .form_fields import Field, FormRow, Said
@@ -145,6 +145,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             on_cancel=self.reject,
             on_confirm=self._agree,
         )
+        self.tick = cautions.tick_over(self.column, self.request.caution)
         self.column.addLayout(self._buttons)
 
     def _run_aside(self) -> None:
@@ -254,7 +255,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if self._aside_act is not None:
             self.aside.setText(self._aside_act.label)
         self.aside.setVisible(show_aside)
-        tail = [*([self.aside] if show_aside else []), self.cancel, self.confirm]
+        over = [*([self.tick] if self.tick else []), *([self.aside] * show_aside)]
+        tail = [*over, self.cancel, self.confirm]
         stops = form_fields.wire_tab_order(self._rows, keys, tail, self._stops)
         self._shown_keys, self._stops = keys, stops
         problem = "" if later else asked.problem

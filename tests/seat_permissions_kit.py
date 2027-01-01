@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import MAY_CAST, new_saga, writer_on
+from conftest import MAY_CAST, new_saga, watching, writer_on
 
 from armarius.commands import (
     Actor,
@@ -129,7 +129,8 @@ SEEDED = 1
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
     people = (ANAS, BENS, OPEN, THEIRS, UNSEEN, MAKING, POOLED)
-    return new_saga(tmp_path, KNOWN, HIDDEN, *people)
+    planned = map(watching, ("anas", "bens", "theirs"))
+    return new_saga(tmp_path, KNOWN, HIDDEN, *people, *planned)
 
 
 @pytest.fixture(name="writer")

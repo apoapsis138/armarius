@@ -44,11 +44,11 @@ from ..commands import (
     Applied,
     BotchDice,
     ChangeEvent,
-    Command,
     Create,
     CreateAndTake,
     CreateFromTemplate,
     NeedsConfirmation,
+    PlanSeason,
     Refused,
     Result,
     SingleWriter,
@@ -103,6 +103,7 @@ from .protocol import (
     PasscodeMessage,
     PictureErrorMsg,
     PictureMsg,
+    PlanSeasonMsg,
     ProveMsg,
     QuestionMessage,
     RedeemInviteMsg,
@@ -150,7 +151,14 @@ log = logging.getLogger(__name__)
 #: The messages long enough to be written on the worker.
 _LARGE = WelcomeMsg | ViewMsg | ViewUpdateMsg | PictureMsg | PageAnswerMsg
 #: The Commands that make a record, which a seat may send only so many of.
-_CREATES = (Create, CreateFromTemplate, CreateAndTake, AddCalendarEntry, AddPlace)
+_CREATES = (
+    Create,
+    CreateFromTemplate,
+    CreateAndTake,
+    AddCalendarEntry,
+    AddPlace,
+    PlanSeason,
+)
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NO_SENSE = Refused("invalid", "The host could make nothing of that.")
 
@@ -1006,7 +1014,8 @@ class RemoteHost:
                     | CreateFromTemplateMsg
                     | CreateAndTakeMsg
                     | AddCalendarEntryMsg
-                    | AddPlaceMsg,
+                    | AddPlaceMsg
+                    | PlanSeasonMsg,
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",
@@ -1465,7 +1474,7 @@ class RemoteHost:
         )
 
     async def _send_built(
-        self, session: _Session, msg: PageMsg, command: Command, admission: int
+        self, session: _Session, msg: PageMsg, command: Request, admission: int
     ) -> Result | None:
         """The writer's answer to what a form's answers came to; None once the
         connection is to end."""

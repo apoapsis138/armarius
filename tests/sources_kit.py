@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from conftest import write_content_pack, writer_on
+from conftest import watching, write_content_pack, writer_on
 
 from armarius.catalog import (
     Catalog,
@@ -198,8 +198,8 @@ def put_magi(path: Path) -> None:
         ),
     )
     with SagaStore.open(path) as saga, saga.write() as tx:
-        for magus in magi:
-            tx.put(magus)
+        for record in (*magi, watching("ch-ben")):
+            tx.put(record)
 
 
 def set_tradition(path: Path, tradition_id: str | None, *cids: str) -> None:

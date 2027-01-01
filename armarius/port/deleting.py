@@ -6,12 +6,25 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..commands import Delete, sigils_held
+from ..commands import Delete, sigils_held, undo_brings_back
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import called
 from .forms import Act, Asked, FormRequest
 from .subject import run_by
+
+
+def for_good(saga: SagaReads, viewer: Viewer, record_id: str) -> str:
+    """How the words before a record is deleted end: whether anything `viewer`
+    may do brings it back."""
+    with saga.snapshot():
+        comes_back = undo_brings_back(saga, record_id)
+    if viewer.role == "storyguide" and comes_back:
+        return (
+            "Only Undo Advance brings them back, and it undoes everything else done "
+            "since the date was last moved (see Help)."
+        )
+    return "This cannot be undone."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -29,11 +42,12 @@ class DeleteCharacterForm:
                 return None
             who = found.character
             held = sigils_held(saga, viewer, who)
+            ends = for_good(saga, viewer, who.id)
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"
             "The Diary keeps a line saying they were deleted.\n"
-            "This cannot be undone."
+            f"{ends}"
         )
         command = Delete(actor=found.actor, read=found.read, character_id=who.id)
         return FormRequest(

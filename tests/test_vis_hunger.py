@@ -76,7 +76,12 @@ def hunger_for(form: str, copy_id: str = "") -> TakenEntry:
 
 
 HUNGRY = replace(
-    BENS, play_state="In Play", virtues_and_flaws=(hunger_for("ignem"),), known=True
+    BENS,
+    play_state="In Play",
+    virtues_and_flaws=(hunger_for("ignem"),),
+    known=True,
+    # A season waits for a magus's or companion's plan, and not for a grog's.
+    type="grog",
 )
 
 
