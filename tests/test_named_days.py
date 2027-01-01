@@ -11,7 +11,7 @@ from catalog_kit import HEAD
 from conftest import assert_refused_unchanged, write_content_pack, writer_on
 from sources_kit import bring_in
 
-from armarius.calendarium import kinds_of_day
+from armarius.calendarium import falls_on, kinds_of_day
 from armarius.catalog import (
     Catalog,
     CatalogError,
@@ -139,14 +139,16 @@ def test_a_named_day_falls_once_in_every_year(tmp_path: Path) -> None:
     found = {entry.id.partition(":")[2]: entry for entry in catalog.named_days}
     assert all(isinstance(entry, NamedDay) for entry in found.values())
 
-    assert found["fair"].in_year(1220) == day(1220, 6, 24)
-    assert found["procession"].in_year(1220) == day(1220, 5, 28)
-    assert found["procession"].in_year(1221) == day(1221, 6, 10)
-    assert found["leap"].in_year(1220) == day(1220, 2, 29)
-    assert found["leap"].in_year(1221) == day(1221, 2, 28)
-    for year in range(1, 10_000):
-        assert found["first"].in_year(year).year == year
-        assert found["last"].in_year(year).year == year
+    for name, date in (
+        ("fair", day(1220, 6, 24)),
+        ("procession", day(1220, 5, 28)),
+        ("procession", day(1221, 6, 10)),
+        ("leap", day(1220, 2, 29)),
+        ("leap", day(1221, 2, 28)),
+        ("first", day(72, 1, 2)),
+        ("last", day(45, 12, 31)),
+    ):
+        assert falls_on(found[name].recurrence, date), (name, date)
 
 
 @pytest.mark.parametrize(

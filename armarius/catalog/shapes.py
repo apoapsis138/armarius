@@ -14,6 +14,7 @@ from ..records import (
     ARTS,
     BLANK_NAME,
     AbilityKey,
+    BadField,
     Chosen,
     NonBlankText,
     TakenEntry,
@@ -29,15 +30,6 @@ class Authored:
 
     __slots__ = ()
     __pydantic_config__: ClassVar[dict[str, Any]] = {"extra": "forbid", "strict": True}
-
-
-class BadField(ValueError):
-    """A refusal that says which field it is about, as a path from the shape
-    that refuses."""
-
-    def __init__(self, words: str, *path: str | int) -> None:
-        super().__init__(words)
-        self.path = path
 
 
 @contextmanager

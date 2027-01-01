@@ -28,6 +28,7 @@ from seat_kit import (
     writer_fixture,  # noqa: F401
 )
 
+from armarius.calendarium import next_after
 from armarius.commands import (
     Actor,
     AddCalendarEntry,
@@ -191,7 +192,9 @@ def test_which_day_of_a_year_an_entry_falls_on(
     entry: CalendarEntry, year: int, falls: tuple[int, int] | None
 ):
     expected = falls and SagaDate(year=year, month=falls[0], day=falls[1])
-    assert entry.in_year(year) == expected
+    before = SagaDate(year=year, month=1, day=1)
+    found = next_after(entry.recurrence, before)
+    assert (found if found and found.year == year else None) == expected
 
 
 @pytest.mark.parametrize(

@@ -11,26 +11,27 @@ Pattern: Strategy, reduced to plain functions while there is one reckoning.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from itertools import chain
-from typing import Final, Literal, Protocol, get_args
+from typing import Final, Literal, Protocol
 
 from .records import (
     FIRST_YEAR,
     LAST_YEAR,
     SEASONS,
+    WEEKDAYS,
     DayKind,
     DayMark,
+    Recurrence,
+    Recurs,
     SagaDate,
     Season,
+    Weekday,
+    day_number,
     days_in_month,
+    days_until,
 )
-
-Weekday = Literal[
-    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
-]
-WEEKDAYS: Final[tuple[Weekday, ...]] = get_args(Weekday)
 
 _MONTHS: Final = (
     "January",
@@ -51,9 +52,6 @@ Interval = Literal["week", "month", "season"]
 
 _DAYS_IN_FOUR_YEARS: Final = 4 * 365 + 1
 
-#: 1 January of the year 1, which `_day_number` counts from.
-_FIRST_WEEKDAY: Final = WEEKDAYS.index("Saturday")
-
 #: The month each season begins in; it lasts three.
 _BEGINS: Final[dict[Season, int]] = {
     "Spring": 3,
@@ -63,13 +61,6 @@ _BEGINS: Final[dict[Season, int]] = {
 }
 
 
-def _day_number(date: SagaDate) -> int:
-    """How many days `date` is after 1 January of the year 1."""
-    years = date.year - 1
-    months = sum(days_in_month(date.year, month) for month in range(1, date.month))
-    return years * 365 + years // 4 + months + date.day - 1
-
-
 def in_words(date: SagaDate) -> str:
     """Such as "the morning of 10 June 1220"."""
     time = "night" if date.night else "morning"
@@ -77,19 +68,19 @@ def in_words(date: SagaDate) -> str:
 
 
 def weekday(date: SagaDate) -> Weekday:
-    return WEEKDAYS[(_day_number(date) + _FIRST_WEEKDAY) % len(WEEKDAYS)]
+    return WEEKDAYS[-days_until(date, "monday")]
 
 
 def days_between(start: SagaDate, end: SagaDate) -> int:
     """How many days `end` is after `start`, below 0 if it is before. Day and
     night of one date are no days apart."""
-    return _day_number(end) - _day_number(start)
+    return day_number(end) - day_number(start)
 
 
 def days_later(date: SagaDate, days: int) -> SagaDate:
     """The same time of day, `days` on, or back if below 0. ValueError outside
     the years a Saga date may have."""
-    fours, left = divmod(_day_number(date) + days, _DAYS_IN_FOUR_YEARS)
+    fours, left = divmod(day_number(date) + days, _DAYS_IN_FOUR_YEARS)
     # The leap year is the last of each four, so its extra day is no fifth year.
     years = min(left // 365, 3)
     year, left = fours * 4 + years + 1, left - years * 365
@@ -140,21 +131,102 @@ def easter(year: int) -> SagaDate:
     return SagaDate(year=year, month=month, day=day + 1)
 
 
+def _nth_weekday(recurrence: Recurrence, year: int, month: int) -> SagaDate:
+    assert recurrence.weekday is not None and recurrence.which is not None
+    first = days_until(SagaDate(year=year, month=month, day=1), recurrence.weekday) + 1
+    weeks = 4 if recurrence.which == "last" else recurrence.which - 1
+    day = first + 7 * weeks
+    if day > days_in_month(year, month):
+        day -= 7
+    return SagaDate(year=year, month=month, day=day)
+
+
+def _on_its_date(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
+    return recurrence.date_in(year) if month == recurrence.month else None
+
+
+def _from_easter(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
+    assert recurrence.easter_offset is not None
+    date = days_later(easter(year), recurrence.easter_offset)
+    return date if month == date.month else None
+
+
+def _nth_in_its_month(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
+    return _nth_weekday(recurrence, year, month) if month == recurrence.month else None
+
+
+def _weekday_from(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
+    if month != recurrence.month:
+        return None
+    assert recurrence.weekday is not None
+    start = recurrence.date_in(year)
+    ahead = days_until(start, recurrence.weekday)
+    if (year, month) == (LAST_YEAR, 12) and start.day + ahead > 31:
+        return None
+    return days_later(start, ahead)
+
+
+#: For each way of recurring, the day counted from one month of a year, or None
+#: when that month has none. No way has two from one month, a later month's day
+#: is later, and only `weekday_from` lands outside its month, in the next one.
+_COUNTED: Final[dict[Recurs, Callable[[Recurrence, int, int], SagaDate | None]]] = {
+    "once": _on_its_date,
+    "yearly": _on_its_date,
+    "easter": _from_easter,
+    "yearly_weekday": _nth_in_its_month,
+    "monthly_weekday": _nth_weekday,
+    "weekday_from": _weekday_from,
+}
+
+#: The months `next_after` looks at: one back, for a weekday counted from its
+#: end, the month asked about, and 13 on, as Easters are up to 55 weeks apart.
+_MONTHS_SEARCHED: Final = 15
+
+
+def _counted_from(recurrence: Recurrence, months: int) -> SagaDate | None:
+    """The day it has counted from a month, given in months since the year 0."""
+    year, month = divmod(months, 12)
+    if not FIRST_YEAR <= year <= LAST_YEAR:
+        return None
+    found = _COUNTED[recurrence.recurs](recurrence, year, month + 1)
+    first, last = recurrence.years
+    return found if found is not None and first <= found.year <= last else None
+
+
+def falls_on(recurrence: Recurrence, date: SagaDate) -> bool:
+    """Whether `date` is one of its days, by day or by night."""
+    months = date.year * 12 + date.month - 1
+    # A weekday counted from the month before lands at most six days into this.
+    for counted in range(months - (date.day < 7), months + 1):
+        found = _counted_from(recurrence, counted)
+        if found and (found.month, found.day) == (date.month, date.day):
+            return True
+    return False
+
+
+def next_after(recurrence: Recurrence, after: SagaDate) -> SagaDate | None:
+    """The morning of its first day later than the day of `after`; None when
+    none is left.
+
+    The months it looks at are a fixed few, whatever the years, as a Content
+    pack's author chose them."""
+    first, _last = recurrence.years
+    begins = max(after.year * 12 + after.month - 1, first * 12) - 1
+    for counted in range(begins, begins + _MONTHS_SEARCHED):
+        found = _counted_from(recurrence, counted)
+        if found and days_between(after, found) > 0:
+            return found
+    return None
+
+
 class MarkedDay(Protocol):
     """A day someone has marked, such as a catalog's named day."""
 
     @property
     def day_kind(self) -> DayMark: ...
 
-    def in_year(self, year: int) -> SagaDate | None:
-        """None in a year without it."""
-        ...
-
-
-def falls_on(marked: MarkedDay, date: SagaDate) -> bool:
-    """Whether `date` is that day, by day or by night."""
-    falls = marked.in_year(date.year)
-    return falls is not None and days_between(date, falls) == 0
+    @property
+    def recurrence(self) -> Recurrence: ...
 
 
 def kinds_of_day(
@@ -167,12 +239,12 @@ def kinds_of_day(
     kinds: set[DayKind] = set()
     if date.night:
         kinds.add("night")
-    if weekday(date) == "Sunday":
+    if weekday(date) == "sunday":
         kinds.add("sunday")
     if days_between(date, easter(date.year)) == 1:
         kinds.add("easter_saturday")
     for marked in chain(named_days, calendar_entries):
-        if marked.day_kind != "neither" and falls_on(marked, date):
+        if marked.day_kind != "neither" and falls_on(marked.recurrence, date):
             kinds.add(marked.day_kind)
     return frozenset(kinds)
 

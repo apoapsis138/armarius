@@ -415,6 +415,15 @@ def _check_distinct(keys: Sequence[object], what: str) -> None:
         raise ValueError(f"{what} must not contain duplicate entries.")
 
 
+class BadField(ValueError):
+    """A refusal that says which field it is about, as a path from the shape
+    that refuses."""
+
+    def __init__(self, words: str, *path: str | int) -> None:
+        super().__init__(words)
+        self.path = path
+
+
 class Kept:
     """Something the saga keeps: a frozen dataclass checked at the door."""
 
@@ -477,6 +486,153 @@ class SagaDate(Kept):
         if not 1 <= check_int(self.day, "day") <= last:
             raise ValueError(f"That month has days from 1 to {last}.")
         _check_flag(self.night, "night")
+
+
+Weekday = Literal[
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
+]
+WEEKDAYS: Final[tuple[Weekday, ...]] = get_args(Weekday)
+#: 1 January of the year 1, which `day_number` counts from.
+_FIRST_WEEKDAY: Final = WEEKDAYS.index("saturday")
+
+
+def day_number(date: SagaDate) -> int:
+    """How many days `date` is after 1 January of the year 1."""
+    years = date.year - 1
+    months = sum(days_in_month(date.year, month) for month in range(1, date.month))
+    return years * 365 + years // 4 + months + date.day - 1
+
+
+def days_until(start: SagaDate, weekday: Weekday) -> int:
+    """How many days after `start` the first such weekday is; 0 if `start` is one."""
+    began = day_number(start) + _FIRST_WEEKDAY
+    return (WEEKDAYS.index(weekday) - began) % len(WEEKDAYS)
+
+
+#: How an event comes round: once, every year on a date or so many days from
+#: Easter Sunday, every year or every month on a weekday of the month, or every
+#: year on the first weekday on or after a date.
+Recurs = Literal[
+    "once", "yearly", "easter", "yearly_weekday", "monthly_weekday", "weekday_from"
+]
+#: Which of a month's weekdays. No fifth, as only some months have one.
+Which = Literal[1, 2, 3, 4, "last"]
+WHICH: Final[tuple[Which, ...]] = get_args(Which)
+
+#: How far from Easter an event may be. Easter is from 22 March to 25 April,
+#: so each year has the day exactly once.
+LEAST_EASTER_OFFSET: Final = -80
+MOST_EASTER_OFFSET: Final = 250
+
+#: The fields each way needs. It refuses the others, but for the first and last
+#: years of any way that comes more than once.
+_NEEDS: Final[dict[Recurs, tuple[str, ...]]] = {
+    "once": ("year", "month", "day"),
+    "yearly": ("month", "day"),
+    "easter": ("easter_offset",),
+    "yearly_weekday": ("month", "weekday", "which"),
+    "monthly_weekday": ("weekday", "which"),
+    "weekday_from": ("month", "day", "weekday"),
+}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Recurrence(Kept):
+    """How an event on the calendar comes round, and the first and last years
+    it does. `calendarium.py` works out its days. BadField names the field
+    refused.
+
+    Pattern: Value Object."""
+
+    recurs: Recurs
+    year: int | None = None
+    month: int | None = None
+    #: 29 February is the 28th in a year without one.
+    day: int | None = None
+    weekday: Weekday | None = None
+    which: Which | None = None
+    #: Days after Easter Sunday, or before it if below 0.
+    easter_offset: int | None = None
+    #: They go by the year a day falls in, not the year it was counted from.
+    first_year: int | None = None
+    last_year: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.recurs not in closed_words(Recurs):
+            raise BadField(f"recurs is {choices_text(Recurs)}.", "recurs")
+        self._check_asked()
+        self._check_within("year", self.year, FIRST_YEAR, LAST_YEAR)
+        self._check_within("month", self.month, 1, 12)
+        if self.month is not None:
+            year = LEAP_YEAR if self.year is None else self.year
+            self._check_within("day", self.day, 1, days_in_month(year, self.month))
+        if self.weekday is not None and self.weekday not in WEEKDAYS:
+            raise BadField(f"weekday is {choices_text(Weekday)}.", "weekday")
+        if self.which is not None and (
+            isinstance(self.which, (bool, float)) or self.which not in WHICH
+        ):
+            raise BadField("which is from 1 to 4, or last.", "which")
+        self._check_within(
+            "easter_offset", self.easter_offset, LEAST_EASTER_OFFSET, MOST_EASTER_OFFSET
+        )
+        self._check_within("first_year", self.first_year, FIRST_YEAR, LAST_YEAR)
+        self._check_within("last_year", self.last_year, FIRST_YEAR, LAST_YEAR)
+        first, last = self.years
+        if last < first:
+            raise BadField("last_year is before first_year.", "last_year")
+        if first == last and not self._comes_in(first):
+            raise BadField(
+                "It never comes in the years it has.",
+                "first_year" if self.last_year is None else "last_year",
+            )
+
+    def _check_asked(self) -> None:
+        needs = _NEEDS[self.recurs]
+        for name in ("year", "month", "day", "weekday", "which", "easter_offset"):
+            given = getattr(self, name) is not None
+            if given and name not in needs:
+                raise BadField(f"{name} has no use when recurs is {self.recurs}.", name)
+            if name in needs and not given:
+                raise BadField(f"{name} is needed when recurs is {self.recurs}.", name)
+        for name in ("first_year", "last_year"):
+            if self.recurs == "once" and getattr(self, name) is not None:
+                raise BadField(f"{name} has no use when recurs is once.", name)
+
+    @staticmethod
+    def _check_within(name: str, value: int | None, least: int, most: int) -> None:
+        if value is not None and not (
+            is_whole_number(value) and least <= value <= most
+        ):
+            raise BadField(f"{name} is a whole number from {least} to {most}.", name)
+
+    @property
+    def years(self) -> tuple[int, int]:
+        """The first and last years it may fall in."""
+        if self.year is not None:
+            return self.year, self.year
+        first = FIRST_YEAR if self.first_year is None else self.first_year
+        return first, LAST_YEAR if self.last_year is None else self.last_year
+
+    def _comes_in(self, year: int) -> bool:
+        """Whether any day of `year` is one of its. Only a weekday counted from
+        late December can miss a year, by landing in the next."""
+        if self.recurs != "weekday_from":
+            return True
+        for counted in range(max(year - 1, FIRST_YEAR), year + 1):
+            start = self.date_in(counted)
+            assert self.weekday is not None
+            turns = (
+                start.month == 12 and start.day + days_until(start, self.weekday) > 31
+            )
+            if turns == (counted < year):
+                return True
+        return False
+
+    def date_in(self, year: int) -> SagaDate:
+        """Its month and day in `year`, for a way that has both."""
+        assert self.month is not None and self.day is not None
+        day = min(self.day, days_in_month(year, self.month))
+        return SagaDate(year=year, month=self.month, day=day)
 
 
 class Record(Kept):
@@ -804,13 +960,12 @@ class CalendarEntry(Record):
             raise ValueError("A Calendar entry's name is too long.")
         check_calendar_day(self.repeat, self.year, self.month, self.day)
 
-    def in_year(self, year: int) -> SagaDate | None:
-        """Its morning in `year`; None in a year it doesn't come. 29 February
-        is the 28th in a year without one."""
-        if self.year not in (None, year):
-            return None
-        last = days_in_month(year, self.month)
-        return SagaDate(year=year, month=self.month, day=min(self.day, last))
+    @property
+    def recurrence(self) -> Recurrence:
+        """How it comes round."""
+        return Recurrence(
+            recurs=self.repeat, year=self.year, month=self.month, day=self.day
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
