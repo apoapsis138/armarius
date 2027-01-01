@@ -1,0 +1,1 @@
+**Events from a CSV file.** On Saga Content, **Import Events** reads a saga's dated days from your own CSV file, and **Suggest Events** offers a list that comes with the app. Both show every event and how it recurs before adding them, and a refused file says which row and column to mend.

@@ -36,7 +36,7 @@ from .records import (
     first_weekday_from,
 )
 
-_MONTHS: Final = (
+MONTHS: Final = (
     "January",
     "February",
     "March",
@@ -67,10 +67,10 @@ _BEGINS: Final[dict[Season, int]] = {
 def in_words(date: SagaDate) -> str:
     """Such as "the morning of 10 June 1220"."""
     time = "night" if date.night else "morning"
-    return f"the {time} of {date.day} {_MONTHS[date.month - 1]} {date.year}"
+    return f"the {time} of {date.day} {MONTHS[date.month - 1]} {date.year}"
 
 
-_WHICH: Final[dict[Which, str]] = {
+WHICH: Final[dict[Which, str]] = {
     1: "first",
     2: "second",
     3: "third",
@@ -87,10 +87,10 @@ def recurrence_in_words(recurrence: Recurrence) -> str:
 
 
 def _way_words(of: Recurrence) -> str:
-    month = "" if of.month is None else _MONTHS[of.month - 1]
+    month = "" if of.month is None else MONTHS[of.month - 1]
     on = "" if of.weekday is None else of.weekday.capitalize()
     if of.which is not None:
-        on = f"{_WHICH[of.which]} {on}"
+        on = f"{WHICH[of.which]} {on}"
     if of.recurs == "once":
         return f"once, on {of.day} {month} {of.year}"
     if of.recurs == "yearly":
@@ -232,7 +232,7 @@ _COUNTED: Final[dict[Recurs, Callable[[Recurrence, int, int], SagaDate | None]]]
 
 #: The months `next_after` looks at: one back, for a weekday counted from its
 #: end, the month asked about, and 13 on, as Easters are up to 55 weeks apart.
-_MONTHS_SEARCHED: Final = 15
+MONTHS_SEARCHED: Final = 15
 
 
 def _counted_from(recurrence: Recurrence, months: int) -> SagaDate | None:
@@ -264,7 +264,7 @@ def next_after(recurrence: Recurrence, after: SagaDate) -> SagaDate | None:
     pack's author chose them."""
     first, _last = recurrence.years
     begins = max(after.year * 12 + after.month - 1, first * 12) - 1
-    for counted in range(begins, begins + _MONTHS_SEARCHED):
+    for counted in range(begins, begins + MONTHS_SEARCHED):
         found = _counted_from(recurrence, counted)
         if found and days_between(after, found) > 0:
             return found

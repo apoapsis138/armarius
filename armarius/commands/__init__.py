@@ -123,6 +123,7 @@ from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
+    AddEventsSource,
     AddSource,
     EditSource,
     RemoveSource,
@@ -214,6 +215,7 @@ __all__ = [
     "AddCalendarEntry",
     "AddCondition",
     "AddEmptySource",
+    "AddEventsSource",
     "AddPlace",
     "AddSource",
     "Advance",

@@ -90,6 +90,10 @@ class Passage:
     problem: bool = False
     #: Whether it is a result, such as a roll's.
     figure: bool = False
+    #: A word to be typed as it stands, ending the title.
+    code: str = ""
+    #: Whether its lines are words to be typed as they stand.
+    typed: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

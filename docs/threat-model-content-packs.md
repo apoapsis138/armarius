@@ -1,6 +1,6 @@
 # Threat model: Content packs and Saga sources
 
-Status: reviewed for Armarius 6 on 2026-12-29. Design: [ADR 0049](adr/0049-catalogs-and-packs-are-authored-data.md), with plain ids from [ADR 0028](adr/0028-ids-are-plain-names-checked-as-they-come-in.md) and versioned envelopes from [ADR 0043](adr/0043-an-export-versions-its-envelope-its-body-migrates-with-the-save.md). Terms: see GLOSSARY.md (Content pack, House rule, Saga source, storyguide, Remote seat).
+Status: reviewed for Armarius 6 on 2026-12-31. Design: [ADR 0049](adr/0049-catalogs-and-packs-are-authored-data.md), with plain ids from [ADR 0028](adr/0028-ids-are-plain-names-checked-as-they-come-in.md) and versioned envelopes from [ADR 0043](adr/0043-an-export-versions-its-envelope-its-body-migrates-with-the-save.md). Terms: see GLOSSARY.md (Content pack, House rule, Saga source, storyguide, Remote seat).
 
 Every control below is **built**, naming its module and test.
 
@@ -18,7 +18,7 @@ Ranked by what a leak or a change would cost.
 
 | | Actor | What they can do with no exploit |
 |---|---|---|
-| A | A hostile or careless pack author | Craft any folder tree, file names, symlinks or junctions, JSON structure, sizes, entry ids, citations and references inside a pack folder, or a Content pack file, they share with a storyguide |
+| A | A hostile or careless author of a pack or of a CSV file of events | Craft any folder tree, file names, symlinks or junctions, JSON structure, sizes, entry ids, citations and references inside a pack folder, a Content pack file, or a file of events, they share with a storyguide |
 | C | The author of a saga file or an export from someone else | Write anything into its Saga sources and House rules, with no pack folder and so no pack loader in the way |
 | B | A player holding a Remote seat | Send any wire message the protocol allows, naming arbitrary catalog ids or record ids, and probe catalog entries permitted commands accept |
 
@@ -33,7 +33,7 @@ flowchart LR
     ONE[("Content pack file: one .json")]
     ADAPT["read_pack_file: armarius/catalog/pack_file.py"]
     LD["Pack loader: armarius/catalog/packs.py (read_pack, then the entry checks)"]
-    CMD["Commands: AddSource, AddEmptySource, EditSource, SwitchSource, ReplaceSource, RemoveSource, SaveHouseRule, SaveTraditionAndJoin, DeleteHouseRule, MoveHouseRules"]
+    CMD["Commands: AddSource, AddEmptySource, AddEventsSource, EditSource, SwitchSource, ReplaceSource, RemoveSource, SaveHouseRule, SaveTraditionAndJoin, DeleteHouseRule, MoveHouseRules"]
     SRC[("Saga sources and House rules in the saga file")]
     BUILD["saga_catalog: armarius/catalog/sources.py"]
     CAT["Immutable Catalog (books + sources in play)"]
@@ -43,6 +43,9 @@ flowchart LR
     SAGA[("Saga file (.armarius) and exports")]
 
     PA --> PF
+    PA --> CSV[("CSV file of events, or the shipped list")]
+    CSV -. "B8: untrusted bytes of one file" .-> READ["read_events: armarius/catalog/events_csv.py"]
+    READ --> CMD
     PF -. "B1: untrusted directory tree and JSON bytes" .-> LD
     PA --> ONE
     ONE -. "B6: untrusted bytes of one file" .-> ADAPT
@@ -66,6 +69,7 @@ flowchart LR
 5. **B5**: Saga sources and House rules in a saga file, a season snapshot or an export to `saga_catalog` (`armarius/catalog/sources.py`). They were checked when they were brought in, but by another version of the app, or never if someone else wrote the file.
 6. **B6**: a Content pack file to `read_pack_file` (`armarius/catalog/pack_file.py`), which makes the same `ReadPack` of it that a folder makes, for the same entry checks.
 7. **B7**: a Saga source to a Content pack file, `pack_file_text`. Whatever goes in it is out of the storyguide's hands for good.
+8. **B8**: a CSV file of events to `read_events` (`armarius/catalog/events_csv.py`), then `AddEventsSource` (`armarius/commands/sources.py`), which keeps them as a Saga source. The list shipped with the app goes the same way.
 
 ## 4. Decisions made while modelling
 
@@ -144,6 +148,10 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | | T, I | Authoring or editing a full `magical_tradition` writes malformed House/required entries, drops unexposed pack fields, silently alters a held tradition's rules without confirmation, or leaks hidden members (A, C) | Medium | `SaveHouseRule` with `TraditionDraft` validates new/edited traditions through `entry_of` and `problem_beside`, merges only changed fields via `merge_tradition_json` to keep unexposed pack fields untouched, preserves permanent id on rename, allows prose/metadata/suggested edits without confirmation, and requires `confirm_at` (the saga `change_counter` shown in the warning, refused if any holder changed since) to change `house_gifts` or `required` while members exist (naming only readable members via `told_of`) without rewriting existing members' sheets (built: `armarius/commands/tradition_drafts.py`, `armarius/commands/house_rules.py`, `tests/test_tradition_forms.py::test_tradition_authoring_atomic_hr_source_unpaged_citation_and_validation`, `tests/test_tradition_forms.py::test_tradition_edit_keeps_id_on_rename_clears_summary_and_preserves_unexposed_pack_fields`, `tests/test_tradition_forms.py::test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals`, `tests/test_tradition_forms.py::test_three_way_pack_update_handles_magical_tradition_edits_conflicts_and_unfit`, `tests/test_tradition_required_abilities.py::test_required_abilities_held_member_warning_and_creation_check`) |
 | | T, E | A weapon or armor written by hand has figures a pack's may not, an edit drops what its pack wrote, or a player's seat writes one (A, B) | Low | `SaveHouseRule` reads the entry as a pack's file is read, whatever the form let through, and writes again only the fields that differ. The permission table lets only a storyguide ask (built: `armarius/commands/gear_drafts.py`, `armarius/commands/house_rules.py`, `tests/test_gear_house_rules.py::test_a_form_says_what_is_wrong_and_the_command_refuses_it`, `tests/test_gear_house_rules.py::test_an_edit_of_pack_gear_leaves_every_other_key_as_the_pack_wrote_it`, `tests/test_gear_house_rules.py::test_only_a_storyguide_writes_or_deletes_gear`) |
 | | T, D | Deleting or moving a saga `magical_tradition` drops or orphans its switched-off state in `SagaInfo.unoffered_traditions`, or leaves a half-written quick-to-full source/join behind | Medium | `DeleteHouseRule` removes a deleted tradition's id from `SagaInfo.unoffered_traditions`; `MoveHouseRules` re-prefixes unheld traditions and carries their switched-off state from old id to new id in one transaction (reversed atomically by Undo Advance); `SaveTraditionAndJoin` runs under `_runs_the_character` with `RecordsRead` staleness checking, refuses disabled sources, and creates the source/tradition and joins the character atomically (built: `armarius/commands/house_rules.py`, `tests/test_tradition_forms.py::test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_and_scrubs_unoffered`, `tests/test_tradition_forms.py::test_move_tradition_reprefixes_carries_unoffered_state_refuses_members_and_undoes`, `tests/test_tradition_forms.py::test_save_tradition_and_join_atomic_house_and_outsider_and_rollback`) |
+| B8 events file to reader | D | A file that is huge, has very many rows, isn't UTF-8 or a list of events, or is no ordinary file (a link, say) fills memory or crashes the app (A) | Medium | What is at the path must be an ordinary file, not a link, before it is opened; at most 256 KiB of it is read; at most 2,000 rows (built: `read_events`, `tests/test_events_csv.py::test_a_file_that_is_no_list_of_events_or_too_large_is_refused`) |
+| | T | A file with one bad row is half imported, or a row becomes something no pack's event may be (A) | Medium | Every row is read by the checks a pack's event gets before anything is asked; one refusal refuses the file (built: `read_events`, `tests/test_events_csv.py::test_a_bad_row_refuses_the_whole_file_at_its_row_and_column`) |
+| | I | A refusal repeats what the file holds, which may be the wrong file chosen by mistake (A) | Low | A refusal gives the file's name, a row, a column of the app's own naming and words of the app's own, never a cell (built: `Problem`, `tests/test_events_csv.py::test_a_bad_row_refuses_the_whole_file_at_its_row_and_column`) |
+| | T, E | The list takes another source's prefix or title, two events of one name share an id, or a player's seat adds one (A, B) | Medium | The writer makes the prefix and each id inside the transaction and refuses a taken abbreviation or title; only a storyguide may ask, and no wire message does (built: `AddEventsSource`, `armarius/commands/permissions.py`, `tests/test_events_csv.py::test_the_writer_adds_a_list_once_and_only_for_a_storyguide`) |
 
 ## 6. Residual risks
 
@@ -158,3 +166,5 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 - **A lasting id proves nothing.** Whoever has a file can write another with its id and offer it as an update. The box that lists what an update would change, before anything does, is what guards against it, and that relies on the storyguide reading it.
 - **What an author wrote goes as written.** Names and text of House rules are shared word for word, so a note typed into one goes too. The box before an export lists the House rules but not their text.
 - **Ignored non-JSON files:** files inside a pack folder whose names do not end in `.json` are not read, though they are still checked for containment and counted against `max_files`.
+- **A removed list's ids come back.** Removing a source and bringing in another under its abbreviation can give the same id to a different entry, so a Place's rating for a day named by id then applies to that other day. This is so of every source, not of events files alone.
+- **Names are shown as written.** An event's name may hold characters that change the order text is drawn in, as any name may. The list shown before an import is what a storyguide agrees to.
