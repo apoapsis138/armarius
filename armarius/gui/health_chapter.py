@@ -12,6 +12,7 @@ from ..port import SectionView
 from .acts import act_buttons, table_section
 from .description_chapter import On, Sections, facts_of
 from .health_figures import fatigue_ladder, wound_track
+from .quick_toggles import toggle_row
 from .row_tables import row_table
 from .sections import dim_line, hint_line, link_line
 from .sheet_parts import subheading
@@ -66,7 +67,7 @@ def _health(wounds: SectionView, sections: Sections, on: On) -> QWidget:
         notes = [hint_line(each, p) for each in fatigue.notes]
         shown += [_headed(fatigue, on), fatigue_ladder(fatigue, ask, *notes)]
     if (conditions := sections.get("conditions")) is not None:
-        shown.append(_conditions(conditions, on))
+        shown.append(_conditions(conditions, sections.get("toggles"), on))
     if (harm := sections.get("harm")) is not None:
         shown.append(facts_of(harm.entries, p, 4, picks.chooser(harm.key)))
     if (care := sections.get("care")) is not None:
@@ -96,8 +97,9 @@ def _across(heading: QWidget, right: Sequence[QWidget]) -> QWidget:
     return box
 
 
-def _conditions(listed: SectionView, on: On) -> QWidget:
-    """A card of all that is so of them, each a link to what it does."""
+def _conditions(listed: SectionView, toggles: SectionView | None, on: On) -> QWidget:
+    """A card of all that is so of them, each a link to what it does, over the
+    switches chosen for it."""
     p = on.p
     card = Card(p)
     card.column.addWidget(_headed(listed, on))
@@ -107,4 +109,6 @@ def _conditions(listed: SectionView, on: On) -> QWidget:
         if links
         else dim_line("—", p)
     )
+    if toggles is not None and (switches := toggle_row(toggles, p, on.ask)):
+        card.column.addWidget(switches)
     return card

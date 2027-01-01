@@ -51,7 +51,8 @@ def roll_request(
     def asks(given: Mapping[str, Answer]) -> Asked:
         asking = Asking(found.context, given)
         roll.makes(asking)
-        ask_dice_choice(asking, viewer)
+        if ask_dice_choice(asking, viewer) == DICE_ENTER and not asking.questions:
+            return asking.asked()  # the window for their dice says it
         asking.says.append(roll.says)
         return asking.asked()
 

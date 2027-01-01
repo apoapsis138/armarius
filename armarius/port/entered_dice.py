@@ -138,16 +138,17 @@ def _botch_boxes(
 
 
 def _evaluate(
-    probe: EnteredRollProbe, title: str, given: Mapping[str, Answer]
+    probe: EnteredRollProbe, given: Mapping[str, Answer]
 ) -> tuple[tuple[Question, ...], tuple[int, ...] | None, str]:
     """What `_throw` finds of each throw the roll makes, in one window."""
     questions: list[Question] = []
     faces: list[int] = []
     several, throw = probe.following is not None, probe
     for at in count(1):
-        said = f"{title}, roll {at}" if several else title
+        note = "the face your d10 shows, 0 to 9."
+        note = f"Roll {at}: {note}" if several else note.capitalize()
         prefix = throw.thrown_mode if at == 1 else f"{throw.thrown_mode}_{at}"
-        asked, made, problem = _throw(throw, prefix, said, given)
+        asked, made, problem = _throw(throw, prefix, note, given)
         questions += asked
         if made is None:
             return tuple(questions), None, problem
@@ -160,13 +161,13 @@ def _evaluate(
 
 
 def _throw(
-    probe: EnteredRollProbe, mode: str, title: str, given: Mapping[str, Answer]
+    probe: EnteredRollProbe, mode: str, note: str, given: Mapping[str, Answer]
 ) -> tuple[tuple[Question, ...], tuple[Roll, tuple[int, ...]] | None, str]:
     """Replay `probe` against faces typed in `given` under keys that start with
-    `mode`, adding boxes as the die explodes or calls for botch dice."""
+    `mode`, adding boxes as the die explodes or calls for botch dice. `note` goes
+    with the first."""
     questions: list[Question] = []
     faces: list[int] = []
-    note = f"{title}: the face your d10 shows, 0 to 9."
     for _ in range(MOST_ENTERED_FACES + 1):
         step = probe.step(faces)
         if isinstance(step, Roll):
@@ -229,11 +230,11 @@ class EnteredDiceForm:
             return probe
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            questions, _, problem = _evaluate(probe, self.title, given)
+            questions, _, problem = _evaluate(probe, given)
             return Asked(questions=questions, about=self.says, problem=problem)
 
         def build(answers: Mapping[str, Answer]) -> Command:
-            _, faces, problem = _evaluate(probe, self.title, answers)
+            _, faces, problem = _evaluate(probe, answers)
             if problem or not faces:
                 raise ValueError(problem or "Type each die face first.")
             return replace(

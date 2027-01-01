@@ -12,7 +12,7 @@ from html import unescape
 from pathlib import Path
 
 import pytest
-from conftest import INFO, Falls
+from conftest import INFO, Falls, KeepAsIs, saga_snapshot
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -22,25 +22,47 @@ from gui_kit import (
     menu_of,
     press,
     press_on,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
     typed,
+    wait_until,
     window_fixture,  # noqa: F401
     words,
 )
+from joined_kit import joined
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractButton, QApplication, QDialog, QLabel, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QDialog,
+    QLabel,
+    QWidget,
+)
 from rules_kit import wound
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    saga_path_fixture,  # noqa: F401
+    writer_fixture,  # noqa: F401
+)
 
+from armarius import settings
+from armarius.commands import Applied, SingleWriter
 from armarius.gui.characteristic_cards import StateLabels
+from armarius.gui.date_field import DateField
 from armarius.gui.form_window import FormWindow
 from armarius.gui.health_figures import WoundBox
 from armarius.gui.portrait_frame import Frame
+from armarius.gui.quick_toggles import QuickTick
 from armarius.gui.widgets import Codex
+from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.records import Character, Condition, TakenEntry
+from armarius.remote.host import RemoteHost
+from armarius.remote.identity import HostIdentity
 from armarius.store import SagaReader
 
 GUNNAR = Character(
@@ -277,3 +299,262 @@ def test_the_dead_are_shown_as_dead_and_the_death_taken_back(
     assert titles == ["Epitaph: Gunnar", "Take back the death?"]
     assert _saved(path).dead_on is None
     assert "Health" in words(_shown(window))
+
+
+def _switch(within: QWidget, name: str) -> StateSwitch:
+    """The switch of that Condition, and what it stands at."""
+    (found,) = [
+        each
+        for each in within.findChildren(StateSwitch)
+        if each.accessibleName().startswith(f"{name}:")
+    ]
+    return found
+
+
+def _called(box: QWidget, name: str) -> QAbstractButton:
+    (found,) = [
+        each
+        for each in box.findChildren(QAbstractButton)
+        if each.isVisible() and each.accessibleName() == name
+    ]
+    return found
+
+
+@pytest.mark.shows("tab/character/Description | Description > Conditions")
+@pytest.mark.shows(
+    "tab/character/Description | Description > Health: virtue_state (More action)"
+)
+def test_conditions_are_changed_together_and_a_few_switched_on_the_sheet(
+    window: MainWindow, sagas: Path
+) -> None:
+    path = _opened(window, sagas)
+    assert not _shown(window).findChildren(StateSwitch)
+    before = saga_snapshot(path)
+
+    def name_one(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Empty for no end." in words(box)
+        typed(box, "Condition", "Deaf")
+        day = rows(box)["Last Day"]
+        assert isinstance(day, DateField)
+        QTest.keyClicks(day.line, "28 April 1220")
+        press(box, "OK")
+
+    def change(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        said = words(box)
+        for each in ("Rest and Travel", "Virtues and Flaws", "Your Own", "Quick"):
+            assert said.count(each) == 1, each
+        for each in ("Travelling Hard", "Berserk"):
+            _called(box, f"Quick: {each}").click()
+        QTest.mouseClick(_switch(box, "Berserk"), LEFT)
+        QTest.mouseClick(_switch(box, "Travelling Hard"), LEFT)
+        QTest.mouseClick(button_of(box, "Add"), LEFT)
+        QApplication.processEvents()
+        assert {"Deaf", "until 28 April 1220"} <= {*words(box)}
+        QTest.mouseClick(_called(box, "Delete: Blinded"), LEFT)
+        QTest.mouseClick(_called(box, "Edit: Vow of Silence"), LEFT)
+        QApplication.processEvents()
+
+    def leave(box: QDialog) -> None:
+        change(box)
+        box.reject()
+
+    def save(box: QDialog) -> None:
+        change(box)
+        button_of(box, "Save").click()
+
+    def rename(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Condition", "Vow of Peace")
+        press(box, "OK")
+
+    answers(window, leave, name_one, lambda box: box.reject())
+    press_on(_shown(window), "Edit Conditions", "conditions")
+    assert saga_snapshot(path) == before and not settings.quick_toggles()
+
+    titles = answers(window, save, name_one, rename)
+    press_on(_shown(window), "Edit Conditions", "conditions")
+    assert titles == ["Conditions: Gunnar", "Add a Condition", "Vow of Silence"]
+    who = _saved(path)
+    assert (who.travelling_hard, who.states) == (False, ("berserk",))
+    assert [each.name for each in who.conditions] == ["Vow of Peace", "Deaf"]
+
+    # Those ticked are on the sheet, and switch at once.
+    on_sheet = [
+        each.accessibleName() for each in _shown(window).findChildren(StateSwitch)
+    ]
+    assert on_sheet == ["Travelling Hard: Off", "Berserk: On"]
+    QTest.mouseClick(_switch(_shown(window), "Berserk"), LEFT)
+    QApplication.processEvents()
+    assert _saved(path).states == ()
+    assert _switch(_shown(window), "Berserk").state == "Off"
+
+
+def test_a_sheet_has_room_for_three_switches(window: MainWindow, sagas: Path) -> None:
+    sick = TakenEntry(id="vf_motion_sickness", copy_id="c1")
+    who = replace(GUNNAR, virtues_and_flaws=(*GUNNAR.virtues_and_flaws, sick))
+    settings.keep_quick_toggles(["elsewhere", "travelling_on_foot"])
+    _opened(window, sagas, who)
+    assert len(_shown(window).findChildren(StateSwitch)) == 1
+
+    def choose(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        ticks = {each.names: each for each in box.findChildren(QuickTick)}
+        assert [n for n, each in ticks.items() if each.isChecked()] == [
+            "travelling_on_foot"
+        ]
+        ticks["not_resting"].click()
+        ticks["travelling_hard"].click()
+        assert not ticks["state berserk"].isEnabled()
+        ticks["travelling_on_foot"].click()
+        assert ticks["state berserk"].isEnabled()
+        press(box, "Save")
+
+    answers(window, choose)
+    press_on(_shown(window), "Edit Conditions", "conditions")
+    assert settings.quick_toggles() == ("elsewhere", "not_resting", "travelling_hard")
+    assert len(_shown(window).findChildren(StateSwitch)) == 2
+
+
+def test_reserves_switched_off_cost_two_rolls_and_are_used_up_for_the_day(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DE p. 106."""
+    monkeypatch.setattr("armarius.gui.open_saga.SystemDice", lambda: Falls(8, 8))
+    strong = TakenEntry(id="vf_reserves_of_strength", copy_id="c1")
+    settings.keep_quick_toggles(["reserves"])
+    path = _opened(window, sagas, replace(GUNNAR, virtues_and_flaws=(strong,)))
+    name = "Reserves of Strength"
+    QTest.mouseClick(_switch(_shown(window), name), LEFT)
+    QApplication.processEvents()
+    assert _saved(path).reserves_on
+
+    def leave(box: QDialog) -> None:
+        assert any("makes two Fatigue rolls" in each for each in words(box))
+        box.reject()
+
+    titles = answers(
+        window, leave, lambda box: press(box, "Roll"), lambda box: box.accept()
+    )
+    for _ in range(2):
+        QTest.mouseClick(_switch(_shown(window), name), LEFT)
+        QApplication.processEvents()
+    assert titles == [f"{name}: Gunnar"] * 3
+    assert not _saved(path).reserves_on
+    used = _switch(_shown(window), name)
+    assert (used.state, used.isEnabled()) == ("Off", False)
+    assert "Used today" in words(_shown(window))
+
+
+def test_the_storyguide_rests_everyone_from_the_troupe(
+    window: MainWindow, sagas: Path
+) -> None:
+    path = saga(sagas, records=(GUNNAR,))
+    window.open_saga(path)
+    button = button_of(window.page(), "Rest Everyone")
+    QTest.mouseClick(button, LEFT)
+    QApplication.processEvents()
+    who = _saved(path)
+    assert (who.short_term_fatigue, who.long_term_fatigue) == (0, 1)
+    assert not button_of(window.page(), "Rest Everyone").isEnabled()
+
+
+@pytest.mark.shows("dialog/recovery-roll")
+@pytest.mark.shows(
+    "tab/character/Description | Description > Health: recovery_roll (More action)"
+)
+def test_a_recovery_is_rolled_with_their_own_dice_and_a_death_written_up(
+    window: MainWindow, sagas: Path
+) -> None:
+    """DE pp. 404-405."""
+    last_month = replace(INFO.date, month=2)
+    due = replace(wound("Medium"), day_taken=last_month, interval_from=last_month)
+    who = replace(GUNNAR, wounds=(due,), short_term_fatigue=0)
+    path = saga(sagas, replace(INFO, who_rolls="every"), (who,))
+    window.open_saga(path)
+    window.open_character(who.id)
+    assert "1 March 1220" in words(_shown(window))
+
+    def throw(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert any("it becomes a Light Wound" in each for each in words(box))
+        typed(box, "Stress die", "7")
+        press(box, "Enter")
+
+    titles = answers(window, throw, lambda box: box.accept())
+    click_row(_shown(window), "Medium")
+    press_on(_shown(window), "Recovery Roll", "wounds")
+    assert titles[0] == "Recovery: Gunnar, Medium Wound"
+    assert _saved(path).wounds[0].bonus == 3
+
+    def deadly(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Damage Total", "40")
+        press(box, "Record")
+
+    def write_up(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Take Back the Death" in buttons_of(box)
+        assert "Cancel" not in buttons_of(box)
+        typed(box, "Epitaph", "Held the bridge.")
+        press(box, "Save")
+
+    titles = answers(window, deadly, write_up)
+    press_on(_shown(window), "Record a Wound", "wounds")
+    assert titles == ["Record a Wound: Gunnar", "Gunnar Has Died"]
+    assert _saved(path).epitaph == "Held the bridge."
+    assert "“Held the bridge.”" in words(_shown(window))
+
+
+def test_a_player_reads_how_another_fares_and_changes_their_own(
+    window: MainWindow,
+    host: RemoteHost,
+    writer: SingleWriter,
+    saga_path: Path,
+    identity: HostIdentity,
+) -> None:
+    settings.keep_quick_toggles(["travelling_hard"])
+    for who in (GUNNAR, replace(GUNNAR, id="ch-own", name="Una", owner="ana")):
+        assert isinstance(writer.submit(KeepAsIs(record=who)).result(5), Applied)
+    joined(window, host, identity)
+    assert "Rest Everyone" not in buttons_of(window.page())
+
+    window.open_character(GUNNAR.id)
+    assert wait_until(lambda: "-5 to rolls" in words(window.page()))
+    for part in ("wounds", "fatigue", "conditions", "care"):
+        assert not buttons_of(_shown(window), part), part
+    hard = _switch(_shown(window), "Travelling Hard")
+    assert hard.read_only and not hard.toolTip()
+    boxes = _shown(window).findChildren(WoundBox)
+    assert len(boxes) == 5 and not any(
+        each.accessibleName().startswith("Record") for each in boxes
+    )
+
+    window.open_character("ch-own")
+    assert wait_until(lambda: "Una" in " ".join(words(window.page())))
+    offered = buttons_of(_shown(window), "wounds")
+    assert "Record a Wound" in offered and "Delete" not in offered
+
+    def add(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        QTest.mouseClick(button_of(box, "Add"), LEFT)
+        assert wait_until(lambda: "Deaf" in words(box))
+        assert wait_until(box.confirm.isEnabled)
+        press(box, "Save")
+
+    def name_one(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Condition", "Deaf")
+        assert wait_until(box.confirm.isEnabled)
+        press(box, "OK")
+
+    answers(window, add, name_one)
+    press_on(_shown(window), "Edit Conditions", "conditions")
+
+    def names() -> list[str]:
+        with SagaReader.open(saga_path) as reader:
+            who = reader.get(Character, "ch-own").record
+        return [each.name for each in who.conditions]
+
+    assert wait_until(lambda: names() == ["Blinded", "Vow of Silence", "Deaf"])

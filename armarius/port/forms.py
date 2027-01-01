@@ -159,7 +159,7 @@ class Question:
     #: said while none is picked.
     example: str = ""
     #: What the box a long list opens in is titled, beside other questions; for
-    #: blocks listed a line each, the box each is changed in.
+    #: blocks listed a line each, the box one is added in.
     opens: str = ""
     #: What is ticked in it, in words.
     ticked: str = ""
@@ -319,7 +319,7 @@ class FormRequest[Built = Command]:
     ) = None
     #: What agreeing to it is called.
     confirm: str = "OK"
-    #: What leaving it is called.
+    #: What leaving it is called; empty for no button, as the window closes.
     cancel: str = "Cancel"
     #: What kind of caution it is, for one that may be turned off; None for one
     #: that always asks.

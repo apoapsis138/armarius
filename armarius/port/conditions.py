@@ -412,7 +412,7 @@ def _own_asked(
         kind="blocks",
         now=tuple(each.answer for each in blocks),
         blocks=blocks,
-        opens="Condition",
+        opens="Add a Condition",
         adds="Add",
         new=new_block(blocks, after=len(held))
         if len(blocks) < MOST_CONDITIONS
@@ -450,14 +450,14 @@ def _one_asked(said: Ticked, calendar: SmallCalendar) -> tuple[Block, str]:
         name=" ".join(name.split()) or "New Condition",
         note=until(last),
         questions=(
-            Question(key="name", label="Name", kind="text", now=name),
-            Question(key="note", label="What It Does", kind="long_text", now=note),
+            Question(key="name", label="Condition", kind="text", now=name),
+            Question(key="note", label="Note", kind="text", now=note),
             Question(
                 key="last_day",
                 label="Last Day",
                 kind="date",
                 now=day,
-                example="No end",
+                note="Empty for no end.",
                 calendar=calendar,
             ),
         ),

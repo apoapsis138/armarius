@@ -265,14 +265,15 @@ def test_a_recovery_roll_says_what_each_total_does(path: Path, writer: SingleWri
     changed = SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="every")
     assert isinstance(writer.submit(changed).result(10), Applied)
     form = RecoveryRollForm(character_id="anas", wound_id="w-due")
-    request = _asked(path, form, DESKTOP)
-    assert request.title == "Recovery: Gunnar, Medium Wound"
-    steps = request.asked().says
+    # With nothing to choose, only the window for their dice opens.
+    assert not _asked(path, form, DESKTOP).asked().says
+    dice = _made(path, form, DESKTOP)
+    assert isinstance(dice, EnteredDiceForm)
+    assert dice.title == "Recovery: Gunnar, Medium Wound"
+    steps = dice.says
     assert steps.startswith("1 March 1220. Recovery Total +")
     assert "12 or more: it becomes a Light Wound. 6 to 11: it holds, +3" in steps
     assert "5 or less: it becomes a Heavy Wound." in steps
-    dice = _made(path, form, DESKTOP)
-    assert isinstance(dice, EnteredDiceForm) and dice.says == steps
     throw = _made(path, dice, DESKTOP, stress_face_0="2")
     done = answer(writer, throw)
     assert isinstance(done, Applied)

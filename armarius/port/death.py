@@ -117,7 +117,7 @@ class DeathWindow:
                 else None,
             ),
         )
-        return replace(made, then=then, left=self.then)
+        return replace(made, cancel="", then=then, left=self.then)
 
 
 def _dead(
@@ -135,7 +135,7 @@ def _epitaph(found: Subject, title: str, asked: Callable[..., Asked]) -> FormReq
         question = Question(
             key="epitaph",
             label="Epitaph",
-            kind="long_text",
+            kind="text",
             now=words,
             note="It can be left empty and written later, on the sheet.",
         )

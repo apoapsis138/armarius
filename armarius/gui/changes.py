@@ -30,7 +30,7 @@ from ..port import (
 from ..port.pages import Page, PageAsk
 from ..port.saga_content import SagaContentView
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
-from . import cautions, medallions, motion
+from . import cautions, medallions, motion, quick_toggles
 from .form_window import FormWindow
 from .move_told import MoveTold
 from .open_saga import SAGA_CONTENT
@@ -249,6 +249,8 @@ class Changes:
         win.ask(box)
         if box.outcome is None:
             opening.close()
+        elif quick_toggles.keep_ticked(box, win.tell):
+            win.redraw_in_place()
         if isinstance(box.outcome, Applied):
             cautions.turn_off(request.caution, box.tick, win, win.tell)
             self._tell(box.request.done(box.answers, box.outcome))

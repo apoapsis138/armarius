@@ -27,7 +27,9 @@ from PySide6.QtWidgets import (
 from ..port import Answer, Block, Question, Ticked
 from .cards import edit_button
 from .date_field import DateField
+from .form_entries import AskPart, EntriesField
 from .form_fields import FIELDS, Field, Said
+from .quick_toggles import switch_field
 from .style.pieces import Card, serif, text
 from .style.tab_order import into_view
 from .style.tokens import LABEL, VALUE, L, S
@@ -37,8 +39,13 @@ from .themes import Palette
 _NUMBER_WIDTH = 48
 
 
-def field_for(question: Question, said: Said, p: Palette) -> Field:
+def field_for(question: Question, said: Said, p: Palette, ask: AskPart) -> Field:
     """What draws a question picked from no long list."""
+    if question.quick:
+        return switch_field(question, said, p)
+    if question.kind == "blocks" and question.opens:
+        lines = EntriesField(question, said, p, ask)
+        return Field(lines, lines.show_question)
     if question.kind == "blocks":
         field = BlocksField(question, said, p)
         return Field(field, field.show_question)
