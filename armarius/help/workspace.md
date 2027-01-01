@@ -383,7 +383,7 @@ One that grows by experience also shows the experience it has and what its next 
 
 - **A Reputation they have** gains 1 experience, or as much as you type. The first deed for one that comes from a Virtue or Flaw gives the character their own, which starts at that score and takes its place on the sheet. Their own stays if the Virtue or Flaw goes, and can be edited and deleted.
 - **A general deed** is offered while one Reputation is meant to replace a bad one. It counts toward the bad one until the new one has the higher score, and toward the new one after that.
-- **A new Reputation** starts at a score of 1. Most characters should have no more than two (DE p. 387), so a third asks you to tick a box first.
+- **A new Reputation** starts at a score of 1. Most characters should have no more than two (DE p. 387), so a third asks you to tick a box first. A deed can't start a good one while a Flaw bars it: Judged Unfairly, Leprosy or Tainted With Evil (DE pp. 134-135, 146). If you rule otherwise, use **Add**.
 
 When the new Reputation is the higher and a deed would raise it, you can lower the bad one by 1 instead. That spends the experience the rise would have cost. A bad one that falls to 0 is taken off the sheet, but one a Virtue or Flaw also gives stays there at 0.
 

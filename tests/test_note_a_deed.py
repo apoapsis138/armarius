@@ -321,6 +321,29 @@ def test_a_deed_that_cant_be_noted_changes_nothing(
     assert words in refused.words
 
 
+@pytest.mark.parametrize(
+    ("flaw", "name"),
+    [
+        ("vf_judged_unfairly", "Judged Unfairly"),
+        ("vf_leprosy", "Leprosy"),
+        ("vf_tainted_with_evil", "Tainted With Evil"),
+    ],
+)
+def test_no_deed_starts_a_good_reputation_a_flaw_bars(
+    tmp_path: Path, flaw: str, name: str
+):
+    """DE pp. 134, 135 and 146. A bad one may start all the same."""
+    barred = replace(OURS, virtues_and_flaws=(TakenEntry(id=flaw),), reputations=())
+    path = new_saga(tmp_path, barred)
+    good = StartsReputation(content="Pious", type=CHURCH, bad=False)
+    with writer_on(path) as writer:
+        refused = assert_refused_unchanged(writer, path, note(good))
+        assert refused.reason == "invalid"
+        assert f"{name} lets no one have a good Reputation." in refused.words
+        bad = note(replace(good, bad=True))
+        assert isinstance(writer.submit(bad).result(10), Applied)
+
+
 def test_a_deed_over_the_wire_is_the_command_it_says():
     """A seat names no Diary words and nobody else's record, and leaves out
     nothing that says which Reputation it means."""

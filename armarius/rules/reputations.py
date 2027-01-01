@@ -4,11 +4,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..catalog import DE_BOOK, NAME_BLANK, Catalog, Citation, CitedTable, EntryRef
-from ..records import Character, NonBlankText, Reputation, check_int
+from ..catalog import (
+    DE_BOOK,
+    NAME_BLANK,
+    BarsPositiveReputation,
+    Catalog,
+    Citation,
+    CitedTable,
+    EntryRef,
+)
+from ..records import Character, NonBlankText, Reputation, TakenEntry, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .modifiers import given_reputations
+from .modifiers import facts_in_force, given_reputations
 from .scores import score_from_xp, xp_for_score
 
 REPUTATION_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
@@ -279,12 +287,27 @@ def _started(context: RuleContext, deed: StartsReputation) -> NotedDeed:
         raise ValueError("The catalog has no such type of Reputation.")
     if any(each.key == made.key for each in held):
         raise ValueError("They have that Reputation already.")
+    for _, taken, fact in facts_in_force(context, BarsPositiveReputation):
+        # One barred in a House alone may still be had elsewhere.
+        if deed.bad or fact.in_house or fact.of_type not in (None, deed.type):
+            continue
+        raise ValueError(f"{no_good_one(context, taken, fact.of_type)}.")
     if past_most_reputations(context) and not deed.beyond_most:
         raise ValueError(
             f"Most characters should have no more than {MOST_REPUTATIONS} "
             "Reputations (DE p. 387)."
         )
     return NotedDeed(character=with_reputation(context, None, made), was=None, now=made)
+
+
+def no_good_one(context: RuleContext, bars: TakenEntry, of_type: str | None) -> str:
+    """That a Virtue or Flaw lets no one have a good Reputation, or one of that
+    type if it's said (DE pp. 134-135, 146)."""
+    table = context.catalog.known(of_type) if of_type else None
+    return (
+        f"{context.catalog.label(bars)} lets no one have a good "
+        f"{table.name if table else 'Reputation'}"
+    )
 
 
 def past_most_reputations(context: RuleContext) -> int:

@@ -50,7 +50,7 @@ from .modifiers import (
     social_statuses,
     standing,
 )
-from .reputations import held_reputations
+from .reputations import held_reputations, no_good_one
 from .stage_abilities import meets
 from .taking import as_created
 
@@ -288,11 +288,8 @@ def _given_though_barred(
     )
     if not giving:
         return []
-    table = context.catalog.known(of_type) if of_type else None
     return [
-        f"{context.catalog.label(bars)} lets no one have a good "
-        f"{table.name if table else 'Reputation'}, "
-        f"as they have from {', '.join(giving)}."
+        f"{no_good_one(context, bars, of_type)}, as they have from {', '.join(giving)}."
     ]
 
 
