@@ -49,6 +49,7 @@ from ..rules import (
     subject_score,
     subject_xp,
     time_lost,
+    unattended,
     with_gains,
 )
 from ..seats import Viewer, seen
@@ -65,11 +66,24 @@ from .forms import (
     FormRequest,
     Question,
 )
+from .lesson_questions import LESSONS_OFFERED
+from .lessons import read_lessons
 from .places import with_aura
 from .season_plans import how_far
-from .season_questions import OFFERED, SORTS, Asks, Began, Doing
+from .season_questions import (
+    SOLITARY,
+    SORTS,
+    Asks,
+    Began,
+    Doing,
+    Offered,
+    Planner,
+)
 from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
+
+#: Each thing a season may be spent at, in the order they are offered.
+OFFERED: Final[Mapping[ActivityName, Offered]] = {**SOLITARY, **LESSONS_OFFERED}
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
@@ -181,13 +195,16 @@ class PlanSeasonForm:
             began = Began(
                 activity=was,
                 book_id=starts.book_id if starts else None,
-                keeps=starts is held,
+                teacher_id=starts.teacher_id if starts else None,
+                changes=changing if held and held.activity else (),
             )
             # A lesson was where its teacher was, which anything else isn't.
             stays = None if held and _has_no_place(held) else held
             starts = stays if starts is held else starts
             places, place = _places(saga, viewer, catalog, found, starts, stays)
-            asks = _asks(saga, viewer, found, began)
+            lessons = read_lessons(saga, viewer, self.character_id, catalog)
+            plans_it = Planner(viewer=viewer, found=found, lessons=lessons)
+            asks = _asks(saga, plans_it, began)
         planning = _Planning(
             found=found,
             plans=plans,
@@ -226,13 +243,16 @@ def _from(now: SeasonYear) -> list[SeasonYear]:
 
 
 def _asks(
-    saga: SagaReads, viewer: Viewer, found: Subject, began: Began
+    saga: SagaReads, planner: Planner, began: Began, *, by_default: bool = False
 ) -> Mapping[ActivityName, Asks]:
-    """What each activity asks, the one they `began` with starting from that."""
+    """What each activity asks, or each there is `by_default`, the one they
+    `began` with starting from that."""
     was = began.activity.name if began.activity else None
+    other = Began(changes=began.changes)
     return {
-        name: each.reads(saga, viewer, found, began if was == name else Began())
+        name: each.reads(saga, planner, began if was == name else other)
         for name, each in OFFERED.items()
+        if each.usual or not by_default
     }
 
 
@@ -300,7 +320,7 @@ class _Planning:
         at = season or self.season
         doing = self.asks[name](asking, at) if name else Doing()
         activity = doing.activity
-        place = asking.pick("place", "Place", self.places, self.place)
+        place = self._place(asking, doing)
         times, until = self._length(asking, doing, at)
         days = self._days_away(asking, season)
         if season is None or activity is None or asking.problem:
@@ -311,53 +331,78 @@ class _Planning:
             character_id=self.found.character.id,
             season=season,
             activity=activity,
-            # One left where it was says nothing, as the rest of a run may be
-            # elsewhere.
-            place_id=None if place == _UNSAID or self._is_kept(place) else place,
+            place_id=self._place_told(place, doing),
             times=times,
             until=until,
             later=bool(self.run),
             book_id=doing.book_id,
+            teacher_id=doing.teacher_id,
+            teaches=doing.teaches,
+            parma_covers_students=doing.covers,
         )
-        command, refusal = self._ruled(asking, command, doing, days)
+        spent = dict[SeasonYear, str | None]()
+        command, refusal = self._ruled(asking, command, doing, days, spent)
+        told = dict[str, None]()
         if refusal is not None:
             asking.wrong(str(refusal))
+        else:
+            told = {
+                words: None for each in spent.items() for words in doing.tells(*each)
+            }
+        asking.advice += told
         tables, problem = doing.tables, ""
         if 0 <= days <= days_in(season):
             taken = isinstance(refusal, BookTaken)
-            context = doing.around(self.found.context, season, shared=not taken)
+            at_place = None if place == _UNSAID else place
+            context = doing.around(
+                self.found.context, season, at_place, shared=not taken
+            )
             lost = time_lost(context.character, season, days)
             problem = season_problem(
-                context, activity, season, lost, knows_source=doing.knows_book
+                context, activity, season, lost, knows_source=doing.knows_source
             )
-            tables += () if problem else would_give(context, activity, lost)
+            alone = unattended(context, activity)
+            if not problem or (alone and problem == alone.words):
+                tables += would_give(context, activity, lost)
         return (
             replace(
                 asking.asked(),
                 says="" if refusal else problem,
                 tables=tables,
                 facts=(self._owed(season.year, refusal),),
+                confirm="Save and Reveal" if told else "",
             ),
-            command,
+            doing.partner.with_both(command) if doing.partner else command,
         )
 
     def _ruled(
-        self, asking: Asking, command: PlanSeason, doing: Doing, days: int
+        self,
+        asking: Asking,
+        command: PlanSeason,
+        doing: Doing,
+        days: int,
+        spent: dict[SeasonYear, str | None],
     ) -> tuple[PlanSeason, Refusal | None]:
         """It with what their storyguide rules, who is asked only what would
         otherwise stop it, and why it can't stand. What was ruled before stands,
-        though it takes no ruling any more."""
+        though it takes no ruling any more. `spent` is told each season it comes to,
+        and where."""
+
+        def around(plan: SeasonPlan) -> RuleContext:
+            at, shared = plan.place_id or command.place_id, plan.book_shared
+            spent[when(plan)] = at
+            return doing.around(self.found.context, when(plan), at, shared=shared)
 
         def judged(ruling: SeasonRuling | None) -> tuple[PlanSeason, Refusal | None]:
             made = replace(command, ruling=ruling)
             refusal = made.why_not(
                 self.found.context,
                 self.plans,
-                lambda plan: doing.around(
-                    self.found.context, when(plan), shared=plan.book_shared
-                ),
-                knows_source=doing.knows_book,
+                around,
+                knows_source=doing.knows_source,
             )
+            if refusal is None and doing.partner:
+                refusal = doing.partner.why_not(doing.partner.with_both(made))
             return made, refusal
 
         if not self._rules:
@@ -390,6 +435,19 @@ class _Planning:
     def _rules(self) -> bool:
         return self.found.standing == "storyguide"
 
+    def _place(self, asking: Asking, doing: Doing) -> str:
+        if doing.where is None:
+            return asking.pick("place", "Place", self.places, self.place)
+        there = {_UNSAID: doing.where or "Not said"}
+        note = "A lesson is held where its teacher is."
+        return asking.pick("where", "Place", there, _UNSAID, note=note)
+
+    def _place_told(self, place: str, doing: Doing) -> str | None:
+        """As Plan Season is told of it. One left where it was says nothing, as the
+        rest of a run may be elsewhere."""
+        is_told = doing.partner is not None or not self._is_kept(place)
+        return place if is_told and place != _UNSAID else None
+
     def _is_kept(self, place: str) -> bool:
         held = self.held
         return held is not None and not _has_no_place(held) and held.place_id == place
@@ -410,6 +468,8 @@ class _Planning:
             offered = {_UNTIL: offered[_UNTIL]} if goal else {_REST: many}
         elif self.fixed:
             offered = {_ONCE: offered[_ONCE]}
+        elif doing.partner:
+            offered.pop(_UNTIL)
         picked = asking.pick("for", "For", offered, next(iter(offered)))
         if picked == _SEVERAL:
             return asking.number("times", "Seasons", 2), None
@@ -423,7 +483,7 @@ class _Planning:
         until = asking.number(
             "until", "Up to a score of", goal or min(scores, default=0) + 1
         )
-        known = doing.knows_book and activity
+        known = doing.knows_source and activity
         if known and season_hindrance(context, known) is None:
             last = asking.questions[-1]
             said = how_far(context, known, until)[1]
@@ -686,7 +746,8 @@ class DefaultPlanForm:
             found, plans = read
             own, who = found.character.default_plan, self.character_id
             read_of_them = RecordsRead({who: found.read.versions[who]})
-            asks = _asks(saga, viewer, found, Began(activity=own))
+            plans_it = Planner(viewer=viewer, found=found)
+            asks = _asks(saga, plans_it, Began(activity=own), by_default=True)
         context = found.context
         now_on = season_of(context.saga.date)
         unset = replace(context, character=replace(found.character, default_plan=None))

@@ -1,4 +1,6 @@
 """The lessons a character can join in a season, and who could teach them in it.
+`read_lessons` reads all of that there is for every season to come, and what it
+gives judges any of them with no saga, as a form asks.
 
 Pattern: Ports and Adapters. Both lists start from what `viewer` may read, so a
 teacher or a Place they may not know of is left out without a word. How many
@@ -7,12 +9,22 @@ both are what its teacher goes by."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
-from ..commands import lesson_of
+from ..commands import (
+    RecordsRead,
+    Reveal,
+    Students,
+    known_to,
+    lesson_among,
+    lesson_of,
+    revealed_among,
+    students_by_teacher,
+)
+from ..commands.season_work import when
 from ..records import (
     ARTS,
     LESSONS,
@@ -21,6 +33,7 @@ from ..records import (
     Character,
     Covenant,
     Place,
+    PlanGain,
     PlanSubject,
     SeasonPlan,
 )
@@ -42,8 +55,10 @@ from ..rules import (
     unexposed,
 )
 from ..seats import Viewer, seen
-from ..store import SagaReads
-from .subject import character_read
+from ..store import SagaReads, Stored
+from .forms import actor_for
+from .sheet import SeenContext
+from .subject import Subject, character_read
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -60,9 +75,23 @@ class JoinableLesson:
     place: str
     #: How many more can join. Once none can, it is listed all the same.
     places_left: int
+    #: How many it has in all.
+    places: int
     #: What it would give them, with all who are to come; empty for nothing, or
     #: if it is full.
     gains: str
+    #: The same in figures.
+    xp: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CouldGive:
+    """A lesson somebody could give a character, if they planned it."""
+
+    #: What the one who gave it would do, with the first Exposure open to them.
+    gives: Activity
+    #: The experience it would give the character, with nobody else in it.
+    xp: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -71,38 +100,242 @@ class CouldTeach:
 
     teacher_id: str
     teacher: str
-    #: What the one they taught would do, for everything they could teach them.
-    activities: tuple[Activity, ...]
+    #: Everything they could teach them.
+    lessons: tuple[CouldGive, ...]
     #: What they are to do that season as it is; empty if nothing is planned.
     their_season: str
+    #: Whether the viewer may plan for them too, and nothing is planned.
+    is_open: bool
+
+    @property
+    def activities(self) -> tuple[Activity, ...]:
+        """What the one they taught would do, for each of them."""
+        return tuple(as_taken(each.gives) for each in self.lessons)
 
 
 @dataclass(frozen=True, slots=True)
-class _Learner:
-    """Whom the lists are for, as their viewer reads them."""
+class _ToGive:
+    """A lesson that is to be given, where its teacher and its Place are both the
+    viewer's to know of."""
+
+    plan: SeasonPlan
+    lesson: Lesson
+    teacher: str
+    place: str
+
+
+@dataclass(frozen=True, slots=True)
+class _Teacher:
+    """Somebody who may be able to teach, as the viewer reads them."""
+
+    viewed: SeenContext
+    version: int
+    plans: Mapping[SeasonYear, Stored[SeasonPlan]]
+
+    @property
+    def context(self) -> RuleContext:
+        return self.viewed.rules
+
+    @property
+    def is_run(self) -> bool:
+        """Whether the viewer may plan for them."""
+        return self.viewed.standing != "anyone"
+
+    def days_away(self, season: SeasonYear) -> int:
+        plan = self.plans.get(season)
+        return plan.record.days_away if plan else 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Lessons:
+    """Every lesson there is for one character, and everyone who could give them
+    another, as one viewer may know of them. No saga is read for what is asked of
+    it."""
 
     context: RuleContext
-    lost: TimeLost
     #: Their covenant, if the viewer may know of it.
     home: Covenant | None
+    #: How many days of each season they are away.
+    days_away: Mapping[SeasonYear, int]
+    given: tuple[_ToGive, ...]
+    teachers: Mapping[str, _Teacher]
+    #: Whoever has a teacher already, one who gives them no lesson now included.
+    students: Mapping[str, Students]
+    #: The Players who know each hidden character by name, by their id.
+    known_to: Mapping[str, frozenset[str]]
 
-    def is_kept_from(self, lesson: Lesson, activity: Activity) -> bool:
-        return season_hindrance(self._in(lesson), activity, self.lost) is not None
+    def joinable(
+        self, season: SeasonYear, subject: PlanSubject | None = None
+    ) -> tuple[JoinableLesson, ...]:
+        found = [
+            (given.plan.place_id, row)
+            for given in self.given
+            if given.lesson.season == season
+            and (
+                subject is None or subject.key == given.lesson.activity.subjects[0].key
+            )
+            and (row := self._joinable(given))
+        ]
+        home = self.home.place_id if self.home else None
+        found.sort(key=lambda one: (not home or one[0] != home, *_by_name(one[1])))
+        return tuple(row for _, row in found)
 
-    def finds_full(self, lesson: Lesson, activity: Activity) -> bool:
-        """Whether they could have joined it if it weren't full."""
-        return season_hindrance(
-            self._in(lesson), activity
-        ) == NO_PLACE_LEFT and not self.is_kept_from(
-            replace(lesson, students=()), activity
+    def could_teach(
+        self, season: SeasonYear, subject: PlanSubject | None = None
+    ) -> tuple[CouldTeach, ...]:
+        found = [
+            (teacher.context.character.covenant_id, row)
+            for teacher in self.teachers.values()
+            if (row := self._able(teacher, season, subject))
+        ]
+        home = self.home.id if self.home else None
+        found.sort(key=lambda one: (not home or one[0] != home, *_by_name(one[1])))
+        return tuple(row for _, row in found)
+
+    def to_join(
+        self, teacher_id: str, takes: Activity, season: SeasonYear
+    ) -> Lesson | None:
+        """The lesson that teacher gives that season, if it is that one and the
+        viewer may know of it."""
+        for each in self.given:
+            lesson = each.lesson
+            if (
+                each.plan.character_id == teacher_id
+                and lesson.season == season
+                and lesson.activity.is_lesson_of(takes)
+            ):
+                return lesson
+        return None
+
+    def reveals(self, lesson: Lesson, *, anew: bool) -> tuple[Reveal, ...]:
+        """Whom it would tell of whom by name that they come to it, or that it is
+        given `anew` with them in it, leaving out whoever the viewer can't read."""
+        me = self.context.character
+        others = [each.context.character for each in (lesson.teacher, *lesson.students)]
+        shown = {me.id, *self.teachers}
+        return tuple(
+            each
+            for each in revealed_among(self.known_to, me, others, anew=anew)
+            if each.hidden.id in shown and each.shared_with.id in shown
         )
 
-    def gains(self, lesson: Lesson, activity: Activity) -> str:
-        context = self._in(lesson)
-        return gains_label(context, season_gains(context, activity, self.lost))
+    def to_plan(
+        self,
+        teacher_id: str,
+        gives: Activity,
+        season: SeasonYear,
+        place_id: str | None,
+    ) -> Lesson | None:
+        """The lesson that teacher would give, were it planned, with whoever is
+        left of one they gave there before."""
+        teacher = self.teachers[teacher_id]
+        plan = SeasonPlan(
+            id="",
+            character_id=teacher_id,
+            year=season.year,
+            season=season.season,
+            activity=gives,
+            place_id=place_id,
+        )
+        there = InLesson(context=teacher.context, days_away=teacher.days_away(season))
+        students = self.students.get(teacher_id, ())
+        return lesson_among(plan, there, students, self.context.character.id)
+
+    def teacher_to_plan(
+        self, teacher_id: str, viewer: Viewer
+    ) -> tuple[Subject, tuple[SeasonPlan, ...]]:
+        """Them and their plans, as `viewer`, who may plan for them, read them."""
+        teacher = self.teachers[teacher_id]
+        plans = teacher.plans.values()
+        read = {each.record.id: each.version for each in plans}
+        who = Subject(
+            viewed=teacher.viewed,
+            read=RecordsRead({teacher_id: teacher.version} | read),
+            actor=actor_for(viewer),
+        )
+        return who, tuple(each.record for each in plans)
+
+    def _lost(self, season: SeasonYear) -> TimeLost:
+        days = self.days_away.get(season, 0)
+        return time_lost(self.context.character, season, days)
 
     def _in(self, lesson: Lesson) -> RuleContext:
         return replace(self.context, lesson=lesson)
+
+    def _is_kept_from(self, lesson: Lesson, activity: Activity) -> bool:
+        lost = self._lost(lesson.season)
+        return season_hindrance(self._in(lesson), activity, lost) is not None
+
+    def _finds_full(self, lesson: Lesson, activity: Activity) -> bool:
+        """Whether they could have joined it if it weren't full."""
+        return season_hindrance(
+            self._in(lesson), activity
+        ) == NO_PLACE_LEFT and not self._is_kept_from(
+            replace(lesson, students=()), activity
+        )
+
+    def _gains(self, lesson: Lesson, activity: Activity) -> tuple[PlanGain, ...]:
+        return season_gains(self._in(lesson), activity, self._lost(lesson.season))
+
+    def _joinable(self, given: _ToGive) -> JoinableLesson | None:
+        """None for a lesson they can't join, unless it is only that it is full."""
+        lesson = given.lesson
+        activity = as_taken(lesson.activity)
+        if self._is_kept_from(lesson, activity) and not self._finds_full(
+            lesson, activity
+        ):
+            return None
+        places = places_in(lesson.teacher.context, lesson.activity)
+        left = places - len(lesson.students)
+        gains = self._gains(lesson, activity) if left > 0 else ()
+        return JoinableLesson(
+            teacher_id=given.plan.character_id,
+            teacher=given.teacher,
+            activity=activity,
+            doing=season_label(self.context, activity),
+            place=given.place,
+            places_left=max(0, left),
+            places=places,
+            gains=gains_label(self.context, gains),
+            xp=sum(each.xp for each in gains),
+        )
+
+    def _able(
+        self, teacher: _Teacher, season: SeasonYear, subject: PlanSubject | None
+    ) -> CouldTeach | None:
+        """None for one who can teach them nothing, or gives a lesson then
+        already."""
+        held = teacher.plans.get(season)
+        theirs = held.record.activity if held else None
+        context = teacher.context
+        gives_one = theirs is not None and theirs.is_given
+        if (held and held.record.applied) or gives_one:
+            return None
+        if is_incapacitated(context.character):
+            return None
+        there = InLesson(context=context, days_away=teacher.days_away(season))
+        found: dict[Activity, CouldGive] = {}
+        for gives in _could_give(context, subject):
+            takes = as_taken(gives)
+            lesson = Lesson(
+                season=season,
+                teacher=there,
+                activity=gives,
+                parma_covers_students=True,
+                students=(),
+            )
+            if takes not in found and not self._is_kept_from(lesson, takes):
+                xp = sum(each.xp for each in self._gains(lesson, takes))
+                found[takes] = CouldGive(gives=gives, xp=xp)
+        if not found:
+            return None
+        return CouldTeach(
+            teacher_id=context.character.id,
+            teacher=context.character.name or UNNAMED,
+            lessons=tuple(found.values()),
+            their_season=season_label(context, theirs) if theirs else "",
+            is_open=teacher.is_run and theirs is None,
+        )
 
 
 def joinable_lessons(
@@ -116,24 +349,8 @@ def joinable_lessons(
     """The lessons the character could join that season, of `subject` if one is
     asked about, those where their covenant stands first. None if there is no
     such character `viewer` may plan for."""
-    with saga.snapshot():
-        who = _learner(saga, viewer, character_id, catalog, season)
-        if who is None:
-            return None
-        given_then = saga.season_plans(in_season=(season.year, season.season))
-        found = [
-            (given.place_id, row)
-            for stored in given_then
-            if (given := stored.record).activity
-            and given.activity.is_given
-            and not given.applied
-            and given.character_id != character_id
-            and (subject is None or subject.key == given.activity.subjects[0].key)
-            and (row := _joinable(saga, viewer, who, given))
-        ]
-    home = who.home.place_id if who.home else None
-    found.sort(key=lambda one: (not home or one[0] != home, *_by_name(one[1])))
-    return tuple(row for _, row in found)
+    found = read_lessons(saga, viewer, character_id, catalog)
+    return found.joinable(season, subject) if found else None
 
 
 def could_teach(
@@ -147,130 +364,75 @@ def could_teach(
     """Everyone `viewer` may read who gives no lesson that season and could give
     the character one, those of their covenant first. None if there is no such
     character `viewer` may plan for."""
+    found = read_lessons(saga, viewer, character_id, catalog)
+    return found.could_teach(season, subject) if found else None
+
+
+def read_lessons(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+) -> Lessons | None:
+    """None if there is no such character `viewer` may plan for."""
     with saga.snapshot():
-        who = _learner(saga, viewer, character_id, catalog, season)
-        if who is None:
+        found = character_read(saga, viewer, character_id, catalog)
+        if found is None or found[0].standing == "anyone":
             return None
-        found = [
-            (teacher.covenant_id, row)
-            for stored in saga.find(Character)
-            if (teacher := stored.record).id != character_id
-            and has_days(teacher)
-            and (row := _able(saga, viewer, who, teacher.id, season, subject))
-        ]
-    home = who.home.id if who.home else None
-    found.sort(key=lambda one: (not home or one[0] != home, *_by_name(one[1])))
-    return tuple(row for _, row in found)
+        context = found[0].rules
+        plans: dict[str, dict[SeasonYear, Stored[SeasonPlan]]] = {}
+        for stored in saga.season_plans():
+            plan = stored.record
+            plans.setdefault(plan.character_id, {})[when(plan)] = stored
+        own = plans.pop(character_id, {})
+        given = (
+            _to_give(saga, viewer, context, stored.record)
+            for theirs in plans.values()
+            for stored in theirs.values()
+        )
+        home_id = context.character.covenant_id
+        home = seen(viewer, saga, home_id) if home_id else None
+        return Lessons(
+            context=context,
+            home=home.record if home and isinstance(home.record, Covenant) else None,
+            days_away={at: each.record.days_away for at, each in own.items()},
+            given=tuple(each for each in given if each),
+            teachers={
+                who.id: _Teacher(*read, plans.get(who.id, {}))
+                for who in (stored.record for stored in saga.find(Character))
+                if who.id != character_id
+                and has_days(who)
+                and (read := character_read(saga, viewer, who.id, catalog))
+            },
+            students=students_by_teacher(saga, context),
+            known_to=known_to(saga),
+        )
 
 
 def _by_name(row: JoinableLesson | CouldTeach) -> tuple[str, str]:
     return row.teacher.casefold(), row.teacher_id
 
 
-def _learner(
-    saga: SagaReads,
-    viewer: Viewer,
-    character_id: str,
-    catalog: Catalog,
-    season: SeasonYear,
-) -> _Learner | None:
-    found = character_read(saga, viewer, character_id, catalog)
-    if found is None or found[0].standing == "anyone":
+def _to_give(
+    saga: SagaReads, viewer: Viewer, context: RuleContext, given: SeasonPlan
+) -> _ToGive | None:
+    """None for what is no lesson to come, and for one whose teacher or Place the
+    viewer can't read."""
+    if given.applied or not (given.activity and given.activity.is_given):
         return None
-    context = found[0].rules
-    plan = _plan_of(saga, character_id, season)
-    home_id = context.character.covenant_id
-    home = seen(viewer, saga, home_id) if home_id else None
-    return _Learner(
-        context=context,
-        lost=time_lost(context.character, season, plan.days_away if plan else 0),
-        home=home.record if home and isinstance(home.record, Covenant) else None,
-    )
-
-
-def _plan_of(
-    saga: SagaReads, character_id: str, season: SeasonYear
-) -> SeasonPlan | None:
-    found = saga.season_plans(
-        character_id=character_id, in_season=(season.year, season.season)
-    )
-    return found[0].record if found else None
-
-
-def _joinable(
-    saga: SagaReads, viewer: Viewer, who: _Learner, given: SeasonPlan
-) -> JoinableLesson | None:
-    """None for a lesson they can't join, unless it is only that it is full."""
     teacher = seen(viewer, saga, given.character_id)
-    place = seen(viewer, saga, given.place_id) if given.place_id else None
     if teacher is None or not isinstance(teacher.record, Character):
         return None
+    place = seen(viewer, saga, given.place_id) if given.place_id else None
     where = place.record if place else None
     if given.place_id and not isinstance(where, Place):
         return None
-    lesson = lesson_of(saga, who.context, given)
-    if lesson is None:
-        return None
-    activity = _taken(lesson.activity)
-    if who.is_kept_from(lesson, activity) and not who.finds_full(lesson, activity):
-        return None
-    left = places_in(lesson.teacher.context, lesson.activity) - len(lesson.students)
-    return JoinableLesson(
-        teacher_id=given.character_id,
-        teacher=teacher.record.name or UNNAMED,
-        activity=activity,
-        doing=season_label(who.context, activity),
-        place=(where.name or UNNAMED) if isinstance(where, Place) else "",
-        places_left=max(0, left),
-        gains=who.gains(lesson, activity) if left > 0 else "",
-    )
+    lesson = lesson_of(saga, context, given)
+    at = (where.name or UNNAMED) if isinstance(where, Place) else ""
+    name = teacher.record.name or UNNAMED
+    return _ToGive(given, lesson, name, at) if lesson else None
 
 
-def _taken(given: Activity) -> Activity:
+def as_taken(given: Activity) -> Activity:
+    """What a student in that lesson does."""
     return Activity(name=LESSONS[given.name], subjects=given.subjects)
-
-
-def _able(
-    saga: SagaReads,
-    viewer: Viewer,
-    who: _Learner,
-    teacher_id: str,
-    season: SeasonYear,
-    subject: PlanSubject | None,
-) -> CouldTeach | None:
-    """None for one the viewer can't read, and for one who can teach them
-    nothing, or gives a lesson then already."""
-    found = character_read(saga, viewer, teacher_id, who.context.catalog)
-    plan = _plan_of(saga, teacher_id, season)
-    theirs = plan.activity if plan else None
-    if found is None or (plan and plan.applied) or (theirs and theirs.is_given):
-        return None
-    context = found[0].rules
-    if is_incapacitated(context.character):
-        return None
-    teacher = InLesson(context=context, days_away=plan.days_away if plan else 0)
-
-    def could_join(given: Activity) -> bool:
-        lesson = Lesson(
-            season=season,
-            teacher=teacher,
-            activity=given,
-            parma_covers_students=True,
-            students=(),
-        )
-        return not who.is_kept_from(lesson, _taken(given))
-
-    could_give = _could_give(context, subject)
-    found_so = {_taken(given): None for given in could_give if could_join(given)}
-    activities = tuple(found_so)
-    if not activities:
-        return None
-    return CouldTeach(
-        teacher_id=teacher_id,
-        teacher=context.character.name or UNNAMED,
-        activities=activities,
-        their_season=season_label(context, theirs) if theirs else "",
-    )
 
 
 def _could_give(

@@ -152,7 +152,7 @@ def places_in(teacher: RuleContext, activity: Activity) -> int:
     return max(1, STUDENTS_PER_POINT * score)
 
 
-def _asks_whose_subject(context: RuleContext, subject: PlanSubject) -> bool:
+def asks_whose_subject(context: RuleContext, subject: PlanSubject) -> bool:
     """Whether something they hold makes them better at one part of the Ability
     and worse at the rest, so that training another asks which it is."""
     if subject.ability_id is None:
@@ -213,7 +213,7 @@ def _no_teaching(context: RuleContext, activity: Activity) -> Hindrance | None:
 
 
 def _no_subject_said(context: RuleContext, activity: Activity) -> Hindrance | None:
-    if activity.in_their_subject is not None or not _asks_whose_subject(
+    if activity.in_their_subject is not None or not asks_whose_subject(
         context, activity.subjects[0]
     ):
         return None

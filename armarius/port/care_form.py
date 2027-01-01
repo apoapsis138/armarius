@@ -12,8 +12,6 @@ from ..commands import Command, SetMedics, revealed_by_medic
 from ..records import (
     MOST_AID,
     MOST_MEDIC_SCORE,
-    TROUPE,
-    UNNAMED,
     Character,
     MagicalAid,
     Medic,
@@ -37,6 +35,7 @@ from .medics import (
     tends_with,
 )
 from .move_forms import NO_SUCH_DAY, date_question
+from .reveals import reveal_told
 from .subject import character_read
 
 _NOBODY: Final = "nobody"
@@ -227,13 +226,7 @@ def _reveals(
     for each in everyone:
         medic = Medic(character_id=each.character.id)
         for told in revealed_by_medic(saga, patient, medic, cause):
-            name = told.hidden.name or UNNAMED
-            whose = f"{patient.name or UNNAMED}'s player"
-            if patient.owner == TROUPE:
-                whose = "Every player"
-            words[told.hidden.id] = (
-                f"☞ {whose} will know {name} by name. Nothing else of theirs is shown."
-            )
+            words[told.hidden.id] = reveal_told(told)
     return words
 
 

@@ -16,13 +16,23 @@ from lesson_kit import (
     AWARENESS,
     BEN,
     CRYPT,
-    HALL,
     HOME,
-    LIBRARY,
+    JULIA,
+    MARCUS,
+    OTHERS,
+    OTTO,
+    PLAYER,
     SG,
+    STORYGUIDE,
     TEACHING_IT,
+    VEILED,
     XP,
-    person,
+    a_saga,
+    admit,
+    change,
+    done,
+    give,
+    join,
     scores,
     taught,
     teaching,
@@ -80,23 +90,9 @@ NO_SUCH = "There is no such lesson for them to join."
 UNTOLD = "The lesson can't be given as planned."
 NO_MORE = " No more of these lessons are planned for them."
 CATALOG = load_definitive_edition()
-PLAYER, OTHERS = Viewer("ana", "player"), Viewer("ben", "player")
-STORYGUIDE = Viewer("sg", "storyguide")
 #: Everyone in the lessons these tests plan.
 MET = ("marcus", "julia", "otto")
 WATCH = Activity(name="exposure", subjects=(AWARENESS,))
-
-MARCUS = person("marcus", "Marcus", owner="ana", covenant_id="home")
-#: Ben's, whom Ana reads.
-JULIA = person("julia", "Julia", owner="ben", known=True)
-#: Whom everyone knows, and whom no player does.
-OTTO = person("otto", "Otto", known=True, abilities=scores(awareness=5, teaching=1))
-VEILED = replace(OTTO, id="veiled", name="Tytalus", known=False, storyguide_id="sg")
-
-
-def a_saga(folder: Path, *people: Character) -> Path:
-    folder.mkdir(exist_ok=True)
-    return new_saga(folder, CRYPT, HALL, LIBRARY, HOME, *people)
 
 
 @pytest.fixture(name="path")
@@ -109,47 +105,6 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
     with writer_on(path) as single:
         admit(single)
         yield single
-
-
-def admit(writer: SingleWriter) -> None:
-    for player in ("ana", "ben"):
-        writer.admit(player, "player")
-    writer.admit("sg", "storyguide")
-
-
-def done(writer: SingleWriter, asked: PlanSeason | Put | Delete) -> None:
-    result = writer.submit(asked).result(10)
-    assert isinstance(result, Applied), result
-
-
-def give(
-    writer: SingleWriter,
-    path: Path,
-    who: str = "otto",
-    actor: Actor = SG,
-    **said: Any,
-) -> None:
-    asked: dict[str, Any] = {"activity": teaching()} | said
-    done(writer, planning(path, actor, who=who, **asked))
-
-
-def join(
-    writer: SingleWriter,
-    path: Path,
-    who: str = "marcus",
-    actor: Actor = ANA,
-    **said: Any,
-) -> None:
-    asked: dict[str, Any] = {"activity": taught(), "teacher_id": "otto"} | said
-    done(writer, planning(path, actor, who=who, **asked))
-
-
-def change(writer: SingleWriter, path: Path, who: str, **said: Any) -> None:
-    with SagaReader.open(path) as saga:
-        stored = saga.get(Character, who)
-    read = RecordsRead({who: stored.version})
-    record = replace(stored.record, **said)
-    done(writer, Put(actor=SG, read=read, record=record, words="Changed."))
 
 
 def planned(
@@ -412,7 +367,10 @@ def test_parma_covers_students_until_their_teacher_says_otherwise(
     with SagaReader.open(path) as saga:
         read = RecordsRead(saga.versions(["marcus", "otto"]))
     both = planning(path, SG, activity=taught(), teacher_id="otto", read=read)
-    done(writer, replace(both, teaches=teaching(), parma_covers_students=False))
+    away = SeasonRuling(days_away=5)
+    both = replace(both, teaches=teaching(), teacher_ruling=away)
+    done(writer, replace(both, parma_covers_students=False))
+    assert [plan_of(path, who).days_away for who in ("otto", "marcus")] == [5, 0]
     assert not plan_of(path, "otto").parma_covers_students
     assert plan_of(path, "marcus").parma_covers_students
 
@@ -480,6 +438,11 @@ def test_one_who_plans_for_both_plans_both_at_once_or_neither(
     )
     assert plans(path) == plans(path, "otto") == []
     change(writer, path, "otto", owner="ana")
+    # Only the teacher's own storyguide says what of the season they are away.
+    away = SeasonRuling(days_away=5)
+    assert_refused_unchanged(
+        writer, path, both(ANA, teacher_ruling=away), reason="not permitted"
+    )
     # What stops the student leaves the teacher with no plan either.
     change(writer, path, "marcus", abilities=scores(awareness=5))
     assert_refused_unchanged(writer, path, both(ANA), match="a higher score")
@@ -778,7 +741,7 @@ def test_the_planning_chapter_shows_lessons(path: Path, writer: SingleWriter):
     assert (ahead.cells[1], ahead.cells[3]) == ("Teaching", "Teaching +2 xp")
 
     same = student["seasons_ahead"].entries[1].acts[-1]
-    assert (same.label, bool(same.why_not)) == ("Same as Last Season", True)
+    assert (same.label, same.why_not) == ("Same as Last Season", "")
 
 
 def test_what_a_form_asks_first_is_what_planning_refuses(
@@ -831,8 +794,11 @@ def test_a_lesson_changed_on_the_form_moves_to_where_the_form_says(
     with SagaReader.open(path) as saga:
         form = EditSeasonForm(character_id="marcus", season=SPRING)
         request: Any = form.request(saga, PLAYER, CATALOG)
-    asked = {each.key: each.now for each in request.asked({}).questions}
-    assert (asked["activity"], asked["place"]) == ("exposure", "hall")
+    first = {each.key: each.now for each in request.asked({}).questions}
+    assert first["activity"] == "taught" and "place" not in first
+    instead = {"activity": "exposure"}
+    asked = {each.key: each.now for each in request.asked(instead).questions} | instead
+    assert asked["place"] == "hall"
     answers = asked | {"place": "library", "first": "ab_living_language occitan"}
     done(writer, request.command(answers))
     assert plan_of(path, "marcus").place_id == "library"
@@ -856,6 +822,7 @@ def test_a_seat_joins_and_gives_a_lesson_over_the_wire():
             "exposure": [{"ability_id": "ab_teaching"}],
             "with_specialty": True,
         },
+        "teacher_ruling": {"days_away": 5, "work_excused": True},
     }
     message = decode_client_message(json.dumps(asked).encode())
     assert isinstance(message, PlanSeasonMsg)
@@ -868,4 +835,5 @@ def test_a_seat_joins_and_gives_a_lesson_over_the_wire():
         teacher_id="otto",
         parma_covers_students=False,
         teaches=teaching(with_specialty=True),
+        teacher_ruling=SeasonRuling(days_away=5, work_excused=True),
     )

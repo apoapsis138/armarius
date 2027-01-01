@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
-from conftest import MAY_CAST
+from conftest import MAY_CAST, new_saga
+from season_kit import planning
 
-from armarius.commands import Seat
+from armarius.commands import (
+    Actor,
+    Applied,
+    Delete,
+    PlanSeason,
+    Put,
+    RecordsRead,
+    Seat,
+    SingleWriter,
+)
 from armarius.records import (
     AbilityXp,
     Activity,
@@ -16,6 +28,8 @@ from armarius.records import (
     PlanSubject,
     TakenEntry,
 )
+from armarius.seats import Viewer
+from armarius.store import SagaReader
 
 ANA, BEN, SG, OTHER = Seat("ana"), Seat("ben"), Seat("sg"), Seat("other")
 AWARENESS = PlanSubject(ability_id="ab_awareness")
@@ -74,3 +88,59 @@ CRYPT = Place(id="crypt", name="The Crypt", storyguide_id="sg")
 HALL = Place(id="hall", name="The Hall", known=True)
 LIBRARY = Place(id="library", name="A Library", known=True)
 HOME = Covenant(id="home", name="Durenmar", known=True, place_id="hall")
+
+PLAYER, OTHERS = Viewer("ana", "player"), Viewer("ben", "player")
+STORYGUIDE = Viewer("sg", "storyguide")
+
+MARCUS = person("marcus", "Marcus", owner="ana", covenant_id="home")
+#: Ben's, whom Ana reads.
+JULIA = person("julia", "Julia", owner="ben", known=True)
+#: Whom everyone knows, and whom no player does.
+OTTO = person("otto", "Otto", known=True, abilities=scores(awareness=5, teaching=1))
+VEILED = replace(OTTO, id="veiled", name="Tytalus", known=False, storyguide_id="sg")
+
+
+def a_saga(folder: Path, *people: Character) -> Path:
+    folder.mkdir(exist_ok=True)
+    return new_saga(folder, CRYPT, HALL, LIBRARY, HOME, *people)
+
+
+def admit(writer: SingleWriter) -> None:
+    for player in ("ana", "ben"):
+        writer.admit(player, "player")
+    writer.admit("sg", "storyguide")
+
+
+def done(writer: SingleWriter, asked: PlanSeason | Put | Delete) -> None:
+    result = writer.submit(asked).result(10)
+    assert isinstance(result, Applied), result
+
+
+def give(
+    writer: SingleWriter,
+    path: Path,
+    who: str = "otto",
+    actor: Actor = SG,
+    **said: Any,
+) -> None:
+    asked: dict[str, Any] = {"activity": teaching()} | said
+    done(writer, planning(path, actor, who=who, **asked))
+
+
+def join(
+    writer: SingleWriter,
+    path: Path,
+    who: str = "marcus",
+    actor: Actor = ANA,
+    **said: Any,
+) -> None:
+    asked: dict[str, Any] = {"activity": taught(), "teacher_id": "otto"} | said
+    done(writer, planning(path, actor, who=who, **asked))
+
+
+def change(writer: SingleWriter, path: Path, who: str, **said: Any) -> None:
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, who)
+    read = RecordsRead({who: stored.version})
+    record = replace(stored.record, **said)
+    done(writer, Put(actor=SG, read=read, record=record, words="Changed."))

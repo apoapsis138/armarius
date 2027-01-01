@@ -135,6 +135,8 @@ class PlanSeason(Command):
     #: The lesson their teacher, who has nothing planned, is to give in the same
     #: seasons, for an asker who plans for both. `place_id` is then where.
     teaches: Activity | None = None
+    #: What their storyguide says of the teacher's seasons then.
+    teacher_ruling: SeasonRuling | None = None
     #: What they read. None keeps whatever they read already, which the asker may
     #: not be shown.
     book_id: str | None = None
@@ -298,6 +300,8 @@ class PlanSeason(Command):
                 raise Refusal("Only a student in a lesson has a teacher.")
         elif self.place_id is not None and self.teaches is None:
             raise Refusal("A lesson is held where its teacher is.")
+        if self.teacher_ruling is not None and self.teaches is None:
+            raise Refusal("Nothing is planned for a teacher to be ruled on.")
         if self.book_id is not None and not (doing and doing.is_reading):
             raise Refusal("Only a reader has a book.")
         gives = self.teaches or doing
@@ -321,13 +325,19 @@ class PlanSeason(Command):
         for season in _from(self.season, min(self.times, MOST_SEASONS_IN_RUN)):
             if (held := theirs.get(season)) and held.activity:
                 raise Refusal(f"Their teacher already has a plan for {season}.")
+        return self.teachers_half()
+
+    def teachers_half(self) -> PlanSeason:
+        """What of it is the teacher's, for one who plans for both."""
+        assert self.teacher_id is not None
         return replace(
             self,
             character_id=self.teacher_id,
             activity=self.teaches,
             teacher_id=None,
             teaches=None,
-            ruling=None,
+            ruling=self.teacher_ruling,
+            teacher_ruling=None,
         )
 
     def _changed(self, old: SeasonPlan, place_id: str | None) -> SeasonPlan:

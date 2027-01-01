@@ -198,6 +198,7 @@ from .lessons import (
     NO_PLACE_LEFT,
     TEACHING_CITATION,
     TRAINING_CITATION,
+    asks_whose_subject,
     places_in,
     unattended,
 )
@@ -561,6 +562,7 @@ __all__ = [
     "as_created",
     "as_new_type",
     "as_they_were",
+    "asks_whose_subject",
     "attunements",
     "aura_changes_of",
     "aura_today",
