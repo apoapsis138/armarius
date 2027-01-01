@@ -84,6 +84,7 @@ def open_session(
     show: bool = True,
 ) -> None:
     close_session(window)
+    window.close_saga()
     window.joined = session
     if show:
         window.in_joined = True
@@ -259,12 +260,12 @@ def rejoin_saga(
             )
         return
     client.close()
-    if (paused is not None and not paused.client.has_derived_key) or (
-        dialog.seat_ended and _is_current(window, saga)
-    ):
-        close_session(window)
     if dialog.seat_ended:
+        if _is_current(window, saga):
+            close_session(window)
         forget_ended_seat(window, saga)
+    elif paused is not None and paused.held_end is not None:
+        paused.held_end()
 
 
 def change_passcode(window: MainWindow, saga: JoinedSaga) -> None:
@@ -295,6 +296,8 @@ def change_passcode(window: MainWindow, saga: JoinedSaga) -> None:
         )
 
     dialog = ChangePasscodeWindow(saga.display_name, _apply, window.palette_, window)
+    if current is not None and _is_current(window, saga):
+        current.over.connect(dialog.reject)
     try:
         if window.ask(dialog) == QDialog.DialogCode.Accepted:
             window.tell(
