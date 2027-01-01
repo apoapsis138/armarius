@@ -11,7 +11,6 @@ then made whole or not at all (workshop.py).
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Literal
 
@@ -22,7 +21,6 @@ from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .game_state import (
     FORMAT_VERSION,
-    GameState,
     GameStateMemento,
     HeldIn,
     PictureListing,
@@ -30,6 +28,7 @@ from .game_state import (
     capture_state,
     checked,
     once,
+    refuse_unknown_kinds,
     upgraded,
 )
 from .repository import SagaReads, SagaStore
@@ -69,9 +68,14 @@ class PlayerEntry(Strict):
     role: Role
 
 
-class SagaDocument(GameStateMemento[PictureEntry]):
+class _Envelope(Strict):
     format: Literal["armarius-saga"]
     format_version: int
+
+
+# The fields of the last base come first in the file, and in what a refusal
+# names first.
+class SagaDocument(GameStateMemento[PictureEntry], _Envelope):
     #: Absent from an export made before sagas kept a Diary.
     diary: list[DiaryLine] = Field(default_factory=list[DiaryLine])
     #: Absent from an export made before sagas kept Players. Carries ids,
@@ -132,6 +136,7 @@ def _document(text: str) -> SagaDocument:
         raise InvalidRecord(
             f"Exports at format version {document.format_version} can't be read."
         )
+    refuse_unknown_kinds(document, _HELD_IN)
     return document
 
 
@@ -151,36 +156,17 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
     return data
 
 
-@dataclass(frozen=True, slots=True)
-class _Import:
-    """An export checked whole, ready to be made a saga."""
-
-    state: GameState
-    pictures: list[tuple[PictureEntry, bytes | None]]
-    diary: list[DiaryLine]
-    players: list[SavedPlayer]
-
-
-def _checked(document: SagaDocument) -> _Import:
+def _build(path: Path, document: SagaDocument) -> None:
     state = checked(document, _HELD_IN)
     players = [
         SavedPlayer(id=entry.id, name=entry.name, role=entry.role)
         for entry in document.players
     ]
     once("player", ((p.id,) for p in players), _HELD_IN)
-    return _Import(
-        state=state,
-        pictures=[(entry, _picture_bytes(entry)) for entry in document.pictures],
-        diary=document.diary,
-        players=players,
-    )
-
-
-def _build(path: Path, whole: _Import) -> None:
-    state = whole.state
+    kept = [(entry, _picture_bytes(entry)) for entry in document.pictures]
     with SagaStore.create(path, state.info) as saga:
         with saga.write() as tx:
-            for entry, data in whole.pictures:
+            for entry, data in kept:
                 if data is None:
                     tx.keep_missing_picture(entry.kind, entry.name)
                 else:
@@ -190,7 +176,7 @@ def _build(path: Path, whole: _Import) -> None:
                 tx.keep_source(source)
             for left in state.overflow:
                 tx.keep_overflow(left.record_id, left.book, left.path, left.value)
-            for line in whole.diary:
+            for line in document.diary:
                 tx.keep_diary(
                     line.date,
                     line.actor,
@@ -200,7 +186,7 @@ def _build(path: Path, whole: _Import) -> None:
                     read_by_all=line.read_by_all,
                 )
         seats = saga.seats()
-        for player in whole.players:
+        for player in players:
             seats.add_player(player)
 
 
@@ -209,6 +195,6 @@ def import_saga(text: str, path: Path) -> SagaStore:
     Refused whole (InvalidRecord, LinkError or NewerSaga) if any of it fails
     the store's checks; FileExistsError if a saga, or what one left behind,
     is already there."""
-    whole = _checked(_document(text))
-    make_at(path, lambda built: _build(built, whole))
+    document = _document(text)
+    make_at(path, lambda built: _build(built, document))
     return SagaStore.open(path)

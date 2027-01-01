@@ -94,16 +94,8 @@ def date_secrets(record: dict[str, object], *, found_in: str) -> bool:
 
 def date_document(document: dict[str, object], *, found_in: str) -> None:
     """Date an export or a season snapshot at format version 1: its saga, its
-    records' Secrets, and the Diary of the one and the date the other's saga
-    was moved to."""
+    records' Secrets and its Diary, if it has one."""
     date_season(document.get("info"), found_in=found_in)
-    date_season(
-        document,
-        found_in=found_in,
-        year="advanced_to_year",
-        season="advanced_to_season",
-        date="advanced_to",
-    )
     for line in _objects(document.get("diary")):
         date_season(line, found_in=found_in)
     records = document.get("records")

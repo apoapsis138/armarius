@@ -10,11 +10,12 @@ a record's version or the change counter.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Final, cast
 
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from ..records import Record, SagaInfo, SagaSource
 from . import boundary, pictures, sources
@@ -30,10 +31,11 @@ from .typed_gear import drop_all_typed_gear
 #: The format version of every file that holds a game state (GLOSSARY, "Format
 #: version"). Raised only when an older Armarius would misread one; a migration
 #: of the saga's tables leaves it alone.
-#: Version 1 dated the saga, its Diary and its Secrets by year and season, and
-#: version 2 held a typed armor Protection and Encumbrance, version 3 had
-#: covenants that stood on no Place, and version 4 had a Calendar entry's
-#: `repeat` and date, and an imported event's `named_day`, for a recurrence.
+#: Version 1 dated the saga, its Diary, its Secrets and the move a season
+#: snapshot undoes by year and season. Version 2 held a typed armor Protection
+#: and Encumbrance, version 3 had covenants that stood on no Place, and version
+#: 4 had a Calendar entry's `repeat` and date, and an imported event's
+#: `named_day`, for a recurrence.
 FORMAT_VERSION: Final = 5
 
 
@@ -71,7 +73,9 @@ class GameStateMemento[P: PictureListing](Strict):
     overflow: list[OverflowEntry]
     pictures: list[P]
     #: Absent from a file made before a saga could have any.
-    sources: list[dict[str, JsonValue]] = []
+    sources: list[dict[str, JsonValue]] = Field(
+        default_factory=list[dict[str, JsonValue]]
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,10 +120,17 @@ def capture_state(saga: SagaReads) -> GameStateMemento[PictureListing]:
         )
 
 
-def upgraded(text: str, version: int, held_in: HeldIn) -> str:
+def upgraded(
+    text: str,
+    version: int,
+    held_in: HeldIn,
+    *,
+    date_envelope: Callable[[dict[str, object]], None] | None = None,
+) -> str:
     """The JSON in `text`, a file at format `version`, as `FORMAT_VERSION` has
-    it. What isn't shaped as that version had it is left for the store's door
-    to refuse."""
+    it. `date_envelope` dates what only this file held by season at version 1.
+    What isn't shaped as that version had it is left for the store's door to
+    refuse."""
     if not 1 <= version < FORMAT_VERSION:
         return text
     found_in = held_in.place
@@ -129,6 +140,8 @@ def upgraded(text: str, version: int, held_in: HeldIn) -> str:
         raise InvalidRecord(f"The {found_in} is damaged: {error}") from None
     if version <= 1:
         date_document(document, found_in=found_in)
+        if date_envelope is not None:
+            date_envelope(document)
     if version <= 2:
         drop_all_typed_gear(document)
     if version <= 3:
@@ -138,25 +151,34 @@ def upgraded(text: str, version: int, held_in: HeldIn) -> str:
     return json.dumps({**document, "format_version": FORMAT_VERSION})
 
 
+def refuse_unknown_kinds[P: PictureListing](
+    memento: GameStateMemento[P], held_in: HeldIn
+) -> None:
+    """InvalidRecord if `memento` holds records of a kind no saga has."""
+    unknown = sorted(set(memento.records) - set(BY_NAME))
+    if unknown:
+        raise InvalidRecord(
+            f"{held_in.subject} holds records of unknown kinds: {', '.join(unknown)}."
+        )
+
+
 def checked[P: PictureListing](
     memento: GameStateMemento[P], held_in: HeldIn
 ) -> GameState:
     """What `memento` holds, each part checked as a stored one is.
     InvalidRecord if any is damaged, unknown or there twice."""
     found_in = held_in.place
-    unknown = sorted(set(memento.records) - set(BY_NAME))
-    if unknown:
-        raise InvalidRecord(
-            f"{held_in.subject} holds records of unknown kinds: {', '.join(unknown)}."
-        )
+    refuse_unknown_kinds(memento, held_in)
     info = boundary.validate(SAGA, dict(memento.info), found_in=found_in)
     # A file from before copies had ids gets them as an older save does.
-    for character in memento.records.get("character", []):
+    characters = deepcopy(memento.records.get("character", []))
+    for character in characters:
         give_copy_ids(character)
+    held = {**memento.records, "character": characters}
     records = tuple(
         boundary.validate(kind, dict(fields), found_in=found_in)
         for kind in KINDS
-        for fields in memento.records.get(kind.name, [])
+        for fields in held.get(kind.name, [])
     )
     once("record", ((record.id,) for record in records), held_in)
     once(

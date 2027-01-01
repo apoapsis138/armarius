@@ -25,21 +25,29 @@ from .game_state import (
     GameStateMemento,
     HeldIn,
     PictureListing,
+    Strict,
     checked,
     upgraded,
 )
+from .season_stamps import date_season
 
 FORMAT = "armarius-season-undo"
 _HELD_IN: Final = HeldIn(place="season snapshot", subject="The season snapshot")
 
 
-class SeasonSnapshot(GameStateMemento[PictureListing]):
+class _Envelope(Strict):
     format: Literal["armarius-season-undo"]
     format_version: int
     saga_id: str
     captured_at_change_counter: int
     advance_change_counter: int
     advanced_to: SagaDate
+
+
+# The fields of the last base come first in the file, and in what a refusal
+# names first.
+class SeasonSnapshot(GameStateMemento[PictureListing], _Envelope):
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +113,17 @@ def remove_snapshot(saga_path: Path) -> None:
     snapshot_path(saga_path).unlink(missing_ok=True)
 
 
+def _date_envelope(document: dict[str, object]) -> None:
+    """Date the move a snapshot at format version 1 undoes."""
+    date_season(
+        document,
+        found_in=_HELD_IN.place,
+        year="advanced_to_year",
+        season="advanced_to_season",
+        date="advanced_to",
+    )
+
+
 def load_snapshot(saga_path: Path) -> LoadedSnapshot:
     """Read and validate the sibling season snapshot.
     MissingSnapshot if none is present; InvalidRecord if unreadable or damaged."""
@@ -123,7 +142,7 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
             raise InvalidRecord(
                 f"The season snapshot uses unsupported format version {version}."
             )
-        text = upgraded(text, version, _HELD_IN)
+        text = upgraded(text, version, _HELD_IN, date_envelope=_date_envelope)
     try:
         document = SeasonSnapshot.model_validate_json(text)
     except ValidationError as error:

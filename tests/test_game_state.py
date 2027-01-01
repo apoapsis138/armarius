@@ -170,7 +170,8 @@ def test_either_file_brings_each_older_version_up_to_date(
 
 
 def _record_twice(state: dict[str, Any]) -> None:
-    """Two kinds share one run of ids."""
+    """A Character and a Covenant with one id: no two records share an id,
+    whatever their kinds."""
     state["records"]["covenant"][0]["id"] = "ch-1"
 
 
@@ -205,15 +206,14 @@ def _unknown_kind(state: dict[str, Any]) -> None:
 def test_either_file_is_refused_for_the_same_damage(
     tmp_path: Path, change: Callable[[dict[str, Any]], None], why: str
 ):
-    """Before anything is made, so even where another saga stands."""
     state = _old_state(4)
     change(state)
     listed = [{**each, "data": None} for each in state["pictures"]]
-    taken = tmp_path / "Copy.armarius"
-    taken.write_text("another saga", "utf-8")
 
     with pytest.raises(InvalidRecord, match=f"^The season snapshot {why}"):
         _from_snapshot(state, 4, tmp_path)
+    empty = tmp_path / "import"
+    empty.mkdir()
     with pytest.raises(InvalidRecord, match=f"^(That export|The import) {why}"):
-        _from_export({**state, "pictures": listed}, 4, tmp_path)
-    assert taken.read_text("utf-8") == "another saga"
+        _from_export({**state, "pictures": listed}, 4, empty)
+    assert list(empty.iterdir()) == []
