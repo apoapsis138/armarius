@@ -709,7 +709,8 @@ _V27: tuple[str, ...] = ()
 
 
 def _migrate_v28(connection: Connection) -> None:
-    """Every event says how it recurs, and an aura is rated for an `event`."""
+    """Say how each event recurs, and call the `named_day` an aura is rated for
+    an `event`. What `recurring_events.py` can't convert stays as it is."""
     for table, change in (
         ("calendar_entry", name_recurrence),
         ("place", name_rated_events),

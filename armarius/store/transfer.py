@@ -43,8 +43,8 @@ FORMAT = "armarius-saga"
 #: "Format version"); a migration of the saga's tables leaves it alone.
 #: Version 1 dated the saga, its Diary and its Secrets by year and season, and
 #: version 2 held a typed armor Protection and Encumbrance, version 3 had
-#: covenants that stood on no Place, and version 4 had Calendar entries and
-#: imported events that didn't say how they recur.
+#: covenants that stood on no Place, and version 4 had a Calendar entry's
+#: `repeat` and date, and an imported event's `named_day`, for a recurrence.
 FORMAT_VERSION = 5
 
 

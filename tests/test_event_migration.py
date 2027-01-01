@@ -188,7 +188,7 @@ def _said(source: SagaSource) -> list[tuple[dict[str, Any], dict[str, Any] | Non
 def test_an_older_sagas_entries_ratings_and_sources_are_all_brought_up_to_date(
     path: Path, tmp_path: Path
 ):
-    """The pack brought in again then finds nothing changed on either side."""
+    """The pack brought in again then has nothing to ask about."""
     _age(path)
     with SagaStore.open(path) as saga:
         versions = {each.version for each in saga.find(CalendarEntry)}

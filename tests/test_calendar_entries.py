@@ -588,7 +588,8 @@ def test_wire_decoder_refuses_an_entry_that_says_more_than_it_may(
     assert caught.value.code == "malformed"
 
 
-#: Each breaks one rule of how an event recurs.
+#: None says how an event recurs: each has no day, or something missing, out of
+#: range or of no use.
 IMPOSSIBLE: tuple[dict[str, Any], ...] = (
     {},
     {"recurs": "daily"},
@@ -614,10 +615,9 @@ IMPOSSIBLE: tuple[dict[str, Any], ...] = (
         "month": 12,
         "day": 31,
         "weekday": "sunday",
-        "first_year": 1220,
-        "last_year": 1220,
-        "hour": 1,
+        "last_year": 1,
     },
+    {"recurs": "yearly", "month": 6, "day": 24, "hour": 1},
 )
 
 

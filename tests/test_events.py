@@ -43,7 +43,6 @@ MOVING: dict[str, Any] = {
     "easter_offset": 60,
     "day_kind": "holy_day",
 }
-#: Each way of recurring that isn't a fixed date or a count from Easter.
 WEEKLY: dict[str, Any] = {
     **HEAD,
     "id": "practice:market",
@@ -188,6 +187,26 @@ def test_a_yearly_event_falls_once_in_every_year(tmp_path: Path) -> None:
         while fell[-1] is not None:
             fell.append(next_after(found[name].recurrence, fell[-1]))
         assert [date.year for date in fell if date] == list(range(1, 10_000)), name
+
+
+def test_a_pack_has_events_that_come_once_or_for_some_years(tmp_path: Path) -> None:
+    """Advent Sunday is the first on or after 27 November: the 29th in 1220."""
+    advent = {"id": "practice:advent", "recurs": "weekday_from", "weekday": "sunday"}
+    catalog = with_days(
+        tmp_path,
+        {**FIXED, "recurs": "once", "year": 1220},
+        {**FIXED, **advent, "month": 11, "day": 27, "last_year": 1220},
+    )
+    fell = {
+        entry.id: [
+            next_after(entry.recurrence, day(year, 1, 1)) for year in (1220, 1221)
+        ]
+        for entry in catalog.events
+    }
+    assert fell == {
+        "practice:fair": [day(1220, 6, 24), None],
+        "practice:advent": [day(1220, 11, 29), None],
+    }
 
 
 @pytest.mark.parametrize(
