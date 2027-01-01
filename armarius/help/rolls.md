@@ -25,6 +25,13 @@ A roll is a die and everything added to it. Each part has a line of its own, wit
 
 A character can't make a roll with themselves.
 
+### When they are hurt or tired
+<!-- help: rolling-hurt -->
+
+What [wounds](help:wound-penalties) and [Fatigue](help:fatigue) take has a line each on every roll they lower. Soak has neither, and a Recovery roll has only Fatigue's.
+
+Someone Incapacitated, Unconscious or dead can't act, so a roll that is an action is refused. Soak, Recovery rolls and [a night's sleep](help:nights-sleep) aren't actions, and only the dead can't make those.
+
 ## Who rolls the dice
 <!-- help: entered-dice -->
 
@@ -34,7 +41,16 @@ A character can't make a roll with themselves.
 - **Entered dice allowed**: each roll offers **Dice** with **Roll for me** or **I'll roll it**, so you can roll real ten-sided dice at the table and enter the faces roll by roll.
 - **Every die entered**: the app never rolls at the host computer, except that a Recovery roll falling due as the date moves is the app's for a character another storyguide runs. Every other roll skips the **Dice** choice and opens the Entered dice window for the faces.
 
-Personality Trait and Reputation rolls from a character's sheet take entered dice.
+Personality Trait, Reputation, Fatigue and Recovery rolls from a character's sheet take entered dice. So do **Overdid It**, **Roll Tonight's Sleep**, the two rolls that end Reserves of Strength and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm).
+
+### As the date moves
+<!-- help: entered-dice-moves -->
+
+Some rolls fall due [as the date moves](help:moving-the-date): Recovery rolls, and the Stamina roll of someone Bound to (Realm).
+
+- **The app rolls**: the move makes them.
+- **Entered dice allowed**: where one falls due on the way, the move asks once whether the app rolls them all or you do.
+- **Every die entered**, or if you chose to roll: the date stops at each, and the Entered dice window opens for it. If you leave the window, the roll waits, and the date can't move past it. Make it from the character's sheet.
 
 ### Entering dice
 <!-- help: entered-dice-entering -->

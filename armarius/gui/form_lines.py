@@ -19,7 +19,8 @@ def width_of(questions: Sequence[Question]) -> int:
     """How wide the box that asks them is."""
     if not questions:
         return NARROW
-    return BROAD if any(each.kind == "blocks" for each in questions) else WIDE
+    wide = any(each.kind == "blocks" and not each.opens for each in questions)
+    return BROAD if wide else WIDE
 
 
 def place(grid: QGridLayout, rows: Rows, *, listing: bool) -> None:

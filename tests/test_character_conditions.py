@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal
 
@@ -48,12 +49,16 @@ from armarius.commands import (
     DeleteCondition,
     Desk,
     EditCondition,
+    EveryCondition,
+    FatigueMarks,
     Move,
+    OwnCondition,
     Put,
     RecordsRead,
     RefusedFor,
     RollAbility,
     Seat,
+    SetConditions,
     SetDate,
     SingleWriter,
     UndoAdvance,
@@ -69,9 +74,11 @@ from armarius.records import (
     Condition,
     SagaDate,
     SagaInfo,
+    TakenEntry,
 )
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
+from armarius.remote.secure import SecureChannel
 from armarius.rules import NO_AURA
 from armarius.store import SagaReader, SagaReads, SagaStore
 from armarius.store.transfer import export_saga, import_saga
@@ -102,6 +109,7 @@ def add(actor: Actor, who: str, name: str = "Blinded", note: str = "") -> AddCon
 
 
 BLINDED = Condition(id="c-1", name="Blinded")
+RIDING = FatigueMarks(travelling_hard=True)
 LAMED = Condition(id="c-2", name="Lamed", note="Fell.", last_day=day(3, 9))
 
 
@@ -141,6 +149,12 @@ def test_who_may_add_edit_and_delete_whose_conditions(
                 DeleteCondition(
                     actor=actor, read=read, character_id=who, condition_id="c-1"
                 ),
+                SetConditions(
+                    actor=actor,
+                    read=read,
+                    character_id=who,
+                    conditions=EveryCondition(marks=RIDING),
+                ),
             ),
             SEEDED,
         ):
@@ -157,18 +171,18 @@ def test_who_may_add_edit_and_delete_whose_conditions(
             assert outcome(writer.submit(asked).result(10)) == "applied"
     if expected != "applied":
         return
-    (kept,) = of(path, who).conditions
-    assert kept == Condition(id=kept.id, name="Turned to stone", note="Until kissed.")
-    assert kept.id not in ("", "c-1")
+    assert of(path, who).conditions == ()
+    assert of(path, who).travelling_hard
     name = of(path, who).name
     with SagaReader.open(path) as saga:
         entries = saga.diary()
     seat = actor.id if isinstance(actor, Seat) else ""
-    assert [(entry.actor, entry.words) for entry in entries] == [
+    assert [(entry.actor, entry.words) for entry in entries[:3]] == [
         (seat, f"{name} gained the Condition Turned to stone."),
         (seat, f"{name}'s Condition Blinded was changed, and is called Dazed."),
         (seat, f"{name}'s Condition Dazed was removed."),
     ]
+    assert "Turned to stone was removed" in entries[3].words
 
 
 @pytest.mark.parametrize(
@@ -197,6 +211,70 @@ def test_a_condition_that_cant_be_kept_is_refused(
     with seated(path) as writer:
         for each in (asked, edit):
             assert_refused_unchanged(writer, path, each, reason="invalid", match=words)
+
+
+def holder(**changed: Any) -> Character:
+    """Someone with a state to be in, Reserves to draw on and two Conditions."""
+    held = tuple(
+        TakenEntry(id=each, copy_id=each)
+        for each in ("vf_berserk", "vf_reserves_of_strength")
+    )
+    return replace(ANAS, virtues_and_flaws=held, conditions=(BLINDED, LAMED), **changed)
+
+
+def every(conditions: EveryCondition, version: int = SEEDED) -> SetConditions:
+    read = RecordsRead({"anas": version})
+    return SetConditions(
+        actor=ANA, read=read, character_id="anas", conditions=conditions
+    )
+
+
+def test_every_condition_is_changed_as_one(tmp_path: Path):
+    path = new_saga(tmp_path, KNOWN, HIDDEN, holder())
+    wanted = EveryCondition(
+        marks=RIDING,
+        states=("berserk",),
+        reserves_on=True,
+        own=(
+            OwnCondition(id="c-1", name="Dazzled"),
+            OwnCondition(name="Turned\n to stone ", note=" Until kissed. "),
+        ),
+    )
+    with seated(path) as writer:
+        assert outcome(writer.submit(every(wanted)).result(10)) == "applied"
+        after = of(path, "anas")
+        dazzled, stone = after.conditions
+        assert (after.travelling_hard, after.states) == (True, ("berserk",))
+        assert after.reserves_on
+        assert dazzled == Condition(id="c-1", name="Dazzled")
+        assert (stone.name, stone.note) == ("Turned to stone", "Until kissed.")
+        assert stone.id not in ("", "c-1")
+        with SagaReader.open(path) as saga:
+            (entry,) = saga.diary()
+        for part in ("Berserk was switched on", "Lamed was removed", "drew on"):
+            assert part in entry.words
+        kept = EveryCondition.of(after)
+        off = every(replace(kept, reserves_on=False), version=SEEDED + 1)
+        assert_refused_unchanged(writer, path, off, match="two Fatigue rolls")
+
+
+@pytest.mark.parametrize(
+    ("held", "asked", "said"),
+    [
+        ({}, {"states": ("guardian_angel",)}, "lets them be in that state"),
+        ({}, {"own": (OwnCondition(id="c-9", name="Lost"),)}, "Condition"),
+        ({}, {"own": (OwnCondition(id="c-1", name="A"),) * 2}, "duplicate"),
+        ({"long_term_fatigue": 5}, {"reserves_on": True}, "is Unconscious"),
+        ({"dead_on": day(3, 1), "death_cause": "injury"}, {}, "is dead"),
+    ],
+)
+def test_one_thing_refused_changes_none_of_their_conditions(
+    tmp_path: Path, held: dict[str, Any], asked: dict[str, Any], said: str
+):
+    path = new_saga(tmp_path, KNOWN, HIDDEN, holder(**held))
+    with seated(path) as writer:
+        wanted = every(EveryCondition(marks=RIDING, **asked))
+        assert_refused_unchanged(writer, path, wanted, match=said)
 
 
 def test_one_too_many_one_not_held_and_one_in_creation_are_refused(tmp_path: Path):
@@ -449,23 +527,27 @@ def test_conditions_are_exported_and_one_with_no_id_is_not_imported(
         import_saga(damaged, tmp_path / "bad.armarius")
 
 
+async def ask_over(
+    channel: SecureChannel, version: int, message: dict[str, Any]
+) -> dict[str, Any]:
+    whole = {
+        "character_id": "ch-ana",
+        "read": {"ch-ana": version},
+        "request_id": f"r-{version}",
+        "as_role": "player",
+    }
+    await send_json(channel, {**whole, **message})
+    while (answer := await recv_json(channel))["type"] == "view_update":
+        pass
+    return answer
+
+
 async def test_conditions_are_added_edited_and_deleted_over_wire(
     host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
 ) -> None:
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
-    async def ask(version: int, message: dict[str, Any]) -> dict[str, Any]:
-        whole = {
-            "character_id": "ch-ana",
-            "read": {"ch-ana": version},
-            "request_id": f"r-{version}",
-            "as_role": "player",
-        }
-        await send_json(ana_ch, {**whole, **message})
-        while (answer := await recv_json(ana_ch))["type"] == "view_update":
-            pass
-        return answer
-
+    ask = partial(ask_over, ana_ch)
     until = {"year": 1221, "month": 3, "day": 9, "night": False}
     added = {
         "type": "add_condition",
@@ -498,4 +580,33 @@ async def test_conditions_are_added_edited_and_deleted_over_wire(
     deleted = {**named, "type": "delete_condition"}
     assert (await ask(3, deleted))["status"] == "applied"
     assert of(saga_path, "ch-ana").conditions == ()
+    ana_pipe.close_peer()
+
+
+async def test_every_condition_is_set_over_wire(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    ask = partial(ask_over, ana_ch)
+    marks = dict.fromkeys(
+        ("not_resting", "travelling_on_foot", "baneful_circumstances"), False
+    )
+    every_one: dict[str, Any] = {
+        "type": "set_conditions",
+        "marks": {**marks, "travelling_hard": True},
+        "states": [],
+        "reserves_on": False,
+        "own": [{"name": "Blinded"}],
+    }
+    for bad in (
+        {**every_one, "marks": marks},
+        {**every_one, "states": ["x" * 1000]},
+        {**every_one, "own": [{"name": "x"}] * (MOST_CONDITIONS + 1)},
+        {**every_one, "own": [{"name": "x", "extra": 1}]},
+    ):
+        assert (await ask(1, bad))["code"] == "malformed"
+    assert (await ask(1, every_one))["status"] == "applied"
+    after = of(saga_path, "ch-ana")
+    assert after.travelling_hard
+    assert [each.name for each in after.conditions] == ["Blinded"]
     ana_pipe.close_peer()

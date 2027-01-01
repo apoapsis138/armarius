@@ -198,6 +198,14 @@ def _page_rules(p: Palette, page: str = "") -> str:
     QPushButton[chip="true"][chosen="true"]{page}, QPushButton[chip="true"][chosen="true"]{page}:hover, QPushButton[chip="true"][chosen="true"]{page}:default {{
         color: {p["background"]}; border: 1px solid {heading_ink}; background: {heading_ink};
     }}
+    *[step]{page} {{
+        color: {p["label"]}; background: {p["panel"]}; border: none; border-radius: 4px;
+        padding: 3px {S}px; font-family: "{DATA.face}"; font-size: {DATA.size}pt;
+    }}
+    QPushButton[step]{page}:hover {{ color: {p["heading"]}; }}
+    *[step="lit"]{page} {{
+        color: {pal.words_on(p["mark"], p)}; background: {p["mark"]}; font-weight: 600;
+    }}
 {setting_tones}
     {_card_rules(p, page)}
     """

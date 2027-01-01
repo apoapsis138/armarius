@@ -25,7 +25,7 @@ from .calendar_entries import (
 )
 from .casting import CastSpell
 from .command import SagaCommand
-from .conditions import AddCondition, DeleteCondition, EditCondition
+from .conditions import AddCondition, DeleteCondition, EditCondition, SetConditions
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
     BuyCharacteristics,
@@ -54,7 +54,6 @@ from .fatigue import (
     Rest,
     RestEveryone,
     SetFatigueMarks,
-    StopDrawingOnReserves,
 )
 from .gear import GiveGear
 from .house_rules import (
@@ -73,6 +72,7 @@ from .raw_vis import (
     SetTaintedVisUsed,
 )
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
+from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, RollCommand
 from .season_plans import PlanSeason, SetDefaultPlan
 from .sleep import RollTonightsSleep
@@ -185,6 +185,7 @@ def _may_act_for(
     | RecordWound
     | Rest
     | RollCommand
+    | SetConditions
     | SetFatigueMarks
     | SetMagicalAid
     | SetMedics
@@ -391,6 +392,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AwardConfidence: _runs_the_character,
     AddCondition: _may_act_for,
     EditCondition: _may_act_for,
+    SetConditions: _may_act_for,
     DeleteCondition: _may_act_for,
     AddRawVis: _may_change_vis,
     EditRawVis: _may_change_vis,

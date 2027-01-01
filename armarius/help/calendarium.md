@@ -26,15 +26,15 @@ Only the storyguide moves the date, and only forward. None of these passes the l
 
 **Do not ask this again** turns that question off for **Advance Here** and **Advance Until…** together, once you press **Advance**. It is kept on your own computer, not in the saga. **Reset Cautions**, in Settings, brings it back.
 
-A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, Conditions that end and, on the season's last night, hunger for vis and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
+A move works out what falls due on the way, in order: nights of rest and days of hard travel for Fatigue, Recovery rolls for wounds, Conditions that end and, on the season's last night, hunger for vis and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
 
 The date stops short of where you sent it when something needs you:
 
 - a wound leaves someone Incapacitated or dead, or Fatigue leaves someone Unconscious;
-- a roll could have Confidence spent on it;
+- a roll could have Confidence spent on it: spend it or not, as you choose;
 - a roll waits for dice you enter yourself (see [Who rolls the dice](help:entered-dice)).
 
-Once that is settled, move the date again.
+Once that is settled, move the date again. [Wounds and recovery](help:wounds-and-recovery) and [Fatigue](help:fatigue) say what each roll and night does.
 
 ### Bound to (Realm)
 <!-- help: bound-to-realm -->

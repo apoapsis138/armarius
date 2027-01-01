@@ -52,6 +52,9 @@ DayMarkKind = Literal["holy_day", "evil_day", "entry", "due", "event"]
 _ORDER: Final[tuple[DayMarkKind, ...]] = get_args(DayMarkKind)
 #: The most said of what is on the way to one day.
 MOST_ON_THE_WAY: Final = 12
+#: What falls due that is a roll.
+RECOVERY: Final = "Recovery roll"
+STAYS_WELL: Final = "Stamina roll"
 _NUMBERS: Final = [
     "No",
     "One",
@@ -184,11 +187,7 @@ class Almanac:
 
     def between(self, start: SagaDate, end: SagaDate) -> list[Happening]:
         """All from the day of `start` to that of `end`, in order."""
-        found = [
-            Happening(day, _mark(each), each.name, each)
-            for each in (*self.entries, *self.events)
-            for day in falls_between(each.recurrence, start, end)
-        ]
+        found = _falling((*self.entries, *self.events), start, end)
         found += [
             each
             for each in self.due
@@ -218,6 +217,23 @@ class Almanac:
                 else days_between(self.now, each.date) > 0 and each.date < target
             )
         ]
+
+
+def _falling(
+    found: tuple[CalendarEntry | Event, ...], start: SagaDate, end: SagaDate
+) -> list[Happening]:
+    return [
+        Happening(day, _mark(each), each.name, each)
+        for each in found
+        for day in falls_between(each.recurrence, start, end)
+    ]
+
+
+def happenings_on(
+    day: SagaDate, entries: tuple[CalendarEntry, ...], events: tuple[Event, ...]
+) -> list[Happening]:
+    """Each of them that falls on `day`, in order."""
+    return _each_event_once(_falling((*entries, *events), day, day))
 
 
 def in_lines(happenings: list[Happening]) -> tuple[str, ...]:
@@ -260,10 +276,10 @@ def _due_on(
     catalog: Catalog,
 ) -> Iterator[Happening]:
     who = character.name or UNNAMED
-    found = [(when, "Recovery roll") for when, _ in recoveries_due(character)]
+    found = [(when, RECOVERY) for when, _ in recoveries_due(character)]
     short = falls_short(saga, catalog, character.id, viewer)
     if short is not None and short.place_name is not None:
-        found.append((last_night(season_of(now)), "Stamina roll"))
+        found.append((last_night(season_of(now)), STAYS_WELL))
     if (tires := next_hard_travel(character)) is not None:
         found.append((tires, "Hard travel"))
     found += [

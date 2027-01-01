@@ -64,6 +64,7 @@ from ..rules import (
     counted_xp,
     halved_arts,
     in_points,
+    is_dead,
     is_given_free,
     next_ability_score_xp,
     next_art_score_xp,
@@ -78,9 +79,11 @@ from ..rules import (
 from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
+from .almanac import full_date
 from .biography import with_biography_act, with_notes_act
 from .casting_notes import marked, with_casting_notes
 from .creation import MoveToCreationForm, MoveToPlayForm, called, checks_of, signed
+from .death import events_on
 from .deleting import delete_act
 from .description import (
     DESCRIPTION,
@@ -92,6 +95,7 @@ from .description import (
 )
 from .entry_choices import given_by_copy
 from .forms import Act, actor_for
+from .health import HEALTH, header_labels, health_added
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
@@ -105,6 +109,7 @@ from .learned import (
     with_art_acts,
     with_spell_acts,
 )
+from .medics import medics_of
 from .move_forms import date_panel
 from .personal_gear import (
     ARMOR_COLUMNS,
@@ -119,6 +124,7 @@ from .personal_gear import (
     with_gear_notes,
 )
 from .portrait import portrait_edits
+from .recovery_forms import stays_well_waits
 from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
@@ -586,9 +592,10 @@ def _covenant_name(
 
 def _who_where_and_when(context: SeenContext, covenant: str) -> str:
     """What the character is, their covenant and the season the saga has
-    reached."""
-    kind, info = what_they_are(context.seen, context.catalog), context.saga
-    return f"{kind}  ·  {covenant or 'no covenant'}  ·  {season_of(info.date)}"
+    reached, or the day they died."""
+    kind, died = what_they_are(context.seen, context.catalog), context.character.dead_on
+    when = f"Died {full_date(died)}" if died else season_of(context.saga.date)
+    return f"{kind}  ·  {covenant or 'no covenant'}  ·  {when}"
 
 
 def _glance(context: SeenContext, covenant: str) -> tuple[Fact, ...]:
@@ -628,6 +635,7 @@ SECTIONS: dict[str, Section] = {
         reads=(*CHARACTERISTICS, "year_of_birth", *_MODIFIED),
         entries=characteristics,
     ),
+    **HEALTH,
     **DESCRIPTION,
     "abilities": Section(
         title="Abilities",
@@ -787,8 +795,12 @@ def character_sheet(
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen, catalog)
+        medics = medics_of(saga, viewer, viewed.character, catalog)
         panel = date_panel(saga, viewer)
         remark = season_remark(saga, viewer, viewed.seen, catalog)
+        waits = stays_well_waits(saga, viewer, character_id, catalog)
+        died = viewed.character.dead_on
+        events = events_on(saga, viewer, died, catalog) if died else ()
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -797,7 +809,11 @@ def character_sheet(
         actor=actor_for(viewer),
     )
 
-    added = {**_ADDED, "hermetic_background": partial(with_sigil, holder=holder)}
+    added = {
+        **_ADDED,
+        **health_added(medics, events=events, stays_well_waits=waits),
+        "hermetic_background": partial(with_sigil, holder=holder),
+    }
 
     def listed(key: str, section: Section) -> SectionView:
         view = SectionView(
@@ -842,6 +858,8 @@ def character_sheet(
         confidence=_confidence(viewed),
         season_remark=remark,
         glance=_glance(viewed, covenant),
+        labels=header_labels(viewed),
+        is_dead=is_dead(character),
         acts=(*header_acts(subject),),
         scores=score_edits(subject),
         seal=known_seal(subject),

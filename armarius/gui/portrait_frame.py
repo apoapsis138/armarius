@@ -65,6 +65,8 @@ class Frame(QWidget):
     ) -> None:
         super().__init__()
         self.p = p
+        #: The colours of its edge, its ground and the line round its picture.
+        self.inks = (p["accent"], p["panel"], p["heading"])
         self.setMinimumSize(self.LEAST)
         self.symbol = symbol
         self.picture = picture if picture is not None else QPixmap()
@@ -99,19 +101,30 @@ class Frame(QWidget):
 
     @classmethod
     def of_person(
-        cls, p: Palette, portrait: str, house: str, read: pictures.PortraitSource
+        cls,
+        p: Palette,
+        portrait: str,
+        house: str,
+        read: pictures.PortraitSource,
+        *,
+        mourned: bool = False,
     ) -> Frame:
         """A frame holding someone's portrait, or their House's symbol or the
-        figure of a person if they have none or it can't be drawn."""
-        symbol = pictures.pixmap(
-            pictures.person_symbol(house), p["heading"], cls.SYMBOL, 2.0
-        )
+        figure of a person if they have none or it can't be drawn. All of it is
+        in greys for one who is `mourned`."""
+        ink = pictures.grey_of(p["heading"]) if mourned else p["heading"]
+        symbol = pictures.pixmap(pictures.person_symbol(house), ink, cls.SYMBOL, 2.0)
         picture = (
             pictures.portrait_picture(portrait, read, cls.MOST, top=True)
             if portrait
             else None
         )
+        if mourned and picture is not None:
+            picture = pictures.in_greys(picture)
         frame = cls(p, symbol, picture)
+        if mourned:
+            edge, ground, line = (pictures.grey_of(each) for each in frame.inks)
+            frame.inks = (edge, ground, line)
         frame.broken = bool(portrait) and picture is None
         return frame
 
@@ -159,8 +172,9 @@ class Frame(QWidget):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         outer = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         inner = self.inner()
-        painter.setPen(QPen(QColor(self.p["accent"]), 2))
-        painter.setBrush(QColor(self.p["panel"]))
+        edge, ground, line = (QColor(each) for each in self.inks)
+        painter.setPen(QPen(edge, 2))
+        painter.setBrush(ground)
         painter.drawRoundedRect(outer, 4, 4)
         if self.has_picture():
             size = self.picture.size()
@@ -168,7 +182,7 @@ class Frame(QWidget):
             painter.drawPixmap(inner, self.picture, source)
         else:
             painter.drawPixmap(self.symbol_place(inner).toRect(), self.symbol)
-        painter.setPen(QPen(QColor(self.p["heading"]), 1))
+        painter.setPen(QPen(line, 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(inner)
         if self.marked():

@@ -304,6 +304,11 @@ def fact_targets(
     return frozenset(target for target in targets if target is not None)
 
 
+def states_offered(context: RuleContext) -> dict[str, VirtueOrFlaw]:
+    """Each state they may be in, with the Virtue or Flaw that lets them."""
+    return {fact.target: entry for entry, _, fact in facts_in_force(context, MayEnter)}
+
+
 def has_the_gift(context: RuleContext) -> bool:
     """Whether a Virtue they hold gives them The Gift (DE p. 83)."""
     return any(True for _ in facts_in_force(context, HasTheGift))

@@ -3,7 +3,7 @@ goes by, and what falls due (DE pp. 403-404, 408)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from typing import ClassVar, Literal
 
 from ..calendarium import in_words
@@ -19,7 +19,6 @@ from ..rules import (
     after_date_set,
     after_passing,
     counting_from,
-    done_with_reserves,
     drawing_on_reserves,
     fatigue_cost,
     fatigue_level,
@@ -60,7 +59,7 @@ class FatigueRoll(StressRoll):
         return fatigue_roll(context)
 
     def settle(self, change: Change, character: Character, made: Roll) -> str:
-        lost = _cost(made)
+        lost = levels_lost(made)
         if not lost:
             # Nothing is saved, so whoever asked alone is told of it.
             return super().settle(change, character, made)
@@ -73,12 +72,12 @@ class FatigueRoll(StressRoll):
         self, change: Change, character: Character, held: RollEvent, amended: Roll
     ) -> tuple[Character, str]:
         """Gives back what a roll that succeeds after all had cost."""
-        spared = _cost(held.roll) - _cost(amended)
+        spared = levels_lost(held.roll) - levels_lost(amended)
         now = change.saga.info().date
         return regain_fatigue(character, now, short_term=spared), ""
 
 
-def _cost(made: Roll) -> int:
+def levels_lost(made: Roll) -> int:
     outcome = made.outcome
     return fatigue_cost(met=outcome is None or outcome.met, botched=made.botched)
 
@@ -89,70 +88,25 @@ class DrawOnReserves(CharacterCommand):
     (DE p. 106)."""
 
     def changed(self, context: RuleContext) -> Character:
-        character = context.character
-        if why := _cant_tire(character):
-            raise ValueError(why)
-        if is_dead(character):
-            raise ValueError(f"{character.name} is dead.")
-        if is_incapacitated(character):
-            raise ValueError(f"{character.name} is Incapacitated and can't act.")
-        if is_unconscious(character):
-            raise ValueError(f"{character.name} is Unconscious and can't act.")
-        return drawing_on_reserves(context)
+        return drawing_while_fit(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
         return f"{after.character.name} drew on their Reserves of Strength."
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class StopDrawingOnReserves(FatigueRoll):
-    """Stop drawing on a character's Reserves of Strength, and make the two
-    Fatigue rolls that costs (DE p. 106), whatever state they are in by then."""
-
-    is_action: ClassVar[bool] = False
-    throws: ClassVar[int] = 2
-
-    def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
-        terms = super().terms(context)
-        if not context.character.reserves_on:
-            name = context.character.name
-            raise Refusal(f"{name} isn't drawing on their Reserves of Strength.")
-        return terms
-
-    def settle(self, change: Change, character: Character, made: Roll) -> str:
-        if not _cost(made):
-            return f"{character.name} made a Fatigue roll and lost none."
-        return super().settle(change, character, made)
-
-    def apply(self, change: Change) -> str:
-        told = super().apply(change)
-        tired = change.saga.get(Character, self.character_id).record
-        change.write.put(done_with_reserves(tired, change.saga.info().date))
-        return f"{tired.name} stopped drawing on their Reserves of Strength. {told}"
-
-    def reconsidered(
-        self, change: Change, character: Character, held: RollEvent, amended: Roll
-    ) -> tuple[Character, str]:
-        """Judges again any throw after this one too, from the same dice at the
-        Fatigue it would then have been thrown at."""
-        character, told = super().reconsidered(change, character, held, amended)
-        now = change.saga.info().date
-        spared = _cost(held.roll) - _cost(amended)
-        throws = change.latest_rolls.get(self.character_id, ())
-        later = throws[[each.id for each in throws].index(held.id) + 1 :]
-        for each in later:
-            thrower = regain_fatigue(each.character, now, short_term=spared)
-            context = self.judged_in(change.saga, change.catalog, thrower, NO_AURA)
-            breakdown, target = self.all_terms(context)
-            again = replace(each.roll, breakdown=breakdown, target=target)
-            back = _cost(each.roll) - _cost(again)
-            character = regain_fatigue(character, now, short_term=back)
-            spared += back
-            if again != each.roll:
-                change.rolls.append(
-                    replace(each, character=thrower, roll=again, shown=again)
-                )
-        return character, told
+def drawing_while_fit(context: RuleContext) -> Character:
+    """The character drawing on their Reserves of Strength. ValueError, in plain
+    words, if they can't."""
+    character = context.character
+    if why := _cant_tire(character):
+        raise ValueError(why)
+    if is_dead(character):
+        raise ValueError(f"{character.name} is dead.")
+    if is_incapacitated(character):
+        raise ValueError(f"{character.name} is Incapacitated and can't act.")
+    if is_unconscious(character):
+        raise ValueError(f"{character.name} is Unconscious and can't act.")
+    return drawing_on_reserves(context)
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,6 +173,56 @@ class RestEveryone(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class FatigueMarks:
+    """What a passing day does to a character's Fatigue."""
+
+    not_resting: bool = False
+    travelling_hard: bool = False
+    travelling_on_foot: bool = False
+    baneful_circumstances: bool = False
+
+    @classmethod
+    def of(cls, character: Character) -> FatigueMarks:
+        return cls(**{each.name: getattr(character, each.name) for each in fields(cls)})
+
+
+def marked(
+    change: Change, character: Character, marks: FatigueMarks
+) -> tuple[Character, str]:
+    """Save a character with those marks, once each day that already passed has
+    been counted without them; who they are then, and the Diary's words."""
+    context = _context(change.saga, change.catalog, character)
+    # A mark can always be taken off, whatever they hold by then.
+    if (
+        marks.baneful_circumstances
+        and not character.baneful_circumstances
+        and not is_weakened_by_circumstances(context)
+    ):
+        raise Refusal(f"{character.name} has no Baneful Circumstances.")
+    if (
+        marks.travelling_on_foot
+        and not character.travelling_on_foot
+        and not is_sick_unless_on_foot(context)
+    ):
+        raise Refusal(f"Travelling on foot changes nothing for {character.name}.")
+    now = change.saga.info().date
+    character = pass_waiting_days(change, character)
+    try:
+        after = replace(
+            character,
+            not_resting=marks.not_resting,
+            travelling_hard=marks.travelling_hard,
+            travelling_on_foot=marks.travelling_on_foot,
+            baneful_circumstances=marks.baneful_circumstances,
+        )
+    except ValueError as error:
+        raise Refusal(str(error)) from error
+    after = counting_from(after, now)
+    change.write.put(after)
+    return after, f"How {after.name}'s days pass was changed: {_marks(after)}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SetFatigueMarks(Command):
     """Set what a passing day does to a character's Fatigue, all of it at once.
     Each mark stays until it is set otherwise, and changes nothing of a night or
@@ -233,34 +237,13 @@ class SetFatigueMarks(Command):
 
     def apply(self, change: Change) -> str:
         character = _read(change, self.read, self.character_id)
-        context = _context(change.saga, change.catalog, character)
-        # A mark can always be taken off, whatever they hold by then.
-        if (
-            self.baneful_circumstances
-            and not character.baneful_circumstances
-            and not is_weakened_by_circumstances(context)
-        ):
-            raise Refusal(f"{character.name} has no Baneful Circumstances.")
-        if (
-            self.travelling_on_foot
-            and not character.travelling_on_foot
-            and not is_sick_unless_on_foot(context)
-        ):
-            raise Refusal(f"Travelling on foot changes nothing for {character.name}.")
-        now = change.saga.info().date
-        character = pass_waiting_days(change, character)
-        try:
-            marked = replace(
-                character,
-                not_resting=self.not_resting,
-                travelling_hard=self.travelling_hard,
-                travelling_on_foot=self.travelling_on_foot,
-                baneful_circumstances=self.baneful_circumstances,
-            )
-        except ValueError as error:
-            raise Refusal(str(error)) from error
-        change.write.put(counting_from(marked, now))
-        return f"How {character.name}'s days pass was changed: {_marks(marked)}."
+        marks = FatigueMarks(
+            not_resting=self.not_resting,
+            travelling_hard=self.travelling_hard,
+            travelling_on_foot=self.travelling_on_foot,
+            baneful_circumstances=self.baneful_circumstances,
+        )
+        return marked(change, character, marks)[1]
 
 
 def pass_waiting_days(change: Change, character: Character) -> Character:

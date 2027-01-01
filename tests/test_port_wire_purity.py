@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import MAY_CAST, new_saga, writer_on
+from conftest import INFO, MAY_CAST, new_saga, writer_on
+from rules_kit import wound
 from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
@@ -25,12 +26,13 @@ from sources_kit import (
 )
 
 import armarius.port
-from armarius.calendarium import days_later, season_of
+from armarius.calendarium import days_later, last_night, season_of
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
     Advance,
     Applied,
     Desk,
+    FatigueLost,
     RecordsRead,
     RollPersonality,
     SaveHouseRule,
@@ -75,6 +77,7 @@ from armarius.records import (
     Place,
     Recurrence,
     Reputation,
+    SagaDate,
     Secret,
     SourceEntry,
     TakenEntry,
@@ -279,6 +282,7 @@ STUDIES = replace(
         TakenEntry(id="vf_major_magical_focus", copy_id="c-focus"),
     ),
 )
+LONG_AGO = SagaDate(year=1220, month=2, day=1)
 NIGHT = DayRating(rating=5, day_kind="night")
 DELL = Place(
     id="dell",
@@ -296,6 +300,34 @@ MARKET = CalendarEntry(
     day_kind="neither",
 )
 VIGIL = replace(MARKET, id="vigil", name="Vigil", known=False)
+#: Hurt, tired and sure to sleep badly, with a wound to roll for.
+HURT = replace(
+    FLAMMA,
+    id="ch-hurt",
+    wounds=(
+        replace(wound("Incapacitating"), day_taken=LONG_AGO, interval_from=LONG_AGO),
+    ),
+    short_term_fatigue=1,
+    virtues_and_flaws=(
+        TakenEntry(id="vf_night_terrors", copy_id="c-terrors"),
+        TakenEntry(id="vf_reserves_of_strength", copy_id="c-reserves"),
+    ),
+    reserves_on=True,
+)
+DEAD = replace(FLAMMA, id="ch-dead", dead_on=LONG_AGO, death_cause="injury")
+AWAY = Covenant(id="cov-away", name="Away", known=True, place_id=DELL.id)
+BOUND = replace(
+    FLAMMA,
+    id="ch-bound",
+    covenant_id=AWAY.id,
+    virtues_and_flaws=(
+        TakenEntry(
+            id="vf_bound_to_realm",
+            copy_id="c-bound",
+            choices=(Chosen(blank="realm", value="faerie"),),
+        ),
+    ),
+)
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
@@ -351,7 +383,19 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         ("PP", "Practice Pack", marsh),
         ("VA", "Vale", pack(tmp_path, {**FEN_LORE, "id": "vale:lore"}, name="vale")),
     )
-    with writer_on(path) as writer, SagaReader.open(path) as saga:
+    (tmp_path / "hurt").mkdir()
+    # One whose date hasn't moved, so that a roll still waits in it.
+    still = new_saga(tmp_path / "hurt", HURT, DEAD)
+    (tmp_path / "ends").mkdir()
+    # One whose season ends tonight, in no aura that keeps them well.
+    ends = replace(INFO, date=last_night(season_of(INFO.date)), who_rolls="allowed")
+    ends = new_saga(tmp_path / "ends", DELL, AWAY, BOUND, info=ends)
+    with (
+        writer_on(path) as writer,
+        SagaReader.open(path) as saga,
+        SagaReader.open(still) as hurt,
+        SagaReader.open(ends) as ending,
+    ):
         assert isinstance(
             writer.submit(
                 SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
@@ -375,11 +419,18 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "day": (None, tonight),
             "ends": (season_of(tonight),),
             "moved_at": (saga.undoable_at,),
+            "wound_id": ("w-1",),
+            "level": (None, "Medium"),
+            "to": ("all", FatigueLost(1, 0)),
+            "toggle": ("not_resting", "reserves"),
+            "on": (True, False),
+            "conditions": (None,),
+            "met": (True, False),
             "EditEntryForm.entry_id": (MARKET.id,),
             "DeleteEntryForm.entry_id": (MARKET.id,),
             "RevealEntryForm.entry_id": (VIGIL.id,),
             "HideEntryForm.entry_id": (MARKET.id,),
-            "character_id": tuple(who.id for who in CAST),
+            "character_id": tuple(who.id for who in (*CAST, HURT, DEAD, BOUND)),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
@@ -461,16 +512,18 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                     ),
                 ),
             ),
-            "roll_id": ("r-1",),
-            "roll": (fell,),
-            "made": (RecoveredRoll(character_id=FLAMMA.id, roll_id="r-1", roll=fell),),
+            "rolls": ((("r-1", fell),),),
+            "made": (RecoveredRoll(character_id=FLAMMA.id, rolls=(("r-1", fell),)),),
+            "alive": ((DEAD.id,),),
         }
+        asked_in = (saga, hurt, ending)
         unopened = set[str]()
         for form in _form_classes():
             name = f"{form.__module__}.{form.__name__}"
             unopened.add(name)
             for made in _made(form, values):
-                asks = made.request(saga, DESKTOP, catalog)
+                each = (made.request(at, DESKTOP, catalog) for at in asked_in)
+                asks = next(filter(None, each), None)
                 if asks is not None:
                     unopened.discard(name)
                     _assert_json_roundtrip(asks.asked(), name)

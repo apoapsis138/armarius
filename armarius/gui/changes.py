@@ -9,16 +9,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from .. import port
 from ..commands import Applied, NeedsConfirmation, Refused
 from ..port import (
     OUT_OF_DATE,
     Act,
+    ActForm,
     Edit,
     Picked,
     SheetView,
@@ -29,13 +29,13 @@ from ..port import (
 from ..port.pages import Page, PageAsk
 from ..port.saga_content import SagaContentView
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
-from . import cautions, medallions, motion
+from . import cautions, medallions, motion, quick_toggles
 from .form_window import FormWindow
 from .move_told import MoveTold
 from .open_saga import SAGA_CONTENT, OpenSaga
-from .pictures import why_not_drawn
 from .places import Place
 from .player_view import switch_view
+from .portrait_choice import change_portrait
 from .season_turn import SeasonShow
 from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
@@ -200,38 +200,7 @@ class Changes:
         return None
 
     def change_portrait(self, edits: port.PortraitEdits) -> None:
-        """Ask for a picture and have it kept as a portrait. For one who has a
-        portrait already, ask first, as they may want none."""
-        window, another = self.window, edits.another
-        if another is not None:
-            prompt = another.yes_request()
-            box = FormWindow[bool, bool](
-                prompt,
-                lambda: prompt,
-                lambda agreed: agreed,
-                window.palette_,
-                window,
-                window.ask,
-            )
-            box.offer("Remove", False)
-            window.ask(box)
-            if not box.outcome:
-                if box.outcome is not None:
-                    self.ask_act(edits.act(None))
-                return
-        folder = Path.home() / "Pictures"
-        start = folder if folder.is_dir() else folder.parent
-        kinds = "PNG files (*.png *.jpg *.jpeg *.webp)"
-        chosen = QFileDialog.getOpenFileName(window, edits.choosing, str(start), kinds)
-        if not chosen[0]:
-            return
-        picture = port.read_picture(Path(chosen[0]))
-        if isinstance(picture, Told):
-            self._tell(picture)
-        elif why := why_not_drawn(picture):
-            window.tell("Choose a portrait", f"{edits.keeps} {why}".strip())
-        else:
-            self.ask_act(edits.act(picture))
+        change_portrait(self.window, edits, self.ask_act, self._tell)
 
     def _ask_form(self, opening: Opening) -> Applied | None:
         request, answering = opening.request, opening.evaluator
@@ -253,12 +222,28 @@ class Changes:
             initial=asked,
         )
         win.ask(box)
+        # Read now, as Qt may delete the box while a window after it is open.
+        ticks = quick_toggles.ticked(box)
         if box.outcome is None:
             opening.close()
         if isinstance(box.outcome, Applied):
             cautions.turn_off(request.caution, box.tick, win, win.tell)
             self._tell(box.request.done(box.answers, box.outcome))
-        return self.show(box.outcome)
+            self._ask_next(box.request.then(box.outcome))
+        elif box.outcome is None and not (answering and answering.why_over()):
+            self._ask_next(request.left)
+        made = self.show(box.outcome)
+        if made is not None and quick_toggles.keep_ticked(ticks, win.tell):
+            win.redraw_in_place()
+        return made
+
+    def _ask_next(self, form: ActForm | None) -> None:
+        if form is None:
+            return
+        sent = self._send(form)
+        # Nobody asked for it, so nobody is told that it can't be asked now.
+        if not (isinstance(sent, Refused) and sent.reason == "stale"):
+            self.show(sent)
 
     def _tell(self, told: Told | None) -> None:
         """Say it in a notice, or in the Inspector if it is for that."""
@@ -275,6 +260,7 @@ class Changes:
         result = self._send(request.command({}))
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
+            self._ask_next(request.then(result))
         else:
             opening.close()
         told = request.refused(result) if isinstance(result, Refused) else None

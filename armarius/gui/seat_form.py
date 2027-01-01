@@ -10,6 +10,7 @@ from typing import Final
 from ..port import Told
 from ..remote.client import HostSilentError, HostUnreachableError, SeatClientError
 from ..remote.page_asks import Answering, Asking, Made, TurnedDown
+from ..remote.view_codec import HeldForm
 from .waiting import Deliver
 
 FORM_LOST: Final = (
@@ -19,6 +20,10 @@ FORM_LOST: Final = (
 
 #: What came back from the host, or why nothing did.
 type HostAnswer = Answering | SeatClientError
+
+
+def held(handle: str) -> HeldForm | None:
+    return HeldForm(handle) if handle else None
 
 
 @dataclass(slots=True)
@@ -33,6 +38,8 @@ class SeatForm:
     lost: bool = False
     #: What the host said of it as it was agreed to.
     told: Told | None = None
+    #: What the host has to ask next, once it was agreed to.
+    then: HeldForm | None = None
 
     def ask(
         self, asking: Asking, deliver: Deliver[HostAnswer], request_id: str = ""
@@ -57,6 +64,8 @@ class SeatForm:
         self.open = isinstance(answer, TurnedDown) and answer.again
         if isinstance(answer, Made | TurnedDown):
             self.told = answer.told
+        if isinstance(answer, Made):
+            self.then = held(answer.then)
 
     def why_over(self) -> str:
         """Why it can't be saved, if the connection is why."""

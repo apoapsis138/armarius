@@ -14,6 +14,7 @@ import pytest
 from ann_kit import saved
 from conftest import Falls
 from gui_kit import (
+    answers,
     app_fixture,  # noqa: F401
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -75,10 +76,15 @@ def test_the_sheet_says_when_a_season_wont_keep_them_well(
 
 
 @pytest.mark.parametrize(
-    ("info", "die", "why"),
+    ("info", "die", "why", "asks"),
     [
-        ({}, [6], "A roll was made that can take Confidence"),
-        ({"who_rolls": "every"}, [], "A roll fell due and waits for its dice"),
+        ({}, [6], "A roll was made that can take Confidence", "Spend Confidence?"),
+        (
+            {"who_rolls": "every"},
+            [],
+            "A roll fell due and waits for its dice",
+            "Staying Well: Ann",
+        ),
     ],
 )
 def test_a_season_ended_on_the_sheet_stops_at_the_roll(
@@ -88,13 +94,16 @@ def test_a_season_ended_on_the_sheet_stops_at_the_roll(
     info: dict[str, Any],
     die: list[int],
     why: str,
+    asks: str,
 ) -> None:
     monkeypatch.setattr("armarius.gui.open_saga.SystemDice", lambda: Falls(*die))
     ann = replace(ANN, type="companion")
     path = saga_in(sagas, SUMMER, KEEP, HOME, ann, **info)
     window.open_saga(path)
     window.open_character(ann.id)
+    asked = answers(window, lambda box: box.reject())
     assert why in end_season(window)
+    assert asked == [asks]
     with SagaReader.open(path) as reader:
         assert reader.info().date == last_night(SUMMER)
     made = check("Summer") if die else None

@@ -5,8 +5,9 @@ from .abilities import (
     ability_held,
     ability_key,
     blank_problem,
+    specialty_in_use,
 )
-from .ability_use import ability_score_total, ability_total
+from .ability_use import ability_score_total, ability_total, halved_outside_specialty
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
 from .auras import attunements
@@ -37,6 +38,8 @@ from .condition import (
     FATIGUE_LEVELS,
     WOUND_PENALTIES,
     FatigueLevel,
+    Severity,
+    WoundRange,
     has_days,
     is_dead,
     is_incapacitated,
@@ -211,6 +214,7 @@ from .modifiers import (
     has_the_gift,
     other_house,
     social_statuses,
+    states_offered,
 )
 from .mythic_kinds import (
     check_mythic_kind,
@@ -247,12 +251,17 @@ from .raw_vis import (
     with_vis_used,
 )
 from .recovery import (
+    RECOVERY_CITATION,
+    RECOVERY_TABLE,
+    STABLE_BONUS,
+    RecoveryResult,
     after_overdoing_it,
     after_recovery,
     healing,
     medic_for,
     recoveries_due,
     recovery_from,
+    recovery_result,
     recovery_roll,
     recovery_waiting,
     recovery_with_aid,
@@ -278,7 +287,12 @@ from .reputations import (
     with_reputation,
 )
 from .requirements import advice_on, check_raised_scores, check_requirements
-from .reserves import done_with_reserves, drawing_on_reserves
+from .reserves import (
+    done_with_reserves,
+    drawing_on_reserves,
+    has_reserves,
+    reserves_used_today,
+)
 from .rolls import (
     CONFIDENCE_BONUS,
     MOST_BOTCH_ADJUSTMENT,
@@ -364,7 +378,7 @@ from .time_lost import (
     days_hurt_words,
     time_lost,
 )
-from .totals import soak_total
+from .totals import SOAK_CITATION, soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
     SIZE_POINTS,
@@ -386,6 +400,7 @@ from .vis_hunger import (
     without_ended_hungers,
 )
 from .wounds import (
+    WOUND_CITATION,
     aggravated,
     brought_back,
     cant_die,
@@ -420,11 +435,16 @@ __all__ = [
     "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
+    "RECOVERY_CITATION",
+    "RECOVERY_TABLE",
     "ROLL_CITATION",
     "RULE_GROUPS",
     "SIZE_POINTS",
     "SLOT_LABELS",
+    "SOAK_CITATION",
+    "STABLE_BONUS",
     "VIRTUE_AND_FLAW_CHECKS",
+    "WOUND_CITATION",
     "WOUND_PENALTIES",
     "Access",
     "AccessReason",
@@ -457,11 +477,13 @@ __all__ = [
     "Passing",
     "Pick",
     "RatioLine",
+    "RecoveryResult",
     "Roll",
     "RuleContext",
     "RuleGroup",
     "RuleKey",
     "SeededDice",
+    "Severity",
     "SharedApprenticeship",
     "SpendRow",
     "StartsReputation",
@@ -470,6 +492,7 @@ __all__ = [
     "TimeLost",
     "TimeOfLife",
     "Today",
+    "WoundRange",
     "YearsWork",
     "abilities_from",
     "ability_access",
@@ -590,6 +613,7 @@ __all__ = [
     "gone_hungry",
     "grant_ability",
     "halved_arts",
+    "halved_outside_specialty",
     "halvings",
     "handed_over",
     "harm_of",
@@ -598,6 +622,7 @@ __all__ = [
     "has_death_prophecy",
     "has_night_terrors",
     "has_reached",
+    "has_reserves",
     "has_the_gift",
     "has_tradition_house",
     "has_warning",
@@ -674,6 +699,7 @@ __all__ = [
     "raise_confidence_score",
     "recoveries_due",
     "recovery_from",
+    "recovery_result",
     "recovery_roll",
     "recovery_waiting",
     "recovery_with_aid",
@@ -687,6 +713,7 @@ __all__ = [
     "reputation_roll",
     "reputation_score",
     "reputation_types",
+    "reserves_used_today",
     "resolve_house_picks",
     "rested",
     "retake_with_gifts",
@@ -714,6 +741,7 @@ __all__ = [
     "sleep_roll",
     "soak_total",
     "social_statuses",
+    "specialty_in_use",
     "spend_confidence",
     "spend_row",
     "spend_vis",
@@ -721,6 +749,7 @@ __all__ = [
     "spends_from",
     "spends_of",
     "starting_spell_limit",
+    "states_offered",
     "status_refusal",
     "steps_emptied",
     "strongest",

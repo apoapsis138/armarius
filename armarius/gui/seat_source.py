@@ -41,7 +41,7 @@ from ..remote.page_asks import (
 from ..remote.view_codec import HeldForm
 from ..seats import Viewer
 from .eval_seam import FormEvaluator, TickForm
-from .seat_form import FORM_LOST, HostAnswer, SeatForm
+from .seat_form import FORM_LOST, HostAnswer, SeatForm, held
 from .source import TYPING_RESTS, Making, Opening, Sent
 from .step_edits import SaveOutcome
 from .waiting import Deliver, later, waited, when_free
@@ -324,6 +324,8 @@ class SeatSource(QObject):
             caution=opened.caution,
             refused=lambda _: form.told,
             done=lambda _given, _applied: form.told,
+            then=lambda _: form.then,
+            left=held(opened.left),
         )
         return Opening(
             request=request,
@@ -423,9 +425,10 @@ class SeatSource(QObject):
     def _lost(self, request_id: str = "") -> None:
         """Say that what was sent may have applied, once its box is closed. If
         it was a roll, its answer is asked for by `request_id`."""
-        who = self._window.character_id
-        if who and request_id:
-            self._lost_roll = LostRoll(character_id=who, roll_request_id=request_id)
+        if request_id:
+            self._lost_roll = LostRoll(
+                character_id=self._window.character_id, roll_request_id=request_id
+            )
         self._telling = True
         later(self, self._tell_lost)
 

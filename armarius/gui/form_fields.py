@@ -303,7 +303,7 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
         across.setSpacing(M)
         across.addWidget(field.widget)
         across.addWidget(beside, 1)
-    elif question.kind == "blocks":  # under its label, and what to know first
+    elif question.kind == "blocks" and not question.opens:  # under its label
         label.setFont(heading(HEADING, p, caps=True))
         set_ink(label, heading_ink(p))
         label.setContentsMargins(0, S, XS, 0)
