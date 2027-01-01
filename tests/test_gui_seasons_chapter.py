@@ -3,6 +3,7 @@ pressed offscreen."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -27,15 +28,24 @@ from gui_kit import (
 from PySide6.QtCore import QModelIndex, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton
-from season_kit import LOST, plans
+from season_kit import LOST, SPRING, plans
 from test_gui_season_turn import end_season
 
 from armarius import settings
+from armarius.commands import (
+    Applied,
+    Command,
+    DaysAway,
+    Desk,
+    Put,
+    RecordsRead,
+    Went,
+)
 from armarius.gui.act_rows import act_rows
 from armarius.gui.form_window import FormWindow
 from armarius.gui.window import MainWindow
 from armarius.port import Entry, SectionView
-from armarius.records import Character, SeasonPlan
+from armarius.records import Character, CharacterType, SeasonPlan
 
 MARCUS = Character(
     id="marcus", name="Marcus", type="magus", owner="ana", virtues_and_flaws=MAY_CAST
@@ -93,6 +103,19 @@ def test_a_folded_group_stays_folded_here_and_says_so(window: MainWindow):
     assert headings(window)[0] == "▸ No plan (1)"
 
 
+def submitted(window: MainWindow, command: Command) -> None:
+    assert window.saga is not None
+    assert isinstance(window.saga.writer.submit(command).result(10), Applied)
+
+
+def retyped(window: MainWindow, kind: CharacterType) -> None:
+    assert window.saga is not None
+    held = window.saga.reader.get(Character, "pelagius")
+    turned = replace(held.record, type=kind)
+    read = RecordsRead({"pelagius": held.version})
+    submitted(window, Put(actor=Desk(), read=read, record=turned, words="Changed."))
+
+
 def save(box: QDialog) -> None:
     assert isinstance(box, FormWindow)
     press(box, "Save")
@@ -102,8 +125,9 @@ def save(box: QDialog) -> None:
 def test_advance_season_has_each_plan_still_missing_made_and_then_goes_on(
     window: MainWindow, sagas: Path
 ):
-    """Each row opens that character's own form, over the list."""
-    path = new_saga(sagas, MARCUS, PELAGIUS)
+    """Each row opens that character's own form, over the list, which keeps to
+    what others change."""
+    path = new_saga(sagas, MARCUS, replace(PELAGIUS, owner="ben"))
     window.open_saga(path)
 
     def settle(box: QDialog) -> None:
@@ -112,6 +136,11 @@ def test_advance_season_has_each_plan_still_missing_made_and_then_goes_on(
         assert "One plan is needed before Spring 1220 can end." in said
         assert "Still to Plan (1)" in said
         assert not box.confirm.isEnabled()
+        # Somebody else's grog turns into a companion meanwhile, and back.
+        for kind, count in (("companion", 2), ("grog", 1)):
+            retyped(window, kind)
+            listed = f"Still to Plan ({count})"
+            assert wait_until(lambda listed=listed: listed in words(box))
         press_on(box, "Plan")
         said = words(box)
         assert "Every plan Spring 1220 needs is made." in said
@@ -161,6 +190,13 @@ def test_days_away_ticks_who_went_by_a_click_or_the_space_bar(
         QTest.keyClick(table, Qt.Key.Key_Space)
         assert spoken("Marcus") == "Marcus, not ticked"
         assert "Who Went (1)" in rows(box)
+        # Other days are entered for them meanwhile, and the list shows those.
+        gone = (Went("jocosa", 0),)
+        submitted(window, DaysAway(actor=Desk(), season=SPRING, days=7, who=gone))
+        press(box, "Save")
+        assert box.isVisible()
+        assert row_of("Jocosa").siblingAtColumn(4).data() == "7"
+        assert spoken("Jocosa") == "Jocosa, ticked"
         press(box, "Save")
 
     titles = answers(window, went)

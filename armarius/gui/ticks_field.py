@@ -38,6 +38,13 @@ def ticks_field(
     ticked: set[str] = set()
 
     def show(now: Question) -> None:
+        nonlocal entries
+        if now.listing and now.listing.entries != entries:
+            entries = now.listing.entries
+            newer = rows_model(columns, [(e.key, e.cells) for e in entries], numeric)
+            model.setRowCount(0)
+            for _ in entries:
+                model.appendRow(newer.takeRow(0))
         ticked.clear()
         if isinstance(now.now, tuple):
             ticked.update(each.value for each in now.now)

@@ -156,14 +156,16 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.reject()
 
     def _settle(self, act: Act) -> None:
-        """Ask one of what is to be settled first, then the form afresh."""
-        if self._run_aside_act is None:
+        if self._run_aside_act is not None:
+            self._run_aside_act(act)
+            self.look_again()
+
+    def look_again(self) -> None:
+        """Ask what is still to be settled first afresh, if anything is."""
+        if self._closed or self._asked.to_settle is None:
             return
-        self._run_aside_act(act)
-        if (newer := self.again()) is None:
-            self.reject()
-        else:
-            self._ask_afresh(newer)
+        self.error.hide()
+        self._ask_afresh(newer) if (newer := self.again()) else self.reject()
 
     def _ask_afresh(self, newer: FormRequest[Built]) -> None:
         self._baseline = FormBaseline(request=newer)
