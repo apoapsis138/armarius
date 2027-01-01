@@ -547,21 +547,47 @@ def test_a_run_until_done_stops_at_a_season_it_cant_be_learned_in(
         assert [each.season for each in mine] == ["Spring"]
 
 
+@pytest.mark.parametrize(
+    ("first", "then"), [("library", "hall"), ("library", None), ("crypt", "hall")]
+)
 def test_a_run_goes_on_wherever_its_teacher_teaches_next(
-    path: Path, writer: SingleWriter
+    path: Path, writer: SingleWriter, first: str, then: str | None
 ):
     done(writer, planning(path, BEN, who="julia", activity=WATCH))
-    give(writer, path, place_id="library")
+    give(writer, path, place_id=first)
     give(writer, path, season=SUMMER, place_id="crypt")
-    give(writer, path, season=SeasonYear("Spring", 1221), place_id="hall")
-    join(writer, path, until=3)
+    give(writer, path, season=SeasonYear("Spring", 1221), place_id=then)
+    if first == "crypt":
+        join(writer, path, actor=SG)
+        asked = planning(path, ANA, activity=taught(), until=3)
+        assert_refused_unchanged(writer, path, asked, match="Only their storyguide")
+        join(writer, path, actor=SG, until=3)
+        done(writer, planning(path, SG, SUMMER, None))
+    else:
+        join(writer, path, until=3)
     assert [each.season for each in plans(path)] == ["Spring"]
     assert isinstance(advance(writer, path), Applied)
     # Nobody tells Ana of the crypt.
     assert [(each.year, each.place_id) for each in plans(path)] == [
-        (1220, "library"),
-        (1221, "hall"),
+        (1220, first),
+        (1221, then),
     ]
+
+
+def test_a_run_doesnt_follow_a_teacher_its_player_cant_read(
+    path: Path, writer: SingleWriter
+):
+    done(writer, planning(path, BEN, who="julia", activity=WATCH))
+    give(writer, path, "veiled", place_id="library")
+    give(writer, path, "veiled", season=SUMMER, place_id="library")
+    join(writer, path, actor=SG, teacher_id="veiled", until=5)
+    (_, later) = plans(path)
+    done(writer, planning(path, SG, SUMMER, None))
+    # She keeps the goal her storyguide gave it.
+    join(writer, path, teacher_id=None, later=True)
+    assert plans(path)[0].goal == later.goal == 5
+    assert isinstance(advance(writer, path), Applied)
+    assert [each.season for each in plans(path)] == ["Spring"]
 
 
 def test_the_lists_put_their_own_place_first_and_can_be_narrowed(

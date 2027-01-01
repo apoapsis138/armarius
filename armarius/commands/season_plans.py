@@ -122,8 +122,7 @@ class PlanSeason(Command):
             for each in changing or [self._made(who, self.activity, place_id)]
         ]
         context = in_their_lesson(change.saga, context, new[0])
-        taught_by = new[0].teacher_id
-        if self.until and taught_by and not _reads(change, taught_by):
+        if self.until and new[0].teacher_id and not _knows_lesson(change, new[0]):
             # Each season it then went on in would tell them of their teacher's.
             raise Refusal("Only their storyguide can say how long these lessons last.")
         if self.until and has_reached(context, self.activity, self.until):
@@ -249,11 +248,9 @@ class PlanSeason(Command):
             return None
         where = given.place_id
         is_there = stays and old is not None and old.place_id == where
-        if not (is_there or self.teaches is not None) and not (
-            _reads(change, new.teacher_id) and (not where or _reads(change, where))
-        ):
-            return None
-        return replace(new, place_id=where)
+        new = replace(new, place_id=where)
+        may_join = is_there or self.teaches is not None or _knows_lesson(change, new)
+        return new if may_join else None
 
     def _rest_of_run(
         self,
@@ -468,6 +465,12 @@ def _plans_of(change: Change, character_id: str) -> dict[SeasonYear, SeasonPlan]
 
 def _reads(change: Change, record_id: str | None) -> bool:
     return bool(record_id) and seen(change.viewer, change.saga, record_id) is not None
+
+
+def _knows_lesson(change: Change, plan: SeasonPlan) -> bool:
+    """Whether the asker can read a student's teacher, and where the lesson is."""
+    at = plan.place_id
+    return _reads(change, plan.teacher_id) and (not at or _reads(change, at))
 
 
 def _is_same(one: Activity, other: Activity) -> bool:

@@ -305,17 +305,21 @@ def _next_to_spend(
     """A plan for the same in the first season after `spent` that isn't planned,
     and can go to it and leave them the work they owe. None if none can in all the
     years a season may be planned for. A student goes on only in a season their
-    teacher gives the lesson in."""
+    teacher gives the lesson in, and only if the season told of says nothing of a
+    teacher their player doesn't know of."""
+    if not _may_follow(saga, context.character, spent.teacher_id):
+        return None
     taken = {when(each) for each in plans}
     again = replace(spent, id="", applied=False, gains=(), days_away=0)
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
         others = spent_in(season.year, plans)
-        more = _where_taught(
-            saga, replace(again, year=season.year, season=season.season)
-        )
+        more = replace(again, year=season.year, season=season.season)
+        if more.activity.is_taken:
+            more = _where_taught(saga, more)
         if (
-            season not in taken
+            more is not None
+            and season not in taken
             and (
                 spent.work_excused
                 or not too_little_work(
@@ -334,11 +338,22 @@ def _next_to_spend(
     return None
 
 
-def _where_taught(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan:
-    """A student's `plan` where its lesson is that season, if that is a Place
-    every seat knows of; unchanged otherwise, as it would tell them of it."""
+def _where_taught(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
+    """A student's `plan` where its lesson is that season. None if there is none,
+    or it is at a Place not every seat knows of, which going there would tell of."""
     given = lesson_given(saga, plan)
-    at = saga.look_up(given.place_id) if given and given.place_id else None
-    if at is None or not isinstance(at.record, Place) or not at.record.known:
-        return plan
-    return replace(plan, place_id=at.record.id)
+    if given is None:
+        return None
+    at = saga.look_up(given.place_id) if given.place_id else None
+    if given.place_id and not (at and isinstance(at.record, Place) and at.record.known):
+        return None
+    return replace(plan, place_id=given.place_id)
+
+
+def _may_follow(saga: SagaReads, who: Character, teacher_id: str | None) -> bool:
+    """Whether a run may go on by itself with the teacher. Each season it went on
+    in would tell of theirs."""
+    found = saga.look_up(teacher_id) if teacher_id else None
+    if found is None or not isinstance(found.record, Character):
+        return True
+    return found.record.known or found.record.owner == who.owner
