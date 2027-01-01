@@ -190,6 +190,10 @@ def test_a_run_shared_in_a_later_season_opens_as_it_was_ruled(tmp_path: Path):
     asked = _request(path, form, RUNS).asked({})
     assert asked.problem == ""
     assert {each.key: each.now for each in asked.questions}["shared"] is True
+    with writer_on(path) as writer:
+        admit(writer)
+        _save(writer, path, form, RUNS)
+        assert [each.book_shared for each in plans(path)] == [False, True]
 
 
 def test_a_book_the_asker_isnt_shown_is_kept_and_never_named(tmp_path: Path):
@@ -217,13 +221,15 @@ def test_wisdom_from_ignorance_asks_what_the_book_teaches_them(tmp_path: Path):
     sufi = replace(
         MARCUS, abilities=scores(), virtues_and_flaws=held("vf_wisdom_from_ignorance")
     )
-    path = new_saga(tmp_path, HALL, HOME, sufi, SUMMA, OWN)
+    useless = replace(OWN, id="useless", title="Scrawls", quality=0)
+    path = new_saga(tmp_path, HALL, HOME, sufi, SUMMA, OWN, useless)
     with SagaReader.open(path) as saga:
         sheet = character_sheet(saga, ANA, "marcus", CATALOG)
     assert sheet is not None
     (books,) = (each for each in sheet.sections if each.key == "books")
-    told = books.entries[0].details
-    assert told is not None
+    told, empty = (each.details for each in books.entries)
+    assert told is not None and empty is not None
+    assert "Would give" not in {each.label for each in empty.facts}
     (gives,) = (each.value for each in told.facts if each.label == "Would give")
     assert "7 experience in Theology: Islam" in gives and "Awareness" not in gives
     asked = _asked(path, book="summa")

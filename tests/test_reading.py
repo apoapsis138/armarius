@@ -294,12 +294,14 @@ def test_the_rest_of_a_run_goes_on_to_no_score_its_new_book_cant_teach(
         admit(writer)
         excused = SeasonRuling(work_excused=True)
         done(writer, reading(saga, SG, book="more", until=5, ruling=excused))
-        assert_refused_unchanged(
-            writer,
-            saga,
-            reading(saga, later=True),
-            match="This book teaches no score above 3.",
-        )
+        last = plans(saga)[-1]
+        for season in (SPRING, SeasonYear(last.season, last.year)):
+            assert_refused_unchanged(
+                writer,
+                saga,
+                reading(saga, later=True, season=season),
+                match="This book teaches no score above 3.",
+            )
 
 
 def test_a_form_opened_before_its_book_was_deleted_plans_nothing(

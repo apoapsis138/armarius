@@ -355,19 +355,21 @@ class _Planning:
         made, refusal = judged(ruling)
         shares = excused = None
         if isinstance(refusal, BookTaken):
-            book_id = doing.book.book.id if doing.book else None
-            changes = self.run or ((held,) if held else ())
-            before = any(e.book_shared and e.book_id == book_id for e in changes)
-            shares = asking.yes(
+            # Ticked if what was ruled is enough, and left so, it rules on no
+            # season of a run that wasn't ruled on.
+            _, still = judged(replace(ruling, shares_book=None))
+            before = not isinstance(still, BookTaken)
+            ticked = asking.yes(
                 "shared", "Allow sharing the book", str(refusal), before
             )
+            shares = None if ticked and before else ticked
             made, refusal = judged(replace(ruling, shares_book=shares))
         if isinstance(refusal, TooLittleWork):
             before = bool(held and held.work_excused)
             excused = asking.yes(
                 "excused", "Allow too few seasons of work", str(refusal), before
             )
-            ruling = replace(ruling, work_excused=excused, shares_book=bool(shares))
+            ruling = replace(ruling, work_excused=excused, shares_book=shares)
             made, refusal = judged(ruling)
         ruling = replace(ruling, work_excused=excused, shares_book=shares)
         return replace(made, ruling=ruling), refusal

@@ -251,8 +251,9 @@ class PlanSeason(Command):
         context = first[0].context
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
-        many = len(first) > 1 or self.times > 1 or self.until is not None
-        if many and (stops := rereading_hindrance(context, self._goal(changing))):
+        goal = self._goal(changing)
+        many = len(first) > 1 or self.times > 1 or goal is not None
+        if many and (stops := rereading_hindrance(context, goal)):
             raise Refusal(stops.told(knows_source=first[0].knows_source))
         new = [each.plan for each in first]
         if not self.later:

@@ -108,8 +108,8 @@ def would_teach(
             for it, stopped in zip(reads, stops, strict=True)
             if stopped is None
         ]
-        why = next((it.words for it in stops if it), "")
-        said[each.book.id] = ", or ".join(gives) or f"✘ {why}"
+        why = next((f"✘ {it.words}" for it in stops if it), "")
+        said[each.book.id] = ", or ".join(filter(None, gives)) or why
     return said
 
 
