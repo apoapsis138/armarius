@@ -100,6 +100,7 @@ class _Mover:
         #: Each with the records it is about.
         self._worked: list[tuple[WorkedOut, frozenset[str]]] = []
         #: By a character's id, the days hurt that are counted and not yet saved.
+        #: Saved on the way, the next entry would be about them too.
         self._hurt: dict[str, DaysHurt] = {}
 
     @property
@@ -123,7 +124,7 @@ class _Mover:
     def _pass_to(self, date: SagaDate) -> None:
         """Rest on `date`, having counted the nights on the way for whoever is
         badly hurt as they begin."""
-        if nights := nights_between(self.now, date):
+        if nights_between(self.now, date):
             info = self._change.saga.info()
             for stored in self._change.saga.find(Character):
                 who = stored.record
@@ -134,7 +135,7 @@ class _Mover:
                     aura=NO_AURA,
                     catalog=self._change.catalog,
                 )
-                counted = days_hurt_after(context, nights)
+                counted = days_hurt_after(context, date)
                 if counted is not None and counted != so_far:
                     self._hurt[who.id] = counted
         self.rest_on(date)

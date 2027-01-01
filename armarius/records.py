@@ -1415,15 +1415,15 @@ class DaysHurt(Kept):
 
     Pattern: Value Object."""
 
-    year: int
-    season: Season
+    #: How far they are counted, whose season they are of. Nights before it are
+    #: never counted again, even if the date is set back.
+    until: SagaDate
     #: At a Wound Penalty of -3 to -5.
     moderate: int = 0
     #: At one of -6 or worse, or Incapacitated.
     severe: int = 0
 
     def __post_init__(self) -> None:
-        _check_up_to(self.year, "A season's year", FIRST_YEAR - 1, LAST_YEAR)
         for name in ("moderate", "severe"):
             check_int(getattr(self, name), name, minimum=0)
         if not 1 <= self.moderate + self.severe <= MOST_DAYS_IN_SEASON:

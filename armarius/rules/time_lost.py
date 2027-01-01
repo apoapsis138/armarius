@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from ..calendarium import SeasonYear, days_in, season_of
-from ..records import Character, DaysHurt
+from ..calendarium import SeasonYear, nights_between, season_of
+from ..records import Character, DaysHurt, SagaDate
 from .condition import has_days, is_incapacitated
 from .context import RuleContext
 from .ledger import joined
@@ -19,29 +19,26 @@ SEVERE: Final = -6
 def days_hurt_in(character: Character, season: SeasonYear) -> DaysHurt | None:
     """Their days hurt in that season; None if there were none."""
     days = character.days_hurt
-    if days is None or SeasonYear(days.season, days.year) != season:
-        return None
-    return days
+    return days if days and season_of(days.until) == season else None
 
 
-def days_hurt_after(context: RuleContext, nights: int) -> DaysHurt | None:
-    """Their days hurt in the saga's season once `nights` more of it pass with
-    the wounds they have, which are never more than the season has."""
-    who, season = context.character, season_of(context.saga.date)
-    days = days_hurt_in(who, season)
+def days_hurt_after(context: RuleContext, date: SagaDate) -> DaysHurt | None:
+    """Their days hurt in the saga's season once `date`, which is in it, comes
+    with the wounds they have."""
+    who, now = context.character, context.saga.date
+    days = days_hurt_in(who, season_of(now))
     if not has_days(who):
         return days
     penalty = wound_penalty(context).total
     severe = penalty <= SEVERE or is_incapacitated(who)
     if not severe and penalty > MODERATE:
         return days
-    so_far = days.moderate + days.severe if days else 0
-    more = min(nights, days_in(season) - so_far)
-    if more <= 0:
+    begins = max(now, days.until) if days else now
+    more = nights_between(begins, date) if begins < date else 0
+    if not more:
         return days
     return DaysHurt(
-        year=season.year,
-        season=season.season,
+        until=date,
         moderate=(days.moderate if days else 0) + (0 if severe else more),
         severe=(days.severe if days else 0) + (more if severe else 0),
     )
@@ -57,8 +54,7 @@ def days_hurt_words(days: DaysHurt) -> str:
         )
         if count
     ]
-    season = SeasonYear(days.season, days.year)
-    return f"has been badly hurt in {season}: {joined(at)}."
+    return f"has been badly hurt in {season_of(days.until)}: {joined(at)}."
 
 
 def _days(count: int) -> str:

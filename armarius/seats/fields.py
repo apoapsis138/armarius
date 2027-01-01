@@ -301,7 +301,7 @@ FIELDS: Table = {
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open("name", "subjects"),
     PlanGain: _open("subject", "xp"),
-    DaysHurt: _open("year", "season", "moderate", "severe"),
+    DaysHurt: _open("until", "moderate", "severe"),
     # Who may read one is its character's to settle (`subject_of`), so a plan
     # alone is shown to nobody.
     SeasonPlan: Shape(

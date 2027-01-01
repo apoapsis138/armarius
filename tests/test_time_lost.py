@@ -36,6 +36,7 @@ from armarius.store import SagaReader, SagaReads
 
 SPRING = SeasonYear("Spring", 1220)
 BEGINS = first_morning(SPRING)
+ENDS = last_night(SPRING)
 JUNE = SagaDate(year=1220, month=6, day=10)
 
 
@@ -90,8 +91,8 @@ def advance(
     done(writer, Advance(actor=Desk(), read=whole(path), target=to, sources=sources))
 
 
-def spring(moderate: int = 0, severe: int = 0) -> DaysHurt:
-    return DaysHurt(year=1220, season="Spring", moderate=moderate, severe=severe)
+def spring(moderate: int = 0, severe: int = 0, until: SagaDate = ENDS) -> DaysHurt:
+    return DaysHurt(until=until, moderate=moderate, severe=severe)
 
 
 @pytest.mark.parametrize(
@@ -120,11 +121,12 @@ def test_a_day_is_counted_once_at_its_night_however_the_date_gets_there(
 ):
     first = replace(BEGINS, night=True)
     advance(writer, path, first)
-    assert ann(path).days_hurt == spring(moderate=1)
+    assert ann(path).days_hurt == spring(moderate=1, until=first)
     advance(writer, path, replace(BEGINS, day=2))
-    assert ann(path).days_hurt == spring(moderate=1)
-    advance(writer, path, replace(BEGINS, day=30))
-    assert ann(path).days_hurt == spring(moderate=29)
+    assert ann(path).days_hurt == spring(moderate=1, until=first)
+    thirtieth = replace(BEGINS, day=30)
+    advance(writer, path, thirtieth)
+    assert ann(path).days_hurt == spring(moderate=29, until=thirtieth)
 
 
 def test_days_are_counted_by_the_wounds_of_each(writer: SingleWriter, path: Path):
@@ -144,22 +146,26 @@ def test_days_are_counted_by_the_wounds_of_each(writer: SingleWriter, path: Path
             else Due(when=worsens, record_id="ann", work=work)
         )
 
-    advance(writer, path, replace(BEGINS, day=15, night=True), source)
-    assert ann(path).days_hurt == spring(moderate=10, severe=5)
+    rests = replace(BEGINS, day=15, night=True)
+    advance(writer, path, rests, source)
+    assert ann(path).days_hurt == spring(moderate=10, severe=5, until=rests)
 
 
 def test_a_date_set_by_hand_counts_nothing_and_a_new_season_starts_at_none(
     writer: SingleWriter, path: Path
 ):
-    advance(writer, path, last_night(SPRING))
+    advance(writer, path, replace(BEGINS, day=21))
     done(writer, SetDate(actor=Desk(), read=whole(path), target=BEGINS))
-    assert ann(path).days_hurt == spring(moderate=92)
-    # The same days again are still no more than the season has.
+    counted = spring(moderate=20, until=replace(BEGINS, day=21))
+    assert ann(path).days_hurt == counted
+    # The same days again were counted already.
+    advance(writer, path, replace(BEGINS, day=11))
+    assert ann(path).days_hurt == counted
     advance(writer, path, last_night(SPRING))
     assert ann(path).days_hurt == spring(moderate=92)
     done(writer, AdvanceSeason(actor=Desk(), read=whole(path), sources=()))
     advance(writer, path, JUNE)
-    assert ann(path).days_hurt == DaysHurt(year=1220, season="Summer", moderate=9)
+    assert ann(path).days_hurt == DaysHurt(until=JUNE, moderate=9)
     done(writer, UndoAdvance(actor=Desk()))
     assert ann(path).days_hurt == spring(moderate=92)
 

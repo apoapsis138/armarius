@@ -222,7 +222,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
-            records.DaysHurt: _f(plain="year season moderate severe"),
+            records.DaysHurt: _f(plain="moderate severe", nested="until"),
             records.VisLot: _f("taint", plain="id art pawns words taint_known"),
             records.Character: _f(
                 "house tradition_id mythic_kind",
