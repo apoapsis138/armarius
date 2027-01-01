@@ -58,6 +58,8 @@ from .context import (
     MOST_CLAIMED,
     NO_AURA,
     ActingAura,
+    InLesson,
+    Lesson,
     OtherPerson,
     RuleContext,
     check_claimed,
@@ -118,6 +120,7 @@ from .experience import (
     set_xp,
     spend_xp,
 )
+from .exposure import EXPOSURE_CITATION, unexposed
 from .fatigue import (
     Passing,
     after_date_set,
@@ -187,6 +190,13 @@ from .ledger import (
     spend_row,
     spends_from,
     spends_of,
+)
+from .lessons import (
+    NO_PLACE_LEFT,
+    TEACHING_CITATION,
+    TRAINING_CITATION,
+    places_in,
+    unattended,
 )
 from .magical_traditions import (
     SLOT_LABELS,
@@ -314,7 +324,6 @@ from .rolls import (
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .seasons import (
-    EXPOSURE_CITATION,
     activity_label,
     default_activity,
     gains_label,
@@ -324,9 +333,6 @@ from .seasons import (
     season_label,
     season_use,
     seasons_until,
-    subject_label,
-    subject_score,
-    subject_xp,
     teaching_use,
     with_gains,
 )
@@ -349,6 +355,7 @@ from .stage_years import (
 )
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
+from .subjects import is_language, subject_label, subject_score, subject_xp
 from .supernatural import check_supernatural_abilities
 from .sway import (
     AuraChanges,
@@ -438,6 +445,7 @@ __all__ = [
     "MOST_ENTERED_FACES",
     "MOST_TERRIFIED",
     "NO_AURA",
+    "NO_PLACE_LEFT",
     "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
@@ -449,6 +457,8 @@ __all__ = [
     "SLOT_LABELS",
     "SOAK_CITATION",
     "STABLE_BONUS",
+    "TEACHING_CITATION",
+    "TRAINING_CITATION",
     "VIRTUE_AND_FLAW_CHECKS",
     "WOUND_CITATION",
     "WOUND_PENALTIES",
@@ -474,6 +484,8 @@ __all__ = [
     "HeldReputation",
     "HeldTrait",
     "Hindrance",
+    "InLesson",
+    "Lesson",
     "Line",
     "Mark",
     "NeedDie",
@@ -657,6 +669,7 @@ __all__ = [
     "is_from_type",
     "is_given_free",
     "is_incapacitated",
+    "is_language",
     "is_lost",
     "is_of_the_order",
     "is_on",
@@ -701,6 +714,7 @@ __all__ = [
     "pawns_in_words",
     "personality_roll",
     "picks_apart",
+    "places_in",
     "points_held",
     "prorated_rate",
     "protection_total",
@@ -778,6 +792,8 @@ __all__ = [
     "too_little_work",
     "touches_abilities",
     "travel_loss",
+    "unattended",
+    "unexposed",
     "unsettled_hungers",
     "virtue_points",
     "vis_for_hunger",

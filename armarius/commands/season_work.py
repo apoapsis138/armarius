@@ -15,6 +15,7 @@ from ..records import (
     Activity,
     Character,
     Covenant,
+    Place,
     PlanGain,
     SeasonPlan,
 )
@@ -33,10 +34,13 @@ from ..rules import (
     season_label,
     time_lost,
     too_little_work,
+    unattended,
     with_gains,
 )
+from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
+from .lessons import in_their_lesson, lesson_given
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -74,6 +78,7 @@ class _Spending:
     #: Whether wounds leave them no month of it, if they last until it ends.
     lost_to_wounds: bool
     #: Why the plan can't be carried out; empty if it can, or if there is none.
+    #: Every seat is told of it, so it says nothing of a teacher.
     problem: str
 
     @property
@@ -102,31 +107,41 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
             each.record.character_id: each.record
             for each in saga.season_plans(in_season=(now.year, now.season))
         }
-        people = [stored.record for stored in saga.find(Character)]
-    found: list[_Spending] = []
-    for who in people:
-        plan = planned.get(who.id)
-        if not has_days(who) or (plan and plan.applied):
-            continue
-        context = RuleContext(saga=info, character=who, aura=NO_AURA, catalog=catalog)
-        lost = time_lost(who, now, plan.days_away if plan else 0)
-        hurt = days_hurt_after(context, last_night(now))
-        gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
-        problem = season_problem(context, plan.activity, now, lost) if plan else ""
-        found.append(_Spending(context, plan, lost, gone, problem))
+        found: list[_Spending] = []
+        for stored in saga.find(Character):
+            who = stored.record
+            plan = planned.get(who.id)
+            if not has_days(who) or (plan and plan.applied):
+                continue
+            context = RuleContext(
+                saga=info, character=who, aura=NO_AURA, catalog=catalog
+            )
+            if plan is not None:
+                context = in_their_lesson(saga, context, plan)
+            lost = time_lost(who, now, plan.days_away if plan else 0)
+            hurt = days_hurt_after(context, last_night(now))
+            gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
+            problem = season_problem(context, plan.activity, now, lost) if plan else ""
+            found.append(_Spending(context, plan, lost, gone, problem))
     return found
 
 
 def season_problem(
-    context: RuleContext, activity: Activity, season: SeasonYear, lost: TimeLost
+    context: RuleContext,
+    activity: Activity,
+    season: SeasonYear,
+    lost: TimeLost,
+    *,
+    knows_teacher: bool = False,
 ) -> str:
-    """Why they can't spend that season so, as they are now. Being Incapacitated
-    says nothing of a later one, as they may be well again."""
+    """Why they can't spend that season so, as they are now, for somebody who may
+    or may not read their teacher. Being Incapacitated says nothing of a later
+    one, as they may be well again."""
     now = season_of(context.saga.date)
     if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
-    stops = season_hindrance(context, activity, lost)
-    return stops.words if stops else ""
+    stops = season_hindrance(context, activity, lost) or unattended(context, activity)
+    return stops.told(knows_teacher=knows_teacher) if stops else ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,9 +183,13 @@ def spend_season(working: SeasonWorking) -> None:
     """Give everyone what their season gave them. What each did is worked out
     from the saga as it stood before any of it is saved, so their order changes
     nothing. Whoever has no plan they can carry out does as they do by default,
-    unless they can do nothing. Any plan for the season is over either way."""
+    unless they can do nothing. Any plan for the season is over either way. Every
+    student is saved after every teacher, whose run theirs goes on with."""
     done: list[Callable[[], None]] = []
-    for each in _spending(working.saga, working.catalog):
+    spending = _spending(working.saga, working.catalog)
+    for each in sorted(
+        spending, key=lambda one: bool(one.plan and one.plan.activity.is_taken)
+    ):
         plan, activity = each.plan, None
         if plan is not None and not each.problem:
             activity = plan.activity
@@ -285,36 +304,71 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
         return " That is as far as they meant to go."
     if left:
         return ""
-    season = _next_to_spend(context, spent, plans)
-    if season is None:
+    more = _next_to_spend(working.saga, context, spent, plans)
+    if more is None:
+        # One line for every lesson, since why it ended may be a hidden teacher.
+        if spent.activity.is_taken:
+            return " No more of these lessons are planned for them."
         return " They have no season free to go on with it."
-    more = replace(
-        spent,
-        id="",
-        year=season.year,
-        season=season.season,
-        applied=False,
-        gains=(),
-        days_away=0,
-    )
     working.plan(more)
-    return f" They are to go on with it in {season}."
+    return f" They are to go on with it in {when(more)}."
 
 
 def _next_to_spend(
-    context: RuleContext, spent: SeasonPlan, plans: list[SeasonPlan]
-) -> SeasonYear | None:
-    """The first season after `spent` that isn't planned, and can go to the same
-    and leave them the work they owe. None if none can in all the years a season
-    may be planned for."""
+    saga: SagaReads, context: RuleContext, spent: SeasonPlan, plans: list[SeasonPlan]
+) -> SeasonPlan | None:
+    """A plan for the same in the first season after `spent` that isn't planned,
+    and can go to it and leave them the work they owe. None if none can in all the
+    years a season may be planned for. A student goes on only in a season their
+    teacher gives the lesson in, and only if the season told of says nothing of a
+    teacher to a player who can't read them."""
+    if not may_go_on_with(saga, context.character, spent.teacher_id):
+        return None
     taken = {when(each) for each in plans}
+    again = replace(spent, id="", applied=False, gains=(), days_away=0)
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
         others = spent_in(season.year, plans)
-        if season not in taken and (
-            spent.work_excused
-            or not too_little_work(context, season.year, spent.activity, others=others)
+        more = replace(again, year=season.year, season=season.season)
+        if more.activity.is_taken:
+            more = _where_taught(saga, more)
+        if (
+            more is not None
+            and season not in taken
+            and (
+                spent.work_excused
+                or not too_little_work(
+                    context, season.year, spent.activity, others=others
+                )
+            )
+            and not (
+                spent.activity.is_taken
+                and season_hindrance(
+                    in_their_lesson(saga, context, more), spent.activity
+                )
+            )
         ):
-            return season
+            return more
         season = next_season(season)
     return None
+
+
+def _where_taught(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
+    """A student's `plan` where its lesson is that season. None if there is none,
+    or it is at a Place not every seat knows of, which going there would tell of."""
+    given = lesson_given(saga, plan)
+    if given is None:
+        return None
+    at = saga.look_up(given.place_id) if given.place_id else None
+    if given.place_id and not (at and isinstance(at.record, Place) and at.record.known):
+        return None
+    return replace(plan, place_id=given.place_id)
+
+
+def may_go_on_with(saga: SagaReads, who: Character, teacher_id: str | None) -> bool:
+    """Whether a run of lessons may last as long as the teacher gives them. Its
+    length would tell whoever reads the student of the teacher's seasons."""
+    found = saga.look_up(teacher_id) if teacher_id else None
+    if found is None or not isinstance(found.record, Character):
+        return True
+    return can_read(TABLE, found.record) or not can_read(TABLE, who)

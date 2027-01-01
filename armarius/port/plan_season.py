@@ -67,7 +67,7 @@ from .forms import (
 )
 from .places import with_aura
 from .season_plans import how_far
-from .season_questions import OFFERED, Asks
+from .season_questions import OFFERED, SORTS, Asks
 from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
 
@@ -96,9 +96,10 @@ def planner(
 
 
 def last_before(season: SeasonYear, plans: tuple[SeasonPlan, ...]) -> SeasonPlan | None:
-    """What they did last, or are to do, before that season."""
+    """What they did last, or are to do, before that season, if Plan Season can
+    ask for the same again."""
     before = [each for each in plans if order_of(when(each)) < order_of(season)]
-    return before[-1] if before else None
+    return before[-1] if before and before[-1].activity.name in OFFERED else None
 
 
 def rest_of_run(
@@ -163,7 +164,12 @@ class PlanSeasonForm:
             if self.repeats and starts is None:
                 return None
             was = starts.activity if starts else None
-            places, place = _places(saga, viewer, catalog, found, starts, held)
+            if was and was.name not in OFFERED:
+                was = None
+            # A lesson was where its teacher was, which anything else isn't.
+            stays = None if held and held.activity.is_taken else held
+            starts = stays if starts is held else starts
+            places, place = _places(saga, viewer, catalog, found, starts, stays)
             asks = _asks(saga, viewer, found, was)
         planning = _Planning(
             found=found,
@@ -331,7 +337,10 @@ class _Planning:
         return self.found.standing == "storyguide"
 
     def _is_kept(self, place: str) -> bool:
-        return self.held is not None and self.held.place_id == place
+        held = self.held
+        return (
+            held is not None and not held.activity.is_taken and held.place_id == place
+        )
 
     def _length(
         self, asking: Asking, activity: Activity | None
@@ -451,19 +460,19 @@ def pick_activity(
 
 
 def _activity(catalog: Catalog, name: ActivityName, recent: list[str]) -> Entry:
-    offered, label = OFFERED[name], activity_label(name)
-    kind, source = SEASON_KINDS[offered.kind], catalog.cite(offered.citation)
+    sort, label = SORTS[name], activity_label(name)
+    kind, source = SEASON_KINDS[sort.kind], catalog.cite(sort.citation)
     return Entry(
         key=name,
         cells=(label, kind),
         alone=label,
-        group="recent" if name in recent else offered.kind,
+        group="recent" if name in recent else sort.kind,
         facets=(Fact(label="Kind", value=kind),),
-        citation=offered.citation,
+        citation=sort.citation,
         details=Summary(
             title=label,
             facts=(Fact(label="Kind", value=kind), Fact(label="Source", value=source)),
-            description=offered.about,
+            description=OFFERED[name].about,
         ),
     )
 

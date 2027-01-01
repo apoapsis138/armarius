@@ -193,7 +193,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="recurrence", plain="id name day_kind known storyguide_id"
             ),
             records.PlanSubject: _f("ability_id", plain="art detail"),
-            records.Activity: _f(nested="subjects", plain="name"),
+            records.Activity: _f(
+                nested="subjects exposure", plain="name with_specialty in_their_subject"
+            ),
             records.PlanGain: _f(nested="subject", plain="xp"),
             records.Book: _f(
                 nested="subject",
@@ -203,7 +205,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SeasonPlan: _f(
                 nested="activity gains",
                 plain="id character_id year season place_id teacher_id book_id "
-                "run_id goal applied missed days_away work_excused known storyguide_id",
+                "run_id goal applied missed days_away work_excused parma_covers_students "
+                "known storyguide_id",
             ),
             records.Grant: _f(
                 "by",
@@ -302,7 +305,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house",
                 "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
-                "realm is_language never_rolled protects_from_the_gift magus_default may_penetrate "
+                "realm is_language never_rolled protects_from_the_gift magus_default is_teaching is_craft "
+                "may_penetrate "
                 "opened_by_penetrating tends text summary",
             ),
             AbilityTypeEntry: _f(

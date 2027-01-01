@@ -81,7 +81,7 @@ def other_person(context: RuleContext) -> OtherPerson:
         for entry, taken in held_entries(context)[0]
         if (realm := entry.realm_of(taken))
     }
-    parma = _usable_parma(context)
+    parma = usable_parma(context)
     ignoring = [entry for entry, *_ in facts_in_force(context, IgnoresTheGift)]
     protections = [
         *(
@@ -169,7 +169,7 @@ def _excuses(context: RuleContext, other: OtherPerson) -> Iterator[GiftExcuse]:
         yield USED_TO_THEM
 
 
-def _usable_parma(context: RuleContext) -> Ability | None:
+def usable_parma(context: RuleContext) -> Ability | None:
     """The Ability that protects them from The Gift of others, if they have
     experience in it and nothing bars them from it (DE pp. 146, 169)."""
     barred = (fact.target for *_, fact in facts_in_force(context, BarredFrom))

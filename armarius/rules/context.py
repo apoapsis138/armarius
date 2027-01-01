@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..calendarium import season_of
+from ..calendarium import SeasonYear, season_of
 from ..catalog import (
     TAUGHT_SOURCES,
     BeingKind,
@@ -25,6 +25,7 @@ from ..catalog import (
 from ..records import (
     REALMS,
     STRONGEST_AURA,
+    Activity,
     Character,
     Realm,
     SagaInfo,
@@ -154,6 +155,29 @@ class StudyPart:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class InLesson:
+    """Somebody in a lesson."""
+
+    context: RuleContext
+    #: How many days of its season their storyguide says they are away.
+    days_away: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Lesson:
+    """A lesson somebody is to give in a season (DE pp. 377-378), and who else is
+    in it than the character whose season is being worked out."""
+
+    season: SeasonYear
+    teacher: InLesson
+    #: What its teacher does.
+    activity: Activity
+    #: Whether the teacher's Parma Magica covers whom it can.
+    parma_covers_students: bool
+    students: tuple[InLesson, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
 
@@ -175,6 +199,8 @@ class RuleContext:
     medic: Character | None = None
     #: Their part in the study being worked out, if any is.
     study: StudyPart | None = None
+    #: The lesson they are to give or be a student in, if there is one.
+    lesson: Lesson | None = None
 
     @property
     def year(self) -> int:

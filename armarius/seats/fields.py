@@ -300,7 +300,9 @@ FIELDS: Table = {
         shown=_known,
     ),
     PlanSubject: _open("art", "ability_id", "detail"),
-    Activity: _open("name", "subjects"),
+    Activity: _open(
+        "name", "subjects", "exposure", "with_specialty", "in_their_subject"
+    ),
     PlanGain: _open("subject", "xp"),
     DaysHurt: _open("until", "moderate", "severe"),
     # Who may read one is its holder's to settle (`reads`), so a book alone is
@@ -351,6 +353,7 @@ FIELDS: Table = {
                     "gains",
                     "days_away",
                     "work_excused",
+                    "parma_covers_students",
                 )
             },
             "place_id": Field("anyone", None, link=True),

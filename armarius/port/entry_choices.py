@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from typing import Final
 
 from ..catalog import (
@@ -125,19 +126,32 @@ def listing(
 
 def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     """What a long list shows of `entry`, not yet taken."""
+    return _entry_row(
+        entry,
+        standing_alone(catalog, entry),
+        catalog.book_code(entry.citation),
+        catalog.cite(entry.citation),
+    )
+
+
+# An open form asks for its long lists again at every answer, so each row is kept.
+# The key holds what is read from the catalog, never the catalog: comparing two
+# equal catalogs costs nearly as much as building the row.
+@lru_cache(maxsize=8192)
+def _entry_row(entry: VirtueOrFlaw, alone: str, book: str, source: str) -> Entry:
     name = unfilled(entry)
     size = entry.size.capitalize()
     return Entry(
         key=entry.id,
         cells=(name, sort_of(entry)),
-        alone=standing_alone(catalog, entry),
+        alone=alone,
         facets=(
             Fact(label="Tier", value=size),
             *(
                 Fact(label="Category", value=each.replace("_", " ").title())
                 for each in entry.all_categories
             ),
-            Fact(label="Book", value=catalog.book_code(entry.citation)),
+            Fact(label="Book", value=book),
         ),
         citation=entry.citation,
         details=with_text(
@@ -147,7 +161,7 @@ def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
                     Fact(label="Name", value=name),
                     Fact(label="Category", value=types_of(entry)),
                     Fact(label="Tier", value=size),
-                    Fact(label="Source", value=catalog.cite(entry.citation)),
+                    Fact(label="Source", value=source),
                 ),
             ),
             entry,
@@ -157,13 +171,20 @@ def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
 
 def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     """What a long list shows of `ability`."""
+    return _ability_row(
+        ability, catalog.book_code(ability.citation), catalog.cite(ability.citation)
+    )
+
+
+@lru_cache(maxsize=1024)
+def _ability_row(ability: Ability, book: str, source: str) -> Entry:
     name, sort = ability.unfilled(), f"{ability.type} Ability".title()
     return Entry(
         key=ability.id,
         cells=(name, sort),
         facets=(
             Fact(label="Type", value=sort),
-            Fact(label="Book", value=catalog.book_code(ability.citation)),
+            Fact(label="Book", value=book),
         ),
         citation=ability.citation,
         details=with_text(
@@ -172,7 +193,7 @@ def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
                 facts=(
                     Fact(label="Name", value=name),
                     Fact(label="Type", value=sort),
-                    Fact(label="Source", value=catalog.cite(ability.citation)),
+                    Fact(label="Source", value=source),
                 ),
             ),
             ability,

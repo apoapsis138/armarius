@@ -593,7 +593,7 @@ def test_an_older_saga_opens_with_no_books_and_its_plans_as_they_were(tmp_path: 
         drop_books(raw)
         # No app before this could have named one.
         raw.execute("UPDATE season_plan SET book_id = 'nothing'")
-        raw.execute("PRAGMA user_version = 33")
+        raw.execute("PRAGMA user_version = 34")
     raw.close()
     with SagaStore.open(path) as saga:
         assert saga.books() == []

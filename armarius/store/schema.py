@@ -773,9 +773,13 @@ _V32: tuple[str, ...] = ()
 #: they are bound to. One saved before this has none, and is read so.
 _V33: tuple[str, ...] = ()
 
+#: A Season plan may be of a lesson, and says whether its teacher's Parma Magica
+#: covers the students. One saved before this has no teacher, and reads as covering.
+_V34: tuple[str, ...] = ()
+
 #: The saga keeps books, so a Season plan's book is now a link to one. No plan
 #: from before this can have named any.
-_V34 = (
+_V35 = (
     """CREATE TABLE book (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL DEFAULT 'book' CHECK (kind = 'book'),
@@ -830,4 +834,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V32),
     _statements(_V33),
     _statements(_V34),
+    _statements(_V35),
 )

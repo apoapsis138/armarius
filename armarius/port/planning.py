@@ -41,7 +41,7 @@ from .plan_season import (
     work_owed,
 )
 from .season_plans import PlannedSeason, PlansRead, drawn
-from .season_questions import OFFERED
+from .season_questions import SORTS
 from .sheet import (
     Entry,
     Fact,
@@ -254,7 +254,8 @@ def _seasons_ahead(all_of: _Seasons, _: Subject, view: SectionView) -> SectionVi
                 str(season.at),
                 _called(season),
                 f"✘ {spent.problem}" if spent.problem else subjects,
-                _gains(context, spent.gained, named=False),
+                # One who teaches learns something else than what they teach.
+                _gains(context, spent.gained, named=bool(spent.activity.exposure)),
                 spent.place or _NOWHERE,
             )
         listed.append(
@@ -304,8 +305,7 @@ def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
         ("Until", f"a score of {spent.goal}" if spent.goal else ""),
         ("Days away", _days_away(season, standing)),
     )
-    offered = OFFERED[spent.activity.name]
-    cited = context.catalog.cite(offered.citation)
+    cited = context.catalog.cite(SORTS[spent.activity.name].citation)
     excused = ("It counts as work they owe.",) if spent.work_excused else ()
     notes = (spent.lost, *excused)
     label = activity_label(spent.activity.name)
@@ -356,7 +356,7 @@ def _mark(plan: PlannedSeason) -> SeasonMark:
     return SeasonMark(
         season=plan.season.season,
         year=plan.season.year,
-        kind=OFFERED[plan.activity.name].kind,
+        kind=SORTS[plan.activity.name].kind,
         planned=not plan.applied,
     )
 

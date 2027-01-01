@@ -814,7 +814,7 @@ def character_sheet(
         waits = stays_well_waits(saga, viewer, character_id, catalog)
         died = viewed.character.dead_on
         events = events_on(saga, viewer, died, catalog) if died else ()
-        plans = read_plans(saga, viewer, viewed.seen)
+        plans = read_plans(saga, viewer, viewed)
         books = books_of(saga, viewer, character_id, for_players=for_players)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
