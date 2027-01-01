@@ -1,0 +1,1 @@
+**The season dial, with its weather and sounds.** When the season changes, a dial turns to the new one amid petals, heat, leaves or snow, with the season's own sound. Undo Advance turns it back. Players at Remote seats see it too. Settings turns the sounds and the weather on or off, and **Reduce motion** keeps only the sound.

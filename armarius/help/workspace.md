@@ -28,6 +28,19 @@ This help is also on the [Armarius docs](https://docs.armarius.apoapsis.me/), wi
 
 When the window is under 800 pixels tall, or when the chapters would crowd the season card, the chapter rail draws shorter rows so every chapter stays reachable alongside the season card. A chapter name too long for the rail ends in "…", and pointing at it shows the full name.
 
+### Settings
+<!-- help: settings -->
+
+**Settings** holds this computer's own choices. They are never part of a saga, so at a Remote seat each player has their own. Each choice is kept as you make it, with nothing to save. **Sounds** and **Season weather** count from the next change of season.
+
+- **Theme** is the look the app is drawn in, light or dark.
+- **Sounds** plays each season's own sound as the season changes.
+- **Reduce motion** leaves out the season dial and its weather, and stills the small movements of the pages. The season's sound still plays. Until you change it, it is on while **Animation effects** is off in Windows.
+- **Season weather** is what drifts over the season dial: petals and seeds for spring, heat for summer, leaves for autumn and snow for winter.
+- **Cautions** shows once you have ticked **Do not ask this again** on a question, and **Reset Cautions** has them all asked again.
+
+**The season dial.** When the saga's date moves into another season, a wheel of the four seasons turns to the new one for about five seconds. After [Undo Advance](help:undo-advance) it turns back. A click or any key ends it early. Everyone at a Remote seat sees it too, each by their own settings. While Help is open, only the season's sound plays.
+
 # The Sagas page
 <!-- help: saga-picker -->
 

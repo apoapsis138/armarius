@@ -32,10 +32,11 @@ from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from . import cautions, medallions, motion
 from .form_window import FormWindow
 from .move_told import MoveTold
-from .open_saga import SAGA_CONTENT
+from .open_saga import SAGA_CONTENT, OpenSaga
 from .pictures import why_not_drawn
 from .places import Place
 from .player_view import switch_view
+from .season_turn import SeasonShow
 from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
@@ -62,6 +63,7 @@ class Changes:
         #: The month the Calendarium is turned to; None for the Saga date's.
         self._month: int | None = None
         self.move_told = MoveTold(self.ask_act)
+        self.season_show = SeasonShow(window)
 
     @property
     def source(self) -> Source | None:
@@ -85,12 +87,17 @@ class Changes:
         self._redraw_after_menu = False
         self._just_made = self._month = None
         self.move_told.forget()
+        self.season_show.stop()
         self._chosen_years.clear()
         clear_xp_memory()
         close_readings(self.window)
 
     def switch_view(self) -> None:
         switch_view(self.window)
+
+    def follow(self, saga: OpenSaga) -> None:
+        saga.changed.connect(self.on_saga_changed)
+        saga.seasons.turned.connect(self.season_show.play)
 
     def on_saga_changed(self) -> None:
         """Redraw the page, deferring while a context menu is open so it isn't

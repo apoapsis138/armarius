@@ -162,8 +162,14 @@ def reduced() -> bool:
 
 def set_reduced(on: bool) -> None:
     """Turn Reduce motion on or off, and remember it."""
-    global _player
     settings.update_settings(reduce_motion=on)
+    choose_again()
+
+
+def choose_again() -> None:
+    """Look again at the setting and Windows' own, which may have changed
+    while the app was open."""
+    global _player
     _player = None
 
 
