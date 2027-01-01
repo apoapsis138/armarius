@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import MAY_CAST, assert_refused_unchanged, new_saga, writer_on
+from conftest import INFO, MAY_CAST, assert_refused_unchanged, new_saga, writer_on
 from season_kit import SPRING, STUDY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
@@ -50,12 +50,13 @@ MARCUS = Character(
 )
 JOCOSA = Character(id="jocosa", name="Jocosa", type="companion", owner="ben")
 #: Somebody only the storyguide `other` knows of, the host included.
+BERTRAM = Character(id="bertram", name="Bertram", type="grog")
 HIDDEN = Character(id="hidden", name="Tremere", type="grog", storyguide_id="other")
 
 
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, MARCUS, JOCOSA, HIDDEN)
+    return new_saga(tmp_path, MARCUS, JOCOSA, BERTRAM, HIDDEN)
 
 
 @pytest.fixture(name="writer")
@@ -133,6 +134,15 @@ def test_the_diary_tells_each_storyguide_of_their_own_and_no_player_of_any(
         (away("marcus", season=SeasonYear("Summer", 1220)), "stale", "any more"),
         (away("marcus", days=93), "invalid", "Spring 1220 has 92 days."),
         (away("marcus", days=-1), "invalid", "Spring 1220 has 92 days."),
+        (away("marcus", days=True), "invalid", "Spring 1220 has 92 days."),
+        # The last of several is refused, and with it all of them.
+        (
+            replace(
+                away(), who=(Went("marcus", 0), Went("jocosa", 0), Went("bertram", 5))
+            ),
+            "stale",
+            "changed since this was read",
+        ),
         (away("marcus", "marcus"), "invalid", "each of them once"),
         (away(), "invalid", "each of them once"),
     ],
@@ -173,6 +183,11 @@ def test_a_plan_settles_only_the_days_it_was_made_knowing_of(
     sent(writer, away("marcus"))
     sent(writer, unaware)
     why = "40 days away: an Adventure, or a shortened season"
+    # Said again along with somebody else's, they are as they were.
+    both = (Went("marcus", 40), Went("jocosa", 0))
+    sent(writer, replace(away(), who=both))
+    assert [each.days_away for each in plans(path, "jocosa")] == [40]
+    sent(writer, away("jocosa", days=0, was=40))
     assert to_settle(path) == to_settle(path, Viewer("ana", "player")) == [why]
     assert to_settle(path, Viewer("ben", "player")) == []
     sent(writer, planning(path, ANA))
@@ -307,15 +322,44 @@ PLANNED = SeasonPlan(
 )
 
 
+SETTLED = ("$.days_away_settled",)
+
+
 def test_days_away_of_an_older_saga_open_as_settled(tmp_path: Path):
     home = replace(PLANNED, id="q", character_id="jocosa", days_away=0)
     path = new_saga(tmp_path, MARCUS, JOCOSA, PLANNED, home)
-    with closing(sqlite3.connect(path)) as raw:
+    with closing(sqlite3.connect(path)) as raw, raw:
+        # Their fields are as that version had them.
+        raw.execute("UPDATE season_plan SET body = json_remove(body, ?)", SETTLED)
+        raw.execute("UPDATE saga SET body = json_remove(body, '$.default_plans')")
         raw.execute("PRAGMA user_version = 35")
     with SagaStore.open(path) as saga:
         settled = replace(PLANNED, days_away_settled=40)
         assert saga.get(SeasonPlan, "p").record == settled
         assert saga.get(SeasonPlan, "q").record == home
+        assert saga.info() == INFO
+
+
+def test_days_already_told_apart_are_left_as_they_were(tmp_path: Path):
+    path = new_saga(tmp_path, MARCUS, replace(PLANNED, days_away_settled=20))
+    with closing(sqlite3.connect(path)) as raw:
+        raw.execute("PRAGMA user_version = 35")
+    with SagaStore.open(path) as saga:
+        assert saga.get(SeasonPlan, "p").record.days_away_settled == 20
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        {"place_id": "hall"},
+        {"book_id": "tome"},
+        {"book_shared": True},
+        {"work_excused": True},
+    ],
+)
+def test_a_season_with_no_activity_says_only_that_they_are_away(said: dict[str, Any]):
+    with pytest.raises(ValueError, match="has no activity"):
+        replace(PLANNED, activity=None, **said)
 
 
 def test_days_away_of_an_older_export_come_settled(tmp_path: Path):

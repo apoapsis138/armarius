@@ -1151,8 +1151,8 @@ class Activity(Kept):
 
 
 def _check_default(activity: Activity | None) -> None:
-    if activity and (activity.is_given or activity.is_taken):
-        raise ValueError("A lesson is planned with whoever else is in it.")
+    if activity and (activity.is_given or activity.turns_on_others):
+        raise ValueError("A lesson or a book is planned for one season or run.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1238,7 +1238,14 @@ class SeasonPlan(Record):
         for days in (self.days_away, self.days_away_settled):
             _check_up_to(days, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
         if self.activity is None and (
-            not self.days_away or self.applied or self.run_id or self.teacher_id
+            not self.days_away
+            or self.applied
+            or self.run_id
+            or self.teacher_id
+            or self.place_id
+            or self.book_id
+            or self.book_shared
+            or self.work_excused
         ):
             raise ValueError(
                 "Only a season to come that they are away for has no activity."
