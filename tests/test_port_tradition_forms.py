@@ -257,6 +257,16 @@ def test_full_tradition_form_progressive_sections_house_pickers_and_long_summary
     assert "add_section_1" in keys
     assert not ({"year_founded", "culture", "favored_tribunals"} & set(keys))
 
+    again = {q.key: q.listing for q in req.asked({"name": "Fen-Wardens"}).questions}
+    long_lists = ("house_minor_virtue", "required_entries", "required_abilities")
+    for question in initial.questions:
+        if question.key in long_lists:
+            first, second = question.listing, again[question.key]
+            assert first is not None and second is not None
+            # The first House row is "none", which isn't a catalog entry.
+            rows = zip(first.entries[1:], second.entries[1:], strict=True)
+            assert all(one is other for one, other in rows), question.key
+
     half = req.asked(
         {"name": "Fen-Wardens", "house_major_virtue": "vf_whistle_up_the_wind"}
     )
