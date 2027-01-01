@@ -50,7 +50,7 @@ from ..catalog import (
     load_definitive_edition,
     saga_catalog,
 )
-from ..records import Character, Record, SagaDate, Sleep
+from ..records import Character, Record, SagaDate, SagaSource, Sleep
 from ..rules import Check, harm_of
 from ..rules.breakdown import BreakdownKind
 from ..rules.dice import DieSource
@@ -409,6 +409,7 @@ class SingleWriter:
                     self._dice,
                     viewer,
                     catalog,
+                    self._catalog_of(store),
                     rolls,
                     checks,
                     {
@@ -424,7 +425,9 @@ class SingleWriter:
                     if tx.change_counter is None:
                         return _applied(None, rolls, checks, catalog.codes)
                     if tx.sources:
-                        catalog = self._catalog_with(tx.sources, store, catalog)
+                        catalog = self._catalog_with(
+                            tx.sources, store, catalog, change.catalog_now
+                        )
                     _keep_account(tx, command, viewer, words)
                 except Refusal as error:
                     raise _Refuse(
@@ -459,14 +462,32 @@ class SingleWriter:
         self._drop_settled(stood, stands, rolls, moved=move is not None)
         return _applied(event, rolls, checks, catalog.codes, created_id, move)
 
+    def _catalog_of(self, store: SagaStore) -> Callable[[], Catalog]:
+        """What builds the catalog of the saga's sources as `store` has them,
+        the last one built handed back while they are the same."""
+        last: tuple[tuple[SagaSource, ...], Catalog] | None = None
+
+        def build() -> Catalog:
+            nonlocal last
+            sources = store.saga_sources()
+            if last is None or last[0] != sources:
+                last = sources, saga_catalog(self._books, sources)
+            return last[1]
+
+        return build
+
     def _catalog_with(
-        self, changed: Collection[str], store: SagaStore, before: Catalog
+        self,
+        changed: Collection[str],
+        store: SagaStore,
+        before: Catalog,
+        build: Callable[[], Catalog],
     ) -> Catalog:
         """The catalog the open change leaves, having `changed` those sources.
         Refusal if one doesn't fit the saga any more. One that didn't before may
         be mended a House rule at a time."""
         sources = store.saga_sources()
-        now = saga_catalog(self._books, sources)
+        now = build()
         already = {out.source_id for out in before.out_of_play if out.problem}
         if why := catalog_problem(now, before, sources, {*changed} - already):
             raise Refusal(why)

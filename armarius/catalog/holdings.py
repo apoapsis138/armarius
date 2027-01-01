@@ -4,18 +4,22 @@ someone who may not know of them all."""
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
-from typing import Final
+from types import MappingProxyType
+from typing import Final, cast
 
 from ..markup import BULLET
 from ..records import (
     UNNAMED,
     Character,
-    CreationSpend,
+    Chosen,
     Grant,
+    Kept,
+    Reputation,
     SagaSource,
     SourceEntry,
 )
 from .contents import Catalog
+from .field_roles import FIELD_ROLES
 from .pack_merge import Copies, Replacement, titled
 
 #: One character paired with the entries they hold from a source.
@@ -24,6 +28,20 @@ Holding = tuple[Character, tuple[SourceEntry, ...]]
 HIDDEN_HOLDER: Final = "A character another storyguide runs"
 #: The most lines of a bulleted list a notice or box has room for.
 MOST_LINES: Final = 12
+#: What the ids under each field of a character are there as, in a refusal's
+#: words.
+_WHAT: Final = MappingProxyType(
+    {
+        "house": "House",
+        "tradition_id": "Magical tradition",
+        "mythic_kind": "Mythic Companion kind",
+        "virtues_and_flaws": "Virtue or Flaw",
+        "spells": "Spell",
+        "abilities": "Ability",
+        "gear": "Weapon or armor",
+        "reputations": "Reputation type",
+    }
+)
 
 
 def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
@@ -33,50 +51,44 @@ def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
     return "\n".join(f"{BULLET} {line}" for line in shown)
 
 
+def _record_ids(record: Kept, under: str = "") -> Iterator[tuple[str, Kept, str, str]]:
+    """Each id that `FIELD_ROLES` says `record` or anything on it holds: the
+    field of the outermost record it is under, the record and field that hold
+    it, and the id."""
+    for name, role in FIELD_ROLES[type(record)].items():
+        if role == "plain":
+            continue
+        value: object = getattr(record, name)
+        held = (
+            cast("tuple[object, ...]", value) if isinstance(value, tuple) else (value,)
+        )
+        for each in held:
+            if role == "nested" and isinstance(each, Kept):
+                yield from _record_ids(each, under or name)
+            elif role == "entry_id" and isinstance(each, str) and each:
+                yield under or name, record, name, each
+
+
 def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
     """Each catalog id on a character, after what it is there as. The creation
-    ledger is left out, since no edit changes it."""
-
-    def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
-        if grant.by:
-            yield f"giver for this {what}", grant.by
-
-    if character.house is not None:
-        yield "House", character.house
-    if character.tradition_id is not None:
-        yield "Magical tradition", character.tradition_id
-    if character.mythic_kind is not None:
-        yield "Mythic Companion kind", character.mythic_kind
-    for what, held in (
-        ("Virtue or Flaw", character.virtues_and_flaws),
-        ("Spell", character.spells),
-    ):
-        for taken in held:
-            yield what, taken.id
-            if taken.grant:
-                yield from given(what, taken.grant)
-    for ability in character.abilities:
-        yield "Ability", ability.id
-        for grant in ability.grants:
-            yield from given("Ability", grant)
-    for piece in character.gear:
-        if piece.entry is not None:
-            yield "Weapon or armor", piece.entry
-    for reputation in character.reputations:
-        yield "Reputation type", reputation.type
+    ledger is left out, since no edit changes it. What is chosen may be words,
+    and a replaced Reputation's type may be from a pack since gone, so neither
+    is here."""
+    for under, record, name, entry_id in _record_ids(character):
+        if under == "creation_ledger" or isinstance(record, Chosen):
+            continue
+        if isinstance(record, Reputation) and name == "replaces_type":
+            continue
+        what = _WHAT.get(under, "entry")
+        yield f"giver for this {what}" if isinstance(record, Grant) else what, entry_id
 
 
 def _ids_on(character: Character, catalog: Catalog) -> Iterator[str]:
-    for _, held in catalog_ids(character):
-        yield held
+    for _, record, _, entry_id in _record_ids(character):
+        if not isinstance(record, Chosen):
+            yield entry_id
     for taken in character.virtues_and_flaws:
         yield from catalog.chosen_ids(taken)
-    for reputation in character.reputations:
-        yield reputation.replaces_type
-    for line in character.creation_ledger:
-        yield line.budget
-        if isinstance(line, CreationSpend):
-            yield line.target
 
 
 def held_by(

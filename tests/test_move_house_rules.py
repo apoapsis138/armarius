@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import assert_refused_unchanged, writer_on
 from sources_kit import (
     CITED,
@@ -23,9 +25,11 @@ from sources_kit import (
 
 from armarius import port
 from armarius.catalog import (
+    Catalog,
     VirtueOrFlaw,
     read_pack,
     source_entries,
+    sources,
 )
 from armarius.commands import (
     AbilityDraft,
@@ -47,6 +51,7 @@ from armarius.commands import (
     WholeSaga,
     draft_of,
 )
+from armarius.commands import writer as writing
 from armarius.records import Character, SagaSource, SourceEntry, TakenEntry
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
@@ -653,3 +658,51 @@ def test_move_drops_destination_deleted_id_and_refuses_unreadable_overlong_and_u
             match="can't read all of it",
         )
         assert "tidal" not in refused.words
+
+
+def test_each_house_rule_write_builds_the_catalog_once(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    built: list[None] = []
+    build = sources.saga_catalog
+
+    def counted(books: Catalog, every: Sequence[SagaSource]) -> Catalog:
+        built.append(None)
+        return build(books, every)
+
+    def once(command: SaveHouseRule | MoveHouseRules | DeleteHouseRule) -> None:
+        built.clear()
+        assert isinstance(answer(writer, command), Applied)
+        assert len(built) == 1
+
+    with writer_on(path) as writer:
+        for title in ("Ours", "Theirs"):
+            added = AddEmptySource(actor=Desk(), abbreviation=title, title=title)
+            assert isinstance(answer(writer, added), Applied)
+        ours, theirs = _sources(path)["Ours"], _sources(path)["Theirs"]
+        monkeypatch.setattr(sources, "saga_catalog", counted)
+        monkeypatch.setattr(writing, "saga_catalog", counted)
+        once(SaveHouseRule(actor=Desk(), source_id=ours.id, draft=NIGHT_LORE))
+        (entry,) = _sources(path)["Ours"].entries
+        moving = MovingEntry(
+            from_source_id=ours.id,
+            entry_id=entry.id,
+            instead_of=SeenEntry.of(entry),
+        )
+        once(
+            MoveHouseRules(
+                actor=Desk(),
+                to_source_id=theirs.id,
+                instead_of_dest=("Theirs", True),
+                moving=(moving,),
+            )
+        )
+        (entry,) = _sources(path)["Theirs"].entries
+        once(
+            DeleteHouseRule(
+                actor=Desk(),
+                source_id=theirs.id,
+                entry_id=entry.id,
+                instead_of=SeenEntry.of(entry),
+            )
+        )
