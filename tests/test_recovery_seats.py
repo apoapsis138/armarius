@@ -441,13 +441,17 @@ async def test_recovery_commands_over_wire(
     assert ana()[0].chirurgeon == Medic(
         name="Hugo", score=4, specialization_fits=(light.id,)
     )
-    assert (await ask("set_medics", chirurgeon=None))["status"] == "applied"
-    assert ana()[0].chirurgeon is None
+    balm = MagicalAid(name="Balm", bonus=3, first_day=today, last_day=today)
+    both = {"chirurgeon": None, "aid": aid, "restart_interval": True}
+    assert (await ask("set_medics", **both))["status"] == "applied"
+    assert (ana()[0].chirurgeon, ana()[0].magical_aid) == (None, balm)
+    assert (await ask("set_medics", chirurgeon=outsider))["status"] == "applied"
+    assert ana()[0].magical_aid == balm
+    assert (await ask("set_medics", aid=None))["status"] == "applied"
+    assert ana()[0].chirurgeon and ana()[0].magical_aid is None
     helped = await ask("set_magical_aid", aid=aid, restart_interval=True)
     assert helped["status"] == "applied"
-    assert ana()[0].magical_aid == MagicalAid(
-        name="Balm", bonus=3, first_day=today, last_day=today
-    )
+    assert ana()[0].magical_aid == balm
     # No roll is made before its time, nor twice from one reading.
     early = await ask("recovery_roll", wound_id=light.id)
     assert (early["reason"], early["words"]) == (
@@ -481,6 +485,7 @@ async def test_recovery_commands_over_wire(
         ("set_medics", {"physician": {"name": "", "score": 1}}),
         ("set_medics", {"physician": "someone"}),
         ("set_medics", {"specialization_fits": ["../w"]}),
+        ("set_medics", {"aid": "someone"}),
         ("set_magical_aid", {}),
         ("set_magical_aid", {"aid": {**aid, "bonus": MOST_AID + 1}}),
         ("set_magical_aid", {"aid": {**aid, "bonus": 0}}),

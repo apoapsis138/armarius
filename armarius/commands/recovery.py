@@ -161,8 +161,9 @@ class OverdidIt(_WoundRoll):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetMedics(Command):
-    """Say who tends a character's wounds, and for which of them that medic's
-    specialization fits. `"keep"` leaves a medic as the saga has them. One that
+    """Say who tends a character's wounds, for which of them that medic's
+    specialization fits, and what magic helps, all in one change. `"keep"` leaves
+    a medic, or the magic, as the saga has them. One that
     whoever asks can't read was shown to them as nobody, so nothing they send
     changes it but to name another in their place. A form sends `"keep"` for one
     nobody touched, as the medic may have been shown to them since."""
@@ -175,6 +176,9 @@ class SetMedics(Command):
     #: leaves each as it is, and a new medic with none. One for a wound nobody
     #: they can read tends does nothing.
     specialization_fits: tuple[str, ...] | None = None
+    aid: MagicalAid | Literal["keep"] | None = "keep"
+    #: As `SetMagicalAid` has it.
+    restart_interval: bool = False
 
     def apply(self, change: Change) -> str:
         refuse_others_read(self.character_id, self.read, _CHANGE)
@@ -189,8 +193,23 @@ class SetMedics(Command):
             chirurgeon=self._medic(change, character, self.chirurgeon, "injury"),
             physician=self._medic(change, character, self.physician, "disease"),
         )
+        aid = character.magical_aid if self.aid == "keep" else self.aid
+        told: list[str] = []
+        if (after.chirurgeon, after.physician) != (
+            character.chirurgeon,
+            character.physician,
+        ) or aid == character.magical_aid:
+            told.append(f"Who tends {_name(after)}'s wounds was changed.")
+        if aid != character.magical_aid or self.restart_interval:
+            try:
+                after = _aided(
+                    after, aid, change.saga.info().date, self.restart_interval
+                )
+            except ValueError as error:
+                raise Refusal(str(error)) from error
+            told.append(_aid_said(after, self.restart_interval))
         change.write.put(after)
-        return f"Who tends {_name(after)}'s wounds was changed."
+        return " ".join(told)
 
     def _medic(
         self,
@@ -247,24 +266,31 @@ class SetMagicalAid(CharacterCommand):
     def changed(self, context: RuleContext) -> Character:
         if why := _untendable(context.character):
             raise ValueError(why)
-        aided = replace(context.character, magical_aid=self.aid)
-        if not self.restart_interval:
-            return aided
-        if self.aid is None:
-            raise ValueError("There is no magical aid to begin again with.")
-        return recovery_with_aid(aided, self.aid, context.saga.date)
+        return _aided(
+            context.character, self.aid, context.saga.date, self.restart_interval
+        )
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
-        whose = _name(after.character)
-        if self.aid is None:
-            return f"{whose} no longer has magical aid to recover."
-        again = (
-            " Their Recovery intervals began again." if self.restart_interval else ""
-        )
-        return (
-            f"{whose} has magical aid to recover: "
-            f"{self.aid.name}, +{self.aid.bonus}.{again}"
-        )
+        return _aid_said(after.character, self.restart_interval)
+
+
+def _aided(
+    character: Character, aid: MagicalAid | None, now: SagaDate, restart: bool
+) -> Character:
+    aided = replace(character, magical_aid=aid)
+    if not restart:
+        return aided
+    if aid is None:
+        raise ValueError("There is no magical aid to begin again with.")
+    return recovery_with_aid(aided, aid, now)
+
+
+def _aid_said(character: Character, restarted: bool) -> str:
+    whose, aid = _name(character), character.magical_aid
+    if aid is None:
+        return f"{whose} no longer has magical aid to recover."
+    again = " Their Recovery intervals began again." if restarted else ""
+    return f"{whose} has magical aid to recover: {aid.name}, +{aid.bonus}.{again}"
 
 
 def recovery_due(saga: SagaReads, last: SagaDate, _catalog: Catalog) -> Due | None:
