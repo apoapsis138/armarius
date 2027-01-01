@@ -82,12 +82,14 @@ You have joined a saga your storyguide hosts, and you play your character from y
 1. **Open the saga.** Click its **Hosted elsewhere** card on the Sagas page. Its pages open as they do in a saga of your own, and hold what you may see.
 2. **Read and change your character.** Open their sheet and use its forms and boxes. Your storyguide's computer checks each change by the same rules as its own and saves it. When someone else changes a page you are reading, it is drawn again.
 3. **Roll.** Make any roll your character's sheet offers. The host's dice make it, and you are shown how it fell.
+4. **Choose a portrait.** Click the portrait on your character's sheet and pick a picture: PNG, JPEG or WebP, up to 5 MB. **Sending the picture to the host…** shows until the host has it. The host keeps its own copy of what the picture shows with the saga, without anything else in the file, such as where a photograph was taken. Everyone who can see your character sees it.
 
 **When the connection drops.** **Connection lost; trying again…** stands over the page, which stays as you last saw it. You can go on reading it.
 
 - A change you make now isn't sent: *The connection is lost, so nothing was sent.* Make it again once you are connected.
 - A form that was open can't be saved: *The connection was lost. This form cannot be saved. Close then re-open to resume editing.* It keeps what you typed until you close it, so copy anything long first.
 - A change that was on its way may or may not have been saved, and it is never sent twice. Look at the page once you are connected again.
+- A picture that was only partly sent isn't kept: *The connection is lost, so the picture wasn't sent. Nothing was changed.* Choose it again once you are connected.
 - A roll that was on its way isn't lost. If the host made it, **Your Roll Came Back** shows how it fell when you are connected again.
 
 **Confidence on a roll that came back.** If Confidence can be spent on the roll, **Your Roll Came Back** offers **Spend Confidence**, and asks how many points if more than one may be spent. Each point adds 3 to the total (Ars Magica Definitive Edition, p. 29). **Keep the Roll** leaves it as it fell.

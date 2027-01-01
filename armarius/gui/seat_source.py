@@ -8,7 +8,6 @@ is sent again, and nothing waits to be sent: what may have been lost is said.
 from __future__ import annotations
 
 import logging
-from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import replace
@@ -18,10 +17,18 @@ from typing import TYPE_CHECKING, Final, cast
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..commands import Applied, Refused
-from ..port import Asked, FormRequest, Given, Picked, SheetView, Ticked, Told, XpRows
+from ..port import (
+    Asked,
+    FormRequest,
+    Given,
+    Picked,
+    Ticked,
+    Told,
+    XpRows,
+)
 from ..port.identity import SetScoreForm
 from ..port.pages import Page, PageAsk
-from ..port.saga import SagaView
+from ..port.portrait import PortraitForm
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from ..remote.client import HostUnreachableError, SeatClientError, new_request_id
 from ..remote.page_asks import (
@@ -42,6 +49,13 @@ from ..remote.view_codec import HeldForm
 from ..seats import Viewer
 from .eval_seam import FormEvaluator, TickForm
 from .seat_form import FORM_LOST, HostAnswer, SeatForm, held
+from .seat_pictures import (
+    CONNECTION_LOST,
+    NOTHING_SENT,
+    PicturesKept,
+    named_by,
+    portrait_outcome,
+)
 from .source import TYPING_RESTS, Making, Opening, Sent
 from .step_edits import SaveOutcome
 from .waiting import Deliver, later, waited, when_free
@@ -50,18 +64,12 @@ if TYPE_CHECKING:
     from .joined_session import JoinedSession
     from .window import MainWindow
 
-CONNECTION_LOST: Final = "Connection Lost"
-_NOT_SENT: Final = "The connection is lost, so nothing was sent."
 _MAY_HAVE_APPLIED: Final = (
     "The connection dropped while this was being sent. It may or may not have "
     "applied; nothing will be sent again. Look at the sheet once you are "
     "connected again."
 )
 _CLOSED: Final = "The saga was closed."
-#: The most the Pictures kept may come to (bytes). A page's past that are drawn
-#: as if they were gone.
-MOST_PICTURES: Final = 64 * 1024 * 1024
-
 log = logging.getLogger(__name__)
 
 
@@ -79,7 +87,7 @@ class SeatSource(QObject):
         self._out: dict[int, Callable[[SeatClientError | None], None]] = {}
         self._asked, self._closed = 0, False
         self._forms: dict[str, SeatForm] = {}
-        self._pictures: OrderedDict[str, bytes] = OrderedDict()
+        self._pictures = PicturesKept()
         #: The newest page the host gave, shown while it is out of reach.
         self._held: Page | None = None
         #: One asked for ahead of its being drawn, and what was asked.
@@ -165,20 +173,18 @@ class SeatSource(QObject):
 
     def _with_pictures(self, page: Page, deliver: Deliver[Page | None]) -> None:
         """Deliver `page` once each Picture it names is here or can't be had."""
-        named = _pictures_of(page)
-        wanted = named - self._pictures.keys()
+        named = named_by(page)
+        wanted = self._pictures.missing(named)
 
         def done() -> None:
-            self._trim(named)
+            self._pictures.trim(named)
             self._held = page
             deliver(page)
 
         def came(name: str, picture: bytes | SeatClientError) -> None:
             wanted.discard(name)
             if isinstance(picture, bytes):
-                kept = sum(len(self._pictures.get(each, b"")) for each in named)
-                if kept + len(picture) <= MOST_PICTURES:
-                    self._pictures[name] = picture
+                self._pictures.keep(name, picture, named)
             if not wanted:
                 done()
 
@@ -186,14 +192,6 @@ class SeatSource(QObject):
             done()
         for name in tuple(wanted):
             self._await(self._client.fetch_picture(name), partial(came, name))
-
-    def _trim(self, named: set[str]) -> None:
-        for name in named & self._pictures.keys():
-            self._pictures.move_to_end(name)
-        size = sum(map(len, self._pictures.values()))
-        while size > MOST_PICTURES and next(iter(self._pictures)) not in named:
-            _, dropped = self._pictures.popitem(last=False)
-            size -= len(dropped)
 
     def picture(self, name: str) -> bytes | None:
         return self._pictures.get(name)
@@ -237,8 +235,27 @@ class SeatSource(QObject):
                 self._ask(opening, lambda answer: deliver(self._opened(answer)))
             case SetScoreForm():
                 self._ask(made, lambda answer: deliver(self._opened(answer)))
+            case PortraitForm():
+                self._send_portrait(made, deliver)
             case _:
                 raise ValueError(f"No seat sends a {type(made).__name__}.")
+
+    def _send_portrait(self, made: PortraitForm, deliver: Deliver[Sent]) -> None:
+        """Send a picture under a note that it is on its way, or ask for the one
+        there is to be taken away."""
+        sending = made.picture is not None
+
+        def came(answer: Made | TurnedDown | SeatClientError) -> None:
+            self._session.say_sending(False)
+            if isinstance(answer, HostUnreachableError) and answer.after_send:
+                self._lost()
+            deliver(portrait_outcome(answer, sending=sending))
+
+        self._session.say_sending(sending)
+        self._await(
+            self._client.send_portrait(made.character_id, made.version, made.picture),
+            came,
+        )
 
     def _opened(self, answer: HostAnswer) -> Sent:
         """The form that was opened, or why none was."""
@@ -250,7 +267,7 @@ class SeatSource(QObject):
             case TurnedDown():
                 return answer.told or Refused(answer.reason, answer.words)
             case HostUnreachableError():
-                return Told(title=CONNECTION_LOST, words=_NOT_SENT)
+                return Told(title=CONNECTION_LOST, words=NOTHING_SENT)
             case _:
                 pass
         return None
@@ -307,7 +324,7 @@ class SeatSource(QObject):
                     return Refused(answer.reason, answer.words)
                 case _:
                     pass
-            return Refused("invalid", form.why_over() or _NOT_SENT)
+            return Refused("invalid", form.why_over() or NOTHING_SENT)
 
         return self._opening(opened, build)
 
@@ -393,7 +410,7 @@ class SeatSource(QObject):
                 opening = self._choosing(answer, tuple)
                 deliver(cast("Opening[Picked | Refused]", opening))
             elif isinstance(answer, HostUnreachableError):
-                deliver(Told(title=CONNECTION_LOST, words=_NOT_SENT))
+                deliver(Told(title=CONNECTION_LOST, words=NOTHING_SENT))
             else:
                 deliver(None)
 
@@ -414,7 +431,7 @@ class SeatSource(QObject):
                     self._lost()
                     deliver(SaveOutcome("lost"))
                 case HostUnreachableError():
-                    deliver(SaveOutcome("refused", _NOT_SENT))
+                    deliver(SaveOutcome("refused", NOTHING_SENT))
                 case _:
                     deliver(SaveOutcome("refused"))
 
@@ -480,14 +497,3 @@ def _outcome[Out](future: Future[Out]) -> Out | SeatClientError:
     # Delivered as an error too, so that a wait always ends.
     log.error("Asking the host failed.", exc_info=error)
     return SeatClientError("Armarius couldn't read the host's answer.")
-
-
-def _pictures_of(page: Page) -> set[str]:
-    match page.view:
-        case SagaView() as front:
-            return {who.portrait for who in front.people if who.portrait}
-        case SheetView() as sheet if sheet.portrait:
-            return {sheet.portrait}
-        case _:
-            pass
-    return set()

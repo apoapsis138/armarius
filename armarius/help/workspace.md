@@ -347,7 +347,7 @@ Who a character is: their background, personality and Reputations, and what has 
 **The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 
 - **Edit** changes their name and Covenant. It changes their Type too while they are In Creation. Once they are In Play, their storyguide can still change a companion to a Mythic Companion, or back.
-- **The portrait** can be clicked on the computer that holds the saga, to choose a picture: PNG, JPEG or WebP, up to 5 MB. A copy is kept with the saga. Click it again to choose another or to remove it.
+- **The portrait** can be clicked by the character's player or their storyguide, to choose a picture: PNG, JPEG or WebP, up to 5 MB. A copy is kept with the saga. Click it again to choose another or to remove it. From a Remote seat, the picture is [sent to the host](help:guide-remote-seat).
 
 **If someone else changes the character** while you are editing them, nothing is saved over theirs. The window says so and keeps what you typed, so you can look at it again and save. It names any answer that can no longer be kept.
 

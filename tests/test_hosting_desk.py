@@ -75,14 +75,18 @@ def keys_fixture() -> Keychain:
 def desk_fixture(
     writer: SingleWriter, saga_path: Path, keys: Keychain
 ) -> Iterator[SeatsDesk]:
-    desk = SeatsDesk(writer, saga_path, SAGA, keys=keys)
+    desk = SeatsDesk(
+        writer, saga_path, SAGA, keys=keys, fresh_copy=lambda data, _: data
+    )
     yield desk
     desk.close()
 
 
 def _again(writer: SingleWriter, saga_path: Path, keys: Keychain) -> SeatsDesk:
     """The desk as the app would make it when next opened."""
-    return SeatsDesk(writer, saga_path, SAGA, keys=keys)
+    return SeatsDesk(
+        writer, saga_path, SAGA, keys=keys, fresh_copy=lambda data, _: data
+    )
 
 
 async def test_a_change_stands_and_the_rest_shows_when_the_log_cant_be_kept(

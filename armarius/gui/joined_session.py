@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from .window import MainWindow
 
 LOST = "Connection lost; trying again…"
+SENDING = "Sending the picture to the host…"
 
 
 class JoinedSession(QObject):
@@ -69,6 +70,7 @@ class JoinedSession(QObject):
         self.seasons.turned.connect(window.changes.season_show.play)
         #: The host is out of reach, and is being tried again.
         self._lost = False
+        self._sending = False
         self.note = NoteStrip(window.body)
         self.view_updated.connect(self._on_view)
         self.connection_lost.connect(self._on_lost)
@@ -93,12 +95,12 @@ class JoinedSession(QObject):
     def _on_lost(self) -> None:
         self._lost = True
         self.source.lose_forms()
-        self.say_lost()
+        self.say_note()
 
     @Slot(object, str)
     def _on_reconnected(self, view: object, role: str) -> None:
         self._lost = False
-        self.say_lost()
+        self.say_note()
         self._on_view(view, role)
         self.source.recover()
 
@@ -118,10 +120,15 @@ class JoinedSession(QObject):
             self.over.emit()
             when_free(partial(self._fail, err))
 
-    def say_lost(self) -> None:
-        """Show over its page that the host is out of reach, or that it isn't."""
-        lost = self._lost and self._window.in_joined
-        self.note.say(LOST if lost else "", self._window.palette_)
+    def say_sending(self, sending: bool) -> None:
+        self._sending = sending
+        self.say_note()
+
+    def say_note(self) -> None:
+        """Show over its page that the host is out of reach, or is being sent a
+        picture, or that neither is so."""
+        words = LOST if self._lost else SENDING if self._sending else ""
+        self.note.say(words if self._window.in_joined else "", self._window.palette_)
 
     def not_drawn(self) -> None:
         """Go back to the Sagas list, as the host gave no page to show.
