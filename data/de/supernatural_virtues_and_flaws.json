@@ -3286,8 +3286,8 @@
         },
         {
           "effect": "A pawn of Muto vis in their corpse",
-          "moment": "Play a season",
-          "rules": "Arts, the Gift, and vis"
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
         }
       ],
       "requires": [

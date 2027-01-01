@@ -59,6 +59,7 @@ from armarius.catalog import (
     MythicCompanionKind,
     NotApplied,
     Spell,
+    Taint,
     TotalKind,
     VirtueFlawAllowance,
     VirtueOrFlaw,
@@ -454,7 +455,7 @@ RESCUE_MOMENT: MomentName = "Make a magus"
 
 #: Baseline `(entry_id, effect)` pairs currently kept at the table.
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 297
+PINNED_APPROVED_AT_TABLE = 298
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
@@ -523,8 +524,15 @@ def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
             ),
         ),
     )
+    overdue_taint = Taint(
+        id="taint_overdue",
+        name="Overdue",
+        citation=cited,
+        text="It is late.",
+        not_applied=(NotApplied(effect="Too late", moment="Not one", rules="Casting"),),
+    )
     sample = Catalog(
-        {overdue_vf.id: overdue_vf, typo_ab.id: typo_ab, overdue_ab.id: overdue_ab}
+        {each.id: each for each in (overdue_vf, typo_ab, overdue_ab, overdue_taint)}
     )
     assert not_applied_moment_problems(
         sample,
@@ -535,6 +543,7 @@ def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
         "ab_overdue: completed moment 'Make a companion or grog' still has "
         "not_applied 'Missed closing'",
         "ab_typo: unknown moment 'Roll at the tabel' on 'Misspelled moment'",
+        "taint_overdue: unknown moment 'Not one' on 'Too late'",
         "vf_overdue: completed moment 'Make a companion or grog' still has "
         "not_applied 'Left behind'",
     ]
@@ -602,7 +611,14 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
         needs_experience=True,
         not_applied=(NotApplied(effect="Sneaky roll", at_table="Left at the table."),),
     )
-    sample = Catalog({vf.id: vf, ab.id: ab})
+    taint = Taint(
+        id="taint_unapproved",
+        name="Sneaky",
+        citation=cited,
+        text="It is sly.",
+        not_applied=(NotApplied(effect="Sly end", at_table="Left at the table."),),
+    )
+    sample = Catalog({vf.id: vf, ab.id: ab, taint.id: taint})
     approved = [
         ("vf_mixed", "Narrative hook"),
         ("vf_mixed", "Narrative hook"),
@@ -624,6 +640,8 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
         "ab_unapproved: unapproved at_table 'Sneaky roll' "
         "(wire it, re-tag to a moment, or get maintainer approval)",
         "approved_at_table.json has 3 entries, expected PINNED_APPROVED_AT_TABLE (2)",
+        "taint_unapproved: unapproved at_table 'Sly end' "
+        "(wire it, re-tag to a moment, or get maintainer approval)",
         "vf_gone: stale approved at_table 'Wired long ago' "
         "(remove from tests/approved_at_table.json)",
         "vf_mixed: 'Being rescued' is in both approved at_table and "

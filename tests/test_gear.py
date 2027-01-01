@@ -385,6 +385,7 @@ NO_SUCH = "There is no such character to give it to."
         ({"quantity": 2}, "invalid", "Give from 1 to 1 of it."),
         ({"item_id": "arrows", "quantity": 21}, "invalid", "Give from 1 to 20 of it."),
         ({"quantity": 0}, "invalid", "Give from 1 to 1 of it."),
+        ({"quantity": True}, "invalid", "Give from 1 to 1 of it."),
         ({"item_id": "gone"}, "invalid", "Tytalus doesn't have that."),
         ({"item_id": ""}, "invalid", "Tytalus doesn't have that."),
         ({"receiver_id": "anas"}, "invalid", "Give it to someone else."),
