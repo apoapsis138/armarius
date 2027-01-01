@@ -431,7 +431,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "asks": (True, False),
             "day": (None, tonight),
             "ends": (season_of(tonight),),
-            "season": (SeasonYear("Summer", 1220),),
+            "season": (SeasonYear("Summer", 1220), season_of(tonight)),
             "later": (True, False),
             "changes": ((), ("plan-Summer",), ("plan-Summer", "plan-Autumn")),
             "repeats": (True, False),

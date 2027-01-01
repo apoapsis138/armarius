@@ -26,21 +26,16 @@ from .health_forms import wound_named
 from .identity import TYPE_NAMES
 from .plan_season import EditSeasonForm, PlanSeasonForm
 from .recovery_forms import RecoveryRollForm
+from .sheet import Entry, SectionView
 
 _ROLL: Final = "Roll Recovery"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NeedsYouRow:
-    #: What tells it from the rest of its group.
-    key: str
     character_id: str
-    name: str
-    #: What type of character they are.
-    kind: str
-    why: str
-    #: What settles it; None for a viewer it isn't theirs to settle.
-    act: Act | None
+    #: Name, type and why, with what settles it if the viewer may.
+    entry: Entry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -48,6 +43,15 @@ class NeedsYouGroup:
     key: str
     title: str
     rows: tuple[NeedsYouRow, ...]
+
+    @property
+    def listed(self) -> SectionView:
+        return SectionView(
+            key=self.key,
+            title=self.title,
+            columns=("Name", "Kind", "Why"),
+            entries=tuple(each.entry for each in self.rows),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,37 +82,37 @@ def _row(
     who: SeenCharacter, why: str, act: Act | None, *, key: str = ""
 ) -> NeedsYouRow:
     character = who.character
-    return NeedsYouRow(
+    entry = Entry(
         key=key or character.id,
-        character_id=character.id,
-        name=called(who),
-        kind=TYPE_NAMES[character.type],
-        why=why,
-        act=act,
+        cells=(called(who), TYPE_NAMES[character.type], why),
+        acts=(act,) if act else (),
+    )
+    return NeedsYouRow(character_id=character.id, entry=entry)
+
+
+def _plan(who: SeenCharacter, season: SeasonYear, *, again: bool) -> Act | None:
+    """What plans their season, or `again` changes its plan, for whoever may."""
+    if not _is_theirs(who):
+        return None
+    label, form = ("Edit", EditSeasonForm) if again else ("Plan", PlanSeasonForm)
+    return Act(
+        label=label,
+        form=form(character_id=who.character.id, season=season),
+        in_full=f"{label} {season} for {called(who)}",
     )
 
 
-def _plan(who: SeenCharacter, season: SeasonYear) -> Act:
-    form = PlanSeasonForm(character_id=who.character.id, season=season)
-    return Act(label="Plan", form=form, in_full=f"Plan {season} for {called(who)}")
-
-
-def _edit(who: SeenCharacter, season: SeasonYear) -> Act:
-    form = EditSeasonForm(character_id=who.character.id, season=season)
-    return Act(label="Edit", form=form, in_full=f"Edit {season} for {called(who)}")
+def _unplanned(read: WaitingRead, why: str) -> tuple[NeedsYouRow, ...]:
+    return tuple(
+        _row(who, why, _plan(who, read.season, again=False))
+        for each in read.lacking
+        if not each.problem and (who := read.known.get(each.character_id))
+    )
 
 
 def _no_plan(read: WaitingRead) -> NeedsYouGroup:
-    why = f"Nothing planned for {read.season}"
-    return NeedsYouGroup(
-        key="no_plan",
-        title="No plan",
-        rows=tuple(
-            _row(who, why, _plan(who, read.season) if _is_theirs(who) else None)
-            for each in read.lacking
-            if not each.problem and (who := read.known.get(each.character_id))
-        ),
-    )
+    rows = _unplanned(read, f"Nothing planned for {read.season}")
+    return NeedsYouGroup(key="no_plan", title="No plan", rows=rows)
 
 
 def _cant_happen(read: WaitingRead) -> NeedsYouGroup:
@@ -119,7 +123,7 @@ def _cant_happen(read: WaitingRead) -> NeedsYouGroup:
             _row(
                 who,
                 f"✘ {each.doing}: {each.problem}",
-                _edit(who, read.season) if _is_theirs(who) else None,
+                _plan(who, read.season, again=True),
             )
             for each in read.lacking
             if each.problem and (who := read.known.get(each.character_id))
@@ -134,20 +138,19 @@ def _recovery(read: WaitingRead) -> NeedsYouGroup:
         rows=tuple(
             _row(
                 who,
-                f"{wound_named(who.character, due.wound)}: roll due "
-                f"{full_date(due.when)}",
+                f"{wound_named(who.character, wound)}: roll due {full_date(when)}",
                 Act(
                     label=_ROLL,
                     form=RecoveryRollForm(
-                        character_id=who.character.id, wound_id=due.wound.id
+                        character_id=who.character.id, wound_id=wound.id
                     ),
                     in_full=f"{_ROLL} for {called(who)}",
                 ),
-                key=f"{who.character.id} {due.wound.id}",
+                key=f"{who.character.id} {wound.id}",
             )
             for who in read.people
-            for due in recoveries_due(who.character)
-            if due.when <= read.info.date
+            for when, wound in recoveries_due(who.character)
+            if when <= read.info.date
         ),
     )
 
@@ -162,7 +165,7 @@ def _days_away(read: WaitingRead) -> NeedsYouGroup:
                 who,
                 f"{plan.days_away} day{'s' * (plan.days_away != 1)} away: an "
                 "Adventure, or a shortened season",
-                _edit(who, season) if plan.activity else _plan(who, season),
+                _plan(who, season, again=plan.activity is not None),
             )
             for who in read.people
             if (plan := read.plans.get(who.character.id))
@@ -187,9 +190,9 @@ def _is_theirs(who: SeenCharacter) -> bool:
 
 
 #: What a season can't end without, first.
-_MISSING: Final[tuple[NeedsYouSource, ...]] = (_no_plan, _cant_happen)
 NEEDS_YOU_SOURCES: Final[tuple[NeedsYouSource, ...]] = (
-    *_MISSING,
+    _no_plan,
+    _cant_happen,
     _recovery,
     _days_away,
 )
@@ -202,21 +205,18 @@ def needs_you(
     of their own characters alone, and for a storyguide of whoever they run and
     everyone the season waits for."""
     read = _read(saga, viewer, catalog, everyone=viewer.role == "storyguide")
-    return _filled(read, NEEDS_YOU_SOURCES)
+    return tuple(group for each in NEEDS_YOU_SOURCES if (group := each(read)).rows)
 
 
-def still_to_plan(
-    saga: SagaReads, viewer: Viewer, catalog: Catalog
-) -> tuple[NeedsYouRow, ...]:
-    """Each the season now ending waits for, whoever plays them."""
+def still_to_plan(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> NeedsYouGroup:
+    """Each the season now ending waits for, whoever plays them, by name."""
     read = _read(saga, viewer, catalog, everyone=True)
-    return tuple(row for group in _filled(read, _MISSING) for row in group.rows)
-
-
-def _filled(
-    read: WaitingRead, sources: tuple[NeedsYouSource, ...]
-) -> tuple[NeedsYouGroup, ...]:
-    return tuple(group for each in sources if (group := each(read)).rows)
+    rows = (*_unplanned(read, "No plan"), *_cant_happen(read).rows)
+    return NeedsYouGroup(
+        key="still_to_plan",
+        title="Still to Plan",
+        rows=tuple(sorted(rows, key=lambda each: each.entry.cells[0].casefold())),
+    )
 
 
 def _read(

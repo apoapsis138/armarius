@@ -20,6 +20,7 @@ from .creation import (
     OneAbilityForm,
     Picked,
 )
+from .days_away import DaysAwayForm
 from .deleting import DeleteCharacterForm, delete_saga_form
 from .entered_dice import (
     DICE_CHOICES,
@@ -227,6 +228,7 @@ __all__ = [
     "DayEventView",
     "DayMarkKind",
     "DayView",
+    "DaysAwayForm",
     "DeleteAbilityForm",
     "DeleteCharacterForm",
     "DeleteEntryForm",

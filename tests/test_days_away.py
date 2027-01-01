@@ -27,6 +27,7 @@ from armarius.commands import (
 )
 from armarius.commands.season_plans import SeasonRuling
 from armarius.port import missing_plans, needs_you
+from armarius.port.plan_season import PlanSeasonForm
 from armarius.records import Character, SeasonPlan
 from armarius.remote.protocol import (
     DaysAwayMsg,
@@ -81,7 +82,7 @@ def sent(writer: SingleWriter, command: Any) -> Applied:
 def to_settle(path: Path, viewer: Viewer = DESKTOP) -> list[str]:
     with SagaReader.open(path) as saga:
         return [
-            row.why
+            row.entry.cells[2]
             for group in needs_you(saga, viewer, CATALOG)
             if group.key == "days_away"
             for row in group.rows
@@ -179,7 +180,10 @@ def test_a_plan_settles_only_the_days_it_was_made_knowing_of(
     # Other days ask it again, unless they take no month of the season.
     sent(writer, away("marcus", days=29, was=40))
     assert to_settle(path) == []
-    sent(writer, away("marcus", days=60, was=29))
+    # Put back to what was settled, they have nothing new to settle.
+    sent(writer, away("marcus", days=40, was=29))
+    assert to_settle(path) == []
+    sent(writer, away("marcus", days=60, was=40))
     assert len(to_settle(path)) == 1
     ruled = planning(path, Desk(), ruling=SeasonRuling(days_away=60))
     sent(writer, ruled)
@@ -198,6 +202,60 @@ def test_a_grog_away_with_no_plan_does_what_they_do_by_default_for_the_rest(
     assert spent.applied and spent.activity == STUDY and spent.days_away == 60
     # Two months of three lost leave a third of Exposure's 2, rounded up.
     assert [each.xp for each in spent.gains] == [1]
+
+
+@pytest.mark.parametrize("first", ["a", "z"])
+def test_a_grog_away_with_nothing_to_do_has_a_diary_entry_of_their_own(
+    tmp_path: Path, first: str
+):
+    """Whoever reads of another's season learns nothing of them, whichever of the
+    two is worked out first."""
+    grog = replace(JOCOSA, id="m", type="grog", default_plan=STUDY)
+    idle = replace(HIDDEN, id=first)
+    path = new_saga(tmp_path, grog, idle)
+    with writer_on(path) as writer:
+        writer.admit("other", "storyguide")
+        sent(writer, away(first, actor=OTHER))
+        assert isinstance(advance(writer, path), Applied)
+    assert plans(path, first) == []
+    with SagaReader.open(path) as saga:
+        theirs, hosts = (
+            {each.words for each in seat_view(saga, viewer).diary}
+            for viewer in (Viewer("other", "storyguide"), DESKTOP)
+        )
+    idled = "Tremere had no plan for Spring 1220, and did nothing."
+    assert idled in theirs and "Tremere" not in repr(hosts)
+    assert any(words.startswith("Jocosa had no plan") for words in hosts)
+
+
+def test_days_away_with_no_plan_are_no_plan_to_drop_or_to_be_in_the_way(
+    tmp_path: Path,
+):
+    summer = SeasonYear("Summer", 1220)
+    gone = replace(PLANNED, activity=None, days_away=35)
+    path = new_saga(
+        tmp_path, MARCUS, gone, replace(gone, id="q", season="Summer", days_away=5)
+    )
+    with SagaReader.open(path) as saga:
+        form = PlanSeasonForm(character_id="marcus").request(saga, DESKTOP, CATALOG)
+    assert form is not None
+    offered = next(each for each in form.asked().questions if each.key == "season")
+    assert offered.now == "1220 Spring"
+    away_for = next(each for each in form.asked().questions if each.key == "days_away")
+    assert away_for.now == 35
+    with writer_on(path) as writer:
+        for later in (False, True):
+            assert_refused_unchanged(
+                writer,
+                path,
+                planning(path, Desk(), activity=None, later=later),
+                match="Nothing is planned for Spring 1220.",
+            )
+        sent(writer, planning(path, Desk(), times=2))
+    spring, second = sorted(plans(path), key=lambda each: each.id)
+    assert (spring.id, spring.activity, spring.days_away) == ("p", STUDY, 35)
+    assert (second.id, second.activity, second.days_away) == ("q", STUDY, 5)
+    assert SeasonYear(second.season, second.year) == summer
 
 
 WENT: dict[str, Any] = {"character_id": "marcus", "instead_of": 0}

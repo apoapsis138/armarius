@@ -86,7 +86,10 @@ def rows(path: Path, viewer: Viewer) -> dict[str, list[tuple[str, str, bool]]]:
     """Each group's rows by its title: who, why, and whether they can settle it."""
     with SagaReader.open(path) as saga:
         return {
-            group.title: [(r.name, r.why, r.act is not None) for r in group.rows]
+            group.title: [
+                (r.entry.cells[0], r.entry.cells[2], bool(r.entry.acts))
+                for r in group.rows
+            ]
             for group in needs_you(saga, viewer, CATALOG)
         }
 
@@ -147,13 +150,13 @@ def test_a_storyguide_is_told_who_holds_the_season_though_another_runs_them(
 def test_the_still_to_plan_are_the_same_for_everyone_at_the_table(busy: Path):
     with SagaReader.open(busy) as saga:
         for viewer in (ANA, BEN, SG, DESKTOP):
-            listed = still_to_plan(saga, viewer, CATALOG)
-            assert [(each.name, each.why) for each in listed] == [
-                ("Jocosa", NOTHING),
+            listed = still_to_plan(saga, viewer, CATALOG).rows
+            assert [each.entry.cells[::2] for each in listed] == [
+                ("Jocosa", "No plan"),
                 ("Marcus", CANT),
             ]
-        by_ana = still_to_plan(saga, ANA, CATALOG)
-        assert [each.act is not None for each in by_ana] == [False, True]
+        by_ana = still_to_plan(saga, ANA, CATALOG).rows
+        assert [bool(each.entry.acts) for each in by_ana] == [False, True]
 
 
 @pytest.mark.parametrize(
@@ -189,8 +192,8 @@ def test_a_row_goes_once_what_it_asks_is_done(tmp_path: Path):
     with writer_on(path) as writer, SagaReader.open(path) as saga:
         writer.admit("ana", "player")
         ((row,),) = [group.rows for group in needs_you(saga, ANA, CATALOG)]
-        assert row.act is not None
-        form = row.act.form.request(saga, ANA, CATALOG)
+        (act,) = row.entry.acts
+        form = act.form.request(saga, ANA, CATALOG)
         assert isinstance(form, FormRequest)
         answers = {each.key: each.now for each in form.asked({}).questions}
         command = form.command(answers)

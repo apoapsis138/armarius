@@ -214,9 +214,16 @@ def spend_season(working: SeasonWorking) -> None:
         if activity is not None or each.planned is not None:
             done.append(_outcome(working, each, activity))
         elif each.plan is not None:
-            done.append(partial(working.drop, each.plan))
+            done.append(partial(_idle, working, each.who, each.plan))
     for save in done:
         save()
+
+
+def _idle(working: SeasonWorking, who: Character, away: SeasonPlan) -> None:
+    """End the season of one who had nothing to do in it but be away."""
+    working.drop(away)
+    said = f"had no plan for {when(away)}, and did nothing."
+    working.tell(f"{who.name or UNNAMED} {said}", (who.id,))
 
 
 def _outcome(

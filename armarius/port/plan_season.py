@@ -163,7 +163,8 @@ class PlanSeasonForm:
             now = season_of(found.context.saga.date)
             planned = {when(each): each for each in plans}
             held = planned.get(self.season) if self.season else None
-            free = [each for each in _from(now) if each not in planned]
+            busy = {when(each) for each in plans if each.activity}
+            free = [each for each in _from(now) if each not in busy]
             season = self.season or next(iter(free), None)
             open_to_it = season in free if held is None else not held.applied
             if season is None or not open_to_it:
@@ -390,7 +391,7 @@ class _Planning:
 
     def _days_away(self, asking: Asking, season: SeasonYear | None) -> int:
         """How many days of it they are away, which only their storyguide says."""
-        held = self.held.days_away if self.held and season == self.season else 0
+        held = next((p.days_away for p in self.plans if when(p) == season), 0)
         if not self._rules:
             return held
         days = asking.number("days_away", "Days away", held)

@@ -403,7 +403,12 @@ class PlanSeason(Command):
                 found = placed(new, None)
                 if found is None or season_hindrance(found.context, self.activity):
                     break
-            if season in plans:
+            if (held := plans.get(season)) and held.activity is None:
+                days, settled = held.days_away, held.days_away_settled
+                new = replace(
+                    new, id=held.id, days_away=days, days_away_settled=settled
+                )
+            elif held:
                 name = context.character.name or UNNAMED
                 raise Refusal(f"{name} already has a plan for {season}.")
             rest.append(self._checked(placed, new).plan)
@@ -485,10 +490,10 @@ class PlanSeason(Command):
         self, held: SeasonPlan | None, plans: dict[SeasonYear, SeasonPlan]
     ) -> list[SeasonPlan]:
         """The plans there are already that this changes."""
-        if held is None:
+        if held is None or held.activity is None:
             if self.activity is None or self.later:
                 raise Refusal(f"Nothing is planned for {self.season}.")
-            return []
+            return [held] if held else []
         if not self.later or not held.run_id:
             return [held]
         return [
@@ -693,7 +698,7 @@ class DaysAway(Command):
         elif held.activity is None and not self.days:
             change.write.delete(SeasonPlan, held.id)
         else:
-            change.write.put(replace(held, days_away=self.days, days_away_settled=0))
+            change.write.put(replace(held, days_away=self.days))
         if not self.days:
             return f"{name} isn't away in {self.season}."
         return f"{name} is away for {_days_of(self.season, self.days)}."
