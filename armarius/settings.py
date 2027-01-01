@@ -11,7 +11,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -48,6 +48,7 @@ JOINED_SAGAS_KEY = "joined_sagas"
 SAVED_SAGA_SETTINGS_KEY = "saved_saga_settings_6"
 #: The settings key holding the names of the cautions turned off.
 CAUTIONS_OFF_KEY = "cautions_off"
+QUICK_TOGGLES_KEY = "quick_toggles"
 _PIN = re.compile(r"^[0-9a-f]{64}$")
 #: Serializes read-modify-write calls on `app_settings.json` within this process;
 #: paired with a kernel file lock on `.lock` for cross-process safety.
@@ -204,11 +205,26 @@ def _read_or_recover(path: Path) -> dict[str, object]:
 
 def cautions_off() -> tuple[str, ...]:
     """The names of the "are you sure" questions this person turned off."""
-    kept = load_settings().get(CAUTIONS_OFF_KEY)
+    return _names_under(CAUTIONS_OFF_KEY)
+
+
+def _names_under(key: str) -> tuple[str, ...]:
+    kept = load_settings().get(key)
     if not isinstance(kept, list):
         return ()
     names = (each for each in cast("list[object]", kept) if isinstance(each, str))
     return tuple(dict.fromkeys(names))
+
+
+def quick_toggles() -> tuple[str, ...]:
+    """The names of the switches this person has on a character's sheet, in the
+    order they were chosen."""
+    return _names_under(QUICK_TOGGLES_KEY)
+
+
+def keep_quick_toggles(names: Sequence[str]) -> None:
+    """OSError if they can't be kept."""
+    update_settings(**{QUICK_TOGGLES_KEY: [*names]})
 
 
 def turn_off_caution(name: str) -> None:

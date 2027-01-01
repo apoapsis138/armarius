@@ -200,13 +200,24 @@ def _troupe(page: SagaPage) -> list[QWidget]:
         empty += f" {new.label} makes the first one."
     title = "Characters"
     heading, *cards = page.people(title, page.view.people, empty)
-    if page.print_troupe is None or not page.view.prints_troupe:
+    buttons: list[QWidget] = []
+    if page.print_troupe is not None and page.view.prints_troupe:
+        words, does = "Print the Troupe", page.print_troupe
+        buttons.append(act_button(words, page.p, does, title, icon="export"))
+    if (rest := page.view.rest_everyone) is not None:
+        does = partial(page.ask, rest)
+        buttons.append(
+            act_button(
+                rest.label, page.p, does, title, icon="in_play", why_not=rest.why_not
+            )
+        )
+    if not buttons:
         return [heading, *cards]
     line = QWidget()
     row = QHBoxLayout(line)
     row.setContentsMargins(0, 0, 0, 0)
-    words, does = "Print the Troupe", page.print_troupe
-    row.addWidget(act_button(words, page.p, does, title, icon="export"))
+    for button in buttons:
+        row.addWidget(button)
     row.addStretch(1)
     return [heading, line, *cards]
 

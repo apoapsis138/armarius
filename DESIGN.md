@@ -413,7 +413,9 @@ checked by screenshots until their checks are ported with the pages.
 - **No generative-AI art** (CONTRIBUTING.md, "Code rules").
 - **The same verbs and forms everywhere.** A section's Add, Edit and Delete
   and its More actions come from the core's tables, every form is the
-  core's fields drawn by one dialog, and Delete always confirms.
+  core's fields drawn by one dialog, and Delete always confirms, except in a
+  form not yet saved, where it only takes out a line and Cancel brings it
+  back.
 - **Colour comes only from the theme's named roles** (problem, success,
   warning, muted), from `style/palettes.py`.
 - **Name it, don't place it.** Text the app shows names a control or a
@@ -446,6 +448,10 @@ checked by screenshots until their checks are ported with the pages.
 - **Plain text by default.** Ported desktop labels and tooltips go through
   `armarius/gui/plain_text.py`, so text with angle brackets renders literally
   (CONTRIBUTING.md, "Structure").
+- **What is used up keeps its place.** A control whose uses are spent, such
+  as one that works once a day, is greyed out where it stands, with the
+  reason in words on the screen ("Used today"). It never disappears, and the
+  reason is never only a tooltip. The port says it, in `Act.why_not`.
 - **Row menus follow the row's `Act`s.** On every list of rows (table, cards
   or score bars), right-clicking a row (or pressing `Menu` or `Shift+F10`)
   selects it and opens a `QMenu` built from that row's own `Act`s in port

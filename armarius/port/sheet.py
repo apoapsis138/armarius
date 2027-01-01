@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from ..catalog import (
     LONG_TEXT,
@@ -337,6 +337,15 @@ class Confidence:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class StateLabel:
+    """One thing that weighs on a character, in a few words for their header."""
+
+    words: str
+    #: `danger` for harm, `warning` for anything else so of them.
+    tone: Literal["danger", "warning"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SheetView(PageView):
     """A record's sheet as one viewer may have it."""
 
@@ -364,6 +373,9 @@ class SheetView(PageView):
     season_remark: Remark | None = None
     #: Who they are in a few facts.
     glance: tuple[Fact, ...] = ()
+    #: What weighs on them now, the worst first.
+    labels: tuple[StateLabel, ...] = ()
+    is_dead: bool = False
     #: What the viewer may change of who they are.
     acts: tuple[Act, ...] = ()
     #: None for a viewer who may not change a score.

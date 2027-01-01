@@ -34,9 +34,9 @@ MAX_GUI_FILE_LINES = 500
 #: Totals pinned in code: ui_budgets.json can't be raised above these, and one
 #: lowered there is lowered here too.
 PINNED_PAINT_EVENTS = 57
-PINNED_STYLESHEETS = 23
+PINNED_STYLESHEETS = 22
 PINNED_LARGE_GUI_FILES = 17
-PINNED_LARGE_GUI_LINES = 17441
+PINNED_LARGE_GUI_LINES = 17154
 PINNED_UNBOUNDED_IMAGE_CACHES = 0
 
 

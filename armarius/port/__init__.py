@@ -144,6 +144,7 @@ from .sheet import (
     SectionView,
     SeenContext,
     SheetView,
+    StateLabel,
     Summary,
 )
 from .stage_years import (
@@ -303,6 +304,7 @@ __all__ = [
     "SmallCalendar",
     "SmallMonth",
     "SourceView",
+    "StateLabel",
     "StepView",
     "Summary",
     "SwitchSourceForm",

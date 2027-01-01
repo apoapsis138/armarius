@@ -19,6 +19,7 @@ from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
+from .health_forms import rest_everyone
 from .month_grid import MonthGridView, month_grid
 from .move_forms import date_panel
 from .new_character import NewCharacterForm
@@ -66,6 +67,8 @@ class SagaView(PageView):
     new_character: Act | None
     #: Whether any of them has a player, so there is a troupe to print.
     prints_troupe: bool
+    #: For a storyguide; None for a player.
+    rest_everyone: Act | None
     calendarium: MonthGridView
     #: How many of the saga's own sources are in play.
     saga_sources: str
@@ -144,6 +147,7 @@ def saga_view(
         if viewer != TABLE
         else None,
         prints_troupe=any(has_player(each) for each in read),
+        rest_everyone=rest_everyone(viewer, characters),
         saga_sources=in_play(own, catalog),
         runs=runs,
         settings=saga_settings_view(info, preset, local=local) if runs else None,

@@ -247,14 +247,16 @@ class FormWindow[Built = Command, Done = Applied](Window):
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._baseline.over)
         if relayout:
-            form_table.place_rows(self.grid, shown, self._rows, listing=self._listing)
+            form_table.place_rows(
+                self.grid, shown, self._rows, self.p, listing=self._listing
+            )
         for question in shown:
             self._rows[question.key].say(question)
         self._aside_act = asked.aside if self._run_aside_act is not None else None
         show_aside = self._aside_act is not None and not self._listing
-        if self._aside_act is not None:
-            self.aside.setText(self._aside_act.label)
+        self.aside.setText(self._aside_act.label if self._aside_act else "")
         self.aside.setVisible(show_aside)
+        self.cancel.setVisible(bool(self.request.cancel))
         over = [*([self.tick] if self.tick else []), *([self.aside] * show_aside)]
         tail = [*over, self.cancel, self.confirm]
         stops = form_fields.wire_tab_order(self._rows, keys, tail, self._stops)
@@ -304,7 +306,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._answered(key, answer)
 
         if question.listing is None:
-            field = field_for(question, said, self.p)
+            field = field_for(question, said, self.p, self._ask_part)
         elif self._listing:
             asks = Asks(
                 said=said,
@@ -332,16 +334,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
         def choose() -> None:
             cur = next((q for q in self._asked.questions if q.key == key), question)
             cur = replace(cur, now=self._draft[key]) if key in self._draft else cur
-            ev, given = self._evaluator, self.given
-            request = FormRequest[Answer](
+            part = eval_seam.Part[Answer](
                 title=question.opens,
-                asks=lambda g: only(self.request.asked({**given, **g})),
+                now=Asked(questions=(cur,)),
+                narrow=only,
                 build=lambda answers: answers[key],
-                tick=eval_seam.sub_tick(self.request, ev, given),
                 confirm="Choose",
             )
-            sub = ev.scoped(given, Asked(questions=(cur,)), only) if ev else None
-            if (picked := self._asked_first(request, sub)) is not None:
+            if (picked := self._ask_part(part)) is not None:
                 said(picked)
 
         cached: tuple[object, dict[str, str]] = (None, {})
@@ -376,6 +376,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._sync_confirm,
         )
         eval_seam.dispatch_tick(*args, ui, still, done)
+
+    def _ask_part[Picked](self, part: eval_seam.Part[Picked]) -> Picked | None:
+        asking = part.of(self.request, self._evaluator, self.given, self._asked)
+        return self._asked_first(*asking)
 
     def _asked_first[Picked](
         self,
@@ -419,16 +423,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
         entries = first.listing.entries if first.listing else ()
         names = (e.alone or e.cells[0] for e in entries if e.key == first.now)
-        request = FormRequest[dict[str, Answer]](
+        part = eval_seam.Part[dict[str, Answer]](
             title=next(names, self.request.title),
-            asks=lambda g: tail(self.request.asked({**given, **g})),
+            now=replace(asked, questions=tuple(rest)),
+            narrow=tail,
             build=dict,
-            tick=eval_seam.sub_tick(self.request, ev, given),
             confirm=self.request.confirm,
         )
-        rest_asked = replace(asked, questions=tuple(rest))
-        sub = ev.scoped(given, rest_asked, tail) if ev else None
-        if (answers := self._asked_first(request, sub)) is None:
+        if (answers := self._ask_part(part)) is None:
             return None
         if ev is None:
             self._baseline = self._baseline.answer_many(answers)

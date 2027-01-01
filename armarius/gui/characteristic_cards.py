@@ -36,6 +36,7 @@ from ..port import (
     ScoreEdits,
     SectionView,
     SheetView,
+    StateLabel,
 )
 from ..records import CHARACTERISTICS, Characteristic
 from . import pictures
@@ -53,6 +54,7 @@ from .style.pieces import (
     set_ink,
     text,
 )
+from .style.pills import pill
 from .style.tokens import HEADING, LABEL, XS, L, M, S
 from .themes import Palette
 from .widgets import Codex, FlowBlock, WrapBeforeCut, choice_chips, relight_chips
@@ -358,8 +360,27 @@ def header_buttons(
     return buttons
 
 
+class StateLabels(QWidget):
+    """What weighs on them, a label under another and all as wide; compact, for
+    a short window, beside one another."""
+
+    def __init__(self, labels: Sequence[StateLabel], p: Palette) -> None:
+        super().__init__()
+        self.box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(XS)
+        inks = {"danger": p["text-error"], "warning": p["text-warning"]}
+        for each in labels:
+            self.box.addWidget(pill("status", each.words, inks[each.tone], p))
+
+    def set_compact(self, compact: bool) -> None:
+        ways = QBoxLayout.Direction
+        self.box.setDirection(ways.LeftToRight if compact else ways.TopToBottom)
+
+
 class CharacterHeader(QWidget):
-    """The `frame` over the rail; then the name and its line, `confidence`, and
+    """The `frame` over the rail; then the name and its line, `confidence`, the
+    `labels` of what weighs on them, and
     `mode`, the `buttons` and the `seal`, if any, at their right, over the
     Characteristic `cards`, if there are any, from the left edge of the Codex's
     chapter to the page's right edge. Compact, for a short window, the name
@@ -371,6 +392,7 @@ class CharacterHeader(QWidget):
         subtitle: str,
         p: Palette,
         frame: Frame,
+        labels: Sequence[StateLabel],
         confidence: QWidget | None,
         mode: ModeToggle,
         buttons: Sequence[QWidget],
@@ -381,6 +403,7 @@ class CharacterHeader(QWidget):
         super().__init__()
         self.title = NameTitle(name, subtitle, p, cuts=True)
         self.frame, self.mode = frame, mode
+        self.labels = StateLabels(labels, p) if labels else None
         frame.setParent(self)
         self.cards, self.codex, self.compact = cards, codex, False
         self.layout_name = characteristics_layout()
@@ -400,6 +423,8 @@ class CharacterHeader(QWidget):
         named.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
         if confidence is not None:
             named.addWidget(confidence, 0, Qt.AlignmentFlag.AlignTop)
+        if self.labels is not None:
+            named.addWidget(self.labels, 0, Qt.AlignmentFlag.AlignTop)
         block = FlowBlock(tallest=BUTTONS_HEIGHT)
         for each in (mode, *buttons):
             block.flow.addWidget(each)
@@ -426,6 +451,8 @@ class CharacterHeader(QWidget):
             self.compact = compact
             self.title.set_compact(compact)
             self.mode.set_compact(compact)
+            if self.labels is not None:
+                self.labels.set_compact(compact)
             self.frame.set_compact(compact)
             self.lay(self.layout_name)
             self.fit()

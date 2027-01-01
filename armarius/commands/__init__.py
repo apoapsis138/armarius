@@ -41,6 +41,9 @@ from .conditions import (
     AddCondition,
     DeleteCondition,
     EditCondition,
+    EveryCondition,
+    OwnCondition,
+    SetConditions,
     condition_clears_on,
 )
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
@@ -70,11 +73,11 @@ from .experience import (
 from .fatigue import (
     DrawOnReserves,
     FatigueLost,
+    FatigueMarks,
     FatigueRoll,
     Rest,
     RestEveryone,
     SetFatigueMarks,
-    StopDrawingOnReserves,
 )
 from .gear import GiveGear
 from .gear_drafts import (
@@ -135,6 +138,7 @@ from .raw_vis import (
     TaintMark,
 )
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
+from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
 from .season_plans import PlanSeason, SeasonRuling, SetDefaultPlan
 from .season_work import LacksPlan, lacking_plans
@@ -287,8 +291,10 @@ __all__ = [
     "EditSaga",
     "EditSource",
     "EnteredRollProbe",
+    "EveryCondition",
     "FallsShort",
     "FatigueLost",
+    "FatigueMarks",
     "FatigueRoll",
     "FinishCreation",
     "FinishEffect",
@@ -311,6 +317,7 @@ __all__ = [
     "NoteDeed",
     "OpenableType",
     "OverdidIt",
+    "OwnCondition",
     "PlanSeason",
     "Put",
     "RaiseConfidenceScore",
@@ -347,6 +354,7 @@ __all__ = [
     "SeatWriter",
     "SeenEntry",
     "SetAuraChanges",
+    "SetConditions",
     "SetCreationXp",
     "SetDate",
     "SetDeathProphecyMet",

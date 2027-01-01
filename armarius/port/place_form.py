@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from itertools import count
 from typing import Final, cast
 
 from ..catalog import Catalog
@@ -26,6 +25,7 @@ from ..records import (
 )
 from ..seats import Viewer, as_seen, readable, seen
 from ..store import SagaReads
+from .blocks import blocks_of, new_block
 from .deleting import for_good
 from .forms import (
     Answer,
@@ -294,7 +294,7 @@ def _asks(given: Given, offers: _Offers, now: Place | None) -> Asked:
             note=f"{_TIES}{stands}",
             blocks=auras,
             adds="Add Aura",
-            new=_new_block(auras) if len(auras) < len(SUPERNATURAL_REALMS) else None,
+            new=new_block(auras) if len(auras) < len(SUPERNATURAL_REALMS) else None,
             ordered=True,
         ),
     )
@@ -308,19 +308,13 @@ def _asks(given: Given, offers: _Offers, now: Place | None) -> Asked:
     )
 
 
-def _new_block(blocks: tuple[Block, ...]) -> Ticked:
-    """One more block, all of it at what it starts from."""
-    taken = {each.value for each in blocks}
-    return Ticked(value=next(str(at) for at in count(1) if str(at) not in taken))
-
-
 def _aura_blocks(
     given: Answer | None, offers: _Offers, now: Place | None
 ) -> tuple[Block, ...]:
     """A block for each aura answered, or saved while none is. What is answered
     may be anything: whatever doesn't fit starts again."""
     most = len(SUPERNATURAL_REALMS)
-    said = _blocks_of(given, most) if isinstance(given, tuple) else None
+    said = blocks_of(given, most)
     if said is None:
         said = [
             _as_answered(at, aura)
@@ -386,7 +380,7 @@ def _about_aura(
             now=tuple(each.answer for each in days),
             blocks=days,
             adds="Add Day",
-            new=_new_block(days)
+            new=new_block(days)
             if len(days) < min(MOST_DAY_RATINGS, len(offered))
             else None,
         ),
@@ -394,7 +388,7 @@ def _about_aura(
 
 
 def _day_blocks(given: Answer | None, days: tuple[Choice, ...]) -> tuple[Block, ...]:
-    said = _blocks_of(given, MOST_DAY_RATINGS) if isinstance(given, tuple) else []
+    said = blocks_of(given, MOST_DAY_RATINGS) or []
     offered = {each.value: each.label for each in days}
     picked = [str(dict(each.answers).get("day", "")) for each in said]
     blocks: list[Block] = []
@@ -430,16 +424,6 @@ def _number(key: str, label: str, answers: Given, start: int) -> Question:
     said = answers.get(key)
     now = said if type(said) is int else start
     return Question(key=key, label=label, kind="number", now=now)
-
-
-def _blocks_of(given: tuple[Ticked, ...], most: int) -> list[Ticked]:
-    """The blocks answered, each once by a number of its own, `most` at most."""
-    found = {
-        each.value: each
-        for each in given
-        if each.value.isascii() and each.value.isdecimal() and len(each.value) < 7
-    }
-    return [*found.values()][:most]
 
 
 def _as_answered(at: int, aura: Aura) -> Ticked:

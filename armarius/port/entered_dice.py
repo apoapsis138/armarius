@@ -9,9 +9,10 @@ writer, never touching the saga while the window is open.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Final, Literal
+from itertools import count
+from typing import Final, Literal, Protocol
 
 from ..catalog import Catalog
 from ..commands import (
@@ -25,8 +26,9 @@ from ..commands.rolling import RollCommand
 from ..rules import MOST_ENTERED_FACES, DieNeed, EnteredFaces, Roll
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
+from .creation import signed
 from .entry_choices import Asking
-from .forms import Answer, Asked, FormRequest, Question, Told
+from .forms import ActForm, Answer, Asked, FormRequest, Question, Told, nothing_next
 from .rolls import dice_line
 
 DiceChoice = Literal["roll", "enter"]
@@ -53,24 +55,51 @@ def ask_dice_choice(asking: Asking, viewer: Viewer) -> DiceChoice:
     return DICE_ENTER if picked == DICE_ENTER else DICE_ROLL
 
 
+class Telling(Protocol):
+    """How a roll fell, in plain words, for whoever made it."""
+
+    def tell(self, applied: Applied) -> Told: ...
+
+
+def made_with(named: str) -> Callable[[Roll], str]:
+    """All that was added to a throw's die, as one amount called `named`."""
+    return lambda roll: f"{named} {signed(sum(line.amount for line in roll.lines))}"
+
+
+def tell_of(
+    applied: Applied,
+    title: str,
+    added: str | Callable[[Roll], str],
+    means: Callable[[Roll], str],
+) -> Told:
+    """Each throw `applied` made on a line, with what was `added` to its die, and
+    under it what it `means`."""
+    return Told(
+        title=title,
+        words="\n\n".join(
+            f"{dice_line(roll, added if isinstance(added, str) else added(roll))}.\n\n{means(roll)}"
+            for roll in applied.rolls
+        ),
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RollOutcome:
     """Plain words for reporting how a roll fell once applied."""
 
     title: str
-    added: str
+    #: What was added to the die, or how to say it of each throw.
+    added: str | Callable[[Roll], str]
     held: str
     failed: str
     botched: str
 
     def tell(self, applied: Applied) -> Told:
-        roll = applied.rolls[0]
+        return tell_of(applied, self.title, self.added, self.means)
+
+    def means(self, roll: Roll) -> str:
         met = roll.outcome is not None and roll.outcome.met
-        means = self.botched if roll.botched else self.held if met else self.failed
-        return Told(
-            title=self.title,
-            words=f"{dice_line(roll, self.added)}.\n\n{means}",
-        )
+        return self.botched if roll.botched else self.held if met else self.failed
 
 
 def _parse_face(raw: str) -> int | None:
@@ -109,18 +138,40 @@ def _botch_boxes(
 
 
 def _evaluate(
-    probe: EnteredRollProbe, title: str, given: Mapping[str, Answer]
+    probe: EnteredRollProbe, given: Mapping[str, Answer]
 ) -> tuple[tuple[Question, ...], tuple[int, ...] | None, str]:
-    """Replay `probe` against faces typed in `given`, adding boxes in one
-    window as the die explodes or calls for botch dice."""
+    """What `_throw` finds of each throw the roll makes, in one window."""
     questions: list[Question] = []
     faces: list[int] = []
-    mode = probe.thrown_mode
-    note = f"{title}: the face your d10 shows, 0 to 9."
+    several, throw = probe.following is not None, probe
+    for at in count(1):
+        note = "the face your d10 shows, 0 to 9."
+        note = f"Roll {at}: {note}" if several else note.capitalize()
+        prefix = throw.thrown_mode if at == 1 else f"{throw.thrown_mode}_{at}"
+        asked, made, problem = _throw(throw, prefix, note, given)
+        questions += asked
+        if made is None:
+            return tuple(questions), None, problem
+        fell, its = made
+        faces += its
+        if throw.following is None:
+            break
+        throw = throw.following(fell)
+    return tuple(questions), tuple(faces), ""
+
+
+def _throw(
+    probe: EnteredRollProbe, mode: str, note: str, given: Mapping[str, Answer]
+) -> tuple[tuple[Question, ...], tuple[Roll, tuple[int, ...]] | None, str]:
+    """Replay `probe` against faces typed in `given` under keys that start with
+    `mode`, adding boxes as the die explodes or calls for botch dice. `note` goes
+    with the first."""
+    questions: list[Question] = []
+    faces: list[int] = []
     for _ in range(MOST_ENTERED_FACES + 1):
         step = probe.step(faces)
         if isinstance(step, Roll):
-            return tuple(questions), tuple(faces), ""
+            return tuple(questions), (step, tuple(faces)), ""
         if isinstance(step, Refused):
             return tuple(questions), None, step.words
         if step.kind == "botch":
@@ -164,7 +215,11 @@ class EnteredDiceForm:
 
     title: str
     command: RollCommand
-    outcome: RollOutcome
+    outcome: Telling
+    #: What the roll is for and what each total would do.
+    says: str = ""
+    #: What to ask once it is made.
+    then: Callable[[Applied], ActForm | None] = nothing_next
 
     def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -175,11 +230,11 @@ class EnteredDiceForm:
             return probe
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            questions, _, problem = _evaluate(probe, self.title, given)
-            return Asked(questions=questions, problem=problem)
+            questions, _, problem = _evaluate(probe, given)
+            return Asked(questions=questions, about=self.says, problem=problem)
 
         def build(answers: Mapping[str, Answer]) -> Command:
-            _, faces, problem = _evaluate(probe, self.title, answers)
+            _, faces, problem = _evaluate(probe, answers)
             if problem or not faces:
                 raise ValueError(problem or "Type each die face first.")
             return replace(
@@ -193,6 +248,7 @@ class EnteredDiceForm:
             asks=asks,
             build=build,
             done=lambda _answers, applied: self.outcome.tell(applied),
+            then=self.then,
         )
 
     def request(

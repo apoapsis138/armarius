@@ -70,6 +70,8 @@ from armarius.remote.page_asks import (
     Asking,
     CloseForm,
     LostRoll,
+    OpenedForm,
+    OpenForm,
     SubmitForm,
     TurnedDown,
 )
@@ -519,6 +521,32 @@ def test_what_a_tick_asks_is_closed_at_the_host_when_it_is_left(
         closed = {each.form_id for each in asking if isinstance(each, CloseForm)}
         assert len(closed) == left, asking
     assert line.sent
+
+
+def test_nothing_is_said_of_a_next_question_the_host_has_let_go(
+    window: MainWindow, line: Line
+) -> None:
+    assert window.joined is not None and line.sent
+    client = window.joined.client
+    send, opened = client.ask_page, list[str]()
+
+    def followed(asking: Asking, request_id: str) -> Future[Answering]:
+        made = send(asking, request_id)
+        if not isinstance(asking, OpenForm):
+            return made
+        opened.append(asking.handle)
+        answer = made.result(5)
+        said = Future[Answering]()
+        said.set_result(
+            replace(answer, left="let-go") if isinstance(answer, OpenedForm) else answer
+        )
+        return said
+
+    client.ask_page = followed
+    asked = answers(window, lambda box: box.reject())
+    _edit_notes(window)
+    assert wait_until(lambda: opened[-1:] == ["let-go"])
+    assert not wait_until(lambda: len(asked) > 1, 200), asked
 
 
 def test_no_box_opens_while_an_answer_is_waited_for(window: MainWindow) -> None:

@@ -340,7 +340,7 @@ Filter choices, but not search text, are remembered on this computer between ope
 
 Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
 
-**At a Glance** lists their Age, Covenant, Type and Size, and their [magical tradition](help:tradition-chapter) if they have one. The other parts say who they are, and each has its own **Edit** or **Add**.
+**At a Glance** lists their Age, Covenant, Type and Size, and their [magical tradition](help:tradition-chapter) if they have one. **Health** has their [wounds](help:wounds-and-recovery) and [Fatigue](help:fatigue), once they are In Play. The other parts say who they are, and each has its own **Edit** or **Add**.
 
 **The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 

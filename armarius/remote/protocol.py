@@ -67,7 +67,9 @@ from ..commands import (
     EditCondition,
     EditPlace,
     EditRawVis,
+    EveryCondition,
     FatigueLost,
+    FatigueMarks,
     FatigueRoll,
     FinishCreation,
     GiveGear,
@@ -78,6 +80,7 @@ from ..commands import (
     Move,
     NoteDeed,
     OverdidIt,
+    OwnCondition,
     PlanSeason,
     Put,
     RaiseConfidenceScore,
@@ -99,6 +102,7 @@ from ..commands import (
     SeasonRuling,
     Seat,
     SetAuraChanges,
+    SetConditions,
     SetCreationXp,
     SetDate,
     SetDeathProphecyMet,
@@ -131,6 +135,7 @@ from ..records import (
     LAST_YEAR,
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
+    MOST_CONDITIONS,
     MOST_DAMAGE,
     MOST_DAY_NAME,
     MOST_DAYS_IN_SEASON,
@@ -742,6 +747,30 @@ class DeleteConditionMsg(_CharacterMsg):
     condition_id: PlainId
 
 
+class _FatigueMarksMsg(_WireModel):
+    not_resting: bool
+    travelling_hard: bool
+    travelling_on_foot: bool
+    baneful_circumstances: bool
+
+
+class _OwnConditionMsg(_WireModel):
+    id: PlainId | None = None
+    name: str = Field(min_length=1, max_length=MOST_CONDITION_NAME)
+    note: str = Field(default="", max_length=MOST_CONDITION_NOTE)
+    last_day: SagaDate | None = None
+
+
+class SetConditionsMsg(_CharacterMsg):
+    """Carries every one, so what it leaves out is switched off or removed."""
+
+    type: Literal["set_conditions"]
+    marks: _FatigueMarksMsg
+    states: list[CatalogIdStr] = Field(max_length=MOST_CONDITIONS)
+    reserves_on: bool
+    own: list[_OwnConditionMsg] = Field(max_length=MOST_CONDITIONS)
+
+
 class _PlanSeasonMsg(_CharacterMsg):
     year: int = Field(ge=FIRST_YEAR - 1, le=LAST_YEAR)
     season: Season
@@ -943,6 +972,8 @@ class SetMedicsMsg(_CharacterMsg):
     specialization_fits: list[PlainId] | None = Field(
         default=None, max_length=MOST_TENDED
     )
+    aid: MagicalAid | Literal["keep"] | None = "keep"
+    restart_interval: bool = False
 
 
 class SetMagicalAidMsg(_CharacterMsg):
@@ -1428,6 +1459,7 @@ CommandMessage = (
     | AddConditionMsg
     | EditConditionMsg
     | DeleteConditionMsg
+    | SetConditionsMsg
     | GiveGearMsg
     | AnyRawVisMsg
     | RecordWoundMsg
@@ -2113,6 +2145,8 @@ def _wound_command(
                 chirurgeon=message.chirurgeon,
                 physician=message.physician,
                 specialization_fits=None if fits is None else tuple(fits),
+                aid=message.aid,
+                restart_interval=message.restart_interval,
             )
         case SetMagicalAidMsg(aid=aid, restart_interval=restart):
             command = SetMagicalAid(
@@ -2250,6 +2284,24 @@ def _house_rules_command(
     )
 
 
+def _set_conditions(message: SetConditionsMsg, actor: Seat) -> SetConditions:
+    conditions = EveryCondition(
+        marks=FatigueMarks(**message.marks.model_dump()),
+        states=tuple(message.states),
+        reserves_on=message.reserves_on,
+        own=tuple(
+            OwnCondition(id=x.id, name=x.name, note=x.note, last_day=x.last_day)
+            for x in message.own
+        ),
+    )
+    return SetConditions(
+        actor=actor,
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        conditions=conditions,
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -2338,6 +2390,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _gear_command(message, actor)
         case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
             return _condition_command(message, actor)
+        case SetConditionsMsg():
+            return _set_conditions(message, actor)
         case (
             AddRawVisMsg()
             | EditRawVisMsg()

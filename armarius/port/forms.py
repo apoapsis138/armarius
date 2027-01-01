@@ -120,6 +120,8 @@ class Block:
     #: What it is where nothing beside it says which one it is.
     name: str
     questions: tuple[Question, ...]
+    #: What else to say of it where it is a line in a list.
+    note: str = ""
 
     @property
     def answer(self) -> Ticked:
@@ -138,6 +140,13 @@ class Question:
     #: What it is asked of, in a form that asks the same of several: a table,
     #: with a row for each of these and a column for each `label`.
     of: str = ""
+    #: The heading the rows of a table are under, for one in groups.
+    group: str = ""
+    #: What the table's row changes, by the name a front-end may keep it by to
+    #: offer it away from the form; empty for what is never offered so.
+    quick: str = ""
+    #: Why its answer can't be changed, in a few words; empty if it can.
+    fixed: str = ""
     #: What a pick is made from. None is picked while `now` is empty.
     choices: tuple[Choice, ...] = ()
     #: What it is made from in place of `choices`, for a long list to search:
@@ -149,7 +158,8 @@ class Question:
     #: An example of an answer, for one not given yet; for a pick, what is
     #: said while none is picked.
     example: str = ""
-    #: What the box a long list opens in is titled, beside other questions.
+    #: What the box a long list opens in is titled, beside other questions; for
+    #: blocks listed a line each, the box one is added in.
     opens: str = ""
     #: What is ticked in it, in words.
     ticked: str = ""
@@ -275,6 +285,10 @@ def _made(_answers: Mapping[str, Answer], _: Applied) -> Told | None:
     return None
 
 
+def nothing_next(_: Applied) -> ActForm | None:
+    return None
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FormRequest[Built = Command]:
     """A change waiting on its answers. They become a Command for the single
@@ -305,7 +319,7 @@ class FormRequest[Built = Command]:
     ) = None
     #: What agreeing to it is called.
     confirm: str = "OK"
-    #: What leaving it is called.
+    #: What leaving it is called; empty for no button, as the window closes.
     cancel: str = "Cancel"
     #: What kind of caution it is, for one that may be turned off; None for one
     #: that always asks.
@@ -315,6 +329,11 @@ class FormRequest[Built = Command]:
     #: What to say once a Command built from the answers is applied, such as
     #: how a roll fell; None to say nothing.
     done: Callable[[Mapping[str, Answer], Applied], Told | None] = _made
+    #: What to ask next once it is applied, if that leads to anything. It reads
+    #: the saga as the change left it, so it may find nothing to ask.
+    then: Callable[[Applied], ActForm | None] = nothing_next
+    #: What to ask next if it is left.
+    left: ActForm | None = None
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
@@ -327,7 +346,8 @@ class FormRequest[Built = Command]:
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
-        if len({bool(question.of) for question in asked.questions}) > 1:
+        in_rows = (q for q in asked.questions if q.kind != "blocks")
+        if len({bool(question.of) for question in in_rows}) > 1:
             raise ValueError(f"{self.title} asks only some of it in a table.")
         if self.tick is None and any(q.kind == "several" for q in asked.questions):
             raise ValueError(f"{self.title} has nothing to tick.")
@@ -374,7 +394,11 @@ class FormRequest[Built = Command]:
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     # Only the form knows which ticks and blocks still do, so it says which.
-    if question.key not in given or question.kind in ("several", "blocks"):
+    if (
+        question.key not in given
+        or question.fixed
+        or question.kind in ("several", "blocks")
+    ):
         return question
     answer = given[question.key]
     if question.fits(answer):
@@ -467,6 +491,11 @@ class Act:
     intent: ActIntent = "change"
     #: Whether it moves the Saga date.
     moves_date: bool = False
+    #: Why it can't be done as things stand, in a few words: its control keeps
+    #: its place, greyed out, and says so. Empty if it can.
+    why_not: str = ""
+    #: Whether it may be done only so often, and has been.
+    is_spent: bool = False
 
 
 def actor_for(viewer: Viewer) -> Actor:

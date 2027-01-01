@@ -111,6 +111,7 @@ class StateSwitch(QWidget):
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setOpacity(1 if self.isEnabled() else 0.5)
         width = self.width()
         if self.state not in self.stops:
             painter.setPen(QPen(QColor(self.p["label"]), 1.4))

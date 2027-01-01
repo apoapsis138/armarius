@@ -22,7 +22,10 @@ from armarius.commands import (
     Command,
     Desk,
     DrawOnReserves,
+    EveryCondition,
+    FatigueMarks,
     LatestRoll,
+    OwnCondition,
     RestEveryone,
     RollAbility,
     SetDate,
@@ -277,3 +280,21 @@ def test_dice_entered_for_both_rolls_are_neither_short_nor_over(
         assert_refused_unchanged(writer, path, stop, match=said)
         both = replace(stop, entered=EnteredFaces(faces=(9, 9), mode="stress"))
         assert len(done(writer, both).rolls) == 2
+
+
+def test_conditions_changed_with_reserves_are_changed_before_their_rolls(
+    tmp_path: Path,
+) -> None:
+    path, dice = new_saga(tmp_path, replace(ANN, reserves_on=True)), Falls(9, 9)
+    with writer_on(path, dice=dice) as writer:
+        marks = FatigueMarks(travelling_hard=True)
+        wanted = EveryCondition(marks=marks, own=(OwnCondition(name="Blinded"),))
+        stop = StopDrawingOnReserves(**asked(path), conditions=wanted)
+        no_state = replace(stop, conditions=replace(wanted, states=("berserk",)))
+        assert_refused_unchanged(writer, path, no_state, match="state", dice=dice)
+        assert len(done(writer, stop).rolls) == 2
+    after = saved(path)
+    assert after.travelling_hard and not after.reserves_on
+    assert [each.name for each in after.conditions] == ["Blinded"]
+    (told,) = words(path)
+    assert "stopped drawing" in told and "Blinded" in told

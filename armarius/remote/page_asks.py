@@ -80,9 +80,11 @@ class CloseForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LostRoll:
     """Read back the roll the `SubmitForm` sent as `roll_request_id` made, if it
-    is still that character's latest."""
+    is still its character's latest."""
 
-    character_id: str
+    #: Who the seat had on show. A move of the date can roll for another, so a
+    #: storyguide's is looked for among everyone they run.
+    character_id: str | None
     roll_request_id: str
 
 
@@ -119,6 +121,8 @@ class OpenedForm:
     asked: Asked
     #: Which "are you sure" it is, if it may be turned off.
     caution: Caution | None = None
+    #: The handle of what to ask next if it is left; empty for nothing.
+    left: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +143,8 @@ class Made:
 
     created_id: str | None = None
     told: Told | None = None
+    #: The handle of what to ask next; empty for nothing.
+    then: str = ""
 
 
 @dataclass(frozen=True, slots=True)
