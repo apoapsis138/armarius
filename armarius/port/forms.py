@@ -244,6 +244,10 @@ class Told:
 
     title: str
     words: str
+    #: What follows the words, each under its own title.
+    passages: tuple[Passage, ...] = ()
+    #: The Help topic it offers to open; empty for none.
+    help: str = ""
 
 
 def _nothing_more(_: Refused) -> Told | None:

@@ -69,6 +69,7 @@ from .rolling import LatestRoll, RollCommand
 from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
+    AddEventsSource,
     AddSource,
     EditSource,
     RemoveSource,
@@ -314,6 +315,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     ApplySagaSettings: _host_only,
     AddSource: _a_storyguide,
     AddEmptySource: _a_storyguide,
+    AddEventsSource: _a_storyguide,
     EditSource: _a_storyguide,
     SwitchSource: _a_storyguide,
     SwitchTradition: _a_storyguide,
@@ -403,6 +405,7 @@ PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     EditSaga: _SETTINGS,
     SetMedallionStyle: _SETTINGS,
     AddSource: _PACK,
+    AddEventsSource: _PACK,
     ReplaceSource: _PACK,
     AddEmptySource: _SOURCE,
     EditSource: _SOURCE,

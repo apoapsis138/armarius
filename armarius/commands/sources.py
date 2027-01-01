@@ -3,14 +3,21 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from collections.abc import Collection, Iterable
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 
 from .. import catalog as catalog_queries
-from ..catalog import CONFLICT_CHOICES, ConflictChoice, MagicalTradition
+from ..catalog import (
+    CONFLICT_CHOICES,
+    ConflictChoice,
+    MagicalTradition,
+    ReadEvent,
+)
 from ..records import (
+    MAX_ID_LENGTH,
     MAX_PACK_NAME_LENGTH,
     Character,
     SagaSource,
@@ -147,6 +154,49 @@ class AddEmptySource(SourceCommand):
         added = new_source(self.abbreviation, self.title, change)
         change.write.keep_source(added)
         return f"{added.title} was added to the saga's sources, in play."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddEventsSource(SourceCommand):
+    """Add a source holding `events`, in play. The writer gives it a prefix and
+    each event an id of its own, as several may have one name."""
+
+    abbreviation: str
+    #: Empty for one known by its abbreviation alone.
+    title: str
+    events: tuple[ReadEvent, ...]
+
+    def apply(self, change: Change) -> str:
+        added = new_source(self.abbreviation, self.title, change)
+        taken: set[str] = set()
+        entries: list[SourceEntry] = []
+        for event in self.events:
+            name = plain_name((event.name,), "event")
+            entry_id = untaken(f"{added.prefix}:{name}", taken, MAX_ID_LENGTH)
+            taken.add(entry_id)
+            entries.append(_event_entry(entry_id, event, added.title))
+        change.write.keep_source(replace(added, entries=tuple(entries)))
+        return f"{added.title} was added to the saga's sources, in play."
+
+
+def _event_entry(entry_id: str, event: ReadEvent, book: str) -> SourceEntry:
+    """`event` as a pack's file would write it."""
+    recurs = {
+        key: value
+        for key, value in asdict(event.recurrence).items()
+        if value is not None
+    }
+    written = {
+        "id": entry_id,
+        "kind": "event",
+        "name": event.name,
+        "day_kind": event.day_kind,
+        **recurs,
+        "book": book,
+        "verified": False,
+    }
+    text = json.dumps(written, ensure_ascii=False, allow_nan=False)
+    return SourceEntry(id=entry_id, entry=text, delivered=text)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

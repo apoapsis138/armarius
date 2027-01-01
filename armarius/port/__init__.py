@@ -21,6 +21,7 @@ from .entered_dice import (
     EnteredDiceForm,
     RollOutcome,
 )
+from .events_import import import_events, suggest_events
 from .form_retry import FormBaseline, Reconciled, reconcile
 from .forms import (
     OUT_OF_DATE,
@@ -281,6 +282,7 @@ __all__ = [
     "clear_settings_form",
     "delete_saga_form",
     "file_stem",
+    "import_events",
     "lab_seasons_command",
     "load_settings_form",
     "made_to_change",
@@ -294,6 +296,7 @@ __all__ = [
     "saga_content_view",
     "saga_view",
     "save_settings_form",
+    "suggest_events",
     "xp_row_command",
     "xp_table_add",
     "xp_table_rows",

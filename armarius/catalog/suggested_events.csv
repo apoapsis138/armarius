@@ -1,0 +1,76 @@
+name,day_kind,recurs,year,month,day,weekday,which,easter_offset,first_year,last_year,source
+Circumcision of the Lord,holy_day,yearly,,1,1,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,1,1,,,,,,https://archive.org/details/taschenbuchderze00grot
+Epiphany,holy_day,yearly,,1,6,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,1,25,,,,,,https://archive.org/details/taschenbuchderze00grot
+Purification of the Virgin (Candlemas),holy_day,yearly,,2,2,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,2,4,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Matthias the Apostle,holy_day,yearly,,2,24,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,2,26,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,3,1,,,,,,https://archive.org/details/taschenbuchderze00grot
+Annunciation to the Virgin,holy_day,yearly,,3,25,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,3,28,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,4,10,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,4,20,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Mark the Evangelist,holy_day,yearly,,4,25,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Peter Martyr,holy_day,yearly,,4,29,,,,1253,,https://archive.org/details/taschenbuchderze00grot
+Saints Philip and James the Apostles,holy_day,yearly,,5,1,,,,,,https://archive.org/details/taschenbuchderze00grot
+Invention of the Holy Cross,holy_day,yearly,,5,3,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,5,3,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,5,25,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,6,10,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Anthony of Padua,holy_day,yearly,,6,13,,,,1232,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,6,16,,,,,,https://archive.org/details/taschenbuchderze00grot
+Nativity of Saint John the Baptist,holy_day,yearly,,6,24,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saints Peter and Paul,holy_day,yearly,,6,29,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,7,13,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Mary Magdalene,holy_day,yearly,,7,22,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,7,22,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint James the Apostle,holy_day,yearly,,7,25,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,8,1,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Dominic,holy_day,yearly,,8,5,,,,1234,,https://archive.org/details/taschenbuchderze00grot
+Saint Lawrence,holy_day,yearly,,8,10,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Clare,holy_day,yearly,,8,12,,,,1256,,https://archive.org/details/taschenbuchderze00grot
+Assumption of the Virgin,holy_day,yearly,,8,15,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Bartholomew the Apostle,holy_day,yearly,,8,24,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,8,30,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,9,3,,,,,,https://archive.org/details/taschenbuchderze00grot
+Nativity of the Virgin,holy_day,yearly,,9,8,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Matthew the Apostle,holy_day,yearly,,9,21,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,9,21,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Michael and All Angels (Michaelmas),holy_day,yearly,,9,29,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,10,3,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Francis of Assisi,holy_day,yearly,,10,4,,,,1228,,https://archive.org/details/taschenbuchderze00grot
+Saint Luke the Evangelist,holy_day,yearly,,10,18,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,10,22,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saints Simon and Jude the Apostles,holy_day,yearly,,10,28,,,,,,https://archive.org/details/taschenbuchderze00grot
+All Saints,holy_day,yearly,,11,1,,,,,,https://archive.org/details/taschenbuchderze00grot
+All Souls,holy_day,yearly,,11,2,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,11,5,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Martin of Tours,holy_day,yearly,,11,11,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Elizabeth of Hungary,holy_day,yearly,,11,19,,,,1235,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,11,28,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Andrew the Apostle,holy_day,yearly,,11,30,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Nicholas,holy_day,yearly,,12,6,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,12,7,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Thomas the Apostle,holy_day,yearly,,12,21,,,,,,https://archive.org/details/taschenbuchderze00grot
+Egyptian Day,evil_day,yearly,,12,22,,,,,,https://archive.org/details/taschenbuchderze00grot
+Christmas (Nativity of the Lord),holy_day,yearly,,12,25,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Stephen,holy_day,yearly,,12,26,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint John the Evangelist,holy_day,yearly,,12,27,,,,,,https://archive.org/details/taschenbuchderze00grot
+Holy Innocents,holy_day,yearly,,12,28,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Thomas Becket,holy_day,yearly,,12,29,,,,,,https://archive.org/details/taschenbuchderze00grot
+Saint Silvester,holy_day,yearly,,12,31,,,,,,https://archive.org/details/taschenbuchderze00grot
+Palm Sunday,holy_day,easter,,,,,,-7,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Maundy Thursday,holy_day,easter,,,,,,-3,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Good Friday,holy_day,easter,,,,,,-2,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Holy Saturday,holy_day,easter,,,,,,-1,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Easter Sunday,holy_day,easter,,,,,,0,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Easter Monday,holy_day,easter,,,,,,1,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Easter Tuesday,holy_day,easter,,,,,,2,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Ascension,holy_day,easter,,,,,,39,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Pentecost (Whitsunday),holy_day,easter,,,,,,49,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Whit Monday,holy_day,easter,,,,,,50,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Whit Tuesday,holy_day,easter,,,,,,51,,,https://www.tha.de/~harsch/Chronologia/Lspost13/GregoriusIX/gre_2t09.html
+Corpus Christi,holy_day,easter,,,,,,60,1265,,https://www.vatican.va/content/urbanus-iv/en/documents/bulla-transiturus-de-mundo-11-aug-1264.html
+Advent Sunday,holy_day,weekday_from,,11,27,sunday,,,,,https://archive.org/details/taschenbuchderze00grot

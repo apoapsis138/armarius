@@ -285,7 +285,7 @@ def _tally(entries: Sequence[SourceEntry]) -> str:
     return ", ".join(said)
 
 
-def _naming(
+def naming(
     title: str,
     confirm: str,
     sources: tuple[SagaSource, ...],
@@ -294,6 +294,7 @@ def _naming(
     editing: SagaSource | None = None,
     named: tuple[str, str] = ("", ""),
     says: str = "",
+    passages: tuple[Passage, ...] = (),
 ) -> FormRequest:
     """A form that asks for the abbreviation and title a source beside
     `sources` goes by, starting from those `editing` has, or else from `named`.
@@ -328,7 +329,10 @@ def _naming(
             titled_as = str(given.get("title", titled_now))
             wrong = title_problem(titled_as, abbr, sources, editing)
         return Asked(
-            questions=questions, says=says, problem=f"✘ {wrong}" if wrong else ""
+            questions=questions,
+            says=says,
+            passages=passages,
+            problem=f"✘ {wrong}" if wrong else "",
         )
 
     return FormRequest(
@@ -350,7 +354,7 @@ class NewSourceForm:
     ) -> FormRequest | None:
         if viewer.role != "storyguide":
             return None
-        return _naming(
+        return naming(
             "New Source",
             "Create",
             saga.saga_sources(),
@@ -388,7 +392,7 @@ class EditSourceForm:
         if problem_of(source, catalog):
             as_it_is = edit(source.abbreviation, source.title)
             return agreeing(heading, "", as_it_is, "Save")
-        return _naming(heading, "Save", sources, edit, editing=source)
+        return naming(heading, "Save", sources, edit, editing=source)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -517,7 +521,7 @@ class PackForm:
                 uses=self.uses,
             )
 
-        return _naming(
+        return naming(
             "Import Pack",
             "Import",
             sources,
