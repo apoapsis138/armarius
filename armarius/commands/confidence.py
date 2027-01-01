@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..records import Character
+from ..records import Character, one_line
 from ..rules import (
     RuleContext,
     award_confidence,
@@ -13,12 +13,9 @@ from ..rules import (
     raise_confidence_score,
     spend_confidence,
 )
-from .character_command import CharacterCommand, read_character
+from .character_command import CharacterCommand, read_character, told_in_a_line
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .rolling import RollCommand
-
-#: The longest account of a story event, so the Diary entry stays a line.
-MOST_NOTE = 500
 
 _UNREAD_BEFORE: Final = "its Confidence changed"
 _CHANGE: Final = "A change to Confidence"
@@ -103,20 +100,16 @@ class RaiseConfidenceScore(CharacterCommand):
     note: str
 
     def changed(self, context: RuleContext) -> Character:
-        event = self._event()
-        if not event:
-            raise ValueError("Say which story event raised the Confidence Score.")
-        if len(event) > MOST_NOTE:
-            raise ValueError(
-                f"A story event is described in at most {MOST_NOTE} characters."
-            )
+        told_in_a_line(
+            self.note,
+            "A story event",
+            missing="Say which story event raised the Confidence Score.",
+        )
         return raise_confidence_score(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
-        return f"{after.character.name}'s Confidence Score rose by 1: {self._event()}"
-
-    def _event(self) -> str:
-        return " ".join(self.note.split())
+        event = one_line(self.note)
+        return f"{after.character.name}'s Confidence Score rose by 1: {event}"
 
 
 def _points(points: int) -> str:
