@@ -543,9 +543,7 @@ def test_a_date_set_before_every_seat_read_of_it_keeps_its_readers(tmp_path: Pat
         ]
 
 
-def test_a_saga_from_before_voting_sigils_and_parentes_opens_with_neither(
-    tmp_path: Path,
-):
+def test_a_saga_from_before_sigils_and_parentes_opens_with_neither(tmp_path: Path):
     path = tmp_path / "Durenmar.armarius"
 
     def seed(connection: sqlite3.Connection) -> None:
