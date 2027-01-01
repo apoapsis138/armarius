@@ -113,7 +113,7 @@ from ..commands import (
     WholeSaga,
     XpSpend,
 )
-from ..commands.confidence import MOST_NOTE
+from ..commands.character_command import MOST_NOTE
 from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
@@ -154,6 +154,7 @@ from ..records import (
 )
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
+    MOST_DEED_XP,
     MOST_EASE_FACTOR,
     MOST_TERRIFIED,
     ActingAura,
@@ -675,7 +676,7 @@ class _DeedForMsg(_WireModel):
     reputation_type: CatalogIdStr
     bad: bool
     general: bool = False
-    xp: int = Field(default=1, ge=1, le=_MOST_XP)
+    xp: int = Field(default=1, ge=1, le=MOST_DEED_XP)
     lowers_old: bool = False
 
 

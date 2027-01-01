@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..records import Character
+from ..records import Character, one_line
 from ..rules import (
     RuleContext,
     award_confidence,
@@ -13,12 +13,9 @@ from ..rules import (
     raise_confidence_score,
     spend_confidence,
 )
-from .character_command import CharacterCommand, read_character
+from .character_command import CharacterCommand, read_character, told_in_a_line
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .rolling import RollCommand
-
-#: The longest account of a story event, so the Diary entry stays a line.
-MOST_NOTE = 500
 
 _UNREAD_BEFORE: Final = "its Confidence changed"
 _CHANGE: Final = "A change to Confidence"
@@ -111,23 +108,8 @@ class RaiseConfidenceScore(CharacterCommand):
         return raise_confidence_score(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
-        event = in_a_line(self.note)
+        event = one_line(self.note)
         return f"{after.character.name}'s Confidence Score rose by 1: {event}"
-
-
-def in_a_line(note: str) -> str:
-    """What a storyguide says happened, on one line for the Diary."""
-    return " ".join(note.split())
-
-
-def told_in_a_line(note: str, what: str, *, missing: str) -> None:
-    """ValueError if the account of `what` is empty, in the words `missing`,
-    or too long for a line of the Diary."""
-    said = in_a_line(note)
-    if not said:
-        raise ValueError(missing)
-    if len(said) > MOST_NOTE:
-        raise ValueError(f"{what} is described in at most {MOST_NOTE} characters.")
 
 
 def _points(points: int) -> str:

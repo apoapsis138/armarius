@@ -20,6 +20,9 @@ REPUTATION_STEP = 5
 #: How many Reputations most characters should have at most (DE p. 387).
 MOST_REPUTATIONS = 2
 
+#: The book has no limit on a deed's; this keeps a mistyped number out.
+MOST_DEED_XP = 10_000
+
 
 def reputation_score(held: Reputation) -> int:
     """The score its experience points have bought (DE p. 386)."""
@@ -94,6 +97,17 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
     return kept + tuple(each for each in given if (each.key, each.bad) not in own)
 
 
+def highest_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
+    """Their Reputations with the highest alone of any just alike that several
+    Virtues and Flaws give."""
+    found: dict[tuple[tuple[NonBlankText, str], bool], HeldReputation] = {}
+    for each in held_reputations(context):
+        alike = found.setdefault((each.key, each.bad), each)
+        if each.line.amount > alike.line.amount:
+            found[each.key, each.bad] = each
+    return tuple(found.values())
+
+
 def _from_entries(context: RuleContext) -> tuple[HeldReputation, ...]:
     """Each Reputation their Virtues and Flaws give, whether or not one kept on
     them stands in its place."""
@@ -133,7 +147,7 @@ def replaced_by(context: RuleContext, held: Reputation) -> HeldReputation | None
     may be named by what was chosen for it alone."""
     if held.replaces_key is None:
         return None
-    theirs = [each for each in held_reputations(context) if each.bad]
+    theirs = [each for each in highest_reputations(context) if each.bad]
     named = (each for each in theirs if each.key == held.replaces_key)
     chosen = (
         each
@@ -220,7 +234,8 @@ def note_deed(context: RuleContext, deed: DeedFor | StartsReputation) -> NotedDe
     ValueError, in plain words, for one that can't be."""
     if isinstance(deed, StartsReputation):
         return _started(context, deed)
-    check_int(deed.xp, "A deed's experience", minimum=1)
+    if check_int(deed.xp, "A deed's experience", minimum=1) > MOST_DEED_XP:
+        raise ValueError(f"A deed gives at most {MOST_DEED_XP:,} experience.")
     named, older = _named_and_older(context, deed)
     if older is None and (deed.general or deed.lowers_old):
         raise ValueError("That Reputation isn't replacing another.")
@@ -246,7 +261,7 @@ def note_deed(context: RuleContext, deed: DeedFor | StartsReputation) -> NotedDe
     now = replace(now, xp=now.xp - next_reputation_xp(was) + _reached(was))
     lowered = replace(old, xp=xp_for_score(reputation_score(old) - 1, REPUTATION_STEP))
     after = replace(context, character=_with_own(context, now))
-    left = _with_own(after, lowered)
+    left = _with_own(after, lowered, retires=True)
     return NotedDeed(
         character=left,
         was=was,
@@ -276,8 +291,7 @@ def past_most_reputations(context: RuleContext) -> int:
     """How many Reputations they have, if one more is more than most characters
     should have (DE p. 387), and otherwise 0. One lowered to 0 isn't counted,
     and several just alike that Virtues and Flaws give are one."""
-    held = held_reputations(context)
-    count = len({(each.key, each.bad) for each in held if each.line.amount > 0})
+    count = sum(each.line.amount > 0 for each in highest_reputations(context))
     return count if count >= MOST_REPUTATIONS else 0
 
 
@@ -286,14 +300,17 @@ def _named_and_older(
 ) -> tuple[Reputation, Reputation | None]:
     """The Reputation a deed names, and the one that it is meant to replace."""
     key = NonBlankText(deed.content) if deed.content.strip() else None
-    alike = [
-        each
-        for each in held_reputations(context)
-        if each.key == (key, deed.type) and each.bad == deed.bad
-    ]
-    if not alike:
+    held = next(
+        (
+            each
+            for each in highest_reputations(context)
+            if each.key == (key, deed.type) and each.bad == deed.bad
+        ),
+        None,
+    )
+    if held is None:
         raise ValueError(f"{context.character.name} has no such Reputation.")
-    named = _own(context, max(alike, key=lambda each: each.line.amount))
+    named = _own(context, held)
     older = replaced_by(context, named)
     return named, _own(context, older) if older else None
 
@@ -309,9 +326,12 @@ def _own(context: RuleContext, held: HeldReputation) -> Reputation:
     )
 
 
-def _with_own(context: RuleContext, now: Reputation) -> Character:
-    """The character with `now` in place of the one it was. One at 0 is gone,
-    unless a Virtue or Flaw would give it back at its old score."""
+def _with_own(
+    context: RuleContext, now: Reputation, *, retires: bool = False
+) -> Character:
+    """The character with `now` in place of the one it was. If it `retires`,
+    one at 0 is gone, unless a Virtue or Flaw would give it back at its old
+    score."""
     was = next((e for e in context.character.reputations if e.key == now.key), None)
     if was is not None and was.bad != now.bad:
         raise ValueError(
@@ -321,7 +341,7 @@ def _with_own(context: RuleContext, now: Reputation) -> Character:
     given = any(
         (each.key, each.bad) == (now.key, now.bad) for each in _from_entries(context)
     )
-    gone = not given and not reputation_score(now)
+    gone = retires and not given and not reputation_score(now)
     return with_reputation(context, was, None if gone else now)
 
 

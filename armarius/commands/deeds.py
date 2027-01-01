@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..records import UNNAMED, Character, Reputation
+from ..records import UNNAMED, Character, Reputation, one_line
 from ..rules import (
     DeedFor,
     RuleContext,
@@ -12,8 +12,7 @@ from ..rules import (
     note_deed,
     reputation_score,
 )
-from .character_command import CharacterCommand
-from .confidence import in_a_line, told_in_a_line
+from .character_command import CharacterCommand, told_in_a_line
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -27,11 +26,17 @@ class NoteDeed(CharacterCommand):
 
     def changed(self, context: RuleContext) -> Character:
         told_in_a_line(self.deed, "A deed", missing="Say what they did.")
+        if isinstance(self.to, StartsReputation):
+            told_in_a_line(
+                self.to.content,
+                "A Reputation",
+                missing="Say what they are known for.",
+            )
         return note_deed(context, self.to).character
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
         noted = note_deed(before, self.to)
-        who, deed = after.character.name or UNNAMED, in_a_line(self.deed)
+        who, deed = after.character.name or UNNAMED, one_line(self.deed)
         if noted.was is None:
             return f"{who} started the {_called(noted.now)}: {deed}"
         score = reputation_score(noted.now)
@@ -39,7 +44,7 @@ class NoteDeed(CharacterCommand):
         if noted.lowered is not None:
             left = reputation_score(noted.lowered)
             fell = "is gone" if noted.gone else f"fell to {left}"
-            also = f", and {in_a_line(noted.now.content)}{rose.removeprefix(' and')}"
+            also = f", and {one_line(noted.now.content)}{rose.removeprefix(' and')}"
             return (
                 f"{who}'s {_called(noted.lowered)} {fell}{also if rose else ''}: {deed}"
             )
@@ -48,4 +53,4 @@ class NoteDeed(CharacterCommand):
 
 
 def _called(held: Reputation) -> str:
-    return f"{'bad ' if held.bad else ''}Reputation {in_a_line(held.content)}"
+    return f"{'bad ' if held.bad else ''}Reputation {one_line(held.content)}"

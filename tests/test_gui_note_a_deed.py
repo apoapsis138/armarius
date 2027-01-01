@@ -107,6 +107,8 @@ def test_note_a_deed_says_what_it_would_do_and_does_it(window: MainWindow, sagas
 
     assert _noted(window, path, lowers) == {ODD.content: 5, "Generous": 30}
 
+    cancels = True
+
     def third(box: FormWindow) -> None:
         pick(box, "Reputation", " new")
         typed(box, "Name", "Dragon slayer")
@@ -115,10 +117,15 @@ def test_note_a_deed_says_what_it_would_do_and_does_it(window: MainWindow, sagas
         assert "They have two Reputations already." in box.says.text()
         press(box, "Note")
         assert box.isVisible()
+        if cancels:
+            press(box, "Cancel")
+            return
         _tick(box, "Start a third Reputation")
         assert "Dragon slayer starts at +1." in box.says.text()
         press(box, "Note")
 
+    assert _noted(window, path, third) == {ODD.content: 5, "Generous": 30}
+    cancels = False
     assert _noted(window, path, third) == {
         ODD.content: 5,
         "Generous": 30,

@@ -10,10 +10,10 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import ClassVar, final
+from typing import ClassVar, Final, final
 
 from ..catalog import Catalog
-from ..records import Character
+from ..records import Character, one_line
 from ..rules import NO_AURA, Check, RuleContext
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
@@ -22,6 +22,20 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 #: Each says how its step stands, in one Check or several, or None if the
 #: subject hasn't got it.
 type ChecksOf[S] = tuple[Callable[[S], Check | tuple[Check, ...] | None], ...]
+
+
+#: The longest account of what happened, so the Diary entry stays a line.
+MOST_NOTE: Final = 500
+
+
+def told_in_a_line(note: str, what: str, *, missing: str) -> None:
+    """ValueError if the account of `what` is empty, in the words `missing`,
+    or too long for a line of the Diary."""
+    said = one_line(note)
+    if not said:
+        raise ValueError(missing)
+    if len(said) > MOST_NOTE:
+        raise ValueError(f"{what} is described in at most {MOST_NOTE} characters.")
 
 
 def run_checks[S](checks: ChecksOf[S], subject: S) -> tuple[Check, ...]:

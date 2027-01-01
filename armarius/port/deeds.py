@@ -8,7 +8,7 @@ from typing import Final
 
 from ..catalog import Catalog
 from ..commands import NoteDeed
-from ..commands.confidence import told_in_a_line
+from ..commands.character_command import told_in_a_line
 from ..records import Reputation
 from ..rules import (
     DeedFor,
@@ -16,7 +16,7 @@ from ..rules import (
     NotedDeed,
     RuleContext,
     StartsReputation,
-    held_reputations,
+    highest_reputations,
     next_reputation_xp,
     note_deed,
     past_most_reputations,
@@ -60,6 +60,7 @@ class NoteDeedForm:
 
         def build(answers: Mapping[str, Answer]) -> NoteDeed:
             _, to, deed, _ = _answered(found.context, answers)
+            assert to is not None  # `asks` found nothing wrong with them
             return NoteDeed(
                 actor=found.actor,
                 read=found.read,
@@ -73,8 +74,9 @@ class NoteDeedForm:
 
 def _answered(
     context: RuleContext, given: Mapping[str, Answer]
-) -> tuple[Asking, DeedFor | StartsReputation, str, str]:
-    """What is asked, the deed the answers describe, and what it would do."""
+) -> tuple[Asking, DeedFor | StartsReputation | None, str, str]:
+    """What is asked, the deed the answers describe, and what it would do. None
+    while it isn't said what the deed is for."""
     asking = Asking(context, given)
     held = _by_answer(context)
     replacing = {
@@ -103,6 +105,8 @@ def _answered(
     picked = asking.pick("to", "Reputation", named, start, note)
     if picked == _NEW:
         return _starting(asking)
+    if not picked:
+        return asking, None, _deed(asking), ""
     general = picked in replacing
     each = held[replacing[picked][0] if general else picked]
     deed = _deed(asking)
@@ -135,6 +139,7 @@ def _starting(asking: Asking) -> tuple[Asking, StartsReputation, str, str]:
         "Say what they are known for.",
         "e.g. Skilled Enchanter",
     )
+    _fits_a_line(asking, content, "A Reputation")
     type = asking.pick("type", "Type", types, next(iter(types), ""))
     bad = asking.yes("bad", "Bad Reputation?", now=False)
     deed = _deed(asking)
@@ -153,19 +158,23 @@ def _starting(asking: Asking) -> tuple[Asking, StartsReputation, str, str]:
                 f"Tick to start {which}."
             )
     to = StartsReputation(content=content, type=type, bad=bad, beyond_most=beyond)
-    noted = None if asking.problem else _tried(asking, to)
+    noted = None if asking.problem or asking.unmade else _tried(asking, to)
     says = f"{content} starts at {signed(1)}." if noted else ""
     return asking, to, deed, says
 
 
 def _deed(asking: Asking) -> str:
     deed = asking.words("deed", "Deed", "", "Say what they did.")
-    if deed:
+    _fits_a_line(asking, deed, "A deed")
+    return deed
+
+
+def _fits_a_line(asking: Asking, said: str, what: str) -> None:
+    if said:
         try:
-            told_in_a_line(deed, "A deed", missing="")
+            told_in_a_line(said, what, missing="")
         except ValueError as error:
             asking.wrong(str(error))
-    return deed
 
 
 def _tried(asking: Asking, to: DeedFor | StartsReputation) -> NotedDeed | None:
@@ -178,17 +187,8 @@ def _tried(asking: Asking, to: DeedFor | StartsReputation) -> NotedDeed | None:
 
 
 def _by_answer(context: RuleContext) -> dict[str, HeldReputation]:
-    """Each of their Reputations by the answer that means it: of several just
-    alike that Virtues and Flaws give, the highest."""
-    found: dict[str, HeldReputation] = {}
-    for held in sorted(
-        held_reputations(context), key=lambda each: each.line.amount, reverse=True
-    ):
-        found.setdefault(_answer(held), held)
-    return {
-        key: found[key]
-        for key in dict.fromkeys(_answer(held) for held in held_reputations(context))
-    }
+    """Each of their Reputations by the answer that means it."""
+    return {_answer(held): held for held in highest_reputations(context)}
 
 
 def _answer(held: HeldReputation | Reputation) -> str:
@@ -215,7 +215,7 @@ def _called(context: RuleContext, held: HeldReputation | Reputation) -> str:
 def _told(context: RuleContext, noted: NotedDeed) -> str:
     """What the deed would do, before it is noted."""
     was, now = noted.was, noted.now
-    assert was is not None  # a deed for one they have
+    assert was is not None
     before, after = reputation_score(was), reputation_score(now)
     if noted.lowered is not None:
         left = reputation_score(noted.lowered)

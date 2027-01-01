@@ -1,5 +1,5 @@
 """A deed noted for a character's Reputations, at the Command seam, over the
-wire and on the form that asks for one.
+wire and on the form that asks for one, as the port makes it.
 
 Books cited:
 - Changing Reputations: Ars Magica Fifth Edition: Definitive Edition, pp.
@@ -13,7 +13,14 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    INFO,
+    assert_refused_unchanged,
+    made_up_pack,
+    new_saga,
+    taken_as,
+    writer_on,
+)
 from pydantic import ValidationError
 from seat_permissions_kit import ANA, BEN, OTHER_SG, SG
 
@@ -28,6 +35,7 @@ from armarius.commands import (
     Seat,
     SingleWriter,
 )
+from armarius.port.deeds import NoteDeedForm
 from armarius.records import Character, Chosen, Reputation, TakenEntry
 from armarius.remote.protocol import NoteDeedMsg, build_command
 from armarius.rules import (
@@ -40,6 +48,7 @@ from armarius.rules import (
     reputation_at,
     reputation_score,
 )
+from armarius.seats import Viewer
 from armarius.store import SagaReader
 
 LOCAL = "table_reputation_local"
@@ -140,6 +149,9 @@ def test_only_a_characters_storyguide_notes_a_deed(
         asked = note(to, actor=actor, who=who)
         refused = assert_refused_unchanged(writer, path, asked)
         assert refused.reason == expected
+        if expected == "not permitted":
+            asker = "player" if actor in (ANA, BEN) else "storyguide"
+            assert refused.words == f"A {asker} may not make that change."
 
 
 FOR_STEADY = DeedFor(content="steady", type=LOCAL, bad=False)
@@ -160,6 +172,13 @@ def steady(xp: int) -> Reputation:
             {"Wise": (2, 15)},
             "Reputation Wise gained 10 experience and rose to 2",
             id="a deed adds experience, and a score once it is paid for",
+        ),
+        pytest.param(
+            (replace(WISE, xp=0),),
+            ONE,
+            {"Wise": (0, 1)},
+            "Reputation Wise gained 1 experience",
+            id="one kept at 0 gains and stays",
         ),
         pytest.param(
             (RASH, STEADY),
@@ -234,12 +253,42 @@ def test_a_new_reputation_starts_at_1_and_a_third_only_when_asked(tmp_path: Path
     assert "Darius started the bad Reputation Cruel: Settled a quarrel" in words
 
 
+def test_one_that_replaced_another_replaces_nothing_once_it_is_gone(tmp_path: Path):
+    """DE p. 386."""
+    held = (replace(RASH, xp=7), steady(29))
+    path = new_saga(tmp_path, replace(OURS, reputations=held))
+    with writer_on(path) as writer:
+        assert isinstance(writer.submit(note(LOWERS)).result(10), Applied)
+        stale = assert_refused_unchanged(writer, path, note(FOR_STEADY))
+        assert stale.reason == "stale"
+        general = note(GENERAL, version=2)
+        refused = assert_refused_unchanged(writer, path, general)
+        assert "isn't replacing another" in refused.words
+
+
+def test_a_line_break_stays_out_of_the_diary(tmp_path: Path):
+    start = StartsReputation(content="Dragon\nslayer", type=LOCAL, bad=False)
+    path = new_saga(tmp_path, OURS)
+    with writer_on(path) as writer:
+        asked = note(start, "Slew\n a dragon")
+        assert isinstance(writer.submit(asked).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        said = [entry.words for entry in saga.diary()]
+    assert "Darius started the Reputation Dragon slayer: Slew a dragon" in said
+
+
 @pytest.mark.parametrize(
     ("to", "deed", "words"),
     [
         (ONE, " ", "Say what they did."),
         (ONE, "x" * 501, "A deed is described in at most 500 characters."),
         (replace(ONE, xp=0), "x", "A deed's experience"),
+        (replace(ONE, xp=10_001), "x", "at most 10,000 experience"),
+        (
+            StartsReputation(content="x" * 501, type=LOCAL, bad=False),
+            "x",
+            "A Reputation is described in at most 500 characters.",
+        ),
         (replace(ONE, bad=True), "x", "Darius has no such Reputation."),
         (replace(ONE, content=" "), "x", "Darius has no such Reputation."),
         (replace(ONE, general=True), "x", "isn't replacing another"),
@@ -313,8 +362,8 @@ def test_a_deed_over_the_wire_is_the_command_it_says():
 
 
 def test_a_deed_for_one_an_entry_gives_starts_their_own_in_its_place():
-    """DE p. 386: a Reputation a Virtue or Flaw gives grows by deeds as any
-    other does. One lowered to 0 isn't given back at its old score."""
+    """A deed adds to one a Virtue or Flaw gives as to any other (DE p. 386).
+    The character's own then stands in place of the one given, at 0 too."""
     sheep = TakenEntry(
         id="vf_black_sheep",
         choices=(
@@ -358,3 +407,53 @@ def test_a_deed_for_one_an_entry_gives_starts_their_own_in_its_place():
     good_of_that_name = replace(worn, bad=False)
     with pytest.raises(ValueError, match="a good and a bad"):
         after(bad, good_of_that_name)
+
+
+def test_the_highest_of_several_alike_is_the_one_a_deed_replaces(tmp_path: Path):
+    """DE p. 386: a general deed adds to the old one while it is the higher."""
+
+    def notorious(id: str, score: int) -> dict[str, object]:
+        given = {"type": LOCAL, "score": score, "content": "Notorious", "bad": True}
+        return {
+            "id": id,
+            "kind": "flaw",
+            "name": f"Notorious {score}",
+            "size": "minor",
+            "category": "general",
+            "grants": {"reputations": [given]},
+        }
+
+    catalog = made_up_pack(
+        tmp_path,
+        notorious("vf_house_low", 1),
+        notorious("vf_house_high", 3),
+        base=load_definitive_edition(),
+    )
+    held = replace(steady(15), replaces="Notorious")
+    character = replace(
+        DARIUS,
+        virtues_and_flaws=(taken_as("vf_house_low"), taken_as("vf_house_high")),
+        reputations=(held,),
+    )
+    context = RuleContext(saga=INFO, character=character, aura=NO_AURA, catalog=catalog)
+    now = note_deed(context, GENERAL).now
+    assert (now.content, reputation_score(now), now.xp) == ("Notorious", 3, 31)
+    with pytest.raises(ValueError, match="must be the higher"):
+        note_deed(context, replace(LOWERS, xp=15))
+
+
+def test_the_form_asks_again_for_what_is_gone_and_only_of_their_storyguide(
+    path: Path,
+):
+    catalog = load_definitive_edition()
+    form = NoteDeedForm(character_id="ch")
+    with SagaReader.open(path) as saga:
+        assert form.request(saga, Viewer("ana", "player"), catalog) is None
+        request = form.request(saga, Viewer("sg", "storyguide"), catalog)
+    assert request is not None
+    gone = request.asked({"to": f"{LOCAL} good lost", "deed": "Slew a dragon"})
+    assert gone.problem == "Reputation: choose one."
+    new = {"to": " new", "content": "Dragon slayer", "deed": "Slew a dragon"}
+    assert request.asked({**new, "type": "pack:gone"}).problem == "Type: choose one."
+    assert "at most 500" in request.asked({**new, "content": "x" * 501}).problem
+    assert not request.asked(new).problem
