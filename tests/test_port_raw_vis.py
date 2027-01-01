@@ -40,7 +40,14 @@ from armarius.port.raw_vis import (
     EditRawVisForm,
     GiveRawVisForm,
 )
-from armarius.records import Character, TakenEntry, VisLot
+from armarius.port.vis_used import VisUsedForm
+from armarius.records import (
+    MOST_VIS_USED,
+    Character,
+    TaintedVisUsed,
+    TakenEntry,
+    VisLot,
+)
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -82,11 +89,18 @@ def listed(path: Path, viewer: Viewer, *, for_players: bool = False) -> SectionV
     return next(each for each in sheet.sections if each.key == "raw_vis")
 
 
+def drawn_at(path: Path) -> int:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, "bens").version
+
+
 def consumes(path: Path, lot_id: str = "") -> ConsumeVisForm:
     """What a sheet drawn now asks it with."""
-    with SagaReader.open(path) as saga:
-        version = saga.get(Character, "bens").version
-    return ConsumeVisForm(character_id="bens", version=version, lot_id=lot_id)
+    return ConsumeVisForm(character_id="bens", version=drawn_at(path), lot_id=lot_id)
+
+
+def gives(path: Path, lot_id: str) -> GiveRawVisForm:
+    return GiveRawVisForm(character_id="bens", version=drawn_at(path), lot_id=lot_id)
 
 
 def opened(path: Path, form: ActForm) -> object:
@@ -152,12 +166,12 @@ def test_vis_is_given_and_consumed_only_by_those_who_may(tmp_path: Path):
     """In Creation nobody gives or consumes any, and the dead consume none (DE p.
     133)."""
     died = replace(HOLDS, dead_on=INFO.date, death_cause="injury")
-    gives = ("Edit", "Delete", "Give to…")
+    every = ("Edit", "Delete", "Give to…")
     cases: tuple[tuple[Character, tuple[str, ...], tuple[str, ...]], ...] = (
-        (replace(HOLDS, virtues_and_flaws=()), (), gives),
-        (replace(HOLDS, raw_vis=(AMBER,)), ("They have no Ignem vis.",), gives),
-        (died, (), gives),
-        (replace(HOLDS, play_state="In Creation"), (), gives[:2]),
+        (replace(HOLDS, virtues_and_flaws=()), (), every),
+        (replace(HOLDS, raw_vis=(AMBER,)), ("They have no Ignem vis.",), every),
+        (died, (), every),
+        (replace(HOLDS, play_state="In Creation"), (), every[:2]),
     )
     for at, (who, then, each_may) in enumerate(cases):
         folder = tmp_path / str(at)
@@ -168,9 +182,7 @@ def test_vis_is_given_and_consumed_only_by_those_who_may(tmp_path: Path):
         assert mine.entry_acts == each_may
         assert all(tuple(each) == each_may for each in labels(mine))
         if who.play_state == "In Creation":
-            assert (
-                asked(path, GiveRawVisForm(character_id="bens", lot_id="amber")) is None
-            )
+            assert asked(path, gives(path, "amber")) is None
         assert asked(path, consumes(path)) is None
 
 
@@ -265,7 +277,8 @@ def test_vis_is_deleted_a_lot_at_a_time(writer: SingleWriter, path: Path):
 
 
 def test_a_gift_says_what_each_side_has(writer: SingleWriter, path: Path):
-    give = asked(path, GiveRawVisForm(character_id="bens", lot_id="amber"))
+    drawn = gives(path, "amber")
+    give = asked(path, drawn)
     assert (give.title, give.asked().intro) == ("Give Vim vis", "a knot of amber")
     to, pawns = give.asked({"to": "anas"}).questions
     assert [each.label for each in to.choices] == ["A grog", "Tytalus"]
@@ -275,12 +288,14 @@ def test_a_gift_says_what_each_side_has(writer: SingleWriter, path: Path):
     )
     for wrong in (0, 6):
         assert give.asked({"to": "anas", "pawns": wrong}).problem == "Give from 1 to 5."
-    gives = command(give, to="anas", pawns=2)
-    assert outcome(answer(writer, gives)) == "applied"
+    gift = command(give, to="anas", pawns=2)
+    assert outcome(answer(writer, gift)) == "applied"
+    # The sheet it was on shows what they had before.
+    assert_refused_unchanged(writer, path, partial(opened, path, drawn))
     assert [each.pawns for each in lots(path)] == [3, 3, 2, 1]
     [got] = lots(path, "anas")
     assert (got.pawns, got.taint, got.taint_known) == (2, INFERNAL, False)
-    again = asked(path, GiveRawVisForm(character_id="bens", lot_id="amber"))
+    again = asked(path, gives(path, "amber"))
     assert again.asked({"to": "anas"}).questions[0].note == (
         "Tytalus has 2 pawns of Vim vis."
     )
@@ -296,7 +311,7 @@ def test_a_pawn_with_a_warning_is_consumed_only_once_it_is_agreed_to(
     [lots_offered] = which.asked().questions
     assert [each.label for each in lots_offered.choices] == [
         "3 pawns, three golden acorns",
-        "1 pawn",
+        "1 pawn, Infernal",
     ]
     assert isinstance(command(which), ConsumeVisPawn)
     before = saga_snapshot(path)
@@ -322,20 +337,39 @@ def test_a_pawn_with_a_warning_is_consumed_only_once_it_is_agreed_to(
     assert lots(path)[0].pawns == 2
 
 
-def test_a_hidden_warning_reaches_the_storyguide_and_not_the_player(tmp_path: Path):
-    """To the player it is vis like any other."""
+def test_a_hidden_taint_is_neither_named_nor_warned_of(tmp_path: Path):
+    """It is consumed like any other vis, whoever asks (DE p. 422)."""
     hidden = replace(FEATHER, taint_known=False)
-    path = saga_of(tmp_path, replace(HOLDS, raw_vis=(hidden,)))
-    form = consumes(path, "feather")
-    assert asked(path, form, RUNS).asked().says.startswith("This vis is Infernal.")
-    mine = asked(path, form)
-    assert (mine.title, mine.asked().says) == ("Consume a Pawn", "")
+    path = saga_of(tmp_path, replace(HOLDS, raw_vis=(ACORNS, hidden)))
+    for viewer in (BEN, RUNS):
+        [offered] = asked(path, consumes(path), viewer).asked().questions
+        assert [each.label for each in offered.choices][1] == "1 pawn"
+        form = asked(path, consumes(path, "feather"), viewer)
+        assert (form.title, form.asked().says) == ("Consume a Pawn", "")
+
+
+def test_a_count_of_tainted_vis_is_set_by_whoever_runs_them(tmp_path: Path):
+    used = (TaintedVisUsed(taint=INFERNAL, pawns=7),)
+    path = saga_of(tmp_path, replace(HOLDS, tainted_vis_used=used))
+    form = VisUsedForm(character_id="bens", taint=INFERNAL)
+    for viewer in (BEN, ANA, Viewer(id="other", role="storyguide")):
+        assert asked(path, form, viewer) is None
+    assert asked(path, replace(form, taint=FAERIE), RUNS) is None
+    counts = asked(path, form, RUNS)
+    for wrong in (-1, MOST_VIS_USED + 1):
+        assert counts.asked({"pawns": wrong}).problem
+    sets = command(counts, pawns=2)
+    with writer_on(path) as single:
+        single.admit("sg", "storyguide")
+        assert outcome(answer(single, sets)) == "applied"
+        assert_refused_unchanged(single, path, sets)
 
 
 def test_nobody_else_is_asked_about_it(path: Path):
     for lot_id, viewer in (("acorns", ANA), ("gone", BEN)):
-        for form in (EditRawVisForm, DeleteRawVisForm, GiveRawVisForm):
+        for form in (EditRawVisForm, DeleteRawVisForm):
             made = form(character_id="bens", lot_id=lot_id)
             assert asked(path, made, viewer) is None
-        assert asked(path, consumes(path, lot_id), viewer) is None
+        for drawn in (consumes(path, lot_id), gives(path, lot_id)):
+            assert asked(path, drawn, viewer) is None
     assert asked(path, AddRawVisForm(character_id="bens"), ANA) is None

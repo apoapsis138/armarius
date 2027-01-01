@@ -47,10 +47,11 @@ VIS_USED: Final[dict[str, Section]] = {
 def with_count_acts(found: Subject, listed: SectionView) -> SectionView:
     who = found.character.id
 
-    def edit(taint: str) -> Act:
-        return Act(label="Edit", form=VisUsedForm(character_id=who, taint=taint))
+    def edit(used: Entry) -> Act:
+        form = VisUsedForm(character_id=who, taint=used.key)
+        return Act(label="Edit", form=form, in_full=f"Edit {used.cells[0]}")
 
-    entries = tuple(replace(each, acts=(edit(each.key),)) for each in listed.entries)
+    entries = tuple(replace(each, acts=(edit(each),)) for each in listed.entries)
     return replace(listed, entries=entries)
 
 

@@ -668,9 +668,9 @@ Someone with the Flaw **Hunger for (Form) Magic** must consume a pawn of that Fo
 
 - The first pawn in a season is enough for that season. Every pawn also gives back one level lost to the hunger.
 - If several lots would do, you are asked which.
-- If the vis is known to be Infernal, the book's warning is shown first, and nothing is used unless you agree.
+- If the vis is known to have a Taint with a warning, the warning is shown first, and nothing is used unless you agree. Of the book's Taints, only Infernal has one. A Content pack's may too.
 
-With no pawn consumed by the season's last night, Armarius takes one of theirs. It never takes vis known to be Infernal: **☞** says when they have nothing else, and it is for you to consume that or go hungry.
+With no pawn consumed by the season's last night, Armarius takes one of theirs. It never takes vis known to have such a Taint: **☞** says when they have nothing else, and it is for you to consume that or go hungry.
 
 ### How Armarius reads this
 <!-- help: vis-readings -->
@@ -1005,9 +1005,9 @@ For an **Abandoned Apprentice**, **Edit Age of Apprenticeship** and **Edit Age A
 
 What the character starts with. The book sets no budget: they may have whatever they could reasonably have come by (DE p. 52), so the app counts no cost. **Add**, **Edit**, **Delete** and **Where** work as they do in [Personal Gear](help:gear-and-encumbrance), and the Load, Burden and Encumbrance it comes to are worked out as you go.
 
-**Raw Vis** has its own list, which works as it does [in the Inventory](help:raw-vis). Any new character may start with vis they could reasonably have come by. The book gives no number, so agree on it with the troupe.
+**Raw Vis** has its own list, where **Add**, **Edit** and **Delete** work as they do [in the Inventory](help:raw-vis). Any new character may start with vis they could reasonably have come by. The book gives no number, so agree on it with the troupe.
 
-**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88). It is a reminder, and stays whatever they have. The step is **○** until they have something, and never holds a character back.
+**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88), or of their [vis](help:vis-readings). It is a reminder, and stays whatever they have. The step is **○** until they have something, and never holds a character back.
 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->

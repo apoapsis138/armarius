@@ -127,11 +127,12 @@ def with_raw_vis(found: Subject, listed: SectionView) -> SectionView:
     forms = forms_hungered_for(found.context) if has_days(who) else ()
     eaten = {lot.id for lot in _edible(found)}
     gives = who.play_state != "In Creation"
-    consumes = ConsumeVisForm(character_id=who.id, version=found.read.versions[who.id])
+    version = found.read.versions[who.id]
+    consumes = ConsumeVisForm(character_id=who.id, version=version)
 
     def more(lot_id: str) -> tuple[Act, ...]:
-        its = {"character_id": who.id, "lot_id": lot_id}
-        give = Act(label=GIVE, form=GiveRawVisForm(**its))
+        gift = GiveRawVisForm(character_id=who.id, lot_id=lot_id, version=version)
+        give = Act(label=GIVE, form=gift)
         eat = Act(label=CONSUME, form=replace(consumes, lot_id=lot_id))
         return (*((give,) if gives else ()), *((eat,) if lot_id in eaten else ()))
 
@@ -185,7 +186,9 @@ def starting_vis(found: Subject) -> SectionView:
         entries=raw_vis(found.viewed),
         empty=NO_VIS,
     )
-    return listed if found.standing == "anyone" else _with_acts(found, listed)
+    if found.standing == "anyone":
+        return listed
+    return replace(_with_acts(found, listed), advice=_advice(found))
 
 
 # --- The forms ---
@@ -291,7 +294,7 @@ def _form(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddRawVisForm:
-    """A lot of raw vis for someone to have."""
+    """Adds a lot, whose Taint only a storyguide is asked about."""
 
     character_id: str
 
@@ -306,7 +309,8 @@ class AddRawVisForm:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditRawVisForm:
-    """All that is said of a lot of theirs."""
+    """Changes a lot. A player's answers leave any Taint as it is, and say
+    nothing of one they don't know of."""
 
     character_id: str
     lot_id: str
@@ -366,16 +370,27 @@ class GiveRawVisForm:
 
     character_id: str
     lot_id: str
+    #: The character as the page read them: nothing is given but what was shown.
+    version: int
+    title: ClassVar[str] = "Give Raw Vis"
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         with saga.snapshot():
-            got = _found(saga, viewer, self.character_id, catalog, self.lot_id)
-            others = others_known(saga, viewer, self.character_id)
+            made = self.prepare(saga, viewer, catalog)
+        return None if isinstance(made, Refused) else made
+
+    def prepare(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | Refused:
+        got = _found(saga, viewer, self.character_id, catalog, self.lot_id)
         if got is None or got[0].character.play_state == "In Creation":
-            return None
+            return Refused("stale", OUT_OF_DATE)
         found, lot = got
+        if found.read.versions[self.character_id] != self.version:
+            return Refused("stale", OUT_OF_DATE)
+        others = others_known(saga, viewer, self.character_id)
         named = {id: each.record.name or UNNAMED for id, each in others.items()}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
@@ -413,10 +428,13 @@ class GiveRawVisForm:
 
 
 def _warning(lot: VisLot, catalog: Catalog) -> str:
-    """What the book says before vis with its Taint is used; empty for nothing,
-    or for a Taint the reader isn't told of."""
+    """What the book says before vis with its Taint is used; empty for nothing.
+    A Taint the players don't know of gives none to anyone, its storyguide
+    included, as it is used like any other vis."""
     entry = catalog.known(lot.taint or "")
-    if not isinstance(entry, Taint) or not has_warning(lot.taint, catalog):
+    if not lot.taint_known or not isinstance(entry, Taint):
+        return ""
+    if not has_warning(lot.taint, catalog):
         return ""
     warning = _cited(entry.warning, catalog.cite(entry.citation))
     return f"This vis is {entry.name}.\n\n{warning}"
@@ -471,7 +489,9 @@ class ConsumeVisForm:
         def named(lot: VisLot) -> str:
             of = "" if alike else f" of {_named(lot)}"
             held = f"{pawns_in_words(lot.pawns)}{of}"
-            return ", ".join(filter(None, (held, lot.words)))
+            known = (lot.taint,) if lot.taint_known else ()
+            taint = names_of_taints(known, found.context.catalog)
+            return ", ".join(filter(None, (held, lot.words, taint)))
 
         question = Question(
             key="from",
