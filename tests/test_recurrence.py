@@ -3,6 +3,7 @@ time."""
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -312,6 +313,7 @@ MONTHLY: dict[str, Any] = {"recurs": "monthly_weekday", "weekday": "monday", "wh
         (NTH, {"which": 5}, "which"),
         (NTH, {"which": 0}, "which"),
         (NTH, {"which": True}, "which"),
+        (NTH, {"which": Decimal(1)}, "which"),
         (NTH, {"day": 1}, "day"),
         (MONTHLY, {"month": 1}, "month"),
         (MONTHLY, {"weekday": None}, "weekday"),

@@ -568,8 +568,8 @@ class Recurrence(Kept):
             self._check_within("day", self.day, 1, days_in_month(year, self.month))
         if self.weekday is not None and self.weekday not in WEEKDAYS:
             raise BadField(f"weekday is {choices_text(Weekday)}.", "weekday")
-        if self.which is not None and (
-            isinstance(self.which, (bool, float)) or self.which not in WHICH
+        if self.which not in (None, "last") and not (
+            is_whole_number(self.which) and self.which in WHICH
         ):
             raise BadField("which is from 1 to 4, or last.", "which")
         self._check_within(
