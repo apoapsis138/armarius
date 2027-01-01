@@ -18,6 +18,7 @@ from ..records import (
 )
 from ..rules import (
     has_warning,
+    names_of_taints,
     pawns_in_words,
     vis_handed_over,
     vis_words,
@@ -183,7 +184,6 @@ class SetTaintedVisUsed(Command):
 
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
-        entry = change.catalog.known(self.taint)
         if all(used.taint != self.taint for used in who.tainted_vis_used):
             if not isinstance(change.catalog.get(self.taint), Taint):
                 raise Refusal("The catalog has no such Taint.")
@@ -193,7 +193,7 @@ class SetTaintedVisUsed(Command):
             change.write.put(with_vis_used(who, self.taint, self.pawns))
         except ValueError as error:
             raise Refusal(str(error)) from error
-        what = self.taint if entry is None else entry.name
+        what = names_of_taints((self.taint,), change.catalog)
         return (
             f"{who.name or UNNAMED}'s count of {what} vis used was set to "
             f"{pawns_in_words(self.pawns)}."
@@ -226,7 +226,6 @@ def _taint_words(lot: VisLot, catalog: Catalog) -> str:
     """For a line that only the character's own storyguide may read."""
     if lot.taint is None:
         return "It has no Taint."
-    entry = catalog.known(lot.taint)
-    name = lot.taint if entry is None else entry.name
+    name = names_of_taints((lot.taint,), catalog)
     told = "know" if lot.taint_known else "don't know"
     return f"Its Taint is {name}, which the players {told}."

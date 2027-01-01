@@ -4,6 +4,7 @@ or as the date leaves a season."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from ..calendarium import last_night, season_of
 from ..catalog import Catalog
@@ -18,71 +19,84 @@ from ..rules import (
     hunger_for,
     is_dead,
     is_settled,
+    names_of_taints,
     spend_vis,
     vis_for_hunger,
     vis_words,
+    without_ended_hungers,
 )
 from ..store import SagaReads
-from .character_command import read_character
-from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
+from .character_command import CharacterCommand
 from .due import Due, Outcome, Working
 from .fatigue import fatigue_words
 from .raw_vis import held_lot
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ConsumeVisPawn(Command):
+class ConsumeVisPawn(CharacterCommand):
     """Have a character consume a pawn of the lot named, of a Form they hunger
     for. What it does for them is done at once."""
 
-    read: RecordsRead
-    character_id: str
+    called: ClassVar[str] = "Consuming vis"
+
     lot_id: str
 
-    def apply(self, change: Change) -> str:
-        refuse_others_read(self.character_id, self.read, "Consuming vis")
-        context = read_character(
-            change.saga, change.catalog, self.read, self.character_id
-        )
+    def changed(self, context: RuleContext) -> Character:
         who = context.character
         name = who.name or UNNAMED
         if who.play_state == "In Creation":
-            raise Refusal(f"{name} is In Creation, so no season asks for vis yet.")
+            raise ValueError(f"{name} is In Creation, so no season asks for vis yet.")
         if is_dead(who):
-            raise Refusal(f"{name} is dead.")
+            raise ValueError(f"{name} is dead.")
         lot = held_lot(who, self.lot_id)
         hungers = forms_hungered_for(context)
         form: Form | None = next((each for each in hungers if each == lot.art), None)
         if form is None:
-            raise Refusal(f"{name} doesn't hunger for {lot.art.capitalize()} vis.")
-        after = _consumed(who, form, lot, change.catalog, context.saga.date)
-        change.write.put(after)
-        if lot.taint is not None:
-            change.for_storyguide.append(
-                f"The vis that {name} consumed was {_taint(lot, change.catalog)}."
-            )
-        return f"{name} consumed {_a_pawn(lot)}. {fatigue_words(after)}"
+            raise ValueError(f"{name} doesn't hunger for {lot.art.capitalize()} vis.")
+        return _consumed(who, form, lot, context.catalog, context.saga.date)
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        who = before.character
+        pawn = _a_pawn(held_lot(who, self.lot_id))
+        tired = fatigue_words(after.character)
+        return f"{who.name or UNNAMED} consumed {pawn}. {tired}"
+
+    def for_storyguide(self, before: RuleContext) -> tuple[str, ...]:
+        who = before.character
+        lot = held_lot(who, self.lot_id)
+        if lot.taint is None:
+            return ()
+        taint = _taint(lot, before.catalog)
+        return (f"The vis that {who.name or UNNAMED} consumed was {taint}.",)
 
 
 def vis_hunger_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | None:
     """The first hunger still to be settled as its season's last night comes. It
     waits for nobody: a pawn that nobody warns of is consumed, or a level is
-    lost."""
+    lost. Due before any, at once, is the end of a hunger whose Flaw a source out
+    of play no longer gives them, so that nights of rest give its levels back."""
     info = saga.info()
     season = season_of(info.date)
     night = last_night(season)
+    people = [
+        RuleContext(saga=info, character=stored.record, aura=NO_AURA, catalog=catalog)
+        for stored in saga.find(Character)
+        if has_days(stored.record)
+    ]
+    ended = [
+        each.character.id
+        for each in people
+        if without_ended_hungers(each, info.date) != each.character
+    ]
+    if ended:
+        return _ended(min(ended), info.date)
     if last < night:
         return None
     found: list[tuple[str, Form]] = [
-        (stored.record.id, form)
-        for stored in saga.find(Character)
-        if has_days(stored.record)
-        for form in forms_hungered_for(
-            RuleContext(
-                saga=info, character=stored.record, aura=NO_AURA, catalog=catalog
-            )
-        )
-        if not is_settled(hunger_for(stored.record, form), season)
+        (each.character.id, form)
+        for each in people
+        for form in forms_hungered_for(each)
+        if not is_settled(hunger_for(each.character, form), season)
     ]
     if not found:
         return None
@@ -95,6 +109,31 @@ def vis_hunger_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | N
         return Outcome(f"{said} {fatigue_words(after)}")
 
     return Due(when=night, record_id=character_id, thing=form, work=settle)
+
+
+def _ended(character_id: str, now: SagaDate) -> Due:
+    def settle(working: Working) -> Outcome:
+        who = working.saga.get(Character, character_id).record
+        context = RuleContext(
+            saga=working.saga.info(),
+            character=who,
+            aura=NO_AURA,
+            catalog=working.catalog,
+        )
+        after = without_ended_hungers(context, now)
+        gone = " or ".join(
+            was.form.capitalize()
+            for was, left in zip(who.vis_hungers, after.vis_hungers, strict=True)
+            if was != left
+        )
+        working.put(after)
+        name = who.name or UNNAMED
+        return Outcome(
+            f"{name} no longer hungers for {gone} vis, so rest can give back the "
+            "Long-Term Fatigue levels it took."
+        )
+
+    return Due(when=now, record_id=character_id, thing="ended", work=settle)
 
 
 def _at_seasons_end(
@@ -110,10 +149,13 @@ def _at_seasons_end(
     vis = f"{form.capitalize()} vis"
     why = f"had no {vis} to consume"
     if held:
-        names = " or ".join(sorted({_taint_name(each, catalog) for each in held}))
-        why = f"consumed no {vis}, as all they have is known to be {names}"
+        why = f"consumed no {vis}, as all they have is known to be "
+        why += names_of_taints((each.taint for each in held), catalog)
     after = gone_hungry(who, form, night)
-    return after, f"{name} {why}, and lost a Long-Term Fatigue level."
+    lost = "lost a Long-Term Fatigue level"
+    if after.long_term_fatigue == who.long_term_fatigue:
+        lost = "could lose no more Long-Term Fatigue levels"
+    return after, f"{name} {why}, and {lost}."
 
 
 def _consumed(
@@ -129,9 +171,4 @@ def _a_pawn(lot: VisLot) -> str:
 def _taint(lot: VisLot, catalog: Catalog) -> str:
     """For a line that only the character's own storyguide may read."""
     unknown = "" if lot.taint_known else ", which the players don't know"
-    return f"{_taint_name(lot, catalog)}{unknown}"
-
-
-def _taint_name(lot: VisLot, catalog: Catalog) -> str:
-    entry = catalog.known(lot.taint) if lot.taint else None
-    return entry.name if entry else str(lot.taint)
+    return f"{names_of_taints((lot.taint,), catalog)}{unknown}"

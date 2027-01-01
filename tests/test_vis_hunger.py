@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from seat_permissions_kit import ANA, ANAS, BEN, BENS, OTHER_SG, SEEDED, SG
 from sources_kit import MARSH_BORN, practice
 from test_character_conditions import day, of, seated
-from test_raw_vis import INFERNAL, applied, saga_with
+from test_raw_vis import INFERNAL, applied, saga_with, version
 from test_spending_vis import FAERIE, lot
 
 from armarius.calendarium import last_night, season_of
@@ -26,6 +26,7 @@ from armarius.commands import (
     Applied,
     Command,
     ConsumeVisPawn,
+    Desk,
     DropVirtueOrFlaw,
     FatigueLost,
     Put,
@@ -34,10 +35,12 @@ from armarius.commands import (
     Rest,
     SetDate,
     SingleWriter,
+    SwitchSource,
     UndoAdvance,
     WholeSaga,
 )
 from armarius.records import (
+    MOST_FATIGUE,
     Character,
     Chosen,
     SagaDate,
@@ -233,6 +236,90 @@ def test_who_may_consume_which_vis(
         assert_refused_unchanged(
             writer, path, consume(actor, lot_id), reason=reason, match=expected
         )
+
+
+def test_someone_hidden_and_someone_absent_are_refused_alike(tmp_path: Path):
+    """Nor do the words tell whether the lot is there."""
+    hidden = replace(HUNGRY, known=False, raw_vis=(lot("v"),))
+    path = saga_with(tmp_path, ANAS, hidden)
+    with seated(path) as writer:
+        for actor in (ANA, OTHER_SG):
+            words = {
+                assert_refused_unchanged(
+                    writer, path, consume(actor, lot_id, who), reason="not permitted"
+                ).words
+                for who, lot_id in (("bens", "v"), ("bens", "gone"), ("nobody", "v"))
+            }
+            assert len(words) == 1
+
+
+def test_an_edit_changes_nothing_of_a_hunger_or_of_what_was_used(tmp_path: Path):
+    used = (TaintedVisUsed(taint=INFERNAL, pawns=4),)
+    who = replace(hungering(2, lot("v")), tainted_vis_used=used)
+    path = saga_with(tmp_path, who)
+    fed_by_hand = VisHunger(form="ignem", last_season_covered=SPRING)
+    with seated(path) as writer:
+        for actor in (SG, BEN):
+            for changed in (
+                replace(who, vis_hungers=()),
+                replace(who, vis_hungers=(fed_by_hand,)),
+                replace(who, tainted_vis_used=()),
+            ):
+                read = RecordsRead({"bens": version(path, "bens")})
+                asked = Put(actor=actor, read=read, record=changed, words="Changed.")
+                # Refused, or kept as it was.
+                writer.submit(asked).result(10)
+                kept = of(path, "bens")
+                assert kept.vis_hungers == who.vis_hungers
+                assert kept.tainted_vis_used == used
+
+
+def test_a_level_is_said_to_be_lost_only_if_there_was_one_to_lose(tmp_path: Path):
+    path = saga_with(tmp_path, hungering(0, other=MOST_FATIGUE))
+    with seated(path) as writer:
+        reached = moved(writer, path, day(5, 31, night=True)).move
+    assert reached
+    [worked] = reached.worked
+    assert "could lose no more" in worked.words
+    assert "lost a Long-Term" not in worked.words
+
+
+def test_consuming_vis_ends_a_hunger_they_no_longer_have(tmp_path: Path):
+    """As any other change to them does."""
+    gone = VisHunger(form="aquam", levels_lost=2)
+    who = hungering(1, lot("v"), other=2)
+    path = saga_with(tmp_path, replace(who, vis_hungers=(*who.vis_hungers, gone)))
+    with seated(path) as writer:
+        applied(writer, path, consume(BEN))
+    after = of(path, "bens")
+    assert after.long_term_fatigue == 2
+    assert [each.levels_lost for each in after.vis_hungers] == [0, 0]
+
+
+def test_a_pack_out_of_play_leaves_what_its_hunger_took_to_rest(tmp_path: Path):
+    flaw = TakenEntry(
+        id="practice:thirst",
+        copy_id="c-thirst",
+        choices=(Chosen(blank="form", value="aquam"),),
+    )
+    took = (VisHunger(form="aquam", levels_lost=2),)
+    who = replace(
+        HUNGRY, virtues_and_flaws=(flaw,), long_term_fatigue=2, vis_hungers=took
+    )
+    path = saga_with(tmp_path, who)
+    practice(path, tmp_path, THIRST)
+    with SagaReader.open(path) as saga:
+        [source] = saga.saga_sources()
+    with seated(path) as writer:
+        moved(writer, path, day(3, 10))
+        assert of(path, "bens") == who
+        off = SwitchSource(actor=Desk(), source_id=source.id, in_play=False)
+        assert isinstance(writer.submit(off).result(10), Applied)
+        moved(writer, path, day(3, 20))
+    after = of(path, "bens")
+    assert after.long_term_fatigue == after.vis_hungers[0].levels_lost == 0
+    told = diary(path, Viewer("sg", "storyguide"))
+    assert sum("no longer hungers for Aquam vis" in words for words in told) == 1
 
 
 def test_every_pawn_gives_back_a_level_and_the_first_covers_the_season(

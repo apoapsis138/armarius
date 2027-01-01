@@ -1482,7 +1482,8 @@ class VisHunger(Kept):
     form: Form
     #: The last season they consumed a pawn of it in.
     last_season_covered: SeasonYear | None = None
-    #: The last season that ended without one and took a level.
+    #: The last season that ended without one, and took a level if they had one
+    #: to lose.
     last_season_hungry: SeasonYear | None = None
     #: How many of their Long-Term levels only such a pawn gives back.
     levels_lost: int = 0

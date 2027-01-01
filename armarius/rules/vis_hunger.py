@@ -23,7 +23,7 @@ from .context import RuleContext
 from .creation import Check, Concern
 from .fatigue import lose_fatigue, regain_fatigue, still_counting
 from .modifiers import facts_in_force
-from .raw_vis import has_warning, vis_in_order
+from .raw_vis import has_warning, names_of_taints, vis_in_order
 
 
 def _hungers(context: RuleContext) -> dict[Form, tuple[TakenEntry, Citation]]:
@@ -130,8 +130,7 @@ def check_raw_vis(context: RuleContext) -> tuple[Check, ...]:
         lot, held = vis_for_hunger(character, form, context.catalog)
         if lot or not held or is_settled(hunger_for(character, form), season):
             continue
-        named = {context.catalog.known(each.taint) for each in held if each.taint}
-        taints = " or ".join(sorted(each.name for each in named if each))
+        taints = names_of_taints((each.taint for each in held), context.catalog)
         words = (
             f"All their {form.capitalize()} vis is known to be {taints}, so none "
             "is consumed unless someone chooses to. Without a pawn by the season's "

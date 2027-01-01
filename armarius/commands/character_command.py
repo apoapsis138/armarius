@@ -100,6 +100,11 @@ class CharacterCommand(Command):
         """The Diary's words for it, from the character as whoever plays them
         may read them."""
 
+    def for_storyguide(self, before: RuleContext) -> tuple[str, ...]:
+        """More for the Diary that only the character's own storyguide may
+        read, such as what a player isn't to know of what they did."""
+        return ()
+
     @final
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
@@ -117,4 +122,5 @@ class CharacterCommand(Command):
         shown = as_player_sees(after, change.saga)
         if character.play_state == "In Creation":
             change.checks.extend(run_checks(self.checks, shown))
+        change.for_storyguide.extend(self.for_storyguide(context))
         return self.said(as_player_sees(context, change.saga), shown)

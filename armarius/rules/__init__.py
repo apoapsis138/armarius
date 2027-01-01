@@ -237,6 +237,7 @@ from .personality import (
 )
 from .raw_vis import (
     has_warning,
+    names_of_taints,
     pawns_in_words,
     spend_vis,
     vis_handed_over,
@@ -616,6 +617,7 @@ __all__ = [
     "minor_flaws",
     "mode_thrown",
     "moves_characteristics",
+    "names_of_taints",
     "never_botches",
     "next_ability_score_xp",
     "next_art_score_xp",

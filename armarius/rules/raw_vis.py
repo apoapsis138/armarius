@@ -37,6 +37,15 @@ def has_warning(taint: str | None, catalog: Catalog) -> bool:
     return isinstance(entry, Taint) and entry.warning != ""
 
 
+def names_of_taints(taints: Iterable[str | None], catalog: Catalog) -> str:
+    """Each Taint once, as "Faerie or Infernal", by its id if no source the saga
+    has names it. Only for whoever may know of them."""
+    entries = {taint: catalog.known(taint) for taint in taints if taint}
+    return " or ".join(
+        sorted(entry.name if entry else taint for taint, entry in entries.items())
+    )
+
+
 def vis_in_order(lots: Iterable[VisLot], catalog: Catalog) -> tuple[VisLot, ...]:
     """The order to offer `lots` in, or to take them where nobody chooses: any
     not known to be tainted, then those that are, then those whose Taint has a
