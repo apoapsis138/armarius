@@ -68,8 +68,9 @@ def reaches(standing: Standing, needed: Standing | None) -> bool:
 @dataclass(frozen=True, slots=True)
 class Field:
     #: The least a viewer must be to the record to read it, and to change it
-    #: by an edit; None if no edit may, only a Command of its own.
-    read: Standing
+    #: by an edit; None if nobody is told it, and if no edit may change it, only
+    #: a Command of its own.
+    read: Standing | None
     change: Standing | None = "storyguide"
     #: Whether it holds another record's id, by itself or as who a `Medic` is, or
     #: None. It is read as None by who can't read that record.
@@ -321,9 +322,9 @@ FIELDS: Table = {
                     "points",
                 )
             },
-            # Nothing else says that it was written by a character they don't
-            # know of.
-            "author_id": Field("anyone", None, link=True),
+            # Having none under a name somebody goes by would say that another,
+            # hidden, goes by it too.
+            "author_id": Field(None, None),
             "character_id": Field("anyone", None),
             "covenant_id": Field("anyone", None),
             "known": Field("storyguide", None),

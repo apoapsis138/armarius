@@ -186,9 +186,8 @@ def test_a_book_is_read_by_who_reads_its_holder(
             assert bool(shown) is may, name
             assert bool(seen(viewer, saga, book.id)) is may
             assert bool(readable(saga, Book, viewer)) is may
-            named = {each.fields["author_id"] for each in shown}
-            knows = name == "sg" or book.author_id == "bens"
-            assert named <= {book.author_id if knows else None}
+            # Not even whoever knows the author is told that it is linked.
+            assert not any("author_id" in each.fields for each in shown)
 
 
 @pytest.mark.parametrize(
@@ -356,14 +355,25 @@ def test_what_no_book_may_be_and_one_too_many_are_refused(
     monkeypatch.setattr(book_commands, "MOST_BOOKS", 2)
     for _ in range(2):
         _apply(seated, AddBook(actor=SG_SEAT, **_said(HELD, holder_id="spare")))
-    # One she isn't shown counts toward what Ana's magus may have.
     for asked in (
-        AddBook(actor=ANA_SEAT, **_said(HELD)),
+        AddBook(actor=ANA_SEAT, **_said(HELD, holder_id="spare")),
         _edit(SG_SEAT, TRACT, holder_id="spare"),
     ):
         full = "Nobody holds more than 2 books."
         assert_refused_unchanged(seated, path, asked, reason="invalid", match=full)
     _apply(seated, _edit(ANA_SEAT, HELD, quality=4))
+    # Being refused for the draft her magus has would tell her of it.
+    _apply(seated, AddBook(actor=ANA_SEAT, **_said(HELD)))
+
+
+def test_a_book_still_being_written_keeps_its_author(seated: SingleWriter, path: Path):
+    for author in ("", "Tytalus"):
+        asked = _edit(SG_SEAT, DRAFT, author=author)
+        assert_refused_unchanged(
+            seated, path, asked, reason="invalid", match="keeps its author"
+        )
+    _apply(seated, _edit(SG_SEAT, DRAFT, quality=4))
+    assert _books(path)["draft"] == replace(DRAFT, quality=4)
 
 
 def test_a_deleted_book_leaves_the_plan_to_read_it_and_tells_nobody(
@@ -392,6 +402,25 @@ def test_deleting_a_character_deletes_their_books_and_keeps_those_they_wrote(
     assert left.keys() >= {"lent", "shelved", "locked"} and "tract" not in left
     (theirs,) = (each for each in left.values() if each.author == "Hermit")
     assert theirs.author_id is None
+
+
+def test_deleting_a_hidden_author_shows_nobody_that_there_was_one(
+    seated: SingleWriter, path: Path
+):
+    def shown(viewer: Viewer) -> list[tuple[int, dict[str, Any]]]:
+        with SagaReader.open(path) as saga:
+            view = seat_view(saga, viewer)
+        return [
+            (each.version, each.fields) for each in view.records if each.kind == "book"
+        ]
+
+    viewers = (ANA, BEN, OTHER_SG)
+    before = [shown(each) for each in viewers]
+    read = RecordsRead({"hermit": 1})
+    _apply(seated, Delete(actor=SG_SEAT, read=read, character_id="hermit"))
+    assert _books(path)["held"] == replace(HELD, author_id=None)
+    assert [shown(each) for each in viewers] == before
+    _apply(seated, _edit(ANA_SEAT, HELD, quality=4))
 
 
 def test_undo_advance_gives_back_the_books_as_they_were(

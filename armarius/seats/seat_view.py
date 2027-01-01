@@ -238,7 +238,7 @@ class _Reader:
         if not isinstance(record, Book) or self.viewer.runs(subject):
             return True
         if record.points is not None:
-            # Still being written, it is its author's and their storyguide's.
+            # Still being written, it is its author's and its holder's storyguide's.
             return record.author_id is not None and self.viewer.plays(
                 self.find(record.author_id)
             )

@@ -47,8 +47,10 @@ class _SaidBook(Command):
         if old is None or old.subject != self.subject:
             _refuse_unknown_subject(change, self.subject)
         if old is None or old.holder_id != self.holder_id:
-            _refuse_too_many(change.saga, holder)
+            _refuse_too_many(change, holder)
         author = one_line(self.author)
+        if old and old.points is not None and author != old.author:
+            raise Refusal("A book still being written keeps its author.")
         try:
             return Book(
                 id=old.id if old else "",
@@ -137,13 +139,14 @@ def _has_it(saga: SagaReads, book: Book) -> str:
     return f"{_holder(saga, book.holder_id).name or UNNAMED} has it."
 
 
-def _refuse_too_many(saga: SagaReads, holder: Character | Covenant) -> None:
+def _refuse_too_many(change: Change, holder: Character | Covenant) -> None:
+    """Of the books the asker can read, so that it never tells of another."""
     held = (
-        saga.books(character_id=holder.id)
-        if isinstance(holder, Character)
-        else saga.books(covenant_id=holder.id)
+        each
+        for each in readable(change.saga, Book, change.viewer)
+        if each.holder_id == holder.id
     )
-    if len(held) >= MOST_BOOKS:
+    if sum(1 for _ in held) >= MOST_BOOKS:
         raise Refusal(f"Nobody holds more than {MOST_BOOKS} books.")
 
 

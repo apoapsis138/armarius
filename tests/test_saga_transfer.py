@@ -390,7 +390,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 6
+    assert json.loads(export_saga(saga))["format_version"] == 7
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

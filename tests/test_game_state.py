@@ -165,7 +165,7 @@ def _from_snapshot(state: dict[str, Any], version: int, folder: Path) -> list[An
 Read = Callable[[dict[str, Any], int, Path], list[Any]]
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4, 5])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6])
 @pytest.mark.parametrize("read", [_from_export, _from_snapshot])
 def test_either_file_brings_each_older_version_up_to_date(
     tmp_path: Path, version: int, read: Read

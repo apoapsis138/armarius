@@ -4,7 +4,8 @@ Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
 `write()` is one transaction: everything in it lands or nothing does. It
 bumps the saga's change counter once, and each record it writes takes that
 counter as its `version`, however many times it was put, so one record
-never has the same version twice, even if it was removed and made again. Whoever holds a
+never has the same version twice, even if it was removed and made again. Only
+`forget_author` leaves a version as it was. Whoever holds a
 `SagaStore` is the single writer, one at a time; anyone else reads through
 a `SagaReader`.
 """
@@ -804,6 +805,16 @@ class Transaction:
                 self._refuse_looped_places()
         self.fresh.add(columns["id"])
         return version
+
+    def forget_author(self, character_id: str) -> None:
+        """Link every book that character wrote to nobody. No reader is ever told
+        of the link, so each book keeps its version: a new one with nothing else
+        new would tell them that somebody hidden wrote it."""
+        with self._all_or_nothing():
+            self._change()
+            self._connection.execute(
+                "UPDATE book SET author_id = NULL WHERE author_id = ?", (character_id,)
+            )
 
     def _note_whose(self, kind: Kind[Record], record_id: str | None = None) -> None:
         """Add whose that plan or book is, as the saga now has it, to those it

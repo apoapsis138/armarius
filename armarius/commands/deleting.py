@@ -33,8 +33,7 @@ class Delete(Command):
             change.write.delete(SeasonPlan, plan.record.id)
         for book in change.saga.books(character_id=who.id):
             delete_book(change, book.record)
-        for book in change.saga.books(author_id=who.id):
-            change.write.put(replace(book.record, author_id=None))
+        change.write.forget_author(who.id)
         change.write.delete(Character, who.id)
         return f"{who.name or UNNAMED} was deleted."
 

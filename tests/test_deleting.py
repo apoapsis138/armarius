@@ -161,7 +161,7 @@ LINKS = {
     "covenant.id": "a covenant's own row, which no character's delete touches",
     "overflow.record_id": "what no table places yet, which goes with them",
     "place.id": "a Place's own row, which no character's delete touches",
-    "book.author_id": "set to nobody, and a book another holds stays",
+    "book.author_id": "set to nobody, and a book another holds stays as it was",
     "book.character_id": "the books they hold, which go with them",
     "book.id": "a book's own row, which goes if they hold it",
     "season_plan.character_id": "their own plans, which go with them",
