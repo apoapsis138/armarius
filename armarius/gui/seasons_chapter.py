@@ -31,12 +31,14 @@ def seasons_parts(
     p: Palette,
     open_character: Callable[[str], None],
     ask: Callable[[Act], object],
+    open_seasons: Callable[[], None],
 ) -> list[QWidget]:
     parts: list[QWidget] = [chapter_title("Needs You", p)] if view.needs_you else []
     parts += [_Group(each, p, open_character, ask) for each in view.needs_you]
     name, about = "The Seasons Played", "What everyone did each season"
     symbol = symbol_label(artwork.icon("calendar"), p)
-    card = record_card(name, f"{about}, and what it gave them", p, symbol)
+    said = f"{about}, and what it gave them"
+    card = at(record_card(name, said, p, symbol, open_seasons), _PLAYED, name)
     card_facts(card, [(each.label, each.value) for each in view.seasons_played], p)
     away = view.days_away
     buttons = [act_button(away.label, p, lambda: ask(away), _PLAYED)] if away else ()

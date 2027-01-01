@@ -101,7 +101,7 @@ Someone with no such Ability gains nothing, and neither does anyone who is Incap
 # The Seasons chapter
 <!-- help: saga-seasons -->
 
-The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiting for you. **Seasons Played** says how many seasons the saga has behind it, and has **Days Away** for the storyguide.
+The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiting for you. **Seasons Played** says how many seasons the saga has behind it, and has **Days Away** for the storyguide. Click its card for [the Seasons page](help:seasons-page).
 
 ### Needs You
 <!-- help: needs-you -->
@@ -132,6 +132,32 @@ After an adventure, **Days Away** says for several characters at once how long t
 - The number takes the place of any days they already had this season. Type 0 to take days off.
 - Everyone keeps the plan they had. Someone with no plan still needs one.
 - A month or more away comes up under **Days away to settle**.
+
+# The Seasons page
+<!-- help: seasons-page -->
+
+What everyone did with each season the saga has played. Open it from the **Seasons Played** card in the saga's [Seasons chapter](help:saga-seasons). After **Advance Season** it opens by itself for whoever pressed it, at the season just played, and **Esc** goes back to the page they were on. Nobody else's page changes.
+
+### Years and decades
+<!-- help: seasons-page-years -->
+
+Each year has a chapter, the last one first, and in it the last season comes first. The years are counted from the first season anyone you know of did something in.
+
+Every ten finished years fold into one chapter with a bookcase, a volume for each year. Click a volume to read its year under the bookcase. From the keyboard, the arrow keys, `Home` and `End` move along the shelf, and `Enter` opens a volume. **Undo Advance** takes its season off the page, and unfolds the ten years if the last of them is no longer finished.
+
+### A season
+<!-- help: seasons-page-season -->
+
+- **To settle** has what fell due in that season and still waits for you, such as a Recovery roll. Click a line to settle it.
+- **The table** has everyone who did something planned: what they did, what it gave and the scores that rose.
+- **"14 others followed their default plan"** counts those whose season [nobody planned](help:planning-defaults). Click the line to see who they were.
+
+Click a row to read it in the Inspector. Right-click it for **Open Character**.
+
+### What you can see
+<!-- help: seasons-page-who-sees -->
+
+The page has only characters you know of. What a season gave someone is shown to their player, and to a storyguide who runs them. A book still being written is named to its author and the storyguide, and everyone else reads only "Writing". A book, teacher or Place you don't know of is left out.
 
 # Lessons
 <!-- help: lessons -->

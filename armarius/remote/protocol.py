@@ -248,7 +248,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 3
+PROTOCOL_VERSION = 5
 
 #: The two apps of a connection.
 Side = Literal["host", "seat"]
