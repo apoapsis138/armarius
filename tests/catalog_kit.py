@@ -28,6 +28,7 @@ from armarius.catalog import (
     MagicalTradition,
     MythicCompanionKind,
     Spell,
+    Taint,
     VirtueFlawAllowance,
     VirtueOrFlaw,
     Weapon,
@@ -819,7 +820,7 @@ def not_applied_moment_problems(
             "(no moment may be skipped)"
         )
     for entry in catalog.entries.values():
-        if not isinstance(entry, VirtueOrFlaw | Ability):
+        if not isinstance(entry, VirtueOrFlaw | Ability | Taint):
             continue
         for item in entry.not_applied:
             if not item.moment:
@@ -848,7 +849,7 @@ def at_table_problems(
     pinned_approved: int,
 ) -> list[str]:
     """Every unapproved, duplicated, overlapping, overdue-rescue, over-cap, or
-    stale `at_table` row across shipped Virtues, Flaws, and Abilities."""
+    stale `at_table` row across shipped Virtues, Flaws, Abilities, and Taints."""
     bad: list[str] = []
     if rescue_moment not in canonical:
         bad.append(f"rescue_moment names unknown moment {rescue_moment!r}")
@@ -894,7 +895,7 @@ def at_table_problems(
     all_counts: Counter[tuple[str, str]] = Counter()
     shipped_at_table: set[tuple[str, str]] = set()
     for entry in catalog.entries.values():
-        if not isinstance(entry, VirtueOrFlaw | Ability):
+        if not isinstance(entry, VirtueOrFlaw | Ability | Taint):
             continue
         for item in entry.not_applied:
             key = (entry.id, item.effect)
