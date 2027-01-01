@@ -19,6 +19,7 @@ from armarius.records import (
     ArtXp,
     Character,
     Chosen,
+    CreationSpend,
     PlanGain,
     PlanSubject,
     TakenEntry,
@@ -59,10 +60,22 @@ SAVANT = TakenEntry(
 )
 
 
-def holding(*held: TakenEntry | str, **more: object) -> RuleContext:
+def holding(
+    *held: TakenEntry | str,
+    abilities: tuple[AbilityXp, ...] = (),
+    arts: tuple[ArtXp, ...] = (),
+    bought: tuple[CreationSpend, ...] = (),
+) -> RuleContext:
     """Someone who holds those, each given whole or by its id alone."""
     entries = tuple(TakenEntry(id=e) if isinstance(e, str) else e for e in held)
-    who = Character(id="ann", name="Ann", virtues_and_flaws=entries, **more)  # pyright: ignore[reportArgumentType]
+    who = Character(
+        id="ann",
+        name="Ann",
+        virtues_and_flaws=entries,
+        abilities=abilities,
+        arts=arts,
+        creation_ledger=bought,
+    )
     return RuleContext(
         saga=INFO, character=who, aura=NO_AURA, catalog=load_definitive_edition()
     )
@@ -206,6 +219,19 @@ def test_what_a_teacher_or_author_holds_is_for_whoever_learns(
     assert steps(studied(holding(), source, 9, teacher=holding(held))) == expected
 
 
+def test_what_an_author_holds_is_for_the_quality_of_the_book_they_write():
+    """Good Teacher, DE p. 83."""
+    made = Study(
+        source="writing",
+        quality=(Line(source_id="author", label="Author", amount=9, citation=PAGE),),
+    )
+    assert (
+        source_quality(holding("vf_good_teacher", "vf_apt_student"), made).total == 12
+    )
+    with pytest.raises(ValueError, match="writes alone"):
+        Study(source="writing", quality=(), teacher=holding())
+
+
 def test_a_favored_ability_may_have_an_affinity_too_and_others_are_halved_first():
     other = TakenEntry(
         id="vf_affinity_with_ability",
@@ -307,6 +333,23 @@ def test_an_affinity_takes_an_art_to_its_gain_limit_and_no_further():
     who = holding(FIERY, arts=(ArtXp(art="ignem", xp=10),))
     assert studied(who, "teaching", 8, IGNEM, limit=5).xp == 5
     assert studied(who, "teaching", 8, IGNEM).xp == 12
+
+
+def test_what_an_affinity_added_in_creation_counts_towards_a_gain_limit():
+    """10 bought counts for 15 (DE p. 69), which is a score of 2."""
+    spend = CreationSpend(
+        budget="stage_later_life", target="ab_awareness", detail="", amount=10
+    )
+    had = (AbilityXp(id="ab_awareness", xp=10),)
+    by_hand = holding(AFFINITY, abilities=had)
+    assert studied(by_hand, "teaching", 9, limit=2).xp == 5
+    made = holding(AFFINITY, abilities=had, bought=(spend,))
+    assert studied(made, "teaching", 9, limit=2).xp == 0
+
+
+def test_no_experience_leaves_an_ability_held_at_none():
+    who = holding(abilities=(AbilityXp(id="ab_awareness", xp=0),)).character
+    assert add_experience(who, AWARENESS, 0) == who
 
 
 SUBJECTS = st.sampled_from((AWARENESS, IGNEM))

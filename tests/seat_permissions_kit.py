@@ -45,8 +45,8 @@ BRAVE = PersonalityTrait(name="Brave", score=3)
 KNOWN_FOR = Reputation(content="Art", type="table_reputation_local", bad=False, xp=5)
 GREED = {"replaces": "Greed", "replaces_type": KNOWN_FOR.type}
 RESAID = ({"xp": 15}, {"bad": True}, {"reach": "Rome"}, GREED)
-#: Ana's magus, run by no storyguide in particular.
 AWARE = AbilityXp(id="ab_awareness", xp=15)
+#: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
     name="Tytalus",

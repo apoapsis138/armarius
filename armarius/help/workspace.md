@@ -412,9 +412,9 @@ Every Ability the character has, by category, with its Specialty, its score and 
 
 Their storyguide can correct all of it here. Their player changes only the Specialty: experience is spent on the [Creation Worksheet](help:creation-worksheet) while a character is In Creation, and comes from their [seasons](help:ways-to-learn) once they are In Play.
 
-- **Add** lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
-- **Edit** changes the experience and the Specialty. The window says the score it comes to, and what the next one takes.
-- **Delete** takes one off.
+- **Add**, for their storyguide, lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
+- **Edit** changes the Specialty and, for their storyguide, the experience. The window says the score it comes to, and what the next one takes.
+- **Delete**, for their storyguide, takes one off.
 
 Experience a House, a Virtue or a Flaw gave for free can't be taken below what it gave, and such an Ability can't be deleted.
 
@@ -422,7 +422,7 @@ Right-clicking an Ability (or pressing `Menu` or `Shift+F10`) opens a menu of wh
 
 Parma Magica and Penetration are never rolled (DE p. 87), so a roll with either is refused.
 
-**While a character is In Creation**, their player buys Abilities on the [Worksheet](help:creation-worksheet-abilities), and changes only a Specialty here. Their storyguide can change everything here, but should take back what was bought on the Worksheet there.
+**While a character is In Creation**, their storyguide should take back what was bought on the [Worksheet](help:creation-worksheet-abilities) there, and not here.
 
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->

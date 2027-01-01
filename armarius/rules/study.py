@@ -27,7 +27,8 @@ STUDY_CITATION: Final = Citation(book=DE_BOOK, page=376, verified=True)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Study:
-    """A season's study from one source, of one thing or several."""
+    """A season's study from one source, of one thing or several, or the writing
+    of a book for others to study."""
 
     source: StudySource
     #: What the source itself gives to its Source Quality.
@@ -36,20 +37,30 @@ class Study:
     #: they hold, which not everyone who reads the gain may know.
     teacher: RuleContext | None = None
 
+    def __post_init__(self) -> None:
+        if self.source == "writing" and self.teacher is not None:
+            raise ValueError("An author writes alone.")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StudyGain:
-    """What a share of a Source Quality makes, and the experience to keep."""
+    """What a share of a Source Quality makes."""
 
     advancement_total: Breakdown
     #: Its `most` is what its Gain Limit leaves room for, if that is less.
     experience_gained: Breakdown
-    xp: int
+
+    @property
+    def xp(self) -> int:
+        """The experience to keep: never less than none, nor more than its Gain
+        Limit has room for."""
+        gained, most = self.experience_gained.total, self.experience_gained.most
+        return max(0, gained if most is None else min(gained, most.amount))
 
 
 def source_quality(context: RuleContext, study: Study) -> Breakdown:
     """The Source Quality of the whole season, to be shared out among what they
-    study in it."""
+    study in it, or the Quality of what they write in it."""
     return _step(context, study, None, "source_quality", study.quality)
 
 
@@ -71,6 +82,8 @@ def study_gain(
     """What they gain in a subject given that `share` of the Source Quality, with
     what the time lost takes from its Advancement Total (DE pp. 379, 405).
     `gain_limit` is the score it can take them no further than, if any."""
+    if study.source == "writing":
+        raise ValueError("Nobody learns from writing a book.")
     advancement = _step(
         context,
         study,
@@ -86,18 +99,18 @@ def study_gain(
         "experience_gained",
         (_line("advancement_total", "Advancement Total", advancement.total),),
     )
-    xp = max(0, gained.total)
     if gain_limit is not None:
-        room = _room(context, subject, xp, gain_limit)
-        if room < xp:
-            xp = room
+        room = _room(context, subject, max(0, gained.total), gain_limit)
+        if room < gained.total:
             held = _line("gain_limit", f"Gain Limit of {gain_limit}", room)
             gained = replace(gained, most=held)
-    return StudyGain(advancement_total=advancement, experience_gained=gained, xp=xp)
+    return StudyGain(advancement_total=advancement, experience_gained=gained)
 
 
 def add_experience(character: Character, subject: PlanSubject, xp: int) -> Character:
     """The character with that much more experience in it."""
+    if not xp:
+        return character
     if subject.art is not None:
         return with_art_xp(character, subject.art, xp)
     assert subject.ability_id is not None
@@ -119,8 +132,8 @@ def _step(
     lines: tuple[Line, ...],
     ratios: tuple[RatioLine, ...] = (),
 ) -> Breakdown:
-    """`lines`, and what the learner and their teacher each change of it. Only
-    what the catalog lacks of the learner's own is told as unknown. Every ratio
+    """`lines`, and what the learner, or whoever writes, and their teacher each
+    change of it. What the catalog lacks of the teacher's isn't told as unknown. Every ratio
     is of what there is, so a total that is not above 0 has none."""
     arts: tuple[str, ...] = ()
     ability: AbilityKey | None = None
@@ -129,7 +142,8 @@ def _step(
             arts = (subject.art,)
         if subject.ability_id is not None:
             ability = ability_key(subject.ability_id, subject.detail)
-    parts: list[tuple[RuleContext, StudyRole]] = [(context, "learner")]
+    own: StudyRole = "teacher" if study.source == "writing" else "learner"
+    parts: list[tuple[RuleContext, StudyRole]] = [(context, own)]
     if study.teacher is not None:
         parts.append((study.teacher, "teacher"))
     unknown: tuple[str, ...] = ()
@@ -137,7 +151,7 @@ def _step(
         whose = replace(whose, study=StudyPart(study.source, role))
         added, missing = collect_modifiers(whose, total_kind)
         lines += added
-        if role == "learner":
+        if role == own:
             unknown = missing
         ratios += collect_ratios(whose, total_kind, arts, ability)
     found = Breakdown(

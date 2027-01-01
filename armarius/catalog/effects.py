@@ -365,6 +365,8 @@ class Unstacked(AmountModifier):
         AmountModifier.__post_init__(self)
         if self.total in ROLL_TOTALS:
             raise BadField("what is added to any roll always adds up", "total")
+        if self.total in STUDY_TOTALS:
+            raise BadField("what is added to a season's study always adds up", "total")
         if self.affects == "botch_dice":
             raise BadField("botch dice always add up", "affects")
         if self.amount < 1:
@@ -389,7 +391,8 @@ class Ratio(AnyModifier):
     chosen: str = ""
     #: The ids of the `AbilityGroup`s it changes the study of every Ability of.
     ability_groups: tuple[str, ...] = ()
-    #: Whether it changes the study of all but what it names.
+    #: Whether it changes the study of all but what it names. With nothing yet
+    #: in its blank, it changes none.
     all_but: bool = False
 
     def __post_init__(self) -> None:

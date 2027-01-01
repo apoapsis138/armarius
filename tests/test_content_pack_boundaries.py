@@ -857,12 +857,23 @@ LANGUAGES = {"ability_groups": ["abgroup_languages"]}
         ({**GAINING, "when": None}, "ratio.when", "a studying condition"),
         ({**GAINING, "all_but": True}, "ratio.all_but", "nothing studied"),
         ({**GAINING, "chosen": "x"}, "chosen", "no such blank"),
+        ({**GAINING, "chosen": "words"}, "modifiers.0.chosen", "can't name"),
+        (
+            {"total": "source_quality", "kind": "unstacked", "amount": 1}
+            | {"when": LEARNING},
+            "unstacked.total",
+            "always adds up",
+        ),
         (
             {**GAINING, "chosen": "x", **LANGUAGES},
             "ratio.ability_groups",
             "not both",
         ),
-        ({**GAINING, "ability_groups": ["abgroup_naps"]}, "", "abgroup_naps"),
+        (
+            {**GAINING, "ability_groups": ["abgroup_naps"]},
+            "modifiers.0.ability_groups.0",
+            "abgroup_naps",
+        ),
         (
             {**GAINING, "total": "source_quality", **LANGUAGES},
             "ratio.ability_groups",
@@ -905,6 +916,7 @@ def test_a_study_rule_no_season_could_follow_refuses_the_whole_pack(
         "name": "Bookish",
         "size": "minor",
         "category": "general",
+        "blanks": [{"name": "words", "kind": "words"}],
         "modifiers": [written],
     }
     with pytest.raises(CatalogError) as raised:
