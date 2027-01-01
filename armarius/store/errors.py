@@ -19,6 +19,13 @@ class InvalidRecord(StoreError, ValueError):
     """A record, or an imported saga, failed the store's checks."""
 
 
+class DamagedSaga(StoreError):
+    """What the saga's own file holds doesn't make a record, which the message
+    names. Its asker may not be one who can read that record.
+
+    It is no ValueError, so code that words a wrong answer never words this."""
+
+
 class UnreadableSaga(StoreError):
     """SQLite couldn't read the saga: its file is damaged, or can't be used."""
 

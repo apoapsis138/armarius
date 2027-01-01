@@ -35,6 +35,7 @@ from ..records import (
 )
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
+    DamagedSaga,
     InvalidRecord,
     LinkError,
     MissingRecord,
@@ -102,7 +103,7 @@ def _ids(about: Iterable[str] | None) -> str | None:
 def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
     if raw is None:
         return None
-    parsed: object = json.loads(raw)
+    parsed = boundary.kept_json(raw, "A Diary entry")
     if not isinstance(parsed, list) or not all(
         isinstance(item, str) for item in cast(list[object], parsed)
     ):
@@ -271,7 +272,7 @@ class SagaReads:
             (record_id,),
         )
         return [
-            Overflow(record_id, book, path, json.loads(value))
+            Overflow(record_id, book, path, boundary.kept_json(value, repr(path)))
             for book, path, value in rows
         ]
 
@@ -282,7 +283,7 @@ class SagaReads:
             "ORDER BY ifnull(record_id, ''), book, path"
         )
         return [
-            Overflow(record_id, book, path, json.loads(value))
+            Overflow(record_id, book, path, boundary.kept_json(value, repr(path)))
             for record_id, book, path, value in rows
         ]
 
@@ -360,7 +361,7 @@ class SagaReads:
         for raw, flag in entries:
             if flag:
                 saga_changed = True
-            parsed: object = json.loads(raw)
+            parsed = boundary.kept_json(raw, "A Diary entry")
             if isinstance(parsed, list):
                 for item in cast(list[object], parsed):
                     if isinstance(item, str):
@@ -384,10 +385,13 @@ class SagaReads:
         """Every Player in the saga (id, name and role only, never credentials),
         ordered by id."""
         rows = self._rows("SELECT id, name, role FROM player ORDER BY id")
-        return tuple(
-            SagaPlayer(id=row[0], name=row[1], role=boundary.check_role(row[2]))
-            for row in rows
-        )
+        try:
+            return tuple(
+                SagaPlayer(id=row[0], name=row[1], role=boundary.check_role(row[2]))
+                for row in rows
+            )
+        except InvalidRecord as error:
+            raise DamagedSaga(f"A Player in the saga is damaged: {error}") from None
 
     def retired_players(self) -> frozenset[str]:
         """Every removed Player id that may never be reused."""

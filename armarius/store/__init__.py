@@ -5,6 +5,7 @@ connection (tests/test_import_contracts.py).
 """
 
 from .errors import (
+    DamagedSaga,
     InvalidRecord,
     LinkError,
     MissingRecord,
@@ -44,6 +45,7 @@ from .workshop import create_saga
 
 __all__ = [
     "KINDS",
+    "DamagedSaga",
     "DiaryEntry",
     "FileId",
     "InvalidRecord",

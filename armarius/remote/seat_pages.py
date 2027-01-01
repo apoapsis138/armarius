@@ -237,7 +237,7 @@ class SeatPages:
         try:
             made = held.request.command(asking.given)
         except StoreError as error:
-            refused = store_error_refusal(error)
+            refused = store_error_refusal(error, look.viewer)
             return TurnedDown(reason="invalid", words=refused.words, again=True)
         except ValueError as error:
             return TurnedDown(reason="invalid", words=str(error), again=True)

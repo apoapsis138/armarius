@@ -47,6 +47,7 @@ from armarius.port import (
     Act,
     Asked,
     Edit,
+    FormRequest,
     Question,
     SagaView,
     SectionView,
@@ -102,7 +103,7 @@ from armarius.remote.secure import SecureChannel
 from armarius.remote.view_codec import CodecError, HeldForm, decode
 from armarius.seats import DESKTOP, Role, Viewer
 from armarius.settings import SavedSagaSettings
-from armarius.store import SagaReader, SagaStore, Stored, StoreError
+from armarius.store import DamagedSaga, SagaReader, SagaStore, Stored, StoreError
 
 SEATS = (ANA, BEN, SG, OTHER_SG, OTHER_PLAYING)
 A_ROW: dict[str, object] = {
@@ -676,6 +677,26 @@ async def test_a_change_made_is_told_as_made_whatever_comes_of_reading_it(
         named = [each.record.name for each in saga.find(Character)]
     assert named.count("Hilda") == 1
     pipe.close_peer()
+
+
+def test_a_form_that_meets_damage_names_no_record(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def damaged(*_: object) -> object:
+        raise DamagedSaga("covenant 'hidden' in the saga is damaged, name: wrong")
+
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        pages, look = SeatPages(SG), Look(saga, SG, writer.catalog_for(saga))
+        opened = pages.answer(look, OpenForm(handle=pages.keep(MedallionStyleForm())))
+        assert isinstance(opened, OpenedForm)
+        monkeypatch.setattr(FormRequest, "command", damaged)
+        told = pages.answer(look, SubmitForm(form_id=opened.form_id, given={}))
+    assert told == TurnedDown(
+        reason="invalid",
+        words="Nothing was changed or lost. Something in the saga is damaged, and "
+        "only the host can see what.",
+        again=True,
+    )
 
 
 def test_what_a_seat_leaves_open_is_bounded_and_no_form_sends_a_barred_command(

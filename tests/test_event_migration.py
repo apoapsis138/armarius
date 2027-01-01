@@ -31,7 +31,13 @@ from armarius.records import (
     Recurrence,
     SagaSource,
 )
-from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
+from armarius.store import (
+    DamagedSaga,
+    InvalidRecord,
+    SagaReader,
+    SagaStore,
+    snapshot,
+)
 from armarius.store.recurring_events import event_text
 from armarius.store.transfer import export_saga, import_saga
 
@@ -264,7 +270,7 @@ def test_a_damaged_older_entry_is_left_as_it_was_and_refused(
     raw.commit()
     raw.close()
     with SagaStore.open(path) as saga:
-        with pytest.raises(InvalidRecord):
+        with pytest.raises(DamagedSaga):
             saga.get(CalendarEntry, "yearly")
         assert saga.get(CalendarEntry, "once").record == ONCE
     raw = sqlite3.connect(path)
