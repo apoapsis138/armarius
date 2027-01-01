@@ -498,6 +498,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "offered": (True, False),
             "ToggleRuleForm.key": ("stress_dice",),
             "ToggleRuleForm.on": (True, False),
+            "SagaDefaultForm.group": ("magi", "companions", "grogs"),
             "preset": (SavedSagaSettings(saved_on="2026-12-28"),),
             "EnteredDiceForm.title": ("Brave: Flamma",),
             "EnteredDiceForm.command": (

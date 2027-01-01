@@ -13,7 +13,7 @@ from functools import partial
 from typing import Final
 
 from ..calendarium import SeasonYear, next_season, season_of
-from ..commands.season_work import order_of, plans_their_own
+from ..commands.season_work import order_of, plans_their_own, when
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
@@ -25,6 +25,7 @@ from ..records import (
 from ..rules import (
     RuleContext,
     activity_label,
+    chosen_default,
     default_activity,
     has_days,
     subject_label,
@@ -40,7 +41,7 @@ from .plan_season import (
     last_before,
     work_owed,
 )
-from .season_plans import PlannedSeason, PlansRead, drawn
+from .season_plans import PlannedSeason, PlansRead, drawn, drawn_plans
 from .season_questions import SORTS
 from .sheet import (
     Entry,
@@ -71,6 +72,8 @@ class _Season:
     at: SeasonYear
     plan: PlannedSeason | None = None
     default: PlannedSeason | None = None
+    #: How many days of it they are away for, if nothing is planned.
+    unplanned_away: int = 0
 
     @property
     def spent(self) -> PlannedSeason | None:
@@ -105,25 +108,32 @@ class _Seasons:
 def _read(viewed: SeenContext, read: PlansRead) -> _Seasons:
     context, who = viewed.rules, viewed.character
     now = season_of(viewed.saga.date)
-    planned = tuple(drawn(viewed, read, each) for each in read.plans)
+    planned = drawn_plans(viewed, read)
     by_season = {each.season: each for each in planned}
     idle = plans_their_own(who) or viewed.standing == "anyone" or not has_days(who)
     usual = None if idle else default_activity(context)
+    away = {
+        when(each.record): each.record.days_away
+        for each in read.plans
+        if each.record.activity is None
+    }
 
     def at(season: SeasonYear) -> _Season:
         if plan := by_season.get(season):
             return _Season(season, plan=plan)
+        days = away.get(season, 0)
         if usual is None:
-            return _Season(season)
+            return _Season(season, unplanned_away=days)
         made = SeasonPlan(
             id="",
             character_id=who.id,
             year=season.year,
             season=season.season,
             activity=usual,
+            days_away=days,
         )
-        default = drawn(viewed, read, Stored(made, 0))
-        return _Season(season, default=replace(default, place=read.home))
+        default = replace(drawn(viewed, read, Stored(made, 0), usual), place=read.home)
+        return _Season(season, default=default, unplanned_away=days)
 
     ahead: list[SeasonYear] = []
     season = now
@@ -167,7 +177,7 @@ def _called(season: _Season) -> str:
     return f"Default: {label}" if season.default else label
 
 
-def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> SectionView:
+def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView:
     season, context = all_of.this, all_of.context
     facts = [("Activity", _called(season))]
     if spent := season.spent:
@@ -180,12 +190,10 @@ def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> Section
         ]
     if all_of.standing != "anyone":
         if season.default:
-            own = found.character.default_plan == season.default.activity
-            by = "Their own default" if own else "As the rules suggest"
-            facts.append(("Set by", by))
+            facts.append(("Set by", _set_by(context, season.default.activity)))
         else:
             facts.append((WORK_OWED, work_owed(context, season.at.year, whose=True)))
-        if season.is_kept(all_of.standing):
+        if season.unplanned_away or season.is_kept(all_of.standing):
             facts.append(("Days away", _days_away(season, all_of.standing)))
     first, *rest = (Entry(key=each[0], cells=each) for each in facts)
     if season.plan:
@@ -196,6 +204,13 @@ def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> Section
         entries=(first, *rest),
         acts=(*_acts(all_of, season), *_default_act(all_of)),
     )
+
+
+def _set_by(context: RuleContext, default: Activity) -> str:
+    if context.character.default_plan == default:
+        return "Their own default"
+    saga_s = chosen_default(context) == default
+    return "The saga's default" if saga_s else "As the rules suggest"
 
 
 def _acts(all_of: _Seasons, season: _Season) -> tuple[Act, ...]:
@@ -287,7 +302,8 @@ def _first_free(all_of: _Seasons) -> SeasonYear | None:
 def _days_away(season: _Season, standing: str) -> str:
     """How many days of it they are away, and whether that keeps its plan; empty
     for none."""
-    days = str(season.plan.days_away or "") if season.plan else ""
+    away = season.plan.days_away if season.plan else season.unplanned_away
+    days = str(away or "")
     return f"{days}. {_ONLY_STORYGUIDE}" if season.is_kept(standing) else days
 
 
@@ -295,7 +311,9 @@ def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
     """All of that season, for the Inspector."""
     spent = season.spent
     if spent is None:
-        return Summary(title=str(season.at), subtitle=_UNPLANNED)
+        days = _days_away(season, standing)
+        facts = (Fact(label="Days away", value=days),) if days else ()
+        return Summary(title=str(season.at), subtitle=_UNPLANNED, facts=facts)
     said = _called(season)
     gained = _gains(context, spent.gained, named=True)
     facts = (

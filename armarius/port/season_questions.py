@@ -64,21 +64,65 @@ SORTS: Final[Mapping[ActivityName, Sort]] = {
 }
 
 
+#: As `Reads`, for a default of everyone like the character in the context, who
+#: is nobody, starting from what that default was.
+type Usual = Callable[[RuleContext, Activity | None], Asks]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Offered:
     """One thing a season may be spent at, as a list to pick from has it."""
 
     about: str
     reads: Reads
+    #: None for what can't be anybody's default.
+    usual: Usual | None = None
 
 
 def _exposure(
     saga: SagaReads, viewer: Viewer, found: Subject, was: Activity | None
 ) -> Asks:
-    start = was or default_activity(found.context)
+    context = found.context
+    start = was or default_activity(context)
     began = start.subjects if start else ()
-    subjects = _learnable(found.context, began)
-    listed = _listed(found.context, subjects)
+    subjects = _learnable(context, began)
+    return _exposure_to(began, subjects, _listed(context, subjects))
+
+
+def _usual_exposure(context: RuleContext, was: Activity | None) -> Asks:
+    """Any Ability, and any Art for a magus: who can't learn it is passed over."""
+    start = was or default_activity(context)
+    began = start.subjects if start else ()
+    arts = ARTS if context.character.type == "magus" else ()
+    every = (
+        *began,
+        *(
+            PlanSubject(ability_id=each.id)
+            for each in context.catalog.entries.values()
+            if isinstance(each, Ability)
+        ),
+        *(PlanSubject(art=each) for each in arts),
+    )
+    subjects = {_key(each): each for each in every}
+    listed = _listed(context, subjects)
+    # Nobody has a score yet, so none is said.
+    unscored = tuple(replace(each, alone="") for each in listed.entries)
+    groups = tuple(
+        replace(each, title="Abilities") if each.key == _MORE else each
+        for each in listed.groups
+    )
+    return _exposure_to(
+        began, subjects, replace(listed, entries=unscored, groups=groups)
+    )
+
+
+def _exposure_to(
+    began: tuple[PlanSubject, ...],
+    subjects: Mapping[str, PlanSubject],
+    listed: SectionView,
+) -> Asks:
+    """The one or two of `subjects` it is to, starting from those it `began`
+    with."""
     with_none = replace(listed, entries=(_ONE_ONLY, *listed.entries))
     first = _key(began[0]) if began else ""
     second = _key(began[1]) if len(began) > 1 else _ALONE
@@ -250,5 +294,6 @@ OFFERED: Final[Mapping[ActivityName, Offered]] = {
         "nothing that teaches them more: 2 experience in one Art or Ability, "
         "or 1 in each of two.",
         reads=_exposure,
+        usual=_usual_exposure,
     ),
 }

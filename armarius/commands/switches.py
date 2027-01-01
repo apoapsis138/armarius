@@ -6,19 +6,30 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Final
 
+from ..catalog import Ability
 from ..records import (
     MEDALLION_SETS,
     MEDALLION_STYLES,
     WHO_ROLLS_LABELS,
     WHO_ROLLS_VALUES,
+    Activity,
     AuraChange,
+    DefaultPlans,
     MedallionSet,
     RuleChoice,
     SagaInfo,
     WhoRolls,
     aura_changes_in_order,
 )
-from ..rules import OPTIONS, RuleKey, apply_settings_choices, is_on, switched
+from ..rules import (
+    OPTIONS,
+    DefaultGroup,
+    RuleKey,
+    apply_settings_choices,
+    group_default,
+    is_on,
+    switched,
+)
 from .command import Change, Command, RecordsRead, Refusal
 
 #: The longest name, storyguide and description a form or edit may give a saga.
@@ -67,23 +78,25 @@ def current_saga_details(info: SagaInfo) -> SagaDetails:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaSettingsState:
-    """Snapshot of `info`'s medallion style, who rolls, optional rule states and
-    aura changes for `ApplySagaSettings.instead_of`."""
+    """Snapshot of `info`'s medallion style, who rolls, optional rule states,
+    aura changes and default plans for `ApplySagaSettings.instead_of`."""
 
     medallions: MedallionSet
     who_rolls: WhoRolls
     rule_choices: tuple[RuleChoice, ...]
     aura_changes: tuple[AuraChange, ...]
+    default_plans: DefaultPlans
 
 
 def current_settings_state(info: SagaInfo) -> SagaSettingsState:
-    """The medallion style, who rolls, known rule states and aura changes of
-    `info`, for concurrency checks."""
+    """The medallion style, who rolls, known rule states, aura changes and default
+    plans of `info`, for concurrency checks."""
     return SagaSettingsState(
         medallions=info.medallions,
         who_rolls=info.who_rolls,
         rule_choices=tuple(RuleChoice(key=key, on=is_on(info, key)) for key in OPTIONS),
         aura_changes=info.aura_changes,
+        default_plans=info.default_plans,
     )
 
 
@@ -188,6 +201,38 @@ class SetAuraChanges(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SetSagaDefault(Command):
+    """Say what the magi, the companions or the grogs without a player do with
+    each season nobody planned, or None for what the rule says. Refuses as stale
+    if that changed while the form was open. Whoever can't do it is passed over."""
+
+    read: RecordsRead = field(init=False, default=RecordsRead({}))
+    group: DefaultGroup
+    instead_of: Activity | None
+    activity: Activity | None
+
+    def apply(self, change: Change) -> str:
+        info = change.saga.info()
+        if group_default(info.default_plans, self.group) != self.instead_of:
+            raise Refusal(
+                f"The default for {self.group} changed since it was opened.",
+                reason="stale",
+            )
+        for each in self.activity.subjects if self.activity else ():
+            if each.ability_id and not isinstance(
+                change.catalog.get(each.ability_id), Ability
+            ):
+                raise Refusal("There is no such Ability.")
+        try:
+            plans = replace(info.default_plans, **{self.group: self.activity})
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if plans != info.default_plans:
+            change.write.set_info(replace(info, default_plans=plans))
+        return f"The default for {self.group} was changed."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SetWhoRolls(Command):
     """Choose who rolls the saga's dice (host-only), refusing as stale if the
     setting changed while the form was open."""
@@ -212,8 +257,8 @@ class SetWhoRolls(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ApplySagaSettings(Command):
-    """Apply saved medallion style, who rolls, optional rule choices and aura
-    changes onto the saga in one transaction, refusing as stale if saga settings
+    """Apply saved medallion style, who rolls, optional rule choices, aura
+    changes and default plans onto the saga in one transaction, refusing as stale if saga settings
     changed while confirming."""
 
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
@@ -224,6 +269,7 @@ class ApplySagaSettings(Command):
     rule_choices: tuple[RuleChoice, ...]
     #: None when the saved settings don't hold them; the saga keeps its own.
     aura_changes: tuple[AuraChange, ...] | None = None
+    default_plans: DefaultPlans | None = None
 
     def apply(self, change: Change) -> str:
         info = change.saga.info()
@@ -249,6 +295,7 @@ class ApplySagaSettings(Command):
                 self.rule_choices,
                 who_rolls=self.who_rolls,
                 aura_changes=self.aura_changes,
+                default_plans=self.default_plans,
             )
         except ValueError as error:
             raise Refusal(str(error)) from error

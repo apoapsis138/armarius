@@ -1,0 +1,245 @@
+"""What waits for somebody at the table before their saga goes on: seasons with
+no plan, plans that can't happen, Recovery rolls and days away to settle. It is
+gathered afresh each time it is shown, and never saved.
+
+Pattern: Strategy, as a plain tuple of functions. Whatever else may wait adds a
+source to `NEEDS_YOU_SOURCES`, and the page that lists them stays as it is.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Final
+
+from ..calendarium import SeasonYear, season_of
+from ..catalog import Catalog
+from ..commands import LacksPlan, lacking_plans
+from ..records import Character, SagaInfo, SeasonPlan
+from ..rules import has_days, recoveries_due, time_lost
+from ..seats import SeenCharacter, Viewer, readable
+from ..store import SagaReads
+from .almanac import full_date
+from .creation import called, characters_by_name
+from .forms import Act
+from .health_forms import wound_named
+from .identity import TYPE_NAMES
+from .plan_season import EditSeasonForm, PlanSeasonForm
+from .recovery_forms import RecoveryRollForm
+
+_ROLL: Final = "Roll Recovery"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NeedsYouRow:
+    #: What tells it from the rest of its group.
+    key: str
+    character_id: str
+    name: str
+    #: What type of character they are.
+    kind: str
+    why: str
+    #: What settles it; None for a viewer it isn't theirs to settle.
+    act: Act | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NeedsYouGroup:
+    key: str
+    title: str
+    rows: tuple[NeedsYouRow, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class WaitingRead:
+    """What the sources look through, as one viewer may have it. Only who is in
+    `people` may be named, and nothing may be counted of anybody else."""
+
+    info: SagaInfo
+    #: Everyone the viewer runs or plays, by name.
+    people: tuple[SeenCharacter, ...]
+    #: Each the season now ending waits for whom the viewer is told of.
+    lacking: tuple[LacksPlan, ...]
+    #: What each of `people` has planned for that season, by their id.
+    plans: Mapping[str, SeasonPlan]
+    #: Everyone the viewer may know of, by id.
+    known: Mapping[str, SeenCharacter]
+
+    @property
+    def season(self) -> SeasonYear:
+        return season_of(self.info.date)
+
+
+#: One thing that may wait for somebody; a group with no rows isn't shown.
+type NeedsYouSource = Callable[[WaitingRead], NeedsYouGroup]
+
+
+def _row(
+    who: SeenCharacter, why: str, act: Act | None, *, key: str = ""
+) -> NeedsYouRow:
+    character = who.character
+    return NeedsYouRow(
+        key=key or character.id,
+        character_id=character.id,
+        name=called(who),
+        kind=TYPE_NAMES[character.type],
+        why=why,
+        act=act,
+    )
+
+
+def _plan(who: SeenCharacter, season: SeasonYear) -> Act:
+    form = PlanSeasonForm(character_id=who.character.id, season=season)
+    return Act(label="Plan", form=form, in_full=f"Plan {season} for {called(who)}")
+
+
+def _edit(who: SeenCharacter, season: SeasonYear) -> Act:
+    form = EditSeasonForm(character_id=who.character.id, season=season)
+    return Act(label="Edit", form=form, in_full=f"Edit {season} for {called(who)}")
+
+
+def _no_plan(read: WaitingRead) -> NeedsYouGroup:
+    why = f"Nothing planned for {read.season}"
+    return NeedsYouGroup(
+        key="no_plan",
+        title="No plan",
+        rows=tuple(
+            _row(who, why, _plan(who, read.season) if _is_theirs(who) else None)
+            for each in read.lacking
+            if not each.problem and (who := read.known.get(each.character_id))
+        ),
+    )
+
+
+def _cant_happen(read: WaitingRead) -> NeedsYouGroup:
+    return NeedsYouGroup(
+        key="cant_happen",
+        title="A plan that can't happen",
+        rows=tuple(
+            _row(
+                who,
+                f"✘ {each.doing}: {each.problem}",
+                _edit(who, read.season) if _is_theirs(who) else None,
+            )
+            for each in read.lacking
+            if each.problem and (who := read.known.get(each.character_id))
+        ),
+    )
+
+
+def _recovery(read: WaitingRead) -> NeedsYouGroup:
+    return NeedsYouGroup(
+        key="recovery",
+        title="A recovery roll waiting",
+        rows=tuple(
+            _row(
+                who,
+                f"{wound_named(who.character, due.wound)}: roll due "
+                f"{full_date(due.when)}",
+                Act(
+                    label=_ROLL,
+                    form=RecoveryRollForm(
+                        character_id=who.character.id, wound_id=due.wound.id
+                    ),
+                    in_full=f"{_ROLL} for {called(who)}",
+                ),
+                key=f"{who.character.id} {due.wound.id}",
+            )
+            for who in read.people
+            for due in recoveries_due(who.character)
+            if due.when <= read.info.date
+        ),
+    )
+
+
+def _days_away(read: WaitingRead) -> NeedsYouGroup:
+    season = read.season
+    return NeedsYouGroup(
+        key="days_away",
+        title="Days away to settle",
+        rows=tuple(
+            _row(
+                who,
+                f"{plan.days_away} day{'s' * (plan.days_away != 1)} away: an "
+                "Adventure, or a shortened season",
+                _edit(who, season) if plan.activity else _plan(who, season),
+            )
+            for who in read.people
+            if (plan := read.plans.get(who.character.id))
+            and _is_to_settle(who.character, plan, season)
+        ),
+    )
+
+
+def _is_to_settle(who: Character, plan: SeasonPlan, season: SeasonYear) -> bool:
+    """Whether they were away long enough to lose a month of it, with the days
+    they were hurt, and nobody has said since what comes of that (DE p. 379)."""
+    return (
+        not plan.applied
+        and 0 < plan.days_away != plan.days_away_settled
+        and has_days(who)
+        and time_lost(who, season, plan.days_away).months > 0
+    )
+
+
+def _is_theirs(who: SeenCharacter) -> bool:
+    return who.standing != "anyone"
+
+
+#: What a season can't end without, first.
+_MISSING: Final[tuple[NeedsYouSource, ...]] = (_no_plan, _cant_happen)
+NEEDS_YOU_SOURCES: Final[tuple[NeedsYouSource, ...]] = (
+    *_MISSING,
+    _recovery,
+    _days_away,
+)
+
+
+def needs_you(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> tuple[NeedsYouGroup, ...]:
+    """All that waits for `viewer`, each group with something in it: for a player
+    of their own characters alone, and for a storyguide of whoever they run and
+    everyone the season waits for."""
+    read = _read(saga, viewer, catalog, everyone=viewer.role == "storyguide")
+    return _filled(read, NEEDS_YOU_SOURCES)
+
+
+def still_to_plan(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> tuple[NeedsYouRow, ...]:
+    """Each the season now ending waits for, whoever plays them."""
+    read = _read(saga, viewer, catalog, everyone=True)
+    return tuple(row for group in _filled(read, _MISSING) for row in group.rows)
+
+
+def _filled(
+    read: WaitingRead, sources: tuple[NeedsYouSource, ...]
+) -> tuple[NeedsYouGroup, ...]:
+    return tuple(group for each in sources if (group := each(read)).rows)
+
+
+def _read(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog, *, everyone: bool
+) -> WaitingRead:
+    with saga.snapshot():
+        info = saga.info()
+        now = season_of(info.date)
+        characters = readable(saga, Character, viewer)
+        lacking = lacking_plans(saga, catalog)
+        plans = {
+            each.record.character_id: each.record
+            for each in saga.season_plans(in_season=(now.year, now.season))
+        }
+    seen = characters_by_name(characters, viewer, {each.id for each in characters})
+    people = tuple(each for each in seen if _is_theirs(each))
+    theirs = {each.character.id for each in people}
+    return WaitingRead(
+        info=info,
+        people=people,
+        lacking=tuple(
+            each for each in lacking if everyone or each.character_id in theirs
+        ),
+        plans={who: plan for who, plan in plans.items() if who in theirs},
+        known={each.character.id: each for each in seen},
+    )

@@ -150,7 +150,9 @@ def saga_view(
         rest_everyone=rest_everyone(viewer, characters),
         saga_sources=in_play(own, catalog),
         runs=runs,
-        settings=saga_settings_view(info, preset, local=local) if runs else None,
+        settings=saga_settings_view(info, preset, catalog, local=local)
+        if runs
+        else None,
         places=places_view(places, named, viewer),
         calendarium=calendarium,
     )

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import Field, dataclass, replace
+from dataclasses import Field, dataclass, field, replace
 from enum import StrEnum
 from types import MappingProxyType, UnionType
 from typing import (
@@ -748,6 +748,7 @@ class SagaInfo(Kept):
     unoffered_traditions: tuple[str, ...] = ()
     #: At most one for each realm on each kind of day.
     aura_changes: tuple[AuraChange, ...] = ()
+    default_plans: DefaultPlans = field(default_factory=lambda: DefaultPlans())
 
     def __post_init__(self) -> None:
         _check_distinct(
@@ -1071,6 +1072,26 @@ class Activity(Kept):
         )
 
 
+def _check_default(activity: Activity | None) -> None:
+    if activity and (activity.is_given or activity.is_taken):
+        raise ValueError("A lesson is planned with whoever else is in it.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DefaultPlans(Kept):
+    """What characters without a player do with each season nobody planned, by
+    what they are, unless they have a default of their own; None for what the
+    rule says."""
+
+    magi: Activity | None = None
+    companions: Activity | None = None
+    grogs: Activity | None = None
+
+    def __post_init__(self) -> None:
+        for default in (self.magi, self.companions, self.grogs):
+            _check_default(default)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlanGain(Kept):
     """The experience a season gave in one of its subjects."""
@@ -1091,7 +1112,8 @@ class SeasonPlan(Record):
     character_id: str
     year: int
     season: Season
-    activity: Activity
+    #: None while all that is said of a season to come is that they are away.
+    activity: Activity | None
     #: Where the season is spent; None if nowhere is said, or for a reader who
     #: may not know of it, as for the two links below.
     place_id: str | None = None
@@ -1110,6 +1132,10 @@ class SeasonPlan(Record):
     #: How many days of it their storyguide says they are away, such as on an
     #: adventure, apart from any they are badly hurt for.
     days_away: int = 0
+    #: How many days away there were when it was last planned knowing of them.
+    #: While `days_away` is any other number, somebody is still to say what comes
+    #: of them.
+    days_away_settled: int = 0
     #: Whether their storyguide lets it count as a season of work they owe.
     work_excused: bool = False
     #: Whether one who teaches protects as many students as they can with their
@@ -1129,7 +1155,14 @@ class SeasonPlan(Record):
             check_plain_id(self.run_id, "run_id")
         _check_flag(self.applied, "applied")
         _check_flag(self.missed, "missed")
-        _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        for days in (self.days_away, self.days_away_settled):
+            _check_up_to(days, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        if self.activity is None and (
+            not self.days_away or self.applied or self.run_id or self.teacher_id
+        ):
+            raise ValueError(
+                "Only a season to come that they are away for has no activity."
+            )
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         if self.gains and not self.applied:
@@ -2016,9 +2049,7 @@ class Character(Record):
     def _check_seasons(self) -> None:
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
-        default = self.default_plan
-        if default and (default.is_given or default.is_taken):
-            raise ValueError("A lesson is planned with whoever else is in it.")
+        _check_default(self.default_plan)
 
     def _check_vis(self) -> None:
         _check_distinct([lot.id for lot in self.raw_vis], "raw_vis")

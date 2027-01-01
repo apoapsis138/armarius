@@ -16,7 +16,7 @@ import base64
 import json
 from collections.abc import Mapping
 from dataclasses import asdict, replace
-from typing import Annotated, Any, Literal, Self, TypedDict, cast
+from typing import Annotated, Any, Final, Literal, Self, TypedDict, cast
 
 from pydantic import (
     AfterValidator,
@@ -55,6 +55,7 @@ from ..commands import (
     Create,
     CreateAndTake,
     CreateFromTemplate,
+    DaysAway,
     DeclareLabSeasons,
     Delete,
     DeleteCalendarEntry,
@@ -111,6 +112,7 @@ from ..commands import (
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
+    SetSagaDefault,
     SetTaintedVisUsed,
     SpendConfidence,
     SpendCreationXp,
@@ -122,6 +124,7 @@ from ..commands import (
     TakeBackDeath,
     TakeStartingSpell,
     UndoAdvance,
+    Went,
     WholeSaga,
     XpSpend,
 )
@@ -192,6 +195,7 @@ from ..rules import (
     check_claimed,
 )
 from ..rules.options import RuleKey
+from ..rules.seasons import DefaultGroup
 from ..seats import Role, SeatView
 from ..store.boundary import problem, validate_edit
 from ..store.kinds import BY_NAME
@@ -233,7 +237,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 2
+PROTOCOL_VERSION = 3
 
 #: The two apps of a connection.
 Side = Literal["host", "seat"]
@@ -464,6 +468,15 @@ class SetAuraChangesMsg(_WireModel):
     request_id: PlainId
     instead_of: _SaidAuraChanges
     changes: _SaidAuraChanges
+    as_role: Role
+
+
+class SetSagaDefaultMsg(_WireModel):
+    type: Literal["set_saga_default"]
+    request_id: PlainId
+    group: DefaultGroup
+    instead_of: Activity | None
+    activity: Activity | None
     as_role: Role
 
 
@@ -808,6 +821,28 @@ AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
 class SetDefaultPlanMsg(_CharacterMsg):
     type: Literal["set_default_plan"]
     activity: Activity | None
+
+
+#: The most who can be said to be away at once: as many as one message has room
+#: for.
+MOST_AWAY: Final = 200
+
+
+class _WentMsg(_WireModel):
+    character_id: PlainId
+    instead_of: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
+
+
+class DaysAwayMsg(_WireModel):
+    """Who a storyguide says is away in the season it is now, and for how long."""
+
+    type: Literal["days_away"]
+    request_id: PlainId
+    as_role: Role
+    year: int = Field(ge=FIRST_YEAR - 1, le=LAST_YEAR)
+    season: Season
+    days: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
+    who: list[_WentMsg] = Field(min_length=1, max_length=MOST_AWAY)
 
 
 class _SaidEntryMsg(_WireModel):
@@ -1423,6 +1458,7 @@ CommandMessage = (
     | UndoAdvanceMsg
     | SwitchRuleMsg
     | SetAuraChangesMsg
+    | SetSagaDefaultMsg
     | CastSpellMsg
     | RollAbilityMsg
     | RollPersonalityMsg
@@ -1481,6 +1517,7 @@ CommandMessage = (
     | HidePlaceMsg
     | AnyPlanSeasonMsg
     | SetDefaultPlanMsg
+    | DaysAwayMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1907,8 +1944,15 @@ def _condition_command(
 
 
 def _plan_command(
-    message: AnyPlanSeasonMsg | SetDefaultPlanMsg, actor: Seat
-) -> PlanSeason | SetDefaultPlan:
+    message: AnyPlanSeasonMsg | SetDefaultPlanMsg | DaysAwayMsg, actor: Seat
+) -> PlanSeason | SetDefaultPlan | DaysAway:
+    if isinstance(message, DaysAwayMsg):
+        return DaysAway(
+            actor=actor,
+            season=SeasonYear(message.season, message.year),
+            days=message.days,
+            who=tuple(Went(each.character_id, each.instead_of) for each in message.who),
+        )
     read = RecordsRead(message.read)
     if isinstance(message, SetDefaultPlanMsg):
         return SetDefaultPlan(
@@ -2273,10 +2317,17 @@ def _new_character_command(
 
 
 def _house_rules_command(
-    message: SwitchRuleMsg | SetAuraChangesMsg, actor: Seat
-) -> SwitchRule | SetAuraChanges:
+    message: SwitchRuleMsg | SetAuraChangesMsg | SetSagaDefaultMsg, actor: Seat
+) -> SwitchRule | SetAuraChanges | SetSagaDefault:
     if isinstance(message, SwitchRuleMsg):
         return SwitchRule(actor=actor, key=cast(RuleKey, message.key), on=message.on)
+    if isinstance(message, SetSagaDefaultMsg):
+        return SetSagaDefault(
+            actor=actor,
+            group=message.group,
+            instead_of=message.instead_of,
+            activity=message.activity,
+        )
     return SetAuraChanges(
         actor=actor,
         instead_of=tuple(message.instead_of),
@@ -2302,33 +2353,30 @@ def _set_conditions(message: SetConditionsMsg, actor: Seat) -> SetConditions:
     )
 
 
+def _record_command(
+    message: CreateRecordMsg | PutRecordMsg | DeleteRecordMsg, actor: Seat
+) -> Create | Put | Delete:
+    read = RecordsRead(message.read)
+    if isinstance(message, DeleteRecordMsg):
+        return Delete(actor=actor, read=read, character_id=message.id)
+    if isinstance(message, PutRecordMsg):
+        record = _record(message, message.id)
+        return Put(actor=actor, read=read, record=record, words=message.words)
+    record = _record(message, "")
+    return Create(actor=actor, read=read, record=record, words=message.words)
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
     match message:
-        case CreateRecordMsg():
-            return Create(
-                actor=actor,
-                read=RecordsRead(message.read),
-                record=_record(message, ""),
-                words=message.words,
-            )
+        case CreateRecordMsg() | PutRecordMsg() | DeleteRecordMsg():
+            return _record_command(message, actor)
         case CreateFromTemplateMsg() | CreateAndTakeMsg():
             return _new_character_command(message, actor)
-        case PutRecordMsg():
-            return Put(
-                actor=actor,
-                read=RecordsRead(message.read),
-                record=_record(message, message.id),
-                words=message.words,
-            )
-        case DeleteRecordMsg():
-            return Delete(
-                actor=actor, read=RecordsRead(message.read), character_id=message.id
-            )
         case AdvanceMsg() | SetDateMsg() | AdvanceSeasonMsg() | UndoAdvanceMsg():
             return _date_command(message, actor)
-        case SwitchRuleMsg() | SetAuraChangesMsg():
+        case SwitchRuleMsg() | SetAuraChangesMsg() | SetSagaDefaultMsg():
             return _house_rules_command(message, actor)
         case (
             CastSpellMsg()
@@ -2419,7 +2467,9 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HidePlaceMsg()
         ):
             return _place_command(message, actor)
-        case PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg():
+        case (
+            PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()
+        ):
             return _plan_command(message, actor)
 
 

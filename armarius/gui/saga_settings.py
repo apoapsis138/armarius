@@ -10,49 +10,33 @@ settings confirmation boxes and `Picks` for the Inspector.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
-from datetime import date
 from functools import partial
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from .. import artwork, paths
-from ..commands import Applied, NeedsConfirmation, Refused
+from .. import artwork
 from ..port import (
     MEDALLIONS_KEY,
     NOTHING_SAVED,
-    OUT_OF_DATE,
     SAVED_SETTINGS_KEY,
     SAVED_TITLE,
     SETTINGS_SECTION,
     Act,
-    ClearSettingsPlan,
     Entry,
-    FormRequest,
-    LoadSettingsPlan,
     LocalActionKey,
     LocalActionView,
     SagaSettingsView,
     SavedSettingsView,
-    SaveSettingsPlan,
     SettingView,
-    clear_settings_form,
-    load_settings_form,
-    save_settings_form,
 )
 from ..records import Season
 from ..settings import (
     SavedSagaSettings,
-    clear_saga_settings,
-    save_saga_settings,
-    saved_saga_settings,
 )
 from .cards import ClickableCard, edit_button
-from .form_window import FormWindow
 from .medallions import Medallion
-from .notice import reason
 from .picks import Pick, Picks, Shown, mark_among
 from .places import at
 from .plain_text import set_plain_tooltip
@@ -71,9 +55,6 @@ from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
 from .themes import Palette
 from .widgets.layouts import FlowBlock
 from .widgets.switches import StateSwitch
-
-if TYPE_CHECKING:
-    from .window import MainWindow
 
 #: Two stops on `StateSwitch` show state by both knob position and track tone.
 RULE_TONES: Final = {"Off": "dim", "On": "text-success"}
@@ -110,8 +91,13 @@ class SettingsChapter:
         self.load_settings = load_settings
         self.clear_settings = clear_settings
         self.picks: Picks | None = None
-        self._rules = {
-            item.key: item for group in settings.rule_groups for item in group.items
+        self._items = {
+            item.key: item
+            for items in (
+                settings.defaults,
+                *(group.items for group in settings.rule_groups),
+            )
+            for item in items
         }
 
     def bind(self, picks: Picks) -> None:
@@ -127,7 +113,7 @@ class SettingsChapter:
             found[Pick(SETTINGS_SECTION, SAVED_SETTINGS_KEY)] = (
                 self.settings.saved.entry
             )
-        for item in self._rules.values():
+        for item in self._items.values():
             found[Pick(SETTINGS_SECTION, item.key)] = item.entry
         return found
 
@@ -154,6 +140,24 @@ class SettingsChapter:
 
         medallion_card = self._setting_card(settings.medallion)
         cards[settings.medallion.key] = medallion_card
+
+        defaults = QWidget()
+        below = QVBoxLayout(defaults)
+        below.setContentsMargins(0, 0, 0, 0)
+        below.setSpacing(S)
+        below.addWidget(
+            text(
+                settings.defaults_lead,
+                p["label"],
+                serif(VALUE, italic=True),
+                wrap=True,
+            )
+        )
+        for item in settings.defaults:
+            cards[item.key] = self._setting_card(item)
+        below.addWidget(
+            card_grid([cards[item.key] for item in settings.defaults], CARDS_ACROSS)
+        )
 
         content_cards: list[QWidget] = [self.content_card()]
         if settings.saved is not None:
@@ -185,6 +189,8 @@ class SettingsChapter:
             chapter_title(settings.details_heading, p),
             details,
             edit_row,
+            chapter_title(settings.defaults_heading, p),
+            defaults,
             chapter_title(settings.seasons_heading, p),
             card_grid([medallion_card], CARDS_ACROSS),
             chapter_title(settings.content_heading, p),
@@ -325,7 +331,7 @@ class SettingsChapter:
     def _inspect_action(self, entry: Entry) -> QWidget | None:
         if entry.key == MEDALLIONS_KEY:
             return self._dropdown(self.settings.medallion, place="Inspector")
-        if (item := self._rules.get(entry.key)) is None:
+        if (item := self._items.get(entry.key)) is None:
             return None
         if item.opens:
             return None
@@ -338,7 +344,7 @@ class SettingsChapter:
             return self._medallion_sets()
         if entry.key == SAVED_SETTINGS_KEY:
             return self._saved_details()
-        item = self._rules.get(entry.key)
+        item = self._items.get(entry.key)
         return self._opener(item, place="Inspector") if item and item.opens else None
 
     def _saved_details(self) -> QWidget | None:
@@ -383,111 +389,3 @@ class SettingsChapter:
             row.addLayout(words, 1)
             column.addLayout(row)
         return sets
-
-
-def _try_settings_write(write: Callable[[], bool]) -> bool | Refused:
-    try:
-        saved = write()
-    except OSError as error:
-        return Refused("invalid", reason(error, paths.settings_file()))
-    return True if saved else Refused("stale", OUT_OF_DATE)
-
-
-def save_current_settings(window: MainWindow) -> None:
-    """Save the open saga's settings as the local default preset, asking before
-    replacing an existing one."""
-    if window.saga is None:
-        return
-    saga = window.saga.reader
-
-    def make() -> FormRequest[SaveSettingsPlan] | None:
-        info = window.reading(saga.info)
-        return None if info is None else save_settings_form(info, saved_saga_settings())
-
-    def apply(plan: SaveSettingsPlan) -> bool | Refused:
-        return _try_settings_write(
-            lambda: save_saga_settings(plan.info, date.today(), expected=plan.expected)
-        )
-
-    _run_local_settings(window, "Save Current Settings", make, apply)
-
-
-def load_saved_settings(window: MainWindow, expected: SavedSagaSettings) -> None:
-    """Confirm and apply the local saved preset onto the open saga, refusing if
-    either the local preset or the saga's settings changed."""
-    if window.saga is None:
-        return
-    saga, writer = window.saga.reader, window.saga.writer
-    if saved_saga_settings() != expected:
-        window.redraw_in_place()
-        window.tell("Load Saved Settings", OUT_OF_DATE)
-        return
-
-    def make() -> FormRequest[LoadSettingsPlan] | None:
-        info, preset = window.reading(saga.info), saved_saga_settings()
-        return (
-            None if info is None or preset is None else load_settings_form(info, preset)
-        )
-
-    def apply(plan: LoadSettingsPlan) -> Applied | NeedsConfirmation | Refused:
-        if saved_saga_settings() != plan.expected:
-            return Refused("stale", OUT_OF_DATE)
-        result = writer.submit(plan.command).result()
-        if isinstance(result, Refused) and result.reason == "stale":
-            return replace(result, words=OUT_OF_DATE)
-        return result
-
-    _run_local_settings(window, "Load Saved Settings", make, apply)
-
-
-def clear_saved_settings(window: MainWindow, expected: SavedSagaSettings) -> None:
-    """Forget the saved default preset on this computer, after asking."""
-    if saved_saga_settings() != expected:
-        window.redraw_in_place()
-        window.tell("Clear Saved Settings", OUT_OF_DATE)
-        return
-
-    def make() -> FormRequest[ClearSettingsPlan] | None:
-        preset = saved_saga_settings()
-        return clear_settings_form(preset) if preset is not None else None
-
-    def apply(plan: ClearSettingsPlan) -> bool | Refused:
-        return _try_settings_write(lambda: clear_saga_settings(expected=plan.expected))
-
-    _run_local_settings(window, "Clear Saved Settings", make, apply)
-
-
-def _run_local_settings[Plan, Done](
-    window: MainWindow,
-    title: str,
-    make: Callable[[], FormRequest[Plan] | None],
-    apply: Callable[[Plan], Done | NeedsConfirmation | Refused],
-) -> None:
-    if (request := make()) is None:
-        if window.saga is not None:
-            window.redraw_in_place()
-            window.tell(title, OUT_OF_DATE)
-        return
-    asked = request.asked()
-    if not (asked.questions or asked.says or asked.problem or asked.passages):
-        outcome = apply(request.command({}))
-        if isinstance(outcome, Refused):
-            if outcome.reason == "stale" and (fresh := make()) is not None:
-                box = FormWindow[Plan, Done](
-                    fresh, make, apply, window.palette_, window, window.ask
-                )
-                window.ask(box)
-                if box.outcome is not None:
-                    window.redraw_in_place()
-                return
-            window.tell(request.title, outcome.words)
-            return
-        if not isinstance(outcome, NeedsConfirmation):
-            window.redraw_in_place()
-        return
-    box = FormWindow[Plan, Done](
-        request, make, apply, window.palette_, window, window.ask, initial=asked
-    )
-    window.ask(box)
-    if box.outcome is not None:
-        window.redraw_in_place()

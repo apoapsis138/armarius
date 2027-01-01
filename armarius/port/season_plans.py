@@ -97,13 +97,13 @@ def planned_seasons(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> tuple[PlannedSeason, ...] | None:
     """Every season planned for the character, worked out or to come, the first
-    first; None if there is no such character `viewer` may read."""
+    first, without any they are only said to be away for; None if there is no such character `viewer` may read."""
     with saga.snapshot():
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
         read = read_plans(saga, viewer, found[0])
-    return tuple(drawn(found[0], read, each) for each in read.plans)
+    return drawn_plans(found[0], read)
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,8 +146,20 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
     )
 
 
+def drawn_plans(viewed: SeenContext, read: PlansRead) -> tuple[PlannedSeason, ...]:
+    """Each of them with something planned."""
+    return tuple(
+        drawn(viewed, read, each, each.record.activity)
+        for each in read.plans
+        if each.record.activity
+    )
+
+
 def drawn(
-    seen_context: SeenContext, read: PlansRead, stored: Stored[SeasonPlan]
+    seen_context: SeenContext,
+    read: PlansRead,
+    stored: Stored[SeasonPlan],
+    activity: Activity,
 ) -> PlannedSeason:
     plan, context = stored.record, seen_context.rules
     problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
@@ -157,16 +169,14 @@ def drawn(
         context = read.lessons.get(plan.id, context)
         lost = time_lost(context.character, season, plan.days_away)
         knows = bool(teacher)
-        problem = season_problem(
-            context, plan.activity, season, lost, knows_teacher=knows
-        )
-        gains = () if problem else season_gains(context, plan.activity, lost)
+        problem = season_problem(context, activity, season, lost, knows_teacher=knows)
+        gains = () if problem else season_gains(context, activity, lost)
     return PlannedSeason(
         plan_id=plan.id,
         version=stored.version,
         season=season,
-        activity=plan.activity,
-        doing=season_label(context, plan.activity),
+        activity=activity,
+        doing=season_label(context, activity),
         place=read.places.get(plan.place_id, ""),
         teacher=teacher,
         applied=plan.applied,

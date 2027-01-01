@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 from armarius import paths
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Desk, FinishCreation, RecordsRead
-from armarius.gui import saga_settings as gui_saga_settings
+from armarius.gui import saved_settings as gui_saga_settings
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.medallions import Medallion

@@ -88,6 +88,7 @@ from .protocol import (
     CreateFromTemplateMsg,
     CreateRecordMsg,
     CreationChecklistMsg,
+    DaysAwayMsg,
     ErrorCode,
     ErrorServerMsg,
     GetJoinStatusMsg,
@@ -1017,7 +1018,8 @@ class RemoteHost:
                     | AddCalendarEntryMsg
                     | AddPlaceMsg
                     | PlanSeasonMsg
-                    | PlanSeasonRuledMsg,
+                    | PlanSeasonRuledMsg
+                    | DaysAwayMsg,
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",

@@ -205,7 +205,7 @@ def _front(
     # start-up: load SagaPage only when opening a saga.
     from .print_record import print_troupe
     from .saga_page import SagaPage
-    from .saga_settings import (
+    from .saved_settings import (
         clear_saved_settings,
         load_saved_settings,
         save_current_settings,
