@@ -818,7 +818,8 @@ def test_a_sheet_names_a_teacher_its_reader_cant_read_and_says_no_more(
     assert facts[2] == ("Teacher", "Tytalus")
     said = repr(sections)
     assert UNTOLD in said
-    assert said.count("Tytalus") == 1 and "The Crypt" not in said
+    # Once under This Season and once in the Inspector's details of the plan.
+    assert said.count("Tytalus") == 2 and "The Crypt" not in said
     assert "veiled" not in said and "crypt" not in said
 
 

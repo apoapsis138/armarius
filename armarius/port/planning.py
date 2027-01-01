@@ -304,6 +304,7 @@ def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
     facts = (
         ("Subject", _subjects(context, spent.activity)),
         ("Book", spent.book),
+        ("Teacher", spent.teacher),
         ("Gave" if spent.applied else "Would give", gained),
         ("Place", spent.place),
         ("Until", f"a score of {spent.goal}" if spent.goal else ""),
