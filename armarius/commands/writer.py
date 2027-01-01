@@ -64,6 +64,7 @@ from ..store import (
     player_reference_problem,
 )
 from ..store import snapshot as season_snapshot
+from ..store.game_state import GameStateMemento, PictureListing, capture_state
 from .calendar_entries import DeleteCalendarEntry
 from .checks import refusal, store_error_refusal
 from .command import (
@@ -398,11 +399,7 @@ class SingleWriter:
                 before_counter = store.change_counter
                 catalog = self.catalog_for(store)
                 stood = self._as_rolls_left(store)
-                captured = (
-                    season_snapshot.capture_state(store)
-                    if command.takes_snapshot
-                    else None
-                )
+                captured = capture_state(store) if command.takes_snapshot else None
                 change = Change(
                     store,
                     tx,
@@ -615,7 +612,7 @@ class SingleWriter:
                 "invalid",
                 "The season snapshot does not match this saga and cannot be restored.",
             )
-        if _snapshot_names_removed_or_demoted_player(loaded.records, store):
+        if _snapshot_names_removed_or_demoted_player(loaded.state.records, store):
             return Refused(
                 "invalid",
                 "A Player named in the season snapshot has since been removed "
@@ -662,11 +659,11 @@ class SingleWriter:
         try:
             with store.write() as tx:
                 affected = tx.restore_game_state(
-                    loaded.info,
-                    loaded.records,
-                    loaded.overflow,
+                    loaded.state.info,
+                    loaded.state.records,
+                    loaded.state.overflow,
                     loaded.pictures,
-                    loaded.sources,
+                    loaded.state.sources,
                 )
                 catalog = saga_catalog(self._books, store.saga_sources())
                 assert tx.change_counter is not None
@@ -674,7 +671,7 @@ class SingleWriter:
                 tx.write_diary(
                     actor_name(command.actor),
                     f"Undid the last move of the date, to {in_words(loaded.advanced_to)}, "
-                    f"returning to {in_words(loaded.info.date)}.",
+                    f"returning to {in_words(loaded.state.info.date)}.",
                     affected,
                     as_player=viewer.role == "player",
                 )
@@ -690,7 +687,7 @@ class SingleWriter:
 
 def _stage_snapshot(
     store: SagaStore,
-    captured: season_snapshot.CapturedState,
+    captured: GameStateMemento[PictureListing],
     captured_at: int,
     advanced_at: int,
 ) -> Path:

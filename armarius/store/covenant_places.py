@@ -7,7 +7,6 @@ is, known to the players if it is, run by whoever runs it, and with no aura set.
 
 from __future__ import annotations
 
-import json
 import secrets
 from typing import cast
 
@@ -34,15 +33,11 @@ def _refuse_placed(fields: dict[str, object], name: str, found_in: str) -> None:
         )
 
 
-def with_places(text: str, *, found_in: str) -> str:
-    """The JSON in `text`, an export or a season snapshot at format version 3,
-    as version 4. What isn't shaped as its covenants are is left for the
-    store's door to refuse. InvalidRecord if it holds a Place already, which
-    nothing wrote at that version."""
-    try:
-        document = cast("dict[str, object]", json.loads(text))
-    except ValueError as error:
-        raise InvalidRecord(f"The {found_in} is damaged: {error}") from None
+def give_places(document: dict[str, object], *, found_in: str) -> None:
+    """Give each covenant in an export or a season snapshot at format version 3
+    its Place. What isn't shaped as its covenants are is left for the store's
+    door to refuse. InvalidRecord if it holds a Place already, which nothing
+    wrote at that version."""
     records = document.get("records")
     if isinstance(records, dict):
         kinds = cast("dict[str, object]", records)
@@ -57,4 +52,3 @@ def with_places(text: str, *, found_in: str) -> str:
                 covenant["place_id"] = place["id"]
                 places.append(place)
         kinds["place"] = places
-    return json.dumps({**document, "format_version": 4})

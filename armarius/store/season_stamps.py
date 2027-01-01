@@ -9,7 +9,6 @@ and season is left as it is, for the store's door to refuse.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 from typing import Final, cast
 
@@ -93,14 +92,18 @@ def date_secrets(record: dict[str, object], *, found_in: str) -> bool:
     return changed
 
 
-def dated_document(text: str, *, found_in: str) -> dict[str, object]:
-    """The JSON object in `text`, an export or a season snapshot, with its
-    saga, its records' Secrets and its Diary, if it has one, dated."""
-    try:
-        document = cast("dict[str, object]", json.loads(text))
-    except ValueError as error:
-        raise InvalidRecord(f"The {found_in} is damaged: {error}") from None
+def date_document(document: dict[str, object], *, found_in: str) -> None:
+    """Date an export or a season snapshot at format version 1: its saga, its
+    records' Secrets, and the Diary of the one and the date the other's saga
+    was moved to."""
     date_season(document.get("info"), found_in=found_in)
+    date_season(
+        document,
+        found_in=found_in,
+        year="advanced_to_year",
+        season="advanced_to_season",
+        date="advanced_to",
+    )
     for line in _objects(document.get("diary")):
         date_season(line, found_in=found_in)
     records = document.get("records")
@@ -108,4 +111,3 @@ def dated_document(text: str, *, found_in: str) -> dict[str, object]:
         for kind in cast("dict[str, object]", records).values():
             for record in _objects(kind):
                 date_secrets(record, found_in=found_in)
-    return document
