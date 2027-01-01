@@ -5,7 +5,7 @@ Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
 bumps the saga's change counter once, and each record it writes takes that
 counter as its `version`, however many times it was put, so one record
 never has the same version twice, even if it was removed and made again. Only
-`forget_author` leaves a version as it was. Whoever holds a
+`forget_author` and `forget_book` leave a version as it was. Whoever holds a
 `SagaStore` is the single writer, one at a time; anyone else reads through
 a `SagaReader`.
 """
@@ -814,6 +814,17 @@ class Transaction:
             self._change()
             self._connection.execute(
                 "UPDATE book SET author_id = NULL WHERE author_id = ?", (character_id,)
+            )
+
+    def forget_book(self, book_id: str) -> None:
+        """Leave every plan to read that book with none. Who reads a plan may be
+        shown no book in it, so each keeps its version: a new one with nothing
+        else new would tell them that there was one. A change to a plan that
+        still names the book is refused, as it links to nothing."""
+        with self._all_or_nothing():
+            self._change()
+            self._connection.execute(
+                "UPDATE season_plan SET book_id = NULL WHERE book_id = ?", (book_id,)
             )
 
     def _note_whose(self, kind: Kind[Record], record_id: str | None = None) -> None:

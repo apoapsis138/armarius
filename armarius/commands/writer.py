@@ -940,9 +940,6 @@ def _enter(
         # The Place made or handed on with a covenant may be neither to
         # somebody the covenant's entry is for.
         changed = {tx.created_id or command.record.id}
-    if isinstance(command, DeleteBook):
-        # Nor is a season that was to go to reading the book its holder's to hear of.
-        changed = _told_of(tx, {command.book_id})
     about = frozenset(changed | _found(command) | set(also_about))
     if read_by_all and about:
         raise RuntimeError(

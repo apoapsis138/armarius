@@ -6,7 +6,7 @@ read, so nothing said here names them or tells that the book has one."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from ..catalog import Ability
 from ..records import (
@@ -116,8 +116,7 @@ class DeleteBook(Command):
 
 
 def delete_book(change: Change, book: Book) -> None:
-    for plan in change.saga.season_plans(book_id=book.id):
-        change.write.put(replace(plan.record, book_id=None))
+    change.write.forget_book(book.id)
     change.write.delete(Book, book.id)
 
 

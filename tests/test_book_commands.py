@@ -35,6 +35,7 @@ from armarius.commands import (
     Desk,
     EditBook,
     NeedsConfirmation,
+    PlanSeason,
     Put,
     RecordsRead,
     Seat,
@@ -50,6 +51,7 @@ from armarius.records import (
     Covenant,
     PlanSubject,
     SeasonPlan,
+    SeasonYear,
 )
 from armarius.remote import identity as ident
 from armarius.remote.client import parse_remote_view
@@ -94,7 +96,7 @@ LOCKED = replace(SHELVED, id="locked", title="Cinders", covenant_id="closed")
 #: Ben's magus is writing it, and it is Ana's to have.
 DRAFT = replace(HELD, id="draft", title="Sparks", author_id="bens", points=4)
 BOOKS = (HELD, LENT, TRACT, SHELVED, LOCKED, DRAFT)
-#: What Ben's magus is to read, which Ben isn't shown.
+#: What Ben's magus is to read.
 READING = SeasonPlan(
     id="reading",
     character_id="bens",
@@ -384,6 +386,63 @@ def test_a_deleted_book_leaves_the_plan_to_read_it_and_tells_nobody(
         plan = saga.get(SeasonPlan, "reading").record
         assert plan == replace(READING, book_id=None)
         assert [each.about for each in saga.diary()] == [{"anas"}]
+
+
+@pytest.mark.parametrize(
+    "gone",
+    [
+        _delete(SG_SEAT, "tract"),
+        Delete(actor=SG_SEAT, read=RecordsRead({"hermit": 1}), character_id="hermit"),
+    ],
+    ids=["the book", "who holds it"],
+)
+def test_a_hidden_book_deleted_shows_nobody_that_a_plan_named_it(
+    tmp_path: Path, gone: Command
+):
+    plan = replace(READING, book_id="tract")
+    path = new_saga(tmp_path, HOME, CLOSED, ANAS, BENS, HERMIT, TRACT, plan)
+
+    def shown(viewer: Viewer) -> list[tuple[str, int, dict[str, Any]]]:
+        with SagaReader.open(path) as saga:
+            view = seat_view(saga, viewer)
+        return [(each.kind, each.version, each.fields) for each in view.records]
+
+    viewers = (ANA, BEN, OTHER_SG, TABLE)
+    before = [shown(each) for each in viewers]
+    assert any(kind == "season_plan" for kind, _, _ in before[1])
+    with writer_on(path) as writer:
+        for viewer in (SG, OTHER_SG, ANA, BEN):
+            writer.admit(viewer.id, viewer.role)
+        _apply(writer, gone)
+    with SagaReader.open(path) as saga:
+        assert saga.get(SeasonPlan, "reading").record == replace(plan, book_id=None)
+    assert [shown(each) for each in viewers] == before
+
+
+def test_a_plan_opened_before_its_book_was_deleted_cant_name_it_again(
+    seated: SingleWriter, path: Path
+):
+    """Its version is the one they opened, so that alone stops nothing."""
+    _apply(seated, _delete(ANA_SEAT, "held"))
+    read = RecordsRead({"bens": 1, "reading": 1})
+    stale = Put(actor=Desk(), read=read, record=READING, words="x")
+    assert_refused_unchanged(seated, path, stale, reason="not permitted")
+    asked = PlanSeason(
+        actor=BEN_SEAT,
+        read=read,
+        character_id="bens",
+        season=SeasonYear("Spring", 1230),
+        activity=Activity(
+            name="exposure", subjects=(PlanSubject(ability_id="ab_brawl"),)
+        ),
+    )
+    _apply(seated, asked)
+    with SagaReader.open(path) as saga:
+        stored = saga.get(SeasonPlan, "reading").record
+    assert stored.book_id is None
+    seated.close()
+    with SagaStore.open(path) as store, store.write() as tx, pytest.raises(LinkError):
+        tx.put(replace(stored, book_id="held"))
 
 
 def test_deleting_a_character_deletes_their_books_and_keeps_those_they_wrote(
