@@ -7,7 +7,7 @@ Pattern: Read Model, as the saga's own page is (`saga.py`).
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final, cast
@@ -275,7 +275,12 @@ def _line(entry: SourceEntry) -> str:
 
 def _tally(entries: Sequence[SourceEntry]) -> str:
     """As "2 Virtues & Flaws, 1 Ability", in the order they come."""
-    kinds = Counter(titled(entry)[0] for entry in entries)
+    return ", ".join(_by_kind(titled(entry)[0] for entry in entries))
+
+
+def _by_kind(named: Iterable[str]) -> list[str]:
+    """How many of each kind, Virtues and Flaws together if there are both."""
+    kinds = Counter(named)
     if (virtues := kinds["Virtue"]) and (flaws := kinds["Flaw"]):
         said = [f"{virtues + flaws} Virtues & Flaws"]
         del kinds["Virtue"], kinds["Flaw"]
@@ -286,7 +291,32 @@ def _tally(entries: Sequence[SourceEntry]) -> str:
             said.append(f"{many} {kind.removesuffix('y')}ies")
         elif many:
             said.append(count(many, kind))
-    return ", ".join(said)
+    return said
+
+
+def _is_event(entry: SourceEntry) -> bool:
+    return titled(entry)[0] == "Event"
+
+
+def _counted(entries: Sequence[SourceEntry]) -> str:
+    """How many a message says there are. Events are never called House rules,
+    so where there are any, they are counted first and each other kind as
+    itself."""
+    others = [titled(entry)[0] for entry in entries if not _is_event(entry)]
+    if len(others) == len(entries):
+        return count(len(entries), "House rule")
+    events = count(len(entries) - len(others), "event")
+    *most, last = (events, *_by_kind(others))
+    return f"{', '.join(most)} and {last}" if most else last
+
+
+def _noun(entries: Sequence[SourceEntry], otherwise: str) -> str:
+    """What a message calls `entries` without counting them: `otherwise` of
+    those that are not events."""
+    events = sum(map(_is_event, entries))
+    if not events:
+        return otherwise
+    return "events" if events == len(entries) else "events and House rules"
 
 
 def naming(
@@ -456,7 +486,12 @@ class RemoveSourceForm:
         if not in_use:
             title += "?"
             many = len(source.entries)
-            what = "one House rule leaves" if many == 1 else f"{many} House rules leave"
+            one = "event" if any(map(_is_event, source.entries)) else "House rule"
+            what = (
+                f"one {one} leaves"
+                if many == 1
+                else f"{_counted(source.entries)} leave"
+            )
             says = (
                 f"{source.title} and its {what} this saga. No character has any of "
                 "them.\n\nThe Content pack it came from isn't touched."
@@ -533,7 +568,7 @@ class PackForm:
             named=(self.abbreviation, self.title),
             says=(
                 "The saga keeps its own copy, in play.\n\n"
-                f"Adds {count(len(self.entries), 'House rule')}\n"
+                f"Adds {_counted(self.entries)}\n"
                 f"{bulleted([*map(_line, self.entries)])}"
             ),
         )
@@ -560,10 +595,12 @@ class PackForm:
         held = holders(everyone(saga), source, catalog)
         now = self.replacing(source, held)
         passages = _change_passages(now, held, viewer, catalog)
+        either = (*source.entries, *self.entries)
         if not now.conflicts:
             intro = (
-                f"This saga already has {source.title}. Untouched House rules take "
-                "the pack's updates; your edits stay."
+                f"This saga already has {source.title}. Untouched "
+                f"{_noun(either, 'House rules')} take the pack's updates; your edits "
+                "stay."
             )
             command = self._replace_command(source, viewer)
             return FormRequest(
@@ -578,7 +615,7 @@ class PackForm:
         )
         intro = (
             f"This saga already has {source.title}. Choose what to keep where both "
-            "changed; untouched rules take the pack's updates."
+            f"changed; untouched {_noun(either, 'rules')} take the pack's updates."
         )
 
         def build(answers: Mapping[str, Answer]) -> Command:
