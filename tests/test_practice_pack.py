@@ -43,8 +43,16 @@ from armarius.commands import (
     TakeStartingSpell,
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
-from armarius.records import ArtXp, Character, Chosen, SagaDate, TakenEntry
-from armarius.rules import NO_AURA, Pick, RuleContext, soak_total
+from armarius.records import (
+    Activity,
+    ArtXp,
+    Character,
+    Chosen,
+    PlanSubject,
+    SagaDate,
+    TakenEntry,
+)
+from armarius.rules import NO_AURA, Pick, RuleContext, season_gains, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -226,6 +234,31 @@ def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: 
         ("Knobbly (Practice)", 3),
         ("Gristly (Practice)", 3),
     ]
+
+
+def test_a_practice_entry_changes_what_a_season_gives(tmp_path: Path):
+    """Exposure's 2 and 3 more are 5, and half as much again in a language is 8,
+    rounding up."""
+    held = (TakenEntry(id="practice:hedge_scholar"),)
+    path = new_saga(tmp_path, Character(id="marcus", name="Marcus"))
+    gained: list[int] = []
+    subjects = (
+        PlanSubject(ability_id="ab_awareness"),
+        PlanSubject(ability_id="ab_living_language", detail="French"),
+    )
+    with writer_on(path) as writer:
+        _add_the_pack(writer)
+        with SagaReader.open(path) as saga:
+            context = RuleContext(
+                saga=saga.info(),
+                character=Character(id="bo", name="Bo", virtues_and_flaws=held),
+                aura=NO_AURA,
+                catalog=writer.catalog_for(saga),
+            )
+    for subject in subjects:
+        watching = Activity(name="exposure", subjects=(subject,))
+        gained += [gain.xp for gain in season_gains(context, watching)]
+    assert gained == [5, 8]
 
 
 def test_a_magus_takes_and_casts_the_practice_spell(tmp_path: Path):

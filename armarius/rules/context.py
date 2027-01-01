@@ -16,6 +16,8 @@ from ..catalog import (
     Catalog,
     Citation,
     CreationStage,
+    StudyRole,
+    StudySource,
     Tradition,
     VirtueFlawAllowance,
 )
@@ -136,6 +138,14 @@ class OtherPerson:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class StudyPart:
+    """The source of a season's study, and the character's part in it."""
+
+    source: StudySource
+    role: StudyRole
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
@@ -156,6 +166,8 @@ class RuleContext:
     other: OtherPerson | None = None
     #: The character who tends the wound a Recovery roll is for, if one does.
     medic: Character | None = None
+    #: Their part in the study being worked out, if any is.
+    study: StudyPart | None = None
 
     @property
     def year(self) -> int:

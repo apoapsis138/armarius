@@ -45,12 +45,20 @@
           }
         ]
       },
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Half as much again, rounded up, to Advancement Totals for the Art",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "kind": "ratio",
+          "total": "experience_gained",
+          "change": "increase",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "studying"
+          },
+          "chosen": "art"
+        }
+      ],
+      "not_applied": [
         {
           "effect": "May exceed the normal recommended limits for that Art at creation",
           "at_table": "Those limits are advice, which the player judges at creation."
@@ -503,11 +511,16 @@
       "page": 82,
       "verified": true,
       "text": "You are better at figuring things out for yourself than you are at poring over books. Add +3 to the Source Quality when studying from raw vis.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+3 to Source Quality when studying from raw vis",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "source_quality",
+          "amount": 3,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "vis"
+            ]
+          }
         }
       ]
     },
@@ -2577,11 +2590,16 @@
       "page": 148,
       "verified": true,
       "text": "You have trouble figuring things out for yourself. Subtract 3 from rolls when you study from raw vis.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "-3 to rolls when studying from raw vis",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "source_quality",
+          "amount": -3,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "vis"
+            ]
+          }
         }
       ]
     },

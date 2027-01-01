@@ -13,10 +13,10 @@ from math import prod
 
 from ..catalog import CreationChange, VirtueOrFlaw, XpIncrease
 from ..records import AbilityKey, AbilityXp, Art, CreationSpend, TakenEntry
-from .abilities import ABILITY_STEP, ability_key
+from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .ledger import spends_of
-from .modifiers import held_entries
+from .modifiers import held_entries, names_ability, names_art
 from .scores import ART_STEP, increased, round_up, score_from_xp, xp_for_score
 from .taking import as_created
 
@@ -122,16 +122,9 @@ def is_about(
 ) -> bool:
     """Whether `change`, one of the entry's, names that Ability or Art, as it
     was `taken`."""
-    if change.chosen:
-        chosen = context.catalog.aimed_at(entry, taken, change.chosen)
-        if chosen is None:
-            return False
-        if isinstance(target, str):
-            return chosen.value == target
-        return ability_key(chosen.value, chosen.detail) == target
     if isinstance(target, str):
-        return False
-    return target.ability_id in context.catalog.grouped(*change.ability_groups)
+        return names_art(context, entry, taken, change, (target,))
+    return names_ability(context, entry, taken, change, target)
 
 
 def _counted(

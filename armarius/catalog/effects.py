@@ -37,11 +37,15 @@ from .vocabulary import (
     ROLL_TOTALS,
     SCORED_TOTALS,
     STAGE_TOTALS,
+    STUDY_TOTALS,
+    TAUGHT_SOURCES,
     BeingKind,
     BlankKind,
     CostClass,
     ModifierAim,
     RatioChange,
+    StudyRole,
+    StudySource,
     TotalKind,
     Tradition,
 )
@@ -184,8 +188,28 @@ class UsesGear(Authored):
     cost_other_than: CostClass
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Studying(Authored):
+    """True as a season's study from one of `sources` is worked out, or from any
+    if it names none."""
+
+    kind: ClassVar[Literal["studying"]] = "studying"
+    sources: tuple[StudySource, ...] = ()
+    role: StudyRole = "learner"
+
+    def __post_init__(self) -> None:
+        if len(set(self.sources)) != len(self.sources):
+            raise BadField("each is named once", "sources")
+        if self.role == "learner" and "writing" in self.sources:
+            raise BadField("nobody learns from writing a book", "sources")
+        if self.role == "teacher" and not TAUGHT_SOURCES.issuperset(self.sources):
+            raise BadField("nobody else gives one of those", "sources")
+
+
 #: When a `Modifier` counts.
-Condition = HasState | InCircumstance | OtherPersonIs | UsesGear | IsOfType | Holds
+Condition = (
+    HasState | InCircumstance | OtherPersonIs | UsesGear | IsOfType | Holds | Studying
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -196,6 +220,12 @@ class AnyModifier(Authored):
     when: Annotated[Condition, BY_KIND] | None = None
     #: What must have been chosen as the entry was taken; anything, if None.
     if_chosen: Answer | None = None
+
+    def __post_init__(self) -> None:
+        if (self.total in STUDY_TOTALS) != isinstance(self.when, Studying):
+            raise BadField(
+                "a total of study, and no other, takes a studying condition", "when"
+            )
 
     @property
     def circumstance(self) -> str:
@@ -219,6 +249,7 @@ class AmountModifier(AnyModifier):
     amount: int
 
     def __post_init__(self) -> None:
+        AnyModifier.__post_init__(self)
         if self.total in RATIO_ONLY:
             raise BadField("only a ratio changes this total", "total")
         if self.chosen:
@@ -253,7 +284,8 @@ class Modifier(AmountModifier):
     #: The end furthest from 0 of an amount the book prints as a range, which
     #: starts at `amount`: the storyguide picks within it for each roll.
     amount_to: int | None = None
-    #: The fewest botch dice that one taking some away may leave.
+    #: The least that one taking some away may leave of botch dice, or of an
+    #: Advancement Total that was no less without it.
     floor: int = 0
     #: Its limits on a Characteristic. One that raises it is for a saved score of
     #: at least `least_score`, and raises it to `most_score` at most, counting
@@ -277,8 +309,12 @@ class Modifier(AmountModifier):
         if least is not None and most is not None and most < least:
             raise BadField("it is less than the least", "most_score")
         check_counts(self, "floor")
-        if self.floor and not (self.affects == "botch_dice" and self.amount < 0):
-            raise BadField("only what takes botch dice away has a floor", "floor")
+        floored = self.affects == "botch_dice" or self.total == "advancement_total"
+        if self.floor and not (floored and self.amount < 0):
+            raise BadField(
+                "only what takes botch dice or an Advancement Total away has a floor",
+                "floor",
+            )
         if self.amount_to is not None:
             self._check_range(self.amount_to)
 
@@ -339,21 +375,48 @@ class Ratio(AnyModifier):
     change: RatioChange
     numerator: int
     denominator: int
-    #: The blank that names the one Art a total must add to be changed; empty
-    #: for any total of its kind.
+    #: The blank that names the one Art a total must add to be changed, or the
+    #: Art or Ability studied; empty for any total of its kind.
     chosen: str = ""
+    #: The ids of the `AbilityGroup`s it changes the study of every Ability of.
+    ability_groups: tuple[str, ...] = ()
+    #: Whether it changes the study of all but what it names.
+    all_but: bool = False
 
     def __post_init__(self) -> None:
         if self.total not in RATIO_TOTALS:
             raise BadField("no ratio changes this total", "total")
-        if self.chosen and self.total not in ART_TOTALS:
-            raise BadField("this total adds no Art", "chosen")
+        AnyModifier.__post_init__(self)
+        self._check_subject()
         check_counts(self, "numerator", "denominator", least=1)
         for name in ("numerator", "denominator"):
             if getattr(self, name) > MOST_IN_RATIO:
                 raise BadField(f"it is {MOST_IN_RATIO} at most", name)
         if self.change == "multiply" and self.numerator == self.denominator:
             raise ValueError("it changes nothing")
+
+    def _check_subject(self) -> None:
+        studied = self.total in STUDY_TOTALS
+        if self.chosen and not (studied or self.total in ART_TOTALS):
+            raise BadField("this total adds no Art", "chosen")
+        if self.ability_groups:
+            with naming("ability_groups"):
+                if not studied:
+                    raise ValueError("this total is of no Ability studied")
+                if self.chosen:
+                    raise ValueError("use 'chosen' or 'ability_groups', not both")
+                if len(set(self.ability_groups)) != len(self.ability_groups):
+                    raise ValueError("each is named once")
+                for group in self.ability_groups:
+                    check_catalog_id(group, "ability_groups")
+        if self.all_but and not (studied and (self.chosen or self.ability_groups)):
+            raise BadField("it names nothing studied to leave out", "all_but")
+
+    @property
+    def may_be_chosen(self) -> frozenset[BlankKind]:
+        """The kinds of blank that may name what it changes."""
+        arts = AIMED_BY["art"]
+        return arts | AIMED_BY["ability"] if self.total in STUDY_TOTALS else arts
 
     @property
     def part(self) -> Fraction:

@@ -28,7 +28,7 @@ from .conditions import (
     states_named,
 )
 from .contents import Catalog, PackInfo
-from .effects import InCircumstance, OtherPersonIs, UsesGear
+from .effects import InCircumstance, OtherPersonIs, Studying, UsesGear
 from .entries import TRADITION_HOUSE_SLOTS, ArtEntry, House, MagicalTradition
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .quick_starts import QuickStart, SampleChildhood
@@ -154,7 +154,7 @@ def _check_virtues_and_flaws(
             for index, item in enumerate(items):
                 when = item.when
                 if when is None or isinstance(
-                    when, InCircumstance | OtherPersonIs | UsesGear
+                    when, InCircumstance | OtherPersonIs | UsesGear | Studying
                 ):
                     continue
                 if not offered.issuperset(states_named(leaves(when))):

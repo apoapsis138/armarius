@@ -7026,13 +7026,6 @@
           },
           "words": "No one may have both Academic Concentration and Puissant Philosophiae."
         }
-      ],
-      "not_applied": [
-        {
-          "effect": "The same change when they write a book or teach",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        }
       ]
     },
     {
@@ -7057,6 +7050,17 @@
           "total": "creation_ability_cap",
           "chosen": "ability",
           "amount": 2
+        },
+        {
+          "kind": "ratio",
+          "total": "experience_gained",
+          "change": "increase",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "studying"
+          },
+          "chosen": "ability"
         }
       ],
       "creation": {
@@ -7067,14 +7071,7 @@
             "chosen": "ability"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "Half as much again, rounded up, to Advancement Totals for the Ability",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        }
-      ]
+      }
     },
     {
       "id": "vf_all_according_to_plan",
@@ -7486,11 +7483,17 @@
       "page": 70,
       "verified": true,
       "text": "You are particularly good at learning from others. When being taught or trained by someone else, add five to the Source Quality.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+5 to the Source Quality when someone else teaches or trains them",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "source_quality",
+          "amount": 5,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "teaching",
+              "training"
+            ]
+          }
         }
       ]
     },
@@ -7691,11 +7694,16 @@
       "page": 72,
       "verified": true,
       "text": "You have a talent for comprehending the writings of others. When studying from books, treat them as if they were three Quality levels higher than they actually are.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Books count as 3 Quality higher when they study from them",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "advancement_total",
+          "amount": 3,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "reading"
+            ]
+          }
         }
       ]
     },
@@ -8570,11 +8578,29 @@
       "page": 83,
       "verified": true,
       "text": "You can explain new concepts and skills with great facility. Add three to the Quality of any books that you write, and five to the Source Quality for anyone who studies with you.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+3 to the Quality of books they write, and +5 to the Source Quality for those who study with them",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "source_quality",
+          "amount": 5,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "teaching",
+              "training"
+            ],
+            "role": "teacher"
+          }
+        },
+        {
+          "total": "source_quality",
+          "amount": 3,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "writing"
+            ],
+            "role": "teacher"
+          }
         }
       ]
     },
@@ -8759,11 +8785,26 @@
       "page": 86,
       "verified": true,
       "text": "The character develops new skills extremely quickly on his own. When he is studying through Practice, add two to the Source Quality, and add three to the Source Quality of his Adventure experience.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+2 to the Source Quality of Practice, and +3 to that of Adventure",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "source_quality",
+          "amount": 2,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "practice"
+            ]
+          }
+        },
+        {
+          "total": "source_quality",
+          "amount": 3,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "adventure"
+            ]
+          }
         }
       ]
     },
@@ -9057,11 +9098,19 @@
           }
         ]
       },
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "A quarter as much again, rounded up, to Advancement Totals for any language",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "kind": "ratio",
+          "total": "experience_gained",
+          "change": "increase",
+          "numerator": 1,
+          "denominator": 4,
+          "when": {
+            "kind": "studying"
+          },
+          "ability_groups": [
+            "abgroup_languages"
+          ]
         }
       ]
     },
