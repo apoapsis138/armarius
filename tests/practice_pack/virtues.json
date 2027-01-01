@@ -197,6 +197,33 @@
       "book": "Practice Pack",
       "page": 15,
       "verified": false
+    },
+    {
+      "id": "practice:hedge_scholar",
+      "kind": "virtue",
+      "name": "Hedge Scholar (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "Add 3 to the Source Quality of Exposure, and gain half as much again, rounded up, in any language.",
+      "modifiers": [
+        {
+          "total": "source_quality",
+          "amount": 3,
+          "when": {"kind": "studying", "sources": ["exposure"]}
+        },
+        {
+          "kind": "ratio",
+          "total": "experience_gained",
+          "change": "increase",
+          "numerator": 1,
+          "denominator": 2,
+          "ability_groups": ["abgroup_languages"],
+          "when": {"kind": "studying"}
+        }
+      ],
+      "book": "Practice Pack",
+      "page": 16,
+      "verified": false
     }
   ]
 }

@@ -13,6 +13,7 @@ from conftest import MAY_CAST, assert_refused_unchanged, writer_on
 from seat_permissions_kit import (
     ANA,
     ANAS,
+    AWARE,
     BENS,
     BRAVE,
     GIVEN_XP,
@@ -67,6 +68,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         storyguide_id="ana",
         secrets=(),
         private_notes="Trusts Tremere.",
+        abilities=(AWARE,),
         spells=(PILUM,),
         virtues_and_flaws=MAY_CAST,
         personality_traits=(BRAVE,),

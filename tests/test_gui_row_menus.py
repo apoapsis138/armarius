@@ -161,7 +161,7 @@ def test_every_list_on_a_sheet_has_a_row_menu_and_the_delete_key(
     assert menus() == {
         "Brave": ["Edit", "Delete", "Roll", LINE, "Add"],
         "Wise": ["Roll"],
-        "Awareness": ["Edit", "Delete", LINE, "Add"],
+        "Awareness": ["Edit"],
         "Tough": [],
         "Weak Characteristics": [],
         "Pilum of Fire": ["Delete"],

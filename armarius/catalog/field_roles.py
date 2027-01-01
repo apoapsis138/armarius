@@ -75,6 +75,7 @@ from .effects import (
     Modifier,
     OtherPersonIs,
     Ratio,
+    Studying,
     Unstacked,
     UsesGear,
 )
@@ -263,6 +264,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             InCircumstance: _f(plain="circumstance"),
             OtherPersonIs: _f("of_house", plain="is_a or_trained_in parma_protects"),
             UsesGear: _f(plain="gear cost_other_than"),
+            Studying: _f(plain="sources role"),
             Answer: _f("value", plain="blank"),
             Modifier: _f(
                 "target",
@@ -273,8 +275,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "target", "when if_chosen", "total detail affects amount chosen among"
             ),
             Ratio: _f(
-                nested="when if_chosen",
-                plain="total change numerator denominator chosen",
+                "ability_groups",
+                "when if_chosen",
+                "total change numerator denominator chosen all_but",
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
             GivenReputation: _f(

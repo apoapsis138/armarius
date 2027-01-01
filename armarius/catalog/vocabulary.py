@@ -45,7 +45,40 @@ TotalKind = Literal[
     "recovery",
     "seasons_of_work",
     "seasons_of_worship",
+    "source_quality",
+    "advancement_total",
+    "experience_gained",
 ]
+
+
+#: What a season's study is worked out in, in the book's three steps (DE p. 376).
+STUDY_TOTALS: Final[frozenset[TotalKind]] = frozenset(
+    {"source_quality", "advancement_total", "experience_gained"}
+)
+
+
+#: What experience may come of in a season (DE pp. 376-378). `writing` teaches
+#: nobody: it is what an author gives the Quality of a book (DE p. 379).
+StudySource = Literal[
+    "exposure",
+    "adventure",
+    "practice",
+    "training",
+    "worship",
+    "teaching",
+    "reading",
+    "vis",
+    "writing",
+]
+
+
+#: Whose study an entry changes: its holder's own, or that of whoever learns
+#: from them or from a book they wrote.
+StudyRole = Literal["learner", "teacher"]
+#: The sources that somebody else gives.
+TAUGHT_SOURCES: Final[frozenset[StudySource]] = frozenset(
+    {"training", "teaching", "reading", "writing"}
+)
 
 
 #: `score` is what a rule's own formula is worked from, as a Casting Score is,
@@ -70,7 +103,7 @@ SCORED_TOTALS: Final[frozenset[TotalKind]] = frozenset({"formulaic_casting"})
 #: The totals whose rule works a ratio. Another joins once its rule does, so no
 #: entry can ask for one that would go unheeded.
 RATIO_TOTALS: Final[frozenset[TotalKind]] = frozenset(
-    {"soak", "formulaic_casting", "lab_total"}
+    {"soak", "formulaic_casting", "lab_total", *STUDY_TOTALS}
 )
 
 

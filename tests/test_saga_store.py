@@ -13,6 +13,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 
 import pytest
+from conftest import damage_record
 
 from armarius.records import (
     HOST,
@@ -28,6 +29,7 @@ from armarius.records import (
     owner_of,
 )
 from armarius.store import (
+    DamagedSaga,
     InvalidRecord,
     LinkError,
     MissingRecord,
@@ -325,14 +327,9 @@ def test_one_id_never_names_two_kinds(saga: SagaStore):
 def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body: str):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
-    raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
-    with raw:
-        # As a damaged file could hold it.
-        raw.execute("PRAGMA ignore_check_constraints = ON")
-        raw.execute("UPDATE covenant SET body = ?", (body,))
-    raw.close()
+    damage_record(tmp_path / "Durenmar.armarius", "covenant", "cov-1", body)
 
-    with pytest.raises(InvalidRecord, match=r"covenant 'cov-1' in the saga is damaged"):
+    with pytest.raises(DamagedSaga, match=r"covenant 'cov-1' in the saga is damaged"):
         saga.get(Covenant, "cov-1")
 
 
@@ -978,14 +975,14 @@ def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
     for table in ("saga", "diary"):
         raw.execute(f"UPDATE {table} SET month = 2, day = 30")
     for read in (saga.info, saga.diary):
-        with pytest.raises(InvalidRecord, match="damaged"):
+        with pytest.raises(DamagedSaga, match="damaged"):
             read()
     raw.execute("UPDATE saga SET month = 3, day = 1")
     raw.execute(
         "UPDATE saga SET body = json_set(body, '$.date', json_object("
         "'year', 1221, 'month', 3, 'day', 1, 'night', json('false')))"
     )
-    with pytest.raises(InvalidRecord, match="doesn't fit its row"):
+    with pytest.raises(DamagedSaga, match="doesn't fit its row"):
         saga.info()
     raw.execute("UPDATE saga SET body = json_remove(body, '$.date')")
     assert saga.info() == INFO
@@ -993,7 +990,7 @@ def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
         raw.execute(f"ALTER TABLE saga DROP COLUMN {column}")
         raw.execute(f"ALTER TABLE saga ADD COLUMN {column} ANY")
         raw.execute(f"UPDATE saga SET {column} = {damaged}")
-        with pytest.raises(InvalidRecord, match="damaged"):
+        with pytest.raises(DamagedSaga, match="damaged"):
             saga.info()
         raw.execute(f"UPDATE saga SET {column} = {whole}")
         assert saga.info() == INFO

@@ -25,6 +25,7 @@ from ..catalog import (
     Closes,
     Condition,
     CreatedAsAnotherHouse,
+    CreationChange,
     Fact,
     FactOfBlank,
     GivenReputation,
@@ -47,6 +48,7 @@ from ..catalog import (
     OtherPersonIs,
     Part,
     Ratio,
+    Studying,
     TotalKind,
     Unstacked,
     UsesGear,
@@ -87,6 +89,11 @@ def standing(condition: Condition | Asked | Part, context: RuleContext) -> Stand
         case OtherPersonIs():
             other = context.other
             return "met" if other and _is_for(condition, other) else "lacking"
+        case Studying(sources=sources, role=role):
+            study = context.study
+            if study is None or study.role != role:
+                return "lacking"
+            return "met" if not sources or study.source in sources else "lacking"
         case UsesGear():
             return "met" if _uses(condition, context) else "lacking"
         case IsOfType(type=wanted):
@@ -584,15 +591,54 @@ def penalty_total(
     return Breakdown(total_kind=kind, lines=(*lines, *held), unknown=unknown)
 
 
+def names_ability(
+    context: RuleContext,
+    entry: VirtueOrFlaw,
+    taken: TakenEntry,
+    rule: Ratio | CreationChange,
+    ability: AbilityKey,
+) -> bool:
+    """Whether `rule`, one of the entry's, names that Ability as it was `taken`:
+    by a blank, or as one of its groups."""
+    if not rule.chosen:
+        return ability.ability_id in context.catalog.grouped(*rule.ability_groups)
+    named = context.catalog.all_aimed_at(entry, taken, rule.chosen)
+    return any(AbilityKey(each.value, each.detail) == ability for each in named)
+
+
+def names_art(
+    context: RuleContext,
+    entry: VirtueOrFlaw,
+    taken: TakenEntry,
+    rule: Ratio | CreationChange,
+    arts: Collection[str],
+) -> bool:
+    """As `names_ability`, for any of some Arts."""
+    named = context.catalog.all_aimed_at(entry, taken, rule.chosen)
+    return any(each.value in arts for each in named)
+
+
 def collect_ratios(
-    context: RuleContext, total_kind: TotalKind, arts: Collection[str] = ()
+    context: RuleContext,
+    total_kind: TotalKind,
+    arts: Collection[str] = (),
+    ability: AbilityKey | None = None,
 ) -> tuple[RatioLine, ...]:
     """Each ratio that what they hold changes that whole total by, if `arts` are
-    those it adds."""
+    those it adds, or the one studied, and `ability` the one studied. While a
+    blank has no answer, a ratio that names it changes nothing."""
 
     def adds(entry: VirtueOrFlaw, taken: TakenEntry, ratio: Ratio) -> bool:
-        named = context.catalog.all_aimed_at(entry, taken, ratio.chosen)
-        return not ratio.chosen or any(each.value in arts for each in named)
+        if not (ratio.chosen or ratio.ability_groups):
+            return True
+        if ratio.chosen and not any(
+            context.catalog.all_aimed_at(entry, taken, ratio.chosen)
+        ):
+            return False
+        of_it = (ability and names_ability(context, entry, taken, ratio, ability)) or (
+            names_art(context, entry, taken, ratio, arts)
+        )
+        return bool(of_it) != ratio.all_but
 
     found = [
         (entry, taken, ratio)

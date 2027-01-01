@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject, QTimer
 
 from ..commands import NeedsConfirmation, Refused, store_error_refusal
 from ..port import Asked, FormRequest, Given, Ticked
+from ..seats import DESKTOP
 from ..store import StoreError
 from . import motion
 
@@ -256,7 +257,7 @@ def send_built[Built, Done](
     try:
         made = build(answers)
     except StoreError as error:
-        return store_error_refusal(error)
+        return store_error_refusal(error, DESKTOP)
     return send(made)
 
 

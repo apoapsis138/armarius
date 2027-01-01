@@ -45,6 +45,11 @@ def multiplied(total: int, part: Fraction) -> int:
     return round_down(total * part)
 
 
+def left_over(total: int, part: Fraction) -> int:
+    """That `part` of a `total`, rounded up (DE p. 379)."""
+    return round_up(total * part)
+
+
 def increased(total: int, part: Fraction) -> int:
     """A `total` and that `part` as much again, rounded up (DE pp. 69, 91). One
     below 0 has nothing to add a part of."""

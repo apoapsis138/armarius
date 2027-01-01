@@ -22,7 +22,7 @@ Joining compares your protocol version with your storyguide's on the very first 
 ### Coming back, reconnecting, and leaving
 <!-- help: join-game-again -->
 
-Click the saga's **Hosted elsewhere** card on the Sagas page and type your passcode once per app start. You stay signed in until you close Armarius, leave the saga, or your seat ends. Returning to the Sagas page and opening it again during the same session does not ask for your passcode again.
+Click the saga's **Hosted elsewhere** card on the Sagas page and type your passcode. You stay signed in until you close Armarius, open a saga on this computer, leave the saga, or your seat ends. Returning to the Sagas page and opening it again during the same session does not ask for your passcode again, unless you opened a saga on this computer in between.
 
 If the connection drops or your storyguide restarts Armarius while you play, the page you were reading stays under a note, **Connection lost; trying again…**, and your app reconnects automatically with back-off using the key held in memory for this session. [How to play from a Remote seat](help:guide-remote-seat) says what happens to a change or a roll you were making. Any refusal (a revoked seat, a rotated host key, or a changed passcode) stops reconnecting, clears the view, and explains why.
 
@@ -68,7 +68,7 @@ Your storyguide hosts the saga on their own computer, and you will play from you
 3. **Compare the six words and name your computer.** On your call, compare all six words with your storyguide's screen, check this computer's name, and click **They match, ask for a seat** (or **They don't match** to stop with nothing sent).
 4. **Read your three words.** Read the three host-picked words aloud to your storyguide. Once they approve, Armarius moves straight to the passcode screen.
 5. **Sign in.** Type your passcode and click **Sign In**. The saga opens and stays on your Sagas page marked **Hosted elsewhere**.
-6. **Come back next time.** Click the saga's card on the Sagas page and type your passcode once per app start. If the connection drops or your storyguide restarts, Armarius reconnects automatically.
+6. **Come back next time.** Click the saga's card on the Sagas page and type your passcode. If the connection drops or your storyguide restarts, Armarius reconnects automatically.
 
 **When it won't connect.** If your storyguide's address changed, paste the new address into **Can't Reach the Host** and click **Try Again**; your seat stays. A seat that has ended needs a new Invite.
 

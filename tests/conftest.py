@@ -4,10 +4,11 @@ import importlib
 import json
 import os
 import re
+import sqlite3
 import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -94,6 +95,19 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
     return path
 
 
+def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
+    """Change the saga at `path` by `sql`, to hold what only a damaged file could."""
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute("PRAGMA ignore_check_constraints = ON")
+        raw.execute(sql, values)
+
+
+def damage_record(
+    path: Path, kind: str, record_id: str, body: str = '{"name": 7}'
+) -> None:
+    damage_saga(path, f"UPDATE {kind} SET body = ? WHERE id = ?", (body, record_id))
+
+
 def watching(who: str) -> SeasonPlan:
     """A plan anyone can carry out, so that Spring 1220 doesn't wait for theirs."""
     watch = Activity(
@@ -151,6 +165,14 @@ def saga_snapshot(path: Path) -> tuple[object, ...]:
     return (*domain, seats_state, undo_bytes)
 
 
+def damaged_saga_snapshot(path: Path) -> tuple[object, ...]:
+    """As `saga_snapshot`, for a saga with a record that can't be read."""
+    undo_file = snapshot_path(path)
+    undo_bytes = undo_file.read_bytes() if undo_file.is_file() else None
+    with closing(sqlite3.connect(path)) as raw:
+        return (*raw.iterdump(), undo_bytes)
+
+
 def _die_snapshot(dice: object | None) -> object:
     if dice is None:
         return None
@@ -176,12 +198,13 @@ def assert_refused_unchanged(
     reason: RefusedFor | None = None,
     match: str | None = None,
     dice: object | None = None,
+    snapshot: Callable[[Path], object] = saga_snapshot,
 ) -> Refused:
     """Submit `command` (or call a zero-argument action for queued commands
     and read-only questions), assert it is `Refused` (optionally matching
     `reason` and a substring of `words`), and assert the saga snapshot and
     optional die source are unchanged afterwards."""
-    before = saga_snapshot(path)
+    before = snapshot(path)
     before_dice = _die_snapshot(dice)
     result = command() if callable(command) else writer.submit(command).result(10)
     assert isinstance(result, Refused), f"Expected Refused, got {result!r}"
@@ -194,7 +217,7 @@ def assert_refused_unchanged(
         assert match in result.words, (
             f"Expected {match!r} in refusal words {result.words!r}"
         )
-    assert saga_snapshot(path) == before, "Refused command changed saga state."
+    assert snapshot(path) == before, "Refused command changed saga state."
     if dice is not None:
         assert _die_snapshot(dice) == before_dice, "Refused command threw dice."
     return result

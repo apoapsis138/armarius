@@ -615,6 +615,22 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "years": 3,
             "interrupts": stage_id,
         },
+        (shapes.Ratio, "ability_groups", "ability_groups"): {
+            **virtue,
+            "id": "use:vf_ratio_grp",
+            "name": "Ratio Grp",
+            "modifiers": [
+                {
+                    "kind": "ratio",
+                    "total": "experience_gained",
+                    "change": "increase",
+                    "numerator": 1,
+                    "denominator": 2,
+                    "ability_groups": [group_id],
+                    "when": {"kind": "studying"},
+                }
+            ],
+        },
         (shapes.XpIncrease, "ability_groups", "ability_groups"): {
             **virtue,
             "id": "use:vf_inc_grp",

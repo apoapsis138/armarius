@@ -11,6 +11,7 @@ from conftest import saga_snapshot
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     click_row,
     listed_in,
     press,
@@ -34,7 +35,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QWidget,
 )
-from test_port_apprenticeship import BALL, CATALOG, LIGHTNING, PALM, PILUM
+from test_port_apprenticeship import ANA, BALL, CATALOG, LIGHTNING, PALM, PILUM
 from test_port_learned import (
     BENEATH,
     DEFICIENT,
@@ -257,7 +258,9 @@ def test_a_list_to_pick_one_from_says_a_new_row_without_a_tick_box(
 
 
 @pytest.mark.shows("tab/character/Hermetic Magic | Magical Arts: Edit")
-def test_arts_are_edited_from_their_heading(window: MainWindow, sagas: Path) -> None:
+def test_arts_are_edited_from_their_heading_and_not_by_a_player(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     path = _open(window, sagas, PLAYED)
 
     def drive(box: QDialog) -> None:
@@ -275,6 +278,14 @@ def test_arts_are_edited_from_their_heading(window: MainWindow, sagas: Path) -> 
     assert asked == ["Edit Arts"] * 2
     kept = {held.art: held.xp for held in _saved(path).arts}
     assert kept == {"creo": 55, "ignem": 36}
+
+    assert window.saga is not None
+    window.saga.writer.admit("ana", "player")
+    monkeypatch.setattr(window, "viewer", ANA)
+    window.redraw()
+    page = _magic(window)
+    assert "Edit" not in buttons_of(page, "arts")
+    assert "Add" in buttons_of(page, "spells")
 
 
 @pytest.mark.shows(

@@ -31,7 +31,7 @@ from armarius.commands import (
 )
 from armarius.records import SagaSource, TakenEntry
 from armarius.store import (
-    InvalidRecord,
+    DamagedSaga,
     SagaReader,
     SagaStore,
 )
@@ -245,5 +245,5 @@ def test_deleted_ids_that_are_not_json_are_a_damaged_source(path: Path):
         raw.execute("PRAGMA ignore_check_constraints = ON")
         raw.execute("UPDATE saga_source SET deleted_ids = 'no'")
     raw.close()
-    with pytest.raises(InvalidRecord, match="damaged"):
+    with pytest.raises(DamagedSaga, match="damaged"):
         own_sources(path)

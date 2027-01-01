@@ -10,7 +10,13 @@ from pathlib import Path
 import pytest
 
 from armarius.records import Character, SagaDate, SagaInfo
-from armarius.store import InvalidRecord, LinkError, SagaReader, SagaStore
+from armarius.store import (
+    DamagedSaga,
+    InvalidRecord,
+    LinkError,
+    SagaReader,
+    SagaStore,
+)
 from armarius.store.pictures import KINDS
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
@@ -111,7 +117,7 @@ def test_a_listing_made_outside_armarius_never_reads_outside_its_folder(
         raw.execute("INSERT INTO picture VALUES ('portraits', '../../secret.txt')")
     raw.close()
 
-    with pytest.raises(InvalidRecord, match="damaged"):
+    with pytest.raises(DamagedSaga, match="damaged"):
         saga.picture("../../secret.txt")
 
 

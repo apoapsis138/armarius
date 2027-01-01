@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from .errors import InvalidRecord
+from .errors import DamagedSaga, InvalidRecord
 
 PictureKindName = Literal["portraits", "maps", "handouts"]
 
@@ -120,13 +120,12 @@ def write(saga_path: Path, kind: PictureKindName, name: str, data: bytes) -> boo
 
 
 def file_of(saga_path: Path, kind: str, name: str) -> Path:
-    """Where a listed picture's file is kept. InvalidRecord if the saga
+    """Where a listed picture's file is kept. DamagedSaga if the saga
     lists a kind or name no kept picture has, as a file made outside
     Armarius might, so no listing can reach outside the Pictures folder."""
-    found = kind_named(kind)
-    if not is_kept_name(name):
-        raise InvalidRecord(f"The saga is damaged: it lists a picture {name!r}.")
-    return folder_of(saga_path) / found.folder / name
+    if not is_kept_name(name) or all(kind != known for known in KINDS):
+        raise DamagedSaga(f"The saga is damaged: it lists {name!r} under {kind!r}.")
+    return folder_of(saga_path) / kind / name
 
 
 def read(saga_path: Path, kind: str, name: str) -> bytes | None:

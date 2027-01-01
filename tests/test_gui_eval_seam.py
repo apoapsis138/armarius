@@ -549,7 +549,7 @@ def _check_followup_and_stale_retry(window: MainWindow) -> None:
         if made[0] == 1:
             ver[0] = 2
             return replace(
-                store_error_refusal(StoreError("out of date")),
+                store_error_refusal(StoreError("out of date"), DESKTOP),
                 reason="stale",
                 words="out of date",
             )
