@@ -4,23 +4,18 @@ source gives a saga's calendar."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final
 
-from ..calendarium import days_later, easter
 from ..records import (
     LEAP_YEAR,
+    LEAST_EASTER_OFFSET,
     MOST_DAY_NAME,
+    MOST_EASTER_OFFSET,
     DayMark,
-    SagaDate,
+    Recurrence,
     check_int,
     days_in_month,
 )
 from .shapes import CatalogEntry, check_trimmed, naming
-
-#: How far from Easter a named day may be. Easter is from 22 March to 25 April,
-#: so each year has the day exactly once.
-LEAST_EASTER_OFFSET: Final = -80
-MOST_EASTER_OFFSET: Final = 250
 
 
 def _check_from(value: int, what: str, least: int, most: int) -> None:
@@ -67,10 +62,9 @@ class NamedDay(CatalogEntry):
         _check_from(self.month, "month", 1, 12)
         _check_from(self.day, "day", 1, days_in_month(LEAP_YEAR, self.month))
 
-    def in_year(self, year: int) -> SagaDate:
-        """Its morning in `year`. 29 February is the 28th in a year without one."""
+    @property
+    def recurrence(self) -> Recurrence:
+        """Its day, as the calendar's date questions ask for it."""
         if self.easter_offset is not None:
-            return days_later(easter(year), self.easter_offset)
-        assert self.month is not None and self.day is not None
-        last = days_in_month(year, self.month)
-        return SagaDate(year=year, month=self.month, day=min(self.day, last))
+            return Recurrence(recurs="easter", easter_offset=self.easter_offset)
+        return Recurrence(recurs="yearly", month=self.month, day=self.day)

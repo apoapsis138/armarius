@@ -62,7 +62,7 @@ start.
 | --- | --- |
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
-| `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter), which kinds of day a date is, and the reckoning, which alone knows which days make a season |
+| `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter), which days an event falls on and when it is next, which kinds of day a date is, and the reckoning, which alone knows which days make a season |
 | `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands, who may ask for each, and the single writer that applies each in one transaction with its Diary entry and change event |
 | `gui/` | The desktop, ported in place from 5.x |
@@ -75,7 +75,7 @@ start.
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `port/` | The port a front-end draws (ADR 0051): a sheet's sections, entries and acts for one viewer, and the form requests that become Commands |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
-| `records.py` | The frozen records the store keeps (the saga, its covenants, characters, Calendar entries and Places, and their Secrets) and the core Value Objects (`SagaDate`, `CatalogId`, `NonBlankText`, `AbilityKey`) |
+| `records.py` | The frozen records the store keeps (the saga, its covenants, characters, Calendar entries and Places, and their Secrets) and the core Value Objects (`SagaDate`, `Recurrence`, `CatalogId`, `NonBlankText`, `AbilityKey`) |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
 | `rules/` | The game rules over records and catalogs: the injected die source and one roll function, the `Modifier` Interpreter and each total's `Breakdown` |
 | `saga_list.py` | The save folder: what the Saga list shows of each saga in it, and making a new one there |

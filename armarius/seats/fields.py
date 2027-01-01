@@ -34,6 +34,7 @@ from ..records import (
     PersonalityTrait,
     Place,
     Record,
+    Recurrence,
     Reputation,
     RuleChoice,
     SagaDate,
@@ -178,6 +179,17 @@ def _open(*names: str) -> Shape:
 
 FIELDS: Table = {
     SagaDate: _open("year", "month", "day", "night"),
+    Recurrence: _open(
+        "recurs",
+        "year",
+        "month",
+        "day",
+        "weekday",
+        "which",
+        "easter_offset",
+        "first_year",
+        "last_year",
+    ),
     SagaInfo: Shape(
         {
             "name": Field("anyone"),

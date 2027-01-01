@@ -185,12 +185,14 @@ def _today(saga: SagaReads, catalog: Catalog, viewer: Viewer | None = None) -> T
     return Today(
         kinds=kinds_on(date, saga, catalog, viewer),
         named_days={
-            each.id: each.name for each in catalog.named_days if falls_on(each, date)
+            each.id: each.name
+            for each in catalog.named_days
+            if falls_on(each.recurrence, date)
         },
         entries={
             each.record.id: each.record.name
             for each in saga.find(CalendarEntry)
-            if falls_on(each.record, date)
+            if falls_on(each.record.recurrence, date)
             and (viewer is None or can_read(viewer, each.record))
         },
     )

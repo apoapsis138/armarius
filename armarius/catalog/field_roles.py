@@ -157,6 +157,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
     MappingProxyType(
         {
             records.SagaDate: _f(plain="year month day night"),
+            records.Recurrence: _f(
+                plain="recurs year month day weekday which easter_offset first_year last_year"
+            ),
             records.RuleChoice: _f(plain="key on"),
             records.AuraChange: _f(plain="realm day_kind amount"),
             records.SagaInfo: _f(

@@ -94,7 +94,7 @@ EASTER_MOONS = [
 ]
 
 
-WEEK_FROM_SUNDAY = ("Sunday", *get_args(Weekday)[:-1])
+WEEK_FROM_SUNDAY = ("sunday", *get_args(Weekday)[:-1])
 
 
 def tabled_weekday(date: SagaDate) -> str:
@@ -116,7 +116,7 @@ def test_easter_is_the_first_sunday_after_its_tabled_moon():
     assert easter(1220) == on(1220, 3, 29)
     for year in range(1, 10_000):
         day = stepped(on(year, *EASTER_MOONS[year % 19]))
-        while tabled_weekday(day) != "Sunday":
+        while tabled_weekday(day) != "sunday":
             day = stepped(day)
         assert easter(year) == day, year
 
