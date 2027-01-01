@@ -124,6 +124,8 @@ class SeasonDial(QWidget):
         self.shown = 1.0
         self._ended = False
         self.setGeometry(area)
+        #: How much of the host's width and height the dial doesn't cover.
+        self._left_bare = host.size() - area.size()
         host.installEventFilter(self)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         scale = max(1.0, host.devicePixelRatioF())
@@ -228,7 +230,7 @@ class SeasonDial(QWidget):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Grow and shrink with the window it lies over."""
         if isinstance(event, QResizeEvent) and watched is self.parent():
-            self.resize(self.size() + event.size() - event.oldSize())
+            self.resize(event.size() - self._left_bare)
         return super().eventFilter(watched, event)
 
     def card(self) -> QRectF:

@@ -20,8 +20,8 @@ from gui_kit import (
     window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
 )
 from joined_kit import joined
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QImage, QResizeEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from season_kit import advance
@@ -166,6 +166,9 @@ def test_the_dial_goes_when_it_has_run_and_when_its_saga_is_left(
     before = window.size()
     window.resize(before.width() + 60, before.height() + 40)
     QApplication.processEvents()
+    assert dial.geometry() == window.sheet_layout.geometry()
+    # A window's first resize names no size before it.
+    QApplication.sendEvent(window, QResizeEvent(window.size(), QSize()))
     assert dial.geometry() == window.sheet_layout.geometry()
     # Help, or another page, takes the keyboard and the dial's place.
     window.help.open()
