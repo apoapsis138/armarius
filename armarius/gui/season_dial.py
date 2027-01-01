@@ -55,7 +55,7 @@ STARTS: dict[Step, int] = {
 }
 #: The keyboard leaves the dial for these without going to what it covers:
 #: another window, or a menu.
-_STILL_ITS_OWN = (
+_DIAL_STAYS_FOR = (
     Qt.FocusReason.ActiveWindowFocusReason,
     Qt.FocusReason.PopupFocusReason,
 )
@@ -224,11 +224,11 @@ class SeasonDial(QWidget):
     def focusOutEvent(self, event: QFocusEvent) -> None:
         """End when the keyboard goes to something else in the window, such as
         Help, so that no key acts on what the dial covers."""
-        if event.reason() not in _STILL_ITS_OWN:
+        if event.reason() not in _DIAL_STAYS_FOR:
             self.finish()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Grow and shrink with the window it lies over."""
+        """Go on covering the same part of the host as it is resized."""
         if isinstance(event, QResizeEvent) and watched is self.parent():
             self.resize(event.size() - self._left_bare)
         return super().eventFilter(watched, event)

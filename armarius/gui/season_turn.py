@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class SeasonTurn:
     now: SeasonYear
-    #: It went back to an earlier season, as an undo does.
     back: bool
     medallions: MedallionSet
 
@@ -64,14 +63,18 @@ class SeasonShow:
         self._place = widgets.Place()
 
     def play(self, turn: SeasonTurn) -> None:
-        """Show `turn`, if its saga's page is the one on show."""
+        """Show `turn` over its saga's page. Over Help there is only its
+        sound, as somebody is reading."""
         window = self._window
         if window.saga is None and not window.in_joined:
             return
         # start-up: load the dial and the sounds only when a season turns.
-        from .season_dial import turn_the_dial
+        from .season_dial import sound_the_season, turn_the_dial
 
         self.stop()
+        if window.help.page is not None:
+            sound_the_season(turn.now.season)
+            return
         self._focus = window.focusWidget()
         self._place = widgets.focused(window.page())
         area = window.sheet_layout.geometry()
@@ -88,7 +91,8 @@ class SeasonShow:
         if self._window.focusWidget() is not dial:
             return
         page = self._window.page()
-        if focus is not None and shiboken6.isValid(focus) and page.isAncestorOf(focus):
+        # One drawn again since is hidden, and deleted soon after.
+        if focus is not None and shiboken6.isValid(focus) and focus.isVisible():
             focus.setFocus()
         elif not widgets.refocus(page, self._place):
             widgets.focus_rail(page)
