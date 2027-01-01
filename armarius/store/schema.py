@@ -740,6 +740,27 @@ def _migrate_v28(connection: Connection) -> None:
 #: it can't read.
 _V29: tuple[str, ...] = ()
 
+#: One plan for each season of a character's. `book_id` links to nothing until
+#: the saga keeps books.
+_V30 = (
+    """CREATE TABLE season_plan (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'season_plan' CHECK (kind = 'season_plan'),
+        character_id TEXT NOT NULL REFERENCES character (id),
+        year INTEGER NOT NULL,
+        season TEXT NOT NULL,
+        place_id TEXT REFERENCES place (id),
+        teacher_id TEXT REFERENCES character (id),
+        book_id TEXT,
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        UNIQUE (character_id, year, season),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX season_plan_season ON season_plan (year, season)",
+    "CREATE INDEX season_plan_place ON season_plan (place_id)",
+    "CREATE INDEX season_plan_teacher ON season_plan (teacher_id)",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -771,4 +792,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V27),
     _migrate_v28,
     _statements(_V29),
+    _statements(_V30),
 )

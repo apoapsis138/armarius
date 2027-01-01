@@ -90,6 +90,7 @@ from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
+from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
 
 Request = Command | UndoAdvance
@@ -586,38 +587,12 @@ class SingleWriter:
             )
         try:
             loaded = season_snapshot.load_snapshot(store.path)
-            now = store.info()
             current_counter = store.change_counter
-            undoable_at = store.undoable_at
-            saga_id = store.saga_id
-            has_diary = store.has_diary_at(
-                loaded.advance_change_counter, loaded.advanced_to
-            )
+            cant = _cant_restore(loaded, store)
         except StoreError as error:
             return store_error_refusal(error)
-        if now.date != loaded.advanced_to or (
-            undoable_at is not None and undoable_at != loaded.advance_change_counter
-        ):
-            return Refused(
-                "invalid",
-                f"The saga has moved on from {in_words(loaded.advanced_to)}; "
-                "the move that reached it can no longer be undone.",
-            )
-        if (
-            loaded.saga_id != saga_id
-            or current_counter < loaded.advance_change_counter
-            or not has_diary
-        ):
-            return Refused(
-                "invalid",
-                "The season snapshot does not match this saga and cannot be restored.",
-            )
-        if _snapshot_names_removed_or_demoted_player(loaded.state.records, store):
-            return Refused(
-                "invalid",
-                "A Player named in the season snapshot has since been removed "
-                "or changed role.",
-            )
+        if cant:
+            return Refused("invalid", cant)
         if command.confirm_at is not None and (
             command.confirm_at < loaded.advance_change_counter
             or (
@@ -672,7 +647,7 @@ class SingleWriter:
                     actor_name(command.actor),
                     f"Undid the last move of the date, to {in_words(loaded.advanced_to)}, "
                     f"returning to {in_words(loaded.state.info.date)}.",
-                    affected,
+                    _told_of(tx, affected),
                     as_player=viewer.role == "player",
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
@@ -683,6 +658,42 @@ class SingleWriter:
         # The points spent on them may have come back with the older saga.
         self._latest_rolls.clear()
         return Applied(event)
+
+
+def _cant_restore(kept: season_snapshot.LoadedSnapshot, saga: SagaReads) -> str:
+    """Why that snapshot can't be put back; empty if it can."""
+    moved_at = kept.advance_change_counter
+    if saga.info().date != kept.advanced_to or saga.undoable_at not in (None, moved_at):
+        return (
+            f"The saga has moved on from {in_words(kept.advanced_to)}; "
+            "the move that reached it can no longer be undone."
+        )
+    if (
+        kept.saga_id != saga.saga_id
+        or saga.change_counter < moved_at
+        or not saga.has_diary_at(moved_at, kept.advanced_to)
+    ):
+        return "The season snapshot does not match this saga and cannot be restored."
+    if _snapshot_names_removed_or_demoted_player(kept.state.records, saga):
+        return (
+            "A Player named in the season snapshot has since been removed "
+            "or changed role."
+        )
+    return ""
+
+
+def undo_brings_back(saga: SagaReads, record_id: str) -> bool:
+    """Whether Undo Advance would bring that record back were it deleted: it was
+    there before the last move of the date, which can still be undone."""
+    if not saga.undoable_at:
+        return False
+    try:
+        kept = season_snapshot.load_snapshot(saga.path)
+        if _cant_restore(kept, saga):
+            return False
+    except StoreError:
+        return False
+    return any(each.id == record_id for each in kept.state.records)
 
 
 def _stage_snapshot(
@@ -810,6 +821,8 @@ def _found(command: Command) -> set[str]:
         # A deleted record's lines are read by nobody, and each Place that had
         # a rating for the day has a line that its storyguide reads.
         return set()
+    if isinstance(command, PlanSeason):
+        return {command.character_id}
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
@@ -879,6 +892,12 @@ def _keep_account(
         tx.record_storyguide_change(actor_name(command.actor))
 
 
+def _told_of(tx: Transaction, changed: Iterable[str]) -> set[str]:
+    """Whom a Diary entry for these changes is about: whose a Season plan is, in
+    place of the plan."""
+    return {tx.planned_for.get(each, each) for each in changed}
+
+
 def _enter(
     tx: Transaction,
     command: Command,
@@ -891,7 +910,7 @@ def _enter(
     """Write a Diary entry for what `tx` changed since its last one, in the name
     of whoever asked for `command`. The ids of the records it is about, which an
     entry every seat reads must not have."""
-    changed = tx.fresh
+    changed = _told_of(tx, tx.fresh)
     if isinstance(command, Create | Put):
         # An entry is read by whoever runs, or may know of, all it is about.
         # The Place made or handed on with a covenant may be neither to

@@ -67,6 +67,7 @@ from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
 from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
+from .season_plans import PlanSeason, SetDefaultPlan
 from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
@@ -171,6 +172,7 @@ def _may_act_for(
     | GiveGear
     | GiveRawVis
     | LatestRoll
+    | PlanSeason
     | RecordWound
     | Rest
     | RollCommand
@@ -235,6 +237,7 @@ def _runs_the_character(
     | RollCommand
     | SaveTraditionAndJoin
     | SetDeathProphecyMet
+    | SetDefaultPlan
     | TakeBackDeath,
     saga: SagaReads,
 ) -> bool:
@@ -375,6 +378,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     GiveRawVis: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
     NoteDeed: _runs_the_character,
+    PlanSeason: _may_act_for,
+    SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,
     DeleteCalendarEntry: _runs_the_entry,

@@ -105,14 +105,14 @@ def spend_xp(
     if spend.buys == "arts" and (art := as_art(spend.target)):
         if specialty:
             raise ValueError("An Art has no specialty.")
-        paid = _with_art(character, art, spend.amount)
+        paid = with_art_xp(character, art, spend.amount)
         return replace(paid, creation_ledger=(*ledger, spend))
     held = ability_held(character, spend.target, spend.detail)
     spend = replace(spend, detail=held.detail)
     paid = replace(
         held, xp=held.xp + spend.amount, specialty=specialty or held.specialty
     )
-    return replace(_with(character, paid), creation_ledger=(*ledger, spend))
+    return replace(with_ability(character, paid), creation_ledger=(*ledger, spend))
 
 
 def refund_xp(character: Character, line: int, *, keep_paid: bool = False) -> Character:
@@ -131,7 +131,7 @@ def refund_xp(character: Character, line: int, *, keep_paid: bool = False) -> Ch
     if spend.buys == "arts" and (art := as_art(spend.target)):
         has = next((a.xp for a in character.arts if a.art == art), 0)
         spare = has - (_paid_for(character, spend) if keep_paid else 0)
-        return _with_art(character, art, -min(spend.amount, max(spare, 0)))
+        return with_art_xp(character, art, -min(spend.amount, max(spare, 0)))
     if spend.buys == "spells":
         known = tuple(s for s in character.spells if s.grant or s.id != spend.target)
         return replace(character, spells=known)
@@ -141,7 +141,7 @@ def refund_xp(character: Character, line: int, *, keep_paid: bool = False) -> Ch
     kept = held.granted_xp + (_paid_for(character, spend) if keep_paid else 0)
     left = max(held.xp - spend.amount, min(held.xp, kept))
     specialty = held.specialty if left else ""
-    return _with(character, replace(held, xp=left, specialty=specialty))
+    return with_ability(character, replace(held, xp=left, specialty=specialty))
 
 
 def _paid_for(character: Character, spend: CreationSpend) -> int:
@@ -180,7 +180,7 @@ def set_xp(
         raise ValueError(
             "Give it some xp before its Specialty, or clear the Specialty."
         )
-    return _with(character, held)
+    return with_ability(character, held)
 
 
 def set_art_xp(
@@ -196,7 +196,7 @@ def set_art_xp(
     character, added = _set_line(
         character, budget, "arts", (art, ""), amount, age, all_years=all_years
     )
-    return _with_art(character, art, added) if added else character
+    return with_art_xp(character, art, added) if added else character
 
 
 def _set_line(
@@ -757,7 +757,7 @@ def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
     return isinstance(stage, CreationStage) and stage.lab_work is not None
 
 
-def _with(character: Character, ability: AbilityXp) -> Character:
+def with_ability(character: Character, ability: AbilityXp) -> Character:
     """The character with `ability` in place of what they had in it, or last;
     one with no experience left is gone, unless it has a specialty to keep."""
     kept = (ability,) if ability.xp or ability.specialty else ()
@@ -772,7 +772,7 @@ def _with(character: Character, ability: AbilityXp) -> Character:
     return replace(character, abilities=(*abilities, *(() if found else kept)))
 
 
-def _with_art(character: Character, art: Art, change: int) -> Character:
+def with_art_xp(character: Character, art: Art, change: int) -> Character:
     """The character with `change` more experience in the Art, or less but
     never under none."""
     before = next((a for a in character.arts if a.art == art), None)

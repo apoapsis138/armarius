@@ -150,6 +150,15 @@ def next_fatigue(character: Character) -> FatigueDue | None:
     return _next_counted(character) if has_days(character) else None
 
 
+def next_hard_travel(character: Character) -> SagaDate | None:
+    """The night that ends the next day of hard travel to tire them; None if
+    none is to come."""
+    since = character.fatigue_counts_from
+    if since is None or not has_days(character) or not _travels(character):
+        return None
+    return next_night(since)
+
+
 def passes_with_time(character: Character) -> bool:
     """Whether they have lost Short-Term levels, or are drawing on their
     Reserves of Strength, which any move of the date ends. While Baneful

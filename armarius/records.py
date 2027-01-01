@@ -956,6 +956,120 @@ class CalendarEntry(Record):
             raise ValueError("A Calendar entry's name is too long.")
 
 
+#: What a character can spend a season at.
+ActivityName = Literal["exposure"]
+
+#: The longest run of seasons planned at once, how far ahead of the saga's own
+#: year one may be planned, and the highest score a run may be made to reach. Far
+#: past any use, they bound what one Command can add to a saga.
+MOST_SEASONS_IN_RUN = 40
+MOST_YEARS_AHEAD = 25
+MOST_GOAL = 100
+
+#: The Abilities and Arts one season's Exposure can be split between (DE p. 376).
+MOST_SUBJECTS = 2
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PlanSubject(Kept):
+    """What a season's experience goes into: an Art or an Ability, never both."""
+
+    art: Art | None = None
+    #: The Ability's catalog id, and what fills the blank in its name.
+    ability_id: str | None = None
+    detail: str = ""
+
+    def __post_init__(self) -> None:
+        if (self.art is None) == (self.ability_id is None):
+            raise ValueError("A season's subject is either an Art or an Ability.")
+        if self.ability_id is not None:
+            check_catalog_id(self.ability_id, "Ability id")
+        elif self.detail:
+            raise ValueError("An Art has no detail.")
+        _check_trimmed(self.detail, "detail")
+        if len(self.detail) > MAX_CHOICE_LENGTH:
+            raise ValueError("What fills an Ability's blank is too long.")
+
+    @property
+    def key(self) -> Art | AbilityKey:
+        if self.art is not None:
+            return self.art
+        assert self.ability_id is not None
+        return AbilityKey(self.ability_id, self.detail)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Activity(Kept):
+    """What a season is spent at, and what it is spent learning."""
+
+    name: ActivityName
+    subjects: tuple[PlanSubject, ...]
+
+    def __post_init__(self) -> None:
+        if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
+            raise ValueError(f"A season is spent on 1 to {MOST_SUBJECTS} subjects.")
+        _check_distinct([each.key for each in self.subjects], "subjects")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PlanGain(Kept):
+    """The experience a season gave in one of its subjects."""
+
+    subject: PlanSubject
+    xp: int
+
+    def __post_init__(self) -> None:
+        check_int(self.xp, "A season's experience", minimum=0)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SeasonPlan(Record):
+    """What a character is to do with one season, and once `applied`, what they
+    did with it. Who may read it, and who changes it, is as for the character."""
+
+    id: str
+    character_id: str
+    year: int
+    season: Season
+    activity: Activity
+    #: Where the season is spent; None if nowhere is said, or for a reader who
+    #: may not know of it, as for the two links below.
+    place_id: str | None = None
+    teacher_id: str | None = None
+    book_id: str | None = None
+    #: What the plans made together as one run share; empty for one on its own.
+    run_id: str = ""
+    #: The score that ends a run made "until done", in each subject.
+    goal: int | None = None
+    #: Whether the season ended with it. It is never worked out again.
+    applied: bool = False
+    #: Whether they could do neither this nor anything else, so that `activity` is
+    #: only what was planned.
+    missed: bool = False
+    gains: tuple[PlanGain, ...] = ()
+    #: A plan has neither of its own: its character's are what count.
+    known: bool = False
+    storyguide_id: str = ""
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.year, "A plan's year", FIRST_YEAR - 1, LAST_YEAR)
+        if self.goal is not None:
+            _check_up_to(self.goal, "A run's goal", 1, MOST_GOAL)
+            if not self.run_id:
+                raise ValueError("Only a run has a goal.")
+        if self.run_id:
+            check_plain_id(self.run_id, "run_id")
+        _check_flag(self.applied, "applied")
+        _check_flag(self.missed, "missed")
+        if self.gains and not self.applied:
+            raise ValueError("Only a season that is over has given experience.")
+        if self.missed and (self.gains or not self.applied):
+            raise ValueError("A missed season is over, and gave no experience.")
+        _check_distinct([each.subject.key for each in self.gains], "gains")
+        if self.known or self.storyguide_id:
+            raise ValueError("A plan is read as its character is.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Grant(Kept):
     """Why a character has something they didn't take themselves, and where
@@ -1629,6 +1743,9 @@ class Character(Record):
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
+    #: What the storyguide has them do with each season nobody planned; None for
+    #: what the rule says.
+    default_plan: Activity | None = None
     secrets: tuple[Secret, ...] = ()
     #: For the character's player and storyguide alone.
     private_notes: str = ""

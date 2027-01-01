@@ -186,6 +186,14 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.CalendarEntry: _f(
                 nested="recurrence", plain="id name day_kind known storyguide_id"
             ),
+            records.PlanSubject: _f("ability_id", plain="art detail"),
+            records.Activity: _f(nested="subjects", plain="name"),
+            records.PlanGain: _f(nested="subject", plain="xp"),
+            records.SeasonPlan: _f(
+                nested="activity gains",
+                plain="id character_id year season place_id teacher_id book_id "
+                "run_id goal applied missed known storyguide_id",
+            ),
             records.Grant: _f(
                 "by",
                 plain="gained by_house by_kind by_tradition by_copy choice reason book page",
@@ -220,7 +228,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
-                "physician magical_aid lingering_injury_aggravated dead_on",
+                "physician magical_aid lingering_injury_aggravated dead_on "
+                "default_plan",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
@@ -270,7 +279,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house",
                 "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
-                "realm is_language never_rolled protects_from_the_gift may_penetrate "
+                "realm is_language never_rolled protects_from_the_gift magus_default may_penetrate "
                 "opened_by_penetrating tends text summary",
             ),
             AbilityTypeEntry: _f(

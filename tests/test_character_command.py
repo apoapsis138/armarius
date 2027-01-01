@@ -37,6 +37,7 @@ from armarius.commands import (
     RefundCreationXp,
     RenameAbility,
     SetCreationXp,
+    SetDefaultPlan,
     SetMagicalAid,
     SingleWriter,
     SpendCreationXp,
@@ -50,7 +51,15 @@ from armarius.commands.permissions import PERMISSIONS
 from armarius.port.forms import Answer, FormRequest
 from armarius.port.houses import EditHouseForm, StatusVirtueForm, told
 from armarius.port.traditions import ChooseTraditionForm
-from armarius.records import Character, Covenant, PlayState, Secret, TakenEntry
+from armarius.records import (
+    Activity,
+    Character,
+    Covenant,
+    PlanSubject,
+    PlayState,
+    Secret,
+    TakenEntry,
+)
 from armarius.rules import NO_AURA, Check, DeedFor, RuleContext
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
@@ -75,6 +84,15 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
 #: One change of each kind that its rule refuses, and the rule's own words.
 REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
     (BuyCharacteristics, {"scores": {}}, "That isn't a Characteristic."),
+    (
+        SetDefaultPlan,
+        {
+            "activity": Activity(
+                name="exposure", subjects=(PlanSubject(ability_id="vf_rank"),)
+            )
+        },
+        "The catalog has no such Ability.",
+    ),
     (ChooseHouse, {"house": "vf_rank"}, "The catalog has no such House."),
     (
         ChooseTradition,

@@ -15,10 +15,10 @@ from PySide6.QtGui import QFocusEvent, QKeyEvent, QStandardItem
 from PySide6.QtWidgets import QApplication, QLineEdit, QSpinBox, QWidget
 
 from ..port import Budget, Edit, Picked, StepView, Typed, XpRow, XpRows
-from .acts import ReleaseWatcher
 from .eval_seam import DEFAULT_TIMEOUT_MS, Coalescer
 from .places import Place, at
 from .plain_text import set_plain_tooltip
+from .release_watcher import ReleaseWatcher
 
 #: The most xp one box takes.
 MOST_XP = 999

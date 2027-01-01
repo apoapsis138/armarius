@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from ..records import HOST, TROUPE, Character, PlayState, Record, Role
+from ..records import HOST, TROUPE, Character, PlayState, Record, Role, SeasonPlan
 
 #: What a viewer is to a record, from the least to the most.
 Standing = Literal["anyone", Role]
@@ -30,7 +30,10 @@ class Viewer:
     def runs(self, record: Record) -> bool:
         """Whether the viewer is a storyguide of `record`: it is theirs, or
         assigned to no one (ADR 0015, which excepts nobody, the host
-        included)."""
+        included). A Season plan names none: whoever runs its character does,
+        so a plan is asked about through `subject_of`, and nobody runs it here."""
+        if isinstance(record, SeasonPlan):
+            return False
         return self.role == "storyguide" and record.storyguide_id in ("", self.id)
 
     def plays(self, record: Record) -> bool:

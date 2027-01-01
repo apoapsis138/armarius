@@ -29,6 +29,7 @@ from ..store import SagaReader
 from .waiting import waited
 
 if TYPE_CHECKING:
+    from ..port.pages import Page
     from .hosting_session import HostSession
     from .saga_page import SagaPage
     from .source import Source
@@ -133,7 +134,15 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget | Non
     if page is None:
         return None
     changes.turned_to(page, before)
-    view = page.view
+    drawn = _drawn(window, source, page, before)
+    changes.move_told.show_on(drawn, page.view.panel, turned=before is None)
+    return drawn
+
+
+def _drawn(
+    window: MainWindow, source: Source, page: Page, before: QWidget | None
+) -> QWidget:
+    changes, view = window.changes, page.view
     match view:
         case WorksheetView() as made:
             _head(window, made, made.name, "Creation Worksheet")
@@ -203,6 +212,7 @@ def _front(
         clear_settings=partial(clear_saved_settings, window),
         print_troupe=partial(print_troupe, window) if window.saga else None,
     )
+    page.turn_month = changes.turn_month
     # Asked of the window, as a host may give a seat any id, its own included.
     if window.saga is not None and source.viewer == DESKTOP:
         chapter = partial(_management, window, page, before)

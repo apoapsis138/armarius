@@ -28,6 +28,7 @@ from ..rules import (
     given_by_kind,
     is_free_from_kind,
     is_of_the_order,
+    joined,
     open_houses,
     open_kinds,
     other_house,
@@ -39,7 +40,7 @@ from ..store import SagaReads
 from .biography import may_write
 from .creation import called, how_they_stand
 from .description import ORIGIN, house_marked, house_summary
-from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
+from .entry_choices import Asking, GivenFor, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
 from .subject import Subject, character_read, subject

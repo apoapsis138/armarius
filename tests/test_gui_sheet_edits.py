@@ -73,8 +73,14 @@ from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader
 from armarius.store.pictures import folder_of
 
+#: A grog, whom no season waits for to have a plan.
 PIA = Character(
-    id="ch-pia", name="Pia", owner="ana", known=True, religion="Of the old gods"
+    id="ch-pia",
+    name="Pia",
+    type="grog",
+    owner="ana",
+    known=True,
+    religion="Of the old gods",
 )
 TOM = Character(id="ch-tom", name="Tom")
 NOVA = Character(id="ch-nova", name="Nova", play_state="In Creation")
@@ -715,7 +721,7 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     assert titles == ["Edit Secret of Pia"] and not _saved(path, PIA).secrets
 
     _reveal_and_hide(window, path, TOM, lineage)
-    _reveal_and_hide(window, path, replace(TOM, owner="ana"), lineage)
+    _reveal_and_hide(window, path, replace(TOM, owner="ana", type="grog"), lineage)
     _reveal_and_hide(window, path, PIA, lineage)
     _split_and_delete(window, path, lineage)
     with SagaReader.open(path) as reader:

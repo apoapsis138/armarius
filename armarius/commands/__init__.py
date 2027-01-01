@@ -3,6 +3,7 @@ Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
 from .calendar_entries import (
+    MOST_COVENANTS_TOLD,
     AddCalendarEntry,
     DeleteCalendarEntry,
     EditCalendarEntry,
@@ -35,7 +36,12 @@ from .command import (
     WholeSaga,
     WorkedOut,
 )
-from .conditions import AddCondition, DeleteCondition, EditCondition
+from .conditions import (
+    AddCondition,
+    DeleteCondition,
+    EditCondition,
+    condition_clears_on,
+)
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
     BuyCharacteristics,
@@ -121,6 +127,8 @@ from .questions import (
 from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis, TaintMark
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
+from .season_plans import PlanSeason, SetDefaultPlan
+from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
@@ -189,7 +197,7 @@ from .wounds import (
     SetEpitaph,
     TakeBackDeath,
 )
-from .writer import SingleWriter
+from .writer import SingleWriter, undo_brings_back
 
 __all__ = [
     "ABILITY_FIELDS",
@@ -201,6 +209,7 @@ __all__ = [
     "EDITABLE_TOTALS",
     "HOST_ONLY_COMMANDS",
     "LEFT_TO_HOST",
+    "MOST_COVENANTS_TOLD",
     "MOST_WORDS",
     "OPENABLE_TYPES",
     "PENDING_REMOTE_WIRE",
@@ -279,6 +288,7 @@ __all__ = [
     "HideCalendarEntry",
     "HidePlace",
     "JoinHouse",
+    "LacksPlan",
     "LatestRoll",
     "ModifierDraft",
     "Move",
@@ -288,6 +298,7 @@ __all__ = [
     "NoteDeed",
     "OpenableType",
     "OverdidIt",
+    "PlanSeason",
     "Put",
     "RaiseConfidenceScore",
     "Read",
@@ -325,6 +336,7 @@ __all__ = [
     "SetCreationXp",
     "SetDate",
     "SetDeathProphecyMet",
+    "SetDefaultPlan",
     "SetEpitaph",
     "SetFatigueMarks",
     "SetMagicalAid",
@@ -360,16 +372,19 @@ __all__ = [
     "ask",
     "auras_today",
     "clean_saga_line",
+    "condition_clears_on",
     "current_saga_details",
     "current_settings_state",
     "draft_of",
     "draft_rules_changed",
     "entered_roll_probe",
     "kinds_on",
+    "lacking_plans",
     "place_held",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",
+    "undo_brings_back",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
     "untaken",

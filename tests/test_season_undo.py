@@ -42,7 +42,7 @@ from armarius.commands import (
     WholeSaga,
     XpSpend,
 )
-from armarius.commands.dates import SeasonStep, SeasonWork, Working
+from armarius.commands.due import SeasonStep, SeasonWork, Working
 from armarius.records import Character, Covenant, Record, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
@@ -66,6 +66,7 @@ def autumn(tmp_path: Path) -> Path:
                 covenant_id="cov-1",
                 sigil_holder_id="ch-9",  # Read back after the one who names it.
                 owner="ana",
+                type="grog",  # No season waits for one to have a plan.
                 concept="founder",
                 known=True,
             )

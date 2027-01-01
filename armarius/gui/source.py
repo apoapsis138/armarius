@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final, Protocol, cast
 
 from .. import port
 from ..catalog import Catalog
-from ..commands import Applied, Command, NeedsConfirmation, Refused
+from ..commands import Applied, Command, NeedsConfirmation, Refused, UndoAdvance
 from ..port import OUT_OF_DATE, ActForm, FormRequest, Picked, Told, XpRows
 from ..port.pages import Page, PageAsk, read_page
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 TYPING_RESTS: Final = 250
 
 #: What a form's answers become: a change, or the form that asks what is next.
-type Making = Command | ActForm | SubmitForm
+type Making = Command | UndoAdvance | ActForm | SubmitForm
 
 
 def _nothing() -> None:
@@ -107,7 +107,7 @@ class DeskSource:
         deliver(self._read(partial(read_page, ask=ask, saved_settings=kept)))
 
     def send(self, made: Making, deliver: Deliver[Sent]) -> None:
-        if not isinstance(made, Command):
+        if not isinstance(made, Command | UndoAdvance):
             deliver(self._open(cast("ActForm", made)))
             return
         result = self.saga.writer.submit(made).result()

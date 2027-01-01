@@ -51,7 +51,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import paths
 from . import image_cache, pictures
+from .cautions import CautionsPart
 from .choices import OwnRows, paint_choice
 from .plain_text import set_plain_tooltip
 from .style.frame import CLOSE
@@ -381,6 +383,8 @@ class SettingsWindow(Window):
         beside.addWidget(self.themes, 1)
         beside.addWidget(self.brightness, 0, Qt.AlignmentFlag.AlignVCenter)
         self.column.addLayout(beside)
+        self.cautions = CautionsPart(p, self._cautions_unsaved)
+        self.column.addWidget(self.cautions)
         self.column.addStretch(1)
         self.add_close_row()
         self.resize(MEDIUM, self.sizeHint().height())
@@ -426,9 +430,17 @@ class SettingsWindow(Window):
                 with QSignalBlocker(self.themes):
                     self.themes.setCurrentIndex(at)
         self.brightness.set_palette(p, dark)
+        self.cautions.set_palette(p)
         self.themes.update()
         self.resize(self.width(), self.sizeHint().height())
         self.update()
+
+    def _cautions_unsaved(self, error: OSError) -> None:
+        # start-up: load the notice only on a settings write failure.
+        from .notice import Notice, reason
+
+        why = reason(error, paths.settings_file())
+        Notice("The Cautions Weren't Reset", why, self.p, self).exec()
 
     def _picked(self, at: int) -> None:
         name = self.themes.itemData(at, NAME_ROLE)

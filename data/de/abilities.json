@@ -929,6 +929,7 @@
       "name": "Magic Theory",
       "type": "arcane",
       "needs_experience": true,
+      "magus_default": true,
       "specialties": [
         "inventing spells",
         "enchanting items",

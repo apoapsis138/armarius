@@ -58,6 +58,7 @@ from .description import (
 from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
+from .move_forms import date_panel
 from .personal_gear import starting_gear, weights
 from .sheet import (
     Entry,
@@ -150,7 +151,9 @@ def character_worksheet(
 ) -> WorksheetView | None:
     """None if `viewer` neither runs nor plays such a character, or their
     creation is over."""
-    found = subject(saga, viewer, character_id, catalog, "In Creation")
+    with saga.snapshot():
+        found = subject(saga, viewer, character_id, catalog, "In Creation")
+        panel = date_panel(saga, viewer)
     if found is None:
         return None
     before = (*_steps(found, chosen_years or {}),)
@@ -162,6 +165,7 @@ def character_worksheet(
         saga_name=found.viewed.saga.name,
         season=now.season,
         year=now.year,
+        panel=panel,
         book_codes=catalog.codes,
         medallions=found.viewed.saga.medallions,
         id=character_id,

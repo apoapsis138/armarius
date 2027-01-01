@@ -30,8 +30,10 @@ from pydantic import (
     model_validator,
 )
 
+from ..calendarium import SeasonYear
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
+    MOST_COVENANTS_TOLD,
     MOST_WORDS,
     AddCalendarEntry,
     AddCondition,
@@ -74,6 +76,7 @@ from ..commands import (
     Move,
     NoteDeed,
     OverdidIt,
+    PlanSeason,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -96,6 +99,7 @@ from ..commands import (
     SetCreationXp,
     SetDate,
     SetDeathProphecyMet,
+    SetDefaultPlan,
     SetEpitaph,
     SetFatigueMarks,
     SetMagicalAid,
@@ -119,6 +123,8 @@ from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
     DAY_KINDS,
+    FIRST_YEAR,
+    LAST_YEAR,
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
     MOST_DAMAGE,
@@ -126,11 +132,14 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
+    MOST_GOAL,
     MOST_PAWNS,
     MOST_PLACE_NAME,
+    MOST_SEASONS_IN_RUN,
     MOST_TENDED,
     MOST_VIS_WORDS,
     SUPERNATURAL_REALMS,
+    Activity,
     Art,
     Aura,
     AuraChange,
@@ -146,6 +155,7 @@ from ..records import (
     Record,
     Recurrence,
     SagaDate,
+    Season,
     SupernaturalRealm,
     WoundCause,
     WoundLevel,
@@ -716,6 +726,24 @@ class DeleteConditionMsg(_CharacterMsg):
     condition_id: PlainId
 
 
+class PlanSeasonMsg(_CharacterMsg):
+    """No activity drops what is planned."""
+
+    type: Literal["plan_season"]
+    year: int = Field(ge=FIRST_YEAR - 1, le=LAST_YEAR)
+    season: Season
+    activity: Activity | None
+    place_id: PlainId | None = None
+    times: int = Field(default=1, ge=1, le=MOST_SEASONS_IN_RUN)
+    until: int | None = Field(default=None, ge=1, le=MOST_GOAL)
+    later: bool = False
+
+
+class SetDefaultPlanMsg(_CharacterMsg):
+    type: Literal["set_default_plan"]
+    activity: Activity | None
+
+
 class _SaidEntryMsg(_WireModel):
     """The whole of what a storyguide says of a Calendar entry. A recurrence
     with no day, or that contradicts itself, is refused as malformed."""
@@ -750,6 +778,9 @@ class DeleteCalendarEntryMsg(_EntryMsg):
 
 class RevealCalendarEntryMsg(_EntryMsg):
     type: Literal["reveal_calendar_entry"]
+    covenant_ids: list[PlainId] = Field(
+        default_factory=list[PlainId], max_length=MOST_COVENANTS_TOLD
+    )
 
 
 class HideCalendarEntryMsg(_EntryMsg):
@@ -1360,6 +1391,8 @@ CommandMessage = (
     | DeletePlaceMsg
     | RevealPlaceMsg
     | HidePlaceMsg
+    | PlanSeasonMsg
+    | SetDefaultPlanMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1777,6 +1810,30 @@ def _condition_command(
     )
 
 
+def _plan_command(
+    message: PlanSeasonMsg | SetDefaultPlanMsg, actor: Seat
+) -> PlanSeason | SetDefaultPlan:
+    read = RecordsRead(message.read)
+    if isinstance(message, SetDefaultPlanMsg):
+        return SetDefaultPlan(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            activity=message.activity,
+        )
+    return PlanSeason(
+        actor=actor,
+        read=read,
+        character_id=message.character_id,
+        season=SeasonYear(message.season, message.year),
+        activity=message.activity,
+        place_id=message.place_id,
+        times=message.times,
+        until=message.until,
+        later=message.later,
+    )
+
+
 def _gear_command(message: GiveGearMsg, actor: Seat) -> Request:
     return GiveGear(
         actor=actor,
@@ -1857,7 +1914,12 @@ def _calendar_command(
     if isinstance(message, DeleteCalendarEntryMsg):
         return DeleteCalendarEntry(actor=actor, read=read, entry_id=entry_id)
     if isinstance(message, RevealCalendarEntryMsg):
-        return RevealCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+        return RevealCalendarEntry(
+            actor=actor,
+            read=read,
+            entry_id=entry_id,
+            covenant_ids=tuple(message.covenant_ids),
+        )
     return HideCalendarEntry(actor=actor, read=read, entry_id=entry_id)
 
 
@@ -2211,6 +2273,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HidePlaceMsg()
         ):
             return _place_command(message, actor)
+        case PlanSeasonMsg() | SetDefaultPlanMsg():
+            return _plan_command(message, actor)
 
 
 def _json_value(value: object) -> object:
