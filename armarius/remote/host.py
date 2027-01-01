@@ -1402,25 +1402,32 @@ class RemoteHost:
     ) -> None:
         """Hand the writer `whole` with the host's own copy of its picture, so that
         nothing else a seat's file holds is kept or reaches another player. Its
-        connection goes on meanwhile, and ends this if it closes."""
-        try:
-            copied = await self._copied(whole)
-        finally:
-            session.in_flight -= 1
+        connection goes on meanwhile, and ends this if it closes. `whole` is
+        already counted among those unanswered."""
+        copied = await self._copied(whole)
         state = self._live_state(session)
-        if state is None or state.role != whole.as_role:
-            await self._say_role_changed(session, whole.request_id)
-        elif isinstance(copied, Refused):
-            await self._audit_off_loop(
-                whole.type,
-                session.seat_id,
-                copied.reason,
-                computer_id=session.computer_id,
-            )
+        same_role = state is not None and state.role == whole.as_role
+        if same_role and not isinstance(copied, Refused):
+            await self._start_counted(session, copied, admission)
+            return
+        session.in_flight -= 1
+        if same_role and isinstance(copied, Refused):
+            try:
+                await self._audit_off_loop(
+                    whole.type,
+                    session.seat_id,
+                    copied.reason,
+                    computer_id=session.computer_id,
+                )
+            except OSError:
+                log.exception("A seat's %s isn't in the audit log.", whole.type)
+                # In a task of its own, since closing cancels this one.
+                self._spawn(self._close_session(session))
+                return
             answer = _result_message(whole.request_id, copied)
-            await self._answer_piece(session, answer, whole)
-        else:
-            await self._start_command(session, copied, admission)
+            if await self._send_safe(session, answer, require_role=whole.as_role):
+                return
+        await self._say_role_changed(session, whole.request_id)
 
     async def _copied(self, whole: SetPortraitMsg) -> SetPortraitMsg | Refused:
         kind = opened_kind(suffix_for("portraits", whole.piece, whole.size))
@@ -1534,13 +1541,18 @@ class RemoteHost:
     async def _start_command(
         self, session: _Session, msg: CommandMessage, admission: int
     ) -> None:
+        if await self._has_room(session, msg.request_id):
+            session.in_flight += 1
+            await self._start_counted(session, msg, admission)
+
+    async def _start_counted(
+        self, session: _Session, msg: CommandMessage, admission: int
+    ) -> None:
+        """Start a Command already counted among its seat's unanswered ones."""
         assert session.seat_id is not None
-        if not await self._has_room(session, msg.request_id):
-            return
         command = build_command(msg, session.seat_id)
         asked = _HandedOver(msg.type, msg.as_role, admission)
         future, entered = await self._hand_over(session, command, asked)
-        session.in_flight += 1
         task = self.loop.create_task(
             self._finish_command(session, msg, command.discloses, future, entered)
         )

@@ -117,6 +117,8 @@ def _portrait(path: Path) -> bytes | None:
 def _shows(path: Path, chosen: Path) -> bool:
     """Whether the portrait kept has the pixels of the picture chosen."""
     kept = QImage.fromData(_portrait(path) or b"")
+    if kept.isNull():
+        return False
     was = QImage(str(chosen)).convertToFormat(kept.format())
     return kept.size() == was.size() and bytes(kept.constBits()) == bytes(
         was.constBits()

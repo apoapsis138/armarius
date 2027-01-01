@@ -358,6 +358,55 @@ async def test_a_picture_being_copied_goes_with_its_role_or_its_seat(
     assert _shown(saga_path) == (None, 1) and _files(saga_path) == 0
 
 
+async def test_a_copied_picture_keeps_its_place_and_leaves_a_newer_one_alone(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    writer: SingleWriter,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    counted: list[int] = []
+    submit, audit = writer.submit, host._audit_off_loop
+    began, go = threading.Event(), asyncio.Event()
+
+    def counting(*asked: Any, **more: Any) -> Any:
+        counted.extend(each.in_flight for each in host._sessions)
+        return submit(*asked, **more)
+
+    async def held(event: str, *asked: Any, **more: Any) -> None:
+        began.set()
+        await go.wait()
+        await audit(event, *asked, **more)
+
+    monkeypatch.setattr(writer, "submit", counting)
+    assert (await _ask(channel, _head(SMALL, "s")))["status"] == "applied"
+    assert counted == [1], "it is unanswered until the writer's answer is sent"
+
+    # One refused in a role since changed doesn't end another begun in the new one.
+    read = {"ch-ana": _shown(saga_path)[1]}
+    monkeypatch.setattr(host, "_audit_off_loop", held)
+    await send_json(channel, _head(TORN, "a", read=read))
+    assert await asyncio.to_thread(began.wait, 5)
+    host.set_role("ana", "storyguide")
+    await _told(channel, "storyguide")
+    head = _head(EVEN, "b", read=read, as_role="storyguide")
+    assert (await _ask(channel, head))["type"] == "portrait_wanted"
+    host.loop.call_soon_threadsafe(go.set)
+    refused = await recv_answer(channel)
+    assert (refused["request_id"], refused["reason"]) == ("a", "stale")
+    wanted = await _ask(channel, _part(EVEN, PIECE, "b", as_role="storyguide"))
+    assert wanted["status"] == "applied", wanted
+
+    # A refusal that can't be entered ends the connection unanswered.
+    read = {"ch-ana": _shown(saga_path)[1]}
+    monkeypatch.setattr(host, "_audit_path", saga_path.parent)
+    await send_json(channel, _head(TORN, "c", read=read, as_role="storyguide"))
+    with pytest.raises(ChannelError):
+        await recv_answer(channel)
+    pipe.close_peer()
+
+
 async def test_a_seat_closed_as_its_portrait_is_checked_is_told_only_that(
     host: RemoteHost,
     identity: ident.HostIdentity,
