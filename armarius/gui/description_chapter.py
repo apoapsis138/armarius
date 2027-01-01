@@ -12,7 +12,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
@@ -27,7 +28,7 @@ from .places import at
 from .score_bars import Band, trait_list
 from .sections import dim_line, fact_grid, prose, section
 from .sheet_parts import TextBlock, subheading
-from .style.tokens import S
+from .style.tokens import XL, S
 from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
 
@@ -158,9 +159,39 @@ def _glance(sheet: SheetView, line: SectionView | None, on: On) -> QWidget:
     return _spaced(section("At a Glance", on.p, shown, buttons=buttons))
 
 
+def _known_by_name(listed: SectionView, on: On) -> QWidget:
+    """A row for each Player, with the button that has them forget at its end."""
+    p, columns = on.p, (*listed.columns, "")
+    model = rows_model(columns, [(x.key, x.cells) for x in listed.entries], ())
+    table = rows_view(model, p, on.picks.chooser(listed.key), stretch=1)
+    table.setAccessibleName(listed.title)
+    on.picks.listed(listed.key, partial(mark_key, table))
+    wire_listed_view(table, listed, on.picks, on.ask)
+    table.setColumnWidth(0, table.columnWidth(0) + 3 * XL)
+    last = len(columns) - 1
+    for place, entry in enumerate(listed.entries):
+        for act in entry.acts:
+            press = partial(_press, on.ask, act)
+            button = at(QPushButton(f"✘ {act.label}"), listed.key, act.in_full)
+            button.setObjectName("marked")
+            button.setAccessibleName(act.in_full)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(press)
+            table.setIndexWidget(model.index(place, last), button)
+            wide = button.sizeHint().width()
+            table.setColumnWidth(last, max(table.columnWidth(last), wide))
+    return _part(_counted(listed), p, at(table, listed.key))
+
+
+def _press(ask: Callable[[Act], object], act: Act, _checked: bool = False) -> None:
+    ask(act)
+
+
 def description_parts(sheet: SheetView, sections: Sections, on: On) -> list[QWidget]:
+    known_to = sections.get("known_by_name")
     return [
         _glance(sheet, sections.get("tradition_line"), on),
+        *([_known_by_name(known_to, on)] if known_to else []),
         *(draw(sections[key], on) for key, draw in PARTS.items() if key in sections),
     ]
 

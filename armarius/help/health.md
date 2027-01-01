@@ -106,7 +106,9 @@ Any other total keeps the wound as it is, and adds +3 to its later rolls until i
 - **Surgical Empiricus** halves Chirurgy outside their specialization (DE p. 146). The form asks of each wound they tend whether the specialization fits it.
 - **Magical aid** is a spell such as *Purification of the Festering Wounds*, with its bonus and its days. It must last "for the whole of the recovery period" (DE p. 406), so it counts only on a roll whose whole interval it covers. While the aid lasts, you can count the intervals again from its first day, but not for a wound whose roll is already waiting.
 
-A player sees nobody where the medic is someone they don't know of. Saving the form leaves that medic in place, unless the player picks another.
+**A hidden character as the medic.** Once you name one, the patient's player knows them by name and reads nothing else of them, not even their score. The form says whose player will know whom before you press **Save and Reveal**. To keep them secret, name **Someone else** with a score.
+
+The name stays known when the medic changes. Their storyguide can have a player [forget it](help:known-by-name). A player who wasn't told sees nobody there. Saving the form leaves that medic in place, unless the player picks another.
 
 ### Overdoing it
 <!-- help: overdid-it -->

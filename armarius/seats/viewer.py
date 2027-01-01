@@ -6,7 +6,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from ..records import HOST, TROUPE, Book, Character, PlayState, Record, Role, SeasonPlan
+from ..records import (
+    HOST,
+    TROUPE,
+    Book,
+    Character,
+    Disclosure,
+    PlayState,
+    Record,
+    Role,
+    SeasonPlan,
+)
 
 #: What a viewer is to a record, from the least to the most.
 Standing = Literal["anyone", Role]
@@ -26,6 +36,12 @@ class Viewer:
     def is_player(self, actor: str) -> bool:
         """Whether `actor` names this viewer, in the player role."""
         return self.is_named_player and actor == self.id
+
+    def was_told(self, told: Disclosure) -> bool:
+        """Whether it was to this viewer, in the player role, or to every player."""
+        return self.is_player(told.player_id) or (
+            self.is_named_player and told.player_id == TROUPE
+        )
 
     def runs(self, record: Record) -> bool:
         """Whether the viewer is a storyguide of `record`: it is theirs, or

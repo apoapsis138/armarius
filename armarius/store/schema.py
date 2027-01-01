@@ -820,6 +820,18 @@ def _migrate_v37(connection: Connection) -> None:
             )
 
 
+#: Who was told of what, apart from the records themselves: putting a season
+#: back replaces every record, and nobody forgets a name by it. So `record_id` is
+#: no foreign key, and a row outlives its record in case that is put back.
+_V38 = (
+    """CREATE TABLE disclosure (
+        record_id TEXT NOT NULL CHECK (record_id <> ''),
+        player_id TEXT NOT NULL CHECK (player_id <> ''),
+        degree TEXT NOT NULL CHECK (degree <> ''),
+        PRIMARY KEY (record_id, player_id)
+    ) STRICT""",
+)
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -858,4 +870,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V35),
     _statements(_V36),
     _migrate_v37,
+    _statements(_V38),
 )

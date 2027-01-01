@@ -8,10 +8,12 @@ from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from ..catalog import Catalog
-from ..commands import Command, SetMedics
+from ..commands import Command, SetMedics, revealed_by_medic
 from ..records import (
     MOST_AID,
     MOST_MEDIC_SCORE,
+    TROUPE,
+    UNNAMED,
     Character,
     MagicalAid,
     Medic,
@@ -24,7 +26,7 @@ from ..store import SagaReads
 from .almanac import SmallCalendar, almanac
 from .creation import called
 from .entry_choices import Asking
-from .forms import Answer, FormRequest
+from .forms import Answer, Asked, FormRequest
 from .health_forms import alive, wound_named
 from .medics import (
     Medics,
@@ -39,7 +41,8 @@ from .subject import character_read
 
 _NOBODY: Final = "nobody"
 _OTHER: Final = "other"
-#: The medic they have, for one no pick names: an outsider, or one since gone.
+#: The medic they have, for one no pick names: an outsider, or one the asker
+#: knows by name alone.
 _HELD: Final = "held"
 _WHO: Final = "who "
 
@@ -136,6 +139,8 @@ class EditCareForm:
                 return None
             medics = medics_of(saga, viewer, found.character, catalog)
             tending = _everyone_tending(saga, viewer, catalog)
+            as_chirurgeon = _reveals(saga, self.character_id, tending, "injury")
+            as_physician = _reveals(saga, self.character_id, tending, "disease")
             days = almanac(saga, viewer, catalog)
         who, calendar = found.character, days.calendar()
         chirurgeons = _tending(
@@ -157,6 +162,20 @@ class EditCareForm:
             )
             return asking, tended
 
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, tended = answered(given)
+            picked = (
+                (tended.chirurgeon, as_chirurgeon),
+                (tended.physician, as_physician),
+            )
+            told = {
+                reveals[medic.character_id]: None
+                for medic, reveals in picked
+                if isinstance(medic, Medic) and medic.character_id in reveals
+            }
+            asking.advice += told
+            return replace(asking.asked(), confirm="Save and Reveal" if told else "")
+
         def build(answers: Mapping[str, Answer]) -> Command:
             _, tended = answered(answers)
             aid, fits = tended.aid, tended.fits
@@ -176,7 +195,7 @@ class EditCareForm:
 
         return FormRequest(
             title=f"Edit Care: {called(found.seen)}",
-            asks=lambda given: answered(given)[0].asked(),
+            asks=asks,
             build=build,
             confirm="Save",
         )
@@ -193,6 +212,29 @@ def _everyone_tending(
     )
     contexts = [each[0].rules for each in found if each]
     return tuple(sorted(contexts, key=lambda each: each.character.name.casefold()))
+
+
+def _reveals(
+    saga: SagaReads,
+    patient_id: str,
+    everyone: tuple[RuleContext, ...],
+    cause: WoundCause,
+) -> dict[str, str]:
+    """What naming each of them for what `cause` did would tell the patient's
+    player, in a sentence, by id; only those whose name it would."""
+    patient = saga.get(Character, patient_id).record
+    words: dict[str, str] = {}
+    for each in everyone:
+        medic = Medic(character_id=each.character.id)
+        for told in revealed_by_medic(saga, patient, medic, cause):
+            name = told.hidden.name or UNNAMED
+            whose = f"{patient.name or UNNAMED}'s player"
+            if patient.owner == TROUPE:
+                whose = "Every player"
+            words[told.hidden.id] = (
+                f"☞ {whose} will know {name} by name. Nothing else of theirs is shown."
+            )
+    return words
 
 
 def _tending(
@@ -213,7 +255,7 @@ def _tending(
     starts = _NOBODY
     if said := medic_named(held, cause, medics, catalog):
         by_id = held.character_id if held else None
-        starts = f"{_WHO}{by_id}" if by_id else _HELD
+        starts = f"{_WHO}{by_id}" if by_id in medics.read else _HELD
         named.setdefault(starts, said)
     named[_OTHER] = "Someone else"
     return _Tending(
