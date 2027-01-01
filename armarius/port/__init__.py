@@ -129,6 +129,7 @@ from .season_plans import (
     seasons_owed,
 )
 from .sheet import (
+    SEASON_KINDS,
     CellPick,
     Confidence,
     DatePanel,
@@ -138,6 +139,8 @@ from .sheet import (
     PageView,
     Passage,
     Remark,
+    SeasonKind,
+    SeasonMark,
     Section,
     SectionSlot,
     SectionView,
@@ -189,6 +192,7 @@ __all__ = [
     "SAVED_SETTINGS_KEY",
     "SAVED_TITLE",
     "SAVE_TIP",
+    "SEASON_KINDS",
     "SECTIONS",
     "SETTINGS_SECTION",
     "SHORT_NAMES",
@@ -290,6 +294,8 @@ __all__ = [
     "SavedSettingsView",
     "ScoreEdits",
     "SeasonEstimate",
+    "SeasonKind",
+    "SeasonMark",
     "SeasonsOwed",
     "Section",
     "SectionSlot",

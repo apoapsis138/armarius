@@ -149,6 +149,12 @@ def _entry(
     )
 
 
+def with_aura(over: AurasToday) -> str:
+    """The Place by name, with any aura of today's the viewer knows of."""
+    name, now = over.place.record.name or UNNAMED, _now(over)
+    return name if now == NOTHING else f"{name} ({now})"
+
+
 def _now(over: AurasToday) -> str:
     """The aura in sway today, or each the viewer knows of."""
     if over.in_full:

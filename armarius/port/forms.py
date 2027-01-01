@@ -26,7 +26,7 @@ from ..store import SagaReads
 if TYPE_CHECKING:
     from ..commands import UndoAdvance
     from .almanac import SmallCalendar
-    from .sheet import Passage, SectionView, Summary
+    from .sheet import Fact, Passage, SectionView, Summary
 
 #: What is said of a change to something changed since it was asked about.
 OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
@@ -176,6 +176,8 @@ class Question:
     #: When set, words typed in this short text are read as an age in this saga
     #: year and stored as a year of birth; None keeps the words as typed.
     age_year: int | None = None
+    #: The heading it and those after it are under, in a form asked in parts.
+    heading: str = ""
     #: Whether it is short enough to go on the line of the question before it.
     runs_on: bool = False
     #: In a block, the key of the number that picking one of its choices fills
@@ -257,6 +259,10 @@ class Asked:
     advice: str = ""
     #: What else to know before agreeing, each part under its title.
     passages: tuple[Passage, ...] = ()
+    #: What the answers come to, each table under its title after the questions.
+    tables: tuple[SectionView, ...] = ()
+    #: What else they come to, said after the tables.
+    facts: tuple[Fact, ...] = ()
     #: Optional secondary action shown on the opposite side of the button bar.
     aside: Act | None = None
 

@@ -58,6 +58,12 @@ def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
     ]
 
 
+def plans_their_own(who: Character) -> bool:
+    """Whether a player plans each of their seasons, as for every magus and
+    companion who has one. Anyone else may be left to do as they do by default."""
+    return who.owner != "" and who.type != "grog"
+
+
 @dataclass(frozen=True, slots=True)
 class _Spending:
     """Somebody the season is still to end for, and what they planned for it."""
@@ -80,8 +86,7 @@ class _Spending:
         out: a player's magus or companion, unless they can do nothing at all
         or wounds took all of it."""
         return (
-            self.who.owner != ""
-            and self.who.type != "grog"
+            plans_their_own(self.who)
             and not is_incapacitated(self.who)
             and not self.lost_to_wounds
         )
@@ -195,7 +200,7 @@ def _outcome(
             year=now.year,
             season=now.season,
             activity=doing,
-            place_id=_known_home(working.saga, who),
+            place_id=known_home(working.saga, who),
             days_away=spent.days_away if spent else 0,
             # What they do by default counts as work, whatever it is.
             work_excused=activity is not None,
@@ -219,7 +224,7 @@ def _outcome(
     return save
 
 
-def _known_home(saga: SagaReads, who: Character) -> str | None:
+def known_home(saga: SagaReads, who: Character) -> str | None:
     """Where they are if nobody said: where their covenant stands. None for a
     covenant not every seat knows of, as whoever knows the Place would learn of
     it."""

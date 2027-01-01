@@ -193,7 +193,8 @@ def test_a_year_planned_with_too_little_work_says_what_is_owed(
 ):
     spending_as(monkeypatch, *uses)
     others = [STUDY] * (len(uses) - 1)
-    assert too_little_work(holding(*held), 1220, STUDY, others=others) == said
+    short = too_little_work(holding(*held), 1220, STUDY, others=others)
+    assert (short.words if short else "") == said
 
 
 def test_what_turns_by_the_year_may_be_held_twice_or_come_from_a_pack():

@@ -517,7 +517,8 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     assert codex is not None
     # Flamma is in play, so nothing of their creation is shown.
     chapters = (
-        "Description|Abilities|Virtues & Flaws|Hermetic Magic|Inventory|Secrets|Manage"
+        "Description|Abilities|Virtues & Flaws|Hermetic Magic|Inventory|Planning"
+        "|Secrets|Manage"
     )
     assert codex.chapters() == chapters.split("|")
     assert "Magus  ·  no covenant  ·  Spring 1220" in words(window.page())

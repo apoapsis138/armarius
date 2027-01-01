@@ -43,6 +43,7 @@ from .inventory_chapter import LISTS, inventory_parts
 from .picks import Pick, Picks, Shown, mark_among
 from .pictures import PortraitSource, why_not_drawn
 from .places import at
+from .planning_chapter import PLANNING, planning_parts
 from .portrait_frame import Frame
 from .seal import Seal
 from .season_panel import SeasonPanel
@@ -218,6 +219,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "personal_gear": plain,
         **dict.fromkeys(LISTS, plain),
         **dict.fromkeys(HEALTH, plain),
+        **dict.fromkeys(("seasons_ahead", "seasons"), plain),
         "secrets": Shown(shows=False),
     }
 
@@ -270,6 +272,10 @@ def _tradition(page: CharacterSheet) -> list[QWidget]:
 
 def _inventory(page: CharacterSheet) -> list[QWidget]:
     return inventory_parts(page.sections, _on(page))
+
+
+def _planning(page: CharacterSheet) -> list[QWidget]:
+    return planning_parts(page.sections, _on(page))
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:
@@ -368,6 +374,7 @@ CHAPTERS: dict[str, Chapter] = {
     "Inventory": Chapter(
         icon="inventory", sections=("personal_gear", *LISTS), parts=_inventory
     ),
+    "Planning": Chapter(icon="hourglass", sections=PLANNING, parts=_planning),
     "Secrets": Chapter(icon="secrets", sections=("secrets",), parts=_secrets),
     "Known": Chapter(icon="secrets", sections=("known_secrets",), parts=_known),
     "Manage": Chapter(icon="manage", sections=("characteristics",), parts=_manage),
