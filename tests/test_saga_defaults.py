@@ -17,7 +17,7 @@ from conftest import (
     saga_snapshot,
     writer_on,
 )
-from season_kit import THEORY, advance, plans
+from season_kit import advance, plans
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
@@ -68,7 +68,6 @@ ANA, SG = Viewer("ana", "player"), Viewer("sg", "storyguide")
 BRAWL = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_brawl"),))
 CREO = Activity(name="exposure", subjects=(PlanSubject(art="creo"),))
 STEALTH = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_stealth"),))
-TAUGHT = Activity(name="taught", subjects=(THEORY,))
 #: With an Ability to go on with, which is what the rule has them do.
 GROG = Character(
     id="marcus",
@@ -76,6 +75,8 @@ GROG = Character(
     type="grog",
     abilities=(AbilityXp(id="ab_athletics", xp=5),),
 )
+#: With the Ability that `BRAWL` is for, and a better one.
+FIGHTER = replace(GROG, abilities=(*GROG.abilities, AbilityXp(id="ab_brawl", xp=1)))
 MSG: dict[str, Any] = {
     "type": "set_saga_default",
     "request_id": "r",
@@ -99,13 +100,19 @@ def test_only_a_storyguide_sets_one_and_a_stale_or_impossible_one_is_refused(
     tmp_path: Path,
 ):
     path = new_saga(tmp_path)
-    no_ability = replace(BRAWL, subjects=(PlanSubject(ability_id="vf_tough"),))
+    wrong_subjects = (
+        PlanSubject(ability_id="vf_tough"),
+        PlanSubject(ability_id="ab_area_lore"),
+        PlanSubject(ability_id="ab_brawl", detail="Fists"),
+    )
+    wrongs = [replace(BRAWL, subjects=(each,)) for each in wrong_subjects]
+    wrongs += [replace(BRAWL, name=each) for each in ("taught", "reading")]
     with writer_on(path) as writer, SagaReader.open(path) as saga:
         writer.admit("ana", "player")
         writer.admit("sg", "storyguide")
         by_ana = setting(actor=Seat("ana"))
         assert_refused_unchanged(writer, path, by_ana, reason="not permitted")
-        for wrong in (no_ability, TAUGHT):
+        for wrong in wrongs:
             assert_refused_unchanged(writer, path, setting(wrong), reason="invalid")
         sent(writer, setting(actor=Seat("sg")))
         assert saga.info() == replace(INFO, default_plans=DefaultPlans(grogs=BRAWL))
@@ -117,15 +124,24 @@ def test_only_a_storyguide_sets_one_and_a_stale_or_impossible_one_is_refused(
 @pytest.mark.parametrize(
     "who, default, used",
     [
-        (GROG, BRAWL, True),
-        (replace(GROG, type="companion"), BRAWL, False),
-        (replace(GROG, default_plan=STEALTH), BRAWL, False),
+        (FIGHTER, BRAWL, True),
+        (replace(FIGHTER, type="companion"), BRAWL, False),
+        (replace(FIGHTER, default_plan=STEALTH), BRAWL, False),
         # A grog has no Arts to learn.
-        (GROG, CREO, False),
-        (replace(GROG, owner="ana"), BRAWL, False),
-        (replace(GROG, owner=TROUPE), BRAWL, False),
+        (FIGHTER, CREO, False),
+        (GROG, BRAWL, False),
+        (replace(FIGHTER, owner="ana"), BRAWL, False),
+        (replace(FIGHTER, owner=TROUPE), BRAWL, False),
     ],
-    ids=["a grog", "no grog", "own default", "can't", "a player's", "the troupe's"],
+    ids=[
+        "a grog",
+        "no grog",
+        "own default",
+        "can't",
+        "without the Ability",
+        "a player's",
+        "the troupe's",
+    ],
 )
 def test_it_is_for_those_of_its_type_without_a_player_or_a_default_of_their_own(
     tmp_path: Path, who: Character, default: Activity, used: bool

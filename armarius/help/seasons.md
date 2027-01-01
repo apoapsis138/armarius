@@ -44,7 +44,7 @@ The list has everything a season can be spent on. What the character did last is
 
 One plan can be made for up to 40 seasons together. It is refused if the character already has a plan for any of the seasons after the first.
 
-A plan can also go on **until done**, which means until every Ability or Art it teaches has the score you name. Armarius plans as many seasons as it should take. If the last of them ends and the score isn't there, it plans another. If the score comes early, it drops the seasons left over. Moving the rest of the seasons to another Place keeps the score they go on to.
+A plan can also go on **until done**, which means until every Ability or Art it teaches has the score you name. Armarius plans as many seasons as it should take. If the last of them ends and the score isn't there, it plans another. If the score comes early, it drops the seasons left over and keeps only any days away in them. Moving the rest of the seasons to another Place keeps the score they go on to.
 
 Changing or dropping one of several seasons changes that one alone, or that one and all the later ones together.
 
@@ -83,7 +83,7 @@ A grog, or a character no player has, who has no plan they can carry out gains E
 The storyguide can choose something else, which counts as a season of work whatever it is:
 
 - **Default Plan**, on a character's Planning chapter, is for that character, and comes first.
-- **Default Plans**, in [Saga Settings](help:saga-settings), are for every magus, companion or grog with no player. A character who belongs to a player or to the whole troupe has a player. One who can't do what is set does as the rules suggest.
+- **Default Plans**, in [Saga Settings](help:saga-settings), are for every magus, companion or grog with no player. A character who belongs to a player or to the whole troupe has a player. One who can't do what is set, or doesn't have the Ability it is for, does as the rules suggest.
 
 Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 

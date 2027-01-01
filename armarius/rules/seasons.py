@@ -167,10 +167,16 @@ def group_default(plans: DefaultPlans, group: DefaultGroup) -> Activity | None:
 
 def chosen_default(context: RuleContext) -> Activity | None:
     """What a storyguide set for a season nobody planned, if they could spend one
-    so: for them, or for everyone like them who has no player."""
+    so: for them, or for everyone like them who has no player and has the Ability."""
     who = context.character
     saga_s = group_default(context.saga.default_plans, default_group(who))
-    for chosen in (who.default_plan, None if who.owner else saga_s):
+    held = {each.key for each in who.abilities}
+    if who.owner or any(
+        each.ability_id and each.key not in held
+        for each in (saga_s.subjects if saga_s else ())
+    ):
+        saga_s = None
+    for chosen in (who.default_plan, saga_s):
         if chosen and season_hindrance(context, chosen) is None:
             return chosen
     return None

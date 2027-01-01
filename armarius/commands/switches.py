@@ -26,6 +26,7 @@ from ..rules import (
     DefaultGroup,
     RuleKey,
     apply_settings_choices,
+    blank_problem,
     group_default,
     is_on,
     switched,
@@ -219,10 +220,12 @@ class SetSagaDefault(Command):
                 reason="stale",
             )
         for each in self.activity.subjects if self.activity else ():
-            if each.ability_id and not isinstance(
-                change.catalog.get(each.ability_id), Ability
-            ):
-                raise Refusal("There is no such Ability.")
+            if each.ability_id:
+                ability = change.catalog.get(each.ability_id)
+                if not isinstance(ability, Ability):
+                    raise Refusal("There is no such Ability.")
+                if problem := blank_problem(ability, each.detail):
+                    raise Refusal(problem)
         try:
             plans = replace(info.default_plans, **{self.group: self.activity})
         except ValueError as error:
