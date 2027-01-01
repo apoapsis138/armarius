@@ -38,6 +38,16 @@ from ..records import (
 from .events import Event
 from .shapes import Citation
 
+__all__ = [
+    "MOST_EVENT_BYTES",
+    "MOST_EVENT_ROWS",
+    "SUGGESTED_EVENTS",
+    "EventsRefused",
+    "Problem",
+    "ReadEvent",
+    "read_events",
+]
+
 #: The list of events that comes with the app, read as any other file is.
 SUGGESTED_EVENTS: Final = Path(__file__).with_name("suggested_events.csv")
 MOST_EVENT_BYTES: Final = 256 * 1024
@@ -241,15 +251,15 @@ def _recurrence(written: dict[str, str]) -> Recurrence:
         return int(cell) if column in _NUMBERS and _WHOLE.fullmatch(cell) else cell
 
     return Recurrence(
-        recurs=cast("Recurs", written["recurs"]),
-        year=cast("int | None", said("year")),
-        month=cast("int | None", said("month")),
-        day=cast("int | None", said("day")),
-        weekday=cast("Weekday | None", said("weekday")),
-        which=cast("Which | None", said("which")),
-        easter_offset=cast("int | None", said("easter_offset")),
-        first_year=cast("int | None", said("first_year")),
-        last_year=cast("int | None", said("last_year")),
+        recurs=cast(Recurs, written["recurs"]),
+        year=cast(int | None, said("year")),
+        month=cast(int | None, said("month")),
+        day=cast(int | None, said("day")),
+        weekday=cast(Weekday | None, said("weekday")),
+        which=cast(Which | None, said("which")),
+        easter_offset=cast(int | None, said("easter_offset")),
+        first_year=cast(int | None, said("first_year")),
+        last_year=cast(int | None, said("last_year")),
     )
 
 
@@ -280,7 +290,7 @@ def _word(row: int, column: str, said: str = _UNKNOWN_WORD) -> EventsRefused:
 def _recurrence_refused(
     row: int, column: str, written: dict[str, str]
 ) -> EventsRefused:
-    recurs = cast("Recurs", written["recurs"])
+    recurs = cast(Recurs, written["recurs"])
     said = written.get(column, "")
     unused = column not in (*NEEDS[recurs], *_YEARS) or (
         recurs == "once" and column in _YEARS
