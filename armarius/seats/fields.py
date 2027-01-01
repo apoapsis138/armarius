@@ -319,6 +319,8 @@ FIELDS: Table = {
                     "applied",
                     "missed",
                     "gains",
+                    "days_away",
+                    "work_excused",
                 )
             },
             "place_id": Field("anyone", None, link=True),

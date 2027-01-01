@@ -224,12 +224,21 @@ def _may_change_vis(
     return _may_act_for(viewer, asked, saga)
 
 
+def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool:
+    """Whoever runs or plays the character, but their storyguide alone says that
+    they are away or need not work."""
+    if asked.ruling is not None and not _runs_the_character(viewer, asked, saga):
+        return False
+    return _may_act_for(viewer, asked, saga)
+
+
 def _runs_the_character(
     viewer: Viewer,
     asked: AddRawVis
     | AwardConfidence
     | Delete
     | EditRawVis
+    | PlanSeason
     | RaiseConfidenceScore
     | RemoveWound
     | RollCommand
@@ -375,7 +384,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     DeleteRawVis: _may_act_for,
     GiveRawVis: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
-    PlanSeason: _may_act_for,
+    PlanSeason: _may_plan_season,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 
-from ..calendarium import SeasonYear, next_season, season_of
+from ..calendarium import SeasonYear, last_night, next_season, season_of
 from ..catalog import Catalog
 from ..records import (
     LAST_YEAR,
@@ -21,6 +21,8 @@ from ..records import (
 from ..rules import (
     NO_AURA,
     RuleContext,
+    TimeLost,
+    days_hurt_after,
     default_activity,
     gains_label,
     has_days,
@@ -29,6 +31,7 @@ from ..rules import (
     season_gains,
     season_hindrance,
     season_label,
+    time_lost,
     too_little_work,
     with_gains,
 )
@@ -46,8 +49,13 @@ def order_of(season: SeasonYear) -> tuple[int, int]:
 
 def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
     """What they do with each season of that year that is planned or worked out.
-    One in which they could do nothing was given to nothing of their own."""
-    return [each.activity for each in plans if each.year == year and not each.missed]
+    One in which they could do nothing was given to nothing of their own, and one
+    that was excused counts as work."""
+    return [
+        each.activity
+        for each in plans
+        if each.year == year and not each.missed and not each.work_excused
+    ]
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +64,9 @@ class _Spending:
 
     context: RuleContext
     plan: SeasonPlan | None
+    lost: TimeLost
+    #: Whether wounds leave them no month of it, if they last until it ends.
+    gone: bool
     #: Why the plan can't be carried out; empty if it can, or if there is none.
     problem: str
 
@@ -66,11 +77,13 @@ class _Spending:
     @property
     def is_waited_for(self) -> bool:
         """Whether the season can't end before they have a plan they can carry
-        out: a player's magus or companion, unless they can do nothing at all."""
+        out: a player's magus or companion, unless they can do nothing at all
+        or wounds took all of it."""
         return (
             self.who.owner != ""
             and self.who.type != "grog"
             and not is_incapacitated(self.who)
+            and not self.gone
         )
 
 
@@ -91,17 +104,21 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
         if not has_days(who) or (plan and plan.applied):
             continue
         context = RuleContext(saga=info, character=who, aura=NO_AURA, catalog=catalog)
-        found.append(_Spending(context, plan, _problem(context, plan)))
+        lost = time_lost(who, now, plan.days_away if plan else 0)
+        hurt = days_hurt_after(context, last_night(now))
+        gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
+        problem = _problem(context, plan, lost)
+        found.append(_Spending(context, plan, lost, gone, problem))
     return found
 
 
-def _problem(context: RuleContext, plan: SeasonPlan | None) -> str:
+def _problem(context: RuleContext, plan: SeasonPlan | None, lost: TimeLost) -> str:
     """Why the plan can't be carried out in the season now ending."""
     if plan is None:
         return ""
     if is_incapacitated(context.character):
         return "They are Incapacitated."
-    stops = season_hindrance(context, plan.activity)
+    stops = season_hindrance(context, plan.activity, lost)
     return stops.words if stops else ""
 
 
@@ -165,7 +182,7 @@ def _outcome(
     None for one who did nothing of what was planned, nor anything else."""
     context, who = spending.context, spending.who
     now = season_of(context.saga.date)
-    gains = season_gains(context, activity) if activity else ()
+    gains = season_gains(context, activity, spending.lost) if activity else ()
     after = with_gains(who, gains)
     spent = spending.plan
     if spent is None or spending.problem:
@@ -179,6 +196,7 @@ def _outcome(
             season=now.season,
             activity=doing,
             place_id=_known_home(working.saga, who),
+            days_away=spent.days_away if spent else 0,
         )
     spent = replace(spent, applied=True, missed=activity is None, gains=gains)
     words = _told(spending, activity, gains, now)
@@ -227,7 +245,8 @@ def _told(
         begins = f"{name} couldn't do what was planned for {now}, and spent it in {did}"
     else:
         begins = f"{name} had no plan for {now}, and spent it in {did}"
-    return f"{begins}. They gained {gains_label(context, gains)}."
+    gained = f"{begins}. They gained {gains_label(context, gains) or 'nothing'}."
+    return f"{gained} {spending.lost.words}".rstrip()
 
 
 def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -> str:
@@ -256,7 +275,13 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
     if season is None:
         return " They have no season free to go on with it."
     more = replace(
-        spent, id="", year=season.year, season=season.season, applied=False, gains=()
+        spent,
+        id="",
+        year=season.year,
+        season=season.season,
+        applied=False,
+        gains=(),
+        days_away=0,
     )
     working.plan(more)
     return f" They are to go on with it in {season}."
@@ -272,8 +297,9 @@ def _next_to_spend(
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
         others = spent_in(season.year, plans)
-        if season not in taken and not too_little_work(
-            context, season.year, spent.activity, others=others
+        if season not in taken and (
+            spent.work_excused
+            or not too_little_work(context, season.year, spent.activity, others=others)
         ):
             return season
         season = next_season(season)

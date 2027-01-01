@@ -1047,6 +1047,11 @@ class SeasonPlan(Record):
     #: only what was planned.
     missed: bool = False
     gains: tuple[PlanGain, ...] = ()
+    #: How many days of it their storyguide says they are away, such as on an
+    #: adventure, apart from any they are badly hurt for.
+    days_away: int = 0
+    #: Whether their storyguide lets it count as a season of work they owe.
+    work_excused: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1061,6 +1066,8 @@ class SeasonPlan(Record):
             check_plain_id(self.run_id, "run_id")
         _check_flag(self.applied, "applied")
         _check_flag(self.missed, "missed")
+        _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        _check_flag(self.work_excused, "work_excused")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):

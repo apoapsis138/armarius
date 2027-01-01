@@ -26,6 +26,7 @@ from .counted_xp import ability_score, art_score
 from .experience import with_ability, with_art_xp
 from .ledger import joined, label_of
 from .modifiers import facts_in_force, has_the_gift
+from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
 
 #: The Source Quality of Exposure, which may be split evenly between two
@@ -47,7 +48,8 @@ class _Doing:
     #: What stops them; None if nothing does.
     hindrance: Callable[[RuleContext, Activity], Hindrance | None]
     #: What a season of it gives one whom nothing stops.
-    gains: Callable[[RuleContext, Activity], tuple[PlanGain, ...]]
+    gains: Callable[[RuleContext, Activity, TimeLost], tuple[PlanGain, ...]]
+    effort: Effort = "none"
 
 
 def _unexposed(context: RuleContext, activity: Activity) -> Hindrance | None:
@@ -55,9 +57,14 @@ def _unexposed(context: RuleContext, activity: Activity) -> Hindrance | None:
     return next((each for each in found if each), None)
 
 
-def _exposure(_: RuleContext, activity: Activity) -> tuple[PlanGain, ...]:
-    each_gives = EXPOSURE_QUALITY // len(activity.subjects)
-    return tuple(PlanGain(subject=each, xp=each_gives) for each in activity.subjects)
+def _exposure(
+    _: RuleContext, activity: Activity, lost: TimeLost
+) -> tuple[PlanGain, ...]:
+    """Any odd point goes to what they named first."""
+    share, odd = divmod(lost.left_of(EXPOSURE_QUALITY), len(activity.subjects))
+    each_gets = (share + (at < odd) for at in range(len(activity.subjects)))
+    shared = zip(activity.subjects, each_gets, strict=True)
+    return tuple(PlanGain(subject=each, xp=xp) for each, xp in shared if xp)
 
 
 ACTIVITIES: Mapping[ActivityName, _Doing] = {
@@ -98,14 +105,19 @@ def teaching_use(context: RuleContext) -> SeasonUse:
     return "work" if teaches else "free"
 
 
-def season_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
+def season_hindrance(
+    context: RuleContext, activity: Activity, lost: TimeLost = NO_TIME_LOST
+) -> Hindrance | None:
     """What stops them spending a season so; None if nothing does."""
-    return ACTIVITIES[activity.name].hindrance(context, activity)
+    doing = ACTIVITIES[activity.name]
+    return doing.hindrance(context, activity) or kept_from(doing.effort, lost)
 
 
-def season_gains(context: RuleContext, activity: Activity) -> tuple[PlanGain, ...]:
-    """What a season of it gives them in each subject."""
-    return ACTIVITIES[activity.name].gains(context, activity)
+def season_gains(
+    context: RuleContext, activity: Activity, lost: TimeLost = NO_TIME_LOST
+) -> tuple[PlanGain, ...]:
+    """What a season of it gives them in each subject that it gives anything in."""
+    return ACTIVITIES[activity.name].gains(context, activity, lost)
 
 
 def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:

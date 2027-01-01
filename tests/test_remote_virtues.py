@@ -421,8 +421,8 @@ def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:
         "LatestRoll": "GetLatestRollMsg",
     }
     named = {otherwise.get(n, f"{n}Msg") for n in (each.__name__ for each in built)}
-    # A storyguide's own messages, for the same Commands with a Taint.
-    named |= {"AddTaintedRawVisMsg", "EditTaintedRawVisMsg"}
+    # A storyguide's own messages, for the same Commands with a Taint or a ruling.
+    named |= {"AddTaintedRawVisMsg", "EditTaintedRawVisMsg", "PlanSeasonRuledMsg"}
     assert named == {each.__name__ for each in get_args(protocol.CommandMessage)}
     waiting = {**HOST_ONLY_COMMANDS, **PENDING_REMOTE_WIRE}
     assert len(waiting) == len(HOST_ONLY_COMMANDS) + len(PENDING_REMOTE_WIRE)
