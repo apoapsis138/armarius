@@ -394,7 +394,12 @@ def test_too_few_seasons_of_work_wait_for_a_ruling(
     for days in (0, 3):
         _save(writer, path, form, days_away=days)
         assert [each.work_excused for each in plans(path, "grog")] == [False, True]
-    # What was ruled of one season of a run says nothing of those after it.
+    # What was ruled of one season says nothing of those added after it, nor of
+    # the rest of a run.
+    longer: dict[str, Any] = {"for": "several", "times": 2, "days_away": 4}
+    _save(writer, path, DropSeasonForm(character_id="grog", season=SUMMER))
+    _save(writer, path, form, **longer)
+    assert [each.work_excused for each in plans(path, "grog")] == [True, False]
     for said in ({"ruling": SeasonRuling(work_excused=True)}, {"times": 2}):
         ruled = planning(path, Desk(), SPRING_AFTER, who="grog", **said)
         assert isinstance(writer.submit(ruled).result(10), Applied)
