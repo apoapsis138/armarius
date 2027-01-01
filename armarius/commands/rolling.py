@@ -272,6 +272,11 @@ class RollCommand(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
 
+    def after_throw(self, context: RuleContext, made: Roll) -> RuleContext:
+        """What a kind that makes several throws makes the next one in, once
+        `made` has done its work."""
+        return context
+
     def throw_with(
         self,
         breakdown: Breakdown,

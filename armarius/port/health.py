@@ -42,6 +42,7 @@ from ..rules import (
 )
 from .almanac import full_date
 from .care_form import EditCareForm
+from .conditions import CONDITIONS, CONDITIONS_ADDED
 from .creation import signed
 from .forms import Act
 from .health_forms import (
@@ -55,7 +56,15 @@ from .health_forms import (
     wound_named,
 )
 from .medics import Medics, medic_named, with_medic
-from .sheet import Entry, Fact, Section, SectionView, SeenContext, Summary
+from .sheet import (
+    Entry,
+    Fact,
+    Section,
+    SectionView,
+    SeenContext,
+    StateLabel,
+    Summary,
+)
 from .subject import Subject
 
 NONE: Final = "—"
@@ -315,6 +324,29 @@ def total_penalty(context: RuleContext) -> Breakdown:
     return replace(wounds, lines=lines, unknown=unknown)
 
 
+#: How many of what is so of them a header names.
+_NAMED: Final = 2
+
+
+def header_labels(context: SeenContext) -> tuple[StateLabel, ...]:
+    """What weighs on one In Play, the worst first. Of the dead, that alone."""
+    who = context.character
+    if is_dead(who):
+        return (StateLabel(words="Dead", tone="danger"),)
+    if not alive_in_play(context):
+        return ()
+    penalty = total_penalty(context.rules).total
+    harm = [why_idle(who), f"{signed(penalty)} to rolls" if penalty else ""]
+    names = [each.cells[0] for each in CONDITIONS["conditions"].entries(context)]
+    told = names[:_NAMED]
+    if more := len(names) - len(told):
+        told[-1] += f" +{more} more"
+    return (
+        *(StateLabel(words=each, tone="danger") for each in harm if each),
+        *(StateLabel(words=each, tone="warning") for each in told),
+    )
+
+
 def _harm(context: SeenContext) -> tuple[Entry, ...]:
     rules = context.rules
 
@@ -403,6 +435,7 @@ HEALTH: Final[Mapping[str, Section]] = {
         entries=_fatigue,
         given=alive_in_play,
     ),
+    **CONDITIONS,
     "harm": Section(
         title="Harm",
         columns=_FACT,
@@ -428,5 +461,6 @@ def health_added(
         "wounds": partial(with_wound_acts, medics=medics),
         "wound_track": _with_band_acts,
         "fatigue": _with_fatigue_acts,
+        **CONDITIONS_ADDED,
         "care": partial(with_care, medics=medics),
     }

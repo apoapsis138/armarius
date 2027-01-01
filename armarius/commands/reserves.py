@@ -14,8 +14,10 @@ from ..rules import (
     Roll,
     RuleContext,
     done_with_reserves,
+    lose_fatigue,
     regain_fatigue,
 )
+from ..store import SagaReads
 from .command import Change, Refusal, RollEvent
 from .conditions import EveryCondition, save_conditions
 from .fatigue import FatigueRoll, levels_lost
@@ -39,6 +41,22 @@ class StopDrawingOnReserves(FatigueRoll):
             raise Refusal(f"{name} isn't drawing on their Reserves of Strength.")
         return terms
 
+    def prepared(self, context: RuleContext, saga: SagaReads) -> RuleContext:
+        """In the states they are to be left in."""
+        if self.conditions is None:
+            return context
+        try:
+            who = replace(context.character, states=self.conditions.states)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        return replace(context, character=who)
+
+    def after_throw(self, context: RuleContext, made: Roll) -> RuleContext:
+        now = context.saga.date
+        lost = levels_lost(made)
+        tired = lose_fatigue(context.character, now, short_term=lost)
+        return replace(context, character=tired)
+
     def settle(self, change: Change, character: Character, made: Roll) -> str:
         if not levels_lost(made):
             return f"{character.name} made a Fatigue roll and lost none."
@@ -46,6 +64,8 @@ class StopDrawingOnReserves(FatigueRoll):
 
     def apply(self, change: Change) -> str:
         changed = ""
+        # Refuses a roll that can't be made before any of it is saved.
+        self.work_out(change.saga, change.catalog, change.viewer)
         if self.conditions is not None:
             who = change.saga.get(Character, self.character_id).record
             still_on = replace(self.conditions, reserves_on=who.reserves_on)

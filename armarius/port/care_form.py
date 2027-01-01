@@ -60,13 +60,15 @@ class _Tending:
     starts: str
     #: Those of them whose specialization makes a difference, by that value.
     specialists: frozenset[str]
+    #: The id of each wound the specialization of whoever it starts from fits.
+    fitted: frozenset[str]
 
-    def asked(self, asking: Asking, fits: set[str]) -> _Kept:
-        """The medic answered: "keep" for one nobody touched. `fits` gains or
-        loses each wound their specialization is asked of."""
+    def asked(self, asking: Asking, fits: dict[str, bool]) -> _Kept:
+        """The medic answered: "keep" for one nobody touched. `fits` gains an
+        answer for each wound their specialization is asked of."""
         picked = asking.pick(self.key, self.label, self.named, self.starts)
         if picked in self.specialists:
-            self._ask_which_fit(asking, fits)
+            self._ask_which_fit(asking, picked, fits)
         medic: Medic | None = None
         if picked == _OTHER:
             tends = asking.context.catalog.tends(self.cause)
@@ -87,20 +89,21 @@ class _Tending:
             medic = Medic(character_id=picked.removeprefix(_WHO))
         return _KEEP if picked == self.starts else medic
 
-    def _ask_which_fit(self, asking: Asking, fits: set[str]) -> None:
+    def _ask_which_fit(
+        self, asking: Asking, picked: str, fits: dict[str, bool]
+    ) -> None:
+        stays = self.fitted if picked == self.starts else frozenset[str]()
         patient = asking.context.character
         for wound in healing(patient):
             if (wound.cause == "injury") != (self.cause == "injury"):
                 continue
             named = wound_named(patient, wound)
-            if asking.yes(
-                f"fits {wound.id}",
+            # An answer given of one medic says nothing of another.
+            fits[wound.id] = asking.yes(
+                f"fits {wound.id} {picked}",
                 f"Specialization fits the {named}",
-                now=wound.id in fits,
-            ):
-                fits.add(wound.id)
-            else:
-                fits.discard(wound.id)
+                now=wound.id in stays,
+            )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -115,8 +118,8 @@ class _Tended:
 
     chirurgeon: _Kept
     physician: _Kept
-    #: The id of each wound their specialization fits.
-    fits: set[str]
+    #: Whether their specialization fits each wound it was asked of, by its id.
+    fits: Mapping[str, bool]
     aid: _Aid
 
 
@@ -141,19 +144,11 @@ class EditCareForm:
         physicians = _tending(
             "physician", "disease", who.physician, medics, tending, catalog
         )
-        wounds = {wound.id for wound in healing(who)}
-        fitted = {
-            wound_id
-            for medic in (who.chirurgeon, who.physician)
-            if medic
-            for wound_id in medic.specialization_fits
-            if wound_id in wounds
-        }
 
         def answered(
             given: Mapping[str, Answer],
         ) -> tuple[Asking, _Tended]:
-            asking, fits = Asking(found.context, given), set(fitted)
+            asking, fits = Asking(found.context, given), dict[str, bool]()
             tended = _Tended(
                 chirurgeon=chirurgeons.asked(asking, fits),
                 physician=physicians.asked(asking, fits),
@@ -164,16 +159,17 @@ class EditCareForm:
 
         def build(answers: Mapping[str, Answer]) -> Command:
             _, tended = answered(answers)
-            aid = tended.aid
+            aid, fits = tended.aid, tended.fits
             return SetMedics(
                 actor=found.actor,
                 read=found.read,
                 character_id=self.character_id,
                 chirurgeon=tended.chirurgeon,
                 physician=tended.physician,
-                specialization_fits=None
-                if tended.fits == fitted
-                else tuple(sorted(tended.fits)),
+                specialization_fits=tuple(x for x, fit in fits.items() if fit)
+                if fits
+                else None,
+                fits_asked=tuple(fits) if fits else None,
                 aid="keep" if aid.aid == who.magical_aid else aid.aid,
                 restart_interval=aid.restarts,
             )
@@ -227,6 +223,7 @@ def _tending(
         named=named,
         starts=starts,
         specialists=frozenset(specialists),
+        fitted=frozenset(held.specialization_fits if held else ()),
     )
 
 

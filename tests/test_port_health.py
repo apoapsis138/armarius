@@ -25,6 +25,7 @@ from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
+    RecordsRead,
     SetMedics,
     SetWhoRolls,
     SingleWriter,
@@ -34,7 +35,7 @@ from armarius.port.care_form import EditCareForm
 from armarius.port.entered_dice import EnteredDiceForm
 from armarius.port.forms import ActForm, Answer
 from armarius.port.health_forms import OverdidItForm, RecordWoundForm, RecoveryRollForm
-from armarius.records import AbilityXp, Character, MagicalAid, Medic
+from armarius.records import AbilityXp, Character, MagicalAid, Medic, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -283,6 +284,72 @@ def test_a_recovery_roll_says_what_each_total_does(path: Path, writer: SingleWri
     # Nothing waits any longer, and someone else's player rolls nothing.
     assert _asked(path, form, DESKTOP) is None
     assert _asked(path, OverdidItForm(character_id="anas"), BEN) is None
+
+
+def test_only_the_storyguide_is_told_that_a_death_prophecy_holds(tmp_path: Path):
+    """DE pp. 75, 405."""
+    who = replace(
+        GUNNAR,
+        wounds=(replace(DUE, level="Incapacitating"),),
+        virtues_and_flaws=(TakenEntry(id="vf_death_prophecy", copy_id="c1"),),
+    )
+    path = new_saga(tmp_path, who)
+    waits = RecoveryRollForm(character_id="anas", wound_id="w-due")
+    overdid = OverdidItForm(character_id="anas")
+    unsure = "they die, unless their Death Prophecy isn't met"
+    for form, sure in ((waits, "they live, -1"), (overdid, "nothing changes")):
+        assert unsure in _asked(path, form).asked().says
+        told = _asked(path, form, RUNS).asked().says
+        assert "die" not in told.partition("or less: ")[2] and sure in told
+
+
+def test_a_specialization_answered_of_one_medic_says_nothing_of_another(
+    tmp_path: Path,
+):
+    """DE p. 405."""
+    odo, ulf = (
+        replace(
+            HIDDEN,
+            id=each,
+            name=each.title(),
+            known=True,
+            abilities=(AbilityXp(id="ab_chirurgy", xp=30, specialty="wounds"),),
+        )
+        for each in ("odo", "ulf")
+    )
+    by = Medic(character_id="odo", specialization_fits=("w-due",))
+    path = new_saga(tmp_path, replace(GUNNAR, chirurgeon=by), odo, ulf)
+    form = EditCareForm(character_id="anas")
+
+    def fits(**given: Answer) -> list[Answer]:
+        questions = _asked(path, form).asked(given).questions
+        return [each.now for each in questions if each.key.startswith("fits ")]
+
+    assert sorted(fits()) == [False, True]
+    assert fits(chirurgeon="who ulf", **{"fits w-due who odo": True}) == [False, False]
+    with writer_on(path) as single:
+        single.admit("ana", "player")
+        swapped = _made(
+            path, form, chirurgeon="who ulf", **{"fits w-due who ulf": True}
+        )
+        assert outcome(answer(single, swapped)) == "applied"
+        after = replace(by, character_id="ulf")
+        assert _who(path).chirurgeon == after
+        # One shown since the form was opened keeps what only the host knew of.
+        untold = SetMedics(
+            actor=swapped.actor,
+            read=RecordsRead({"anas": _version(path)}),
+            character_id="anas",
+            specialization_fits=(),
+            fits_asked=(),
+        )
+        assert outcome(answer(single, untold)) == "applied"
+        assert _who(path).chirurgeon == after
+
+
+def _version(path: Path) -> int:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, "anas").version
 
 
 def _asked_done(dice: EnteredDiceForm, done: Applied) -> Any:

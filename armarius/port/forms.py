@@ -120,6 +120,8 @@ class Block:
     #: What it is where nothing beside it says which one it is.
     name: str
     questions: tuple[Question, ...]
+    #: What else to say of it where it is a line in a list.
+    note: str = ""
 
     @property
     def answer(self) -> Ticked:
@@ -138,6 +140,13 @@ class Question:
     #: What it is asked of, in a form that asks the same of several: a table,
     #: with a row for each of these and a column for each `label`.
     of: str = ""
+    #: The heading the rows of a table are under, for one in groups.
+    group: str = ""
+    #: What the table's row changes, by the name a front-end may keep it by to
+    #: offer it away from the form; empty for what is never offered so.
+    quick: str = ""
+    #: Why its answer can't be changed, in a few words; empty if it can.
+    fixed: str = ""
     #: What a pick is made from. None is picked while `now` is empty.
     choices: tuple[Choice, ...] = ()
     #: What it is made from in place of `choices`, for a long list to search:
@@ -149,7 +158,8 @@ class Question:
     #: An example of an answer, for one not given yet; for a pick, what is
     #: said while none is picked.
     example: str = ""
-    #: What the box a long list opens in is titled, beside other questions.
+    #: What the box a long list opens in is titled, beside other questions; for
+    #: blocks listed a line each, the box each is changed in.
     opens: str = ""
     #: What is ticked in it, in words.
     ticked: str = ""
@@ -334,7 +344,8 @@ class FormRequest[Built = Command]:
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
-        if len({bool(question.of) for question in asked.questions}) > 1:
+        in_rows = (q for q in asked.questions if q.kind != "blocks")
+        if len({bool(question.of) for question in in_rows}) > 1:
             raise ValueError(f"{self.title} asks only some of it in a table.")
         if self.tick is None and any(q.kind == "several" for q in asked.questions):
             raise ValueError(f"{self.title} has nothing to tick.")
@@ -381,7 +392,11 @@ class FormRequest[Built = Command]:
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     # Only the form knows which ticks and blocks still do, so it says which.
-    if question.key not in given or question.kind in ("several", "blocks"):
+    if (
+        question.key not in given
+        or question.fixed
+        or question.kind in ("several", "blocks")
+    ):
         return question
     answer = given[question.key]
     if question.fits(answer):

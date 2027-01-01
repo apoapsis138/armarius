@@ -61,7 +61,7 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .almanac import full_date
 from .creation import called, signed
-from .entered_dice import RollOutcome, tell_of
+from .entered_dice import RollOutcome, made_with, tell_of
 from .entry_choices import Asking
 from .forms import ActForm, Answer, Asked, FormRequest, Told
 from .medics import Medics, medics_of, with_medic
@@ -162,11 +162,9 @@ def _dealt(context: RuleContext, dealt: Severity, *, knows: bool) -> str:
     if dealt != "Dead":
         said = _wound_said(dealt)
         return said[0].lower() + said[1:]
-    if not cant_die(context):
-        return "they die"
-    if knows:
+    if knows and cant_die(context):
         return "an Incapacitating Wound, as their Death Prophecy isn't met"
-    return "they die, unless their Death Prophecy isn't met"
+    return _dies(context)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -214,12 +212,11 @@ class RecoveryOutcome:
     """What a Recovery roll does, by what its total comes to."""
 
     title: str
-    added: str
     level: WoundLevel
     means: Mapping[RecoveryResult, str]
 
     def tell(self, applied: Applied) -> Told:
-        return tell_of(applied, self.title, self.added, self._did)
+        return tell_of(applied, self.title, made_with("Recovery Total"), self._did)
 
     def _did(self, roll: Roll) -> str:
         said = self.means[recovery_result(self.level, roll.total)]
@@ -236,8 +233,11 @@ class RecoveryOutcome:
         return " ".join(f"{total}: {self.means[does]}." for total, does in steps)
 
 
-def _means(context: RuleContext, wound: Wound) -> dict[RecoveryResult, str]:
-    """What each result does to them (DE pp. 75, 135, 405)."""
+def _means(
+    context: RuleContext, wound: Wound, *, knows: bool
+) -> dict[RecoveryResult, str]:
+    """What each result does to them (DE pp. 75, 135, 405), as far as one who
+    `knows` whether a Death Prophecy is met, or doesn't, may be told."""
     if wound == context.character.lingering_injury_aggravated:
         return {
             "better": "it is as it was",
@@ -248,7 +248,9 @@ def _means(context: RuleContext, wound: Wound) -> dict[RecoveryResult, str]:
         return {
             "better": "every Incapacitating Wound becomes Heavy",
             "stable": "they live, -1 next time",
-            "worse": "they live, -1 next time" if cant_die(context) else "they die",
+            "worse": "they live, -1 next time"
+            if knows and cant_die(context)
+            else _dies(context),
         }
     at = WOUND_LEVELS.index(wound.level)
     lesser = f"it becomes a {WOUND_LEVELS[at - 1]} Wound" if at else "it heals"
@@ -259,6 +261,12 @@ def _means(context: RuleContext, wound: Wound) -> dict[RecoveryResult, str]:
         "stable": f"it holds, +{STABLE_BONUS} next time",
         "worse": f"it becomes {article} {worse} Wound",
     }
+
+
+def _dies(context: RuleContext) -> str:
+    """That they die, for one who may not know that they won't."""
+    unless = ", unless their Death Prophecy isn't met" if cant_die(context) else ""
+    return f"they die{unless}"
 
 
 def _recovery_total(context: RuleContext, wound: Wound, medics: Medics) -> int:
@@ -295,9 +303,8 @@ class RecoveryRollForm:
         title = f"Recovery: {called(found.seen)}, {wound_named(who, wound)}"
         outcome = RecoveryOutcome(
             title=title,
-            added=f"Recovery Total {signed(total)}",
             level=wound.level,
-            means=_means(found.context, wound),
+            means=_means(found.context, wound, knows=found.standing == "storyguide"),
         )
         command = RecoveryRoll(
             actor=found.actor,
@@ -328,13 +335,12 @@ class OverdidItForm:
             medics = medics_of(saga, viewer, found.character, catalog)
         total = _recovery_total(found.context, wound, medics)
         named = wound_named(found.character, wound)
-        worse = _means(found.context, wound)["worse"]
-        dies = wound.level == "Incapacitating" and not cant_die(found.context)
-        if wound.level == "Incapacitating" and not dies:
+        knows = found.standing == "storyguide"
+        worse = _means(found.context, wound, knows=knows)["worse"]
+        if wound.level == "Incapacitating" and knows and cant_die(found.context):
             worse = "nothing changes"
         outcome = RecoveryOutcome(
             title=f"Overdid It: {called(found.seen)}",
-            added=f"Recovery Total {signed(total)}",
             level=wound.level,
             means={
                 "better": "nothing changes",
@@ -423,7 +429,7 @@ def fatigue_words(context: RuleContext, title: str) -> tuple[str, RollOutcome]:
     )
     return says, RollOutcome(
         title=title,
-        added=f"Fatigue Total {total}",
+        added=made_with("Fatigue Total"),
         held="No Fatigue level is lost.",
         failed="One Fatigue level is lost.",
         botched="Two Fatigue levels are lost.",

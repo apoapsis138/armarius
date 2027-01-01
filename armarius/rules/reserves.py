@@ -12,17 +12,25 @@ from .context import RuleContext
 from .modifiers import facts_in_force
 
 
+def has_reserves(context: RuleContext) -> bool:
+    return any(True for _ in facts_in_force(context, ReservesOfStrength))
+
+
+def reserves_used_today(character: Character, now: SagaDate) -> bool:
+    used = character.reserves_used_on
+    return used is not None and _day(used) == _day(now)
+
+
 def drawing_on_reserves(context: RuleContext) -> Character:
     """The character, drawing on their Reserves of Strength from now on.
     ValueError if they have none, or drew on them today."""
     character, now = context.character, context.saga.date
     name = character.name or UNNAMED
-    if not any(True for _ in facts_in_force(context, ReservesOfStrength)):
+    if not has_reserves(context):
         raise ValueError(f"{name} has no Reserves of Strength.")
     if character.reserves_on:
         raise ValueError(f"{name} is already drawing on their Reserves of Strength.")
-    used = character.reserves_used_on
-    if used and _day(used) == _day(now):
+    if reserves_used_today(character, now):
         raise ValueError(f"{name} has drawn on their Reserves of Strength today.")
     return replace(character, reserves_on=True, reserves_used_on=now)
 

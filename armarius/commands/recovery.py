@@ -176,6 +176,9 @@ class SetMedics(Command):
     #: leaves each as it is, and a new medic with none. One for a wound nobody
     #: they can read tends does nothing.
     specialization_fits: tuple[str, ...] | None = None
+    #: The id of each wound that was asked of; any other keeps what the medic who
+    #: stays had for it. None where it was asked of them all.
+    fits_asked: tuple[str, ...] | None = None
     aid: MagicalAid | Literal["keep"] | None = "keep"
     #: As `SetMagicalAid` has it.
     restart_interval: bool = False
@@ -236,18 +239,19 @@ class SetMedics(Command):
                 raise Refusal(
                     "Say which wounds a specialization fits apart from who the medic is."
                 )
-        if self.specialization_fits is not None:
-            fits = tuple(
-                each.id
-                for each in healing(patient)
-                if each.id in self.specialization_fits
-                and (each.cause == "injury") == (cause == "injury")
-            )
-        else:
-            same = held and replace(medic, specialization_fits=()) == replace(
-                held, specialization_fits=()
-            )
-            fits = held.specialization_fits if held and same else ()
+        same = held and replace(medic, specialization_fits=()) == replace(
+            held, specialization_fits=()
+        )
+        had = held.specialization_fits if held and same else ()
+        said, of = self.specialization_fits, self.fits_asked
+        if said is None:
+            return replace(medic, specialization_fits=had)
+        fits = tuple(
+            each.id
+            for each in healing(patient)
+            if each.id in (said if of is None or each.id in of else had)
+            and (each.cause == "injury") == (cause == "injury")
+        )
         return replace(medic, specialization_fits=fits)
 
 

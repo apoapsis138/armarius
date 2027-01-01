@@ -14,6 +14,7 @@ from ..rules import (
     DieNeed,
     Line,
     Roll,
+    RuleContext,
     base_botch_dice,
     mode_thrown,
     never_botches,
@@ -50,6 +51,9 @@ class EnteredRollProbe:
     target: Line | None
     claimed_circumstances: frozenset[str]
     thrown_mode: DieMode
+    #: What the throw after this one is made with, by how this one fell; None
+    #: after the last.
+    following: Callable[[Roll], EnteredRollProbe] | None = None
 
     def step(self, faces: Sequence[int]) -> DieNeed | Roll | Refused:
         try:
@@ -105,13 +109,31 @@ def _probe_for(
 ) -> EnteredRollProbe:
     ready = asked.work_out(saga, catalog, viewer)
     require_entered_allowed(ready.context.saga)
+    terms = ready.shown, ready.target
+    return _throw_probe(asked, ready.context, terms, asked.throws - 1)
+
+
+def _throw_probe(
+    asked: RollCommand,
+    context: RuleContext,
+    terms: tuple[Breakdown, Line | None],
+    left: int,
+) -> EnteredRollProbe:
+    """One throw of `asked`, with `left` more to make after it."""
+
+    def following(made: Roll) -> EnteredRollProbe:
+        then = asked.after_throw(context, made)
+        return _throw_probe(asked, then, asked.all_terms(then), left - 1)
+
+    shown, target = terms
     return EnteredRollProbe(
         command=asked,
-        shown=ready.shown,
-        saga_info=ready.context.saga,
-        target=ready.target,
-        claimed_circumstances=ready.context.claimed_circumstances,
-        thrown_mode=mode_thrown(ready.context.saga, asked.mode),
+        shown=shown,
+        saga_info=context.saga,
+        target=target,
+        claimed_circumstances=context.claimed_circumstances,
+        thrown_mode=mode_thrown(context.saga, asked.mode),
+        following=following if left else None,
     )
 
 

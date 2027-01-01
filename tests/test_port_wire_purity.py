@@ -308,7 +308,11 @@ HURT = replace(
         replace(wound("Incapacitating"), day_taken=LONG_AGO, interval_from=LONG_AGO),
     ),
     short_term_fatigue=1,
-    virtues_and_flaws=(TakenEntry(id="vf_night_terrors"),),
+    virtues_and_flaws=(
+        TakenEntry(id="vf_night_terrors", copy_id="c-terrors"),
+        TakenEntry(id="vf_reserves_of_strength", copy_id="c-reserves"),
+    ),
+    reserves_on=True,
 )
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
@@ -399,6 +403,10 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "wound_id": ("w-1",),
             "level": (None, "Medium"),
             "to": ("all", FatigueLost(1, 0)),
+            "toggle": ("not_resting", "reserves"),
+            "on": (True, False),
+            "conditions": (None,),
+            "met": (True, False),
             "EditEntryForm.entry_id": (MARKET.id,),
             "DeleteEntryForm.entry_id": (MARKET.id,),
             "RevealEntryForm.entry_id": (VIGIL.id,),

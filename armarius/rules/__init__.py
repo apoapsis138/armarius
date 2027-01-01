@@ -287,7 +287,12 @@ from .reputations import (
     with_reputation,
 )
 from .requirements import advice_on, check_raised_scores, check_requirements
-from .reserves import done_with_reserves, drawing_on_reserves
+from .reserves import (
+    done_with_reserves,
+    drawing_on_reserves,
+    has_reserves,
+    reserves_used_today,
+)
 from .rolls import (
     CONFIDENCE_BONUS,
     MOST_BOTCH_ADJUSTMENT,
@@ -617,6 +622,7 @@ __all__ = [
     "has_death_prophecy",
     "has_night_terrors",
     "has_reached",
+    "has_reserves",
     "has_the_gift",
     "has_tradition_house",
     "has_warning",
@@ -707,6 +713,7 @@ __all__ = [
     "reputation_roll",
     "reputation_score",
     "reputation_types",
+    "reserves_used_today",
     "resolve_house_picks",
     "rested",
     "retake_with_gifts",
