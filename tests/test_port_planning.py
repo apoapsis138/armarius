@@ -19,17 +19,18 @@ from conftest import (
     writer_on,
 )
 from rules_kit import wound
-from season_kit import SPRING, STUDY, THEORY, plans
+from season_kit import SPRING, STUDY, THEORY, planning, plans
 
 from armarius import rules
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, SingleWriter
+from armarius.commands import Applied, Desk, SeasonRuling, SingleWriter
 from armarius.port import Act, Asked, SectionView, SheetView, character_sheet
 from armarius.port.forms import (
     OUT_OF_DATE,
     ActForm,
     Answer,
+    Choice,
     PreparedForm,
     prepare_next,
 )
@@ -161,6 +162,12 @@ def _run_from(path: Path, season: SeasonYear, who: str = "marcus") -> PlanSeason
     """What Edit goes on to for that season and the rest of its run."""
     which = _asked(path, EditSeasonForm(character_id=who, season=season))
     return which.command({"which": "rest"})
+
+
+def _length(path: Path, form: ActForm) -> tuple[Choice, ...]:
+    """What the form offers under For."""
+    questions = _asked(path, form).asked({}).questions
+    return next(each.choices for each in questions if each.key == "for")
 
 
 def _is_stale(path: Path, form: ActForm) -> bool:
@@ -387,6 +394,14 @@ def test_too_few_seasons_of_work_wait_for_a_ruling(
     for days in (0, 3):
         _save(writer, path, form, days_away=days)
         assert [each.work_excused for each in plans(path, "grog")] == [False, True]
+    # What was ruled of one season of a run says nothing of those after it.
+    for said in ({"ruling": SeasonRuling(work_excused=True)}, {"times": 2}):
+        ruled = planning(path, Desk(), SPRING_AFTER, who="grog", **said)
+        assert isinstance(writer.submit(ruled).result(10), Applied)
+    _save(writer, path, _run_from(path, SPRING_AFTER, "grog"), days_away=3)
+    after = [each for each in plans(path, "grog") if each.year == 1221]
+    assert [each.work_excused for each in after] == [True, False]
+    assert after[0].days_away == 3
 
 
 def test_a_run_is_planned_and_then_changed_from_one_season_on(
@@ -403,9 +418,8 @@ def test_a_run_is_planned_and_then_changed_from_one_season_on(
     ]
     rest = which.command({"which": "rest"})
     # One of them alone stays as long as it is: a season is planned after it.
-    alone = _asked(path, which.command({"which": "once"})).asked({})
-    (length,) = (each.choices for each in alone.questions if each.key == "for")
-    assert [each.label for each in length] == ["This season only"]
+    alone = _length(path, which.command({"which": "once"}))
+    assert [each.label for each in alone] == ["This season only"]
     before = _asked(path, EditSeasonForm(character_id="marcus", season=SUMMER))
     _save(writer, path, rest, second="ab_awareness")
     assert [each.activity for each in plans(path)] == [STUDY, STUDY, BOTH, BOTH]
@@ -414,6 +428,9 @@ def test_a_run_is_planned_and_then_changed_from_one_season_on(
     assert ["Winter 1220" in each for each in said] == [False, True]
     _save(writer, path, drop)
     assert [each.season for each in plans(path)] == ["Spring", "Summer", "Winter"]
+    # Summer alone may now go on, as no season comes right after it.
+    offered = {c.label for c in _length(path, _plan(SUMMER))}
+    assert "Several seasons" in offered
     # Neither answer to a question asked before the drop plans the season anew,
     # nor changes less of the run than it said.
     for asked, which_ones, stale in (
@@ -434,8 +451,7 @@ def test_the_rest_of_a_run_stays_as_long_as_it_is(writer: SingleWriter, path: Pa
     assert until.note == "9 seasons to a score of 4. 8 are planned."
     given = {"for": "several", "times": 2}
     _save(writer, path, _plan(SPRING_AFTER, "elder"), **given)
-    fixed = _asked(path, _run_from(path, SPRING_AFTER, "elder")).asked({})
-    (length,) = (each.choices for each in fixed.questions if each.key == "for")
+    length = _length(path, _run_from(path, SPRING_AFTER, "elder"))
     assert [each.label for each in length] == ["This season and 1 after it"]
 
 

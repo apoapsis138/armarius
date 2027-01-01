@@ -23,7 +23,7 @@ from ..commands import (
     SetDefaultPlan,
     auras_today,
 )
-from ..commands.season_plans import TooLittleWork, is_same_activity
+from ..commands.season_plans import TooLittleWork
 from ..commands.season_work import order_of, season_problem, when
 from ..records import (
     LAST_YEAR,
@@ -174,7 +174,7 @@ class PlanSeasonForm:
             held=held,
             was=was,
             run=changing if len(changing) > 1 else (),
-            in_run=len(run) > 1,
+            fixed=next_season(season) in [when(each) for each in run],
             places=places,
             place=place,
             asks=asks,
@@ -255,8 +255,8 @@ class _Planning:
     was: Activity | None
     #: What it changes of a run; empty unless it changes the rest of one.
     run: tuple[SeasonPlan, ...]
-    #: Whether others of its run come after it.
-    in_run: bool
+    #: Whether the next season is planned in the same run.
+    fixed: bool
     places: Mapping[str, str]
     place: str
     asks: Mapping[ActivityName, Asks]
@@ -295,8 +295,8 @@ class _Planning:
             ruling=SeasonRuling(days_away=days) if self._rules else None,
         )
         refusal = command.why_not(self.found.context, self.plans)
-        excused = bool(self.held and self.held.work_excused)
         if isinstance(refusal, TooLittleWork) and self._rules:
+            excused = bool(self.held and self.held.work_excused)
             if asking.yes(
                 "excused", "Allow too few seasons of work", str(refusal), excused
             ):
@@ -305,11 +305,8 @@ class _Planning:
                 refusal = command.why_not(self.found.context, self.plans)
         elif self._rules:
             # What was ruled before stands, though they owe no more without it.
-            held = self.held
-            alike = held is not None and is_same_activity(held.activity, activity)
-            ruling = SeasonRuling(days_away=days, work_excused=excused and alike)
-            same = days == (held.days_away if held else 0)
-            command = replace(command, ruling=None if same else ruling)
+            ruling = SeasonRuling(days_away=days, work_excused=None)
+            command = replace(command, ruling=ruling)
         if refusal is not None:
             asking.wrong(str(refusal))
         tables: tuple[SectionView, ...] = ()
@@ -350,8 +347,7 @@ class _Planning:
             # It changes the seasons there are, and adds and drops none.
             many = f"This season and {len(self.run) - 1} after it"
             offered = {_UNTIL: offered[_UNTIL]} if goal else {_REST: many}
-        elif self.in_run:
-            # The season after it is planned already.
+        elif self.fixed:
             offered = {_ONCE: offered[_ONCE]}
         picked = asking.pick("for", "For", offered, next(iter(offered)))
         if picked == _SEVERAL:

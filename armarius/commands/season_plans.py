@@ -49,7 +49,8 @@ class SeasonRuling:
     #: It is of the first season alone.
     days_away: int = 0
     #: Whether it, and all planned with it, count as seasons of work they owe.
-    work_excused: bool = False
+    #: None leaves each as it was, unless they are to do something else.
+    work_excused: bool | None = False
 
 
 class TooLittleWork(Refusal):
@@ -222,11 +223,11 @@ class PlanSeason(Command):
     def _is_excused(self, held: SeasonPlan | None) -> bool:
         """Whether a season that was planned as `held` counts as work they owe,
         whatever they do with it."""
-        if self.ruling is not None:
+        if self.ruling is not None and self.ruling.work_excused is not None:
             return self.ruling.work_excused
         if held is None or self.activity is None:
             return False
-        return held.work_excused and is_same_activity(held.activity, self.activity)
+        return held.work_excused and _is_same(held.activity, self.activity)
 
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
@@ -235,7 +236,7 @@ class PlanSeason(Command):
         days = self.ruling.days_away
         away = f" They are away for {days} day{'s' * (days != 1)} of {self.season}."
         excused = " It counts as work they owe."
-        return away * (days > 0) + excused * self.ruling.work_excused
+        return away * (days > 0) + excused * bool(self.ruling.work_excused)
 
     def _refuse_drop(
         self, change: Change, who: Character, plans: list[SeasonPlan]
@@ -296,7 +297,7 @@ class PlanSeason(Command):
     ) -> str:
         assert self.activity is not None
         goal = self.until
-        if goal is None and is_same_activity(plans[0].activity, self.activity):
+        if goal is None and _is_same(plans[0].activity, self.activity):
             goal = plans[0].goal
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
@@ -368,7 +369,7 @@ class PlanSeason(Command):
         return f"{len(seasons)} seasons from {first} to {last}"
 
 
-def is_same_activity(one: Activity, other: Activity) -> bool:
+def _is_same(one: Activity, other: Activity) -> bool:
     """Whether the two are spent alike. Subjects share a season evenly, so their
     order is nothing."""
     return one.name == other.name and set(one.subjects) == set(other.subjects)
