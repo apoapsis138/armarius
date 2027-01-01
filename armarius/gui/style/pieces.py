@@ -209,8 +209,8 @@ PAGE_MARGIN = L
 
 
 def scrolling_page(p: Palette, *widgets: QWidget, fills: bool = False) -> QScrollArea:
-    """A chapter: its parts one under another, closed by a tailpiece,
-    scrolling; or, where they `fills` it, with nothing under them."""
+    """A chapter that scrolls: its parts one under another, over a tailpiece
+    unless they fill it."""
     area = QScrollArea()
     area.setWidgetResizable(True)
     body = QWidget()

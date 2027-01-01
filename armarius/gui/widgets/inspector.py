@@ -61,8 +61,8 @@ class Manner:
     #: What to say under the title in place of what kind of thing it is, which
     #: then opens the words, after its name.
     under: str = ""
-    #: Whether a passage is a bold title over dotted lines, or plain lines that
-    #: open with its names in bold.
+    #: Whether a passage is a bold title over dotted lines, or plain lines with
+    #: its names in bold wherever they stand.
     listed: Literal["dotted", "plain"] = "dotted"
 
 

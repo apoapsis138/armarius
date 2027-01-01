@@ -1,8 +1,8 @@
 """A month as ruled squares in weeks from Sunday: the large one of the
 Calendarium, and the small one a date is chosen on.
 
-Pattern: Composite, a month of squares of names and marks, which draws what it
-is handed and knows nothing of what falls on a day.
+Pattern: Model/View, as Qt has it: a table of days, and a delegate that draws
+each of its squares.
 """
 
 from __future__ import annotations
@@ -97,6 +97,8 @@ class MonthSquares(QTableWidget):
         self.p, self.large = p, large
         self.squares: tuple[Square, ...] = ()
         self.blanks = 0
+        #: The square a House's sigil closes the month in; None for none.
+        self.tailpiece: int | None = None
         #: The place among its days of the one chosen; None for none.
         self.chosen: int | None = None
         self._tell = chosen
@@ -133,7 +135,9 @@ class MonthSquares(QTableWidget):
                     item.setData(Qt.ItemDataRole.AccessibleTextRole, square.label)
                 self.setItem(*divmod(at, _WEEK), item)
             left = rows * _WEEK - blanks - len(squares)
-            if self.large and left and liveries.of_palette(self.p).mark is not None:
+            closes = self.large and left and liveries.of_palette(self.p).mark
+            self.tailpiece = blanks + len(squares) if closes else None
+            if closes and left > 1:
                 self.setSpan(rows - 1, _WEEK - left, 1, left)
             self._stand_on(now or 0)
         if self.large:
@@ -208,7 +212,7 @@ class _SquareInk(QStyledItemDelegate):
             _ground(painter, ruled, square, p, large=month.large)
             chosen = at - month.blanks == month.chosen
             (_large if month.large else _small)(painter, ruled, square, p, chosen)
-        elif month.large and month.columnSpan(index.row(), index.column()) > 1:
+        elif at == month.tailpiece:
             _tailpiece(painter, rect, p)
         elif month.large:
             _wave(painter, rect.center(), p)

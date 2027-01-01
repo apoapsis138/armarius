@@ -36,7 +36,7 @@ def day_entries(days: Sequence[DayView]) -> dict[Pick, Entry]:
 
 
 def day_shown(days: Sequence[DayView], p: Palette, ask: Ask) -> Shown:
-    """How the Inspector shows a day."""
+    """How the Inspector shows each of those days."""
     by_title = {day.title: day for day in days}
 
     def advance(entry: Entry) -> QWidget | None:
