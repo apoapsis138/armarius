@@ -396,10 +396,12 @@ class SagaReads:
 
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
         """Whether another storyguide (the host or another storyguide seat)
-        made a change (Diary-recorded or creation-ledger) after `change_counter`."""
+        made a change (Diary-recorded or creation-ledger) after `change_counter`.
+        An entry that changed nothing only tells more of one that did."""
         rows = self._rows(
             "SELECT 1 FROM diary WHERE change_counter > ? "
             "AND as_player = 0 AND actor <> ? "
+            "AND (records <> '[]' OR saga_changed = 1) "
             "UNION ALL "
             "SELECT 1 FROM storyguide_change WHERE change_counter > ? "
             "AND actor <> ? LIMIT 1",

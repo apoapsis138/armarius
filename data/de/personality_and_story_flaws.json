@@ -2763,12 +2763,13 @@
           }
         ]
       },
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "A season each year spent on the task",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "total": "seasons_of_work",
+          "amount": 1
+        }
+      ],
+      "not_applied": [
         {
           "effect": "What the task is, and the curse if they neglect it",
           "at_table": "It makes stories, which the storyguide tells."

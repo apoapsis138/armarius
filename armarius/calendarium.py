@@ -12,7 +12,7 @@ Pattern: Strategy, reduced to plain functions while there is one reckoning.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from itertools import chain
 from typing import Final, Literal, Protocol
 
@@ -27,6 +27,7 @@ from .records import (
     Recurs,
     SagaDate,
     Season,
+    SeasonYear,
     Weekday,
     Which,
     date_in,
@@ -127,6 +128,12 @@ def days_between(start: SagaDate, end: SagaDate) -> int:
     """How many days `end` is after `start`, below 0 if it is before. Day and
     night of one date are no days apart."""
     return day_number(end) - day_number(start)
+
+
+def nights_between(start: SagaDate, end: SagaDate) -> int:
+    """How many nights begin after `start` and by `end`, which is no earlier.
+    A season has as many, from its first morning, as it has days."""
+    return days_between(start, end) + end.night - start.night
 
 
 def days_later(date: SagaDate, days: int) -> SagaDate:
@@ -314,17 +321,6 @@ def kinds_of_day(
     return frozenset(kinds)
 
 
-@dataclass(frozen=True, slots=True)
-class SeasonYear:
-    """A season and the year it belongs to, such as Winter 1220."""
-
-    season: Season
-    year: int
-
-    def __str__(self) -> str:
-        return f"{self.season} {self.year}"
-
-
 def season_of(date: SagaDate) -> SeasonYear:
     """The season `date` falls in, with that season's year."""
     # Counted from March, so that a Winter's months stay with the year before.
@@ -343,6 +339,10 @@ def first_morning(of: SeasonYear) -> SagaDate:
     if of == SeasonYear("Winter", FIRST_YEAR - 1):
         return SagaDate(year=FIRST_YEAR, month=1, day=1)
     return SagaDate(year=of.year, month=_BEGINS[of.season], day=1)
+
+
+def days_in(season: SeasonYear) -> int:
+    return days_between(first_morning(season), last_night(season)) + 1
 
 
 def last_night(of: SeasonYear) -> SagaDate:

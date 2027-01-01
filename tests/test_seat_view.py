@@ -30,6 +30,7 @@ from armarius.records import (
     SagaSource,
     Secret,
     SourceEntry,
+    TaintedVisUsed,
     VisLot,
 )
 from armarius.seats import (
@@ -74,6 +75,7 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     # Not even to a storyguide who doesn't run him.
     "taint_unknown": (SG,),
     "taint_told": VIEWERS,
+    "taint_used": (SG,),
     "UNKNOWN-BIOGRAPHY": (SG,),
     "ANA-BIOGRAPHY": VIEWERS,
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
@@ -215,6 +217,7 @@ def path_fixture(tmp_path: Path) -> Path:
                         taint_known=True,
                     ),
                 ),
+                tainted_vis_used=(TaintedVisUsed(taint="taint_used", pawns=7),),
                 type="magus",
                 year_of_birth=1190,
                 abandoned_at=17,
@@ -275,7 +278,7 @@ def seen_record(view: SeatView, record_id: str) -> Mapping[str, object]:
 
 
 def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
-    storyguides_own = {"known", "storyguide_id"}
+    storyguides_own = {"known", "storyguide_id", "tainted_vis_used"}
     with SagaReader.open(path) as saga:
         views = {v: seat_view(saga, v) for v in VIEWERS}
 

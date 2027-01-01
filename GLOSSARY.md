@@ -576,8 +576,16 @@ _Avoid_: Calendar system, season rules
 
 **Season plan**:
 What one character is to do with one season. It may be changed until the season
-ends, which applies it, and it is then kept as what they did.
+ends, which applies it, and it is then kept as what they did. Their storyguide
+may say on it how many days of the season they are away, and that it counts as
+one of their Seasons of work.
 _Avoid_: Action, schedule
+
+**Seasons of work**:
+How many seasons of a year a character owes to the work that keeps them: two for
+most and none for a magus, before what their Virtues and Flaws add or take
+(DE p. 376). A season of worship that someone owes isn't one of them.
+_Avoid_: Work seasons, labor, duty
 
 **Advance Season**:
 Moving the saga on by one season: an Advance to its last night, then every plan

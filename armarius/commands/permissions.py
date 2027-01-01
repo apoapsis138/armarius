@@ -64,7 +64,13 @@ from .house_rules import (
 )
 from .personality import RollPersonality, RollReputation
 from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
-from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis
+from .raw_vis import (
+    AddRawVis,
+    DeleteRawVis,
+    EditRawVis,
+    GiveRawVis,
+    SetTaintedVisUsed,
+)
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
 from .season_plans import PlanSeason, SetDefaultPlan
@@ -89,6 +95,7 @@ from .switches import (
 )
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 from .templates import CreateAndTake, CreateFromTemplate
+from .vis_hunger import ConsumeVisPawn
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -162,6 +169,7 @@ def _may_act_for(
     asked: AddCondition
     | AddRawVis
     | AggravateLingeringInjury
+    | ConsumeVisPawn
     | CreationCommand
     | DeleteCondition
     | DeleteRawVis
@@ -225,6 +233,14 @@ def _may_change_vis(
     return _may_act_for(viewer, asked, saga)
 
 
+def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool:
+    """Whoever runs or plays the character, but their storyguide alone says that
+    they are away or need not work."""
+    if asked.ruling is not None and not _runs_the_character(viewer, asked, saga):
+        return False
+    return _may_act_for(viewer, asked, saga)
+
+
 def _runs_the_character(
     viewer: Viewer,
     asked: AddRawVis
@@ -232,11 +248,13 @@ def _runs_the_character(
     | Delete
     | EditRawVis
     | NoteDeed
+    | PlanSeason
     | RaiseConfidenceScore
     | RemoveWound
     | RollCommand
     | SaveTraditionAndJoin
     | SetDeathProphecyMet
+    | SetTaintedVisUsed
     | SetDefaultPlan
     | TakeBackDeath,
     saga: SagaReads,
@@ -376,9 +394,11 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     EditRawVis: _may_change_vis,
     DeleteRawVis: _may_act_for,
     GiveRawVis: _may_act_for,
+    SetTaintedVisUsed: _runs_the_character,
+    ConsumeVisPawn: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
     NoteDeed: _runs_the_character,
-    PlanSeason: _may_act_for,
+    PlanSeason: _may_plan_season,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,

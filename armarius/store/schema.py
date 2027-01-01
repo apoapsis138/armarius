@@ -761,6 +761,14 @@ _V30 = (
     "CREATE INDEX season_plan_teacher ON season_plan (teacher_id)",
 )
 
+#: A character may have a count of tainted vis used, and keep what a Hunger for
+#: vis did to them. As with `_V29`, nothing is rewritten.
+_V31: tuple[str, ...] = ()
+
+#: A character may have days spent hurt. One kept without any reads as having
+#: none, as with `_V29`.
+_V32: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -793,4 +801,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v28,
     _statements(_V29),
     _statements(_V30),
+    _statements(_V31),
+    _statements(_V32),
 )

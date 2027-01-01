@@ -80,6 +80,8 @@ _UNOFFERED: Final[frozenset[TotalKind]] = (
             "fatigue_penalty",
             "wound_penalty",
             "recovery",
+            "seasons_of_work",
+            "seasons_of_worship",
         }
     )
 )

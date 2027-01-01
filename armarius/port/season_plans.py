@@ -11,11 +11,15 @@ from ..catalog import Catalog
 from ..commands import LacksPlan, lacking_plans
 from ..records import UNNAMED, Activity, Place, SeasonPlan
 from ..rules import (
+    NO_TIME_LOST,
+    Breakdown,
     gains_label,
     season_gains,
     season_hindrance,
     season_label,
+    seasons_of_work,
     seasons_until,
+    time_lost,
 )
 from ..seats import Viewer, seen
 from ..store import SagaReads
@@ -49,6 +53,22 @@ class PlannedSeason:
     run_id: str
     #: The score a run made "until done" goes on to.
     goal: int | None
+    #: How many days of it their storyguide says they are away.
+    days_away: int
+    #: Whether their storyguide lets it count as a season of work they owe.
+    work_excused: bool
+    #: What wounds and days away have taken from one to come, in sentences; empty
+    #: for nothing, or if the viewer can't plan for them.
+    lost: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SeasonsOwed:
+    """What a year asks of a character before any season of it is theirs, and why."""
+
+    work: Breakdown
+    worship: Breakdown
+    free: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,14 +104,17 @@ def planned_seasons(
 
     def drawn(plan: SeasonPlan, version: int) -> PlannedSeason:
         problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
+        season = SeasonYear(plan.season, plan.year)
+        lost = NO_TIME_LOST
         if not plan.applied and plans_for_them:
-            stops = season_hindrance(context, plan.activity)
+            lost = time_lost(context.character, season, plan.days_away)
+            stops = season_hindrance(context, plan.activity, lost)
             problem = stops.words if stops else ""
-            gains = () if stops else season_gains(context, plan.activity)
+            gains = () if stops else season_gains(context, plan.activity, lost)
         return PlannedSeason(
             plan_id=plan.id,
             version=version,
-            season=SeasonYear(plan.season, plan.year),
+            season=season,
             activity=plan.activity,
             doing=season_label(context, plan.activity),
             place=places[plan.place_id],
@@ -100,6 +123,9 @@ def planned_seasons(
             problem=problem,
             run_id=plan.run_id,
             goal=plan.goal,
+            days_away=plan.days_away,
+            work_excused=plan.work_excused,
+            lost=lost.words,
         )
 
     return tuple(drawn(each.record, each.version) for each in plans)
@@ -144,6 +170,18 @@ def season_estimate(
         many = "1 season" if seasons == 1 else f"{seasons} seasons"
         words = f"{many} to a score of {goal}."
     return SeasonEstimate(gains=gains, seasons=seasons, words=words)
+
+
+def seasons_owed(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog, year: int
+) -> SeasonsOwed | None:
+    """The seasons of work and of worship the character owes in `year`; None if
+    there is no such character `viewer` may plan for."""
+    found = character_read(saga, viewer, character_id, catalog)
+    if found is None or found[0].standing == "anyone":
+        return None
+    owed = seasons_of_work(found[0].rules, year)
+    return SeasonsOwed(work=owed.work, worship=owed.worship, free=owed.free)
 
 
 def missing_plans(saga: SagaReads, catalog: Catalog) -> tuple[LacksPlan, ...]:

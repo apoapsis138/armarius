@@ -27,11 +27,14 @@ ONE_SO_FAR: dict[FactName, str] = {
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
+    "cannot_own_vis": "Monastic Vows (Hermetic) alone forbids owning it (DE p. 138)",
+    "hungers_for_vis": "Hunger for (Form) Magic alone needs it each season (DE p. 133)",
     "cant_die_until_met": "Death Prophecy alone puts a condition on a death (DE p. 75)",
     "sick_unless_on_foot": "Motion Sickness alone doubles what travel costs (DE p. 138)",
     "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
     "attuned_to": "Faerie Magic alone attunes to a second realm (DE p. 236)",
     "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
+    "held_by_turns": "Fluctuating Fortune alone is rich and poor by turns (DE p. 130)",
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",

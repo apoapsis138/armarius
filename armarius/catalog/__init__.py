@@ -10,6 +10,7 @@ from ..records import (
 )
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf, is_among
 from .asking import (
+    Answer,
     HasCharacteristic,
     HasScore,
     Holds,
@@ -32,16 +33,18 @@ from .conditions import (
     AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
+    CannotOwnVis,
     CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
     Fact,
-    FactName,
     FactOfBlank,
     FeltAs,
     HalvedOutsideSpecialty,
     HasFact,
     HasTheGift,
+    HeldByTurns,
+    HungersForVis,
     IgnoresSpecialties,
     IgnoresTheGift,
     MayEnter,
@@ -54,6 +57,7 @@ from .conditions import (
     ReservesOfStrength,
     SickUnlessOnFoot,
     SleepsPoorly,
+    TeachesForWork,
     TerrorsAtNight,
     TrainedIn,
     UsesUntrained,
@@ -80,7 +84,6 @@ from .effects import (
     AIMED_BY,
     TARGETS,
     AmountModifier,
-    Answer,
     AnyModifier,
     Condition,
     HasState,
@@ -118,6 +121,7 @@ from .events_csv import (
     ReadEvent,
     read_events,
 )
+from .fact_names import FactName
 from .field_diffs import FieldDiff
 from .field_roles import FIELD_ROLES, FieldRole
 from .gear import MOST_GEAR_FIGURE, MOST_RANGE, Armor, Coverage, Weapon
@@ -343,6 +347,7 @@ __all__ = [
     "Blank",
     "BlankKind",
     "BookCodes",
+    "CannotOwnVis",
     "CantDieUntilMet",
     "Catalog",
     "CatalogEntry",
@@ -393,12 +398,14 @@ __all__ = [
     "HasState",
     "HasTheGift",
     "Held",
+    "HeldByTurns",
     "Holding",
     "Holds",
     "HoldsKindVirtue",
     "HoldsShare",
     "House",
     "HouseSlotKey",
+    "HungersForVis",
     "IgnoresSpecialties",
     "IgnoresTheGift",
     "InCircumstance",
@@ -462,6 +469,7 @@ __all__ = [
     "TableRow",
     "Taint",
     "TargetSpec",
+    "TeachesForWork",
     "TemplateAbility",
     "TemplateArt",
     "TemplateBlank",

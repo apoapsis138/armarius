@@ -2913,6 +2913,10 @@
           "total": "creation_yearly_xp",
           "target": "stage_later_life",
           "amount": -5
+        },
+        {
+          "total": "seasons_of_work",
+          "amount": 1
         }
       ],
       "requires": [
@@ -2927,11 +2931,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "Three seasons a year spent working",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
         {
           "effect": "Only for a character the covenant doesn't support",
           "moment": "Found and run a covenant",
@@ -3324,11 +3323,10 @@
       "page": 143,
       "verified": true,
       "text": "The character lives according to a strict religious rule, which leaves little time for other activities. The character must spend one of his free seasons on the seasonal activity of worship. This is particularly suitable for monk and canon characters, but it is not compulsory. The Regular Flaw is compatible with Wealthy and Poor, but a Poor Regular character effectively has no free seasons and may be unsuitable as a player character. Magi can be Regular.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "One of their free seasons each year spent on worship",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "seasons_of_worship",
+          "amount": 1
         }
       ]
     },

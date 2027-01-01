@@ -463,6 +463,7 @@
       ],
       "joins_a_house": true,
       "gift_is_hermetic": true,
+      "seasons_of_work": 0,
       "gain_advice": [
         {
           "gained": {

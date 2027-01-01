@@ -42,6 +42,7 @@ _WHAT: Final = MappingProxyType(
         "reputations": "Reputation type",
         "default_plan": "Season by default",
         "raw_vis": "Taint",
+        "tainted_vis_used": "Taint",
     }
 )
 

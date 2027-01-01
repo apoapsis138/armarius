@@ -27,6 +27,7 @@ from armarius.commands import (
     ChooseMythicKind,
     ChooseTradition,
     Command,
+    ConsumeVisPawn,
     DeclareLabSeasons,
     Desk,
     DrawOnReserves,
@@ -156,6 +157,11 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
         AggravateLingeringInjury,
         {},
         "Darius is still In Creation and can't be hurt.",
+    ),
+    (
+        ConsumeVisPawn,
+        {"lot_id": "v"},
+        "Darius is In Creation, so no season asks for vis yet.",
     ),
     (SetMagicalAid, {"aid": None}, "Darius is still In Creation and can't be hurt."),
 )

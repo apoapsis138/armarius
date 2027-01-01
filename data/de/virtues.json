@@ -229,11 +229,6 @@
           "rules": "Enchantment"
         },
         {
-          "effect": "Two seasons a year spent delivering messages",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
           "effect": "A Longevity Ritual at no charge",
           "moment": "A laboratory season",
           "rules": "Bonds and life extension"
@@ -591,11 +586,30 @@
       "verified": true,
       "text": "You owe fealty and service to a higher noble, and control land, serfs, and men-at-arms. You have half a dozen servants at your manor house, including a couple of bodyguards. Your servants should be controlled by the rest of the troupe. You have sworn an Oath of Fealty, and so it would be reasonable to balance this Virtue with that Flaw. You get the normal points for Oath of Fealty if you do. You are wealthier than most characters, but have no additional free time. You have the power to enforce the law within your fief, but you may not impose the death penalty, nor may you mutilate criminals. Floggings and fines are the normal penalties you impose.\n\nIf you are Poor, your fief is either very small, or in a poor area for farming with few other resources. You must spend every season managing it, or it may collapse completely, leaving you effectively landless. You are no wealthier than most average characters, and you have only a couple of servants.\n\nWealthy Landed Nobles control more than one fief, and have bailiffs or stewards for each, so that they do not need to devote any time to looking after their lands. You are significantly richer than most Wealthy characters, and could afford to build a small castle or a large chapel within a cathedral. You have around fifty servants, including a significant number of warriors.\n\nThis Status Virtue is compatible with the Knight Minor Status Virtue, but unlike that Virtue it is available to male and female characters.",
       "summary": "Owes fealty to a higher noble, and controls land, serfs, men-at-arms and a manor house with six servants, whom the rest of the troupe should play. They have sworn an Oath of Fealty, so that Flaw fits, for its normal points. They are richer than most but have no more free time. They enforce the law in their fief, normally by floggings and fines, never by death or mutilation. If Poor, the fief is very small or on poor land, needs managing every season, and leaves them of average means with a couple of servants. If Wealthy, they have several fiefs run by bailiffs or stewards, so need give them no time, and about fifty servants, including many warriors. May be held with Knight. For male and female characters.",
+      "modifiers": [
+        {
+          "total": "seasons_of_work",
+          "amount": 1,
+          "when": {
+            "kind": "holds",
+            "entry": "vf_poor",
+            "least": 1
+          }
+        },
+        {
+          "total": "seasons_of_work",
+          "amount": -1,
+          "when": {
+            "kind": "holds",
+            "entry": "vf_wealthy",
+            "least": 1
+          }
+        }
+      ],
       "not_applied": [
         {
-          "effect": "A fief, its servants and its law",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "effect": "A fief's servants and its law",
+          "at_table": "The storyguide judges what they may do."
         }
       ]
     },
@@ -1869,6 +1883,9 @@
         {
           "name": "opens",
           "target": "abtype_academic"
+        },
+        {
+          "name": "teaches_for_work"
         }
       ],
       "grants": {
@@ -1959,11 +1976,14 @@
           "academic"
         ]
       },
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Two seasons a year spent teaching, or one if Wealthy",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "seasons_of_work",
+          "amount": 2,
+          "when": {
+            "kind": "character_type",
+            "type": "magus"
+          }
         }
       ]
     },
@@ -3062,6 +3082,9 @@
         {
           "name": "opens",
           "target": "abtype_academic"
+        },
+        {
+          "name": "teaches_for_work"
         }
       ],
       "grants": {
@@ -3167,11 +3190,14 @@
           "academic"
         ]
       },
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Two seasons a year spent teaching or working",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "seasons_of_work",
+          "amount": 2,
+          "when": {
+            "kind": "character_type",
+            "type": "magus"
+          }
         }
       ]
     },
@@ -3372,11 +3398,30 @@
           }
         }
       ],
+      "modifiers": [
+        {
+          "total": "seasons_of_work",
+          "amount": 1,
+          "when": {
+            "kind": "holds",
+            "entry": "vf_poor",
+            "least": 1
+          }
+        },
+        {
+          "total": "seasons_of_work",
+          "amount": -1,
+          "when": {
+            "kind": "holds",
+            "entry": "vf_wealthy",
+            "least": 1
+          }
+        }
+      ],
       "not_applied": [
         {
-          "effect": "A fief, its servants and its law",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "effect": "A fief's servants and its law",
+          "at_table": "The storyguide judges what they may do."
         }
       ]
     },
@@ -4105,13 +4150,6 @@
           },
           "words": "They must be a citizen of the town."
         }
-      ],
-      "not_applied": [
-        {
-          "effect": "Two seasons a year as a magistrate",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        }
       ]
     },
     {
@@ -4190,6 +4228,9 @@
         {
           "name": "opens",
           "target": "ab_artes_liberales"
+        },
+        {
+          "name": "teaches_for_work"
         }
       ],
       "requires": [
@@ -4205,13 +4246,6 @@
             ]
           },
           "words": "They should have a score in Teaching."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "Two seasons a year spent teaching",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -4574,6 +4608,9 @@
         {
           "name": "opens",
           "target": "abtype_academic"
+        },
+        {
+          "name": "teaches_for_work"
         }
       ],
       "grants": {
@@ -4739,11 +4776,14 @@
           "academic"
         ]
       },
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Two seasons a year spent teaching or working in a court",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "seasons_of_work",
+          "amount": 2,
+          "when": {
+            "kind": "character_type",
+            "type": "magus"
+          }
         }
       ]
     },
@@ -4988,13 +5028,6 @@
           },
           "words": "Another Social Status must be a mundane one that leaves them free to work as a Redcap."
         }
-      ],
-      "not_applied": [
-        {
-          "effect": "Two seasons a year spent serving the Order, three if Poor and one if Wealthy",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        }
       ]
     },
     {
@@ -5178,6 +5211,9 @@
         {
           "name": "opens",
           "target": "abtype_arcane"
+        },
+        {
+          "name": "teaches_for_work"
         }
       ],
       "grants": {
@@ -5276,14 +5312,7 @@
             "id": "ab_magic_lore"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "Two seasons a year spent teaching or composing",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        }
-      ]
+      }
     },
     {
       "id": "vf_master_of_kennels",
@@ -8969,12 +8998,13 @@
           "words": "One of the Senior Clergy can't take License of Absence."
         }
       ],
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "One more free season each year, to 4 at most",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "total": "seasons_of_work",
+          "amount": -1
+        }
+      ],
+      "not_applied": [
         {
           "effect": "How long the license lasts, and what is expected of them",
           "at_table": "The storyguide judges it."
@@ -10601,6 +10631,10 @@
           "total": "creation_yearly_xp",
           "target": "stage_later_life",
           "amount": 5
+        },
+        {
+          "total": "seasons_of_work",
+          "amount": -1
         }
       ],
       "requires": [
@@ -10615,11 +10649,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "Three free seasons a year for study or adventuring",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
         {
           "effect": "What their wealth buys, by their social class",
           "at_table": "The storyguide judges what they may do."

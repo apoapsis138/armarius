@@ -80,7 +80,7 @@ class Wounds:
     def _thrown(self, saga: SagaReads, record_id: str) -> int:
         return saga.get(Character, record_id).record.concept.split().count(self.name)
 
-    def __call__(self, saga: SagaReads, last: SagaDate) -> Due | None:
+    def __call__(self, saga: SagaReads, last: SagaDate, _: object) -> Due | None:
         due: list[Due] = []
         for record_id, first in self.first.items():
             times = self._thrown(saga, record_id)
@@ -346,7 +346,7 @@ def test_a_storyguide_isnt_told_what_fell_due_on_someone_only_another_runs(path:
 
 
 def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: Path):
-    def dying(_saga: SagaReads, _last: SagaDate) -> Due:
+    def dying(_saga: SagaReads, _last: SagaDate, _: object) -> Due:
         def work(_: Working) -> Outcome:
             return Outcome("Hidden is dying.", stops=True)
 
@@ -430,7 +430,7 @@ def test_a_snapshot_file_held_open_is_never_taken_for_the_last_moves(
 
 
 def test_something_still_due_once_worked_out_changes_nothing(path: Path):
-    def forever(saga: SagaReads, last: SagaDate) -> Due:
+    def forever(saga: SagaReads, last: SagaDate, _: object) -> Due:
         return Due(when=day(9, 5), record_id="ann", work=lambda _: Outcome("Again."))
 
     before = saga_snapshot(path)
@@ -496,7 +496,7 @@ def test_a_move_leaves_nothing_due_unless_stopped_and_its_undo_gives_back_all(
                 rested = min(target, end) if by is Advance else end
                 assert move.reached == (rested if by is Advance else WINTER)
                 with SagaReader.open(path) as saga:
-                    left = [source(saga, rested) for source in (cut, burn)]
+                    left = [source(saga, rested, None) for source in (cut, burn)]
                 assert all(due is None or due.when > rested for due in left)
 
             undone = writer.submit(UndoAdvance(actor=Desk())).result(10)
