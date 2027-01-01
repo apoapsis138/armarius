@@ -9,8 +9,8 @@ from dataclasses import MISSING, fields, replace
 
 from ..records import Record
 from ..store import InvalidRecord, SagaReads, Stored, id_taken
-from .fields import FIELDS, can_read, reaches
-from .seat_view import as_seen, shows_picture, subject_of
+from .fields import FIELDS, reaches
+from .seat_view import as_seen, reads, shows_picture
 from .viewer import Viewer
 
 #: The id of no record and the name of no Picture, so a link to it is refused
@@ -22,7 +22,7 @@ def seen(viewer: Viewer, saga: SagaReads, record_id: str) -> Stored[Record] | No
     """The record with that id, if there is one `viewer` can read."""
     with saga.snapshot():
         stored = saga.look_up(record_id)
-        if stored is None or not can_read(viewer, subject_of(saga, stored.record)):
+        if stored is None or not reads(viewer, saga, stored.record):
             return None
     return stored
 

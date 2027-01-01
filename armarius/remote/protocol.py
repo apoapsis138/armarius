@@ -35,6 +35,7 @@ from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_COVENANTS_TOLD,
     MOST_WORDS,
+    AddBook,
     AddCalendarEntry,
     AddCondition,
     AddPlace,
@@ -57,12 +58,14 @@ from ..commands import (
     CreateFromTemplate,
     DeclareLabSeasons,
     Delete,
+    DeleteBook,
     DeleteCalendarEntry,
     DeleteCondition,
     DeletePlace,
     DeleteRawVis,
     DrawOnReserves,
     DropVirtueOrFlaw,
+    EditBook,
     EditCalendarEntry,
     EditCondition,
     EditPlace,
@@ -133,6 +136,8 @@ from ..records import (
     DAY_KINDS,
     FIRST_YEAR,
     LAST_YEAR,
+    MOST_BOOK_FIGURE,
+    MOST_BOOK_WORDS,
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
     MOST_CONDITIONS,
@@ -154,6 +159,7 @@ from ..records import (
     Art,
     Aura,
     AuraChange,
+    BookKind,
     Characteristic,
     CharacterType,
     Chosen,
@@ -162,6 +168,7 @@ from ..records import (
     Medic,
     NonBlankText,
     PlaceRelation,
+    PlanSubject,
     Realm,
     Record,
     Recurrence,
@@ -901,6 +908,45 @@ class HidePlaceMsg(_PlaceMsg):
     type: Literal["hide_place"]
 
 
+_BookText = Annotated[str, Field(max_length=MOST_BOOK_WORDS)]
+
+
+class _SaidBookMsg(_WireModel):
+    """The whole of what is said of a book. What a summa or a tractatus may be is
+    for `Book` to refuse."""
+
+    request_id: PlainId
+    as_role: Role
+    holder_id: PlainId
+    title: Annotated[_BookText, AfterValidator(_check_cited)]
+    kind: BookKind
+    subject: PlanSubject
+    quality: int = Field(ge=0, le=MOST_BOOK_FIGURE)
+    level: int | None = Field(default=None, ge=1, le=MOST_BOOK_FIGURE)
+    language: Annotated[_BookText, AfterValidator(_check_cited)]
+    author: _BookText = ""
+    corrupted: bool = False
+
+
+class _BookMsg(_WireModel):
+    request_id: PlainId
+    as_role: Role
+    book_id: PlainId
+    read: dict[PlainId, int]
+
+
+class AddBookMsg(_SaidBookMsg):
+    type: Literal["add_book"]
+
+
+class EditBookMsg(_SaidBookMsg, _BookMsg):
+    type: Literal["edit_book"]
+
+
+class DeleteBookMsg(_BookMsg):
+    type: Literal["delete_book"]
+
+
 class _FatigueLostMsg(_WireModel):
     short_term: int = Field(ge=0, le=MOST_FATIGUE)
     long_term: int = Field(ge=0, le=MOST_FATIGUE)
@@ -1474,6 +1520,9 @@ CommandMessage = (
     | DeletePlaceMsg
     | RevealPlaceMsg
     | HidePlaceMsg
+    | AddBookMsg
+    | EditBookMsg
+    | DeleteBookMsg
     | AnyPlanSeasonMsg
     | SetDefaultPlanMsg
 )
@@ -2072,6 +2121,45 @@ def _place_command(
     return HidePlace(actor=actor, read=read, place_id=place_id)
 
 
+def _book_command(
+    message: AddBookMsg | EditBookMsg | DeleteBookMsg, actor: Seat
+) -> Request:
+    if isinstance(message, AddBookMsg):
+        return AddBook(actor=actor, **_said_of_book(message))
+    read, book_id = RecordsRead(message.read), message.book_id
+    if isinstance(message, EditBookMsg):
+        return EditBook(
+            actor=actor, read=read, book_id=book_id, **_said_of_book(message)
+        )
+    return DeleteBook(actor=actor, read=read, book_id=book_id)
+
+
+class _SaidOfBook(TypedDict):
+    holder_id: str
+    title: str
+    kind: BookKind
+    subject: PlanSubject
+    quality: int
+    level: int | None
+    language: str
+    author: str
+    corrupted: bool
+
+
+def _said_of_book(message: _SaidBookMsg) -> _SaidOfBook:
+    return {
+        "holder_id": message.holder_id,
+        "title": message.title,
+        "kind": message.kind,
+        "subject": message.subject,
+        "quality": message.quality,
+        "level": message.level,
+        "language": message.language,
+        "author": message.author,
+        "corrupted": message.corrupted,
+    }
+
+
 def _fatigue_command(
     message: DrawOnReservesMsg | RestMsg | RestEveryoneMsg | SetFatigueMarksMsg,
     actor: Seat,
@@ -2403,14 +2491,10 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HideCalendarEntryMsg()
         ):
             return _calendar_command(message, actor)
-        case (
-            AddPlaceMsg()
-            | EditPlaceMsg()
-            | DeletePlaceMsg()
-            | RevealPlaceMsg()
-            | HidePlaceMsg()
-        ):
+        case AddPlaceMsg() | _PlaceMsg():
             return _place_command(message, actor)
+        case AddBookMsg() | EditBookMsg() | DeleteBookMsg():
+            return _book_command(message, actor)
         case PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg():
             return _plan_command(message, actor)
 

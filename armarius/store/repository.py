@@ -15,15 +15,16 @@ import json
 import secrets
 import sqlite3
 import uuid
-from collections.abc import Callable, Generator, Iterable, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Any, Self, cast
+from typing import Any, Final, Self, cast
 
 from ..records import (
     SEASONS,
+    Book,
     Place,
     Record,
     Role,
@@ -241,6 +242,7 @@ class SagaReads:
         character_id: str | None = None,
         teacher_id: str | None = None,
         place_id: str | None = None,
+        book_id: str | None = None,
         in_season: tuple[int, Season] | None = None,
     ) -> list[Stored[SeasonPlan]]:
         """The Season plans that fit all that is asked, first season first."""
@@ -249,20 +251,42 @@ class SagaReads:
             "character_id": character_id,
             "teacher_id": teacher_id,
             "place_id": place_id,
+            "book_id": book_id,
             "year": year,
             "season": season,
         }
+        return sorted(
+            self._that_fit(SeasonPlan, asked),
+            key=lambda each: (each.record.year, SEASONS.index(each.record.season)),
+        )
+
+    def books(
+        self,
+        *,
+        character_id: str | None = None,
+        covenant_id: str | None = None,
+        author_id: str | None = None,
+    ) -> list[Stored[Book]]:
+        """The books held by, or written by, all that is asked, by id."""
+        asked = {
+            "character_id": character_id,
+            "covenant_id": covenant_id,
+            "author_id": author_id,
+        }
+        return self._that_fit(Book, asked)
+
+    def _that_fit[R: Record](
+        self, record_type: type[R], asked: Mapping[str, object]
+    ) -> list[Stored[R]]:
+        """The records whose columns hold all that is `asked`, by id. None asks
+        nothing of a column."""
         wanted = {name: value for name, value in asked.items() if value is not None}
         where = " AND ".join(f"k.{name} = ?" for name in wanted) or "1"
         rows = self._rows(
-            f"{_select(kind_of(SeasonPlan))} WHERE {where} ORDER BY r.id",
+            f"{_select(kind_of(record_type))} WHERE {where} ORDER BY r.id",
             tuple(wanted.values()),
         )
-        found = [self._stored(SeasonPlan, row) for row in rows]
-        return sorted(
-            found,
-            key=lambda each: (each.record.year, SEASONS.index(each.record.season)),
-        )
+        return [self._stored(record_type, row) for row in rows]
 
     def overflow(self, record_id: str | None) -> list[Overflow]:
         """What is kept unplaced for one record (None: for the saga itself)."""
@@ -443,6 +467,13 @@ class SagaReader(SagaReads):
         return cls(open_reader(path, len(MIGRATIONS)), path)
 
 
+#: The kinds that are read as another record is, and the SQL for its id.
+_WHOSE: Final[Mapping[type[Record], str]] = {
+    SeasonPlan: "character_id",
+    Book: "ifnull(character_id, covenant_id)",
+}
+
+
 class Transaction:
     """One `SagaStore.write()`: the changes it makes land together. It
     takes no changes once its write has ended."""
@@ -460,9 +491,9 @@ class Transaction:
         self.removed: set[str] = set()
         #: The id assigned by `create`, if this write created one.
         self.created_id: str | None = None
-        #: Whose each Season plan this write put or removed is, by its id, as the
-        #: plan's own lines in the Diary are about them.
-        self.planned_for: dict[str, str] = {}
+        #: Whose each plan or book that was changed is, and was, by its id: who a
+        #: Diary entry for it is about.
+        self.stands_for: dict[str, set[str]] = {}
         #: Whether this write changed the saga's own info.
         self.saga_changed = False
         self._non_record_changed = False
@@ -754,9 +785,8 @@ class Transaction:
             stamp = self._change()
             self._insert_new_record(kind, columns, body, stamp)
         self.fresh.add(record_id)
-        if isinstance(record, SeasonPlan):
-            self.planned_for[record_id] = record.character_id
-        else:
+        self._note_whose(kind, record_id)
+        if not isinstance(record, SeasonPlan):
             self.created_id = record_id
         return record_id
 
@@ -766,19 +796,29 @@ class Transaction:
         kind = kind_of(type(record))
         columns, body = boundary.encode(kind, record)
         with self._all_or_nothing():
+            self._note_whose(kind, record.id)
             stamp = self._change()
             version = self._upsert_record(kind, columns, body, stamp)
+            self._note_whose(kind, record.id)
             if isinstance(record, Place):
                 self._refuse_looped_places()
         self.fresh.add(columns["id"])
-        if isinstance(record, SeasonPlan):
-            self.planned_for[record.id] = record.character_id
         return version
 
-    def _note_whose_plans(self) -> None:
-        self.planned_for.update(
-            self._connection.execute("SELECT id, character_id FROM season_plan")
-        )
+    def _note_whose(self, kind: Kind[Record], record_id: str | None = None) -> None:
+        """Add whose that plan or book is, as the saga now has it, to those it
+        was before; every one of the kind for None."""
+        if (whose := _WHOSE.get(kind.record)) is None:
+            return
+        for each, owner in self._connection.execute(
+            f"SELECT id, {whose} FROM {kind.name} WHERE ?1 IS NULL OR id = ?1",
+            (record_id,),
+        ):
+            self.stands_for.setdefault(each, set()).add(owner)
+
+    def _note_whose_each_is(self) -> None:
+        for record_type in _WHOSE:
+            self._note_whose(kind_of(record_type))
 
     def put_all(self, records: Iterable[Record], *, found_in: str) -> None:
         """Keep `records`, which may link to one another in any order, as
@@ -892,13 +932,7 @@ class Transaction:
         kind = kind_of(record_type)
         with self._all_or_nothing():
             self._change()
-            if record_type is SeasonPlan:
-                self.planned_for.update(
-                    self._connection.execute(
-                        "SELECT id, character_id FROM season_plan WHERE id = ?",
-                        (record_id,),
-                    )
-                )
+            self._note_whose(kind, record_id)
             try:
                 gone = self._connection.execute(
                     "DELETE FROM record WHERE id = ? AND kind = ?",
@@ -933,7 +967,7 @@ class Transaction:
                 row[0]
                 for row in self._connection.execute("SELECT id FROM record").fetchall()
             }
-            self._note_whose_plans()
+            self._note_whose_each_is()
             self._connection.execute(_SET_SAGA, _saga_columns(info))
             after_ids: set[str] = set()
             with self._linked_in_any_order(found_in="season snapshot"):
@@ -953,7 +987,7 @@ class Transaction:
                     columns, body = boundary.encode(kind, record)
                     self._insert_new_record(kind, columns, body, stamp)
                     after_ids.add(columns["id"])
-            self._note_whose_plans()
+            self._note_whose_each_is()
             for entry in overflow:
                 text = _overflow_text(entry.book, entry.path, entry.value)
                 try:

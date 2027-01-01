@@ -11,10 +11,11 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Never, cast
 
-from ..records import CalendarEntry, Character, Place, Record
+from ..records import Book, CalendarEntry, Character, Covenant, Place, Record
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
 from ..store import SagaReads
 from .abilities import RollAbility
+from .books import AddBook, DeleteBook, EditBook
 from .bound import BoundRoll
 from .calendar_entries import (
     AddCalendarEntry,
@@ -304,6 +305,32 @@ def _runs_the_place(
     return viewer.runs(stored.record)
 
 
+def _has_say_over(viewer: Viewer, saga: SagaReads, holder_id: str) -> bool:
+    """Whoever runs or plays a character, or runs a covenant, has a say over its
+    books. One they can't read is refused as one that isn't there."""
+    stored = seen(viewer, saga, holder_id)
+    if stored is None or not isinstance(stored.record, Character | Covenant):
+        return False
+    return viewer.standing(stored.record) != "anyone"
+
+
+def _may_add_book(viewer: Viewer, asked: AddBook, saga: SagaReads) -> bool:
+    return _has_say_over(viewer, saga, asked.holder_id)
+
+
+def _may_change_book(
+    viewer: Viewer, asked: DeleteBook | EditBook, saga: SagaReads
+) -> bool:
+    """Whoever has a say over its holder's books, and over those of whoever it is
+    handed on to. A book they can't read is refused as one that isn't there."""
+    stored = seen(viewer, saga, asked.book_id)
+    if stored is None or not isinstance(stored.record, Book):
+        return False
+    return _has_say_over(viewer, saga, stored.record.holder_id) and (
+        isinstance(asked, DeleteBook) or _has_say_over(viewer, saga, asked.holder_id)
+    )
+
+
 def _may_take(
     viewer: Viewer,
     asked: DropVirtueOrFlaw | ChangeVirtuesAndFlaws | ChooseTradition,
@@ -414,6 +441,9 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     DeletePlace: _runs_the_place,
     RevealPlace: _runs_the_place,
     HidePlace: _runs_the_place,
+    AddBook: _may_add_book,
+    EditBook: _may_change_book,
+    DeleteBook: _may_change_book,
 }
 
 WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."

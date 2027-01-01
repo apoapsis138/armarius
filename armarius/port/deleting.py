@@ -43,9 +43,11 @@ class DeleteCharacterForm:
             who = found.character
             held = sigils_held(saga, viewer, who)
             ends = for_good(saga, viewer, who.id)
+            books = _books(len(saga.books(character_id=who.id)))
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"
+            f"{books}"
             "The Diary keeps a line saying they were deleted.\n"
             f"{ends}"
         )
@@ -58,6 +60,13 @@ class DeleteCharacterForm:
             build=lambda _: command,
             confirm="Delete",
         )
+
+
+def _books(held: int) -> str:
+    if not held:
+        return ""
+    theirs = "Their book is" if held == 1 else f"Their {held} books are"
+    return f"{theirs} deleted too. Books they wrote that others hold are kept.\n"
 
 
 def delete_act(seen_character: SeenCharacter) -> Act | None:

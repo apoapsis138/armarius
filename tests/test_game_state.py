@@ -13,10 +13,12 @@ from conftest import new_saga, watching, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, WholeSaga
 from armarius.records import (
+    Book,
     CalendarEntry,
     Character,
     Covenant,
     Place,
+    PlanSubject,
     Recurrence,
     SagaDate,
     SagaInfo,
@@ -45,7 +47,19 @@ def path_fixture(tmp_path: Path) -> Path:
             recurrence=Recurrence(recurs="yearly", month=9, day=29),
             day_kind="neither",
         ),
-        replace(watching("ch-1"), place_id="place-1"),
+        Book(
+            id="book-1",
+            title="On Fire",
+            kind="summa",
+            subject=PlanSubject(art="ignem"),
+            quality=10,
+            level=5,
+            language="Latin",
+            author="Bonisagus",
+            author_id="ch-1",
+            covenant_id="cov-1",
+        ),
+        replace(watching("ch-1"), place_id="place-1", book_id="book-1"),
     )
     with SagaStore.open(path) as store, store.write() as tx:
         tx.keep_picture("maps", PNG)

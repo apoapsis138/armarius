@@ -1,0 +1,170 @@
+"""Adding, editing and deleting a book, as Commands.
+
+A book is its holder's: whoever runs or plays them changes it, and its Diary
+lines are about them. The character who wrote it may be one the asker can't
+read, so nothing said here names them or tells that the book has one."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from ..catalog import Ability
+from ..records import (
+    MOST_BOOKS,
+    UNNAMED,
+    Book,
+    BookKind,
+    Character,
+    Covenant,
+    PlanSubject,
+    one_line,
+)
+from ..rules.abilities import blank_problem
+from ..seats import readable
+from ..store import SagaReads
+from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _SaidBook(Command):
+    """The whole of what is said of a book."""
+
+    #: The character or covenant who is to have it.
+    holder_id: str
+    title: str
+    kind: BookKind
+    subject: PlanSubject
+    quality: int
+    #: A summa's alone.
+    level: int | None = None
+    language: str
+    author: str = ""
+    corrupted: bool = False
+
+    def _said(self, change: Change, old: Book | None) -> Book:
+        """The book as it is to be. What the asker isn't told of `old` is kept."""
+        holder = _holder(change.saga, self.holder_id)
+        if old is None or old.subject != self.subject:
+            _refuse_unknown_subject(change, self.subject)
+        if old is None or old.holder_id != self.holder_id:
+            _refuse_too_many(change.saga, holder)
+        author = one_line(self.author)
+        try:
+            return Book(
+                id=old.id if old else "",
+                title=one_line(self.title),
+                kind=self.kind,
+                subject=self.subject,
+                quality=self.quality,
+                level=self.level,
+                language=one_line(self.language),
+                author=author,
+                author_id=old.author_id
+                if old and old.author == author
+                else _author_id(change, author),
+                character_id=holder.id if isinstance(holder, Character) else None,
+                covenant_id=holder.id if isinstance(holder, Covenant) else None,
+                corrupted=self.corrupted,
+                points=old.points if old else None,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddBook(_SaidBook):
+    """Give a character or a covenant a book."""
+
+    read: RecordsRead = field(init=False, default=RecordsRead({}))
+
+    def apply(self, change: Change) -> str:
+        new = self._said(change, None)
+        change.write.create(new)
+        return f"The book {new.title} was added. {_has_it(change.saga, new)}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditBook(_SaidBook):
+    """Say a book again in full, or hand it on to another holder."""
+
+    read: RecordsRead
+    book_id: str
+
+    def apply(self, change: Change) -> str:
+        old = _book(change, self.read, self.book_id)
+        new = self._said(change, old)
+        change.write.put(new)
+        renamed = "" if new.title == old.title else f", and is called {new.title}"
+        return f"The book {old.title} was changed{renamed}. {_has_it(change.saga, new)}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeleteBook(Command):
+    """Take a book out of the saga. A season planned for reading it is left with
+    no book, and nobody is told, as its reader may be hidden from the asker."""
+
+    read: RecordsRead
+    book_id: str
+
+    def apply(self, change: Change) -> str:
+        old = _book(change, self.read, self.book_id)
+        had = _holder(change.saga, old.holder_id).name or UNNAMED
+        delete_book(change, old)
+        return f"{had}'s book {old.title} was deleted."
+
+
+def delete_book(change: Change, book: Book) -> None:
+    for plan in change.saga.season_plans(book_id=book.id):
+        change.write.put(replace(plan.record, book_id=None))
+    change.write.delete(Book, book.id)
+
+
+def _book(change: Change, read: RecordsRead, book_id: str) -> Book:
+    refuse_unread(book_id, read)
+    if len(read.versions) > 1:
+        raise Refusal("A book's change reads that book and nothing else.")
+    return change.saga.get(Book, book_id).record
+
+
+def _holder(saga: SagaReads, holder_id: str) -> Character | Covenant:
+    stored = saga.look_up(holder_id)
+    if stored is None or not isinstance(stored.record, Character | Covenant):
+        raise Refusal("Only a character or a covenant holds a book.")
+    return stored.record
+
+
+def _has_it(saga: SagaReads, book: Book) -> str:
+    return f"{_holder(saga, book.holder_id).name or UNNAMED} has it."
+
+
+def _refuse_too_many(saga: SagaReads, holder: Character | Covenant) -> None:
+    held = (
+        saga.books(character_id=holder.id)
+        if isinstance(holder, Character)
+        else saga.books(covenant_id=holder.id)
+    )
+    if len(held) >= MOST_BOOKS:
+        raise Refusal(f"Nobody holds more than {MOST_BOOKS} books.")
+
+
+def _refuse_unknown_subject(change: Change, subject: PlanSubject) -> None:
+    if subject.ability_id is None:
+        return
+    ability = change.catalog.get(subject.ability_id)
+    if not isinstance(ability, Ability):
+        raise Refusal("The catalog has no such Ability.")
+    if why := blank_problem(ability, subject.detail):
+        raise Refusal(why)
+
+
+def _author_id(change: Change, author: str) -> str | None:
+    """The one character the asker can read who goes by `author`. None if there
+    is none, or more than one."""
+    if not author:
+        return None
+    named = [
+        each.id
+        for each in readable(change.saga, Character, change.viewer)
+        if one_line(each.name) == author
+    ]
+    return named[0] if len(named) == 1 else None

@@ -773,6 +773,27 @@ _V32: tuple[str, ...] = ()
 #: they are bound to. One saved before this has none, and is read so.
 _V33: tuple[str, ...] = ()
 
+#: The saga keeps books, so a Season plan's book is now a link to one. No plan
+#: from before this can have named any.
+_V34 = (
+    """CREATE TABLE book (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'book' CHECK (kind = 'book'),
+        character_id TEXT REFERENCES character (id),
+        covenant_id TEXT REFERENCES covenant (id),
+        author_id TEXT REFERENCES character (id),
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        CHECK ((character_id IS NULL) <> (covenant_id IS NULL)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX book_character ON book (character_id)",
+    "CREATE INDEX book_covenant ON book (covenant_id)",
+    "CREATE INDEX book_author ON book (author_id)",
+    "ALTER TABLE season_plan DROP COLUMN book_id",
+    "ALTER TABLE season_plan ADD COLUMN book_id TEXT REFERENCES book (id)",
+    "CREATE INDEX season_plan_book ON season_plan (book_id)",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -808,4 +829,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V31),
     _statements(_V32),
     _statements(_V33),
+    _statements(_V34),
 )

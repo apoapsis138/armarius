@@ -102,6 +102,14 @@ def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
         raw.execute(sql, values)
 
 
+def drop_books(raw: sqlite3.Connection) -> None:
+    """Take away what version 34 adds, as an older saga lacks it."""
+    raw.executescript(
+        "DROP INDEX season_plan_book; DROP TABLE book; "
+        "DELETE FROM record WHERE kind = 'book';"
+    )
+
+
 def damage_record(
     path: Path, kind: str, record_id: str, body: str = '{"name": 7}'
 ) -> None:

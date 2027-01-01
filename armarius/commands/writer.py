@@ -65,6 +65,7 @@ from ..store import (
 )
 from ..store import snapshot as season_snapshot
 from ..store.game_state import GameStateMemento, PictureListing, capture_state
+from .books import DeleteBook, EditBook
 from .calendar_entries import DeleteCalendarEntry
 from .checks import refusal, snapshot_refusal, store_error_refusal
 from .command import (
@@ -834,6 +835,9 @@ def _found(command: Command) -> set[str]:
         # A deleted record's lines are read by nobody, and each Place that had
         # a rating for the day has a line that its storyguide reads.
         return set()
+    if isinstance(command, EditBook | DeleteBook):
+        # Its lines are about its holder (`_told_of`).
+        return set()
     if isinstance(command, PlanSeason):
         return {command.character_id}
     if not isinstance(command.read, RecordsRead):
@@ -913,9 +917,9 @@ def _keep_account(
 
 
 def _told_of(tx: Transaction, changed: Iterable[str]) -> set[str]:
-    """Whom a Diary entry for these changes is about: whose a Season plan is, in
-    place of the plan."""
-    return {tx.planned_for.get(each, each) for each in changed}
+    """Whom a Diary entry for these changes is about: whose a Season plan or a
+    book is, in place of it. One handed on is about both who had it and who has it."""
+    return {who for each in changed for who in tx.stands_for.get(each, {each})}
 
 
 def _enter(
@@ -936,6 +940,9 @@ def _enter(
         # The Place made or handed on with a covenant may be neither to
         # somebody the covenant's entry is for.
         changed = {tx.created_id or command.record.id}
+    if isinstance(command, DeleteBook):
+        # Nor is a season that was to go to reading the book its holder's to hear of.
+        changed = _told_of(tx, {command.book_id})
     about = frozenset(changed | _found(command) | set(also_about))
     if read_by_all and about:
         raise RuntimeError(

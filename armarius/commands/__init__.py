@@ -2,6 +2,7 @@
 Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
+from .books import AddBook, DeleteBook, EditBook
 from .bound import BoundRoll, FallsShort, falls_short
 from .calendar_entries import (
     MOST_COVENANTS_TOLD,
@@ -236,6 +237,7 @@ __all__ = [
     "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
+    "AddBook",
     "AddCalendarEntry",
     "AddCondition",
     "AddEmptySource",
@@ -273,6 +275,7 @@ __all__ = [
     "CreationXpDraft",
     "DeclareLabSeasons",
     "Delete",
+    "DeleteBook",
     "DeleteCalendarEntry",
     "DeleteCondition",
     "DeleteHouseRule",
@@ -283,6 +286,7 @@ __all__ = [
     "Draft",
     "DrawOnReserves",
     "DropVirtueOrFlaw",
+    "EditBook",
     "EditCalendarEntry",
     "EditCondition",
     "EditPlace",

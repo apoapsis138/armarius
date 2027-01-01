@@ -195,6 +195,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.PlanSubject: _f("ability_id", plain="art detail"),
             records.Activity: _f(nested="subjects", plain="name"),
             records.PlanGain: _f(nested="subject", plain="xp"),
+            records.Book: _f(
+                nested="subject",
+                plain="id title kind quality level language author author_id "
+                "character_id covenant_id corrupted points known storyguide_id",
+            ),
             records.SeasonPlan: _f(
                 nested="activity gains",
                 plain="id character_id year season place_id teacher_id book_id "

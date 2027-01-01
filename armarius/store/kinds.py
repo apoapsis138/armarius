@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..records import (
+    Book,
     CalendarEntry,
     Character,
     Covenant,
@@ -45,6 +46,7 @@ KINDS: tuple[Kind[Record], ...] = (
         SeasonPlan,
         ("character_id", "year", "season", "place_id", "teacher_id", "book_id"),
     ),
+    Kind("book", Book, ("character_id", "covenant_id", "author_id")),
 )
 
 #: The saga's own row, kept apart from the records. Its date is a column for

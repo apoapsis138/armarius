@@ -673,6 +673,8 @@ Writes a character's sheet to a file, and sets how the page shows their Characte
 
 The button named **Delete** and the character's name takes them out of the saga, after saying what goes with them. Only the storyguide who runs the character has it.
 
+The books they hold are deleted too. Books they wrote that somebody else holds are kept, with their name as the author.
+
 A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
 
 The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.

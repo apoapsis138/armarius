@@ -19,6 +19,7 @@ from ..records import (
     ArtXp,
     Aura,
     AuraChange,
+    Book,
     BoundCheck,
     CalendarEntry,
     Character,
@@ -301,7 +302,36 @@ FIELDS: Table = {
     Activity: _open("name", "subjects"),
     PlanGain: _open("subject", "xp"),
     DaysHurt: _open("until", "moderate", "severe"),
-    # Who may read one is its character's to settle (`subject_of`), so a plan
+    # Who may read one is its holder's to settle (`reads`), so a book alone is
+    # shown to nobody.
+    Book: Shape(
+        {
+            **{
+                name: Field("anyone", None)
+                for name in (
+                    "id",
+                    "title",
+                    "kind",
+                    "subject",
+                    "quality",
+                    "level",
+                    "language",
+                    "author",
+                    "corrupted",
+                    "points",
+                )
+            },
+            # Nothing else says that it was written by a character they don't
+            # know of.
+            "author_id": Field("anyone", None, link=True),
+            "character_id": Field("anyone", None),
+            "covenant_id": Field("anyone", None),
+            "known": Field("storyguide", None),
+            "storyguide_id": Field("storyguide", None),
+        },
+        shown=_never,
+    ),
+    # Who may read one is its character's to settle (`reads`), so a plan
     # alone is shown to nobody.
     SeasonPlan: Shape(
         {
