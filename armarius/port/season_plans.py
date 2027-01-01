@@ -9,9 +9,17 @@ from typing import Final
 
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
-from ..commands import LacksPlan, in_their_lesson, lacking_plans
+from ..commands import LacksPlan, in_their_season, lacking_plans
 from ..commands.season_work import known_home, season_problem, when
-from ..records import UNNAMED, Activity, Character, Place, PlanGain, SeasonPlan
+from ..records import (
+    UNNAMED,
+    Activity,
+    Book,
+    Character,
+    Place,
+    PlanGain,
+    SeasonPlan,
+)
 from ..rules import (
     NO_TIME_LOST,
     Breakdown,
@@ -45,6 +53,8 @@ class PlannedSeason:
     place: str
     #: Who teaches them; empty if nobody does, or nobody the viewer may know of.
     teacher: str
+    #: What they read; empty if nothing, or nothing the viewer may know of.
+    book: str
     #: Whether the season is over and was worked out.
     applied: bool
     #: What it gave, or for a season to come what it would give as they are now.
@@ -108,17 +118,20 @@ def planned_seasons(
 
 @dataclass(frozen=True, slots=True)
 class PlansRead:
-    """A character's plans with the Places and teachers in them, as one viewer may
-    have them."""
+    """A character's plans with the Places, teachers and books in them, as one
+    viewer may have them."""
 
     plans: tuple[Stored[SeasonPlan], ...]
     #: What each Place is called, by its id; empty for one they may not know of.
     places: Mapping[str | None, str]
     #: The same for whoever teaches them.
     teachers: Mapping[str | None, str]
-    #: The character in the lesson each plan to come is of, by the plan's id, if
-    #: the viewer may plan for them. Others in it may be unknown to the viewer.
-    lessons: Mapping[str, RuleContext]
+    #: The same for what they read.
+    books: Mapping[str | None, str]
+    #: The character in the lesson each plan to come is of, or with the book it is
+    #: to read, by the plan's id, if the viewer may plan for them. Others in it,
+    #: and the book, may be unknown to the viewer.
+    around: Mapping[str, RuleContext]
     #: Where they spend a season nobody planned; empty as above.
     home: str
 
@@ -130,18 +143,21 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         home = known_home(saga, character)
         at = {home, *(each.record.place_id for each in plans)}
         by = {each.record.teacher_id for each in plans}
-        lessons = {
-            each.record.id: in_their_lesson(saga, context, each.record)
+        read = {each.record.book_id for each in plans}
+        around = {
+            each.record.id: in_their_season(saga, context, each.record)
             for each in plans
             if viewed.standing != "anyone" and not each.record.applied
         }
         places = {each: _name_of(saga, viewer, each, Place) for each in at}
         teachers = {each: _name_of(saga, viewer, each, Character) for each in by}
+        books = {each: _name_of(saga, viewer, each, Book) for each in read}
     return PlansRead(
         plans=plans,
         places=places,
         teachers=teachers,
-        lessons=lessons,
+        books=books,
+        around=around,
         home=places[home],
     )
 
@@ -165,11 +181,12 @@ def drawn(
     problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
     season, lost = when(plan), NO_TIME_LOST
     teacher = read.teachers.get(plan.teacher_id, "")
+    book = read.books.get(plan.book_id, "")
     if not plan.applied and seen_context.standing != "anyone":
-        context = read.lessons.get(plan.id, context)
+        context = read.around.get(plan.id, context)
         lost = time_lost(context.character, season, plan.days_away)
-        knows = bool(teacher)
-        problem = season_problem(context, activity, season, lost, knows_teacher=knows)
+        knows = bool(book if activity.is_reading else teacher)
+        problem = season_problem(context, activity, season, lost, knows_source=knows)
         gains = () if problem else season_gains(context, activity, lost)
     return PlannedSeason(
         plan_id=plan.id,
@@ -179,6 +196,7 @@ def drawn(
         doing=season_label(context, activity),
         place=read.places.get(plan.place_id, ""),
         teacher=teacher,
+        book=book,
         applied=plan.applied,
         gains=gains_label(context, gains),
         gained=gains,
@@ -195,13 +213,14 @@ def _name_of(
     saga: SagaReads,
     viewer: Viewer,
     record_id: str | None,
-    kind: type[Place | Character],
+    kind: type[Place | Character | Book],
 ) -> str:
     """Empty for one they may not know of."""
     stored = seen(viewer, saga, record_id) if record_id else None
     if stored is None or not isinstance(stored.record, kind):
         return ""
-    return stored.record.name or UNNAMED
+    found = stored.record
+    return (found.title if isinstance(found, Book) else found.name) or UNNAMED
 
 
 def season_estimate(

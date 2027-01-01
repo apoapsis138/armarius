@@ -311,7 +311,7 @@ def test_days_away_of_an_older_saga_open_as_settled(tmp_path: Path):
     home = replace(PLANNED, id="q", character_id="jocosa", days_away=0)
     path = new_saga(tmp_path, MARCUS, JOCOSA, PLANNED, home)
     with closing(sqlite3.connect(path)) as raw:
-        raw.execute("PRAGMA user_version = 34")
+        raw.execute("PRAGMA user_version = 35")
     with SagaStore.open(path) as saga:
         settled = replace(PLANNED, days_away_settled=40)
         assert saga.get(SeasonPlan, "p").record == settled
@@ -323,7 +323,7 @@ def test_days_away_of_an_older_export_come_settled(tmp_path: Path):
     with SagaStore.open(new_saga(tmp_path, MARCUS, PLANNED)) as saga:
         now = export_saga(saga)
     document = json.loads(now)
-    document["format_version"] = 6
+    document["format_version"] = 7
     del document["records"]["season_plan"][0]["days_away_settled"]
     for name, text, days in (("old", json.dumps(document), 40), ("now", now, 0)):
         with import_saga(text, tmp_path / f"{name}.armarius") as copy:

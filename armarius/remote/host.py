@@ -39,6 +39,7 @@ from aiohttp import WSMsgType, web
 
 from ..catalog import SHIPPED_CODES, BookCodes, Catalog
 from ..commands import (
+    AddBook,
     AddCalendarEntry,
     AddPlace,
     Applied,
@@ -69,6 +70,7 @@ from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
+    AddBookMsg,
     AddCalendarEntryMsg,
     AddPlaceMsg,
     BaseBotchDiceMsg,
@@ -157,6 +159,7 @@ _CREATES = (
     Create,
     CreateFromTemplate,
     CreateAndTake,
+    AddBook,
     AddCalendarEntry,
     AddPlace,
     PlanSeason,
@@ -1017,6 +1020,7 @@ class RemoteHost:
                     | CreateAndTakeMsg
                     | AddCalendarEntryMsg
                     | AddPlaceMsg
+                    | AddBookMsg
                     | PlanSeasonMsg
                     | PlanSeasonRuledMsg
                     | DaysAwayMsg,

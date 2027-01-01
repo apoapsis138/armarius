@@ -778,8 +778,29 @@ _V33: tuple[str, ...] = ()
 #: covers the students. One saved before this has no teacher, and reads as covering.
 _V34: tuple[str, ...] = ()
 
+#: The saga keeps books, so a Season plan's book is now a link to one. No plan
+#: from before this can have named any.
+_V35 = (
+    """CREATE TABLE book (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'book' CHECK (kind = 'book'),
+        character_id TEXT REFERENCES character (id),
+        covenant_id TEXT REFERENCES covenant (id),
+        author_id TEXT REFERENCES character (id),
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        CHECK ((character_id IS NULL) <> (covenant_id IS NULL)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX book_character ON book (character_id)",
+    "CREATE INDEX book_covenant ON book (covenant_id)",
+    "CREATE INDEX book_author ON book (author_id)",
+    "ALTER TABLE season_plan DROP COLUMN book_id",
+    "ALTER TABLE season_plan ADD COLUMN book_id TEXT REFERENCES book (id)",
+    "CREATE INDEX season_plan_book ON season_plan (book_id)",
+)
 
-def _migrate_v35(connection: Connection) -> None:
+
+def _migrate_v36(connection: Connection) -> None:
     """A Season plan keeps how many of its days away were settled with it. A saga
     may also have defaults of its own, and one without is read as having none."""
     for plan_id, body in connection.execute(
@@ -828,5 +849,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V32),
     _statements(_V33),
     _statements(_V34),
-    _migrate_v35,
+    _statements(_V35),
+    _migrate_v36,
 )

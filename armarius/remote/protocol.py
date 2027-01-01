@@ -35,6 +35,7 @@ from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_COVENANTS_TOLD,
     MOST_WORDS,
+    AddBook,
     AddCalendarEntry,
     AddCondition,
     AddPlace,
@@ -58,12 +59,14 @@ from ..commands import (
     DaysAway,
     DeclareLabSeasons,
     Delete,
+    DeleteBook,
     DeleteCalendarEntry,
     DeleteCondition,
     DeletePlace,
     DeleteRawVis,
     DrawOnReserves,
     DropVirtueOrFlaw,
+    EditBook,
     EditCalendarEntry,
     EditCondition,
     EditPlace,
@@ -136,6 +139,8 @@ from ..records import (
     DAY_KINDS,
     FIRST_YEAR,
     LAST_YEAR,
+    MOST_BOOK_FIGURE,
+    MOST_BOOK_WORDS,
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
     MOST_CONDITIONS,
@@ -157,6 +162,7 @@ from ..records import (
     Art,
     Aura,
     AuraChange,
+    BookKind,
     Characteristic,
     CharacterType,
     Chosen,
@@ -165,6 +171,7 @@ from ..records import (
     Medic,
     NonBlankText,
     PlaceRelation,
+    PlanSubject,
     Realm,
     Record,
     Recurrence,
@@ -796,6 +803,7 @@ class _PlanSeasonMsg(_CharacterMsg):
     #: What their teacher is to give in the same seasons, from one who plans for
     #: both. The permission rule refuses it to anyone else.
     teaches: Activity | None = None
+    book_id: PlainId | None = None
 
 
 class PlanSeasonMsg(_PlanSeasonMsg):
@@ -806,13 +814,15 @@ class PlanSeasonMsg(_PlanSeasonMsg):
 
 
 class PlanSeasonRuledMsg(_PlanSeasonMsg):
-    """What a storyguide rules of the season too, each time in full. The
-    permission rule refuses it to anyone else."""
+    """What a storyguide rules of the season too. The permission rule refuses it
+    to anyone else."""
 
     type: Literal["plan_season_ruled"]
     activity: Activity
     days_away: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
     work_excused: bool
+    #: None leaves what was ruled of sharing as it was.
+    shares_book: bool | None = None
 
 
 AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
@@ -939,6 +949,45 @@ class RevealPlaceMsg(_PlaceMsg):
 
 class HidePlaceMsg(_PlaceMsg):
     type: Literal["hide_place"]
+
+
+_BookText = Annotated[str, Field(max_length=MOST_BOOK_WORDS)]
+
+
+class _SaidBookMsg(_WireModel):
+    """The whole of what is said of a book. What a summa or a tractatus may be is
+    for `Book` to refuse."""
+
+    request_id: PlainId
+    as_role: Role
+    holder_id: PlainId
+    title: Annotated[_BookText, AfterValidator(_check_cited)]
+    kind: BookKind
+    subject: PlanSubject
+    quality: int = Field(ge=0, le=MOST_BOOK_FIGURE)
+    level: int | None = Field(default=None, ge=1, le=MOST_BOOK_FIGURE)
+    language: Annotated[_BookText, AfterValidator(_check_cited)]
+    author: _BookText = ""
+    corrupted: bool = False
+
+
+class _BookMsg(_WireModel):
+    request_id: PlainId
+    as_role: Role
+    book_id: PlainId
+    read: dict[PlainId, int]
+
+
+class AddBookMsg(_SaidBookMsg):
+    type: Literal["add_book"]
+
+
+class EditBookMsg(_SaidBookMsg, _BookMsg):
+    type: Literal["edit_book"]
+
+
+class DeleteBookMsg(_BookMsg):
+    type: Literal["delete_book"]
 
 
 class _FatigueLostMsg(_WireModel):
@@ -1515,6 +1564,9 @@ CommandMessage = (
     | DeletePlaceMsg
     | RevealPlaceMsg
     | HidePlaceMsg
+    | AddBookMsg
+    | EditBookMsg
+    | DeleteBookMsg
     | AnyPlanSeasonMsg
     | SetDefaultPlanMsg
     | DaysAwayMsg
@@ -1964,7 +2016,9 @@ def _plan_command(
     ruling = None
     if isinstance(message, PlanSeasonRuledMsg):
         ruling = SeasonRuling(
-            days_away=message.days_away, work_excused=message.work_excused
+            days_away=message.days_away,
+            work_excused=message.work_excused,
+            shares_book=message.shares_book,
         )
     return PlanSeason(
         actor=actor,
@@ -1979,6 +2033,7 @@ def _plan_command(
         teacher_id=message.teacher_id,
         parma_covers_students=message.parma_covers_students,
         teaches=message.teaches,
+        book_id=message.book_id,
         ruling=ruling,
     )
 
@@ -2122,6 +2177,45 @@ def _place_command(
     if isinstance(message, RevealPlaceMsg):
         return RevealPlace(actor=actor, read=read, place_id=place_id)
     return HidePlace(actor=actor, read=read, place_id=place_id)
+
+
+def _book_command(
+    message: AddBookMsg | EditBookMsg | DeleteBookMsg, actor: Seat
+) -> Request:
+    if isinstance(message, AddBookMsg):
+        return AddBook(actor=actor, **_said_of_book(message))
+    read, book_id = RecordsRead(message.read), message.book_id
+    if isinstance(message, EditBookMsg):
+        return EditBook(
+            actor=actor, read=read, book_id=book_id, **_said_of_book(message)
+        )
+    return DeleteBook(actor=actor, read=read, book_id=book_id)
+
+
+class _SaidOfBook(TypedDict):
+    holder_id: str
+    title: str
+    kind: BookKind
+    subject: PlanSubject
+    quality: int
+    level: int | None
+    language: str
+    author: str
+    corrupted: bool
+
+
+def _said_of_book(message: _SaidBookMsg) -> _SaidOfBook:
+    return {
+        "holder_id": message.holder_id,
+        "title": message.title,
+        "kind": message.kind,
+        "subject": message.subject,
+        "quality": message.quality,
+        "level": message.level,
+        "language": message.language,
+        "author": message.author,
+        "corrupted": message.corrupted,
+    }
 
 
 def _fatigue_command(
@@ -2459,14 +2553,10 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HideCalendarEntryMsg()
         ):
             return _calendar_command(message, actor)
-        case (
-            AddPlaceMsg()
-            | EditPlaceMsg()
-            | DeletePlaceMsg()
-            | RevealPlaceMsg()
-            | HidePlaceMsg()
-        ):
+        case AddPlaceMsg() | _PlaceMsg():
             return _place_command(message, actor)
+        case AddBookMsg() | EditBookMsg() | DeleteBookMsg():
+            return _book_command(message, actor)
         case (
             PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()
         ):

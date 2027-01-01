@@ -817,6 +817,8 @@ def _unasked(ability: Ability, box: Box) -> Iterator[str]:
         yield "that a magus learns it in a season nobody planned"
     if ability.is_teaching:
         yield "that teaching a class uses it"
+    if ability.is_literacy:
+        yield "that it lets them read"
     if ability.is_craft:
         yield "that wounds stop work at it"
     if ability.may_penetrate and kind == "supernatural":

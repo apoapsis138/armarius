@@ -22,7 +22,7 @@ def settle_days(plan: dict[str, object]) -> bool:
 
 def settle_all_days(document: dict[str, object]) -> None:
     """Do so for every plan in an export or a season snapshot at format version
-    6. What isn't shaped as its plans are is left for the store's door to refuse."""
+    7 or before. What isn't shaped as its plans are is left for the store's door to refuse."""
     records = document.get("records")
     if isinstance(records, dict):
         held = cast("dict[str, object]", records).get("season_plan")

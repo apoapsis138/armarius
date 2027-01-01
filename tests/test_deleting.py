@@ -34,7 +34,7 @@ from armarius.commands import (
     SingleWriter,
 )
 from armarius.port import DeleteCharacterForm, character_sheet
-from armarius.records import Character
+from armarius.records import Book, Character, PlanSubject
 from armarius.seats import DESKTOP, Viewer, seat_view
 from armarius.store import SagaReader
 from armarius.store.kinds import KINDS
@@ -153,6 +153,34 @@ def test_only_whoever_runs_a_character_is_offered_their_delete(path: Path):
             assert (form is not None) is may
 
 
+@pytest.mark.parametrize(
+    ("held", "said"),
+    [(0, ""), (1, "Their book is deleted too."), (2, "Their 2 books are deleted too.")],
+)
+def test_the_books_that_go_with_a_character_are_said(
+    tmp_path: Path, held: int, said: str
+):
+    books = [
+        Book(
+            id=f"b{at}",
+            title="On Owls",
+            kind="tractatus",
+            subject=PlanSubject(art="creo"),
+            quality=6,
+            language="Latin",
+            character_id="leandro",
+        )
+        for at in range(held)
+    ]
+    path = new_saga(tmp_path, LEANDRO, *books)
+    with SagaReader.open(path) as saga:
+        form = DeleteCharacterForm(character_id="leandro")
+        request = form.request(saga, DESKTOP, load_definitive_edition())
+    assert request is not None
+    says = request.asked({}).says
+    assert said in says and ("book" in says) is bool(held)
+
+
 #: Every stored link to a record or a character, and what `Delete` does about it.
 LINKS = {
     "calendar_entry.id": "an entry's own row, which no character's delete touches",
@@ -161,12 +189,16 @@ LINKS = {
     "covenant.id": "a covenant's own row, which no character's delete touches",
     "overflow.record_id": "what no table places yet, which goes with them",
     "place.id": "a Place's own row, which no character's delete touches",
+    "book.author_id": "set to nobody, and a book another holds stays as it was",
+    "book.character_id": "the books they hold, which go with them",
+    "book.id": "a book's own row, which goes if they hold it",
     "season_plan.character_id": "their own plans, which go with them",
     "season_plan.id": "a plan's own row, which goes if it is theirs",
     "season_plan.teacher_id": "set to nobody, and the other's plan stays",
 }
 #: Every kind of record, and how it may name a character.
 KINDS_NAME_THEM = {
+    "book": "character_id and author_id, in LINKS",
     "calendar_entry": "never",
     "character": "sigil_holder_id, in LINKS; as the medic of another, whose wounds "
     "they then tend no more",

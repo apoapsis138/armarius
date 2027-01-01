@@ -11,10 +11,23 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final, Protocol
 
+from ..calendarium import SeasonYear
 from ..catalog import Ability, Citation
-from ..records import ARTS, Activity, ActivityName, PlanSubject
+from ..commands import OpenBook, books_had, opened
+from ..records import (
+    ARTS,
+    UNNAMED,
+    Activity,
+    ActivityName,
+    Book,
+    Character,
+    Covenant,
+    PlanSubject,
+)
 from ..rules import (
     EXPOSURE_CITATION,
+    IGNORANCE_CITATION,
+    READING_CITATION,
     TEACHING_CITATION,
     TRAINING_CITATION,
     RuleContext,
@@ -24,25 +37,62 @@ from ..rules import (
     has_the_gift,
     subject_label,
     subject_score,
+    unread_subjects,
 )
-from ..seats import Viewer
+from ..seats import Viewer, seen
 from ..store import SagaReads
 from .entry_choices import Asking, listed_ability
 from .forms import Question
 from .sheet import Entry, Fact, Group, SeasonKind, SectionView, Summary, with_text
 from .subject import Subject
 
-#: Asks what the activity must, and gives what the answers come to; None while
-#: one is missing or wrong.
-type Asks = Callable[[Asking], Activity | None]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Began:
+    """What the questions start from: what they did before, or are to do."""
+
+    activity: Activity | None = None
+    book_id: str | None = None
+    #: Whether it is the plan being changed, which keeps whatever of it the asker
+    #: isn't shown.
+    keeps: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Doing:
+    """What the answers to an activity's questions come to."""
+
+    #: None while one is missing or wrong.
+    activity: Activity | None = None
+    book: OpenBook | None = None
+    #: False for a book they read already that the asker isn't shown.
+    knows_book: bool = True
+    #: What to know before answering, shown whatever is answered.
+    tables: tuple[SectionView, ...] = ()
+
+    @property
+    def book_id(self) -> str | None:
+        """As Plan Season is told of it: None keeps the one they read already."""
+        return self.book.book.id if self.book and self.knows_book else None
+
+    def around(
+        self, context: RuleContext, season: SeasonYear, *, shared: bool
+    ) -> RuleContext:
+        """`context` with the book as they would read it that season."""
+        reading = self.book.reading(season, shared=shared) if self.book else None
+        return replace(context, reading=reading)
+
+
+#: Asks what the activity must for a season.
+type Asks = Callable[[Asking, SeasonYear], Doing]
 
 
 class Reads(Protocol):
-    """What an activity asks of `found`, starting from what they `was` to do.
-    It is called inside its form's snapshot, and what it gives reads no saga."""
+    """What an activity asks of `found`. It is called inside its form's snapshot,
+    and what it gives reads no saga."""
 
     def __call__(
-        self, saga: SagaReads, viewer: Viewer, found: Subject, was: Activity | None
+        self, saga: SagaReads, viewer: Viewer, found: Subject, began: Began
     ) -> Asks: ...
 
 
@@ -57,6 +107,7 @@ class Sort:
 #: Everything a season may be planned for, whether or not a form offers it.
 SORTS: Final[Mapping[ActivityName, Sort]] = {
     "exposure": Sort("work", EXPOSURE_CITATION),
+    "reading": Sort("study", READING_CITATION),
     "teaching": Sort("writing", TEACHING_CITATION),
     "taught": Sort("study", TEACHING_CITATION),
     "training": Sort("writing", TRAINING_CITATION),
@@ -79,23 +130,21 @@ class Offered:
     usual: Usual | None = None
 
 
-def _exposure(
-    saga: SagaReads, viewer: Viewer, found: Subject, was: Activity | None
-) -> Asks:
+def _exposure(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> Asks:
     context = found.context
-    start = was or default_activity(context)
-    began = start.subjects if start else ()
-    subjects = _learnable(context, began)
-    return _exposure_to(began, subjects, _listed(context, subjects))
+    start = began.activity or default_activity(context)
+    had = start.subjects if start else ()
+    subjects = _learnable(context, had)
+    return _exposure_to(had, subjects, subjects_listed(context, subjects))
 
 
 def _usual_exposure(context: RuleContext, was: Activity | None) -> Asks:
     """Any Ability, and any Art for a magus: who can't learn it is passed over."""
     start = was or default_activity(context)
-    began = start.subjects if start else ()
+    had = start.subjects if start else ()
     arts = ARTS if context.character.type == "magus" else ()
     every = (
-        *began,
+        *had,
         *(
             PlanSubject(ability_id=each.id)
             for each in context.catalog.entries.values()
@@ -103,31 +152,29 @@ def _usual_exposure(context: RuleContext, was: Activity | None) -> Asks:
         ),
         *(PlanSubject(art=each) for each in arts),
     )
-    subjects = {_key(each): each for each in every}
-    listed = _listed(context, subjects)
+    subjects = {subject_key(each): each for each in every}
+    listed = subjects_listed(context, subjects)
     # Nobody has a score yet, so none is said.
     unscored = tuple(replace(each, alone="") for each in listed.entries)
     groups = tuple(
         replace(each, title="Abilities") if each.key == _MORE else each
         for each in listed.groups
     )
-    return _exposure_to(
-        began, subjects, replace(listed, entries=unscored, groups=groups)
-    )
+    return _exposure_to(had, subjects, replace(listed, entries=unscored, groups=groups))
 
 
 def _exposure_to(
-    began: tuple[PlanSubject, ...],
+    had: tuple[PlanSubject, ...],
     subjects: Mapping[str, PlanSubject],
     listed: SectionView,
 ) -> Asks:
-    """The one or two of `subjects` it is to, starting from those it `began`
-    with."""
+    """The one or two of `subjects` it is to, starting from those it
+    `had`."""
     with_none = replace(listed, entries=(_ONE_ONLY, *listed.entries))
-    first = _key(began[0]) if began else ""
-    second = _key(began[1]) if len(began) > 1 else _ALONE
+    first = subject_key(had[0]) if had else ""
+    second = subject_key(had[1]) if len(had) > 1 else _ALONE
 
-    def asks(asking: Asking) -> Activity | None:
+    def asks(asking: Asking, _: SeasonYear) -> Doing:
         one = asking.picked(
             Question(
                 key="first",
@@ -138,7 +185,7 @@ def _exposure_to(
                 opens="Experience In",
             )
         )
-        learnt = [_which(asking, "first", subjects.get(one))]
+        learnt = [which_subject(asking, "first", subjects.get(one))]
         other = asking.picked(
             Question(
                 key="second",
@@ -151,16 +198,160 @@ def _exposure_to(
             )
         )
         if other != _ALONE:
-            learnt.append(_which(asking, "second", subjects.get(other)))
+            learnt.append(which_subject(asking, "second", subjects.get(other)))
         made = tuple(each for each in learnt if each is not None)
         if len(made) < len(learnt):
-            return None
+            return Doing()
         if len({each.key for each in made}) < len(made):
             asking.wrong("Pick two different subjects.")
-            return None
-        return Activity(name="exposure", subjects=made)
+            return Doing()
+        return Doing(activity=Activity(name="exposure", subjects=made))
 
     return asks
+
+
+#: The value of the book they read already, which the asker isn't shown.
+_KEPT: Final = "(kept)"
+_NO_BOOKS: Final = "They have no book to read."
+_BOOK_COLUMNS: Final = ("Title", "Kind", "Level", "Quality", "Where", "Free")
+
+
+@dataclass(frozen=True, slots=True)
+class _Shelf:
+    """The books they have that the asker is shown, and where each is."""
+
+    books: Mapping[str, OpenBook]
+    where: Mapping[str, str]
+    #: What everyone else who reads one is called, by id; none for somebody the
+    #: asker isn't shown.
+    readers: Mapping[str, str]
+
+    def named(self) -> dict[str, str]:
+        """Each to pick, said with where it is if another reads the same."""
+        said = {id: _as_picked(each.book) for id, each in self.books.items()}
+        every = list(said.values())
+        return {
+            id: f"{words}, {self.where[id]}" if every.count(words) > 1 else words
+            for id, words in said.items()
+        }
+
+    def listed(self, season: SeasonYear, chosen: str) -> SectionView:
+        entries: list[Entry] = []
+        notes: list[str] = []
+        for id, each in self.books.items():
+            book = each.book
+            taken = each.reading(season, shared=False).is_taken
+            entries.append(
+                Entry(
+                    key=id,
+                    cells=(
+                        book.title,
+                        book.kind.capitalize(),
+                        "" if book.level is None else str(book.level),
+                        str(book.quality),
+                        self.where[id],
+                        "✘ Taken" if taken else "Yes",
+                    ),
+                )
+            )
+            by = [self.readers.get(plan.character_id) for plan in each.readers(season)]
+            notes += [
+                f"{who} is to read {book.title} that season." for who in by if who
+            ]
+        return SectionView(
+            key="books_to_read",
+            title="Books They Can Read",
+            columns=_BOOK_COLUMNS,
+            numeric_columns=("Level", "Quality"),
+            entries=tuple(entries),
+            empty=_NO_BOOKS,
+            notes=tuple(notes),
+            chosen=chosen if chosen in self.books else "",
+        )
+
+
+def _as_picked(book: Book) -> str:
+    level = "" if book.level is None else f"Level {book.level}, "
+    return f"{book.title} ({book.kind}, {level}Quality {book.quality})"
+
+
+def _shelf(saga: SagaReads, viewer: Viewer, found: Subject) -> _Shelf:
+    had = [e for e in books_had(saga, found.character.id) if seen(viewer, saga, e.id)]
+    had.sort(key=lambda each: (each.title.casefold(), each.id))
+    books = {each.book.id: each for each in opened(saga, found.context, had)}
+    home = seen(viewer, saga, found.character.covenant_id or "")
+    library = "Their covenant's"
+    if home is not None and isinstance(home.record, Covenant) and home.record.name:
+        library = f"{home.record.name} library"
+    readers: dict[str, str] = {}
+    for each in {plan.character_id for one in books.values() for plan in one.others}:
+        reader = seen(viewer, saga, each)
+        if reader is not None and isinstance(reader.record, Character):
+            readers[each] = reader.record.name or UNNAMED
+    where = {e.id: "Their own" if e.character_id else library for e in had}
+    return _Shelf(books=books, where=_told_apart(had, where), readers=readers)
+
+
+def _told_apart(had: list[Book], where: dict[str, str]) -> dict[str, str]:
+    """`where` each book is, and which copy it is if more there are just like it."""
+    alike: dict[tuple[str, str], list[str]] = {}
+    for each in had:
+        alike.setdefault((_as_picked(each), where[each.id]), []).append(each.id)
+    return {
+        id: f"{at}, copy {nth}" if len(ids) > 1 else at
+        for (_, at), ids in alike.items()
+        for nth, id in enumerate(ids, 1)
+    }
+
+
+def _reading(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> Asks:
+    shelf = _shelf(saga, viewer, found)
+    named, now, kept = shelf.named(), began.book_id or "", None
+    if began.keeps and now and seen(viewer, saga, now) is None:
+        hidden = [
+            each for each in books_had(saga, found.character.id) if each.id == now
+        ]
+        book = next(iter(opened(saga, found.context, hidden)), None)
+        kept = Doing(activity=began.activity, book=book, knows_book=False)
+        named, now = {_KEPT: "The one they read already", **named}, _KEPT
+    was = subject_key(began.activity.subjects[0]) if began.activity else ""
+
+    def asks(asking: Asking, season: SeasonYear) -> Doing:
+        picked = asking.pick("book", "Book", named, now, unmade="(choose the book...)")
+        tables = (shelf.listed(season, picked),)
+        if not named:
+            asking.wrong(_NO_BOOKS)
+        if kept is not None and picked == _KEPT:
+            return replace(kept, tables=tables)
+        if picked not in shelf.books:
+            return Doing(tables=tables)
+        book = shelf.books[picked]
+        learnt = _learnt_from(asking, book.book, was)
+        reads = Activity(name="reading", subjects=(learnt,)) if learnt else None
+        return Doing(activity=reads, book=book, tables=tables)
+
+    return asks
+
+
+def _learnt_from(asking: Asking, book: Book, was: str) -> PlanSubject | None:
+    """What they are to learn from it: what it is about, unless they can't read
+    it and learn of something else for that."""
+    instead = {
+        subject_key(each): each for each in unread_subjects(asking.context, book)
+    }
+    if not instead:
+        return book.subject
+    context = asking.context
+    picked = asking.pick(
+        "instead",
+        "Learn about",
+        {key: subject_label(context, each) for key, each in instead.items()},
+        was,
+        note="They can't read this book, so it teaches them something spiritual "
+        f"({context.catalog.cite(IGNORANCE_CITATION)}).",
+        unmade="(choose the subject...)",
+    )
+    return instead.get(picked)
 
 
 #: The value of one subject only, and how it is listed.
@@ -169,11 +360,14 @@ _ONE_ONLY: Final = Entry(key=_ALONE, cells=("(one subject only)",))
 _KNOWN, _ARTS, _MORE = "known", "arts", "more"
 
 
-def _key(subject: PlanSubject) -> str:
+def subject_key(subject: PlanSubject) -> str:
+    """What a list of subjects picks it by."""
     return subject.art or f"{subject.ability_id} {subject.detail.casefold()}".rstrip()
 
 
-def _which(asking: Asking, key: str, picked: PlanSubject | None) -> PlanSubject | None:
+def which_subject(
+    asking: Asking, key: str, picked: PlanSubject | None
+) -> PlanSubject | None:
     """The subject picked, once which kind of the Ability it is has been said."""
     if picked is None or picked.ability_id is None or picked.detail:
         return picked
@@ -216,7 +410,7 @@ def _learnable(
         if isinstance(each, Ability)
     ]
     abilities = [each for each in (*known, *more) if _is_open(context, each)]
-    return {_key(each): each for each in (*began, *abilities, *arts)}
+    return {subject_key(each): each for each in (*began, *abilities, *arts)}
 
 
 def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
@@ -227,7 +421,10 @@ def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
     )
 
 
-def _listed(context: RuleContext, subjects: Mapping[str, PlanSubject]) -> SectionView:
+def subjects_listed(
+    context: RuleContext, subjects: Mapping[str, PlanSubject]
+) -> SectionView:
+    """The `subjects` as a long list to pick one from."""
     return SectionView(
         key="Subjects",
         title="Subjects",
@@ -295,5 +492,11 @@ OFFERED: Final[Mapping[ActivityName, Offered]] = {
         "or 1 in each of two.",
         reads=_exposure,
         usual=_usual_exposure,
+    ),
+    "reading": Offered(
+        about="A season with a summa or a tractatus gives as much experience as "
+        "the book's Quality. A summa teaches up to its Level, and a tractatus "
+        "teaches a reader once.",
+        reads=_reading,
     ),
 }

@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from ..calendarium import season_of
 from ..catalog import Catalog
 from ..commands import SetSagaDefault
 from ..records import (
@@ -105,6 +106,7 @@ class SagaDefaultForm:
         info, actor = saga.info(), actor_for(viewer)
         was = group_default(info.default_plans, self.group)
         context = _anyone(info, catalog, self.group)
+        season = season_of(info.date)
         asks: dict[ActivityName, Asks] = {
             name: each.usual(context, was if was and was.name == name else None)
             for name, each in OFFERED.items()
@@ -114,8 +116,8 @@ class SagaDefaultForm:
         def worked_out(given: Mapping[str, Answer]) -> tuple[Asked, Activity | None]:
             asking = Asking(context, given)
             now = was.name if was else BY_RULE
-            name = pick_activity(asking, (), now, BY_RULE_ENTRY, among=asks)
-            activity = asks[name](asking) if name else None
+            name = pick_activity(asking, (), now, BY_RULE_ENTRY, by_default=True)
+            activity = asks[name](asking, season).activity if name else None
             if name:
                 asking.says.append(_PASSED_OVER)
             return asking.asked(), activity

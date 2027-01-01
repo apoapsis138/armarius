@@ -30,6 +30,7 @@ from .lessons import (
     teacher_hindrance,
 )
 from .modifiers import facts_in_force
+from .reading import reader_gains, reader_hindrance
 from .study import add_experience
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
@@ -111,6 +112,14 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=learner_hindrance,
         gains=learner_gains,
         effort=lesson_effort,
+    ),
+    "reading": _Doing(
+        name="Reading",
+        label="Reading about {}",
+        use=_free,
+        hindrance=reader_hindrance,
+        gains=reader_gains,
+        effort=lambda context, doing: "study",
     ),
 }
 
@@ -208,7 +217,8 @@ def seasons_until(
     for count in range(most + 1):
         if has_reached(context, activity, goal):
             return count
-        gains = season_gains(context, activity)
+        if not (gains := season_gains(context, activity)):
+            return None
         context = replace(context, character=with_gains(context.character, gains))
     return None
 

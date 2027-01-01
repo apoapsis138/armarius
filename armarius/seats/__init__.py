@@ -12,6 +12,7 @@ from .seat_view import (
     as_read_by,
     as_seen,
     readable,
+    reads,
     runs_all,
     seat_view,
 )
@@ -48,6 +49,7 @@ __all__ = [
     "may_take",
     "put_back",
     "readable",
+    "reads",
     "runs_all",
     "seat_view",
     "seen",

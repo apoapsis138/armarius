@@ -8,7 +8,7 @@ wrong with the answers is what the Command itself would be refused for.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import ClassVar, Final
 
@@ -23,7 +23,7 @@ from ..commands import (
     SetDefaultPlan,
     auras_today,
 )
-from ..commands.season_plans import TooLittleWork
+from ..commands.season_plans import BookTaken, TooLittleWork
 from ..commands.season_work import order_of, season_problem, when
 from ..records import (
     LAST_YEAR,
@@ -67,7 +67,7 @@ from .forms import (
 )
 from .places import with_aura
 from .season_plans import how_far
-from .season_questions import OFFERED, SORTS, Asks
+from .season_questions import OFFERED, SORTS, Asks, Began, Doing
 from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
 
@@ -179,11 +179,16 @@ class PlanSeasonForm:
             was = starts.activity if starts else None
             if was and was.name not in OFFERED:
                 was = None
+            began = Began(
+                activity=was,
+                book_id=starts.book_id if starts else None,
+                keeps=starts is held,
+            )
             # A lesson was where its teacher was, which anything else isn't.
             stays = None if held and _has_no_place(held) else held
             starts = stays if starts is held else starts
             places, place = _places(saga, viewer, catalog, found, starts, stays)
-            asks = _asks(saga, viewer, found, was)
+            asks = _asks(saga, viewer, found, began)
         planning = _Planning(
             found=found,
             plans=plans,
@@ -222,14 +227,14 @@ def _from(now: SeasonYear) -> list[SeasonYear]:
 
 
 def _asks(
-    saga: SagaReads, viewer: Viewer, found: Subject, was: Activity | None
+    saga: SagaReads, viewer: Viewer, found: Subject, began: Began
 ) -> Mapping[ActivityName, Asks]:
-    """What each activity asks, the one they `was` to do starting from that."""
-    asks: dict[ActivityName, Asks] = {}
-    for name, each in OFFERED.items():
-        before = was if was and was.name == name else None
-        asks[name] = each.reads(saga, viewer, found, before)
-    return asks
+    """What each activity asks, the one they `began` with starting from that."""
+    was = began.activity.name if began.activity else None
+    return {
+        name: each.reads(saga, viewer, found, began if was == name else Began())
+        for name, each in OFFERED.items()
+    }
 
 
 def _places(
@@ -293,12 +298,14 @@ class _Planning:
         picked = asking.pick("season", "Season", named, _value(self.season))
         season = {_value(each): each for each in self.seasons}.get(picked)
         name = pick_activity(asking, self.plans, self.was.name if self.was else "")
-        activity = self.asks[name](asking) if name else None
+        at = season or self.season
+        doing = self.asks[name](asking, at) if name else Doing()
+        activity = doing.activity
         place = asking.pick("place", "Place", self.places, self.place)
-        times, until = self._length(asking, activity)
+        times, until = self._length(asking, doing, at)
         days = self._days_away(asking, season)
         if season is None or activity is None or asking.problem:
-            return asking.asked(), None
+            return replace(asking.asked(), tables=doing.tables), None
         command = PlanSeason(
             actor=self.found.actor,
             read=self.found.read,
@@ -311,30 +318,20 @@ class _Planning:
             times=times,
             until=until,
             later=bool(self.run),
-            ruling=SeasonRuling(days_away=days) if self._rules else None,
+            book_id=doing.book_id,
         )
-        refusal = command.why_not(self.found.context, self.plans)
-        if isinstance(refusal, TooLittleWork) and self._rules:
-            excused = bool(self.held and self.held.work_excused)
-            if asking.yes(
-                "excused", "Allow too few seasons of work", str(refusal), excused
-            ):
-                ruling = SeasonRuling(days_away=days, work_excused=True)
-                command = replace(command, ruling=ruling)
-                refusal = command.why_not(self.found.context, self.plans)
-        elif self._rules:
-            # What was ruled before stands, though they owe no more without it.
-            ruling = SeasonRuling(days_away=days, work_excused=None)
-            command = replace(command, ruling=ruling)
+        command, refusal = self._ruled(asking, command, doing, days)
         if refusal is not None:
             asking.wrong(str(refusal))
-        tables: tuple[SectionView, ...] = ()
-        problem = ""
+        tables, problem = doing.tables, ""
         if 0 <= days <= days_in(season):
-            context = self.found.context
+            taken = isinstance(refusal, BookTaken)
+            context = doing.around(self.found.context, season, shared=not taken)
             lost = time_lost(context.character, season, days)
-            problem = season_problem(context, activity, season, lost)
-            tables = () if problem else would_give(context, activity, lost)
+            problem = season_problem(
+                context, activity, season, lost, knows_source=doing.knows_book
+            )
+            tables += () if problem else would_give(context, activity, lost)
         return (
             replace(
                 asking.asked(),
@@ -345,6 +342,51 @@ class _Planning:
             command,
         )
 
+    def _ruled(
+        self, asking: Asking, command: PlanSeason, doing: Doing, days: int
+    ) -> tuple[PlanSeason, Refusal | None]:
+        """It with what their storyguide rules, who is asked only what would
+        otherwise stop it, and why it can't stand. What was ruled before stands,
+        though it takes no ruling any more."""
+
+        def judged(ruling: SeasonRuling | None) -> tuple[PlanSeason, Refusal | None]:
+            made = replace(command, ruling=ruling)
+            refusal = made.why_not(
+                self.found.context,
+                self.plans,
+                lambda plan: doing.around(
+                    self.found.context, when(plan), shared=plan.book_shared
+                ),
+                knows_source=doing.knows_book,
+            )
+            return made, refusal
+
+        if not self._rules:
+            return judged(None)
+        held = self.held
+        ruling = SeasonRuling(days_away=days, shares_book=False)
+        made, refusal = judged(ruling)
+        shares = excused = None
+        if isinstance(refusal, BookTaken):
+            # Ticked if what was ruled is enough, and left so, it rules on no
+            # season of a run that wasn't ruled on.
+            _, still = judged(replace(ruling, shares_book=None))
+            before = not isinstance(still, BookTaken)
+            ticked = asking.yes(
+                "shared", "Allow sharing the book", str(refusal), before
+            )
+            shares = None if ticked and before else ticked
+            made, refusal = judged(replace(ruling, shares_book=shares))
+        if isinstance(refusal, TooLittleWork):
+            before = bool(held and held.work_excused)
+            excused = asking.yes(
+                "excused", "Allow too few seasons of work", str(refusal), before
+            )
+            ruling = replace(ruling, work_excused=excused, shares_book=shares)
+            made, refusal = judged(ruling)
+        ruling = replace(ruling, work_excused=excused, shares_book=shares)
+        return replace(made, ruling=ruling), refusal
+
     @property
     def _rules(self) -> bool:
         return self.found.standing == "storyguide"
@@ -354,7 +396,7 @@ class _Planning:
         return held is not None and not _has_no_place(held) and held.place_id == place
 
     def _length(
-        self, asking: Asking, activity: Activity | None
+        self, asking: Asking, doing: Doing, season: SeasonYear
     ) -> tuple[int, int | None]:
         """How many seasons it is for, or the score it goes on to."""
         goal = self.held.goal if self.held and self.run else None
@@ -374,16 +416,18 @@ class _Planning:
             return asking.number("times", "Seasons", 2), None
         if picked != _UNTIL:
             return 1, None
-        context = self.found.context
+        context = doing.around(self.found.context, season, shared=True)
+        activity = doing.activity
         scores = (
             [subject_score(context, s) for s in activity.subjects] if activity else []
         )
         until = asking.number(
             "until", "Up to a score of", goal or min(scores, default=0) + 1
         )
-        if activity and season_hindrance(context, activity) is None:
+        known = doing.knows_book and activity
+        if known and season_hindrance(context, known) is None:
             last = asking.questions[-1]
-            said = how_far(context, activity, until)[1]
+            said = how_far(context, known, until)[1]
             if self.run:
                 said += f" {len(self.run)} are planned."
             asking.questions[-1] = replace(last, note=said)
@@ -441,11 +485,14 @@ def pick_activity(
     plans: tuple[SeasonPlan, ...],
     now: str,
     *extra: Entry,
-    among: Collection[ActivityName] = OFFERED,
+    by_default: bool = False,
 ) -> ActivityName | None:
-    """Ask for what to spend a season at, from `extra` and then all `among` what
-    is offered, the ones they last did first. The only one there is, is picked
-    already."""
+    """Ask for what to spend a season at, from `extra` and then all there is, or
+    only what may be done `by_default`, the ones they last did first. It starts
+    from `now`, or else from the first of all."""
+    offered: list[ActivityName] = [
+        name for name, each in OFFERED.items() if each.usual or not by_default
+    ]
     last = dict.fromkeys(
         str(each.activity.name) for each in reversed(plans) if each.activity
     )
@@ -456,25 +503,24 @@ def pick_activity(
         columns=("Activity", "Kind"),
         entries=(
             *extra,
-            *(_activity(asking.context.catalog, each, recent) for each in among),
+            *(_activity(asking.context.catalog, each, recent) for each in offered),
         ),
         groups=(
             Group(key="recent", title="Recent"),
             *(Group(key=each, title=title) for each, title in SEASON_KINDS.items()),
         ),
     )
-    only = next(iter(among)) if len(among) == 1 and not extra else ""
     picked = asking.picked(
         Question(
             key="activity",
             label="Activity",
             kind="pick",
-            now=now or only,
+            now=now or offered[0],
             listing=listed,
             opens="Choose an Activity",
         )
     )
-    return next((each for each in among if each == picked), None)
+    return next((each for each in offered if each == picked), None)
 
 
 def _activity(catalog: Catalog, name: ActivityName, recent: list[str]) -> Entry:
@@ -641,15 +687,16 @@ class DefaultPlanForm:
             found, plans = read
             own, who = found.character.default_plan, self.character_id
             read_of_them = RecordsRead({who: found.read.versions[who]})
-            asks = _asks(saga, viewer, found, own)
+            asks = _asks(saga, viewer, found, Began(activity=own))
         context = found.context
+        now_on = season_of(context.saga.date)
         unset = replace(context, character=replace(found.character, default_plan=None))
 
         def worked_out(given: Mapping[str, Answer]) -> tuple[Asked, Activity | None]:
             asking = Asking(context, given)
             now = own.name if own else BY_RULE
-            name = pick_activity(asking, plans, now, BY_RULE_ENTRY)
-            activity = asks[name](asking) if name else None
+            name = pick_activity(asking, plans, now, BY_RULE_ENTRY, by_default=True)
+            activity = asks[name](asking, now_on).activity if name else None
             shown = activity if name else default_activity(unset)
             if activity and (stops := season_hindrance(context, activity)):
                 asking.wrong(stops.words)

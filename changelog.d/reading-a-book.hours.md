@@ -1,0 +1,1 @@
+**Reading.** Plan a season for a character to study a summa or a tractatus that they or their covenant own. Armarius checks that they can read its language, keeps a summa to its Level, and lets one character at a time have each copy. Wisdom from Ignorance works too (DE pp. 116, 378).

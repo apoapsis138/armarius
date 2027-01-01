@@ -582,8 +582,8 @@ may hold to a score.
 **Season plan**:
 What one character is to do with one season. It may be changed until the season
 ends, which applies it, and it is then kept as what they did. Their storyguide
-may say on it how many days of the season they are away, and that it counts as
-one of their Seasons of work.
+may say on it how many days of the season they are away, that it counts as one of
+their Seasons of work, and that they share the book they read.
 _Avoid_: Action, schedule
 
 **Lesson**:
@@ -592,6 +592,11 @@ its **students**, one Ability or Art: by **Teaching** a class or by **Training**
 one of them (DE pp. 377-378). It is the teacher's Season plan that gives it, and a
 student joins it with a plan of their own.
 _Avoid_: Course, tuition, class (for the lesson itself)
+
+**Reading**:
+A season spent on one book, a **summa** or a **tractatus** (DE p. 378). One
+character at a time has each copy, unless their storyguide lets them share it.
+_Avoid_: Studying (for books alone), borrowing
 
 **Seasons of work**:
 How many seasons of a year a character owes to the work that keeps them: two for

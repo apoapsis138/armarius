@@ -26,7 +26,7 @@ from .style.tokens import VALUE, M, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets.layouts import discard
-from .widgets.ledgers import rows_model, rows_view
+from .widgets.ledgers import rows_model, rows_view, show_picked
 
 #: How high what a long list's answers would do is, in pixels.
 _SUMMARY = 111
@@ -126,10 +126,14 @@ class Outcome(QWidget):
 
     def _table(self, listed: SectionView) -> list[QWidget]:
         columns = listed.columns
+        if not listed.entries:
+            empty = hint_line(listed.empty, self.p)
+            return [chapter_title(listed.title, self.p), empty]
         numeric = {columns.index(each) for each in listed.numeric_columns}
         rows = [(entry.key, entry.cells) for entry in listed.entries]
         view = rows_view(rows_model(columns, rows, numeric), self.p, None, stretch=0)
         view.setAccessibleName(listed.title)
+        show_picked(view, listed.chosen)
         notes = [hint_line(each, self.p) for each in listed.notes]
         return [chapter_title(listed.title, self.p), view, *notes]
 
