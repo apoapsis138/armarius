@@ -172,8 +172,8 @@ def test_a_goal_not_shared_is_read_by_who_plays_or_runs_the_character_alone(
 
 
 def test_what_becomes_of_a_private_goal_is_told_to_nobody_else(tmp_path: Path):
-    """No view, Diary line, answer or refusal tells another seat of it, even
-    while it is shared and then is not."""
+    """Nobody else's view has its words while it is private, and no answer, refusal
+    or Diary line of theirs says what was done with it."""
     path = new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN)
     others = (Viewer("ana", "player"), Viewer("other", "storyguide"))
     with seated(path) as writer:
