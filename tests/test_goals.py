@@ -106,11 +106,16 @@ def remove(actor: Actor, who: str = "bens", goal: str = "g-1") -> RemoveGoal:
     return RemoveGoal(actor=actor, read=read, character_id=who, goal_id=goal)
 
 
-def applied(writer: SingleWriter, path: Path, asked: Any) -> Applied:
-    """What `asked` did, sent as from someone who has just read the character."""
+def just_read(path: Path, asked: Any) -> Any:
+    """`asked` as from someone who has just read the character."""
     with SagaReader.open(path) as saga:
         now = {who: saga.get(Character, who).version for who in asked.read.versions}
-    done = writer.submit(replace(asked, read=RecordsRead(now))).result(10)
+    return replace(asked, read=RecordsRead(now))
+
+
+def applied(writer: SingleWriter, path: Path, asked: Any) -> Applied:
+    """What `asked` did, sent once its sender has read the character."""
+    done = writer.submit(just_read(path, asked)).result(10)
     assert isinstance(done, Applied), done
     return done
 
@@ -353,9 +358,16 @@ def test_undo_advance_gives_back_the_goals_there_were(tmp_path: Path):
             read = WholeSaga(saga.change_counter)
         done = writer.submit(AdvanceSeason(actor=Desk(), read=read)).result(10)
         assert isinstance(done, Applied)
+        with SagaReader.open(path) as saga:
+            studied = saga.get(SeasonPlan, "studying")
         applied(writer, path, remove(BEN))
+        with SagaReader.open(path) as saga:
+            assert saga.get(SeasonPlan, "studying") == studied
         applied(writer, path, add(BEN))
-        assert_refused_unchanged(writer, path, remove(BEN), reason="stale")
+        for asked in (edit(BEN), remove(BEN)):
+            assert_refused_unchanged(
+                writer, path, just_read(path, asked), match="no longer has that Goal"
+            )
         [_, again] = of(path, "bens").goals
         assert (again.words, again.id == SISTER.id) == (SISTER.words, False)
         warned = writer.submit(UndoAdvance(actor=Desk())).result(10)
