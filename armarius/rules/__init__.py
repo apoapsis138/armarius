@@ -117,6 +117,7 @@ from .experience import (
     set_xp,
     spend_xp,
 )
+from .exposure import unexposed
 from .fatigue import (
     Passing,
     after_date_set,
@@ -187,7 +188,7 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .lessons import places_in, unattended
+from .lessons import NO_PLACE_LEFT, places_in, unattended
 from .magical_traditions import (
     SLOT_LABELS,
     belongs_to_tradition,
@@ -333,7 +334,7 @@ from .stage_years import (
 )
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
-from .subjects import subject_label, subject_score
+from .subjects import is_language, subject_label, subject_score
 from .supernatural import check_supernatural_abilities
 from .sway import (
     AuraChanges,
@@ -421,6 +422,7 @@ __all__ = [
     "MOST_ENTERED_FACES",
     "MOST_TERRIFIED",
     "NO_AURA",
+    "NO_PLACE_LEFT",
     "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
@@ -630,6 +632,7 @@ __all__ = [
     "is_from_type",
     "is_given_free",
     "is_incapacitated",
+    "is_language",
     "is_lost",
     "is_of_the_order",
     "is_on",
@@ -748,6 +751,7 @@ __all__ = [
     "touches_abilities",
     "travel_loss",
     "unattended",
+    "unexposed",
     "unsettled_hungers",
     "virtue_points",
     "vis_for_hunger",

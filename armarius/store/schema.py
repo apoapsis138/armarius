@@ -774,7 +774,7 @@ _V32: tuple[str, ...] = ()
 _V33: tuple[str, ...] = ()
 
 #: A Season plan may be of a lesson, and says whether its teacher's Parma Magica
-#: covers the students. One saved before this is of none, and reads as the default.
+#: covers the students. One saved before this has no teacher, and reads as covering.
 _V34: tuple[str, ...] = ()
 
 

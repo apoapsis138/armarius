@@ -85,6 +85,8 @@ What a lesson gives is worked out again each time you look at it, and for good w
 
 If the teacher plans something else, dies or is no longer better at it than the student, the student's plan stays and says what is wrong. Plan something else for them, or join another lesson. If the teacher moves the lesson, its students have to join it again.
 
+Lessons planned **until done** go on for as many seasons in a row as the teacher gives them and has a place left. When the last of those ends, they go on in the next season the teacher gives the same lesson. They follow the teacher to another Place if everyone knows of it. Only a storyguide can plan them so with a teacher the student's player doesn't know of.
+
 A lesson that nobody has joined gives the teacher nothing. It keeps the season from ending if the teacher is a player's magus or companion. Anyone else spends the season on what they do by default.
 
 ### The Gift in a lesson

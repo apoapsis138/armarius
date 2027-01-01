@@ -55,6 +55,11 @@ NO_LESSON: Final = Hindrance(
     citation=TEACHING_CITATION,
     about_another=True,
 )
+NO_PLACE_LEFT: Final = Hindrance(
+    words="The lesson has no place left.",
+    citation=TEACHING_CITATION,
+    about_another=True,
+)
 
 
 def lesson_effort(context: RuleContext, activity: Activity) -> Effort:
@@ -91,7 +96,8 @@ def unattended(context: RuleContext, activity: Activity) -> Hindrance | None:
 
 
 def learner_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
-    """What stops them learning from the lesson."""
+    """What stops them learning from the lesson. That it is full comes last, so
+    where that is all, they could have joined it."""
     lesson = context.lesson
     if stops := closed(context, activity.subjects[0]):
         return stops
@@ -99,11 +105,10 @@ def learner_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
         return NO_LESSON
     if stops := _not_given(lesson) or _unsuited(lesson, context):
         return stops
-    if len(lesson.students) >= places_in(lesson.teacher.context, lesson.activity):
-        return _about_lesson("The lesson has no place left.")
     if lesson.activity.name == "teaching" and not _languages(lesson, context):
         return _about_lesson("The teacher and the whole class need one language.")
-    return None
+    places = places_in(lesson.teacher.context, lesson.activity)
+    return None if len(lesson.students) < places else NO_PLACE_LEFT
 
 
 def learner_gains(
@@ -139,7 +144,8 @@ def learner_gains(
 
 def places_in(teacher: RuleContext, activity: Activity) -> int:
     """How many students it can have: one for an Art or in Training, and five for
-    each point of Teaching, or one with none."""
+    each point of Teaching, or one with none. ValueError if `teacher_hindrance`
+    stops its teacher."""
     if activity.name != "teaching" or activity.subjects[0].art:
         return 1
     score = sum(line.amount for line in _teaching(teacher, activity))
@@ -307,7 +313,7 @@ def _teaching(teacher: RuleContext, activity: Activity) -> Iterator[Line]:
     if ability is None:
         return
     score = ability_score_total(teacher, ability, specialty=activity.with_specialty)
-    # Its student isn't told which specialty their teacher has.
+    # A student may be shown these lines, and a specialty names what it is in.
     for line in score.lines:
         is_specialty = line.source_id == "specialty"
         yield replace(line, label="Specialty") if is_specialty else line
@@ -362,7 +368,7 @@ def _is_covered(lesson: Lesson, context: RuleContext) -> bool:
         return False
     teacher = lesson.teacher.context
     bothered = sorted(
-        _Named(each.character.name.casefold(), each.character.id)
+        _Named((each.character.name or UNNAMED).casefold(), each.character.id)
         for each in _class(lesson, context)
         if (line := _felt(teacher, by=each)) and line.amount
     )

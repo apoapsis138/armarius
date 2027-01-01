@@ -25,6 +25,7 @@ from ..records import (
     SeasonPlan,
 )
 from ..rules import (
+    NO_PLACE_LEFT,
     InLesson,
     Lesson,
     RuleContext,
@@ -32,11 +33,13 @@ from ..rules import (
     gains_label,
     has_days,
     is_incapacitated,
+    is_language,
     places_in,
     season_gains,
     season_hindrance,
     season_label,
     time_lost,
+    unexposed,
 )
 from ..seats import Viewer, seen
 from ..store import SagaReads
@@ -51,7 +54,7 @@ class JoinableLesson:
     teacher: str
     #: What the one who joins it does.
     activity: Activity
-    #: "Lessons in Magic Theory".
+    #: What the one who joins it is to do, in a sentence: "Lessons in Magic Theory".
     doing: str
     #: Where it is; empty if its teacher said nowhere.
     place: str
@@ -86,6 +89,14 @@ class _Learner:
     def is_kept_from(self, lesson: Lesson, activity: Activity) -> bool:
         return season_hindrance(self._in(lesson), activity, self.lost) is not None
 
+    def finds_full(self, lesson: Lesson, activity: Activity) -> bool:
+        """Whether they could have joined it if it weren't full."""
+        return season_hindrance(
+            self._in(lesson), activity
+        ) == NO_PLACE_LEFT and not self.is_kept_from(
+            replace(lesson, students=()), activity
+        )
+
     def gains(self, lesson: Lesson, activity: Activity) -> str:
         context = self._in(lesson)
         return gains_label(context, season_gains(context, activity, self.lost))
@@ -116,7 +127,7 @@ def joinable_lessons(
             if (given := stored.record).activity.is_given
             and not given.applied
             and given.character_id != character_id
-            and subject in (None, given.activity.subjects[0])
+            and (subject is None or subject.key == given.activity.subjects[0].key)
             and (row := _joinable(saga, viewer, who, given))
         ]
     home = who.home.place_id if who.home else None
@@ -197,11 +208,10 @@ def _joinable(
     if given.place_id and not isinstance(where, Place):
         return None
     lesson = lesson_of(saga, who.context, given)
-    left = places_in(lesson.teacher.context, given.activity) - len(lesson.students)
     activity = _taken(given.activity)
-    judged = lesson if left > 0 else replace(lesson, students=())
-    if who.is_kept_from(judged, activity):
+    if who.is_kept_from(lesson, activity) and not who.finds_full(lesson, activity):
         return None
+    left = places_in(lesson.teacher.context, given.activity) - len(lesson.students)
     return JoinableLesson(
         teacher_id=given.character_id,
         teacher=teacher.record.name or UNNAMED,
@@ -246,9 +256,9 @@ def _able(
         )
         return not who.is_kept_from(lesson, _taken(given))
 
-    activities = tuple(
-        _taken(given) for given in _could_give(context, subject) if could_join(given)
-    )
+    could_give = _could_give(context, subject)
+    found_so = {_taken(given): None for given in could_give if could_join(given)}
+    activities = tuple(found_so)
     if not activities:
         return None
     return CouldTeach(
@@ -264,6 +274,14 @@ def _could_give(
 ) -> Iterator[Activity]:
     """Every lesson in what they know, or in `subject`, for the rules to judge."""
     teaching = context.catalog.teaching()
+    exposures = [PlanSubject(ability_id=teaching.id)] if teaching else []
+    if exposures and unexposed(context, tuple(exposures)):
+        # Kept from that, they may still teach and be exposed to a language.
+        exposures = [
+            PlanSubject(ability_id=each.id, detail=each.detail)
+            for each in context.character.abilities
+            if is_language(context, each.id)
+        ]
     known = (
         *(
             PlanSubject(ability_id=each.id, detail=each.detail)
@@ -272,9 +290,8 @@ def _could_give(
         *(PlanSubject(art=art) for art in ARTS),
     )
     for each in (subject,) if subject else known:
-        if teaching is not None:
-            exposure = (PlanSubject(ability_id=teaching.id),)
-            yield Activity(name="teaching", subjects=(each,), exposure=exposure)
+        for exposure in exposures:
+            yield Activity(name="teaching", subjects=(each,), exposure=(exposure,))
         if each.art is None:
             # Whose subject it is can wait until they plan it: either answer will do.
             yield Activity(name="training", subjects=(each,), in_their_subject=False)

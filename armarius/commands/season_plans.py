@@ -122,6 +122,10 @@ class PlanSeason(Command):
             for each in changing or [self._made(who, self.activity, place_id)]
         ]
         context = in_their_lesson(change.saga, context, new[0])
+        taught_by = new[0].teacher_id
+        if self.until and taught_by and not _reads(change, taught_by):
+            # Each season it then went on in would tell them of their teacher's.
+            raise Refusal("Only their storyguide can say how long these lessons last.")
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
         said = season_label(context, self.activity)
@@ -187,6 +191,8 @@ class PlanSeason(Command):
         assert self.activity is not None
         moves = self.place_id is not None or not old.id or old.activity.is_taken
         covers = self.parma_covers_students
+        if covers is None:
+            covers = not old.activity.is_given or old.parma_covers_students
         return replace(
             old,
             activity=self.activity,
@@ -196,9 +202,8 @@ class PlanSeason(Command):
             if when(old) == self.season
             else old.days_away,
             work_excused=self._is_excused(old if old.id else None),
-            parma_covers_students=old.parma_covers_students
-            if covers is None
-            else covers,
+            # What it says for a student is their teacher's.
+            parma_covers_students=covers or not self.activity.is_given,
         )
 
     def _checked(
@@ -228,7 +233,8 @@ class PlanSeason(Command):
         """`new` in its teacher's lesson, where that is. None alike for a teacher
         or a Place the asker can't read, for one that isn't there and for a
         teacher who gives no such lesson. Somebody already in the lesson stays in
-        it, whoever asks."""
+        it, whoever asks, while it stays where it is. One who has just planned it
+        for its teacher may join it where that put it, shown the Place or not."""
         stays = (
             self.teacher_id is None
             and old is not None
@@ -242,7 +248,8 @@ class PlanSeason(Command):
         if given is None:
             return None
         where = given.place_id
-        if not stays and not (
+        is_there = stays and old is not None and old.place_id == where
+        if not (is_there or self.teaches is not None) and not (
             _reads(change, new.teacher_id) and (not where or _reads(change, where))
         ):
             return None
@@ -259,20 +266,19 @@ class PlanSeason(Command):
         before a season whose lesson they can't join, and goes on from there as
         its teacher does."""
         seasons = self._seasons(context)[1:]
-        for season in seasons:
-            if season in plans:
-                name = context.character.name or UNNAMED
-                raise Refusal(f"{name} already has a plan for {season}.")
         again = replace(first, id="", days_away=0, work_excused=self._is_excused(None))
         rest: list[SeasonPlan] = []
         for season in seasons:
             new = replace(again, year=season.year, season=season.season)
-            if (
-                self.until
-                and new.activity.is_taken
-                and self._joined(change, new, None) is None
-            ):
-                break
+            if self.until and new.activity.is_taken:
+                joined = self._joined(change, new, None)
+                if joined is None or season_hindrance(
+                    in_their_lesson(change.saga, context, joined), new.activity
+                ):
+                    break
+            if season in plans:
+                name = context.character.name or UNNAMED
+                raise Refusal(f"{name} already has a plan for {season}.")
             rest.append(self._checked(change, context, new))
         return rest
 
@@ -393,7 +399,8 @@ class PlanSeason(Command):
         first: SeasonPlan,
         said: str,
     ) -> str:
-        """Save `plans`, the first of which was `first`."""
+        """Save what is left of a run. It keeps its goal if they go on doing the
+        same, which `first` says they were."""
         goal = self.until
         if goal is None and _is_same(first.activity, plans[0].activity):
             goal = first.goal
@@ -466,7 +473,9 @@ def _reads(change: Change, record_id: str | None) -> bool:
 def _is_same(one: Activity, other: Activity) -> bool:
     """Whether the two are spent alike. Subjects share a season evenly, so their
     order is nothing."""
-    return one.name == other.name and set(one.subjects) == set(other.subjects)
+    return one.name == other.name and (
+        {each.key for each in one.subjects} == {each.key for each in other.subjects}
+    )
 
 
 def _aim(goal: int | None) -> str:

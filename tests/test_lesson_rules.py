@@ -291,6 +291,27 @@ def test_whose_subject_it_is_changes_training_alone():
     assert xp(pupil, master, teaching(ARTES)) == xp(pupil, plain, teaching(ARTES))
 
 
+def test_an_art_is_taught_to_one_alone():
+    """DE p. 378."""
+    magi: dict[str, Any] = {"gifted": True, "type": "magus"}
+    able, arts = scores(parma_magica=1), (ArtXp(art="ignem", xp=15),)
+    master = person("otto", "Otto", **magi, abilities=able, arts=arts)
+    one, two = (person(who, who.title(), **magi) for who in ("ann", "bea"))
+    # Communication 0 + 3 + 6.
+    assert xp(one, master, teaching(IGNEM)) == 9
+    assert why_not(one, master, teaching(IGNEM), two) == "The lesson has no place left."
+
+
+@pytest.mark.parametrize(
+    ("held", "expected"), [("vf_good_teacher", 11 + 5), ("vf_incomprehensible", 5)]
+)
+def test_what_a_teacher_holds_reaches_their_students(held: str, expected: int):
+    """DE pp. 83 and 134."""
+    master = replace(TEACHER, virtues_and_flaws=(TakenEntry(id=held),))
+    assert xp(ANN) == 11
+    assert xp(ANN, master) == expected
+
+
 def test_each_unprotected_gift_takes_three():
     """DE p. 270, with Parma Magica for the first of the class by name (p. 169)."""
     magus: dict[str, Any] = {"gifted": True, "type": "magus"}
@@ -320,8 +341,9 @@ def powers(**by_id: int) -> tuple[AbilityXp, ...]:
 
 
 def test_what_first_learning_a_supernatural_ability_takes():
-    """The book's own two figures, 12 and 27 (DE p. 383)."""
-    known = powers(dowsing=3, shapeshifter=4, entrancement=5)
+    """The book's example needs a Source Quality of 12, and of 27 once their Arts
+    are open (DE p. 383)."""
+    known = powers(shapeshifter=3, dowsing=4)
     wise = person("ann", "Ann", virtues_and_flaws=GIFT)
     able = replace(wise, abilities=(*scores(), *known))
 
@@ -333,16 +355,20 @@ def test_what_first_learning_a_supernatural_ability_takes():
     sight = teaching(SIGHT)
     # Teaching 20 + 3 + 6, less 3 for The Gift.
     assert xp(wise, teacher(20), sight) == 26
-    assert xp(able, teacher(20), sight) == 26 - 12
+    # Teaching 6 makes the 12, and gives the 5 that are needed.
+    assert xp(able, teacher(6), sight) == 12 - 3 - 4
+    assert xp(able, teacher(5), sight) == 0
     magus = replace(able, type="magus", virtues_and_flaws=MAY_CAST)
-    assert xp(magus, teacher(26), sight) == 32 - 27
-    assert xp(magus, teacher(25), sight) == 0
+    assert xp(magus, teacher(21), sight) == 27 - 3 - 4 - 15
+    assert xp(magus, teacher(20), sight) == 0
+    # Trained in it, by a master whose score is 6: 9, less The Gift.
+    assert xp(wise, teacher(1), training(SIGHT)) == 6 + 3 - 3
     # Once it is theirs, it is learned as any other is.
     again = replace(magus, abilities=(*magus.abilities, *powers(second_sight=1)))
     assert xp(again, teacher(20), sight) == 26
     # Arts that come to more than 15 take all they come to.
     arts = (ArtXp(art="ignem", xp=210), ArtXp(art="creo", xp=1))
-    assert xp(replace(magus, arts=arts), teacher(35), sight) == 41 - 12 - 21
+    assert xp(replace(magus, arts=arts), teacher(35), sight) == 41 - 7 - 21
 
 
 def test_who_may_first_learn_a_supernatural_ability_and_how():

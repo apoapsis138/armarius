@@ -15,6 +15,7 @@ from ..records import (
     Activity,
     Character,
     Covenant,
+    Place,
     PlanGain,
     SeasonPlan,
 )
@@ -38,7 +39,7 @@ from ..rules import (
 )
 from ..store import SagaReads
 from .due import SeasonWorking
-from .lessons import in_their_lesson
+from .lessons import in_their_lesson, lesson_given
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -304,13 +305,15 @@ def _next_to_spend(
     """A plan for the same in the first season after `spent` that isn't planned,
     and can go to it and leave them the work they owe. None if none can in all the
     years a season may be planned for. A student goes on only in a season their
-    teacher gives the lesson in, where they gave it."""
+    teacher gives the lesson in."""
     taken = {when(each) for each in plans}
     again = replace(spent, id="", applied=False, gains=(), days_away=0)
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
         others = spent_in(season.year, plans)
-        more = replace(again, year=season.year, season=season.season)
+        more = _where_taught(
+            saga, replace(again, year=season.year, season=season.season)
+        )
         if (
             season not in taken
             and (
@@ -329,3 +332,13 @@ def _next_to_spend(
             return more
         season = next_season(season)
     return None
+
+
+def _where_taught(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan:
+    """A student's `plan` where its lesson is that season, if that is a Place
+    every seat knows of; unchanged otherwise, as it would tell them of it."""
+    given = lesson_given(saga, plan)
+    at = saga.look_up(given.place_id) if given and given.place_id else None
+    if at is None or not isinstance(at.record, Place) or not at.record.known:
+        return plan
+    return replace(plan, place_id=at.record.id)
