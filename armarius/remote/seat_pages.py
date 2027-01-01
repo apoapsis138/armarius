@@ -104,6 +104,8 @@ class _Open:
     request: _Request
     #: Whether a refusal closes it, as it names the version its page showed.
     once: bool = False
+    #: Whether it opened on what is to be settled first, so is asked afresh.
+    settles: bool = False
 
 
 class SeatPages:
@@ -173,8 +175,7 @@ class SeatPages:
         self._forms.move_to_end(asking.form_id)
         match asking:
             case AskForm():
-                if held.request.asked(asking.given).to_settle:
-                    # One of them may be settled since it was opened.
+                if held.settles:
                     held = replace(held, request=afresh)
                     self._forms[asking.form_id] = held
                 return held.request.asked(asking.given)
@@ -213,7 +214,9 @@ class SeatPages:
             caution=request.caution,
             left=self.keep(request.left) if request.left else "",
         )
-        self._forms[opened.form_id] = _Open(make, request, once)
+        self._forms[opened.form_id] = _Open(
+            make, request, once, settles=opened.asked.to_settle is not None
+        )
         if len(self._forms) > MOST_FORMS:
             self._forms.popitem(last=False)
         return opened

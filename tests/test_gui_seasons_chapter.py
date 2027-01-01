@@ -14,6 +14,7 @@ from gui_kit import (
     button_of,
     menu_of,
     open_chapter,
+    pick,
     pick_in_menu,
     press,
     press_on,
@@ -44,7 +45,15 @@ from armarius.commands import (
 from armarius.gui.act_rows import act_rows
 from armarius.gui.form_window import FormWindow
 from armarius.gui.window import MainWindow
-from armarius.port import Entry, SectionView
+from armarius.port import (
+    Asked,
+    Choice,
+    Entry,
+    FormRequest,
+    Given,
+    Question,
+    SectionView,
+)
 from armarius.records import Character, CharacterType, SeasonPlan
 
 MARCUS = Character(
@@ -145,12 +154,52 @@ def test_advance_season_has_each_plan_still_missing_made_and_then_goes_on(
         said = words(box)
         assert "Every plan Spring 1220 needs is made." in said
         assert "Still to Plan (1)" not in said
+        # So they may once nobody is left to plan for.
+        for kind, left in (("companion", True), ("grog", False)):
+            retyped(window, kind)
+            assert wait_until(lambda left=left: box.confirm.isEnabled() != left)
+            assert ("Still to Plan (1)" in words(box)) == left
         press(box, "Advance")
 
     titles = answers(window, settle, save)
     end_season(window)
     assert titles == ["Advance Season", "Plan Season: Marcus"]
     assert [each.applied for each in plans(path)] == [True]
+
+
+def test_what_is_picked_once_nothing_is_to_settle_outlasts_another_look(
+    window: MainWindow,
+):
+    waits = [SectionView(key="waits", title="Still to Plan", columns=(), entries=())]
+    choices = tuple(Choice(value=each, label=each) for each in ("roll", "enter"))
+
+    def asks(given: Given) -> Asked:
+        if waits:
+            return Asked(questions=(), intro="Wait.", to_settle=waits[0])
+        now = given.get("dice", "roll")
+        dice = Question(key="dice", label="Dice", kind="pick", now=now, choices=choices)
+        return Asked(questions=(dice,))
+
+    def request() -> FormRequest:
+        return FormRequest(
+            title="Advance Season",
+            asks=asks,
+            build=lambda _: pytest.fail("nothing was agreed to"),
+        )
+
+    box = FormWindow(
+        request(),
+        request,
+        lambda _command: pytest.fail("nothing was agreed to"),
+        window.palette_,
+        window,
+        window.ask,
+    )
+    waits.clear()
+    box.look_again()
+    pick(box, "Dice", "enter")
+    box.look_again()
+    assert box.given == {"dice": "enter"}
 
 
 def test_days_away_ticks_who_went_by_a_click_or_the_space_bar(

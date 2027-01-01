@@ -435,11 +435,12 @@ async def test_a_seats_advance_season_lists_who_is_still_without_a_plan_afresh(
     assert isinstance(early, TurnedDown)
     assert (await seat.open(first.acts[0])).title == "Plan Season: Tytalus"
     watch = watching("ch-ana").activity
-    planned = planning(saga_path, Desk(), activity=watch, who="ch-ana")
-    assert isinstance(answer(writer, planned), Applied)
-    again = await seat(AskForm(form_id=advance.form_id, given={}))
-    assert isinstance(again, Asked)
-    assert again.to_settle is None
+    for activity in (watch, None, watch):
+        changed = planning(saga_path, Desk(), activity=activity, who="ch-ana")
+        assert isinstance(answer(writer, changed), Applied)
+        again = await seat(AskForm(form_id=advance.form_id, given={}))
+        assert isinstance(again, Asked)
+        assert (again.to_settle is None) == (activity is watch)
     made = await seat(SubmitForm(form_id=advance.form_id, given={}))
     assert isinstance(made, Made)
     pipe.close_peer()

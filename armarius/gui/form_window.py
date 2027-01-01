@@ -93,6 +93,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.aside_done = False
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
         self._evaluator, self._asked = ev, asked
+        self._settles = asked.to_settle is not None
         self._eval_failed = self._closed = self._waits = False
         self._draft: dict[str, Answer] = {}
         self._eval = ev.coalescer(self, self._on_eval) if ev else None
@@ -161,14 +162,17 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.look_again()
 
     def look_again(self) -> None:
-        """Ask what is still to be settled first afresh, if anything is."""
-        if self._closed or self._asked.to_settle is None:
+        """Ask afresh what is to be settled first, where the form opened on
+        that. All of it may be settled by now, and some of it not again."""
+        if self._closed or not self._settles:
             return
         self.error.hide()
         self._ask_afresh(newer) if (newer := self.again()) else self.reject()
 
     def _ask_afresh(self, newer: FormRequest[Built]) -> None:
-        self._baseline = FormBaseline(request=newer)
+        given, self._baseline = self.given, FormBaseline(request=newer)
+        for key, answer in given.items():
+            self._baseline = self._baseline.answer(key, answer)
         if self._eval:
             self._eval.request(dict(self._draft))
         else:
