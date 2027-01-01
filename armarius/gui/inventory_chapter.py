@@ -1,5 +1,5 @@
-"""The Character sheet's Inventory chapter: what they have with them, and how
-much it weighs them down."""
+"""The Character sheet's Inventory chapter: what they have with them, how much
+it weighs them down, and their books."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from functools import partial
 
 from PySide6.QtWidgets import QWidget
 
-from .acts import act_button, acts_called, names_of, waiting_button
+from .acts import act_button, acts_called, names_of, table_section, waiting_button
 from .description_chapter import On, Sections, facts_of
 from .row_tables import row_table
 from .sections import dim_line, section
@@ -18,8 +18,25 @@ LISTS = ("weapons", "armor", "other_items")
 
 
 def inventory_parts(sections: Sections, on: On) -> list[QWidget]:
-    """Personal Gear: what it all weighs, then a table of each kind they have
-    any of. One row of buttons does for them all."""
+    """Personal Gear, then Books."""
+    return [_gear(sections, on), _books(sections, on)]
+
+
+def _books(sections: Sections, on: On) -> QWidget:
+    books = sections["books"]
+    return table_section(
+        books,
+        on.p,
+        on.picks,
+        on.ask,
+        row_table(books, on.p, on.picks, on.ask),
+        title=f"{books.title} ({len(books.entries)})",
+    )
+
+
+def _gear(sections: Sections, on: On) -> QWidget:
+    """What it all weighs, then a table of each kind they have any of. One row
+    of buttons does for them all."""
     p, picks, gear = on.p, on.picks, sections["personal_gear"]
     lists = [sections[key] for key in LISTS]
     held = [entry for each in lists for entry in each.entries]
@@ -51,4 +68,4 @@ def inventory_parts(sections: Sections, on: On) -> list[QWidget]:
             shown.append(row_table(each, p, picks, on.ask, gear.acts))
     if not held:
         shown.append(dim_line(gear.empty, p))
-    return [section(f"{gear.title} ({len(held)})", p, *shown, buttons=buttons)]
+    return section(f"{gear.title} ({len(held)})", p, *shown, buttons=buttons)

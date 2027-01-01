@@ -614,7 +614,38 @@ Most weapons and shields need a minimum Strength (DE pp. 400-401). **✘** after
 
 **Give to…** hands the item you have chosen to another character. **To** lists everyone you know of, and **How many** asks for part of several alike. It arrives Carried, and both characters' Diaries record the gift. While a character is In Creation, there is nobody to give to on their Worksheet.
 
-**See also:** [Equipment on the Worksheet](help:creation-worksheet-equipment)
+**See also:** [Equipment on the Worksheet](help:creation-worksheet-equipment), [Books](help:books)
+
+# Books
+<!-- help: books -->
+
+**Books**, in the Inventory chapter of a character's sheet, lists the books they own. Choose one to read all of it in the Inspector. Everyone who can open the sheet sees them.
+
+- **Add Book** asks for everything about a book. Only its **Title**, **Subject** and **Language** must be filled in. An **Author** left empty shows as Unknown.
+- **Edit** changes any of it. To give a book away, choose its new owner as **Held by**.
+- **Delete** takes it out of the saga, once you agree.
+
+The character's player and their storyguide make these changes. Right-click a row, or press `Menu` or `Shift+F10`, for the same choices.
+
+### Summae and tractatus
+<!-- help: book-kinds -->
+
+There are two kinds of book, and either is about one Art or Ability (DE p. 378):
+
+- A **summa** is "an organized account of a topic, taking it from the basics up to a certain level". Its **Level** is how far it takes a reader.
+- A **tractatus** is "an in-depth treatment of one aspect of the subject". It has no Level, and is "useful to students at any level of ability".
+
+**Quality** is how well a book teaches. Three tractatus bound together are three books, so add each of them.
+
+### A covenant's books
+<!-- help: covenant-books -->
+
+**Held by** can be a covenant instead of a character, if you are its storyguide. The book is then there for everyone who lives at the covenant to read.
+
+### Corrupted books
+<!-- help: corrupted-books -->
+
+A book copied by someone without the right skills is corrupted, and "a corrupted text is useless" (DE p. 380). Tick **Corrupted** to mark one. Its **Condition** then says **✘ Corrupted**.
 
 # Secrets and Known
 <!-- help: tab-secrets -->

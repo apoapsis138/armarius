@@ -81,6 +81,7 @@ from ..seats.fields import reaches
 from ..store import SagaReads
 from .almanac import full_date
 from .biography import with_biography_act, with_notes_act
+from .books import BOOK_COLUMNS, BOOK_FIGURES, books_of, with_books
 from .casting_notes import marked, with_casting_notes
 from .creation import MoveToCreationForm, MoveToPlayForm, called, checks_of, signed
 from .death import events_on
@@ -729,6 +730,15 @@ SECTIONS: dict[str, Section] = {
         reads=_GEAR,
         entries=other_items,
     ),
+    # Filled from the saga, as `with_books` is given them.
+    "books": Section(
+        title="Books",
+        columns=BOOK_COLUMNS,
+        numeric_columns=BOOK_FIGURES,
+        reads=(),
+        entries=lambda context: (),
+        empty="No books yet.",
+    ),
     **PLANNING,
     **SECRETS,
 }
@@ -805,6 +815,7 @@ def character_sheet(
         died = viewed.character.dead_on
         events = events_on(saga, viewer, died, catalog) if died else ()
         plans = read_plans(saga, viewer, viewed.seen)
+        books = books_of(saga, viewer, character_id, for_players=for_players)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -818,6 +829,7 @@ def character_sheet(
         **health_added(medics, events=events, stays_well_waits=waits),
         **planning_added(viewed, plans),
         "hermetic_background": partial(with_sigil, holder=holder),
+        "books": partial(with_books, held=books),
     }
 
     def listed(key: str, section: Section) -> SectionView:

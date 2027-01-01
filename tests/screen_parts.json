@@ -737,7 +737,7 @@
 {"screen": "tab/character/Inenden", "part": "Inenden > Chapter", "kind": "section", "id": "section-trad-trad_inenden", "verbs": ["add", "remove", "edit"], "left": "supplement tradition chapter, waits for its book"},
 {"screen": "tab/character/Inenden", "part": "Inenden > Effects and Items", "kind": "section", "id": "section-teff-trad_inenden", "verbs": ["add", "remove", "edit"], "left": "supplement tradition chapter, waits for its book"},
 {"screen": "tab/character/Inenden", "part": "Inenden > Pools", "kind": "section", "id": "section-tpool-trad_inenden", "verbs": ["edit"], "left": "supplement tradition chapter, waits for its book"},
-{"screen": "tab/character/Inventory", "part": "Inventory > Books", "kind": "section", "id": "section-books", "verbs": ["add", "remove", "edit"], "moment": 3},
+{"screen": "tab/character/Inventory", "part": "Inventory > Books", "kind": "section", "id": "section-books", "verbs": ["add", "remove", "edit"], "on_screen": true, "test": "tests/test_gui_inventory.py::test_books_are_listed_added_changed_and_deleted"},
 {"screen": "tab/character/Inventory", "part": "Inventory > Enchanted Devices", "kind": "section", "id": "section-char-devices", "verbs": ["add", "remove", "edit"], "moment": 5},
 {"screen": "tab/character/Inventory", "part": "Inventory > Personal Gear", "kind": "section", "id": "section-inventory", "verbs": ["add", "remove", "edit"], "on_screen": true, "test": "tests/test_gui_inventory.py::test_gear_is_added_changed_given_and_deleted"},
 {"screen": "tab/character/Inventory", "part": "Inventory > Raw Vis", "kind": "section", "id": "section-raw-vis-inventory", "verbs": ["add", "remove", "edit"], "moment": 3},

@@ -60,10 +60,10 @@ def _exposure(
     start = was or default_activity(found.context)
     began = start.subjects if start else ()
     subjects = _learnable(found.context, began)
-    listed = _listed(found.context, subjects)
+    listed = subjects_listed(found.context, subjects)
     with_none = replace(listed, entries=(_ONE_ONLY, *listed.entries))
-    first = _key(began[0]) if began else ""
-    second = _key(began[1]) if len(began) > 1 else _ALONE
+    first = subject_key(began[0]) if began else ""
+    second = subject_key(began[1]) if len(began) > 1 else _ALONE
 
     def asks(asking: Asking) -> Activity | None:
         one = asking.picked(
@@ -76,7 +76,7 @@ def _exposure(
                 opens="Experience In",
             )
         )
-        learnt = [_which(asking, "first", subjects.get(one))]
+        learnt = [which_subject(asking, "first", subjects.get(one))]
         other = asking.picked(
             Question(
                 key="second",
@@ -89,7 +89,7 @@ def _exposure(
             )
         )
         if other != _ALONE:
-            learnt.append(_which(asking, "second", subjects.get(other)))
+            learnt.append(which_subject(asking, "second", subjects.get(other)))
         made = tuple(each for each in learnt if each is not None)
         if len(made) < len(learnt):
             return None
@@ -107,11 +107,14 @@ _ONE_ONLY: Final = Entry(key=_ALONE, cells=("(one subject only)",))
 _KNOWN, _ARTS, _MORE = "known", "arts", "more"
 
 
-def _key(subject: PlanSubject) -> str:
+def subject_key(subject: PlanSubject) -> str:
+    """What a list of subjects picks it by."""
     return subject.art or f"{subject.ability_id} {subject.detail.casefold()}".rstrip()
 
 
-def _which(asking: Asking, key: str, picked: PlanSubject | None) -> PlanSubject | None:
+def which_subject(
+    asking: Asking, key: str, picked: PlanSubject | None
+) -> PlanSubject | None:
     """The subject picked, once which kind of the Ability it is has been said."""
     if picked is None or picked.ability_id is None or picked.detail:
         return picked
@@ -154,7 +157,7 @@ def _learnable(
         if isinstance(each, Ability)
     ]
     abilities = [each for each in (*known, *more) if _is_open(context, each)]
-    return {_key(each): each for each in (*began, *abilities, *arts)}
+    return {subject_key(each): each for each in (*began, *abilities, *arts)}
 
 
 def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
@@ -165,7 +168,10 @@ def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
     )
 
 
-def _listed(context: RuleContext, subjects: Mapping[str, PlanSubject]) -> SectionView:
+def subjects_listed(
+    context: RuleContext, subjects: Mapping[str, PlanSubject]
+) -> SectionView:
+    """The `subjects` as a long list to pick one from."""
     return SectionView(
         key="Subjects",
         title="Subjects",

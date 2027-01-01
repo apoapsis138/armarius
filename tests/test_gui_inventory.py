@@ -19,6 +19,7 @@ from gui_kit import (
     click_row,
     open_chapter,
     pick,
+    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -33,6 +34,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QLabel,
@@ -46,7 +48,7 @@ from test_gui_saga_content import choose, entry_ids, house_rules, made, page
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character, GearItem, TakenEntry
+from armarius.records import Book, Character, GearItem, PlanSubject, TakenEntry
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -191,14 +193,14 @@ def test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row(
     ]
     assert "Warhammer ✘" in said and LEATHER in said and "Torches" in said
     for label in OWN_ACTS:
-        assert not button_of(_shown(window), label).isEnabled()
+        assert not button_of(_shown(window), label, "personal_gear").isEnabled()
 
     click_row(_shown(window), "Warhammer ✘")
     assert "Needs Strength +2 and Gunnar has +1, so it can't be used." in _inspected(
         window
     )
     for label in OWN_ACTS:
-        assert button_of(_shown(window), label).isEnabled()
+        assert button_of(_shown(window), label, "personal_gear").isEnabled()
 
     _move(window, "Chain Mail, partial", "Worn")
     gear = _gear(path)
@@ -221,7 +223,7 @@ def test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row(
     worked = _inspected(window)
     for part in ("Load carried:", "Not counted:", "Burden of Load", "Torches (6)"):
         assert part in worked, part
-    assert not button_of(_shown(window), "Edit").isEnabled()
+    assert not button_of(_shown(window), "Edit", "personal_gear").isEnabled()
 
 
 @pytest.mark.shows("tab/character/Inventory | Inventory > Personal Gear")
@@ -259,19 +261,19 @@ def test_gear_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path
         cancel,
         lambda box: press(_form(box), "Delete"),
     )
-    press_on(_shown(window), "Add")
+    press_on(_shown(window), "Add", "personal_gear")
     assert [each.name for each in _gear(path).values()][-1] == "Rope"
     before = saga_snapshot(path)
-    press_on(_shown(window), "Add")
+    press_on(_shown(window), "Add", "personal_gear")
     assert saga_snapshot(path) == before
 
     click_row(_shown(window), "Warhammer ✘")
-    press_on(_shown(window), "Edit")
+    press_on(_shown(window), "Edit", "personal_gear")
     assert _gear(path)["hammer"].name == "Bonebreaker"
     assert "Bonebreaker ✘" in words(_shown(window))
 
     click_row(_shown(window), "Torches")
-    press_on(_shown(window), "Give to…")
+    press_on(_shown(window), "Give to…", "personal_gear")
     assert _gear(path)["torches"].quantity == 4
     assert [(e.name, e.quantity) for e in _gear(path, WREN.id).values()] == [
         ("Torches", 2)
@@ -310,7 +312,7 @@ def test_a_player_changes_only_their_own_gear(
     monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
     window.open_character(GUNNAR.id)
     open_chapter(window, "Inventory")
-    assert list(buttons_of(_shown(window))) == ["Add", *OWN_ACTS]
+    assert list(buttons_of(_shown(window), "personal_gear")) == ["Add", *OWN_ACTS]
     note = "* Includes -1 from Primitive Equipment"
     assert note not in words(_shown(window))
     window.open_character("ch-other")
@@ -319,6 +321,72 @@ def test_a_player_changes_only_their_own_gear(
     assert "Warhammer ✘" in words(_shown(window))
     assert not buttons_of(_shown(window))
     assert not _shown(window).findChildren(QComboBox)
+
+
+@pytest.mark.shows("tab/character/Inventory | Inventory > Books")
+def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: Path):
+    codex = Book(
+        id="codex",
+        title="The Burnt Codex",
+        kind="summa",
+        subject=PlanSubject(art="perdo"),
+        quality=11,
+        level=6,
+        language="Latin",
+        character_id=GUNNAR.id,
+        corrupted=True,
+    )
+    path = saga(sagas, records=(GUNNAR, WREN, codex))
+    _inventory(window, path)
+
+    def books() -> dict[str, Book]:
+        with SagaReader.open(path) as reader:
+            return {each.record.title: each.record for each in reader.find(Book)}
+
+    def add(box: QDialog) -> None:
+        form = _form(box)
+        typed(form, "Title", "Of Fire")
+        assert picks_in_a_list(window, form, "Subject", "Ignem")
+        assert rows(form)["Held by"].property("currentText") == GUNNAR.name
+        _number(form, "Level", 12)
+        _number(form, "Quality", 9)
+        typed(form, "Author", "Bonisagus")
+        press(form, "Add")
+
+    def mend(box: QDialog) -> None:
+        form = _form(box)
+        pick(form, "Kind", "tractatus")
+        assert "Level" not in rows(form)
+        tick = rows(form)["Corrupted"]
+        assert isinstance(tick, QCheckBox) and tick.isChecked()
+        tick.click()
+        press(form, "Save")
+
+    titles = answers(window, add, mend, lambda box: press(_form(box), "Delete"))
+    said = words(_shown(window))
+    assert "Books (1)" in said and "✘ Corrupted" in said and "Unknown" in said
+    for label in ("Edit", "Delete"):
+        assert not button_of(_shown(window), label, "books").isEnabled()
+    press_on(_shown(window), "Add Book", "books")
+    assert "Books (2)" in words(_shown(window))
+    made = books()["Of Fire"]
+    assert (made.level, made.quality, made.author) == (12, 9, "Bonisagus")
+
+    click_row(_shown(window), "The Burnt Codex")
+    assert "✘ Corrupted, so nobody can learn from it." in _inspected(window)
+    menu = _menu_at(_table_of(window, "Books"), "The Burnt Codex")
+    assert _items(menu) == ["Edit", "Delete", "---", "Add Book"]
+    menu.actions()[0].trigger()
+    menu.close()
+    QApplication.processEvents()
+    mended = books()["The Burnt Codex"]
+    assert (mended.kind, mended.level, mended.corrupted) == ("tractatus", None, False)
+    assert "✘ Corrupted" not in words(_shown(window))
+
+    click_row(_shown(window), "Of Fire")
+    press_on(_shown(window), "Delete", "books")
+    assert list(books()) == ["The Burnt Codex"]
+    assert titles == ["Add a Book", "Edit The Burnt Codex", "Are you sure?"]
 
 
 @pytest.mark.shows("tab/worksheet/Equipment")

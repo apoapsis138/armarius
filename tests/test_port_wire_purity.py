@@ -66,6 +66,7 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     Aura,
+    Book,
     CalendarEntry,
     Character,
     Chosen,
@@ -76,6 +77,7 @@ from armarius.records import (
     LabSeasons,
     PersonalityTrait,
     Place,
+    PlanSubject,
     Recurrence,
     Reputation,
     SagaDate,
@@ -238,6 +240,16 @@ PLAYED = replace(
     personality_traits=(BRAVE,),
     reputations=(FAMED,),
 )
+ON_FIRE = Book(
+    id="b-1",
+    title="Of Fire",
+    kind="summa",
+    subject=PlanSubject(art="ignem"),
+    quality=9,
+    level=12,
+    language="Latin",
+    character_id=FLAMMA.id,
+)
 AFTER = "stage_after_apprenticeship"
 CREATING = replace(
     FLAMMA,
@@ -388,7 +400,7 @@ def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[An
 def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     """What each form in the port asks round-trips through JSON, whoever it is
     asked of. A form added later is found here, and fails until it is opened."""
-    path = new_saga(tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST)
+    path = new_saga(tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST, ON_FIRE)
     marsh = pack(tmp_path, MARSH_BORN, FEN_LORE, PACK_TRADITION)
     with_sources(
         path,
@@ -451,6 +463,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
+            "book_id": (ON_FIRE.id,),
             "place": ("in_hand",),
             "place_id": (DELL.id,),
             "SecretForm.secret_id": ("", "s-1"),

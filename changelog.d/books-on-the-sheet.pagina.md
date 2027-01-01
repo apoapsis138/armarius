@@ -1,0 +1,1 @@
+**Books on a character's sheet.** The Inventory chapter lists the summae and tractatus someone owns, with each one's subject, Level, Quality, language and author. Add, edit, give away or delete one there. A covenant can hold books too, and a corrupted copy is marked ✘.
