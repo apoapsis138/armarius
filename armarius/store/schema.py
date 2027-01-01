@@ -740,6 +740,10 @@ def _migrate_v28(connection: Connection) -> None:
 #: it can't read.
 _V29: tuple[str, ...] = ()
 
+#: A character may have a count of tainted vis used, and keep what a Hunger for
+#: vis did to them. As with `_V29`, nothing is rewritten.
+_V30: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -771,4 +775,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V27),
     _migrate_v28,
     _statements(_V29),
+    _statements(_V30),
 )

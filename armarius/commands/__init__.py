@@ -117,7 +117,14 @@ from .questions import (
     ask,
     entered_roll_probe,
 )
-from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis, TaintMark
+from .raw_vis import (
+    AddRawVis,
+    DeleteRawVis,
+    EditRawVis,
+    GiveRawVis,
+    SetTaintedVisUsed,
+    TaintMark,
+)
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
 from .seats import DeviceRevocation, SeatWriter
@@ -329,6 +336,7 @@ __all__ = [
     "SetMedallionStyle",
     "SetMedics",
     "SetPortrait",
+    "SetTaintedVisUsed",
     "SetWhoRolls",
     "SingleWriter",
     "SourceSnapshot",

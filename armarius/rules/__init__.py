@@ -232,7 +232,15 @@ from .personality import (
     held_traits,
     personality_roll,
 )
-from .raw_vis import vis_handed_over, vis_words
+from .raw_vis import (
+    has_warning,
+    pawns_in_words,
+    spend_vis,
+    vis_handed_over,
+    vis_in_order,
+    vis_words,
+    with_vis_used,
+)
 from .recovery import (
     after_overdoing_it,
     after_recovery,
@@ -528,6 +536,7 @@ __all__ = [
     "has_night_terrors",
     "has_the_gift",
     "has_tradition_house",
+    "has_warning",
     "healing",
     "held_copy",
     "held_focus",
@@ -585,6 +594,7 @@ __all__ = [
     "other_house",
     "other_person",
     "passes_with_time",
+    "pawns_in_words",
     "personality_roll",
     "picks_apart",
     "points_held",
@@ -629,6 +639,7 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "spend_row",
+    "spend_vis",
     "spend_xp",
     "spends_from",
     "spends_of",
@@ -649,6 +660,7 @@ __all__ = [
     "travel_loss",
     "virtue_points",
     "vis_handed_over",
+    "vis_in_order",
     "vis_words",
     "with_copy_ids",
     "with_every_roll",
@@ -657,6 +669,7 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "with_type_gifts",
+    "with_vis_used",
     "with_wounds",
     "worn_armor",
     "worst",

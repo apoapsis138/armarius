@@ -215,10 +215,12 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
             records.VisLot: _f("taint", plain="id art pawns words taint_known"),
+            records.TaintedVisUsed: _f("taint", plain="pawns"),
             records.Character: _f(
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
-                "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
+                "personality_traits reputations conditions raw_vis tainted_vis_used "
+                "secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on",
                 f"id name covenant_id owner portrait concept type play_state "

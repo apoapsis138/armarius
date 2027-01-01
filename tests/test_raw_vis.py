@@ -546,6 +546,7 @@ async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
     for theirs in (
         {**added, **tainted, "type": "add_tainted_raw_vis"},
         {**edited, **tainted, "type": "edit_tainted_raw_vis"},
+        {"type": "set_tainted_vis_used", "taint": INFERNAL, "pawns": 0},
     ):
         assert (await ask(theirs))["reason"] == "not permitted"
     assert of(saga_path, "ch-ana").raw_vis == (replace(lot, pawns=4),)

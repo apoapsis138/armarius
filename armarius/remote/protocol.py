@@ -99,6 +99,7 @@ from ..commands import (
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
+    SetTaintedVisUsed,
     SpendConfidence,
     SpendCreationXp,
     StopDrawingOnReserves,
@@ -128,6 +129,7 @@ from ..records import (
     MOST_PAWNS,
     MOST_PLACE_NAME,
     MOST_TENDED,
+    MOST_VIS_USED,
     MOST_VIS_WORDS,
     SUPERNATURAL_REALMS,
     Art,
@@ -932,6 +934,15 @@ class GiveRawVisMsg(_CharacterMsg):
     receiver_id: PlainId
 
 
+class SetTaintedVisUsedMsg(_CharacterMsg):
+    """The permission rule refuses it to anyone but the character's own
+    storyguide."""
+
+    type: Literal["set_tainted_vis_used"]
+    taint: CatalogIdStr
+    pawns: int = Field(ge=0, le=MOST_VIS_USED)
+
+
 AnyRawVisMsg = (
     AddRawVisMsg
     | EditRawVisMsg
@@ -939,6 +950,7 @@ AnyRawVisMsg = (
     | EditTaintedRawVisMsg
     | DeleteRawVisMsg
     | GiveRawVisMsg
+    | SetTaintedVisUsedMsg
 )
 
 
@@ -1774,6 +1786,14 @@ def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
             pawns=message.pawns,
             receiver_id=message.receiver_id,
         )
+    if isinstance(message, SetTaintedVisUsedMsg):
+        return SetTaintedVisUsed(
+            actor=actor,
+            read=read,
+            character_id=who,
+            taint=message.taint,
+            pawns=message.pawns,
+        )
     mark = None
     if isinstance(message, AddTaintedRawVisMsg | EditTaintedRawVisMsg):
         mark = TaintMark(taint=message.taint, known=message.taint_known)
@@ -2135,6 +2155,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | EditTaintedRawVisMsg()
             | DeleteRawVisMsg()
             | GiveRawVisMsg()
+            | SetTaintedVisUsedMsg()
         ):
             return _raw_vis_command(message, actor)
         case (

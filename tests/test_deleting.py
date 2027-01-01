@@ -176,7 +176,7 @@ SAID = {
     "storyguide_id creation_ledger intelligence perception presence "
     "communication strength stamina dexterity quickness "
     "confidence_gained confidence_spent confidence_raises "
-    "personality_traits reputations gear raw_vis sigil_holder_id wizard_sigil "
+    "personality_traits reputations gear raw_vis tainted_vis_used sigil_holder_id wizard_sigil "
     "short_term_fatigue long_term_fatigue not_resting travelling_hard "
     "travelling_on_foot baneful_circumstances fatigue_counts_from "
     "tonights_sleep night_terrors_sleeping_until reserves_on reserves_used_on "

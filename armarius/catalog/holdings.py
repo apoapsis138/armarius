@@ -41,6 +41,7 @@ _WHAT: Final = MappingProxyType(
         "gear": "Weapon or armor",
         "reputations": "Reputation type",
         "raw_vis": "Taint",
+        "tainted_vis_used": "Taint",
     }
 )
 

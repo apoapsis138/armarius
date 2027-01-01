@@ -1327,10 +1327,23 @@ class VisLot(Kept):
             raise ValueError("Vis with no Taint has none for the players to know of.")
 
 
-def _check_raw_vis(lots: tuple[VisLot, ...]) -> None:
-    _check_distinct([lot.id for lot in lots], "raw_vis")
-    if len(lots) > MOST_VIS_LOTS:
-        raise ValueError(f"A character has at most {MOST_VIS_LOTS} lots of vis.")
+#: The most pawns tainted by one thing that a character is counted as having used.
+MOST_VIS_USED: Final = 1_000_000
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaintedVisUsed(Kept):
+    """How many pawns of vis with one Taint a character has ever used.
+
+    Pattern: Value Object."""
+
+    #: The catalog's entry for it.
+    taint: str
+    pawns: int
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.taint, "A Taint's id")
+        _check_up_to(self.pawns, "The pawns used", 1, MOST_VIS_USED)
 
 
 #: Where a piece of gear is. All but what is left behind counts for Load.
@@ -1626,6 +1639,9 @@ class Character(Record):
     #: Changed by Commands of their own, and by the date as it moves.
     conditions: tuple[Condition, ...] = ()
     raw_vis: tuple[VisLot, ...] = ()
+    #: For their storyguide alone: what they used of each Taint that has a
+    #: warning, whether or not the players knew of it.
+    tainted_vis_used: tuple[TaintedVisUsed, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -1727,10 +1743,16 @@ class Character(Record):
         )
         _check_distinct([held.key for held in self.reputations], "reputations")
         _check_conditions(self.conditions)
-        _check_raw_vis(self.raw_vis)
+        self._check_vis()
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
+
+    def _check_vis(self) -> None:
+        _check_distinct([lot.id for lot in self.raw_vis], "raw_vis")
+        if len(self.raw_vis) > MOST_VIS_LOTS:
+            raise ValueError(f"A character has at most {MOST_VIS_LOTS} lots of vis.")
+        _check_distinct([used.taint for used in self.tainted_vis_used], "taints used")
 
     def _check_wounds_and_death(self) -> None:
         if len(self.wounds) > MOST_WOUNDS:

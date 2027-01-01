@@ -63,7 +63,13 @@ from .house_rules import (
 )
 from .personality import RollPersonality, RollReputation
 from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
-from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis
+from .raw_vis import (
+    AddRawVis,
+    DeleteRawVis,
+    EditRawVis,
+    GiveRawVis,
+    SetTaintedVisUsed,
+)
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
 from .sleep import RollTonightsSleep
@@ -233,6 +239,7 @@ def _runs_the_character(
     | RollCommand
     | SaveTraditionAndJoin
     | SetDeathProphecyMet
+    | SetTaintedVisUsed
     | TakeBackDeath,
     saga: SagaReads,
 ) -> bool:
@@ -371,6 +378,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     EditRawVis: _may_change_vis,
     DeleteRawVis: _may_act_for,
     GiveRawVis: _may_act_for,
+    SetTaintedVisUsed: _runs_the_character,
     RaiseConfidenceScore: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,
