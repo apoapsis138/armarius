@@ -381,7 +381,9 @@ def test_a_player_learns_nothing_of_the_check_or_where_it_fell_short(
 
     def told(folder: str, who: Viewer, *records: Record) -> FallsShort | None:
         (tmp_path / folder).mkdir()
-        ann = replace(ANN, owner="ana", covenant_id="home", known=True)
+        # A player isn't told that a roll was made, however Ann is handed over.
+        rolled = check("Summer", failed=False) if who == PLAYER else None
+        ann = replace(ANN, owner="ana", known=True, last_bound_check=rolled)
         path = saga_in(tmp_path / folder, SUMMER, *records, ann)
         with writer_on(path) as writer, SagaReader.open(path) as saga:
             return falls_short(saga, writer.catalog_for(saga), ann, who)

@@ -29,7 +29,7 @@ from ..rules import (
     settled,
     with_every_roll,
 )
-from ..seats import Viewer, seen
+from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Actor, Change, RecordsRead, Refusal, RollEvent
 from .due import Due, Offered, Outcome, Working
@@ -43,8 +43,9 @@ class FallsShort:
     """A season that won't keep someone Bound to (Realm) well."""
 
     bond: Bond
-    #: Where they spend it. None if nothing says, so nothing is rolled for it.
-    place: Place | None
+    #: The name of the Place they spend it at. None if nothing says where, so
+    #: nothing is rolled for it.
+    place_name: str | None
 
 
 def falls_short(
@@ -54,10 +55,16 @@ def falls_short(
     viewer: Viewer | None = None,
 ) -> FallsShort | None:
     """What of the season now under way won't keep them well, if anything and if
-    no roll is made for it yet; as the saga has it or, for a `viewer` and
-    `character` as they may have them, as far as what they may read says, so
-    that what they are told turns on nothing hidden from them."""
+    no roll is made for it yet; as the saga has it or, for a `viewer`, as far as
+    what they may read says, so that what they are told turns on nothing hidden
+    from them."""
     info = saga.info()
+    if viewer is not None:
+        character = as_seen(
+            character,
+            viewer.standing(character),
+            lambda linked: seen(viewer, saga, linked) is not None,
+        ).record
     if not has_days(character) or not is_on(info, "realm_interaction"):
         return None
     if is_checked(character, info.date):
@@ -67,10 +74,10 @@ def falls_short(
         return None
     place = _where(saga, character, viewer)
     if place is None:
-        return FallsShort(bond=bonds[0], place=None)
+        return FallsShort(bond=bonds[0], place_name=None)
     usual = usual_sway(place, saga, viewer)
     unmet = next((each for each in bonds if not each.is_met_by(usual)), None)
-    return unmet and FallsShort(bond=unmet, place=place)
+    return unmet and FallsShort(bond=unmet, place_name=place.name)
 
 
 def _where(
@@ -197,7 +204,7 @@ def _waiting(saga: SagaReads, catalog: Catalog) -> Iterator[str]:
 def _is_due(saga: SagaReads, catalog: Catalog, character: Character) -> bool:
     """Whether a roll is to be made for the season now under way."""
     short = falls_short(saga, catalog, character)
-    return short is not None and short.place is not None
+    return short is not None and short.place_name is not None
 
 
 def _after(context: RuleContext, made: Roll) -> Character:

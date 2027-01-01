@@ -20,11 +20,11 @@ def season_remark(
         season = season_of(saga.info().date).season
     if short is None:
         return None
-    if short.place is None:
+    if short.place_name is None:
         why = "no Place to go by, so nothing will be rolled."
     else:
         why = (
-            f"{short.place.name}'s usual aura won't keep them well. "
+            f"{short.place_name}'s usual aura won't keep them well. "
             f"A Stamina roll falls due as {season} ends."
         )
     return Remark(mark="☞", words=f"{short.bond.label}: {why}")
