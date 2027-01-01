@@ -5,7 +5,7 @@ what the Diary says of it."""
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -14,6 +14,8 @@ from typing import Any, Literal
 import pytest
 from conftest import (
     assert_refused_unchanged,
+    damage_record,
+    damaged_saga_snapshot,
     made_up_pack,
     new_saga,
     saga_snapshot,
@@ -35,6 +37,7 @@ from armarius.commands import (
     AddPlace,
     AdvanceSeason,
     Applied,
+    AtPlace,
     Command,
     Create,
     DeletePlace,
@@ -46,6 +49,7 @@ from armarius.commands import (
     RecordsRead,
     RefusedFor,
     RevealPlace,
+    RollAbility,
     Seat,
     SingleWriter,
     UndoAdvance,
@@ -54,6 +58,7 @@ from armarius.commands import (
 from armarius.records import (
     Aura,
     CalendarEntry,
+    Character,
     Covenant,
     DayRating,
     Place,
@@ -345,6 +350,50 @@ def test_an_editor_never_leaves_a_parent_they_werent_shown(
             assert "has changed since it was read" in refused.words
         _apply(seated, _edit(OTHER_SEAT, cellar, 4, parent_id="open"))
         assert _places(path)["cellar"].parent_id == "open"
+
+
+def test_a_seat_is_never_told_which_record_is_damaged(tmp_path: Path):
+    """Whether the damage is met where the asker names the Place, where theirs
+    is inside it, in a roll or in a question about one."""
+    cellar = Place(id="cellar", name="Cellar", parent_id="hidden")
+    otto = Character(id="otto", name="Otto", storyguide_id="other")
+    path = new_saga(
+        tmp_path, HIDDEN, OPEN, cellar, otto, Character(id="anna", name="Anna")
+    )
+    damage_record(path, "place", "hidden")
+
+    def asks(
+        actor: Actor, saga: SagaReader, roller: str
+    ) -> tuple[Command | Callable[[], object], ...]:
+        roll = RollAbility(
+            actor=actor,
+            read=RecordsRead({roller: 1}),
+            character_id=roller,
+            characteristic="perception",
+            place=AtPlace("hidden"),
+            mode="stress",
+        )
+        return (
+            AddPlace(actor=actor, name="Dell", parent_id="hidden"),
+            _edit(actor, replace(cellar, parent_id=None), parent_id="open"),
+            roll,
+            lambda: seated.base_botch_dice(roll, saga),
+        )
+
+    with _seated(path) as seated, SagaReader.open(path) as saga:
+        for asked in asks(OTHER_SEAT, saga, "otto"):
+            refused = assert_refused_unchanged(
+                seated, path, asked, reason="invalid", snapshot=damaged_saga_snapshot
+            )
+            assert refused.words == (
+                "Nothing was changed or lost. Something in the saga is damaged, and "
+                "only the host can see what."
+            )
+        for asked in asks(Desk(), saga, "anna"):
+            named = "place 'hidden' in the saga is damaged"
+            assert_refused_unchanged(
+                seated, path, asked, match=named, snapshot=damaged_saga_snapshot
+            )
 
 
 def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):

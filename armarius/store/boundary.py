@@ -26,7 +26,7 @@ from ..records import (
     choices_text,
     is_whole_number,
 )
-from .errors import InvalidRecord
+from .errors import DamagedSaga, InvalidRecord
 from .kinds import Kind
 
 Columns = dict[str, Any]
@@ -104,13 +104,13 @@ def date_columns(date: SagaDate) -> Columns:
 
 
 def date_of(year: int, month: int, day: int, night: int) -> SagaDate:
-    """The Saga date in a row's columns. InvalidRecord if they don't make one."""
+    """The Saga date in a row's columns. DamagedSaga if they don't make one."""
     try:
         if not is_whole_number(night) or night not in (0, 1):
             raise ValueError("It is neither by day nor by night.")
         return SagaDate(year=year, month=month, day=day, night=bool(night))
     except ValueError as error:
-        raise InvalidRecord(f"A date in the saga is damaged: {error}") from None
+        raise DamagedSaga(f"A date in the saga is damaged: {error}") from None
 
 
 def parse_date(raw: object) -> SagaDate:
@@ -135,17 +135,26 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
         # the last value a body gives one is the value compared below.
         rest = text[1:].lstrip(_JSON_SPACE)
         joined = json.dumps(columns)[:-1] + ("}" if rest == "}" else f", {rest}")
-        record = _saved(kind, joined, columns, found_in="saga")
+        record = kept(kind, joined, columns)
         read = [_as_json(getattr(record, name)) for name in columns]
         # `==` alone would take 1220.0 for 1220.
         if [(type(value), value) for value in read] == [
             (type(value), value) for value in columns.values()
         ]:
             return record
-    raise InvalidRecord(
+    raise DamagedSaga(
         f"{kind.name} {columns.get('id', '')!r} in the saga is damaged, "
         "its body doesn't fit its row."
     )
+
+
+def kept[K: Kept](kind: Kind[K], text: str, known: Mapping[str, object]) -> K:
+    """The record of `kind` the saga's own file holds as `text`. DamagedSaga,
+    naming the id in `known`, if it doesn't make one."""
+    try:
+        return _saved(kind, text, known, found_in="saga")
+    except InvalidRecord as error:
+        raise DamagedSaga(str(error)) from None
 
 
 def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:

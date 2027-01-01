@@ -5,12 +5,27 @@ from __future__ import annotations
 
 import logging
 
-from ..seats import Viewer, seen
-from ..store import ReadOnlySaga, SagaReads, StoreError, UnreadableSaga
-from .command import Command, RecordsRead, Refused, WholeSaga
+from ..seats import DESKTOP, Viewer, seen
+from ..store import (
+    DamagedSaga,
+    ReadOnlySaga,
+    SagaReads,
+    StoreError,
+    UnreadableSaga,
+)
+from .command import LEFT_TO_HOST, Command, RecordsRead, Refused, WholeSaga
 from .permissions import Rule, permits
 
 log = logging.getLogger(__name__)
+
+_DAMAGED_SAGA = (
+    "Nothing was changed or lost. Something in the saga is damaged, and only the "
+    "host can see what."
+)
+_DAMAGED_SNAPSHOT = (
+    "The season snapshot can't be restored, so this undo is left to the host. "
+    "Nothing was changed, and the saga itself is unaffected."
+)
 
 
 def refusal(
@@ -41,11 +56,27 @@ def _seen_version(saga: SagaReads, record_id: str, viewer: Viewer) -> int:
     return stored.version if stored else 0
 
 
-def store_error_refusal(error: StoreError) -> Refused:
-    """The refusal for `error`, naming no file: a Remote seat may read it."""
+def store_error_refusal(error: StoreError, asker: Viewer) -> Refused:
+    """The refusal for `error`, naming no file. What is damaged in the saga is
+    said to the host's own app alone: the record may be one `asker` can't read.
+
+    Pattern: Protection Proxy, which here is a plain function."""
     if isinstance(error, ReadOnlySaga):
         return Refused("invalid", "Not saved: the saga's file is read-only.")
     if isinstance(error, UnreadableSaga):
         log.exception("Failed to access saga.")
         return Refused("invalid", "The saga could not be accessed.")
+    if isinstance(error, DamagedSaga) and asker != DESKTOP:
+        log.warning("A seat met damage in the saga: %s", error)
+        return Refused("invalid", _DAMAGED_SAGA)
     return Refused("invalid", str(error))
+
+
+def snapshot_refusal(error: StoreError, asker: Viewer) -> Refused:
+    """As `store_error_refusal`, for a season snapshot that can't be read or put
+    back. A seat hears the same whatever is wrong with it, even that it's gone."""
+    of_saga = isinstance(error, DamagedSaga | UnreadableSaga)
+    if asker == DESKTOP or of_saga:
+        return store_error_refusal(error, asker)
+    log.warning("A seat's undo is left to the host: %s", error)
+    return Refused(LEFT_TO_HOST, _DAMAGED_SNAPSHOT)

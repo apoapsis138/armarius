@@ -66,7 +66,7 @@ from ..store import (
 from ..store import snapshot as season_snapshot
 from ..store.game_state import GameStateMemento, PictureListing, capture_state
 from .calendar_entries import DeleteCalendarEntry
-from .checks import refusal, store_error_refusal
+from .checks import refusal, snapshot_refusal, store_error_refusal
 from .command import (
     LEFT_TO_HOST,
     Applied,
@@ -433,7 +433,7 @@ class SingleWriter:
                         Refused(error.reason, str(error), tuple(checks), catalog.codes)
                     ) from error
                 except StoreError as error:
-                    raise _Refuse(store_error_refusal(error)) from error
+                    raise _Refuse(store_error_refusal(error, viewer)) from error
                 if captured is not None:
                     staged_snapshot = _stage_snapshot(
                         store, captured, before_counter, tx.change_counter
@@ -449,7 +449,7 @@ class SingleWriter:
         except (_Refuse, StoreError) as error:
             _unlink_best_effort(staged_snapshot)
             refusing = isinstance(error, _Refuse)
-            return error.refused if refusing else store_error_refusal(error)
+            return error.refused if refusing else store_error_refusal(error, viewer)
         except BaseException:
             _unlink_best_effort(staged_snapshot)
             raise
@@ -579,8 +579,9 @@ class SingleWriter:
         """Restore the game state from before the last move of the date in one transaction.
         Returns `NeedsConfirmation` if changes landed after the move and
         `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
-        for a Remote seat when another storyguide made changes after it
-        or one of the changed records is one the seat can't read."""
+        for a Remote seat when another storyguide made changes after it, one of
+        the changed records is one the seat can't read or the snapshot can't be
+        put back."""
         if rule is None or not permits(rule, viewer, command, store):
             return Refused(
                 "not permitted",
@@ -588,10 +589,13 @@ class SingleWriter:
             )
         try:
             loaded = season_snapshot.load_snapshot(store.path)
+        except StoreError as error:
+            return snapshot_refusal(error, viewer)
+        try:
             current_counter = store.change_counter
             cant = _cant_restore(loaded, store)
         except StoreError as error:
-            return store_error_refusal(error)
+            return store_error_refusal(error, viewer)
         if cant:
             return Refused("invalid", cant)
         if command.confirm_at is not None and (
@@ -618,7 +622,7 @@ class SingleWriter:
                     or any(seen(viewer, store, i) is None for i in changed)
                 )
             except StoreError as error:
-                return store_error_refusal(error)
+                return store_error_refusal(error, viewer)
             if blocked_for_seat:
                 return Refused(
                     LEFT_TO_HOST,
@@ -654,7 +658,7 @@ class SingleWriter:
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
                 self._play_by(catalog, tx.change_counter)
         except StoreError as error:
-            return store_error_refusal(error)
+            return snapshot_refusal(error, viewer)
         _remove_snapshot_best_effort(store.path)
         # The points spent on them may have come back with the older saga.
         self._latest_rolls.clear()

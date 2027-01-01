@@ -82,7 +82,7 @@ def ask[A](
     except Refusal as error:
         return Refused(error.reason, str(error))
     except StoreError as error:
-        return store_error_refusal(error)
+        return store_error_refusal(error, viewer)
 
 
 def botch_dice_for(
