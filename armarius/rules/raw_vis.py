@@ -5,7 +5,7 @@ from __future__ import annotations
 import secrets
 from dataclasses import replace
 
-from ..records import Character, VisLot
+from ..records import Character, VisLot, is_whole_number
 
 
 def vis_words(lot: VisLot) -> str:
@@ -23,7 +23,8 @@ def vis_handed_over(
     its own, whatever they have already, with all that was said of it and its
     Taint. What is left keeps its id and its place. ValueError unless the giver
     has that many of it."""
-    if lot not in giver.raw_vis or not 1 <= pawns <= lot.pawns:
+    enough = is_whole_number(pawns) and 1 <= pawns <= lot.pawns
+    if lot not in giver.raw_vis or not enough:
         raise ValueError("Only pawns that they have can be given.")
     left = lot.pawns - pawns
     kept = tuple(

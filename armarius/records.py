@@ -1342,7 +1342,7 @@ ArmorCoverage = Literal["partial", "full"]
 MOST_GEAR_PIECES: Final = 200
 MOST_GEAR_QUANTITY: Final = 1000
 MOST_GEAR_LOAD: Final = 100
-MOST_GEAR_WORDS: Final = 500
+MOST_GEAR_WORDS: Final = MOST_VIS_WORDS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -8,7 +8,14 @@ import secrets
 from dataclasses import dataclass, replace
 
 from ..catalog import Catalog, Taint
-from ..records import MOST_VIS_LOTS, UNNAMED, Art, Character, VisLot
+from ..records import (
+    MOST_VIS_LOTS,
+    UNNAMED,
+    Art,
+    Character,
+    VisLot,
+    is_whole_number,
+)
 from ..rules import vis_handed_over, vis_words
 from ..seats import seen
 from .command import (
@@ -23,18 +30,19 @@ from .command import (
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TaintMark:
-    """What a storyguide says of a lot's Taint. Nobody else may say anything of
-    it."""
+    """What a storyguide says of a lot's Taint, both parts each time. Nobody else
+    may say anything of it."""
 
     #: The catalog's entry for it; None for vis with none.
-    taint: str | None = None
+    taint: str | None
     #: Whether the players know of it.
-    known: bool = False
+    known: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddRawVis(Command):
-    """Give a character a new lot of raw vis."""
+    """Give a character raw vis, as a lot of its own even if they have some like
+    it."""
 
     read: RecordsRead
     character_id: str
@@ -45,7 +53,7 @@ class AddRawVis(Command):
 
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
-        mark = self.mark or TaintMark()
+        mark = self.mark or TaintMark(taint=None, known=False)
         _refuse_unknown_taint(mark, None, change.catalog)
         try:
             new = VisLot(
@@ -106,7 +114,7 @@ class EditRawVis(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeleteRawVis(Command):
-    """Take a whole lot of vis off a character."""
+    """Take vis off a character, the whole lot at once."""
 
     read: RecordsRead
     character_id: str
@@ -127,7 +135,6 @@ class GiveRawVis(Command):
     must have been read, so no pawn is given twice."""
 
     read: RecordsRead
-    #: Who gives it.
     character_id: str
     lot_id: str
     pawns: int
@@ -147,7 +154,7 @@ class GiveRawVis(Command):
         if found is None or not isinstance(found.record, Character):
             raise Refusal("There is no such character to give it to.")
         receiver, lot = found.record, _held(giver, self.lot_id)
-        if not 1 <= self.pawns <= lot.pawns:
+        if not (is_whole_number(self.pawns) and 1 <= self.pawns <= lot.pawns):
             raise Refusal(f"Give from 1 to {lot.pawns} of its pawns.")
         if len(receiver.raw_vis) >= MOST_VIS_LOTS:
             raise Refusal(f"{receiver.name or UNNAMED} has no room for more vis.")
@@ -180,7 +187,7 @@ def _refuse_unknown_taint(
 
 
 def _taint_words(lot: VisLot, catalog: Catalog) -> str:
-    """For a line that only storyguides may read."""
+    """For a line that only the character's own storyguide may read."""
     if lot.taint is None:
         return "It has no Taint."
     entry = catalog.known(lot.taint)
