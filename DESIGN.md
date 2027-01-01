@@ -456,7 +456,7 @@ checked by screenshots until their checks are ported with the pages.
   or score bars), right-clicking a row (or pressing `Menu` or `Shift+F10`)
   selects it and opens a `QMenu` built from that row's own `Act`s in port
   order, a separator when both sides are non-empty, and the list's Add
-  action(s), while text inputs keep their standard editing menu. Section
+  action(s) the row has no `Act` of its own for, while text inputs keep their standard editing menu. Section
   headings carry **Delete** (disabled until an eligible row is chosen), and the
   `Delete` key invokes the chosen row's `take_off` `Act` whenever focus is not
   in a text or number field. `gui/acts.py` has one wiring call for a table or

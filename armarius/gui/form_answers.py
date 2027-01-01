@@ -25,18 +25,21 @@ from .widgets.ledgers import rows_model, rows_view
 
 #: How high what a long list's answers would do is, in pixels.
 _SUMMARY = 111
+#: How high it may grow to fit a table.
+_MOST = 2 * _SUMMARY
 
 
 class Foot(QScrollArea):
-    """What a long list's answers would do, at one height, scrolling past it."""
+    """What a long list's answers would do, at one height, scrolling past it. It
+    grows to the tallest table put in it, and never shrinks again."""
 
-    def __init__(self, says: QLabel) -> None:
+    def __init__(self, outcome: Outcome) -> None:
         super().__init__()
-        self._says = says
+        self._outcome = outcome
         inside = QWidget()
         self._column = QVBoxLayout(inside)
         self._column.setContentsMargins(0, 0, 0, 0)
-        self._column.addWidget(says, 1)
+        self._column.addWidget(outcome, 1)
         self.setWidgetResizable(True)
         self.setWidget(inside)
         self.setFixedHeight(_SUMMARY)
@@ -44,9 +47,13 @@ class Foot(QScrollArea):
     def put_over(self, widget: QWidget) -> None:
         self._column.insertWidget(0, widget)
 
-    def comes_to(self, _: Asked) -> bool:
-        """Whether there is anything to show."""
-        return bool(self._says.text())
+    def comes_to(self, asked: Asked) -> bool:
+        """Show it; whether there is anything to show."""
+        found = self._outcome.comes_to(asked)
+        if asked.tables:
+            fits = self._outcome.sizeHint().height()
+            self.setFixedHeight(max(self.height(), min(fits, _MOST)))
+        return found
 
 
 class Outcome(QWidget):
@@ -112,7 +119,7 @@ def make_words(
         column.addLayout(grid, 1)
         column.addSpacing(M)
         says.setAlignment(Qt.AlignmentFlag.AlignTop)
-        foot = Foot(says)
+        foot = Foot(Outcome(says, p))
         column.addWidget(foot)
     else:
         foot = Outcome(says, p)

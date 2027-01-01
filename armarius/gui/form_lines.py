@@ -37,7 +37,8 @@ def clear(grid: QGridLayout, held: set[QWidget]) -> None:
 def place(grid: QGridLayout, rows: Rows, p: Palette, *, listing: bool) -> None:
     """Lay `rows` out in `grid` anew, under the headings they have. A long list
     has no label."""
-    # The widgets of a line stay in the box, and are laid out again.
+    # A question's own widgets stay in the box, so that what is typed in one and
+    # where the keyboard is are kept.
     clear(grid, {widget for _, row in rows for widget in row.widgets()})
     lines: list[list[tuple[Question, FormRow]]] = []
     for question, row in rows:
