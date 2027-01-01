@@ -1,0 +1,482 @@
+"""Lessons at the Command seam: who can join one, what a seat may learn of it, and
+what a season's end makes of it (DE pp. 377-378)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import assert_refused_unchanged, new_saga, writer_on
+from lesson_kit import (
+    ANA,
+    AWARENESS,
+    BEN,
+    CRYPT,
+    HALL,
+    HOME,
+    LIBRARY,
+    SG,
+    TEACHING_IT,
+    person,
+    scores,
+    taught,
+    teaching,
+    trained,
+    training,
+)
+from season_kit import SPRING, advance, planning, plans
+
+from armarius.calendarium import SeasonYear
+from armarius.catalog import load_definitive_edition
+from armarius.commands import (
+    Actor,
+    Applied,
+    Delete,
+    Desk,
+    PlanSeason,
+    Put,
+    RecordsRead,
+    SingleWriter,
+    UndoAdvance,
+)
+from armarius.port import (
+    PlannedSeason,
+    could_teach,
+    joinable_lessons,
+    missing_plans,
+    planned_seasons,
+)
+from armarius.records import Activity, Character, PlanGain, PlanSubject, SeasonPlan
+from armarius.remote.protocol import (
+    PlanSeasonMsg,
+    build_command,
+    decode_client_message,
+)
+from armarius.seats import Viewer, seat_view
+from armarius.store import SagaReader
+
+SUMMER = SeasonYear("Summer", 1220)
+NO_SUCH = "There is no such lesson for them to join."
+#: What a seat is told of a lesson whose teacher it may not know of.
+UNTOLD = "The lesson can't be given as planned."
+CATALOG = load_definitive_edition()
+PLAYER, OTHERS = Viewer("ana", "player"), Viewer("ben", "player")
+STORYGUIDE = Viewer("sg", "storyguide")
+WATCH = Activity(name="exposure", subjects=(AWARENESS,))
+
+MARCUS = person("marcus", "Marcus", owner="ana", covenant_id="home")
+#: Ben's, whom Ana reads.
+JULIA = person("julia", "Julia", owner="ben", known=True)
+#: Whom everyone knows, and whom no player does.
+OTTO = person("otto", "Otto", known=True, abilities=scores(awareness=5, teaching=1))
+VEILED = replace(OTTO, id="veiled", name="Tytalus", known=False, storyguide_id="sg")
+
+
+def a_saga(folder: Path, *people: Character) -> Path:
+    folder.mkdir(exist_ok=True)
+    return new_saga(folder, CRYPT, HALL, LIBRARY, HOME, *people)
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    return a_saga(tmp_path, MARCUS, JULIA, OTTO, VEILED)
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        admit(single)
+        yield single
+
+
+def admit(writer: SingleWriter) -> None:
+    for player in ("ana", "ben"):
+        writer.admit(player, "player")
+    writer.admit("sg", "storyguide")
+
+
+def done(writer: SingleWriter, asked: PlanSeason | Put | Delete) -> None:
+    result = writer.submit(asked).result(10)
+    assert isinstance(result, Applied), result
+
+
+def give(
+    writer: SingleWriter,
+    path: Path,
+    who: str = "otto",
+    actor: Actor = SG,
+    **said: Any,
+) -> None:
+    asked: dict[str, Any] = {"activity": teaching()} | said
+    done(writer, planning(path, actor, who=who, **asked))
+
+
+def join(
+    writer: SingleWriter,
+    path: Path,
+    who: str = "marcus",
+    actor: Actor = ANA,
+    **said: Any,
+) -> None:
+    asked: dict[str, Any] = {"activity": taught(), "teacher_id": "otto"} | said
+    done(writer, planning(path, actor, who=who, **asked))
+
+
+def change(writer: SingleWriter, path: Path, who: str, **said: Any) -> None:
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, who)
+    read = RecordsRead({who: stored.version})
+    record = replace(stored.record, **said)
+    done(writer, Put(actor=SG, read=read, record=record, words="Changed."))
+
+
+def planned(
+    path: Path, who: str = "marcus", viewer: Viewer = PLAYER
+) -> tuple[PlannedSeason, ...]:
+    with SagaReader.open(path) as saga:
+        found = planned_seasons(saga, viewer, who, CATALOG)
+    assert found is not None
+    return found
+
+
+def plan_of(path: Path, who: str) -> SeasonPlan:
+    (one,) = plans(path, who)
+    return one
+
+
+def waited_for(path: Path) -> dict[str, str]:
+    with SagaReader.open(path) as saga:
+        return {each.name: each.problem for each in missing_plans(saga, CATALOG)}
+
+
+def everything_told(path: Path, viewer: Viewer) -> str:
+    """All that a seat is sent, and every list made for it."""
+    with SagaReader.open(path) as saga:
+        lists = [
+            ask(saga, viewer, "marcus", CATALOG, season)
+            for ask in (joinable_lessons, could_teach)
+            for season in (SPRING, SUMMER)
+        ]
+        mine = planned_seasons(saga, viewer, "marcus", CATALOG)
+        return repr(
+            (seat_view(saga, viewer), lists, mine, missing_plans(saga, CATALOG))
+        )
+
+
+def test_a_seat_is_never_told_of_a_teacher_it_cant_read(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "veiled", place_id="crypt")
+    told = everything_told(path, PLAYER)
+    with SagaReader.open(path) as saga:
+        assert joinable_lessons(saga, PLAYER, "marcus", CATALOG, SPRING) == ()
+        able = could_teach(saga, PLAYER, "marcus", CATALOG, SUMMER)
+    assert able is not None
+    assert [each.teacher for each in able] == ["Otto"]
+
+    # Their storyguide puts Marcus in it, so his player has a plan with a blank
+    # where a teacher and a Place are, and may save it again.
+    join(writer, path, actor=SG, teacher_id="veiled")
+    join(writer, path, teacher_id=None)
+    told += everything_told(path, PLAYER)
+    (mine,) = planned(path)
+    assert (mine.teacher, mine.place, mine.problem) == ("", "", "")
+
+    # The teacher can't teach it any more. Everybody the season waits for is
+    # known to every seat, and none hears why.
+    change(writer, path, "veiled", abilities=scores(awareness=1))
+    (mine,) = planned(path)
+    assert mine.problem == waited_for(path)["Marcus"] == UNTOLD
+    told += everything_told(path, PLAYER)
+    refused = assert_refused_unchanged(
+        writer, path, planning(path, ANA, activity=taught()), reason="invalid"
+    )
+    assert refused.words == UNTOLD
+    (theirs,) = planned(path, viewer=STORYGUIDE)
+    assert theirs.teacher == "Tytalus"
+    assert theirs.problem.startswith("Tytalus can't teach it: ")
+
+    # Nor is any seat told that the teacher is gone.
+    with SagaReader.open(path) as saga:
+        read = RecordsRead(saga.versions(["veiled"]))
+    done(writer, Delete(actor=SG, read=read, character_id="veiled"))
+    (mine,) = planned(path)
+    assert mine.problem == waited_for(path)["Marcus"] == UNTOLD
+    told += everything_told(path, PLAYER)
+    for secret in ("Tytalus", "veiled", "crypt", "Crypt"):
+        assert secret not in told
+
+
+def test_every_lesson_that_cant_be_joined_is_refused_in_the_same_words(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "veiled")
+    give(writer, path, "otto", place_id="crypt")
+    for teacher_id in (
+        "veiled",  # One Ana can't read, who gives it.
+        "otto",  # One she can, somewhere she can't.
+        "julia",  # One who gives no lesson.
+        "marcus",
+        "nobody",
+        "hall",
+        None,
+    ):
+        asked = planning(path, ANA, activity=taught(), teacher_id=teacher_id)
+        refused = assert_refused_unchanged(writer, path, asked, reason="invalid")
+        assert refused.words == NO_SUCH, teacher_id
+
+
+def test_the_last_place_goes_to_whoever_asks_first(tmp_path: Path):
+    # With no score in Teaching, there is a place for one (DE p. 378).
+    alone = replace(OTTO, abilities=scores(awareness=5))
+    path = a_saga(tmp_path, MARCUS, JULIA, alone)
+    with writer_on(path) as writer:
+        admit(writer)
+        give(writer, path)
+        # Both read the saga before either asks.
+        first, second = (
+            planning(path, actor, who=who, activity=taught(), teacher_id="otto")
+            for actor, who in ((ANA, "marcus"), (BEN, "julia"))
+        )
+        done(writer, first)
+        assert_refused_unchanged(
+            writer, path, second, match="The lesson has no place left."
+        )
+    with SagaReader.open(path) as saga:
+        [row] = list(joinable_lessons(saga, OTHERS, "julia", CATALOG, SPRING) or ())
+    assert (row.places_left, row.gains) == (0, "")
+
+
+def test_a_class_learns_less_each_the_more_come_and_their_teacher_is_exposed(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, place_id="library")
+    with SagaReader.open(path) as saga:
+        [row] = list(joinable_lessons(saga, PLAYER, "marcus", CATALOG, SPRING) or ())
+    # Communication 0 + Teaching 1 + 3, and 6 for an only student.
+    assert (row.teacher, row.place, row.places_left, row.gains) == (
+        "Otto",
+        "A Library",
+        5,
+        "10 experience in Awareness",
+    )
+    join(writer, path)
+    assert plan_of(path, "marcus").place_id == "library"
+    join(writer, path, "julia", BEN)
+    (mine,) = planned(path)
+    assert (mine.teacher, mine.gains) == ("Otto", "7 experience in Awareness")
+    before = [plans(path, who) for who in ("marcus", "julia", "otto")]
+    assert isinstance(advance(writer, path), Applied)
+    for who in ("marcus", "julia"):
+        ended = plan_of(path, who)
+        assert ended.gains == (PlanGain(subject=AWARENESS, xp=7),)
+        assert ended.teacher_id == "otto"
+    assert plan_of(path, "otto").gains == (PlanGain(subject=TEACHING_IT, xp=2),)
+    assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+    assert [plans(path, who) for who in ("marcus", "julia", "otto")] == before
+
+
+@pytest.mark.parametrize(
+    ("lowered", "why"),
+    [
+        ({"awareness": 1}, "Otto can't teach it: They need a score of 2"),
+        ({"awareness": 5, "living_language": 0}, "need one language"),
+    ],
+)
+def test_a_lesson_its_teacher_can_no_longer_give_holds_the_season(
+    path: Path, writer: SingleWriter, lowered: dict[str, int], why: str
+):
+    give(writer, path)
+    join(writer, path)
+    change(writer, path, "otto", abilities=scores(**lowered))
+    (mine,) = planned(path)
+    assert why in mine.problem
+    assert mine.gains == ""
+    untold = f"Marcus can't do what is planned for it: {UNTOLD}"
+    assert_refused_unchanged(writer, path, lambda: advance(writer, path), match=untold)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        {"activity": None},
+        {"activity": WATCH},
+        {"activity": training(AWARENESS)},
+        {"activity": teaching(PlanSubject(ability_id="ab_brawl"))},
+        {"place_id": "library"},
+    ],
+)
+def test_a_teacher_may_change_their_plan_and_leaves_the_students_without(
+    path: Path, writer: SingleWriter, said: dict[str, Any]
+):
+    change(writer, path, "otto", abilities=scores(awareness=5, teaching=1, brawl=2))
+    give(writer, path)
+    join(writer, path)
+    give(writer, path, **said)
+    (mine,) = planned(path)
+    assert mine.problem == "Their teacher doesn't give this lesson now."
+    # Saved again, it goes wherever the lesson does now.
+    if "place_id" in said:
+        join(writer, path, teacher_id=None)
+        assert plan_of(path, "marcus").place_id == "library"
+    else:
+        again = planning(path, ANA, activity=taught())
+        assert_refused_unchanged(writer, path, again, match=NO_SUCH)
+
+
+def test_a_lesson_nobody_joined_holds_only_a_players_own(tmp_path: Path):
+    hers = replace(OTTO, id="paula", name="Paula", owner="ana")
+    path = a_saga(tmp_path, hers, OTTO)
+    with writer_on(path) as writer:
+        admit(writer)
+        for who, actor in (("paula", ANA), ("otto", SG)):
+            give(writer, path, who, actor)
+        nobody = "Nobody has joined this lesson."
+        assert waited_for(path) == {"Paula": nobody}
+        assert planned(path, "paula")[0].problem == nobody
+        give(writer, path, "paula", ANA, activity=WATCH)
+        assert isinstance(advance(writer, path), Applied)
+    # Whom no season waits for does as they do by default.
+    assert plan_of(path, "otto").activity == WATCH
+
+
+def test_one_who_plans_for_both_plans_both_at_once_or_neither(
+    path: Path, writer: SingleWriter
+):
+    def both(actor: Actor, **said: Any) -> PlanSeason:
+        with SagaReader.open(path) as saga:
+            read = saga.versions(["marcus", "otto"])
+        asked: dict[str, Any] = {
+            "read": RecordsRead(read),
+            "activity": taught(),
+            "teacher_id": "otto",
+            "teaches": teaching(),
+            "place_id": "library",
+        }
+        return planning(path, actor, **asked | said)
+
+    # Ana plays Marcus alone, and is told no more of Otto than of a stranger.
+    for teacher_id in ("otto", "veiled", "nobody"):
+        assert_refused_unchanged(
+            writer, path, both(ANA, teacher_id=teacher_id), reason="not permitted"
+        )
+    change(writer, path, "otto", owner="ana")
+    # What stops the student leaves the teacher with no plan either.
+    change(writer, path, "marcus", abilities=scores(awareness=5))
+    assert_refused_unchanged(writer, path, both(ANA), match="a higher score")
+    change(writer, path, "marcus", abilities=scores())
+    assert_refused_unchanged(
+        writer, path, both(ANA, teaches=training(AWARENESS)), match="isn't the lesson"
+    )
+    done(writer, both(ANA, times=2))
+    theirs, hers = plans(path, "otto"), plans(path)
+    assert [each.activity for each in theirs] == [teaching()] * 2
+    assert {each.place_id for each in theirs + hers} == {"library"}
+    assert {each.teacher_id for each in hers} == {"otto"}
+    with SagaReader.open(path) as saga:
+        told = [entry.words for entry in seat_view(saga, PLAYER).diary][-2:]
+    assert told == [
+        "Otto is to spend 2 seasons from Spring 1220 to Summer 1220 in Teaching"
+        " Awareness.",
+        "Marcus is to spend 2 seasons from Spring 1220 to Summer 1220 in Lessons in"
+        " Awareness.",
+    ]
+    change(writer, path, "julia", owner="ana")
+    more = replace(both(ANA), character_id="julia")
+    with SagaReader.open(path) as saga:
+        more = replace(more, read=RecordsRead(saga.versions(["julia", "otto"])))
+    assert_refused_unchanged(
+        writer, path, more, match="Their teacher already has a plan for Spring 1220."
+    )
+
+
+def test_a_run_of_lessons_lasts_as_long_as_its_teacher_gives_them(
+    path: Path, writer: SingleWriter
+):
+    done(writer, planning(path, BEN, who="julia", activity=WATCH, times=2))
+    give(writer, path, times=2)
+    refused = planning(path, ANA, activity=taught(), teacher_id="otto", times=3)
+    assert_refused_unchanged(writer, path, refused, match=NO_SUCH)
+    join(writer, path, until=3)
+    assert [each.season for each in plans(path)] == ["Spring", "Summer"]
+    assert isinstance(advance(writer, path), Applied)
+    give(writer, path, season=SeasonYear("Spring", 1221))
+    assert isinstance(advance(writer, path), Applied)
+    # Their goal is still to come, and no season before then has the lesson.
+    assert [(each.season, each.year) for each in plans(path)] == [
+        ("Spring", 1220),
+        ("Summer", 1220),
+        ("Spring", 1221),
+    ]
+    assert plans(path)[-1].teacher_id == "otto"
+
+
+def test_the_lists_put_their_own_place_first_and_can_be_narrowed(
+    tmp_path: Path,
+):
+    near = replace(OTTO, id="zoe", name="Zoe", covenant_id="home")
+    brawler = replace(OTTO, id="bruno", name="Bruno", abilities=scores(brawl=2))
+    path = a_saga(tmp_path, MARCUS, JULIA, OTTO, VEILED, near, brawler)
+    with writer_on(path) as writer:
+        admit(writer)
+        brawl = PlanSubject(ability_id="ab_brawl")
+        give(writer, path, "otto", place_id="library")
+        give(writer, path, "zoe")
+        give(writer, path, "bruno", activity=training(brawl), season=SUMMER)
+        give(writer, path, "zoe", activity=WATCH, season=SUMMER)
+    with SagaReader.open(path) as saga:
+        rows = joinable_lessons(saga, PLAYER, "marcus", CATALOG, SPRING) or ()
+        assert [(each.teacher, each.place) for each in rows] == [
+            ("Zoe", "The Hall"),
+            ("Otto", "A Library"),
+        ]
+        assert joinable_lessons(saga, PLAYER, "marcus", CATALOG, SPRING, brawl) == ()
+        able = could_teach(saga, PLAYER, "marcus", CATALOG, SUMMER) or ()
+        assert [(each.teacher, each.their_season) for each in able] == [
+            ("Zoe", "Exposure to Awareness"),
+            ("Otto", ""),
+        ]
+        in_spring = could_teach(saga, PLAYER, "marcus", CATALOG, SPRING, brawl) or ()
+        assert [(each.teacher, each.activities) for each in in_spring] == [
+            ("Bruno", (taught(brawl), trained(brawl)))
+        ]
+        # Ana reads Julia, and plans nothing for her.
+        for ask in (joinable_lessons, could_teach):
+            assert ask(saga, PLAYER, "julia", CATALOG, SPRING) is None
+
+
+def test_a_seat_joins_and_gives_a_lesson_over_the_wire():
+    asked: dict[str, Any] = {
+        "type": "plan_season",
+        "request_id": "r1",
+        "character_id": "marcus",
+        "read": {"marcus": 1, "otto": 1},
+        "as_role": "player",
+        "year": 1220,
+        "season": "Spring",
+        "activity": {"name": "taught", "subjects": [{"ability_id": "ab_awareness"}]},
+        "teacher_id": "otto",
+        "parma_covers_students": False,
+        "teaches": {
+            "name": "teaching",
+            "subjects": [{"ability_id": "ab_awareness"}],
+            "exposure": [{"ability_id": "ab_teaching"}],
+            "with_specialty": True,
+        },
+    }
+    message = decode_client_message(json.dumps(asked).encode())
+    assert isinstance(message, PlanSeasonMsg)
+    assert build_command(message, "ana") == PlanSeason(
+        actor=ANA,
+        read=RecordsRead({"marcus": 1, "otto": 1}),
+        character_id="marcus",
+        season=SPRING,
+        activity=taught(),
+        teacher_id="otto",
+        parma_covers_students=False,
+        teaches=teaching(with_specialty=True),
+    )

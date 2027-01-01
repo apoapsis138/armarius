@@ -815,6 +815,10 @@ def _unasked(ability: Ability, box: Box) -> Iterator[str]:
         yield "that it protects from The Gift"
     if ability.magus_default:
         yield "that a magus learns it in a season nobody planned"
+    if ability.is_teaching:
+        yield "that teaching a class uses it"
+    if ability.is_craft:
+        yield "that wounds stop work at it"
     if ability.may_penetrate and kind == "supernatural":
         yield "that it may have to penetrate Magic Resistance"
     if ability.opened_by_penetrating:

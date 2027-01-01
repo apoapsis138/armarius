@@ -19,10 +19,19 @@ TAUGHT_CITATION = Citation(book=DE_BOOK, page=203, verified=True)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Hindrance:
-    """Why a character can't work a tradition's magic, and where it is printed."""
+    """What stops a character, and where it is printed."""
 
     words: str
     citation: Citation
+    #: Whether `words` tell of their teacher or another student, whom not
+    #: everyone who reads of the character may know of.
+    about_another: bool = False
+
+    def told(self, *, knows_teacher: bool) -> str:
+        """Its words for somebody who may, or may not, read their teacher."""
+        if self.about_another and not knows_teacher:
+            return "The lesson can't be given as planned."
+        return self.words
 
 
 MayWork = Callable[[RuleContext], Hindrance | None]

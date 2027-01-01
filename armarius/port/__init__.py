@@ -60,6 +60,7 @@ from .house_rules import (
     RuleKind,
 )
 from .identity import ScoreEdits
+from .lessons import CouldTeach, JoinableLesson, could_teach, joinable_lessons
 from .month_grid import DayEventView, DayView, MonthGridView, UntilView
 from .move_forms import (
     AdvanceForm,
@@ -215,6 +216,7 @@ __all__ = [
     "ClearSettingsPlan",
     "Confidence",
     "ConfirmPrompt",
+    "CouldTeach",
     "DatePanel",
     "DayEventView",
     "DayMarkKind",
@@ -245,6 +247,7 @@ __all__ = [
     "Group",
     "HideEntryForm",
     "HouseRuleView",
+    "JoinableLesson",
     "LabSeasonsSave",
     "LabYearRow",
     "LabYearsView",
@@ -327,9 +330,11 @@ __all__ = [
     "character_sheet",
     "character_worksheet",
     "clear_settings_form",
+    "could_teach",
     "delete_saga_form",
     "file_stem",
     "import_events",
+    "joinable_lessons",
     "lab_seasons_command",
     "load_settings_form",
     "made_to_change",

@@ -8,8 +8,8 @@ from typing import Final
 
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
-from ..commands import LacksPlan, lacking_plans
-from ..records import UNNAMED, Activity, Place, SeasonPlan
+from ..commands import LacksPlan, in_their_lesson, lacking_plans
+from ..records import UNNAMED, Activity, Character, Place, SeasonPlan
 from ..rules import (
     NO_TIME_LOST,
     Breakdown,
@@ -20,6 +20,7 @@ from ..rules import (
     seasons_of_work,
     seasons_until,
     time_lost,
+    unattended,
 )
 from ..seats import Viewer, seen
 from ..store import SagaReads
@@ -39,6 +40,8 @@ class PlannedSeason:
     doing: str
     #: Where; empty if nowhere is said, or nowhere the viewer may know of.
     place: str
+    #: Who teaches them; empty if nobody does, or nobody the viewer may know of.
+    teacher: str
     #: Whether the season is over and was worked out.
     applied: bool
     #: What it gave, or for a season to come what it would give as they are now.
@@ -96,21 +99,33 @@ def planned_seasons(
             return None
         plans = saga.season_plans(character_id=character_id)
         places = {
-            place_id: _place_name(saga, viewer, place_id)
+            place_id: _name_of(saga, viewer, place_id, Place)
             for place_id in {each.record.place_id for each in plans}
         }
-    context = found[0].rules
-    plans_for_them = found[0].standing != "anyone"
+        teachers = {
+            teacher_id: _name_of(saga, viewer, teacher_id, Character)
+            for teacher_id in {each.record.teacher_id for each in plans}
+        }
+        context = found[0].rules
+        plans_for_them = found[0].standing != "anyone"
+        around = {
+            each.record.id: in_their_lesson(saga, context, each.record)
+            for each in plans
+            if plans_for_them and not each.record.applied
+        }
 
     def drawn(plan: SeasonPlan, version: int) -> PlannedSeason:
         problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
         season = SeasonYear(plan.season, plan.year)
         lost = NO_TIME_LOST
-        if not plan.applied and plans_for_them:
+        if then := around.get(plan.id):
             lost = time_lost(context.character, season, plan.days_away)
-            stops = season_hindrance(context, plan.activity, lost)
-            problem = stops.words if stops else ""
-            gains = () if stops else season_gains(context, plan.activity, lost)
+            stops = season_hindrance(then, plan.activity, lost) or unattended(
+                then, plan.activity
+            )
+            knows = bool(teachers[plan.teacher_id])
+            problem = stops.told(knows_teacher=knows) if stops else ""
+            gains = () if stops else season_gains(then, plan.activity, lost)
         return PlannedSeason(
             plan_id=plan.id,
             version=version,
@@ -118,6 +133,7 @@ def planned_seasons(
             activity=plan.activity,
             doing=season_label(context, plan.activity),
             place=places[plan.place_id],
+            teacher=teachers[plan.teacher_id],
             applied=plan.applied,
             gains=gains_label(context, gains),
             problem=problem,
@@ -131,9 +147,15 @@ def planned_seasons(
     return tuple(drawn(each.record, each.version) for each in plans)
 
 
-def _place_name(saga: SagaReads, viewer: Viewer, place_id: str | None) -> str:
-    stored = seen(viewer, saga, place_id) if place_id else None
-    if stored is None or not isinstance(stored.record, Place):
+def _name_of(
+    saga: SagaReads,
+    viewer: Viewer,
+    record_id: str | None,
+    kind: type[Place | Character],
+) -> str:
+    """Empty for one they may not know of."""
+    stored = seen(viewer, saga, record_id) if record_id else None
+    if stored is None or not isinstance(stored.record, kind):
         return ""
     return stored.record.name or UNNAMED
 

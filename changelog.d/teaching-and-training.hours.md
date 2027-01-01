@@ -1,0 +1,1 @@
+**Teaching and Training.** Plan a season for one character to teach others an Ability or an Art, and for each student to join them. Armarius counts the size of the class, The Gift and Parma Magica. Someone with The Gift can first learn a Supernatural Ability this way (DE pp. 377-378, 383).

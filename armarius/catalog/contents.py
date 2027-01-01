@@ -335,6 +335,18 @@ class Catalog:
         )
         return next(found, None)
 
+    def teaching(self) -> Ability | None:
+        """The Ability that teaching a class uses, the first loaded if several
+        are."""
+        return next(
+            (
+                e
+                for e in self.entries.values()
+                if isinstance(e, Ability) and e.is_teaching
+            ),
+            None,
+        )
+
     def grouped(self, *groups: str) -> frozenset[str]:
         """The id of every Ability in those `AbilityGroup`s, with those of each
         group that adds to one of them."""

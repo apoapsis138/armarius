@@ -55,6 +55,8 @@ from .context import (
     MOST_CLAIMED,
     NO_AURA,
     ActingAura,
+    InLesson,
+    Lesson,
     OtherPerson,
     RuleContext,
     check_claimed,
@@ -185,6 +187,7 @@ from .ledger import (
     spends_from,
     spends_of,
 )
+from .lessons import places_in, unattended
 from .magical_traditions import (
     SLOT_LABELS,
     belongs_to_tradition,
@@ -330,6 +333,7 @@ from .stage_years import (
 )
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
+from .subjects import subject_label, subject_score
 from .supernatural import check_supernatural_abilities
 from .sway import (
     AuraChanges,
@@ -448,6 +452,8 @@ __all__ = [
     "HeldReputation",
     "HeldTrait",
     "Hindrance",
+    "InLesson",
+    "Lesson",
     "Line",
     "Mark",
     "NeedDie",
@@ -668,6 +674,7 @@ __all__ = [
     "pawns_in_words",
     "personality_roll",
     "picks_apart",
+    "places_in",
     "points_held",
     "prorated_rate",
     "protection_total",
@@ -724,6 +731,8 @@ __all__ = [
     "status_refusal",
     "steps_emptied",
     "strongest",
+    "subject_label",
+    "subject_score",
     "sway_over",
     "switch_tradition",
     "switched",
@@ -738,6 +747,7 @@ __all__ = [
     "too_little_work",
     "touches_abilities",
     "travel_loss",
+    "unattended",
     "unsettled_hungers",
     "virtue_points",
     "vis_for_hunger",

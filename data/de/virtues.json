@@ -257,11 +257,6 @@
       ],
       "not_applied": [
         {
-          "effect": "The penalty on a lesson with someone it bothers",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
           "effect": "The distrust and envy it causes, beyond a roll",
           "at_table": "The storyguide judges it."
         }
