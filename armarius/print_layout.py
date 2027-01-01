@@ -894,6 +894,22 @@ def _casting_scores(section: SectionView) -> list[Block]:
     ]
 
 
+def _raw_vis(section: SectionView) -> list[Block]:
+    """Each lot, then one pencil line, so that it isn't alone on the next
+    page."""
+    shares = (0.2, 0.1, 0.42, 0.28)
+    columns = tuple(
+        Column(title, share, "r" if title in section.numeric_columns else "l")
+        for title, share in zip(section.columns, shares, strict=True)
+    )
+    rows = tuple(
+        (Cell(art, symbol=Symbol("art", art)), *map(Cell, rest))
+        for art, *rest in (entry.cells for entry in section.entries)
+    )
+    table = [Table(columns, rows)] if rows else []
+    return [Heading(section.title, 2), *table, Blanks(1)]
+
+
 def _by_form(spells: Sequence[KnownSpell]) -> list[KnownSpell]:
     """The Grimoire's order: by Form, highest level first, then by name."""
 
@@ -1010,6 +1026,7 @@ _FULL: dict[str, Callable[[SectionView], list[Block]]] = {
     "hermetic_background": _hermetic_background,
     "arts": _arts,
     "casting_scores": _casting_scores,
+    "raw_vis": _raw_vis,
     "biographical_detail": _biography,
     "notes": _notes,
     "secrets": _secrets,
@@ -1039,27 +1056,30 @@ def character_document(
         found = {section.key: section for section in sheet.sections}
         return [b for key in keys if key in found for b in writers[key](found[key])]
 
-    # One pencil line, so that it isn't alone on the next page.
-    vis: list[Block] = [Heading("Raw Vis", 2), Blanks(1)]
     magic = parts("arts", "casting_scores")
+    # A magus has the heading even with none, to pencil in what they gather.
+    magic += parts("raw_vis") if magic else []
+    held = any(s.key == "raw_vis" and s.entries for s in sheet.sections)
+    alone = held and not magic
+    vis = [Heading("Raw Vis"), *parts("raw_vis")[1:]] if alone else []
     blocks = [Title(sheet.name, sheet.subtitle), *parts("characteristics")]
     if play:
         blocks += parts(
             "virtues_and_flaws", "personality_traits", "reputations", "abilities"
         )
-        blocks += _combat(character, play=True)
+        blocks += [*_combat(character, play=True), *vis]
         if magic:
-            blocks += [NewPage(soft=True), *magic, *vis]
+            blocks += [NewPage(soft=True), *magic]
             blocks += _spell_lines(character.spells, character.marked)
         return Document(sheet.name, sheet.subtitle, blocks, sheet.house)
     blocks.append(_at_a_glance(sheet))
     blocks += parts("personality_traits", "reputations", "abilities")
-    blocks += _combat(character)
+    blocks += [*_combat(character), *vis]
     blocks += parts("virtues_and_flaws")
     background = parts("hermetic_background")
     if background or magic:
         # Soft: the Virtues and Flaws running on from page 2 share its page.
-        blocks += [NewPage(soft=True), *background, *magic, *(vis if magic else ())]
+        blocks += [NewPage(soft=True), *background, *magic]
     if story := parts("biographical_detail", "notes", "secrets", "known_secrets"):
         blocks += [NewPage(), *story]
     blocks += _grimoire(sheet.name, character.spells, character.marked)

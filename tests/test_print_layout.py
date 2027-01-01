@@ -32,6 +32,7 @@ from armarius.records import (
     Reputation,
     Secret,
     TakenEntry,
+    VisLot,
 )
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -411,6 +412,37 @@ def test_empty_sections_are_left_off(tmp_path: Path):
     assert not _of(full, pl.Blanks)
     play = printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET), grog)
     assert _chapters(play) == ["Combat & Condition"]
+
+
+@pytest.mark.parametrize("sheet", [pl.FULL_RECORD, pl.PLAY_SHEET])
+def test_raw_vis_is_printed_lot_by_lot_with_a_line_to_pencil_in_more(
+    tmp_path: Path, sheet: str
+):
+    """A Player copy has a Taint only once the players know of it."""
+    lots = (
+        VisLot(id="v1", art="vim", pawns=5, words="amber", taint="taint_infernal"),
+        VisLot(id="v2", art="creo", pawns=2, taint="taint_faerie", taint_known=True),
+    )
+    grog = Character(id="ch-grog", name="Rolf", type="grog", raw_vis=lots)
+    hidden = {pl.STORYGUIDE_COPY: "Infernal (unknown)", pl.PLAYER_COPY: ""}
+    for who, level in ((replace(MAGUS, raw_vis=lots), 2), (grog, 1)):
+        for copy, taint in hidden.items():
+            doc = printed(tmp_path, pl.PrintOptions(copy=copy, sheet=sheet), who)
+            assert doc is not None
+            at = doc.blocks.index(pl.Heading("Raw Vis", level))
+            table, line = doc.blocks[at + 1 : at + 3]
+            assert isinstance(table, pl.Table) and line == pl.Blanks(1)
+            said = [
+                [c.text for c in row if isinstance(c, pl.Cell)] for row in table.rows
+            ]
+            assert said == [["Vim", "5", "amber", taint], ["Creo", "2", "", "Faerie"]]
+            assert ("Infernal" in render(doc)) is bool(taint)
+            assert "amber" in render(doc)
+    # A magus with none has the line alone.
+    empty = printed(tmp_path, replace(STORYGUIDE, sheet=sheet))
+    assert empty is not None
+    at = empty.blocks.index(pl.Heading("Raw Vis", 2))
+    assert empty.blocks[at + 1] == pl.Blanks(1)
 
 
 # ---------------------------------------------------------------- pagination

@@ -157,6 +157,7 @@ from .traditions import (
     with_choose_act,
 )
 from .traits import with_reputation_acts, with_trait_acts
+from .vis_used import VIS_USED, with_count_acts
 
 ADVANCEMENT = Citation(book=DE_BOOK, page=49, verified=True)
 #: What a Formulaic spell needs of its Casting Score (DE p. 213).
@@ -751,6 +752,7 @@ SECTIONS: dict[str, Section] = {
     ),
     **PLANNING,
     **SECRETS,
+    **VIS_USED,
 }
 
 
@@ -792,6 +794,7 @@ _ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "other_items": with_gear_acts,
     "raw_vis": with_raw_vis,
     "secrets": with_secret_acts,
+    "tainted_vis_used": with_count_acts,
 }
 
 

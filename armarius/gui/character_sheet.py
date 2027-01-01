@@ -34,6 +34,7 @@ from .characteristic_cards import (
 from .description_chapter import (
     PARTS,
     On,
+    count_parts,
     description_parts,
     known_parts,
     secrets_parts,
@@ -224,7 +225,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         **dict.fromkeys(("raw_vis", "books"), plain),
         **dict.fromkeys(HEALTH, plain),
         **dict.fromkeys(("seasons_ahead", "seasons"), plain),
-        "secrets": Shown(shows=False),
+        **dict.fromkeys(("secrets", "tainted_vis_used"), Shown(shows=False)),
     }
 
 
@@ -283,7 +284,9 @@ def _planning(page: CharacterSheet) -> list[QWidget]:
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:
-    return secrets_parts(page.sections["secrets"], _on(page))
+    parts = secrets_parts(page.sections["secrets"], _on(page))
+    used = page.sections.get("tainted_vis_used")
+    return [*parts, *(count_parts(used, _on(page)) if used else ())]
 
 
 def _known(page: CharacterSheet) -> list[QWidget]:
@@ -381,7 +384,11 @@ CHAPTERS: dict[str, Chapter] = {
         parts=_inventory,
     ),
     "Planning": Chapter(icon="hourglass", sections=PLANNING, parts=_planning),
-    "Secrets": Chapter(icon="secrets", sections=("secrets",), parts=_secrets),
+    "Secrets": Chapter(
+        icon="secrets",
+        sections=("secrets", "tainted_vis_used"),
+        parts=_secrets,
+    ),
     "Known": Chapter(icon="secrets", sections=("known_secrets",), parts=_known),
     "Manage": Chapter(icon="manage", sections=("characteristics",), parts=_manage),
 }

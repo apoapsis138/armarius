@@ -36,7 +36,7 @@ from test_raw_vis import INFERNAL
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character, VisLot
+from armarius.records import Character, TaintedVisUsed, VisLot
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -230,3 +230,41 @@ def test_the_equipment_step_lists_the_vis_someone_starts_with(
     assert [(each.art, each.pawns) for each in lots(path)] == [("vim", 1), ("ignem", 1)]
     press_on(shown(window), "Delete", "raw_vis")
     assert [each.art for each in lots(path)] == ["ignem"]
+
+
+@pytest.mark.shows("tab/character/Secrets")
+def test_the_storyguide_alone_reads_and_sets_how_much_infernal_vis_was_used(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    used = replace(HERS, tainted_vis_used=(TaintedVisUsed(taint=INFERNAL, pawns=7),))
+    path = inventory_of(window, sagas, used)
+    open_chapter(window, "Secrets")
+    assert "Infernal vis used: 7 pawns" in words(shown(window))
+
+    def sets(pawns: str) -> Callable[[QDialog], None]:
+        def edit(box: FormWindow) -> None:
+            typed(box, "Pawns", pawns)
+            press(box, "OK")
+
+        return on_form(edit)
+
+    titles = answers(window, sets("1"), sets("0"))
+    press_on(shown(window), "Edit", "tainted_vis_used")
+    assert "Infernal vis used: 1 pawn" in words(shown(window))
+
+    with monkeypatch.context() as playing:
+        playing.setattr(window, "viewer", Viewer(id="ben", role="player"))
+        window.open_character("bens")
+        codex = window.page().findChild(Codex)
+        assert codex is not None and "Secrets" not in codex.chapters()
+        for chapter in codex.chapters():
+            open_chapter(window, chapter)
+            assert "vis used" not in " ".join(words(window.page()))
+
+    window.open_character("bens")
+    open_chapter(window, "Secrets")
+    press_on(shown(window), "Edit", "tainted_vis_used")
+    assert "vis used" not in " ".join(words(shown(window)))
+    with SagaReader.open(path) as reader:
+        assert reader.get(Character, "bens").record.tainted_vis_used == ()
+    assert titles == ["Infernal vis used"] * 2

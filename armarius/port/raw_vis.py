@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import Final, cast
+from typing import ClassVar, Final, cast
 
 from ..catalog import Catalog, Taint
 from ..commands import (
@@ -19,6 +19,7 @@ from ..commands import (
     EditRawVis,
     GiveRawVis,
     RecordsRead,
+    Refused,
     TaintMark,
 )
 from ..records import ARTS, UNNAMED, Art, Character, VisLot, one_line
@@ -36,7 +37,16 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .creation import called
 from .entry_choices import Asking
-from .forms import Act, ActForm, Answer, Asked, Choice, FormRequest, Question
+from .forms import (
+    OUT_OF_DATE,
+    Act,
+    ActForm,
+    Answer,
+    Asked,
+    Choice,
+    FormRequest,
+    Question,
+)
 from .personal_gear import GIVE, in_name_order, others_known
 from .sheet import Entry, Fact, SectionView, SeenContext, Summary
 from .subject import Subject, subject
@@ -47,8 +57,8 @@ NO_VIS: Final = "No raw vis yet."
 CONSUME: Final = "Consume a Pawn"
 #: What a storyguide's list says after a Taint the players don't know of.
 _UNKNOWN: Final = "(unknown)"
-#: What vis with no Taint is picked by.
-_UNTAINTED: Final = "none"
+#: What vis with no Taint is picked by, which no catalog id can be.
+_UNTAINTED: Final = "-"
 
 
 # --- What is listed ---
@@ -117,18 +127,19 @@ def with_raw_vis(found: Subject, listed: SectionView) -> SectionView:
     forms = forms_hungered_for(found.context) if has_days(who) else ()
     eaten = {lot.id for lot in _edible(found)}
     gives = who.play_state != "In Creation"
+    consumes = ConsumeVisForm(character_id=who.id, version=found.read.versions[who.id])
 
     def more(lot_id: str) -> tuple[Act, ...]:
         its = {"character_id": who.id, "lot_id": lot_id}
         give = Act(label=GIVE, form=GiveRawVisForm(**its))
-        eat = Act(label=CONSUME, form=ConsumeVisForm(**its))
+        eat = Act(label=CONSUME, form=replace(consumes, lot_id=lot_id))
         return (*((give,) if gives else ()), *((eat,) if lot_id in eaten else ()))
 
     acting = _with_acts(found, listed, more)
     named = " or ".join(form.capitalize() for form in forms)
     consume = Act(
         label=CONSUME,
-        form=ConsumeVisForm(character_id=who.id),
+        form=consumes,
         why_not="" if eaten else f"They have no {named} vis.",
     )
     return replace(
@@ -418,18 +429,28 @@ class ConsumeVisForm:
     agreed to."""
 
     character_id: str
+    #: The character as the page or form before it read them: a pawn is never
+    #: taken of anything but what was shown.
+    version: int
     #: The lot chosen; empty for none in particular.
     lot_id: str = ""
+    title: ClassVar[str] = CONSUME
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest[Command | ActForm] | None:
+        made = self.prepare(saga, viewer, catalog)
+        return None if isinstance(made, Refused) else made
+
+    def prepare(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest[Command | ActForm] | Refused:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        if found is None:
-            return None
+        if found is None or found.read.versions[self.character_id] != self.version:
+            return Refused("stale", OUT_OF_DATE)
         lots = {lot.id: lot for lot in _edible(found) if self.lot_id in ("", lot.id)}
         if not lots:
-            return None
+            return Refused("stale", OUT_OF_DATE)
         if len(lots) > 1:
             return self._which(found, lots)
         [lot] = lots.values()

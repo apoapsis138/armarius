@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,13 @@ from test_vis_hunger import HUNGRY
 from armarius.catalog import load_definitive_edition
 from armarius.commands import ConsumeVisPawn, SingleWriter
 from armarius.port import SectionView, character_sheet
-from armarius.port.forms import ActForm, Answer, Asked, FormRequest
+from armarius.port.forms import (
+    ActForm,
+    Answer,
+    Asked,
+    FormRequest,
+    prepare_next,
+)
 from armarius.port.raw_vis import (
     AddRawVisForm,
     ConsumeVisForm,
@@ -73,6 +80,18 @@ def listed(path: Path, viewer: Viewer, *, for_players: bool = False) -> SectionV
         sheet = character_sheet(saga, viewer, "bens", CATALOG, for_players=for_players)
     assert sheet is not None
     return next(each for each in sheet.sections if each.key == "raw_vis")
+
+
+def consumes(path: Path, lot_id: str = "") -> ConsumeVisForm:
+    """What a sheet drawn now asks it with."""
+    with SagaReader.open(path) as saga:
+        version = saga.get(Character, "bens").version
+    return ConsumeVisForm(character_id="bens", version=version, lot_id=lot_id)
+
+
+def opened(path: Path, form: ActForm) -> object:
+    with SagaReader.open(path) as saga:
+        return prepare_next(form, saga, BEN, CATALOG)
 
 
 def asked(path: Path, form: ActForm, viewer: Viewer = BEN) -> Any:
@@ -152,7 +171,7 @@ def test_vis_is_given_and_consumed_only_by_those_who_may(tmp_path: Path):
             assert (
                 asked(path, GiveRawVisForm(character_id="bens", lot_id="amber")) is None
             )
-        assert asked(path, ConsumeVisForm(character_id="bens")) is None
+        assert asked(path, consumes(path)) is None
 
 
 def test_what_is_to_be_said_of_their_vis_is_said_over_it(tmp_path: Path):
@@ -223,7 +242,7 @@ def test_a_players_edit_keeps_a_hidden_taint_and_says_nothing_of_it(
     assert_refused_unchanged(writer, path, edits)
 
     hers = asked(path, amber, RUNS)
-    assert outcome(answer(writer, command(hers, taint="none"))) == "applied"
+    assert outcome(answer(writer, command(hers, taint="-"))) == "applied"
     assert lots(path)[1].taint is None
 
 
@@ -271,7 +290,8 @@ def test_a_pawn_with_a_warning_is_consumed_only_once_it_is_agreed_to(
     writer: SingleWriter, path: Path
 ):
     """A lot not known to be tainted is offered first (DE pp. 133, 422)."""
-    which = asked(path, ConsumeVisForm(character_id="bens"))
+    drawn = consumes(path)
+    which = asked(path, drawn)
     assert which.title == "Consume a Pawn of Ignem vis"
     [lots_offered] = which.asked().questions
     assert [each.label for each in lots_offered.choices] == [
@@ -281,7 +301,7 @@ def test_a_pawn_with_a_warning_is_consumed_only_once_it_is_agreed_to(
     assert isinstance(command(which), ConsumeVisPawn)
     before = saga_snapshot(path)
     warned = command(which, **{"from": "feather"})
-    assert warned == ConsumeVisForm(character_id="bens", lot_id="feather")
+    assert warned == consumes(path, "feather")
     warns = asked(path, warned)
     assert (warns.title, warns.asked().says) == (
         "Consume this pawn?",
@@ -292,7 +312,11 @@ def test_a_pawn_with_a_warning_is_consumed_only_once_it_is_agreed_to(
     assert outcome(answer(writer, command(warns))) == "applied"
     assert lots(path) == (ACORNS, AMBER, STONE)
 
-    at_once = asked(path, ConsumeVisForm(character_id="bens"))
+    # One lot is left. What was asked of two is refused and not taken of it.
+    for stale in (drawn, warned):
+        assert_refused_unchanged(writer, path, partial(opened, path, stale))
+        assert asked(path, stale) is None
+    at_once = asked(path, consumes(path))
     assert at_once.asked() == Asked(questions=())
     assert outcome(answer(writer, command(at_once))) == "applied"
     assert lots(path)[0].pawns == 2
@@ -302,15 +326,16 @@ def test_a_hidden_warning_reaches_the_storyguide_and_not_the_player(tmp_path: Pa
     """To the player it is vis like any other."""
     hidden = replace(FEATHER, taint_known=False)
     path = saga_of(tmp_path, replace(HOLDS, raw_vis=(hidden,)))
-    form = ConsumeVisForm(character_id="bens", lot_id="feather")
+    form = consumes(path, "feather")
     assert asked(path, form, RUNS).asked().says.startswith("This vis is Infernal.")
     mine = asked(path, form)
     assert (mine.title, mine.asked().says) == ("Consume a Pawn", "")
 
 
 def test_nobody_else_is_asked_about_it(path: Path):
-    for form in (EditRawVisForm, DeleteRawVisForm, GiveRawVisForm, ConsumeVisForm):
-        for lot_id, viewer in (("acorns", ANA), ("gone", BEN)):
+    for lot_id, viewer in (("acorns", ANA), ("gone", BEN)):
+        for form in (EditRawVisForm, DeleteRawVisForm, GiveRawVisForm):
             made = form(character_id="bens", lot_id=lot_id)
             assert asked(path, made, viewer) is None
+        assert asked(path, consumes(path, lot_id), viewer) is None
     assert asked(path, AddRawVisForm(character_id="bens"), ANA) is None
