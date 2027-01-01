@@ -199,18 +199,28 @@ def date_panel(saga: SagaReads, viewer: Viewer) -> DatePanel:
         turn=Act(
             label="Next Morning" if now.night else "Nightfall",
             form=AdvanceForm(target=target, asks=False),
+            moves_date=True,
         )
         if target is not None and reached
         else None,
         advance_season=Act(
-            label=ADVANCE_SEASON, form=AdvanceSeasonForm(ends=season_of(now))
+            label=ADVANCE_SEASON,
+            form=AdvanceSeasonForm(ends=season_of(now)),
+            moves_date=True,
         )
         if next_season(season_of(now)).year <= LAST_YEAR
         else None,
-        undo=Act(label=UNDO_ADVANCE, form=UndoAdvanceForm(moved_at=moved_at))
-        if moved_at
-        else None,
+        undo=undo_act(moved_at),
+        moved_at=moved_at,
     )
+
+
+def undo_act(moved_at: int | None) -> Act | None:
+    """Taking back the move made by that change; None for no move."""
+    if not moved_at:
+        return None
+    form = UndoAdvanceForm(moved_at=moved_at)
+    return Act(label=UNDO_ADVANCE, form=form, moves_date=True)
 
 
 def _names(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
@@ -257,6 +267,7 @@ def _told(
         return Told(
             title=title,
             words=move.why,
+            moved_at=applied.event.change_counter if applied.event else None,
             shown=Summary(
                 title=title,
                 subtitle=f"{since} {day_and_month(was)}",

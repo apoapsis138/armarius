@@ -179,7 +179,7 @@ class Question:
     new: Ticked | None = None
     #: Whether the order of the blocks matters, and so may be changed.
     ordered: bool = False
-    #: The calendar a date may be chosen on. What is typed is the answer.
+    #: The calendar a date may be picked on, which gives the words to be typed.
     calendar: SmallCalendar | None = None
 
     def __post_init__(self) -> None:
@@ -263,6 +263,8 @@ class Told:
     help: str = ""
     #: What the page's Inspector says of it, in place of a notice.
     shown: Summary | None = None
+    #: The change it tells of, where that was a move of the date.
+    moved_at: int | None = None
 
 
 def _nothing_more(_: Refused) -> Told | None:
@@ -463,6 +465,8 @@ class Act:
     #: label says it all.
     in_full: str = ""
     intent: ActIntent = "change"
+    #: Whether it moves the Saga date.
+    moves_date: bool = False
 
 
 def actor_for(viewer: Viewer) -> Actor:

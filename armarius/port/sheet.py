@@ -62,6 +62,8 @@ class DatePanel:
     advance_season: Act | None = None
     #: None while there is no move to undo.
     undo: Act | None = None
+    #: The change that move was; None for someone who can't undo it.
+    moved_at: int | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -103,7 +105,7 @@ class Passage:
     lines: tuple[str, ...] = ()
     #: Whether it says that something is wrong.
     problem: bool = False
-    #: Names its lines may open with, to be told from the rest.
+    #: Names its lines may hold, to be told from the rest.
     names: tuple[str, ...] = ()
     #: Whether it is a result, such as a roll's.
     figure: bool = False

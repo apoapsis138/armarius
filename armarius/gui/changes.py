@@ -26,12 +26,6 @@ from ..port import (
     WorksheetView,
     XpRows,
 )
-from ..port.move_forms import (
-    AdvanceForm,
-    AdvanceSeasonForm,
-    SetDateForm,
-    UndoAdvanceForm,
-)
 from ..port.pages import Page, PageAsk
 from ..port.saga_content import SagaContentView
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
@@ -53,9 +47,6 @@ from .xp_table import clear_xp_memory
 
 if TYPE_CHECKING:
     from .window import MainWindow
-
-#: The forms that move the Saga date.
-_MOVES = (AdvanceForm, AdvanceSeasonForm, SetDateForm, UndoAdvanceForm)
 
 
 class Changes:
@@ -170,7 +161,7 @@ class Changes:
     def ask_act(self, act: Act) -> Applied | None:
         title: str = getattr(act.form, "title", "Change")
         done = self.show(self._send(act.form), title)
-        if done and self._month is not None and isinstance(act.form, _MOVES):
+        if done and self._month is not None and act.moves_date:
             self.turn_month(None)
         return done
 
@@ -269,7 +260,7 @@ class Changes:
         if told.shown is None or codex_of(self.window.current_page()) is None:
             self.window.tell(told.title, told.words)
             return
-        self.move_told.tell(told.shown)
+        self.move_told.tell(told.shown, told.moved_at)
         self.window.redraw_in_place()
 
     def _make_now(self, opening: Opening) -> Applied | None:

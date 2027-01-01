@@ -358,7 +358,6 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             ).result(10),
             Applied,
         )
-        # Nightfall, so there is a move to undo.
         tonight, counted = replace(saga.info().date, night=True), saga.change_counter
         fallen = Advance(actor=Desk(), read=WholeSaga(counted), target=tonight)
         assert isinstance(writer.submit(fallen).result(10), Applied)

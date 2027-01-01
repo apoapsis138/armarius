@@ -135,7 +135,7 @@ def build_saga_page(window: MainWindow, before: QWidget | None) -> QWidget | Non
         return None
     changes.turned_to(page, before)
     drawn = _drawn(window, source, page, before)
-    changes.move_told.show_on(drawn, page.view.panel.undo, turned=before is None)
+    changes.move_told.show_on(drawn, page.view.panel, turned=before is None)
     return drawn
 
 

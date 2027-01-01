@@ -1,8 +1,8 @@
 """The Calendarium's month as one viewer may have it: each day with what falls
 on it, what a move there passes, and where the date may be moved on to.
 
-Pattern: Composite, a month of days of events, which a calendar look draws
-without asking what is in it (Strategy).
+Pattern: Ports and Adapters. It is all worked out here, for a calendar to draw
+as it is handed it.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from .calendar_entry_form import (
     RevealEntryForm,
 )
 from .forms import Act
-from .move_forms import UNDO_ADVANCE, AdvanceForm, SetDateForm, UndoAdvanceForm
+from .move_forms import AdvanceForm, SetDateForm, undo_act
 from .sheet import Fact
 
 _ADD = "Add Entry"
@@ -131,12 +131,8 @@ def month_grid(
     season = season_of(dates[0])
     acts = (
         Act(label=_ADD, form=AddEntryForm()),
-        Act(label="Set Date", form=SetDateForm()),
-        *(
-            [Act(label=UNDO_ADVANCE, form=UndoAdvanceForm(moved_at=moved_at))]
-            if moved_at
-            else []
-        ),
+        Act(label="Set Date", form=SetDateForm(), moves_date=True),
+        *([undo] if (undo := undo_act(moved_at)) else []),
     )
     return MonthGridView(
         title=month_title(month),
@@ -170,6 +166,7 @@ def _day(date: SagaDate, on: list[Happening], days: Almanac, viewer: Viewer) -> 
             label="Advance Here",
             form=AdvanceForm(target=date),
             in_full=f"Advance to {full_date(date)}",
+            moves_date=True,
         )
         if goes
         else None,
@@ -266,6 +263,7 @@ def _until(days: Almanac) -> tuple[UntilView, ...]:
                     label=name,
                     form=AdvanceForm(target=target),
                     in_full=f"Advance to {full_date(target)}",
+                    moves_date=True,
                 ),
             )
         )

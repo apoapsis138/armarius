@@ -19,9 +19,11 @@ from gui_kit import (
     click_row,
     menu_of,
     open_chapter,
+    pick,
     pick_in_menu,
     press,
     press_on,
+    rows,
     sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     typed,
     wait_until,
@@ -31,7 +33,15 @@ from gui_kit import (
 from joined_kit import joined
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QDialog, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QDialog,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QWidget,
+)
 from seat_kit import (
     host_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     identity_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
@@ -50,7 +60,13 @@ from armarius.gui.until_list import UntilList
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
 from armarius.port.move_forms import NO_SUCH_DAY
-from armarius.records import CalendarEntry, Character, SagaDate
+from armarius.records import (
+    CalendarEntry,
+    Character,
+    Covenant,
+    Recurrence,
+    SagaDate,
+)
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.seats import Role
@@ -213,11 +229,20 @@ def test_a_question_is_turned_off_by_its_own_tick_and_reset_in_settings(
     assert 'You turned off 1 "Are you sure?" question.' in part.says.text()
     press_on(part, "Reset Cautions")
     assert not part.isVisible()
-    settings.close()
-    titles = answers(window, yes)
+    titles = answers(window, presses("Advance", tick=True))
     click_row(window.page(), "18")
     press_on(inspector(window), "Advance Here")
     assert titles == [TO_THE_COUNCIL]
+    window.open_settings()
+    assert part.isVisible()
+    settings.close()
+    # The one tick is for Advance Until too.
+    shown(window, MonthPage).until.click()
+    listed = shown(window, UntilList)
+    QTest.keyClicks(listed.field, "end")
+    QTest.keyClick(listed.field, Qt.Key.Key_Return)
+    assert titles == [TO_THE_COUNCIL]
+    assert date(path) == SagaDate(year=1220, month=8, day=31, night=True)
 
 
 def test_a_days_menu_and_its_keys_offer_what_may_be_done_on_it(
@@ -269,6 +294,84 @@ def test_advance_until_finds_a_day_by_typing(window: MainWindow, path: Path) -> 
     QTest.keyClick(listed.field, Qt.Key.Key_Return)
     assert titles == [TO_THE_COUNCIL]
     assert date(path) == june(18)
+
+
+def test_an_entry_is_edited_revealed_and_hidden_from_the_inspector(
+    window: MainWindow, sagas: Path
+) -> None:
+    home = Covenant(id="cov", name="Durenmar")
+    path = new_saga(sagas, COUNCIL, home, info=INFO)
+    window.open_saga(path)
+    open_chapter(window, "Calendarium")
+
+    def entry() -> CalendarEntry:
+        with SagaReader.open(path) as reader:
+            return reader.get(CalendarEntry, COUNCIL.id).record
+
+    def edit(shown_box: QDialog) -> None:
+        box = form_of(shown_box)
+        pick(box, "Recurs", "monthly_weekday")
+        assert {"Which", "Weekday"} <= rows(box).keys()
+        assert "Date" not in rows(box)
+        typed(box, "First year", "1219")
+        typed(box, "Last year", "1230")
+        press(box, "Save")
+
+    def reveal(shown_box: QDialog) -> None:
+        box = form_of(shown_box)
+        tick = rows(box)["Durenmar"]
+        assert isinstance(tick, QCheckBox) and not tick.isChecked()
+        tick.click()
+        press(box, "Reveal")
+
+    titles = answers(window, edit, reveal)
+    click_row(window.page(), "18")
+    press_on(inspector(window), "Edit")
+    assert entry().recurrence == Recurrence(
+        recurs="monthly_weekday",
+        which=3,
+        weekday="thursday",
+        first_year=1219,
+        last_year=1230,
+    )
+    assert "every month, third Thursday" in told(window)
+    for key, held in (
+        (Qt.Key.Key_Menu, Qt.KeyboardModifier.NoModifier),
+        (Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier),
+    ):
+        # From one of its buttons, as the Tab key comes to those alone.
+        QTest.keyClick(button_of(inspector(window), "Edit"), key, held)
+        menu = QApplication.activePopupWidget()
+        assert isinstance(menu, QMenu)
+        offered = [each.text() for each in menu.actions() if each.text()]
+        menu.close()
+        assert offered == ["Reveal", "Edit", "Delete", "Add Entry"]
+    press_on(inspector(window), "Reveal")
+    assert entry().known
+    with SagaReader.open(path) as reader:
+        assert any("Durenmar was told of" in line.words for line in reader.diary())
+    press_on(inspector(window), "Hide")
+    assert not entry().known
+    assert titles == ["Edit Calendar Entry", "Reveal the Calendar Entry"]
+
+
+def test_a_later_move_takes_the_words_of_the_last_one_away(
+    window: MainWindow, path: Path
+) -> None:
+    def set_date(shown_box: QDialog) -> None:
+        box = form_of(shown_box)
+        (line,) = box.findChildren(QLineEdit)
+        line.selectAll()
+        QTest.keyClicks(line, "20 June 1220")
+        press(box, "Set Date")
+
+    answers(window, presses("Advance"), set_date)
+    click_row(window.page(), "18")
+    press_on(inspector(window), "Advance Here")
+    assert "Advanced to 18 June" in told(window)
+    press_on(window.page(), "Set Date")
+    assert date(path) == june(20)
+    assert "Advanced to" not in told(window)
 
 
 def test_an_entry_is_added_on_a_day_picked_from_the_small_month(
@@ -348,7 +451,6 @@ def test_the_month_turns_and_keeps_the_keyboard_on_its_button(
     assert page.month.title == "August 1220"
     focused = window.focusWidget()
     assert focused is not None and focused.accessibleName() == "Next Month"
-    # A day of the month on show is chosen, in a month the date isn't in.
     click_row(page, "31")
     assert "31 August 1220" in told(window)
     assert saga_snapshot(path) == before
@@ -367,7 +469,11 @@ def test_a_joined_seat_reads_the_calendarium_through_the_host(
     page = shown(window, MonthPage)
     called(page, "Next Month").click()
     assert wait_until(lambda: shown(window, MonthPage).month.title == "July 1220")
-    called(shown(window, MonthPage), "Previous Month").click()
+    if role == "player":
+        called(shown(window, MonthPage), "Previous Month").click()
+    else:
+        # A move turns back to the month the date is in.
+        called(shown(window, SeasonPanel), "Nightfall").click()
     assert wait_until(lambda: shown(window, MonthPage).month.title == "June 1220")
     page = shown(window, MonthPage)
     said = [name for square in page.squares.squares for name, _ in square.names]
@@ -387,7 +493,7 @@ def test_a_joined_seat_reads_the_calendarium_through_the_host(
     assert wait_until(lambda: date(saga_path) == june(18))
     assert wait_until(lambda: "Advanced to 18 June" in told(window))
     button_of(inspector(window), "Undo Advance").click()
-    assert wait_until(lambda: date(saga_path) == june(10))
+    assert wait_until(lambda: date(saga_path) == june(10, night=True))
 
 
 def _when_ready(button: str) -> Callable[[QDialog], None]:
