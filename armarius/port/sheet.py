@@ -299,6 +299,8 @@ class Group:
 
     key: str
     title: str
+    #: Whether its entries are short facts, set side by side.
+    short: bool = False
     #: What is said under it when it has no entries.
     empty: str = ""
     #: What the viewer may do there with none of its entries in particular.

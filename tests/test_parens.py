@@ -11,6 +11,7 @@ import json
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 import pytest
 from conftest import assert_refused_unchanged, new_saga, writer_on
@@ -19,6 +20,8 @@ from seat_permissions_kit import outcome
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
+    Applied,
+    Create,
     Delete,
     Desk,
     EditHermeticBackground,
@@ -94,17 +97,23 @@ def writer(path: Path) -> Iterator[SingleWriter]:
         yield single
 
 
+class Edited(TypedDict, total=False):
+    parens: Parens
+    wizard_sigil: str
+    sigil_holder_id: str
+
+
 def edit(
     path: Path,
     actor: Actor,
     who: str = "rufus",
     also: tuple[str, ...] = (),
-    **change: object,
+    **change: Unpack[Edited],
 ) -> EditHermeticBackground:
     """An edit of `who`, by one who read them and `also`."""
     with SagaReader.open(path) as saga:
         read = RecordsRead({i: saga.get(Character, i).version for i in (who, *also)})
-    return EditHermeticBackground(actor=actor, read=read, character_id=who, **change)  # type: ignore[arg-type]
+    return EditHermeticBackground(actor=actor, read=read, character_id=who, **change)
 
 
 def parens_of(path: Path, who: str = "rufus") -> tuple[object, ...]:
@@ -185,10 +194,63 @@ def test_a_hidden_parens_is_refused_as_one_who_isnt_there(
     ],
 )
 def test_a_player_only_names_a_parens_and_nobody_else_changes_one(
-    path: Path, writer: SingleWriter, actor: Actor, change: dict[str, object]
+    path: Path, writer: SingleWriter, actor: Actor, change: Edited
 ):
     asked = edit(path, actor, **change)
     assert_refused_unchanged(writer, path, asked, reason="not permitted")
+
+
+def test_no_edit_of_the_record_sets_or_changes_a_parens(
+    path: Path, writer: SingleWriter
+):
+    odd = {"parens_name": "Fortunata", "parens_house": "house_criamon"}
+    for actor in (SG, ANA, Desk()):
+        for parens in ({"parens_id": "petra"}, {"parens_id": None, **odd}):
+            with SagaReader.open(path) as saga:
+                read = RecordsRead({"rufus": saga.get(Character, "rufus").version})
+            record = replace(RUFUS, **parens)
+            put = Put(actor=actor, read=read, record=record, words="Changed.")
+            writer.submit(put).result(10)
+            assert parens_of(path) == ("severinus", "", None)
+            new = Character(id="", name="New", type="magus", **parens)
+            made = writer.submit(Create(actor=actor, record=new, words="Made."))
+            result = made.result(10)
+            if isinstance(result, Applied):
+                assert result.created_id
+                assert parens_of(path, result.created_id) == NOTHING
+
+
+def test_a_voting_sigil_goes_to_a_member_its_storyguide_can_read(
+    path: Path, writer: SingleWriter
+):
+    """Severinus is hidden from the other storyguide, who runs Petra too."""
+    words = {
+        named: assert_refused_unchanged(
+            writer,
+            path,
+            EditHermeticBackground(
+                actor=OTHER,
+                read=RecordsRead({"petra": 1, named: 1}),
+                character_id="petra",
+                sigil_holder_id=named,
+            ),
+        ).words.replace(named, "them")
+        for named in ("severinus", "nobody")
+    }
+    assert words["severinus"] == words["nobody"]
+    grog = edit(path, SG, also=("grog",), sigil_holder_id="grog")
+    assert_refused_unchanged(writer, path, grog, reason="invalid", match="the Order")
+    with SagaReader.open(path) as saga:
+        held = replace(saga.get(Character, "petra").record, sigil_holder_id="severinus")
+        read = RecordsRead({"petra": 1, "severinus": 1})
+    lent = EditHermeticBackground(
+        actor=SG, read=read, character_id="petra", sigil_holder_id="severinus"
+    )
+    assert outcome(writer.submit(lent).result(10)) == "applied"
+    shown_nobody = edit(path, OTHER, "petra", sigil_holder_id="")
+    assert outcome(writer.submit(shown_nobody).result(10)) == "applied"
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "petra").record == held
 
 
 def test_a_parens_is_set_changed_and_cleared_with_a_line_that_names_nobody(
@@ -248,8 +310,8 @@ def test_a_parens_hidden_or_revealed_meanwhile_must_be_read_again(
         )
         assert outcome(writer.submit(put).result(10)) == "applied"
     assert_refused_unchanged(writer, path, link, reason="stale")
-    assert_refused_unchanged(writer, path, unread, reason="invalid", match="read")
-    assert_refused_unchanged(writer, path, typed, reason="invalid", match="read")
+    assert_refused_unchanged(writer, path, unread, reason="stale", match="Parens")
+    assert_refused_unchanged(writer, path, typed, reason="stale", match="Parens")
 
 
 def test_reading_someone_else_hides_the_line_from_no_storyguide(path: Path):
@@ -288,6 +350,7 @@ def test_all_of_the_background_is_one_change_and_a_stale_one_is_refused(
     whole = edit(
         path,
         SG,
+        also=("severinus",),
         parens=Parens(character_id="petra"),
         wizard_sigil="A smell of rain.",
         sigil_holder_id="petra",
@@ -375,6 +438,13 @@ def test_the_sheet_names_a_parens_and_filii_only_as_far_as_each_viewer_may_know(
         assert sheet_lines(path, seat, "severinus") == [marcus_line, rufus_line]
     assert sheet_lines(path, "ben", "marcus") == [("Parens", "Severinus", "severinus")]
 
+    # Each list is who it is now, and only of magi.
+    saves(path, edit(path, SG, also=("severinus",), parens=Parens(name="Fortunata")))
+    assert sheet_lines(path, "ben", "severinus") == [marcus_line]
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(marcus, type="companion"))
+    assert sheet_lines(path, "ben", "severinus") == []
+
 
 def asked(
     path: Path, seat: str, form: HermeticBackgroundForm | ChooseParensForm
@@ -396,10 +466,11 @@ def starts(
     request: FormRequest[EditHermeticBackground], **given: str
 ) -> dict[str, Answer]:
     """Every question with what it starts from, or the answer `given`."""
+    answers: dict[str, Answer] = dict(given)
     for _ in range(3):
-        questions = request.asks(given).questions
-        given = {q.key: given.get(q.key, q.now) for q in questions}  # type: ignore[misc]
-    return dict(given)
+        questions = request.asks(answers).questions
+        answers = {q.key: answers.get(q.key, q.now) for q in questions}
+    return answers
 
 
 def test_a_player_is_asked_for_a_name_and_keeps_a_hidden_parens_unless_it_changes(
@@ -439,6 +510,25 @@ def test_a_player_starts_from_the_name_of_a_parens_they_know_of(path: Path):
     assert cleared.parens == Parens()
     saves(path, cleared)
     assert parens_of(path) == NOTHING
+
+
+def test_what_a_known_parens_has_that_cant_be_typed_is_no_bar_to_a_change(path: Path):
+    """A name longer than one may be typed, and a House no pack has any more."""
+    odd = replace(
+        SEVERINUS, known=True, name="S" * (MAX_CHOICE_LENGTH + 1), house="house_gone"
+    )
+    for change, kept in (
+        ({"parens_house": "house_criamon"}, ("S" * MAX_CHOICE_LENGTH, "house_criamon")),
+        ({"parens_name": "Fortunata"}, ("Fortunata", "house_gone")),
+    ):
+        with SagaStore.open(path) as saga, saga.write() as tx:
+            tx.put(odd)
+            tx.put(RUFUS)
+        request = asked(path, "ana", HermeticBackgroundForm(character_id="rufus"))
+        answers = {**starts(request), **change}
+        assert not request.asks(answers).problem
+        saves(path, request.command(answers))
+        assert parens_of(path) == (None, *kept)
 
 
 def test_a_storyguide_picks_a_magus_of_the_saga_or_types_a_name(path: Path):

@@ -107,9 +107,10 @@ def _with_parens(
     shown = _parens_of(with_parens_told(who, held, change.viewer))
     if (parens.character_id, one_line(parens.name), parens.house) == shown:
         return who
-    if held is not None and can_read(change.viewer, held):
-        # They may have been shown a name alone before this one was revealed.
-        refuse_unread(held.id, read)
+    known = held if held and can_read(change.viewer, held) else None
+    if known is not None and known.id not in read.versions:
+        # Whoever asked may have been shown a name alone.
+        raise Refusal("Their Parens has changed since it was read.", reason="stale")
     if parens != Parens() and who.type != "magus":
         raise Refusal("Only a magus has a parens.")
     name, linked = one_line(parens.name), parens.character_id
@@ -124,14 +125,15 @@ def _with_parens(
             or magus.id == who.id
         ):
             raise Refusal("A parens in the saga is another magus.")
-        # One hidden since would be named to the apprentice's player.
+        # Linking tells the apprentice's player who they are, so it goes by
+        # whether they were hidden when the storyguide read them.
         refuse_unread(linked, read)
     if len(name) > MAX_CHOICE_LENGTH:
         raise Refusal("The parens's name is too long.")
     if parens.house is not None:
         if not name:
             raise Refusal("A parens's House goes with their name.")
-        known = isinstance(change.catalog.get(parens.house), House)
-        if not known and parens.house != shown[2]:
+        listed = isinstance(change.catalog.get(parens.house), House)
+        if not listed and parens.house != (held.house if held else shown[2]):
             raise Refusal("The catalog has no such House.")
     return replace(who, parens_id=linked, parens_name=name, parens_house=parens.house)

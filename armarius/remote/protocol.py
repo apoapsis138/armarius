@@ -1839,7 +1839,8 @@ def _creation_command(
     | EditHermeticBackgroundMsg,
     actor: Seat,
 ) -> Request:
-    """`build_command` for what is first chosen in creation."""
+    """`build_command` for what is chosen in creation, or under Hermetic
+    Background."""
     match message:
         case EditHermeticBackgroundMsg():
             return _background_command(message, actor)

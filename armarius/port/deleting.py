@@ -45,7 +45,11 @@ class DeleteCharacterForm:
             who = found.character
             held = sigils_held(saga, viewer, who)
             ends = for_good(saga, viewer, who.id)
-            filii = [each for each in trained_by(saga, who) if can_read(viewer, each)]
+            filii = [
+                each
+                for each in trained_by(saga, who)
+                if each.type == "magus" and can_read(viewer, each)
+            ]
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"

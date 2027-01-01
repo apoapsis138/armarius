@@ -90,7 +90,7 @@ def _background(listed: SectionView, on: On) -> QWidget:
     parts: list[QWidget] = [facts_of(short, p, 3, choose, on.open)]
     for group in listed.groups:
         entries = [each for each in listed.entries if each.group == group.key]
-        if entries and entries[0].opens:
+        if group.short:
             parts.append(subheading(group.title, p))
             parts.append(facts_of(entries, p, 3, open=on.open))
         else:

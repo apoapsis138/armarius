@@ -209,7 +209,8 @@ def test_a_printed_magus_has_a_parens_and_filii_as_far_as_its_copy_may_say(
         replace(HOLDER, id=f"ch-{name}", name=name, parens_id=MAGUS.id, known=known)
         for name, known in (("Marcus", True), ("Secundus", False))
     ]
-    path = new_saga(tmp_path, HIDDEN, HOLDER, replace(MAGUS, known=True), *trained)
+    magus = replace(MAGUS, known=True, parens_id=HOLDER.id)
+    path = new_saga(tmp_path, HIDDEN, HOLDER, magus, *trained)
     with SagaReader.open(path) as saga:
         for copy, names in (
             (pl.STORYGUIDE_COPY, ("Marcus", "Secundus")),
@@ -222,7 +223,15 @@ def test_a_printed_magus_has_a_parens_and_filii_as_far_as_its_copy_may_say(
             said = tuple(("No House", name) for name in names)
             assert doc.blocks[at + 1] == pl.Facts(said, 3)
             written = render(doc).partition("### Filii\n")[2]
-            assert all(f"| **No House** | {name} |" in written for name in names)
+            for name in ("Marcus", "Secundus"):
+                row = f"| **No House** | {name} |"
+                assert (row in written) == (name in names)
+            # The players don't know of Quintus, who trained them.
+            told = copy == pl.STORYGUIDE_COPY
+            facts = [pair for block in _of(doc, pl.Facts) for pair in block.facts]
+            assert (("Parens", "Quintus") in facts) == told
+            assert any(label == "Parens" for label, _ in facts) == told
+            assert ("| **Parens** | Quintus |" in render(doc)) == told
 
 
 def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):

@@ -15,7 +15,7 @@ from ..catalog import Catalog, House
 from ..commands import EditHermeticBackground, Parens, RecordsRead
 from ..records import MAX_CHOICE_LENGTH, Character, one_line
 from ..rules import ex_house
-from ..seats import SeenCharacter, Viewer, readable
+from ..seats import SeenCharacter, Viewer, named_parens, readable
 from ..store import SagaReads
 from .biography import may_write
 from .creation import called
@@ -69,9 +69,10 @@ class ParensQuestions:
         parens in the saga, that one's."""
         held = self.people.get(self.who.parens_id or "")
         if held and not self.links:
-            them = held[0].character
-            return Parens(name=one_line(called(held[0].seen)), house=them.house)
-        return Parens(name=self.who.parens_name, house=self.who.parens_house)
+            named = replace(self.who, **named_parens(held[0].character))
+        else:
+            named = self.who
+        return Parens(name=named.parens_name, house=named.parens_house)
 
     def answered(self, asking: Asking) -> tuple[Parens | None, dict[str, int]]:
         """Ask it: the parens to keep, or None if that is who it was, and the
@@ -219,7 +220,7 @@ def filii(
         ids = [
             each.id
             for each in readable(saga, Character, viewer)
-            if each.parens_id == parens.id
+            if each.parens_id == parens.id and each.type == "magus"
         ]
         people = people_read(saga, viewer, ids, catalog)
     read = [found for found, _ in people.values()]
@@ -251,5 +252,7 @@ def with_lineage(
             told = (parens.label, parens.value)
             entries.append(Entry(key=PARENS, cells=told, opens=parens.opens))
         entries.append(entry)
-    groups = (*listed.groups, Group(key=FILII, title=FILII)) if trained else None
+    groups = (
+        (*listed.groups, Group(key=FILII, title=FILII, short=True)) if trained else None
+    )
     return replace(listed, entries=(*entries, *trained), groups=groups or listed.groups)
