@@ -586,38 +586,12 @@ class SingleWriter:
             )
         try:
             loaded = season_snapshot.load_snapshot(store.path)
-            now = store.info()
             current_counter = store.change_counter
-            undoable_at = store.undoable_at
-            saga_id = store.saga_id
-            has_diary = store.has_diary_at(
-                loaded.advance_change_counter, loaded.advanced_to
-            )
+            cant = _cant_restore(loaded, store)
         except StoreError as error:
             return store_error_refusal(error)
-        if now.date != loaded.advanced_to or (
-            undoable_at is not None and undoable_at != loaded.advance_change_counter
-        ):
-            return Refused(
-                "invalid",
-                f"The saga has moved on from {in_words(loaded.advanced_to)}; "
-                "the move that reached it can no longer be undone.",
-            )
-        if (
-            loaded.saga_id != saga_id
-            or current_counter < loaded.advance_change_counter
-            or not has_diary
-        ):
-            return Refused(
-                "invalid",
-                "The season snapshot does not match this saga and cannot be restored.",
-            )
-        if _snapshot_names_removed_or_demoted_player(loaded.state.records, store):
-            return Refused(
-                "invalid",
-                "A Player named in the season snapshot has since been removed "
-                "or changed role.",
-            )
+        if cant:
+            return Refused("invalid", cant)
         if command.confirm_at is not None and (
             command.confirm_at < loaded.advance_change_counter
             or (
@@ -685,21 +659,40 @@ class SingleWriter:
         return Applied(event)
 
 
+def _cant_restore(kept: season_snapshot.LoadedSnapshot, saga: SagaReads) -> str:
+    """Why that snapshot can't be put back; empty if it can."""
+    moved_at = kept.advance_change_counter
+    if saga.info().date != kept.advanced_to or saga.undoable_at not in (None, moved_at):
+        return (
+            f"The saga has moved on from {in_words(kept.advanced_to)}; "
+            "the move that reached it can no longer be undone."
+        )
+    if (
+        kept.saga_id != saga.saga_id
+        or saga.change_counter < moved_at
+        or not saga.has_diary_at(moved_at, kept.advanced_to)
+    ):
+        return "The season snapshot does not match this saga and cannot be restored."
+    if _snapshot_names_removed_or_demoted_player(kept.state.records, saga):
+        return (
+            "A Player named in the season snapshot has since been removed "
+            "or changed role."
+        )
+    return ""
+
+
 def undo_brings_back(saga: SagaReads, record_id: str) -> bool:
     """Whether Undo Advance would bring that record back were it deleted: it was
     there before the last move of the date, which can still be undone."""
-    if not (moved_at := saga.undoable_at):
+    if not saga.undoable_at:
         return False
     try:
         kept = season_snapshot.load_snapshot(saga.path)
+        if _cant_restore(kept, saga):
+            return False
     except StoreError:
         return False
-    records = kept.state.records
-    return (
-        kept.advance_change_counter == moved_at
-        and any(each.id == record_id for each in records)
-        and not _snapshot_names_removed_or_demoted_player(records, saga)
-    )
+    return any(each.id == record_id for each in kept.state.records)
 
 
 def _stage_snapshot(
