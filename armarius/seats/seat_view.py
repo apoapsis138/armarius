@@ -341,8 +341,14 @@ def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
         mine = {each.record_id for each in told if viewer.was_told(each)}
         if not mine:
             return frozenset()
-        linked = {each.teacher_id for each in readable(saga, SeasonPlan, viewer)}
-        for who in filter(has_days, readable(saga, Character, viewer)):
+        people = readable(saga, Character, viewer)
+        played = {each.id for each in people if each.play_state == "In Play"}
+        linked = {
+            each.teacher_id
+            for each in readable(saga, SeasonPlan, viewer)
+            if each.character_id in played
+        }
+        for who in filter(has_days, people):
             linked |= {x.character_id for x in (who.chirurgeon, who.physician) if x}
         named = ((each, known_by_name(viewer, saga, each)) for each in mine & linked)
         return frozenset(each for each in named if each[1])

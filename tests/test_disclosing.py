@@ -584,6 +584,13 @@ def test_a_seat_is_told_to_draw_again_only_for_a_name_its_pages_show(
     give(writer, path)
     join(writer, path)
     assert shown(PLAYER) == {("isolde", "Isolde")}
+    # Nor do the plans of somebody put back In Creation show on theirs.
+    back = replace(marcus, chirurgeon=None, play_state="In Creation")
+    assert isinstance(writer.submit(KeepAsIs(record=back)).result(10), Applied)
+    assert shown(PLAYER) == frozenset()
+    again = replace(back, play_state="In Play")
+    assert isinstance(writer.submit(KeepAsIs(record=again)).result(10), Applied)
+    assert shown(PLAYER) == {("isolde", "Isolde")}
     change(writer, path, "isolde", known=True)
     for viewer in (PLAYER, STORYGUIDE, ANOTHER):
         assert shown(viewer) == frozenset()
