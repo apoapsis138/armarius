@@ -844,6 +844,7 @@ def test_a_pack_folder_changed_anyhow_is_read_or_refused_and_nothing_else(
 
 LEARNING = {"kind": "studying"}
 GAINING = {**HALVED, "total": "experience_gained", "when": LEARNING}
+WRITING = {**LEARNING, "role": "teacher", "sources": ["teaching", "writing"]}
 LANGUAGES = {"ability_groups": ["abgroup_languages"]}
 
 
@@ -862,6 +863,17 @@ LANGUAGES = {"ability_groups": ["abgroup_languages"]}
             "not both",
         ),
         ({**GAINING, "ability_groups": ["abgroup_naps"]}, "", "abgroup_naps"),
+        (
+            {**GAINING, "total": "source_quality", **LANGUAGES},
+            "ratio.ability_groups",
+            "the whole season's",
+        ),
+        (
+            {**GAINING, "total": "source_quality", "chosen": "x"},
+            "ratio.chosen",
+            "the whole season's",
+        ),
+        ({**GAINING, "when": WRITING}, "ratio.when", "only a Source Quality"),
         *(
             ({**GAINING, "when": {**LEARNING, **said}}, f"ratio.when.{where}", words)
             for said, where, words in (
@@ -869,6 +881,7 @@ LANGUAGES = {"ability_groups": ["abgroup_languages"]}
                 ({"role": "parent"}, "studying.role", "'learner' or 'teacher'"),
                 ({"sources": ["vis", "vis"]}, "studying.sources", "named once"),
                 ({"sources": ["writing"]}, "studying.sources", "nobody learns"),
+                ({"role": "teacher"}, "studying.sources", "name what they teach"),
                 (
                     {"sources": ["vis"], "role": "teacher"},
                     "studying.sources",

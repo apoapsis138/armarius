@@ -26,7 +26,7 @@ from .context import RuleContext
 from .counted_xp import ability_score, art_score
 from .ledger import joined, label_of
 from .modifiers import facts_in_force, has_the_gift
-from .study import Study, add_experience, study_gain
+from .study import Study, add_experience, evenly, source_quality, study_gain
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
 
@@ -61,24 +61,20 @@ def _unexposed(context: RuleContext, activity: Activity) -> Hindrance | None:
 def _exposure(
     context: RuleContext, activity: Activity, lost: TimeLost
 ) -> tuple[PlanGain, ...]:
-    """Two subjects each have an Advancement Total of their own, "based on a
-    Source Quality of one" (DE p. 376)."""
+    """Two subjects share the Source Quality, and each has an Advancement Total of
+    its own, "based on a Source Quality of one" (DE p. 376)."""
     quality = Line(
         source_id="exposure",
         label="Exposure",
-        amount=EXPOSURE_QUALITY // len(activity.subjects),
+        amount=EXPOSURE_QUALITY,
         citation=EXPOSURE_CITATION,
     )
+    study = Study(source="exposure", quality=(quality,))
+    shares = evenly(source_quality(context, study).total, len(activity.subjects))
     return tuple(
         PlanGain(subject=each, xp=gain.xp)
-        for each in activity.subjects
-        if (
-            gain := study_gain(
-                context,
-                Study(source="exposure", subject=each, quality=(quality,)),
-                lost,
-            )
-        ).xp
+        for each, share in zip(activity.subjects, shares, strict=True)
+        if (gain := study_gain(context, study, each, share, lost=lost)).xp
     )
 
 

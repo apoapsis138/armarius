@@ -7026,6 +7026,13 @@
           },
           "words": "No one may have both Academic Concentration and Puissant Philosophiae."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The same change when they write a book or teach",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
       ]
     },
     {

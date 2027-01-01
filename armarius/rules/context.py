@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from ..calendarium import season_of
 from ..catalog import (
+    TAUGHT_SOURCES,
     BeingKind,
     Catalog,
     Citation,
@@ -144,6 +145,12 @@ class StudyPart:
 
     source: StudySource
     role: StudyRole
+
+    def __post_init__(self) -> None:
+        if self.role == "learner" and self.source == "writing":
+            raise ValueError("Nobody learns from writing a book.")
+        if self.role == "teacher" and self.source not in TAUGHT_SOURCES:
+            raise ValueError(f"Nobody teaches in a season of {self.source}.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

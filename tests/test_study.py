@@ -32,7 +32,13 @@ from armarius.rules import (
     art_score,
 )
 from armarius.rules.breakdown import Line
-from armarius.rules.study import Study, StudyGain, add_experience, study_gain
+from armarius.rules.study import (
+    Study,
+    StudyGain,
+    add_experience,
+    source_quality,
+    study_gain,
+)
 from armarius.store import SagaReader
 
 AWARENESS = PlanSubject(ability_id="ab_awareness")
@@ -73,18 +79,16 @@ def studied(
     lost: TimeLost = NO_TIME_LOST,
 ) -> StudyGain:
     line = Line(source_id="base", label="Base", amount=quality, citation=PAGE)
-    study = Study(
-        source=source,
-        subject=subject,
-        quality=(line,),
-        gain_limit=limit,
-        teacher=teacher,
-    )
-    return study_gain(learner, study, lost)
+    study = Study(source=source, quality=(line,), teacher=teacher)
+    share = source_quality(learner, study).total
+    return study_gain(learner, study, subject, share, gain_limit=limit, lost=lost)
 
 
 def steps(gain: StudyGain) -> tuple[int, int, int]:
-    return gain.source_quality.total, gain.advancement_total.total, gain.xp
+    [share] = (
+        line for line in gain.advancement_total.lines if line.label == "Source Quality"
+    )
+    return share.amount, gain.advancement_total.total, gain.xp
 
 
 @pytest.mark.parametrize(
@@ -230,6 +234,49 @@ def test_a_poor_student_learns_a_bit_of_whatever_time_is_left(
     (DE p. 141)."""
     gain = studied(holding("vf_poor_student"), "teaching", quality, lost=lost)
     assert gain.advancement_total.total == left
+
+
+@pytest.mark.parametrize(
+    ("quality", "lost"),
+    [(0, NO_TIME_LOST), (1, TimeLost(halved=True)), (9, TimeLost(months=3))],
+)
+def test_a_poor_student_loses_nothing_of_a_total_that_is_nothing(
+    quality: int, lost: TimeLost
+):
+    gain = studied(holding("vf_poor_student"), "teaching", quality, lost=lost)
+    told = [line.source_id for line in gain.advancement_total.lines]
+    assert told == ["source_quality"]
+
+
+@pytest.mark.parametrize(
+    "lost", [TimeLost(halved=True), TimeLost(months=1), TimeLost(months=3)]
+)
+def test_no_time_lost_raises_a_total_below_nothing(lost: TimeLost):
+    who = holding("vf_unimaginative_learner", SAVANT)
+    gain = studied(who, "vis", 1, IGNEM, lost=lost)
+    assert [line.amount for line in gain.advancement_total.terms] == [-2]
+
+
+def test_an_unanswered_blank_halves_nothing():
+    assert steps(studied(holding("vf_savantism"), "practice", 5)) == (5, 5, 5)
+
+
+def test_what_is_unknown_of_a_teacher_is_not_told_to_whoever_learns():
+    teacher = holding("gone:secret", "vf_good_teacher")
+    gain = studied(holding("gone:own"), "teaching", 9, teacher=teacher)
+    assert gain.xp == 14
+    assert gain.advancement_total.unknown == ("gone:own",)
+
+
+@pytest.mark.parametrize(
+    ("source", "teacher"),
+    [("writing", None), ("vis", "vf_good_teacher"), ("practice", "vf_good_teacher")],
+)
+def test_nobody_learns_by_writing_or_is_taught_by_what_has_no_teacher(
+    source: StudySource, teacher: str | None
+):
+    with pytest.raises(ValueError):
+        studied(holding(), source, 9, teacher=holding(teacher) if teacher else None)
 
 
 @pytest.mark.parametrize(

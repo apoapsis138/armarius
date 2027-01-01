@@ -620,11 +620,16 @@ def collect_ratios(
     ability: AbilityKey | None = None,
 ) -> tuple[RatioLine, ...]:
     """Each ratio that what they hold changes that whole total by, if `arts` are
-    those it adds, or the one studied, and `ability` the one studied."""
+    those it adds, or the one studied, and `ability` the one studied. While a
+    blank has no answer, a ratio that names it changes nothing."""
 
     def adds(entry: VirtueOrFlaw, taken: TakenEntry, ratio: Ratio) -> bool:
         if not (ratio.chosen or ratio.ability_groups):
             return True
+        if ratio.chosen and not any(
+            context.catalog.all_aimed_at(entry, taken, ratio.chosen)
+        ):
+            return False
         of_it = (ability and names_ability(context, entry, taken, ratio, ability)) or (
             names_art(context, entry, taken, ratio, arts)
         )

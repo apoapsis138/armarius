@@ -202,8 +202,11 @@ class Studying(Authored):
             raise BadField("each is named once", "sources")
         if self.role == "learner" and "writing" in self.sources:
             raise BadField("nobody learns from writing a book", "sources")
-        if self.role == "teacher" and not TAUGHT_SOURCES.issuperset(self.sources):
-            raise BadField("nobody else gives one of those", "sources")
+        if self.role == "teacher":
+            if not self.sources:
+                raise BadField("name what they teach or write", "sources")
+            if not TAUGHT_SOURCES.issuperset(self.sources):
+                raise BadField("nobody else gives one of those", "sources")
 
 
 #: When a `Modifier` counts.
@@ -226,6 +229,12 @@ class AnyModifier(Authored):
             raise BadField(
                 "a total of study, and no other, takes a studying condition", "when"
             )
+        if (
+            isinstance(self.when, Studying)
+            and "writing" in self.when.sources
+            and self.total != "source_quality"
+        ):
+            raise BadField("writing a book has only a Source Quality", "when")
 
     @property
     def circumstance(self) -> str:
@@ -396,6 +405,10 @@ class Ratio(AnyModifier):
             raise ValueError("it changes nothing")
 
     def _check_subject(self) -> None:
+        if self.total == "source_quality":
+            for name in ("chosen", "ability_groups"):
+                if getattr(self, name):
+                    raise BadField("a Source Quality is the whole season's", name)
         studied = self.total in STUDY_TOTALS
         if self.chosen and not (studied or self.total in ART_TOTALS):
             raise BadField("this total adds no Art", "chosen")

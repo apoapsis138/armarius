@@ -238,7 +238,7 @@ def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: 
 
 def test_a_practice_entry_changes_what_a_season_gives(tmp_path: Path):
     """Exposure's 2 and 3 more are 5, and half as much again in a language is 8,
-    rounding up."""
+    rounding up. Split, the 5 is shared out, and not raised in each."""
     held = (TakenEntry(id="practice:hedge_scholar"),)
     path = new_saga(tmp_path, Character(id="marcus", name="Marcus"))
     gained: list[int] = []
@@ -255,10 +255,10 @@ def test_a_practice_entry_changes_what_a_season_gives(tmp_path: Path):
                 aura=NO_AURA,
                 catalog=writer.catalog_for(saga),
             )
-    for subject in subjects:
-        watching = Activity(name="exposure", subjects=(subject,))
+    for named in (subjects[:1], subjects[1:], subjects):
+        watching = Activity(name="exposure", subjects=named)
         gained += [gain.xp for gain in season_gains(context, watching)]
-    assert gained == [5, 8]
+    assert gained == [5, 8, 3, 3]
 
 
 def test_a_magus_takes_and_casts_the_practice_spell(tmp_path: Path):

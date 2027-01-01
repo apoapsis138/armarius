@@ -91,7 +91,7 @@ The book works out a season in three steps (DE p. 376):
 2. **Advancement Total** is the Source Quality with what makes a character learn more or less from it. Savantism halves it for all but their favored Ability, rounded down (DE p. 143). Wounds and months lost come off here too.
 3. **Experience gained** is the Advancement Total with what raises it for what they studied. An Affinity adds half as much again (DE p. 69), and Linguist a quarter for any language (DE p. 91). Both round up.
 
-When a season is split, each Ability or Art has all three steps of its own.
+When a season is split, the Abilities or Arts share its Source Quality. Each then has an Advancement Total and experience gained of its own.
 
 ### How Armarius reads this
 <!-- help: ways-readings -->

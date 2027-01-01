@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from ..catalog import DE_BOOK, Citation, StudyRole, StudySource, TotalKind
-from ..records import Character, PlanSubject
+from ..records import AbilityKey, Character, PlanSubject
 from .abilities import ABILITY_STEP, ability_held, ability_key
 from .breakdown import Breakdown, Line, RatioLine
 from .context import RuleContext, StudyPart
@@ -27,62 +27,73 @@ STUDY_CITATION: Final = Citation(book=DE_BOOK, page=376, verified=True)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Study:
-    """One thing studied from one source. What is split between two is two of
-    them, each with its share of the quality."""
+    """A season's study from one source, of one thing or several."""
 
     source: StudySource
-    subject: PlanSubject
     #: What the source itself gives to its Source Quality.
     quality: tuple[Line, ...]
-    #: The score it can take them no further than, if it has one.
-    gain_limit: int | None = None
-    #: Who teaches them, or wrote what they read.
+    #: Who teaches them, or wrote what they read. A line of theirs names what
+    #: they hold, which not everyone who reads the gain may know.
     teacher: RuleContext | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StudyGain:
-    """Each step of it, and the experience that is theirs to keep."""
+    """What a share of a Source Quality makes, and the experience to keep."""
 
-    source_quality: Breakdown
     advancement_total: Breakdown
     #: Its `most` is what its Gain Limit leaves room for, if that is less.
     experience_gained: Breakdown
     xp: int
 
 
+def source_quality(context: RuleContext, study: Study) -> Breakdown:
+    """The Source Quality of the whole season, to be shared out among what they
+    study in it."""
+    return _step(context, study, None, "source_quality", study.quality)
+
+
+def evenly(total: int, among: int) -> tuple[int, ...]:
+    """A `total` in that many shares, any odd points to the first of them."""
+    each, odd = divmod(total, among)
+    return tuple(each + (at < odd) for at in range(among))
+
+
 def study_gain(
-    context: RuleContext, study: Study, lost: TimeLost = NO_TIME_LOST
+    context: RuleContext,
+    study: Study,
+    subject: PlanSubject,
+    share: int,
+    *,
+    gain_limit: int | None = None,
+    lost: TimeLost = NO_TIME_LOST,
 ) -> StudyGain:
-    """What they gain of it, with what the time lost takes from its Advancement
-    Total (DE pp. 379, 405)."""
-    quality = _step(context, study, "source_quality", study.quality)
+    """What they gain in a subject given that `share` of the Source Quality, with
+    what the time lost takes from its Advancement Total (DE pp. 379, 405).
+    `gain_limit` is the score it can take them no further than, if any."""
     advancement = _step(
         context,
         study,
+        subject,
         "advancement_total",
-        (_carried("source_quality", "Source Quality", quality),),
+        (_line("source_quality", "Source Quality", share),),
         lost.ratios,
     )
     gained = _step(
         context,
         study,
+        subject,
         "experience_gained",
-        (_carried("advancement_total", "Advancement Total", advancement),),
+        (_line("advancement_total", "Advancement Total", advancement.total),),
     )
     xp = max(0, gained.total)
-    if study.gain_limit is not None:
-        room = _room(context, study.subject, xp, study.gain_limit)
+    if gain_limit is not None:
+        room = _room(context, subject, xp, gain_limit)
         if room < xp:
             xp = room
-            held = _line("gain_limit", f"Gain Limit of {study.gain_limit}", room)
+            held = _line("gain_limit", f"Gain Limit of {gain_limit}", room)
             gained = replace(gained, most=held)
-    return StudyGain(
-        source_quality=quality,
-        advancement_total=advancement,
-        experience_gained=gained,
-        xp=xp,
-    )
+    return StudyGain(advancement_total=advancement, experience_gained=gained, xp=xp)
 
 
 def add_experience(character: Character, subject: PlanSubject, xp: int) -> Character:
@@ -100,25 +111,24 @@ def _line(source_id: str, label: str, amount: int) -> Line:
     )
 
 
-def _carried(source_id: str, label: str, step: Breakdown) -> Line:
-    return _line(source_id, label, step.total)
-
-
 def _step(
     context: RuleContext,
     study: Study,
+    subject: PlanSubject | None,
     total_kind: TotalKind,
     lines: tuple[Line, ...],
     ratios: tuple[RatioLine, ...] = (),
 ) -> Breakdown:
-    """`lines`, and what the learner and their teacher each change of it."""
-    subject = study.subject
-    arts = (subject.art,) if subject.art is not None else ()
-    ability = (
-        ability_key(subject.ability_id, subject.detail)
-        if subject.ability_id is not None
-        else None
-    )
+    """`lines`, and what the learner and their teacher each change of it. Only
+    what the catalog lacks of the learner's own is told as unknown. Every ratio
+    is of what there is, so a total that is not above 0 has none."""
+    arts: tuple[str, ...] = ()
+    ability: AbilityKey | None = None
+    if subject is not None:
+        if subject.art is not None:
+            arts = (subject.art,)
+        if subject.ability_id is not None:
+            ability = ability_key(subject.ability_id, subject.detail)
     parts: list[tuple[RuleContext, StudyRole]] = [(context, "learner")]
     if study.teacher is not None:
         parts.append((study.teacher, "teacher"))
@@ -127,18 +137,21 @@ def _step(
         whose = replace(whose, study=StudyPart(study.source, role))
         added, missing = collect_modifiers(whose, total_kind)
         lines += added
-        unknown += missing
+        if role == "learner":
+            unknown = missing
         ratios += collect_ratios(whose, total_kind, arts, ability)
     found = Breakdown(
         total_kind=total_kind, lines=lines, ratios=ratios, unknown=unknown
     )
-    return _held_up(found)
+    held = _held_up(found)
+    above = sum(line.amount for line in held.lines) > 0
+    return held if above else replace(held, ratios=())
 
 
 def _held_up(step: Breakdown) -> Breakdown:
     """`step`, with each line that has a floor taking no more than leaves the
-    whole total that, once every ratio has changed it. A total that is under the
-    floor without the line is left as it is."""
+    whole total that, once every ratio has changed it. A total that is no more
+    than the floor without the line is left as it is."""
 
     def of(lines: Sequence[Line]) -> Breakdown:
         return replace(step, lines=tuple(lines))
@@ -146,10 +159,11 @@ def _held_up(step: Breakdown) -> Breakdown:
     kept = [line for line in step.lines if not line.floor]
     floored = [line for line in step.lines if line.floor]
     for line in sorted(floored, key=lambda each: each.floor, reverse=True):
-        least = min(line.floor, of(kept).total)
+        if of(kept).total <= line.floor:
+            continue
 
-        def leaves(taken: int, line: Line = line, least: int = least) -> bool:
-            return of([*kept, replace(line, amount=-taken)]).total >= least
+        def leaves(taken: int, line: Line = line) -> bool:
+            return of([*kept, replace(line, amount=-taken)]).total >= line.floor
 
         if taken := _most(-line.amount, leaves):
             kept.append(replace(line, amount=-taken))
