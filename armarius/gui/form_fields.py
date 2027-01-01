@@ -219,6 +219,8 @@ def _yes_no_field(question: Question, said: Said) -> Field:
     def show(now: Question) -> None:
         with QSignalBlocker(tick):
             tick.setChecked(bool(now.now))
+        tick.setEnabled(not now.fixed)
+        set_plain_tooltip(tick, now.fixed)
 
     return Field(tick, show)
 
@@ -316,9 +318,6 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
     of.setBuddy(field.widget)
     if question.of:  # its headings are each over several fields
         field.widget.setAccessibleName(question.named)
-    if question.fixed:  # for as long as it is asked by that key
-        field.widget.setEnabled(False)
-        set_plain_tooltip(field.widget, question.fixed)
     return FormRow(label, field, note, beside, cell, of)
 
 

@@ -33,9 +33,13 @@ from PySide6.QtWidgets import QCheckBox, QDialog, QWidget
 from test_port_raw_vis import ACORNS, AMBER, FEATHER, HOLDS, VOWS
 from test_raw_vis import INFERNAL
 
+from armarius.gui.form_blocks import field_for
+from armarius.gui.form_fields import make_row
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
+from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
+from armarius.port import Question
 from armarius.records import Character, TaintedVisUsed, VisLot
 from armarius.seats import Viewer
 from armarius.store import SagaReader
@@ -112,8 +116,8 @@ def test_vis_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path)
         typed(box, "Pawns", "3")
         press(box, "Give")
 
-    drives = (on_form(add), on_form(edit), on_form(give), pressing("Cancel"))
-    titles = answers(window, *drives, pressing("Delete"))
+    drives = (on_form(add), on_form(edit), on_form(give))
+    titles = answers(window, *drives, *[pressing("Cancel")] * 4, pressing("Delete"))
     press_on(shown(window), "Add", "raw_vis")
     assert "Infernal (unknown)" in words(shown(window))
     flute = lots(path)[2]
@@ -130,7 +134,8 @@ def test_vis_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path)
     menu = menu_of(shown(window), "a knot of amber")
     assert menu == [*EVERY[1:], "---", "Add Raw Vis"]
     before = saga_snapshot(path)
-    pick_in_menu(shown(window), "a knot of amber", "Delete")
+    for each in ("Add Raw Vis", *EVERY[1:2], *EVERY[3:], "Delete"):
+        pick_in_menu(shown(window), "a knot of amber", each)
     assert saga_snapshot(path) == before
     press_on(shown(window), "Delete", "raw_vis")
     assert lots(path) == (replace(flute, pawns=4),)
@@ -138,6 +143,9 @@ def test_vis_is_added_changed_given_and_deleted(window: MainWindow, sagas: Path)
         "Add Raw Vis",
         "Edit Vim vis",
         "Give Ignem vis",
+        "Add Raw Vis",
+        "Edit Vim vis",
+        "Give Vim vis",
         *["Are you sure?"] * 2,
     ]
 
@@ -200,7 +208,12 @@ def test_a_player_is_shown_no_sign_of_a_hidden_taint(
 def test_the_equipment_step_lists_the_vis_someone_starts_with(
     window: MainWindow, sagas: Path
 ):
-    made = replace(HERS, play_state="In Creation", raw_vis=(AMBER,))
+    made = replace(
+        HERS,
+        play_state="In Creation",
+        virtues_and_flaws=(*HERS.virtues_and_flaws, VOWS),
+        raw_vis=(AMBER,),
+    )
     path = saga(sagas, records=(made, WREN))
     window.open_saga(path)
     window.open_worksheet("bens")
@@ -208,7 +221,8 @@ def test_the_equipment_step_lists_the_vis_someone_starts_with(
     assert codex is not None
     click_rail(codex, "Equipment")
     assert list(buttons_of(shown(window), "raw_vis")) == EVERY[:3]
-    assert {"Raw Vis", "Infernal (unknown)"} <= set(words(shown(window)))
+    vow = "☞ Monastic Vows (Hermetic): you cannot own vis (DE p. 138)."
+    assert {"Raw Vis", "Infernal (unknown)", vow} <= set(words(shown(window)))
     assert menu_of(shown(window), "a knot of amber") == [
         *EVERY[1:3],
         "---",
@@ -268,3 +282,18 @@ def test_the_storyguide_alone_reads_and_sets_how_much_infernal_vis_was_used(
     with SagaReader.open(path) as reader:
         assert reader.get(Character, "bens").record.tainted_vis_used == ()
     assert titles == ["Infernal vis used"] * 2
+
+
+@pytest.mark.parametrize("quick", ["", "reserves"])
+def test_a_yes_or_no_can_be_changed_as_soon_as_nothing_stops_it(
+    window: MainWindow, quick: str
+):
+    """A form drawn again keeps the field of a question it still asks."""
+    asked = Question(key="k", label="Unknown", kind="yes_no", now=False, quick=quick)
+    p = window.palette_
+    field = field_for(asked, lambda _: None, p, lambda _: None)
+    row = make_row(replace(asked, fixed="Used today"), field, p)
+    does = row.field.widget.findChild(StateSwitch) or row.field.widget
+    for fixed in ("Used today", "", "Used today"):
+        row.field.show(replace(asked, fixed=fixed))
+        assert does.isEnabled() is not bool(fixed)

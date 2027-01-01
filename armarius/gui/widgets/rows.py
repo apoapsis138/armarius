@@ -58,7 +58,7 @@ ROW_HEIGHT = 30
 FOOT_ROLE = Qt.ItemDataRole.UserRole + 7
 
 
-#: The item-data role holding the words a cell's own end in, drawn in italic.
+#: The item-data role holding the words a cell ends in that are drawn in italic.
 ENDS_APART = Qt.ItemDataRole.UserRole + 8
 
 
@@ -179,7 +179,7 @@ def _text_inset(option: QStyleOptionViewItem) -> int:
     return cell.rect.width() - view.style().subElementRect(part, cell, view).width()
 
 
-class _Words(QStyledItemDelegate):
+class _EndsApartRows(QStyledItemDelegate):
     """Draws a cell as Qt does, but what it ENDS_APART in, if anything, in
     italic."""
 
@@ -244,7 +244,7 @@ class RuledRows(QStyledItemDelegate):
             # Qt's own default, which the view owns and deletes with
             # itself: one of ours instead, which goes with this one, so no
             # wrapper outlives it for a later view to be handed back.
-            inner = _Words(self)
+            inner = _EndsApartRows(self)
         self.inner, self.p, self.spread = inner, p, spread
         self.margin = self.MARGIN if margin else 0
 
@@ -252,7 +252,7 @@ class RuledRows(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
         size = self.inner.sizeHint(option, index)
-        if isinstance(self.inner, _Words):
+        if isinstance(self.inner, _EndsApartRows):
             size.setWidth(size.width() + _text_inset(option))
         if index.column() == 0:
             size.setWidth(size.width() + self.margin)
