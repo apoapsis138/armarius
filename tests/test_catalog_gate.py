@@ -463,26 +463,34 @@ MAX_RESCUING_IN_MOMENT_2 = 0
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset()
 
 
-def test_moved_effects_wait_on_their_later_moment() -> None:
+def test_non_seasonal_effects_wait_on_their_own_moment() -> None:
     """Effects that seasons do not work out wait on the moment of their own rules."""
+    casting = ("Roll at the table", "Casting")
+    region = ("Run the saga's world", "The Region")
     expected = {
-        "vf_flawless_magic": ("Roll at the table", "Casting"),
-        "vf_loose_magic": ("Roll at the table", "Casting"),
-        "vf_faerie_raised_magic": ("A laboratory season", "Laboratory work"),
-        "vf_blood_of_the_nephilim": (
+        ("vf_flawless_magic", "Double all Advancement Totals"): casting,
+        ("vf_loose_magic", "Halve Advancement Totals"): casting,
+        ("vf_faerie_raised_magic", "Learn non-Ritual Formulaic spells"): (
+            "A laboratory season",
+            "Laboratory work",
+        ),
+        ("vf_blood_of_the_nephilim", "Their age ÷ 10"): (
             "Familiars and creatures",
             "Aging, Warping, and Twilight",
         ),
-        "vf_wanderlust": ("Run the saga's world", "The Region"),
-        "vf_curse_of_slander": ("Run the saga's world", "The Region"),
+        ("vf_wanderlust", "No more than two seasons a year"): region,
+        ("vf_curse_of_slander", "A bad Reputation"): region,
     }
     shipped = load_definitive_edition().entries
-    for entry_id, waits_on in expected.items():
+    for (entry_id, start), waits_on in expected.items():
         entry = shipped[entry_id]
         assert isinstance(entry, VirtueOrFlaw)
-        tags = {(row.moment, row.rules) for row in entry.not_applied if row.moment}
-        assert waits_on in tags, entry_id
-        assert "Play a season" not in {moment for moment, _ in tags}, entry_id
+        tags = [
+            (row.moment, row.rules)
+            for row in entry.not_applied
+            if row.effect.startswith(start)
+        ]
+        assert tags == [waits_on], entry_id
 
 
 def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
