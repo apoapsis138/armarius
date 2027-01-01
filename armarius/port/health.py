@@ -44,18 +44,18 @@ from .almanac import full_date
 from .care_form import EditCareForm
 from .conditions import CONDITIONS, CONDITIONS_ADDED
 from .creation import signed
+from .death import DEATH, with_death
 from .forms import Act
 from .health_forms import (
     DeleteWoundForm,
     FatigueRollForm,
-    OverdidItForm,
     RecordWoundForm,
-    RecoveryRollForm,
     SetFatigueForm,
     SleepRollForm,
     wound_named,
 )
 from .medics import Medics, medic_named, with_medic
+from .recovery_forms import BoundRollForm, OverdidItForm, RecoveryRollForm
 from .sheet import (
     Entry,
     Fact,
@@ -123,7 +123,9 @@ def _wounds(context: SeenContext) -> tuple[Entry, ...]:
     return tuple(listed(each) for each in worst_first)
 
 
-def with_wound_acts(found: Subject, listed: SectionView, medics: Medics) -> SectionView:
+def with_wound_acts(
+    found: Subject, listed: SectionView, medics: Medics, *, stays_well_waits: bool
+) -> SectionView:
     """Each wound with what its next roll has added, and what may be done."""
     who, rules = found.character, found.context
     wounds = {each.id: each for each in healing(who)}
@@ -174,6 +176,11 @@ def with_wound_acts(found: Subject, listed: SectionView, medics: Medics) -> Sect
             form=OverdidItForm(character_id=who.id),
             why_not="" if who.wounds else "No wounds",
         ),
+        *(
+            (Act(label="Stamina Roll", form=BoundRollForm(character_id=who.id)),)
+            if stays_well_waits
+            else ()
+        ),
     )
     return replace(
         listed,
@@ -210,7 +217,7 @@ def wound_bands(context: SeenContext) -> tuple[Entry, ...]:
 
 
 def _with_band_acts(found: Subject, listed: SectionView) -> SectionView:
-    if found.standing == "anyone":
+    if found.standing == "anyone" or is_dead(found.character):
         return listed
     levels: dict[str, WoundLevel] = {each: each for each in WOUND_LEVELS}
 
@@ -414,6 +421,7 @@ _HELD: Final = (
 _ALIVE: Final = ("play_state", "dead_on")
 
 HEALTH: Final[Mapping[str, Section]] = {
+    "death": DEATH,
     "wounds": Section(
         title="Health",
         columns=WOUND_COLUMNS,
@@ -426,7 +434,7 @@ HEALTH: Final[Mapping[str, Section]] = {
         columns=("Wound", "Damage past Soak"),
         reads=(*_ALIVE, *_HURT, *_HELD),
         entries=wound_bands,
-        given=alive_in_play,
+        given=lambda context: context.character.play_state == "In Play",
     ),
     "fatigue": Section(
         title="Fatigue",
@@ -454,11 +462,15 @@ HEALTH: Final[Mapping[str, Section]] = {
 
 
 def health_added(
-    medics: Medics,
+    medics: Medics, *, events: tuple[str, ...], stays_well_waits: bool
 ) -> dict[str, Callable[[Subject, SectionView], SectionView]]:
-    """What adds to each section what its viewer may do there."""
+    """What adds to each section what its viewer may do there; `events` are what
+    fell on the day they died."""
     return {
-        "wounds": partial(with_wound_acts, medics=medics),
+        "death": partial(with_death, events=events),
+        "wounds": partial(
+            with_wound_acts, medics=medics, stays_well_waits=stays_well_waits
+        ),
         "wound_track": _with_band_acts,
         "fatigue": _with_fatigue_acts,
         **CONDITIONS_ADDED,

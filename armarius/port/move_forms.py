@@ -4,11 +4,12 @@ Command it becomes, and what is said of it once it is made."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..calendarium import (
     SeasonYear,
     days_between,
+    first_morning,
     in_words,
     next_season,
     season_of,
@@ -24,10 +25,14 @@ from ..commands import (
     UndoAdvance,
     WholeSaga,
 )
-from ..records import LAST_YEAR, UNNAMED, Character, SagaDate
-from ..seats import Viewer, readable
+from ..records import LAST_YEAR, UNNAMED, Character, SagaDate, WhoRolls
+from ..rules import has_days
+from ..seats import DESKTOP, Viewer, readable
 from ..store import SagaReads
 from .almanac import (
+    RECOVERY,
+    STAYS_WELL,
+    Happening,
     SmallCalendar,
     almanac,
     day_and_month,
@@ -38,10 +43,25 @@ from .almanac import (
     short_date,
     typed_date,
 )
-from .forms import Act, Asked, FormRequest, Given, Question, Told, actor_for
+from .entered_dice import DICE_CHOICES, DICE_ENTER, DICE_ROLL
+from .forms import (
+    Act,
+    ActForm,
+    Asked,
+    Choice,
+    FormRequest,
+    Given,
+    Question,
+    Told,
+    actor_for,
+)
+from .recovered_roll import RecoveredRoll
+from .recovery_forms import Aftermath
 from .sheet import DatePanel, Fact, Passage, Summary
 
 ADVANCE_SEASON, UNDO_ADVANCE = "Advance Season", "Undo Advance"
+#: The key of the question of who throws what falls due.
+_DICE = "dice"
 _CHOSEN = "the day you chose."
 #: What is wrong with words that name no day.
 NO_SUCH_DAY = "Type a day of the calendar, such as 18 June 1220."
@@ -60,38 +80,43 @@ class AdvanceForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             days = almanac(saga, viewer, catalog)
-            names = _names(saga, viewer)
+            names, settled = _names(saga, viewer), _settling(saga, viewer)
+            setting = saga.info().who_rolls
         if not days.reaches(self.target):
             return None
         target, now = self.target, days.now
+        way = days.on_the_way(target)
+        dice = _dice(viewer, setting, way)
+        says = ""
+        if self.asks:
+            told = in_lines(way)
+            listed = ("", "On the way:", *told) if told else ()
+            says = "\n".join((_passing(now, target), *listed))
+
         command = Advance(
             actor=actor_for(viewer),
             read=WholeSaga(days.change_counter),
             target=target,
         )
-        asked = Asked(questions=())
-        if self.asks:
-            way = in_lines(days.on_the_way(target))
-            listed = ("", "On the way:", *way) if way else ()
-            says = "\n".join((_passing(now, target), *listed))
-            asked = Asked(questions=(), says=says)
         when = (
             f"the night of {full_date(target)}" if target.night else full_date(target)
         )
         chosen = _CHOSEN if self.asks else "nightfall." if target.night else "morning."
         return FormRequest(
             title=f"Advance to {when}?",
-            asks=lambda _: asked,
-            build=lambda _: command,
+            asks=lambda given: Asked(questions=dice(given), says=says),
+            build=lambda given: replace(command, own_dice=_enters(given)),
             confirm="Advance",
             caution="advance" if self.asks else None,
             done=_told(now, names, chosen),
+            then=settled,
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeasonForm:
-    """The move to the next season, made at once. None once the season its page
+    """The move to the next season, made at once but for the choice of dice where
+    a roll falls due. None once the season its page
     showed is over, so that a second press ends no second season."""
 
     ends: SeasonYear
@@ -99,22 +124,27 @@ class AdvanceSeasonForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        del catalog
         if viewer.role != "storyguide":
             return None
         with saga.snapshot():
-            now, read = saga.info().date, WholeSaga(saga.change_counter)
-            names = _names(saga, viewer)
-        if season_of(now) != self.ends or next_season(self.ends).year > LAST_YEAR:
+            days, setting = almanac(saga, viewer, catalog), saga.info().who_rolls
+            names, settled = _names(saga, viewer), _settling(saga, viewer)
+        now, next_ = days.now, next_season(self.ends)
+        if season_of(now) != self.ends or next_.year > LAST_YEAR:
             return None
-        command = AdvanceSeason(actor=actor_for(viewer), read=read)
-        begun = f"{next_season(self.ends)} has begun."
+        command = AdvanceSeason(
+            actor=actor_for(viewer), read=WholeSaga(days.change_counter)
+        )
+        begun = f"{next_} has begun."
+        due = [each for each in days.due if each.date <= first_morning(next_)]
+        dice = _dice(viewer, setting, due)
         return FormRequest(
             title=ADVANCE_SEASON,
-            asks=lambda _: Asked(questions=()),
-            build=lambda _: command,
+            asks=lambda given: Asked(questions=dice(given)),
+            build=lambda given: replace(command, own_dice=_enters(given)),
             confirm=ADVANCE_SEASON,
             done=_told(now, names, begun),
+            then=settled,
         )
 
 
@@ -230,6 +260,53 @@ def _names(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
         for each in readable(saga, Character, viewer)
         if viewer.runs(each)
     )
+
+
+def _dice(
+    viewer: Viewer, setting: WhoRolls, due: list[Happening]
+) -> Callable[[Given], tuple[Question, ...]]:
+    """Who throws what falls due on the way, asked of the host's own desktop
+    where that is a choice."""
+    rolls = any(each.due[0] in (RECOVERY, STAYS_WELL) for each in due)
+    if viewer != DESKTOP or setting != "allowed" or not rolls:
+        return lambda _: ()
+    choices = tuple(Choice(value=v, label=said) for v, said in DICE_CHOICES.items())
+    return lambda given: (
+        Question(
+            key=_DICE,
+            label="Dice",
+            kind="pick",
+            now=given.get(_DICE, DICE_ROLL),
+            choices=choices,
+        ),
+    )
+
+
+def _enters(given: Given) -> bool:
+    return given.get(_DICE) == DICE_ENTER
+
+
+def _settling(saga: SagaReads, viewer: Viewer) -> Callable[[Applied], ActForm | None]:
+    """What to ask once a move is made: whether to spend Confidence on the roll
+    it rests at, then what came of it for those alive as it began."""
+    alive = tuple(
+        each.id
+        for each in readable(saga, Character, viewer)
+        if viewer.runs(each) and has_days(each)
+    )
+
+    def then(applied: Applied) -> ActForm | None:
+        move, after = applied.move, Aftermath(alive=alive)
+        if move is None or move.rolled_for is None:
+            return after
+        return RecoveredRoll(
+            character_id=move.rolled_for,
+            rolls=tuple(zip(applied.roll_ids, applied.rolls, strict=True)),
+            lost=False,
+            then=after,
+        )
+
+    return then
 
 
 def _weekday_date(date: SagaDate) -> str:

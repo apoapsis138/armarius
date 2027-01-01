@@ -1,26 +1,23 @@
-"""What changes how a character fares in body: a wound recorded or removed, the
-rolls for wounds, Fatigue and sleep, rest, and who and what helps them heal
-(DE pp. 403-406)."""
+"""What changes how a character fares in body: a wound recorded or removed, rest,
+and the rolls for Fatigue and sleep (DE pp. 403-405). The rolls that wounds wait
+on are in `recovery_forms`."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from types import MappingProxyType
 from typing import Final, Literal, cast
 
 from ..catalog import Catalog
 from ..commands import (
-    Applied,
     Command,
     FatigueLost,
     FatigueRoll,
-    OverdidIt,
     RecordsRead,
     RecordWound,
-    RecoveryRoll,
     RemoveWound,
     Rest,
+    RestEveryone,
     RollTonightsSleep,
 )
 from ..commands.rolling import RollCommand
@@ -34,11 +31,7 @@ from ..records import (
 )
 from ..rules import (
     MOST_TERRIFIED,
-    RECOVERY_TABLE,
-    STABLE_BONUS,
     WOUND_PENALTIES,
-    RecoveryResult,
-    Roll,
     RuleContext,
     Severity,
     cant_die,
@@ -47,30 +40,24 @@ from ..rules import (
     has_night_terrors,
     healing,
     mode_thrown,
-    recovery_result,
-    recovery_roll,
-    recovery_waiting,
+    passes_with_time,
     size_total,
     sleep_roll,
     soak_total,
     with_every_roll,
-    worst_wound,
     wound_dealt,
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .almanac import full_date
 from .creation import called, signed
-from .entered_dice import RollOutcome, made_with, tell_of
+from .death import CAUSES, DeathWindow
+from .entered_dice import RollOutcome, made_with
 from .entry_choices import Asking
-from .forms import ActForm, Answer, Asked, FormRequest, Told
-from .medics import Medics, medics_of, with_medic
+from .forms import Act, ActForm, Answer, Asked, FormRequest, actor_for
 from .roll_forms import RollAsked, roll_request
 from .subject import Subject, run_by, subject
 
-CAUSES: Final[Mapping[WoundCause, str]] = MappingProxyType(
-    {"injury": "Injury", "disease": "Disease", "poison": "Poison"}
-)
+REST_EVERYONE: Final = "Rest Everyone"
 _DAMAGE: Final = "damage"
 
 
@@ -148,6 +135,7 @@ class RecordWoundForm:
             asks=lambda given: answered(given)[0].asked(),
             build=build,
             confirm="Record",
+            then=lambda _: DeathWindow(character_id=self.character_id),
         )
 
 
@@ -164,7 +152,13 @@ def _dealt(context: RuleContext, dealt: Severity, *, knows: bool) -> str:
         return said[0].lower() + said[1:]
     if knows and cant_die(context):
         return "an Incapacitating Wound, as their Death Prophecy isn't met"
-    return _dies(context)
+    return dies(context)
+
+
+def dies(context: RuleContext) -> str:
+    """That they die, for one who may not know that they won't."""
+    unless = ", unless their Death Prophecy isn't met" if cant_die(context) else ""
+    return f"they die{unless}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -204,167 +198,6 @@ def wound_named(character: Character, wound: Wound) -> str:
     return f"{wound.level} Wound"
 
 
-# --- Recovery ---
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class RecoveryOutcome:
-    """What a Recovery roll does, by what its total comes to."""
-
-    title: str
-    level: WoundLevel
-    means: Mapping[RecoveryResult, str]
-
-    def tell(self, applied: Applied) -> Told:
-        return tell_of(applied, self.title, made_with("Recovery Total"), self._did)
-
-    def _did(self, roll: Roll) -> str:
-        said = self.means[recovery_result(self.level, roll.total)]
-        return f"{said[0].upper()}{said[1:]}."
-
-    def steps(self) -> str:
-        """What each total would do, the best first."""
-        table = RECOVERY_TABLE[self.level]
-        steps: tuple[tuple[str, RecoveryResult], ...] = (
-            (f"{table.better} or more", "better"),
-            (f"{table.stable} to {table.better - 1}", "stable"),
-            (f"{table.stable - 1} or less", "worse"),
-        )
-        return " ".join(f"{total}: {self.means[does]}." for total, does in steps)
-
-
-def _means(
-    context: RuleContext, wound: Wound, *, knows: bool
-) -> dict[RecoveryResult, str]:
-    """What each result does to them (DE pp. 75, 135, 405), as far as one who
-    `knows` whether a Death Prophecy is met, or doesn't, may be told."""
-    if wound == context.character.lingering_injury_aggravated:
-        return {
-            "better": "it is as it was",
-            "stable": f"it holds, +{STABLE_BONUS} next time",
-            "worse": "it starts to recover again",
-        }
-    if wound.level == "Incapacitating":
-        return {
-            "better": "every Incapacitating Wound becomes Heavy",
-            "stable": "they live, -1 next time",
-            "worse": "they live, -1 next time"
-            if knows and cant_die(context)
-            else _dies(context),
-        }
-    at = WOUND_LEVELS.index(wound.level)
-    lesser = f"it becomes a {WOUND_LEVELS[at - 1]} Wound" if at else "it heals"
-    worse = WOUND_LEVELS[at + 1]
-    article = "an" if worse == "Incapacitating" else "a"
-    return {
-        "better": lesser,
-        "stable": f"it holds, +{STABLE_BONUS} next time",
-        "worse": f"it becomes {article} {worse} Wound",
-    }
-
-
-def _dies(context: RuleContext) -> str:
-    """That they die, for one who may not know that they won't."""
-    unless = ", unless their Death Prophecy isn't met" if cant_die(context) else ""
-    return f"they die{unless}"
-
-
-def _recovery_total(context: RuleContext, wound: Wound, medics: Medics) -> int:
-    terms, _ = recovery_roll(with_medic(context, wound, medics), wound)
-    return with_every_roll(context, terms, "stress").total
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class RecoveryRollForm:
-    """A Recovery roll that waits for a wound."""
-
-    character_id: str
-    wound_id: str
-
-    def request(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest[Command | ActForm] | None:
-        asked = self.asked(saga, viewer, catalog)
-        return asked and roll_request(asked[0], viewer, asked[1])
-
-    def asked(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> tuple[Subject, RollAsked] | None:
-        with saga.snapshot():
-            found = alive(saga, viewer, self.character_id, catalog)
-            if found is None:
-                return None
-            medics = medics_of(saga, viewer, found.character, catalog)
-        who, now = found.character, found.context.saga.date
-        wound = recovery_waiting(who, now, self.wound_id)
-        if wound is None:
-            return None
-        total = _recovery_total(found.context, wound, medics)
-        title = f"Recovery: {called(found.seen)}, {wound_named(who, wound)}"
-        outcome = RecoveryOutcome(
-            title=title,
-            level=wound.level,
-            means=_means(found.context, wound, knows=found.standing == "storyguide"),
-        )
-        command = RecoveryRoll(
-            actor=found.actor,
-            read=found.read,
-            character_id=self.character_id,
-            wound_id=wound.id,
-        )
-        return found, RollAsked(
-            title=title,
-            says=f"{full_date(now)}. Recovery Total {signed(total)}. {outcome.steps()}",
-            outcome=outcome,
-            makes=lambda _: command,
-        )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class OverdidItForm:
-    character_id: str
-
-    def request(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest[Command | ActForm] | None:
-        with saga.snapshot():
-            found = alive(saga, viewer, self.character_id, catalog)
-            wound = found and worst_wound(found.character)
-            if not found or not wound:
-                return None
-            medics = medics_of(saga, viewer, found.character, catalog)
-        total = _recovery_total(found.context, wound, medics)
-        named = wound_named(found.character, wound)
-        knows = found.standing == "storyguide"
-        worse = _means(found.context, wound, knows=knows)["worse"]
-        if wound.level == "Incapacitating" and knows and cant_die(found.context):
-            worse = "nothing changes"
-        outcome = RecoveryOutcome(
-            title=f"Overdid It: {called(found.seen)}",
-            level=wound.level,
-            means={
-                "better": "nothing changes",
-                "stable": "nothing changes",
-                "worse": worse,
-            },
-        )
-        least = RECOVERY_TABLE[wound.level].stable
-        command = OverdidIt(
-            actor=found.actor, read=found.read, character_id=self.character_id
-        )
-        return roll_request(
-            found,
-            viewer,
-            RollAsked(
-                title=outcome.title,
-                says=f"{named}, Recovery Total {signed(total)}. {least - 1} or less: "
-                f"{worse}. More: nothing changes.",
-                outcome=outcome,
-                makes=lambda _: command,
-            ),
-        )
-
-
 # --- Fatigue and sleep ---
 
 
@@ -394,6 +227,40 @@ class SetFatigueForm:
             asks=lambda _: Asked(questions=()),
             build=lambda _: command,
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RestEveryoneForm:
+    """All their Short-Term Fatigue back for everyone In Play, done at once."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        command = RestEveryone(actor=actor_for(viewer))
+        return FormRequest(
+            title=REST_EVERYONE,
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: command,
+        )
+
+
+def rest_everyone(viewer: Viewer, readable: Iterable[Character]) -> Act | None:
+    """Offered to any storyguide; `readable` are the characters they may read."""
+    if viewer.role != "storyguide":
+        return None
+    tired = any(
+        each.play_state == "In Play"
+        and each.short_term_fatigue
+        and passes_with_time(each)
+        for each in readable
+    )
+    return Act(
+        label=REST_EVERYONE,
+        form=RestEveryoneForm(),
+        why_not="" if tired else "Nobody is tired",
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

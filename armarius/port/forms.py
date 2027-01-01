@@ -285,7 +285,7 @@ def _made(_answers: Mapping[str, Answer], _: Applied) -> Told | None:
     return None
 
 
-def _nothing_next(_: Applied) -> ActForm | None:
+def nothing_next(_: Applied) -> ActForm | None:
     return None
 
 
@@ -331,7 +331,9 @@ class FormRequest[Built = Command]:
     done: Callable[[Mapping[str, Answer], Applied], Told | None] = _made
     #: What to ask next once it is applied, if that leads to anything. It reads
     #: the saga as the change left it, so it may find nothing to ask.
-    then: Callable[[Applied], ActForm | None] = _nothing_next
+    then: Callable[[Applied], ActForm | None] = nothing_next
+    #: What to ask next if it is left.
+    left: ActForm | None = None
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import MAY_CAST, new_saga, writer_on
+from conftest import INFO, MAY_CAST, new_saga, writer_on
 from rules_kit import wound
 from sources_kit import (
     FEN_LORE,
@@ -26,7 +26,7 @@ from sources_kit import (
 )
 
 import armarius.port
-from armarius.calendarium import days_later, season_of
+from armarius.calendarium import days_later, last_night, season_of
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
     Advance,
@@ -314,6 +314,20 @@ HURT = replace(
     ),
     reserves_on=True,
 )
+DEAD = replace(FLAMMA, id="ch-dead", dead_on=LONG_AGO, death_cause="injury")
+AWAY = Covenant(id="cov-away", name="Away", known=True, place_id=DELL.id)
+BOUND = replace(
+    FLAMMA,
+    id="ch-bound",
+    covenant_id=AWAY.id,
+    virtues_and_flaws=(
+        TakenEntry(
+            id="vf_bound_to_realm",
+            copy_id="c-bound",
+            choices=(Chosen(blank="realm", value="faerie"),),
+        ),
+    ),
+)
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
@@ -371,11 +385,16 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     )
     (tmp_path / "hurt").mkdir()
     # One whose date hasn't moved, so that a roll still waits in it.
-    still = new_saga(tmp_path / "hurt", HURT)
+    still = new_saga(tmp_path / "hurt", HURT, DEAD)
+    (tmp_path / "ends").mkdir()
+    # One whose season ends tonight, in no aura that keeps them well.
+    ends = replace(INFO, date=last_night(season_of(INFO.date)), who_rolls="allowed")
+    ends = new_saga(tmp_path / "ends", DELL, AWAY, BOUND, info=ends)
     with (
         writer_on(path) as writer,
         SagaReader.open(path) as saga,
         SagaReader.open(still) as hurt,
+        SagaReader.open(ends) as ending,
     ):
         assert isinstance(
             writer.submit(
@@ -411,7 +430,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "DeleteEntryForm.entry_id": (MARKET.id,),
             "RevealEntryForm.entry_id": (VIGIL.id,),
             "HideEntryForm.entry_id": (MARKET.id,),
-            "character_id": tuple(who.id for who in (*CAST, HURT)),
+            "character_id": tuple(who.id for who in (*CAST, HURT, DEAD, BOUND)),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
@@ -493,18 +512,18 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                     ),
                 ),
             ),
-            "roll_id": ("r-1",),
-            "roll": (fell,),
-            "made": (RecoveredRoll(character_id=FLAMMA.id, roll_id="r-1", roll=fell),),
+            "rolls": ((("r-1", fell),),),
+            "made": (RecoveredRoll(character_id=FLAMMA.id, rolls=(("r-1", fell),)),),
+            "alive": ((DEAD.id,),),
         }
+        asked_in = (saga, hurt, ending)
         unopened = set[str]()
         for form in _form_classes():
             name = f"{form.__module__}.{form.__name__}"
             unopened.add(name)
             for made in _made(form, values):
-                asks = made.request(saga, DESKTOP, catalog) or made.request(
-                    hurt, DESKTOP, catalog
-                )
+                each = (made.request(at, DESKTOP, catalog) for at in asked_in)
+                asks = next(filter(None, each), None)
                 if asks is not None:
                     unopened.discard(name)
                     _assert_json_roundtrip(asks.asked(), name)

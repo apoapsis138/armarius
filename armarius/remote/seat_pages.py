@@ -21,6 +21,8 @@ from typing import cast
 
 from ..catalog import Catalog
 from ..commands import (
+    Advance,
+    AdvanceSeason,
     Applied,
     Command,
     NeedsConfirmation,
@@ -46,7 +48,9 @@ from ..port.identity import SetScoreForm
 from ..port.pages import PageAsk, read_page
 from ..port.recovered_roll import RecoveredRoll
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
-from ..seats import Viewer
+from ..records import Character
+from ..rules import has_days
+from ..seats import Viewer, readable
 from ..store import SagaReads, StoreError
 from .page_asks import (
     Answering,
@@ -154,12 +158,7 @@ class SeatPages:
                 self._forms.pop(asking.form_id, None)
                 return Nothing()
             case LostRoll():
-                again = LatestRoll(
-                    actor=actor_for(look.viewer),
-                    character_id=asking.character_id,
-                    roll_request_id=asking.roll_request_id,
-                )
-                return _sending(again, partial(self._found_again, asking))
+                return self._look_for(look, asking, _rolled_for(look, asking))
             case AskForm() | TickEntry() | SubmitForm():
                 pass
         return self._about_form(look, asking, request_id)
@@ -208,6 +207,7 @@ class SeatPages:
             cancel=request.cancel,
             asked=request.asked(),
             caution=request.caution,
+            left=self.keep(request.left) if request.left else "",
         )
         self._forms[opened.form_id] = _Open(make, request, once)
         if len(self._forms) > MOST_FORMS:
@@ -245,7 +245,7 @@ class SeatPages:
         # other's, and a change made is never asked for again.
         del self._forms[asking.form_id]
         if isinstance(made, Command | UndoAdvance):
-            if isinstance(made, RollCommand):
+            if isinstance(made, RollCommand | Advance | AdvanceSeason):
                 made = replace(made, request_id=request_id)
             return _sending(made, partial(self._sent, held, asking))
         if isinstance(made, Ticked | tuple):
@@ -262,20 +262,41 @@ class SeatPages:
         match result:
             case Applied():
                 told = held.request.done(asking.given, result)
-                return Made(created_id=result.created_id, told=told)
+                following = held.request.then(result)
+                return Made(
+                    created_id=result.created_id,
+                    told=told,
+                    then=self.keep(following) if following else "",
+                )
             case NeedsConfirmation():
                 down = TurnedDown(reason="invalid", words=result.words)
             case Refused():
                 down = replace(_down(result), told=held.request.refused(result))
         return self._remade(look, held, asking.form_id, down)
 
-    def _found_again(self, asking: LostRoll, result: Result, look: Look) -> Answering:
-        if not isinstance(result, Applied):
+    def _look_for(
+        self, look: Look, asking: LostRoll, characters: tuple[str, ...]
+    ) -> Answering | ToSend:
+        """The roll that was lost, looked for on each of `characters` in turn."""
+        if not characters:
             return Nothing()
+        again = LatestRoll(
+            actor=actor_for(look.viewer),
+            character_id=characters[0],
+            roll_request_id=asking.roll_request_id,
+        )
+
+        def then(result: Result, look: Look) -> Answering | ToSend:
+            if isinstance(result, Applied):
+                return self._found_again(characters[0], result, look)
+            return self._look_for(look, asking, characters[1:])
+
+        return _sending(again, then)
+
+    def _found_again(self, character_id: str, result: Applied, look: Look) -> Answering:
         made = RecoveredRoll(
-            character_id=asking.character_id,
-            roll_id=result.roll_ids[0],
-            roll=result.rolls[0],
+            character_id=character_id,
+            rolls=tuple(zip(result.roll_ids, result.rolls, strict=True)),
         )
         opened = self._open(look, partial(_request, made))
         if not isinstance(opened, Nothing):
@@ -317,6 +338,18 @@ class SeatPages:
             return TurnedDown(reason="invalid", words=result.words)
 
         return _sending(saving.command, then)
+
+
+def _rolled_for(look: Look, asking: LostRoll) -> tuple[str, ...]:
+    """Whoever a lost roll may have been for, the one the seat had on show
+    first."""
+    shown = (asking.character_id,) if asking.character_id else ()
+    others = (
+        each.id
+        for each in readable(look.saga, Character, look.viewer)
+        if look.viewer.runs(each) and has_days(each)
+    )
+    return tuple(dict.fromkeys((*shown, *others)))
 
 
 def _request(form: ActForm, look: Look) -> _Request | None:

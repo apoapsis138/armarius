@@ -28,7 +28,7 @@ from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 from .creation import signed
 from .entry_choices import Asking
-from .forms import ActForm, Answer, Asked, FormRequest, Question, Told
+from .forms import ActForm, Answer, Asked, FormRequest, Question, Told, nothing_next
 from .rolls import dice_line
 
 DiceChoice = Literal["roll", "enter"]
@@ -218,7 +218,7 @@ class EnteredDiceForm:
     #: What the roll is for and what each total would do.
     says: str = ""
     #: What to ask once it is made.
-    then: ActForm | None = None
+    then: Callable[[Applied], ActForm | None] = nothing_next
 
     def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -247,7 +247,7 @@ class EnteredDiceForm:
             asks=asks,
             build=build,
             done=lambda _answers, applied: self.outcome.tell(applied),
-            then=lambda _applied: self.then,
+            then=self.then,
         )
 
     def request(

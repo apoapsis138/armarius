@@ -16,7 +16,7 @@ from ..commands.rolling import RollCommand
 from ..seats import Viewer
 from .entered_dice import DICE_ENTER, EnteredDiceForm, Telling, ask_dice_choice
 from .entry_choices import Asking
-from .forms import ActForm, Answer, Asked, FormRequest, Told
+from .forms import ActForm, Answer, Asked, FormRequest, Told, nothing_next
 from .subject import Subject
 
 
@@ -31,7 +31,7 @@ class RollAsked:
     makes: Callable[[Asking], RollCommand]
     confirm: str = "Roll"
     #: What to ask once it is made.
-    then: ActForm | None = None
+    then: Callable[[Applied], ActForm | None] = nothing_next
 
 
 def roll_request(
@@ -66,5 +66,5 @@ def roll_request(
         build=build,
         confirm=roll.confirm,
         done=done,
-        then=lambda _: roll.then,
+        then=roll.then,
     )

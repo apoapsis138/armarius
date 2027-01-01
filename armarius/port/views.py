@@ -83,6 +83,7 @@ from .almanac import full_date
 from .biography import with_biography_act, with_notes_act
 from .casting_notes import marked, with_casting_notes
 from .creation import MoveToCreationForm, MoveToPlayForm, called, checks_of, signed
+from .death import events_on
 from .deleting import delete_act
 from .description import (
     DESCRIPTION,
@@ -123,6 +124,7 @@ from .personal_gear import (
     with_gear_notes,
 )
 from .portrait import portrait_edits
+from .recovery_forms import stays_well_waits
 from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
@@ -798,6 +800,9 @@ def character_sheet(
         )
         panel = date_panel(saga, viewer)
         remark = season_remark(saga, viewer, viewed.seen, catalog)
+        waits = stays_well_waits(saga, viewer, character_id, catalog)
+        died = viewed.character.dead_on
+        events = events_on(saga, viewer, died, catalog) if died else ()
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -808,7 +813,7 @@ def character_sheet(
 
     added = {
         **_ADDED,
-        **health_added(medics),
+        **health_added(medics, events=events, stays_well_waits=waits),
         "hermetic_background": partial(with_sigil, holder=holder),
     }
 

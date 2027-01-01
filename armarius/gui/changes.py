@@ -19,6 +19,7 @@ from ..commands import Applied, NeedsConfirmation, Refused
 from ..port import (
     OUT_OF_DATE,
     Act,
+    ActForm,
     Edit,
     Picked,
     SheetView,
@@ -251,7 +252,14 @@ class Changes:
         if isinstance(box.outcome, Applied):
             cautions.turn_off(request.caution, box.tick, win, win.tell)
             self._tell(box.request.done(box.answers, box.outcome))
+            self._ask_next(box.request.then(box.outcome))
+        elif box.outcome is None and not (answering and answering.why_over()):
+            self._ask_next(request.left)
         return self.show(box.outcome)
+
+    def _ask_next(self, form: ActForm | None) -> None:
+        if form is not None:
+            self.show(self._send(form))
 
     def _tell(self, told: Told | None) -> None:
         """Say it in a notice, or in the Inspector if it is for that."""
@@ -268,6 +276,7 @@ class Changes:
         result = self._send(request.command({}))
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
+            self._ask_next(request.then(result))
         else:
             opening.close()
         told = request.refused(result) if isinstance(result, Refused) else None

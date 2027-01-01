@@ -34,7 +34,8 @@ from armarius.port import Entry, SectionView, SheetView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.entered_dice import EnteredDiceForm
 from armarius.port.forms import ActForm, Answer
-from armarius.port.health_forms import OverdidItForm, RecordWoundForm, RecoveryRollForm
+from armarius.port.health_forms import RecordWoundForm
+from armarius.port.recovery_forms import OverdidItForm, RecoveryRollForm
 from armarius.records import AbilityXp, Character, MagicalAid, Medic, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -168,14 +169,10 @@ def test_who_may_do_what_to_their_health(path: Path, tmp_path: Path):
         for each in bens.sections
         if each.key in HEALTH
     )
-    for who in (
-        replace(GUNNAR, play_state="In Creation"),
-        replace(GUNNAR, dead_on=TODAY, death_cause="injury"),
-    ):
-        folder = tmp_path / who.play_state.replace(" ", "")
-        folder.mkdir()
-        shown = _sheet(new_saga(folder, who), DESKTOP)
-        assert not HEALTH & {each.key for each in shown.sections}
+    (tmp_path / "making").mkdir()
+    making = new_saga(tmp_path / "making", replace(GUNNAR, play_state="In Creation"))
+    shown = _sheet(making, DESKTOP)
+    assert not HEALTH & {each.key for each in shown.sections}
 
 
 def test_a_hidden_medic_is_named_to_nobody_else(path: Path):
