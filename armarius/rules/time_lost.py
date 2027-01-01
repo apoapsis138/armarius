@@ -19,7 +19,8 @@ MODERATE: Final = -3
 SEVERE: Final = -6
 WOUNDS_CITATION: Final = Citation(book=DE_BOOK, page=405, verified=True)
 DISTRACTION_CITATION: Final = Citation(book=DE_BOOK, page=379, verified=True)
-#: The book counts months lost, of which a season has three.
+#: The book counts months lost, of which a season has three (DE p. 379). It
+#: gives none a length in days: 30 is how Armarius reads it.
 DAYS_IN_MONTH: Final = 30
 MONTHS_IN_SEASON: Final = 3
 #: What a season's activity asks of a body: study, work in a laboratory or at a

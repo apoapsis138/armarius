@@ -97,9 +97,11 @@ class PlanSeason(Command):
             self._refuse_drop(change, who, changing)
             return self._drop(change, name, changing)
         days_away = self._days_away(held)
-        lost = time_lost(who, self.season, days_away)
-        if stops := season_hindrance(context, self.activity, lost):
-            raise Refusal(stops.words)
+        away = {when(each): each.days_away for each in changing}
+        for season, days in (away | {self.season: days_away}).items():
+            lost = time_lost(who, season, days)
+            if stops := season_hindrance(context, self.activity, lost):
+                raise Refusal(stops.words)
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
         place_id = self._place(change, who)

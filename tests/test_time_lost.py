@@ -4,6 +4,7 @@ as the date moves, and what puts them back (DE p. 405)."""
 from __future__ import annotations
 
 import json
+import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -31,12 +32,14 @@ from armarius.commands import (
 from armarius.commands.due import Due, DueSource, Outcome, Working
 from armarius.port import planned_seasons, seasons_owed
 from armarius.records import (
+    AbilityXp,
     Activity,
     Character,
     DaysHurt,
     PlanSubject,
     SagaDate,
     SagaInfo,
+    SeasonPlan,
     Wound,
     WoundLevel,
 )
@@ -48,7 +51,7 @@ from armarius.remote.protocol import (
 from armarius.rules import NO_TIME_LOST, TimeLost, seasons, time_lost
 from armarius.rules.time_lost import Effort, kept_from
 from armarius.seats import Viewer, seat_view
-from armarius.store import SagaReader, SagaReads
+from armarius.store import SagaReader, SagaReads, SagaStore
 
 SUMMER = SeasonYear("Summer", 1220)
 AWARENESS = PlanSubject(ability_id="ab_awareness")
@@ -395,6 +398,75 @@ def test_a_change_to_a_plan_keeps_what_its_storyguide_ruled(
     refused(spring_is, seat="sg", activity=WATCH, ruling=SeasonRuling(days_away=93))
     plan("sg", activity=None, later=True)
     assert rulings(path) == rest
+
+
+def test_days_away_outlast_the_run_they_are_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """They hold up what the rest of a run is changed to, and stay planned when it
+    gets to its goal early."""
+    who = Character(
+        id="ann",
+        name="Ann",
+        type="companion",
+        owner="ana",
+        abilities=(AbilityXp(id="ab_awareness", xp=3),),
+    )
+    first = SeasonPlan(
+        id="p1",
+        character_id="ann",
+        year=1220,
+        season="Spring",
+        activity=WATCH,
+        run_id="run",
+        goal=1,
+    )
+    away = replace(first, id="p2", season="Summer", days_away=92)
+    path = new_saga(
+        tmp_path, who, first, away, replace(first, id="p3", season="Autumn")
+    )
+    doing = seasons.ACTIVITIES["exposure"]
+    with monkeypatch.context() as patch:
+        study = replace(doing, effort="study")
+        patch.setattr(seasons, "ACTIVITIES", {"exposure": study})
+        later = planning(path, Desk(), activity=WATCH, who="ann", later=True)
+        with writer_on(path) as writer:
+            assert_refused_unchanged(
+                writer, path, later, reason="invalid", match="lost all three months"
+            )
+    with writer_on(path) as writer:
+        done(writer, AdvanceSeason(actor=Desk(), read=whole(path), sources=()))
+    assert rulings(path) == [("Spring", 0, False), ("Summer", 92, False)]
+    assert [(each.run_id, each.goal) for each in plans(path, "ann")][1] == ("", None)
+
+
+@pytest.mark.parametrize(("moderate", "severe"), [(0, 0), (-1, 2), (92, 1), (True, 0)])
+def test_days_hurt_are_some_of_one_season(moderate: int, severe: int):
+    with pytest.raises((TypeError, ValueError)):
+        spring(moderate=moderate, severe=severe)
+
+
+def test_an_older_saga_opens_with_no_days_hurt_or_away(tmp_path: Path):
+    who = Character(id="ann", name="Ann")
+    plan = SeasonPlan(
+        id="p1", character_id="ann", year=1220, season="Spring", activity=WATCH
+    )
+    path = new_saga(tmp_path, who, plan)
+    with sqlite3.connect(path) as raw:
+        for table, names in (
+            ("character", ("days_hurt",)),
+            ("season_plan", ("days_away", "work_excused")),
+        ):
+            ((body,),) = raw.execute(f"SELECT body FROM {table}")
+            fields = json.loads(body)
+            for name in names:
+                del fields[name]
+            raw.execute(f"UPDATE {table} SET body = ?", (json.dumps(fields),))
+        raw.execute("PRAGMA user_version = 30")
+    raw.close()
+    with SagaStore.open(path) as saga:
+        assert saga.get(Character, "ann").record == who
+        assert saga.get(SeasonPlan, "p1").record == plan
 
 
 def test_a_run_goes_on_excused_but_not_away_and_a_viewer_is_told_why(

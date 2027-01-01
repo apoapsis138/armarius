@@ -116,7 +116,7 @@ def season_hindrance(
 def season_gains(
     context: RuleContext, activity: Activity, lost: TimeLost = NO_TIME_LOST
 ) -> tuple[PlanGain, ...]:
-    """What a season of it gives them in each subject that it gives anything in."""
+    """A subject that gets nothing of it is left out."""
     return ACTIVITIES[activity.name].gains(context, activity, lost)
 
 

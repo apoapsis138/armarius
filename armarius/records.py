@@ -1423,7 +1423,8 @@ class DaysHurt(Kept):
     Pattern: Value Object."""
 
     #: How far they are counted, whose season they are of. Nights before it are
-    #: never counted again, even if the date is set back.
+    #: not counted again if the date is set back within that season. To be hurt in
+    #: any other season starts anew, as only one is kept.
     until: SagaDate
     #: At a Wound Penalty of -3 to -5.
     moderate: int = 0
