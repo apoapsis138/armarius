@@ -10,6 +10,7 @@ from typing import cast
 import pytest
 from conftest import assert_refused_unchanged, made_up_pack, new_saga, writer_on
 from rules_kit import wound
+from test_vis_hunger import HUNGRY
 
 from armarius.calendarium import next_after
 from armarius.catalog import Catalog, load_definitive_edition
@@ -39,10 +40,13 @@ from armarius.port import (
     HideEntryForm,
     MonthGridView,
     RevealEntryForm,
+    SagaView,
     saga_view,
 )
 from armarius.port.almanac import typed_date
+from armarius.port.pages import Page, PageAsk
 from armarius.records import (
+    TROUPE,
     CalendarEntry,
     Character,
     Condition,
@@ -50,8 +54,11 @@ from armarius.records import (
     Recurrence,
     SagaDate,
     SagaInfo,
+    SeasonYear,
+    VisHunger,
 )
-from armarius.seats import DESKTOP, Viewer
+from armarius.remote.seat_pages import Look, SeatPages
+from armarius.seats import DESKTOP, TABLE, Viewer
 from armarius.store import SagaReader
 
 ANA = Viewer("ana", "player")
@@ -222,8 +229,8 @@ def test_advance_until_offers_each_event_once_by_the_seasons_end(
 def test_the_calendar_marks_what_each_due_source_has_next(
     tmp_path: Path, catalog: Catalog
 ) -> None:
-    """Short-Term Fatigue is left out: any move at all ends it. So is a hunger for
-    vis, which comes due only with the season's end."""
+    """Short-Term Fatigue is left out: any move at all ends it. A hunger for vis
+    comes due only with the season's end."""
     cold = Condition(
         id="cold",
         name="Chill",
@@ -245,6 +252,43 @@ def test_the_calendar_marks_what_each_due_source_has_next(
     assert sorted(days) == [day for day, names in marked.items() if names]
     assert marked[10] == ["Hard travel: Gunnar"]
     assert view.until[1].name == "Next thing due: Hard travel, Gunnar"
+
+
+def test_a_hunger_for_vis_is_marked_for_its_own_player_and_storyguide_alone(
+    tmp_path: Path, catalog: Catalog
+) -> None:
+    """On its season's last day until the season has had its pawn. Everyone may
+    read who these characters are, and the troupe's has no player of their own."""
+    bob = replace(HUNGRY, name="Bob", wounds=GUNNAR.wounds)
+    shared = replace(HUNGRY, id="shared", name="Una", owner=TROUPE)
+    marked = ("Hunger for Ignem vis: Bob", "due")
+    path = new_saga(tmp_path, bob, shared, info=INFO)
+
+    def sent(viewer: Viewer, month: int | None = None) -> MonthGridView:
+        """As a seat's host makes the page, which the desktop is given too."""
+        with SagaReader.open(path) as saga:
+            asked = PageAsk(month=month)
+            page = SeatPages(viewer).answer(Look(saga, viewer, catalog), asked)
+        assert isinstance(page, Page) and isinstance(page.view, SagaView)
+        assert page.view.calendarium == grid(path, catalog, viewer, month)
+        return page.view.calendarium
+
+    august = JUNE + 2
+    assert marked in names(sent(SG, august), 31)
+    assert ("Hunger for Ignem vis: Una", "due") in names(sent(SG, august), 31)
+    ben = sent(Viewer("ben", "player"), august)
+    assert names(ben, 31) == [marked]
+    assert not ben.until and not any(day.on_the_way for day in ben.days)
+    # Their own Recovery roll is still the storyguide's to know of.
+    assert not any(day.events for day in sent(Viewer("ben", "player")).days[:20])
+    for other in (ANA, TABLE, Viewer("other", "storyguide")):
+        assert "Hunger" not in repr(sent(other, august))
+
+    fed = VisHunger(form="ignem", last_season_covered=SeasonYear("Summer", 1220))
+    (tmp_path / "fed").mkdir()
+    path = new_saga(tmp_path / "fed", replace(bob, vis_hungers=(fed,)), info=INFO)
+    for viewer in (SG, Viewer("ben", "player")):
+        assert names(sent(viewer, august), 31) == []
 
 
 def test_an_entry_is_edited_from_the_days_it_has(

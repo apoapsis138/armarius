@@ -46,8 +46,18 @@ def hunger_for(character: Character, form: Form) -> VisHunger:
     return next(kept, VisHunger(form=form))
 
 
-def is_settled(hunger: VisHunger, season: SeasonYear) -> bool:
-    """Whether that season has had its pawn, or taken its level."""
+def unsettled_hungers(context: RuleContext) -> tuple[Form, ...]:
+    """Each Form they hunger for that the saga's season has neither had a pawn
+    of nor taken a level for."""
+    season = season_of(context.saga.date)
+    return tuple(
+        form
+        for form in forms_hungered_for(context)
+        if not _is_settled(hunger_for(context.character, form), season)
+    )
+
+
+def _is_settled(hunger: VisHunger, season: SeasonYear) -> bool:
     return season in (hunger.last_season_covered, hunger.last_season_hungry)
 
 
@@ -125,10 +135,11 @@ def check_raw_vis(context: RuleContext) -> tuple[Check, ...]:
             found.append(_advice(context, taken, entry.citation, fact.words))
     if not has_days(character):
         return tuple(found)
-    season = season_of(context.saga.date)
-    for form, (taken, citation) in _hungers(context).items():
+    hungers = _hungers(context)
+    for form in unsettled_hungers(context):
+        taken, citation = hungers[form]
         lot, held = vis_for_hunger(character, form, context.catalog)
-        if lot or not held or is_settled(hunger_for(character, form), season):
+        if lot or not held:
             continue
         taints = names_of_taints((each.taint for each in held), context.catalog)
         words = (

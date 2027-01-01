@@ -16,11 +16,10 @@ from ..rules import (
     forms_hungered_for,
     gone_hungry,
     has_days,
-    hunger_for,
     is_dead,
-    is_settled,
     names_of_taints,
     spend_vis,
+    unsettled_hungers,
     vis_for_hunger,
     vis_words,
     without_ended_hungers,
@@ -76,8 +75,7 @@ def vis_hunger_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | N
     lost. Due before any, at once, is the end of a hunger whose Flaw a source out
     of play no longer gives them, so that nights of rest give its levels back."""
     info = saga.info()
-    season = season_of(info.date)
-    night = last_night(season)
+    night = last_night(season_of(info.date))
     people = [
         RuleContext(saga=info, character=stored.record, aura=NO_AURA, catalog=catalog)
         for stored in saga.find(Character)
@@ -93,10 +91,7 @@ def vis_hunger_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | N
     if last < night:
         return None
     found: list[tuple[str, Form]] = [
-        (each.character.id, form)
-        for each in people
-        for form in forms_hungered_for(each)
-        if not is_settled(hunger_for(each.character, form), season)
+        (each.character.id, form) for each in people for form in unsettled_hungers(each)
     ]
     if not found:
         return None
