@@ -378,7 +378,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         eval_seam.dispatch_tick(*args, ui, still, done)
 
     def _ask_part[Picked](self, part: eval_seam.Part[Picked]) -> Picked | None:
-        asking = part.of(self.request, self._evaluator, self.given)
+        asking = part.of(self.request, self._evaluator, self.given, self._asked)
         return self._asked_first(*asking)
 
     def _asked_first[Picked](

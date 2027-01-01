@@ -168,9 +168,12 @@ def grey_of(colour: str) -> str:
 
 
 def in_greys(picture: QPixmap) -> QPixmap:
-    return QPixmap.fromImage(
-        picture.toImage().convertToFormat(QImage.Format.Format_Grayscale8)
-    )
+    image, formats = picture.toImage(), QImage.Format
+    grey = image.convertToFormat(formats.Format_Grayscale8)
+    if image.hasAlphaChannel():
+        grey = grey.convertToFormat(formats.Format_ARGB32)
+        grey.setAlphaChannel(image.convertToFormat(formats.Format_Alpha8))
+    return QPixmap.fromImage(grey)
 
 
 def person_symbol(house: str) -> Path:

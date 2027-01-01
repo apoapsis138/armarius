@@ -121,7 +121,6 @@ class EntriesField(QWidget):
         picked = self._ask(
             Part(
                 title=self._question.opens if adding else block.name,
-                now=Asked(questions=block.questions),
                 narrow=narrow,
                 spread=lambda given: {key: changed(told(given))},
                 build=told,

@@ -34,7 +34,14 @@ class QuickTick(QCheckBox):
     def __init__(self, toggle: str, name: str) -> None:
         super().__init__()
         self.names = toggle
+        #: What keeps them to as many as a sheet has room for, once it is placed.
+        self.limit: Callable[[], None] | None = None
+        self.toggled.connect(self._ticked)
         self.setAccessibleName(f"Quick: {name}")
+
+    def _ticked(self) -> None:
+        if self.limit is not None:
+            self.limit()
 
 
 class ToggleSwitch(QWidget):
@@ -92,18 +99,20 @@ def switch_field(question: Question, said: Said, p: Palette) -> Field:
 
 
 def tick_chosen(ticks: Sequence[QuickTick]) -> None:
-    """Tick the ones a sheet shows, and let no more be ticked than it has room
-    for."""
+    """Tick the ones a sheet shows, but for those placed before, which stand as
+    they were left, and let no more be ticked than it has room for."""
     shown = _shown([each.names for each in ticks])
 
-    def limit(_ticked: bool = False) -> None:
+    def limit() -> None:
         full = sum(each.isChecked() for each in ticks) >= MOST
         for each in ticks:
             each.setEnabled(each.isChecked() or not full)
 
     for each in ticks:
-        each.setChecked(each.names in shown)
-        each.toggled.connect(limit)
+        if each.limit is None:
+            full = sum(other.isChecked() for other in ticks) >= MOST
+            each.setChecked(each.names in shown and not full)
+        each.limit = limit
     limit()
 
 

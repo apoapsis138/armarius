@@ -403,7 +403,7 @@ class CharacterHeader(QWidget):
         super().__init__()
         self.title = NameTitle(name, subtitle, p, cuts=True)
         self.frame, self.mode = frame, mode
-        self.labels = StateLabels(labels, p)
+        self.labels = StateLabels(labels, p) if labels else None
         frame.setParent(self)
         self.cards, self.codex, self.compact = cards, codex, False
         self.layout_name = characteristics_layout()
@@ -423,7 +423,7 @@ class CharacterHeader(QWidget):
         named.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
         if confidence is not None:
             named.addWidget(confidence, 0, Qt.AlignmentFlag.AlignTop)
-        if labels:
+        if self.labels is not None:
             named.addWidget(self.labels, 0, Qt.AlignmentFlag.AlignTop)
         block = FlowBlock(tallest=BUTTONS_HEIGHT)
         for each in (mode, *buttons):
@@ -451,7 +451,8 @@ class CharacterHeader(QWidget):
             self.compact = compact
             self.title.set_compact(compact)
             self.mode.set_compact(compact)
-            self.labels.set_compact(compact)
+            if self.labels is not None:
+                self.labels.set_compact(compact)
             self.frame.set_compact(compact)
             self.lay(self.layout_name)
             self.fit()

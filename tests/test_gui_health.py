@@ -20,6 +20,8 @@ from gui_kit import (
     buttons_of,
     click_row,
     menu_of,
+    pick,
+    pick_in_menu,
     press,
     press_on,
     rows,
@@ -32,7 +34,7 @@ from gui_kit import (
 )
 from joined_kit import joined
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -55,12 +57,14 @@ from armarius.gui.characteristic_cards import StateLabels
 from armarius.gui.date_field import DateField
 from armarius.gui.form_window import FormWindow
 from armarius.gui.health_figures import WoundBox
+from armarius.gui.pictures import in_greys
 from armarius.gui.portrait_frame import Frame
-from armarius.gui.quick_toggles import QuickTick
+from armarius.gui.quick_toggles import QuickTick, tick_chosen
+from armarius.gui.season_panel import SeasonPanel
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
-from armarius.records import Character, Condition, TakenEntry
+from armarius.records import Character, Condition, Medic, TakenEntry
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.store import SagaReader
@@ -248,9 +252,72 @@ def test_what_weighs_on_them_is_in_the_header_and_explained(
     _follow(window, "own blind")
     assert "A spell." in _inspected(window)
 
-    answers(window, lambda box: press(box, "Save"))
+    def tend(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Chirurgeon", "other")
+        QApplication.processEvents()
+        typed(box, "Chirurgeon's Name", "Otto")
+        typed(box, "Chirurgy", "4")
+        typed(box, "Magical Aid", "Balm")
+        press(box, "Save")
+
+    answers(window, tend)
     press_on(_shown(window), "Edit Care", "care")
-    assert _saved(path).chirurgeon is None
+    who = _saved(path)
+    assert who.chirurgeon == Medic(name="Otto", score=4)
+    assert who.magical_aid is not None and who.magical_aid.name == "Balm"
+    assert {"Otto (Chirurgy 4)", "Balm +1"} & {*words(_shown(window))}
+
+
+def test_overdoing_it_rolls_at_once_and_a_death_prophecy_is_said_to_be_met(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DE pp. 75, 405."""
+    monkeypatch.setattr("armarius.gui.open_saga.SystemDice", lambda: Falls(2))
+    fated = TakenEntry(id="vf_death_prophecy", copy_id="c1")
+    path = _opened(window, sagas, replace(GUNNAR, virtues_and_flaws=(fated,)))
+    titles = answers(window, lambda box: press(box, "Roll"), lambda box: box.accept())
+    pick_in_menu(_shown(window), "Light", "Overdid It")
+    assert titles == ["Overdid It: Gunnar"] * 2
+    assert [each.level for each in _saved(path).wounds] == ["Light", "Heavy"]
+    press_on(_shown(window), "Death Prophecy Met", "conditions")
+    assert _saved(path).death_prophecy_met
+    press_on(_shown(window), "Death Prophecy Not Met", "conditions")
+    assert not _saved(path).death_prophecy_met
+
+
+def test_a_move_asks_for_the_dice_of_each_roll_due_one_after_the_other(
+    window: MainWindow, sagas: Path
+) -> None:
+    """DE p. 405: a Light Wound is rolled for every week."""
+    who = replace(
+        GUNNAR, wounds=(wound("Light"), wound("Light", "w-2")), short_term_fatigue=0
+    )
+    path = saga(sagas, replace(INFO, who_rolls="allowed"), (who,))
+    window.open_saga(path)
+
+    def enters(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Dice", "enter")
+        press(box, "Advance Season")
+
+    def throw(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Stress die", "4")
+        press(box, "Enter")
+
+    def read(box: QDialog) -> None:
+        box.accept()
+
+    titles = answers(window, enters, throw, read, throw, read)
+    panel = window.page().findChild(SeasonPanel)
+    assert panel is not None
+    panel.card.setFocus()
+    QTest.keyClick(panel.card, Qt.Key.Key_Return)
+    assert titles == ["Advance Season", *["Recovery: Gunnar, Light Wound"] * 4]
+    assert [each.bonus for each in _saved(path).wounds] == [3, 3]
+    with SagaReader.open(path) as reader:
+        assert reader.info().date == replace(INFO.date, day=8)
 
 
 def test_a_roll_used_up_for_tonight_keeps_its_place_and_says_so(
@@ -288,6 +355,9 @@ def test_the_dead_are_shown_as_dead_and_the_death_taken_back(
     frame = window.page().findChild(Frame)
     assert frame is not None
     assert all(QColor(each).saturation() == 0 for each in frame.inks)
+    clear = QPixmap(1, 1)
+    clear.fill(QColor(0, 0, 0, 0))
+    assert in_greys(clear).toImage().pixelColor(0, 0).alpha() == 0
     offered = {*buttons_of(shown, "death"), *buttons_of(shown, "wound_track")}
     assert offered == {"Edit Epitaph", "Take Back the Death"}
 
@@ -380,7 +450,6 @@ def test_conditions_are_changed_together_and_a_few_switched_on_the_sheet(
     assert (who.travelling_hard, who.states) == (False, ("berserk",))
     assert [each.name for each in who.conditions] == ["Vow of Peace", "Deaf"]
 
-    # Those ticked are on the sheet, and switch at once.
     on_sheet = [
         each.accessibleName() for each in _shown(window).findChildren(StateSwitch)
     ]
@@ -409,6 +478,10 @@ def test_a_sheet_has_room_for_three_switches(window: MainWindow, sagas: Path) ->
         assert not ticks["state berserk"].isEnabled()
         ticks["travelling_on_foot"].click()
         assert ticks["state berserk"].isEnabled()
+        # Laid out again, they stand as they were left.
+        tick_chosen([*ticks.values()])
+        assert not ticks["travelling_on_foot"].isChecked()
+        assert ticks["travelling_hard"].isChecked()
         press(box, "Save")
 
     answers(window, choose)
@@ -433,6 +506,16 @@ def test_reserves_switched_off_cost_two_rolls_and_are_used_up_for_the_day(
     def leave(box: QDialog) -> None:
         assert any("makes two Fatigue rolls" in each for each in words(box))
         box.reject()
+
+    def end_it(box: QDialog) -> None:
+        _called(box, "Quick: Travelling Hard").click()
+        QTest.mouseClick(_switch(box, name), LEFT)
+        QApplication.processEvents()
+        button_of(box, "Save").click()
+
+    answers(window, end_it, leave)
+    press_on(_shown(window), "Edit Conditions", "conditions")
+    assert settings.quick_toggles() == ("reserves",) and _saved(path).reserves_on
 
     titles = answers(
         window, leave, lambda box: press(box, "Roll"), lambda box: box.accept()
@@ -545,6 +628,9 @@ def test_a_player_reads_how_another_fares_and_changes_their_own(
 
     def name_one(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
+        assert "Name the Condition." in words(box)
+        press(box, "OK")
+        assert box.outcome is None
         typed(box, "Condition", "Deaf")
         assert wait_until(box.confirm.isEnabled)
         press(box, "OK")

@@ -249,15 +249,16 @@ class Changes:
         win.ask(box)
         if box.outcome is None:
             opening.close()
-        elif quick_toggles.keep_ticked(box, win.tell):
-            win.redraw_in_place()
         if isinstance(box.outcome, Applied):
             cautions.turn_off(request.caution, box.tick, win, win.tell)
             self._tell(box.request.done(box.answers, box.outcome))
             self._ask_next(box.request.then(box.outcome))
         elif box.outcome is None and not (answering and answering.why_over()):
             self._ask_next(request.left)
-        return self.show(box.outcome)
+        made = self.show(box.outcome)
+        if made is not None and quick_toggles.keep_ticked(box, win.tell):
+            win.redraw_in_place()
+        return made
 
     def _ask_next(self, form: ActForm | None) -> None:
         if form is None:

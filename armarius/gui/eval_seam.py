@@ -207,20 +207,25 @@ class Part[Built]:
     """Part of what a form asks, to be asked in a box over it."""
 
     title: str
-    #: What it asks at first.
-    now: Asked
     #: That part of what the whole form asks.
     narrow: Callable[[Asked], Asked]
     build: Callable[[Given], Built]
+    #: What it asks at first, where that isn't its part of what the whole asks by then.
+    now: Asked | None = None
     #: What answers to the part are to the whole form.
     spread: Callable[[Given], Given] = lambda given: given
     confirm: str = "OK"
 
     def of[Whole](
-        self, whole: FormRequest[Whole], ev: FormEvaluator | None, given: Given
+        self,
+        whole: FormRequest[Whole],
+        ev: FormEvaluator | None,
+        given: Given,
+        asked: Asked,
     ) -> tuple[FormRequest[Built], FormEvaluator | None]:
-        """It as a form, for one who has answered `given` to the `whole`, and
-        what evaluates it where `ev` does that for the whole."""
+        """It as a form, for one who has answered `given` to the `whole`, which
+        then `asked` that, and what evaluates it where `ev` does that for the
+        whole."""
         request = FormRequest[Built](
             title=self.title,
             asks=lambda g: self.narrow(whole.asked({**given, **self.spread(g)})),
@@ -228,7 +233,8 @@ class Part[Built]:
             tick=sub_tick(whole, ev, given),
             confirm=self.confirm,
         )
-        sub = ev.scoped(given, self.now, self.narrow, self.spread) if ev else None
+        now = self.now or self.narrow(asked)
+        sub = ev.scoped(given, now, self.narrow, self.spread) if ev else None
         return request, sub
 
 
