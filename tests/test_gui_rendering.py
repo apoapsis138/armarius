@@ -295,11 +295,11 @@ def _assert_smooth_drift(
     assert anim is not None
     start_y = inspector.title.y()
     layout_counter[0] = 0
-    # Pausing at t=0 and running the event loop must not snap title back to rest.
+    # Paused at t=0, only the steps below move it, and running the event loop
+    # must not snap the title back to rest.
     anim.pause()
     app.processEvents()
     assert inspector.title.y() == start_y == rest_y + Inspector.DRIFT
-    anim.resume()
     seen_y: list[int] = [start_y]
     for fraction in (0.1, 0.25, 0.5, 0.75):
         anim.setCurrentTime(round(anim.duration() * fraction))
