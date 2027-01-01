@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QWidget
 
-from ..port import Question
+from ..port import Asked, Question
 from .form_fields import FormRow
 from .style.pieces import serif
 from .style.titles import chapter_title
@@ -17,10 +17,11 @@ from .themes import Palette
 type Rows = Sequence[tuple[Question, FormRow]]
 
 
-def width_of(questions: Sequence[Question]) -> int:
-    """How wide the box that asks them is."""
+def width_of(asked: Asked) -> int:
+    """How wide the box that asks it is."""
+    questions = asked.questions
     if not questions:
-        return NARROW
+        return WIDE if asked.to_settle else NARROW
     wide = any(each.kind == "blocks" and not each.opens for each in questions)
     return BROAD if wide else WIDE
 
@@ -55,7 +56,7 @@ def place(grid: QGridLayout, rows: Rows, p: Palette, *, listing: bool) -> None:
             grid.addWidget(over, at, 0, 1, 2)
             over.show()
             at += 1
-        if question.kind == "blocks":
+        if question.kind in {"blocks", "ticks"}:
             grid.addWidget(row.label, at, 0, 1, 2)
             grid.addWidget(row.cell, at + 1, 0, 1, 2)
         else:

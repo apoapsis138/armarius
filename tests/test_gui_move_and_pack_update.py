@@ -67,7 +67,8 @@ from armarius.commands import (
     draft_of,
 )
 from armarius.gui.content_page import SagaContentPage
-from armarius.gui.form_window import TALLEST, FormWindow
+from armarius.gui.form_answers import TALLEST
+from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view

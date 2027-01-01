@@ -605,9 +605,6 @@ for the season ending is worked out from the saga as it stood and all of them
 are applied, and the next season begins on its first morning.
 _Avoid_: End turn, next season
 
-**Season Summary**:
-What a season just advanced gave everyone, by covenant.
-
 **Season record**:
 The kept account of one past season: what everyone did and what it gave
 them.
@@ -635,9 +632,18 @@ An event the storyguide marks on the saga's calendar, that belongs to no other
 record: a council, a market, an evil day. It says how it recurs, may say that
 its days are holy or evil ones, and is closed to the players until Revealed.
 
+**Default plan**:
+What a character does with a season nobody planned for them: one of their own,
+else the saga's for their type if they have no player, else as the rules suggest.
+
+**Days away**:
+How many days of a season a character spent somewhere else, such as on an
+adventure. Each full month of them is lost to what they learn (DE p. 379).
+
 **Needs You**:
-Everything in the saga waiting on the storyguide, gathered afresh from every
-part of it each time it is shown.
+Everything in the saga waiting on whoever looks, gathered afresh from every part
+of it each time it is shown: for a storyguide, of those they run and whoever the
+season waits for; for a player, of their own characters.
 _Avoid_: To-do list, inbox, attention
 
 **Ahead**:

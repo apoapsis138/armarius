@@ -70,7 +70,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 
 Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
 
-A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
+A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. [Each of them is listed](help:advance-season-confirm), with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
 
 ### A season nobody planned
 <!-- help: planning-defaults -->
@@ -80,7 +80,12 @@ A grog, or a character no player has, who has no plan they can carry out gains E
 - a magus in Magic Theory;
 - anyone else in their highest Ability that isn't a language, or the first by name of several as high.
 
-**Default Plan** lets the storyguide choose something else for a character to do by default, or go back to **As the rules suggest**. It counts as a season of work, whatever it is. Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
+The storyguide can choose something else, which counts as a season of work whatever it is:
+
+- **Default Plan**, on a character's Planning chapter, is for that character, and comes first.
+- **Default Plans**, in [Saga Settings](help:saga-settings), are for every magus, companion or grog with no player. A character who belongs to a player or to the whole troupe has a player. One who can't do what is set does as the rules suggest.
+
+Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 
 ### How Armarius reads this
 <!-- help: planning-readings -->
@@ -92,6 +97,41 @@ A grog, or a character no player has, who has no plan they can carry out gains E
 - **Fluctuating Fortune.** Someone with it is Wealthy in even years and Poor in odd ones. The book says that the two alternate (DE p. 130), and not which comes first.
 - **Servant of the Land.** The season they serve the land is counted on top of the work they owe anyway, for a magus too (DE p. 144).
 - **How long a goal takes.** The number of seasons is worked out from the character as they are on the day you ask, so it can turn out to be more or fewer.
+
+# The Seasons chapter
+<!-- help: saga-seasons -->
+
+The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiting for you. **Seasons Played** says how many seasons the saga has behind it, and has **Days Away** for the storyguide.
+
+### Needs You
+<!-- help: needs-you -->
+
+Everything that waits for somebody before the saga goes on, worked out afresh each time it is shown. A row goes as soon as it is settled, and the list isn't there when nothing waits.
+
+- **No plan:** a player's magus or companion has nothing planned for this season. The season can't end until they do.
+- **A plan that can't happen:** they can no longer do what was planned, and the row says why (✘). This holds up the season too.
+- **A recovery roll waiting:** a wound's Recovery roll is due.
+- **Days away to settle:** someone has been away long enough to lose a month of the season. Plan the adventure, or what they did in the time that was left (see [Time lost](help:planning-time-lost)). Saving their plan settles it, until the days change.
+
+The button in a row opens the form that settles it. Right-click the row for the same, and for **Open Character**. Click a group's heading to fold it. Folded groups stay folded on this computer only.
+
+A player's list has their own characters. A storyguide's has the characters they run, and everyone that the season is waiting for.
+
+### Plans still missing
+<!-- help: advance-season-confirm -->
+
+If a season can't end yet, **Advance Season** lists each plan that is missing or can't happen. **Plan** or **Edit** opens that character's form over the list. When the list is empty, **Advance** ends the season. If no plan is missing, the season ends at once.
+
+A player can plan from their own computer meanwhile. Any plan made so has gone from the list when you come back to it.
+
+### Days Away
+<!-- help: days-away -->
+
+After an adventure, **Days Away** says for several characters at once how long they were gone. Type the days and tick who went: click a row, or press `Space` on it. It lists the characters you run who are In Play.
+
+- The number takes the place of any days they already had this season. Type 0 to take days off.
+- Everyone keeps the plan they had. Someone with no plan still needs one.
+- A month or more away comes up under **Days away to settle**.
 
 # Lessons
 <!-- help: lessons -->

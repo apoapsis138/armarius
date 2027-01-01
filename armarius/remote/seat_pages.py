@@ -166,12 +166,17 @@ class SeatPages:
         self, look: Look, asking: AskForm | TickEntry | SubmitForm, request_id: str
     ) -> Answering | ToSend:
         held = self._forms.get(asking.form_id)
-        if held is None or _made(look, held.make) is None:
+        afresh = held and _made(look, held.make)
+        if held is None or afresh is None:
             self._forms.pop(asking.form_id, None)
             return _CLOSED
         self._forms.move_to_end(asking.form_id)
         match asking:
             case AskForm():
+                if held.request.asked(asking.given).to_settle:
+                    # One of them may be settled since it was opened.
+                    held = replace(held, request=afresh)
+                    self._forms[asking.form_id] = held
                 return held.request.asked(asking.given)
             case TickEntry():
                 return self._tick(look, held, asking)

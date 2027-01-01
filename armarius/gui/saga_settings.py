@@ -32,9 +32,7 @@ from ..port import (
     SettingView,
 )
 from ..records import Season
-from ..settings import (
-    SavedSagaSettings,
-)
+from ..settings import SavedSagaSettings
 from .cards import ClickableCard, edit_button
 from .medallions import Medallion
 from .picks import Pick, Picks, Shown, mark_among

@@ -15,7 +15,8 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from conftest import KeepAsIs, saga_snapshot, writer_on
+from conftest import KeepAsIs, saga_snapshot, watching, writer_on
+from season_kit import planning
 from seat_kit import (
     connect,
     edit_ana,
@@ -42,7 +43,7 @@ from test_seat_view import (
     path_fixture,  # noqa: F401
 )
 
-from armarius.commands import Applied, ChangeEvent, SingleWriter
+from armarius.commands import Applied, ChangeEvent, Desk, SingleWriter
 from armarius.port import (
     Act,
     Asked,
@@ -411,6 +412,36 @@ async def test_a_storyguides_seat_moves_the_date_and_takes_the_move_back(
     for odd in (True, "3", 10**9):
         refused = await seat.raw({"": "PageAsk", "month": odd}, "player")
         assert refused["code"] == "malformed"
+    pipe.close_peer()
+
+
+async def test_a_seats_advance_season_lists_who_is_still_without_a_plan_afresh(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    writer: SingleWriter,
+) -> None:
+    """Each is settled by an act of the host's own, over the open form."""
+    dropped = planning(saga_path, Desk(), activity=None, who="ch-ana")
+    assert isinstance(answer(writer, dropped), Applied)
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+    page = await seat(PageAsk())
+    advance = await seat.open(act_named(page, "Advance Season"))
+    waits = advance.asked.to_settle
+    assert waits is not None
+    (first,) = waits.entries
+    early = await seat(SubmitForm(form_id=advance.form_id, given={}))
+    assert isinstance(early, TurnedDown)
+    assert (await seat.open(first.acts[0])).title == "Plan Season: Tytalus"
+    watch = watching("ch-ana").activity
+    planned = planning(saga_path, Desk(), activity=watch, who="ch-ana")
+    assert isinstance(answer(writer, planned), Applied)
+    again = await seat(AskForm(form_id=advance.form_id, given={}))
+    assert isinstance(again, Asked)
+    assert again.to_settle is None
+    made = await seat(SubmitForm(form_id=advance.form_id, given={}))
+    assert isinstance(made, Made)
     pipe.close_peer()
 
 

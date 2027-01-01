@@ -9,14 +9,15 @@ from typing import Any
 
 import pytest
 from conftest import MAY_CAST, new_saga, writer_on
-from season_kit import SPRING, STUDY, plans
+from season_kit import LOST, SPRING, STUDY, plans
 
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Command
 from armarius.port import AdvanceSeasonForm, DaysAwayForm, FormRequest, Ticked
+from armarius.port.needs_you import needs_you
 from armarius.port.saga import SagaView, saga_view
-from armarius.records import Activity, Character, PlanSubject, SeasonPlan
+from armarius.records import Character, SeasonPlan
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -31,7 +32,6 @@ JOCOSA = Character(
 )
 #: Nobody but the storyguide `other` knows of them.
 HIDDEN = Character(id="hidden", name="Tremere", type="grog", storyguide_id="other")
-LOST = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_nothing"),))
 
 
 def planned(who: str, year: int = 1220, **said: Any) -> SeasonPlan:
@@ -80,8 +80,8 @@ def test_days_away_lists_whoever_the_storyguide_runs_and_replaces_their_days(
     days, who = request.asked().questions
     assert who.listing is not None and "Tremere" not in repr(who.listing)
     assert [each.cells for each in who.listing.entries] == [
-        ("Jocosa", "Companion", "No plan", "0"),
-        ("Marcus", "Magus", "Exposure: Magic Theory", "10"),
+        ("", "Jocosa", "Companion", "No plan", "0"),
+        ("", "Marcus", "Magus", "Exposure: Magic Theory", "10"),
     ]
     assert (days.now, who.label) == (0, "Who Went (0)")
     assert request.asked().problem == "Tick who went."
@@ -152,3 +152,34 @@ def test_the_chapter_says_which_seasons_were_played_and_what_waits(path: Path):
     assert page(path, ANA).needs_you == ()
     (waits,) = page(path, SG).needs_you
     assert waits.listed.entries[0].cells[0] == replace(JOCOSA).name
+
+
+def test_what_waits_among_two_hundred_takes_no_more_reads_than_among_two(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    asked: list[str] = []
+
+    def count(name: str) -> None:
+        reads = getattr(SagaReader, name)
+
+        def counted(*given: object, **said: object) -> object:
+            asked.append(name)
+            return reads(*given, **said)
+
+        monkeypatch.setattr(SagaReader, name, counted)
+
+    for name in ("get", "find", "look_up", "season_plans"):
+        count(name)
+    found: list[int] = []
+    for many in (2, 200):
+        folder = tmp_path / str(many)
+        folder.mkdir()
+        people = [replace(JOCOSA, id=f"c{at}") for at in range(many)]
+        unable = [planned(each.id, activity=LOST) for each in people[::2]]
+        with SagaReader.open(new_saga(folder, *people, *unable)) as saga:
+            asked.clear()
+            groups = needs_you(saga, DESKTOP, CATALOG)
+            found.append(len(asked))
+        assert [len(each.rows) for each in groups] == [many // 2, many // 2]
+    few, more = found
+    assert few == more and few

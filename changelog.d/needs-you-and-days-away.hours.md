@@ -1,0 +1,1 @@
+**The saga's Seasons chapter, with what needs you.** Missing plans, plans that can't happen, Recovery rolls due and days away to settle are listed in groups you can fold, each with a button that settles it. Players see their own characters. **Advance Season** opens each plan still missing from one list, and **Days Away** says for a whole party at once how long they were gone.

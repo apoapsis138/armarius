@@ -77,6 +77,7 @@ AnswerKind = Literal[
     "yes_no",
     "pick",
     "several",
+    #: Ticked in the form itself, in the first column of its table.
     "ticks",
     "blocks",
     "date",

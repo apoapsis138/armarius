@@ -71,11 +71,13 @@ class DaysAwayForm:
         listing = SectionView(
             key="who_went",
             title="Who Went",
-            columns=("Name", "Kind", "Plan", "Days now"),
+            columns=("Went", "Name", "Kind", "Plan", "Days now"),
             entries=tuple(
                 Entry(
                     key=(character := each.character).id,
+                    alone=called(each),
                     cells=(
+                        "",
                         called(each),
                         TYPE_NAMES[character.type],
                         _doing(info, character, plans.get(character.id), catalog),
