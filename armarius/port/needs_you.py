@@ -56,8 +56,8 @@ class NeedsYouGroup:
 
 @dataclass(frozen=True, slots=True)
 class WaitingRead:
-    """What the sources look through, as one viewer may have it. Only who is in
-    `people` may be named, and nothing may be counted of anybody else."""
+    """What the sources look through, as one viewer may have it. A source names
+    and counts only who is in `people`."""
 
     info: SagaInfo
     #: Everyone the viewer runs or plays, by name.

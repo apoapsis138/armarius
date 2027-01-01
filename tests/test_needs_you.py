@@ -17,6 +17,7 @@ from armarius.records import (
     TROUPE,
     Activity,
     Character,
+    DaysHurt,
     PlanSubject,
     SagaDate,
     SeasonPlan,
@@ -176,12 +177,23 @@ def test_somebody_who_cant_be_waited_for_isnt(
     assert rows(path, DESKTOP) == {}
 
 
-@pytest.mark.parametrize(("days", "waits"), [(29, False), (30, True), (92, True)])
+@pytest.mark.parametrize(
+    ("days", "hurt", "waits"),
+    [
+        (29, 0, False),
+        (30, 0, True),
+        (92, 0, True),
+        # Days badly hurt count towards the month, and alone are nobody's to settle.
+        (15, 15, True),
+        (0, 30, False),
+    ],
+)
 def test_days_away_wait_to_be_settled_once_they_take_a_month(
-    tmp_path: Path, days: int, waits: bool
+    tmp_path: Path, days: int, hurt: int, waits: bool
 ):
     """DE p. 379: each full month lost takes a third of what they would learn."""
-    grog = replace(HIDDEN, storyguide_id="")
+    lost = DaysHurt(until=LATE, severe=hurt) if hurt else None
+    grog = replace(HIDDEN, storyguide_id="", days_hurt=lost)
     path = new_saga(tmp_path, grog, planned("hidden", STUDY, days))
     assert ("Days away to settle" in rows(path, DESKTOP)) is waits
 

@@ -54,7 +54,6 @@ def act_rows(
             view.setIndexWidget(model.index(place, last), cell)
             wide = max(wide, button.sizeHint().width())
     view.setColumnWidth(last, wide)
-    # A long reason wraps, and its row grows with it.
     view.verticalHeader().setMinimumSectionSize(_ROW)
     view.horizontalHeader().sectionResized.connect(
         view.resizeRowsToContents, Qt.ConnectionType.QueuedConnection

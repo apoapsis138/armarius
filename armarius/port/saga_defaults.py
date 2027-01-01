@@ -35,7 +35,6 @@ from .plan_season import BY_RULE, BY_RULE_ENTRY, pick_activity
 from .season_questions import OFFERED, Asks
 
 DEFAULT_PLANS: Final = "Default Plans"
-#: Whom they are for, said over them.
 DEFAULT_PLANS_LEAD: Final = "For characters without a player."
 DEFAULT_PLANS_SAID: Final = (
     "What they do with a season that has nothing planned, unless they have a "
@@ -43,7 +42,6 @@ DEFAULT_PLANS_SAID: Final = (
 )
 _PASSED_OVER: Final = "Passed over for a character who can't use it."
 _BY_RULE_SAID: Final = "A season with nothing planned: Exposure."
-#: The type of character each is for.
 _TYPES: Final[Mapping[DefaultGroup, CharacterType]] = {
     "magi": "magus",
     "companions": "companion",

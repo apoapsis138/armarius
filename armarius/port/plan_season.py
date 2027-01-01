@@ -73,8 +73,7 @@ from .subject import Subject, subject
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
-#: The value of a Place nobody has said, which no record has for an id, and of a
-#: default the rules give.
+#: The value of a Place nobody has said, which no record has for an id.
 _UNSAID: Final = "(unsaid)"
 #: The value of what the rule says, and how it is listed.
 BY_RULE: Final = "by_rule"
