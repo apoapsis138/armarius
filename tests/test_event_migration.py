@@ -89,7 +89,8 @@ PROCESSION: dict[str, Any] = {
 }
 
 
-TOO_DEEP = "[" * 100_000 + "]" * 100_000
+#: More levels than Python has the stack to read on any system.
+TOO_DEEP = "[" * 1_000_000 + "]" * 1_000_000
 
 
 def _aged_entry(fields: dict[str, Any], entry_id: str) -> None:
@@ -282,16 +283,24 @@ def test_a_damaged_older_entry_is_left_as_it_was_and_refused(
         '{"kind": "named_day", "month": 6, "day": 24, "weekday": null}',
         '{"kind": "named_day", "month": 6, "day": 24, "recurrence": {}}',
         TOO_DEEP,
-        # Python reads JSON this deep, and can't write it.
-        '{"kind": "named_day", "month": ' + "[" * 7000 + "]" * 7000 + ', "day": 24}',
-        '{"kind": "named_day", "month": 6, "day": 24, "x": '
-        + '{"a":' * 7000
-        + "{}"
-        + "}" * 7001,
     ],
-    ids=range(11),
+    ids=range(9),
 )
 def test_a_source_entry_that_is_no_older_event_is_left_as_it_was(text: str):
+    assert event_text(text) == text
+
+
+def test_a_source_entry_python_reads_but_cant_write_is_left_as_it_was(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """How deep each goes depends on the system's stack."""
+
+    def too_deep(*_: object, **__: object) -> str:
+        raise RecursionError
+
+    text = '{"kind": "named_day", "month": 6, "day": 24}'
+    assert event_text(text) != text
+    monkeypatch.setattr(json, "dumps", too_deep)
     assert event_text(text) == text
 
 
