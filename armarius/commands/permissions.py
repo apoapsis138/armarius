@@ -58,6 +58,7 @@ from .fatigue import (
     SetFatigueMarks,
 )
 from .gear import GiveGear
+from .hermetic_background import EditHermeticBackground
 from .house_rules import (
     DeleteHouseRule,
     MoveHouseRules,
@@ -76,7 +77,7 @@ from .raw_vis import (
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, RollCommand
-from .season_plans import PlanSeason, SetDefaultPlan
+from .season_plans import DaysAway, PlanSeason, SetDefaultPlan
 from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
@@ -93,6 +94,7 @@ from .switches import (
     EditSaga,
     SetAuraChanges,
     SetMedallionStyle,
+    SetSagaDefault,
     SetWhoRolls,
     SwitchRule,
 )
@@ -178,6 +180,7 @@ def _may_act_for(
     | DeleteRawVis
     | DrawOnReserves
     | EditCondition
+    | EditHermeticBackground
     | EditRawVis
     | FinishCreation
     | GiveGear
@@ -232,6 +235,17 @@ def _may_change_vis(
     return _may_act_for(viewer, asked, saga)
 
 
+def _may_edit_background(
+    viewer: Viewer, asked: EditHermeticBackground, saga: SagaReads
+) -> bool:
+    """Whoever runs or plays the magus, but their storyguide alone says which
+    magus in the saga trained them, or who holds their voting sigil."""
+    links = asked.parens is not None and asked.parens.character_id is not None
+    if links or asked.sigil_holder_id is not None:
+        return _runs_the_character(viewer, asked, saga)
+    return _may_act_for(viewer, asked, saga)
+
+
 def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, but their storyguide alone says that
     they are away or need not work. A teacher planned along with them is asked
@@ -250,6 +264,7 @@ def _runs_the_character(
     asked: AddRawVis
     | AwardConfidence
     | Delete
+    | EditHermeticBackground
     | EditRawVis
     | NoteDeed
     | PlanSeason
@@ -268,6 +283,18 @@ def _runs_the_character(
     if stored is None or not isinstance(stored.record, Character):
         return False
     return viewer.runs(stored.record)
+
+
+def _runs_everyone_away(viewer: Viewer, asked: DaysAway, saga: SagaReads) -> bool:
+    """Only who runs every one of them, and in the same words when one isn't
+    there as when another storyguide runs them."""
+    found = [seen(viewer, saga, each.character_id) for each in asked.who]
+    return viewer.role == "storyguide" and all(
+        each is not None
+        and isinstance(each.record, Character)
+        and viewer.runs(each.record)
+        for each in found
+    )
 
 
 def _may_add_for_storyguides(
@@ -363,6 +390,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     EditSaga: _a_storyguide,
     SetAuraChanges: _a_storyguide,
+    SetSagaDefault: _a_storyguide,
+    DaysAway: _runs_everyone_away,
     SetMedallionStyle: _a_storyguide,
     SetWhoRolls: _host_only,
     ApplySagaSettings: _host_only,
@@ -420,6 +449,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AwardConfidence: _runs_the_character,
     AddCondition: _may_act_for,
     EditCondition: _may_act_for,
+    EditHermeticBackground: _may_edit_background,
     SetConditions: _may_act_for,
     DeleteCondition: _may_act_for,
     AddRawVis: _may_change_vis,

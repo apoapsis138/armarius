@@ -66,8 +66,17 @@ def saga(tmp_path: Path):
             )
         )
         # Each holds the other's voting sigil, so neither can be read in first.
-        tx.put(Character(id="ch-2", name="Tremere", sigil_holder_id="ch-1"))
-        tx.put(replace(store.get(Character, "ch-1").record, sigil_holder_id="ch-2"))
+        tx.put(
+            Character(
+                id="ch-2",
+                name="Tremere",
+                sigil_holder_id="ch-1",
+                parens_name="Fortunata",
+                parens_house="house_bonisagus",
+            )
+        )
+        founder = store.get(Character, "ch-1").record
+        tx.put(replace(founder, sigil_holder_id="ch-2", parens_id="ch-2"))
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
         tx.write_diary("", "Durenmar was founded.", {"cov-1", "ch-1"})
     with store.write() as tx:
@@ -310,7 +319,7 @@ def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
     with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
         assert _placeless(export_saga(copy)) == json.loads(text)
 
-    huge = text.replace('"format_version": 6', '"format_version": 1')
+    huge = text.replace('"format_version": 8', '"format_version": 1')
     huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
     assert huge.count("9" * 5000) == 1
     with pytest.raises(InvalidRecord):
@@ -390,7 +399,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 7
+    assert json.loads(export_saga(saga))["format_version"] == 8
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

@@ -27,7 +27,7 @@ def seen(viewer: Viewer, saga: SagaReads, record_id: str) -> Stored[Record] | No
     return stored
 
 
-def _link(
+def link_to_keep(
     viewer: Viewer,
     saga: SagaReads,
     read: Collection[str],
@@ -105,7 +105,7 @@ def put_back[R: Record](
         ):
             was, asked = getattr(held, name, None), getattr(new, name)
             if field.link:
-                kept[name] = _link(viewer, saga, read, was, asked)
+                kept[name] = link_to_keep(viewer, saga, read, was, asked)
             elif field.picture:
                 kept[name] = _picture(viewer, saga, was, asked)
             elif field.fixed and standing != "storyguide":

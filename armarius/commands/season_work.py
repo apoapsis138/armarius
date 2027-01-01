@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
+from functools import partial
 
 from ..calendarium import SeasonYear, last_night, next_season, season_of
 from ..catalog import Catalog
@@ -23,6 +24,7 @@ from ..rules import (
     NO_AURA,
     RuleContext,
     TimeLost,
+    activity_label,
     days_hurt_after,
     default_activity,
     gains_label,
@@ -59,7 +61,10 @@ def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
     return [
         each.activity
         for each in plans
-        if each.year == year and not each.missed and not each.work_excused
+        if each.activity
+        and each.year == year
+        and not each.missed
+        and not each.work_excused
     ]
 
 
@@ -85,6 +90,11 @@ class _Spending:
     @property
     def who(self) -> Character:
         return self.context.character
+
+    @property
+    def planned(self) -> Activity | None:
+        """None too for one who is only said to be away."""
+        return self.plan.activity if self.plan else None
 
     @property
     def is_waited_for(self) -> bool:
@@ -122,7 +132,8 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
             lost = time_lost(who, now, plan.days_away if plan else 0)
             hurt = days_hurt_after(context, last_night(now))
             gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
-            problem = season_problem(context, plan.activity, now, lost) if plan else ""
+            doing = plan.activity if plan else None
+            problem = season_problem(context, doing, now, lost) if doing else ""
             found.append(_Spending(context, plan, lost, gone, problem))
     return found
 
@@ -153,6 +164,8 @@ class LacksPlan:
     name: str
     #: What stops them doing as planned; empty if nothing is planned.
     problem: str
+    #: What is planned, such as "Exposure"; empty if nothing is.
+    doing: str = ""
 
     @property
     def words(self) -> str:
@@ -165,9 +178,14 @@ def lacking_plans(saga: SagaReads, catalog: Catalog) -> tuple[LacksPlan, ...]:
     """Each the season that is now ending waits for, by name. All of them have a
     player, so every seat may know of them."""
     lacking = [
-        LacksPlan(each.who.id, each.who.name or UNNAMED, each.problem)
+        LacksPlan(
+            each.who.id,
+            each.who.name or UNNAMED,
+            each.problem,
+            activity_label(each.planned.name) if each.planned else "",
+        )
         for each in _spending(saga, catalog)
-        if each.is_waited_for and (each.plan is None or each.problem)
+        if each.is_waited_for and (each.planned is None or each.problem)
     ]
     return tuple(sorted(lacking, key=lambda each: each.name.casefold()))
 
@@ -189,17 +207,24 @@ def spend_season(working: SeasonWorking) -> None:
     done: list[Callable[[], None]] = []
     spending = _spending(working.saga, working.catalog)
     for each in sorted(
-        spending, key=lambda one: bool(one.plan and one.plan.activity.is_taken)
+        spending, key=lambda one: bool(one.planned and one.planned.is_taken)
     ):
-        plan, activity = each.plan, None
-        if plan is not None and not each.problem:
-            activity = plan.activity
-        elif not is_incapacitated(each.who):
+        activity = None if each.problem else each.planned
+        if activity is None and not is_incapacitated(each.who):
             activity = default_activity(each.context)
-        if activity is not None or plan is not None:
+        if activity is not None or each.planned is not None:
             done.append(_outcome(working, each, activity))
+        elif each.plan is not None:
+            done.append(partial(_idle, working, each.who, each.plan))
     for save in done:
         save()
+
+
+def _idle(working: SeasonWorking, who: Character, away: SeasonPlan) -> None:
+    """End the season of one who had nothing to do in it but be away."""
+    working.drop(away)
+    said = f"had no plan for {when(away)}, and did nothing."
+    working.tell(f"{who.name or UNNAMED} {said}", (who.id,))
 
 
 def _outcome(
@@ -212,8 +237,8 @@ def _outcome(
     gains = season_gains(context, activity, spending.lost) if activity else ()
     after = with_gains(who, gains)
     spent = spending.plan
-    if spent is None or spending.problem:
-        doing = activity or (spent.activity if spent else None)
+    if spent is None or spending.planned is None or spending.problem:
+        doing = activity or spending.planned
         assert doing is not None
         # Nothing else of a plan they couldn't carry out is true of what they did.
         spent = SeasonPlan(
@@ -224,6 +249,7 @@ def _outcome(
             activity=doing,
             place_id=known_home(working.saga, who),
             days_away=spent.days_away if spent else 0,
+            days_away_settled=spent.days_away_settled if spent else 0,
             # What they do by default counts as work, whatever it is.
             work_excused=activity is not None,
         )
@@ -268,9 +294,9 @@ def _told(
     if activity is None:
         return f"{name} couldn't do what was planned for {now}, and gained nothing."
     did = season_label(context, activity)
-    if spending.plan and not spending.problem:
+    if spending.planned and not spending.problem:
         begins = f"{name} spent {now} in {did}"
-    elif spending.plan:
+    elif spending.planned:
         begins = f"{name} couldn't do what was planned for {now}, and spent it in {did}"
     else:
         begins = f"{name} had no plan for {now}, and spent it in {did}"
@@ -280,9 +306,10 @@ def _told(
 
 def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -> str:
     """Plan another season of a run made "until done" if it isn't and none is to
-    come, and drop what is left of one that is, apart from any season they are
-    away for. What the Diary adds of it."""
-    if spent.goal is None:
+    come, and drop what is left of one that is, apart from any days away. What the
+    Diary adds of it."""
+    activity = spent.activity
+    if spent.goal is None or activity is None:
         return ""
     plans = [
         stored.record
@@ -295,22 +322,30 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
         and not each.applied
         and order_of(when(each)) > order_of(when(spent))
     ]
-    if has_reached(context, spent.activity, spent.goal):
+    if has_reached(context, activity, spent.goal):
         for each in left:
-            # Only their storyguide drops a plan that says they are away.
+            # Only their storyguide says that they aren't away after all.
             if each.days_away:
-                working.put(replace(each, run_id="", goal=None))
+                days_only = SeasonPlan(
+                    id=each.id,
+                    character_id=each.character_id,
+                    year=each.year,
+                    season=each.season,
+                    activity=None,
+                    days_away=each.days_away,
+                )
+                working.put(days_only)
             else:
                 working.drop(each)
         return " That is as far as they meant to go."
     if left:
         return ""
-    more = _next_to_spend(working.saga, context, spent, plans)
+    more = _next_to_spend(working.saga, context, spent, activity, plans)
     if more is None:
         # One line for every lesson, since why it ended may be a hidden teacher.
-        if spent.activity.is_taken:
+        if activity.is_taken:
             return " No more of these lessons are planned for them."
-        if spent.activity.is_reading:
+        if activity.is_reading:
             return " No more reading of it is planned for them."
         return " They have no season free to go on with it."
     working.plan(more)
@@ -318,7 +353,11 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
 
 
 def _next_to_spend(
-    saga: SagaReads, context: RuleContext, spent: SeasonPlan, plans: list[SeasonPlan]
+    saga: SagaReads,
+    context: RuleContext,
+    spent: SeasonPlan,
+    activity: Activity,
+    plans: list[SeasonPlan],
 ) -> SeasonPlan | None:
     """A plan for the same in the first season after `spent` that isn't planned,
     and can go to it and leave them the work they owe. None if none can in all the
@@ -330,28 +369,30 @@ def _next_to_spend(
         return None
     taken = {when(each) for each in plans}
     again = replace(
-        spent, id="", applied=False, gains=(), days_away=0, book_shared=False
+        spent,
+        id="",
+        applied=False,
+        gains=(),
+        days_away=0,
+        days_away_settled=0,
+        book_shared=False,
     )
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
         others = spent_in(season.year, plans)
         more = replace(again, year=season.year, season=season.season)
-        if more.activity.is_taken:
+        if activity.is_taken:
             more = _where_taught(saga, more)
         if (
             more is not None
             and season not in taken
             and (
                 spent.work_excused
-                or not too_little_work(
-                    context, season.year, spent.activity, others=others
-                )
+                or not too_little_work(context, season.year, activity, others=others)
             )
             and not (
-                spent.activity.turns_on_others
-                and season_hindrance(
-                    in_their_season(saga, context, more), spent.activity
-                )
+                activity.turns_on_others
+                and season_hindrance(in_their_season(saga, context, more), activity)
             )
         ):
             return more

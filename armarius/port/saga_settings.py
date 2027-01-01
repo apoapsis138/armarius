@@ -36,7 +36,14 @@ from ..records import (
     medallion_named,
     who_rolls_named,
 )
-from ..rules import OPTIONS, ROLL_CITATION, RULE_GROUPS, RuleKey, is_on
+from ..rules import (
+    EXPOSURE_CITATION,
+    OPTIONS,
+    ROLL_CITATION,
+    RULE_GROUPS,
+    RuleKey,
+    is_on,
+)
 from ..seats import DESKTOP, Viewer
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
@@ -49,6 +56,14 @@ from .auras_by_day import (
     aura_change_lines,
 )
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
+from .saga_defaults import (
+    DEFAULT_PLANS,
+    DEFAULT_PLANS_LEAD,
+    DEFAULT_PLANS_SAID,
+    DefaultView,
+    SagaDefaultForm,
+    default_views,
+)
 from .sheet import Entry, Fact, Summary
 
 SETTINGS_SECTION: Final = "saga_settings"
@@ -140,6 +155,10 @@ class SagaSettingsView:
     details: tuple[Fact, ...]
     #: None on a Remote seat, as the medallions' act is.
     edit_saga: Act | None
+    defaults_heading: str
+    defaults_lead: str
+    #: What those without a player do with an unplanned season, by type.
+    defaults: tuple[SettingView, ...]
     medallion: SettingView
     medallion_samples: tuple[MedallionSampleView, ...]
     #: Host-computer preset, populated only for `DESKTOP` (None for remote seats).
@@ -183,6 +202,7 @@ def day_text(iso_day: str) -> str:
 def saga_settings_view(
     info: SagaInfo,
     preset: SavedSagaSettings | None,
+    catalog: Catalog,
     *,
     local: bool = True,
 ) -> SagaSettingsView:
@@ -208,7 +228,7 @@ def saga_settings_view(
         )
         for key in MEDALLION_SETS
     )
-    saved = _saved_view(preset) if local else None
+    saved = _saved_view(info, preset, catalog) if local else None
     groups = _rule_groups(info, local=local)
     on_count = sum(1 for key in OPTIONS if is_on(info, key))
     return SagaSettingsView(
@@ -217,6 +237,12 @@ def saga_settings_view(
         content_heading="Content in Play",
         rules_heading="Optional Rules",
         details=details,
+        defaults_heading=DEFAULT_PLANS,
+        defaults_lead=DEFAULT_PLANS_LEAD,
+        defaults=tuple(
+            _default_setting(each)
+            for each in default_views(info, info.default_plans, catalog)
+        ),
         edit_saga=Act(label="Edit Saga", form=EditSagaForm()) if local else None,
         medallion=medallion,
         medallion_samples=samples,
@@ -249,6 +275,29 @@ def _medallion_setting(info: SagaInfo, *, local: bool) -> SettingView:
         entry=entry,
         choice=style.name,
         act=Act(label="Medallion Style", form=MedallionStyleForm()) if local else None,
+    )
+
+
+def _default_setting(default: DefaultView) -> SettingView:
+    key = f"default_{default.group}"
+    entry = Entry(
+        key=key,
+        cells=(default.title,),
+        citation=EXPOSURE_CITATION,
+        details=Summary(
+            title=default.title,
+            subtitle=DEFAULT_PLANS,
+            description=DEFAULT_PLANS_SAID,
+            note=default.said,
+        ),
+    )
+    return SettingView(
+        key=key,
+        title=default.title,
+        summary=default.said,
+        entry=entry,
+        choice=default.choice,
+        act=Act(label=default.title, form=SagaDefaultForm(group=default.group)),
     )
 
 
@@ -360,7 +409,9 @@ def _auras_by_day_setting(info: SagaInfo) -> SettingView:
     )
 
 
-def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
+def _saved_view(
+    info: SagaInfo, preset: SavedSagaSettings | None, catalog: Catalog
+) -> SavedSettingsView:
     has_saved = preset is not None
     actions = (
         LocalActionView(
@@ -418,6 +469,14 @@ def _saved_view(preset: SavedSagaSettings | None) -> SavedSettingsView:
             )
             if preset.aura_changes is not None
             else ()
+        ),
+        *(
+            f"{each.title}: {each.choice}"
+            for each in (
+                default_views(info, preset.default_plans, catalog)
+                if preset.default_plans is not None
+                else ()
+            )
         ),
     )
     entry = Entry(
@@ -626,6 +685,7 @@ def load_settings_form(
         who_rolls=preset.who_rolls,
         rule_choices=preset.rule_choices,
         aura_changes=preset.aura_changes,
+        default_plans=preset.default_plans,
     )
     plan = LoadSettingsPlan(command=command, expected=preset)
     says = (

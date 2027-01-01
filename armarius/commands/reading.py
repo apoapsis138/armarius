@@ -126,6 +126,6 @@ def in_their_season(
 ) -> RuleContext:
     """`context` with what others bring to what its character is to do by `plan`:
     the lesson they give or are in, or the book they read."""
-    if plan.activity.is_reading:
+    if plan.activity and plan.activity.is_reading:
         return with_their_book(saga, context, plan)
     return in_their_lesson(saga, context, plan)

@@ -106,6 +106,7 @@ from .dice import (
     check_entered_faces,
 )
 from .experience import (
+    apprenticeship_stage,
     check_abandoned_age,
     check_aging_rolls,
     check_apprenticeship,
@@ -170,6 +171,7 @@ from .grants import (
 )
 from .houses import (
     check_house,
+    ex_house,
     given_by_house,
     is_of_the_order,
     join_house,
@@ -333,9 +335,13 @@ from .rolls import (
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .seasons import (
+    DefaultGroup,
     activity_label,
+    chosen_default,
     default_activity,
+    default_group,
     gains_label,
+    group_default,
     has_reached,
     season_gains,
     season_hindrance,
@@ -484,6 +490,7 @@ __all__ = [
     "Check",
     "CreationPart",
     "DeedFor",
+    "DefaultGroup",
     "Die",
     "DieMode",
     "DieNeed",
@@ -546,6 +553,7 @@ __all__ = [
     "age",
     "aggravated",
     "apply_settings_choices",
+    "apprenticeship_stage",
     "art_score",
     "art_total",
     "arts_hindrance",
@@ -596,6 +604,7 @@ __all__ = [
     "choose_house_with_tradition",
     "choose_kind",
     "choose_tradition",
+    "chosen_default",
     "collect_modifiers",
     "concept_begun",
     "confidence_points",
@@ -614,6 +623,7 @@ __all__ = [
     "declare_lab_seasons",
     "declared_circumstances",
     "default_activity",
+    "default_group",
     "details_asked",
     "done_with_reserves",
     "drawing_on_reserves",
@@ -622,6 +632,7 @@ __all__ = [
     "encumbrance_total",
     "ending",
     "entries_of_tradition",
+    "ex_house",
     "exchange_refusal",
     "exchange_with_gifts",
     "experience_left",
@@ -645,6 +656,7 @@ __all__ = [
     "gives_a_tradition",
     "gone_hungry",
     "grant_ability",
+    "group_default",
     "halved_arts",
     "halved_outside_specialty",
     "halvings",

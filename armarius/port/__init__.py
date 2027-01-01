@@ -20,6 +20,7 @@ from .creation import (
     OneAbilityForm,
     Picked,
 )
+from .days_away import DaysAwayForm
 from .deleting import DeleteCharacterForm, delete_saga_form
 from .entered_dice import (
     DICE_CHOICES,
@@ -68,6 +69,7 @@ from .move_forms import (
     SetDateForm,
     UndoAdvanceForm,
 )
+from .needs_you import NeedsYouGroup, NeedsYouRow, needs_you, still_to_plan
 from .new_character import NewCharacterForm, made_to_change
 from .new_saga import new_saga_form
 from .pack_export import ExportedPack, pack_export
@@ -226,6 +228,7 @@ __all__ = [
     "DayEventView",
     "DayMarkKind",
     "DayView",
+    "DaysAwayForm",
     "DeleteAbilityForm",
     "DeleteCharacterForm",
     "DeleteEntryForm",
@@ -268,6 +271,8 @@ __all__ = [
     "MoveToCreationForm",
     "MoveToPlayForm",
     "NamedView",
+    "NeedsYouGroup",
+    "NeedsYouRow",
     "NewCharacterForm",
     "NewPlaceForm",
     "OneAbilityForm",
@@ -347,6 +352,7 @@ __all__ = [
     "load_settings_form",
     "made_to_change",
     "missing_plans",
+    "needs_you",
     "new_saga_form",
     "pack_export",
     "planned_seasons",
@@ -360,6 +366,7 @@ __all__ = [
     "save_settings_form",
     "season_estimate",
     "seasons_owed",
+    "still_to_plan",
     "suggest_events",
     "xp_row_command",
     "xp_table_add",

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import Field, dataclass, replace
+from dataclasses import Field, dataclass, field, replace
 from enum import StrEnum
 from types import MappingProxyType, UnionType
 from typing import (
@@ -748,6 +748,7 @@ class SagaInfo(Kept):
     unoffered_traditions: tuple[str, ...] = ()
     #: At most one for each realm on each kind of day.
     aura_changes: tuple[AuraChange, ...] = ()
+    default_plans: DefaultPlans = field(default_factory=lambda: DefaultPlans())
 
     def __post_init__(self) -> None:
         _check_distinct(
@@ -1149,6 +1150,26 @@ class Activity(Kept):
         )
 
 
+def _check_default(activity: Activity | None) -> None:
+    if activity and (activity.is_given or activity.turns_on_others):
+        raise ValueError("A lesson or a book is planned for one season or run.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DefaultPlans(Kept):
+    """What characters without a player do with each season nobody planned, by
+    what they are, unless they have a default of their own; None for what the
+    rule says."""
+
+    magi: Activity | None = None
+    companions: Activity | None = None
+    grogs: Activity | None = None
+
+    def __post_init__(self) -> None:
+        for default in (self.magi, self.companions, self.grogs):
+            _check_default(default)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlanGain(Kept):
     """The experience a season gave in one of its subjects."""
@@ -1169,7 +1190,8 @@ class SeasonPlan(Record):
     character_id: str
     year: int
     season: Season
-    activity: Activity
+    #: None while all that is said of a season to come is that they are away.
+    activity: Activity | None
     #: Where the season is spent; None if nowhere is said, or for a reader who
     #: may not know of it, as for the two links below.
     place_id: str | None = None
@@ -1188,6 +1210,10 @@ class SeasonPlan(Record):
     #: How many days of it their storyguide says they are away, such as on an
     #: adventure, apart from any they are badly hurt for.
     days_away: int = 0
+    #: How many days away there were when it was last planned knowing of them.
+    #: While `days_away` is any other number, somebody is still to say what comes
+    #: of them.
+    days_away_settled: int = 0
     #: Whether their storyguide lets it count as a season of work they owe.
     work_excused: bool = False
     #: Whether one who teaches protects as many students as they can with their
@@ -1209,7 +1235,21 @@ class SeasonPlan(Record):
             check_plain_id(self.run_id, "run_id")
         _check_flag(self.applied, "applied")
         _check_flag(self.missed, "missed")
-        _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        for days in (self.days_away, self.days_away_settled):
+            _check_up_to(days, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        if self.activity is None and (
+            not self.days_away
+            or self.applied
+            or self.run_id
+            or self.teacher_id
+            or self.place_id
+            or self.book_id
+            or self.book_shared
+            or self.work_excused
+        ):
+            raise ValueError(
+                "Only a season to come that they are away for has no activity."
+            )
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
@@ -1917,6 +1957,13 @@ class Character(Record):
     #: The distinctive mark left on a magus's spells (DE p. 224); empty while
     #: none has been recorded.
     wizard_sigil: str = ""
+    #: The magus in the saga who trained this one; None for one named in words,
+    #: or for nobody. Who a magus trained is read from these, never saved.
+    parens_id: str | None = None
+    #: A parens who isn't in the saga, and the catalog id of their House if it
+    #: is known. Empty while `parens_id` names one, whose own are read instead.
+    parens_name: str = ""
+    parens_house: str | None = None
     #: Confidence Points the storyguide has awarded and those spent since the
     #: character began, and how often their Score was raised (DE p. 29). The
     #: Score and the Points left are worked out from these.
@@ -2055,6 +2102,7 @@ class Character(Record):
         # to refuse.
         if self.id and self.sigil_holder_id == self.id:
             raise ValueError("A character can't be their own voting sigil's holder.")
+        self._check_parens()
         if self.house is not None:
             check_catalog_id(self.house, "House id")
         if self.tradition_id is not None:
@@ -2097,9 +2145,7 @@ class Character(Record):
     def _check_seasons(self) -> None:
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
-        default = self.default_plan
-        if default and (default.is_given or default.is_taken):
-            raise ValueError("A lesson is planned with whoever else is in it.")
+        _check_default(self.default_plan)
 
     def _check_vis(self) -> None:
         _check_distinct([lot.id for lot in self.raw_vis], "raw_vis")
@@ -2110,6 +2156,19 @@ class Character(Record):
         hungry = sum(hunger.levels_lost for hunger in self.vis_hungers)
         if hungry > self.long_term_fatigue:
             raise ValueError("A hunger takes only Long-Term levels that are lost.")
+
+    def _check_parens(self) -> None:
+        if self.id and self.parens_id == self.id:
+            raise ValueError("A magus can't be their own parens.")
+        _check_trimmed(self.parens_name, "parens_name")
+        if len(self.parens_name) > MAX_CHOICE_LENGTH:
+            raise ValueError("A parens's name is too long.")
+        if self.parens_id is not None and self.parens_name:
+            raise ValueError("A parens is a magus in the saga or a name, not both.")
+        if self.parens_house is not None:
+            check_catalog_id(self.parens_house, "The parens's House id")
+            if not self.parens_name:
+                raise ValueError("A parens's House goes with their name.")
 
     def _check_wounds_and_death(self) -> None:
         if len(self.wounds) > MOST_WOUNDS:

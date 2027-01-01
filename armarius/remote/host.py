@@ -49,6 +49,7 @@ from ..commands import (
     Create,
     CreateAndTake,
     CreateFromTemplate,
+    DaysAway,
     NeedsConfirmation,
     PlanSeason,
     Refused,
@@ -93,6 +94,7 @@ from .protocol import (
     CreateFromTemplateMsg,
     CreateRecordMsg,
     CreationChecklistMsg,
+    DaysAwayMsg,
     ErrorCode,
     ErrorServerMsg,
     GetJoinStatusMsg,
@@ -169,6 +171,7 @@ _CREATES = (
     AddCalendarEntry,
     AddPlace,
     PlanSeason,
+    DaysAway,
 )
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
@@ -1060,7 +1063,8 @@ class RemoteHost:
                     | AddPlaceMsg
                     | AddBookMsg
                     | PlanSeasonMsg
-                    | PlanSeasonRuledMsg,
+                    | PlanSeasonRuledMsg
+                    | DaysAwayMsg,
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",

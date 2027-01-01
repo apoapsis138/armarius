@@ -197,14 +197,17 @@ def rows_view(
     p: Palette,
     choose: Callable[[str], None] | None,
     stretch: int,
+    high: int = ROW_HEIGHT,
+    shown: int | None = None,
 ) -> QTableView:
-    """A `rows_model` as a table with every row shown, as the chapter scrolls
-    and not the table; the `stretch` column takes the spare room. Choosing a
-    row calls `choose` with its key; without one, none can be chosen."""
+    """A `rows_model` as a table with every row shown, each `high`, as the
+    chapter scrolls and not the table unless it has more than `shown`; the
+    `stretch` column takes the spare room. Choosing a row calls `choose` with
+    its key; without one, none can be chosen."""
     view = QTableView()
     view.setModel(model)
     view.verticalHeader().hide()
-    view.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
+    view.verticalHeader().setDefaultSectionSize(high)
     view.setShowGrid(False)
     view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -213,22 +216,29 @@ def rows_view(
     header = view.horizontalHeader()
     view.resizeColumnsToContents()
     header.setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
-    view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    height = (
-        max(model.rowCount(), 1) * ROW_HEIGHT
-        + header.sizeHint().height()
-        + 2 * view.frameWidth()
-        + 2
-    )
-    view.setFixedHeight(height)
+    around = header.sizeHint().height() + 2 * view.frameWidth() + 2
 
-    def make_room(_least: int, most: int) -> None:
+    def make_room() -> None:
         # Wider than its page, it scrolls sideways: the scroll bar takes room
         # of its own instead of hiding the last row.
-        bar = view.horizontalScrollBar().sizeHint().height()
-        view.setFixedHeight(height + (bar if most else 0))
+        rows = max(model.rowCount(), 1)
+        scrolls = shown is not None and rows > shown
+        policy = Qt.ScrollBarPolicy
+        view.setVerticalScrollBarPolicy(
+            policy.ScrollBarAsNeeded if scrolls else policy.ScrollBarAlwaysOff
+        )
+        bar = view.horizontalScrollBar()
+        sideways = bar.sizeHint().height() if bar.maximum() else 0
+        tall = min(rows, shown) * high if shown else view.verticalHeader().length()
+        view.setFixedHeight(max(tall, high) + around + sideways)
 
+    make_room()
+    model.rowsInserted.connect(make_room)
     view.horizontalScrollBar().rangeChanged.connect(make_room)
+    # Queued, as the header's length is the old one until it is done.
+    view.verticalHeader().sectionResized.connect(
+        make_room, Qt.ConnectionType.QueuedConnection
+    )
     if choose is None:
         view.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         view.setFocusPolicy(Qt.FocusPolicy.NoFocus)

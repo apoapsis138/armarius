@@ -41,6 +41,7 @@ from .almanac import (
     in_lines,
     next_moment,
     short_date,
+    so_many,
     typed_date,
 )
 from .entered_dice import DICE_CHOICES, DICE_ENTER, DICE_ROLL
@@ -55,6 +56,7 @@ from .forms import (
     Told,
     actor_for,
 )
+from .needs_you import still_to_plan
 from .recovered_roll import RecoveredRoll
 from .recovery_forms import Aftermath
 from .sheet import DatePanel, Fact, Passage, Summary
@@ -116,8 +118,9 @@ class AdvanceForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeasonForm:
     """The move to the next season, made at once but for the choice of dice where
-    a roll falls due. None once the season its page
-    showed is over, so that a second press ends no second season."""
+    a roll falls due. While anyone the season waits for has no plan they can
+    carry out, it lists them instead. None once the season its page showed is
+    over, so that a second press ends no second season."""
 
     ends: SeasonYear
 
@@ -129,6 +132,7 @@ class AdvanceSeasonForm:
         with saga.snapshot():
             days, setting = almanac(saga, viewer, catalog), saga.info().who_rolls
             names, settled = _names(saga, viewer), _settling(saga, viewer)
+            waits = still_to_plan(saga, viewer, catalog)
         now, next_ = days.now, next_season(self.ends)
         if season_of(now) != self.ends or next_.year > LAST_YEAR:
             return None
@@ -138,14 +142,32 @@ class AdvanceSeasonForm:
         begun = f"{next_} has begun."
         due = [each for each in days.due if each.date <= first_morning(next_)]
         dice = _dice(viewer, setting, due)
+        listed = Asked(
+            questions=(),
+            intro=_needed(len(waits.rows), self.ends),
+            to_settle=waits.listed if waits.rows else None,
+            says="Everyone else follows their default plan." if waits.rows else "",
+            confirm="Advance",
+        )
         return FormRequest(
             title=ADVANCE_SEASON,
-            asks=lambda given: Asked(questions=dice(given)),
+            asks=lambda given: (
+                listed
+                if waits.rows or not (asked := dice(given))
+                else Asked(questions=asked)
+            ),
             build=lambda given: replace(command, own_dice=_enters(given)),
             confirm=ADVANCE_SEASON,
             done=_told(now, names, begun),
             then=settled,
         )
+
+
+def _needed(plans: int, season: SeasonYear) -> str:
+    if not plans:
+        return f"Every plan {season} needs is made."
+    are = "is" if plans == 1 else "are"
+    return f"{so_many(plans, 'plan')} {are} needed before {season} can end."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

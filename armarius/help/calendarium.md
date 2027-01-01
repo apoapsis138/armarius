@@ -22,7 +22,7 @@ Only the storyguide moves the date, and only forward. None of these passes the l
 - **Nightfall**, the moon on the season panel, brings the night. By night it is a sun, **Next Morning**.
 - **Advance Here**, in the Inspector, moves to the morning of the day you chose. Where a question comes first, it lists what is on the way.
 - **Advance Until…** lists where the date can move to this season: the next nightfall or morning, the next thing due, each event on its next day, and the season's end. Type a few letters to narrow it. It asks as **Advance Here** does.
-- **Advance Season** goes through the season's last night to the first morning of the next.
+- **Advance Season** goes through the season's last night to the first morning of the next. It first asks for any [plan still missing](help:advance-season-confirm).
 
 **Do not ask this again** turns that question off for **Advance Here** and **Advance Until…** together, once you press **Advance**. It is kept on your own computer, not in the saga. **Reset Cautions**, in Settings, brings it back.
 

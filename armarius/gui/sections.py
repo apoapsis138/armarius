@@ -130,10 +130,12 @@ def fact_grid(
     choose: Callable[[str], None] | None = None,
     *,
     wrap: bool = True,
+    open: Callable[[str], None] | None = None,
 ) -> QWidget:
     """Facts as small-caps labels over their values in the book face, a dim
     dash for one with none, so the ones that have stand out. One with details
-    and a `choose` handler draws its value as a link that opens those details."""
+    and a `choose` handler draws its value as a link that opens those details,
+    and one of a character with an `open` handler, as a link to their sheet."""
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
@@ -143,10 +145,11 @@ def fact_grid(
         cell = QVBoxLayout()
         cell.setSpacing(0)
         cell.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True), wrap=wrap))
-        if choose is not None and fact.details is not None and fact.value:
+        follow, to = (open, fact.opens) if fact.opens else (choose, fact.label)
+        if follow and fact.value and (fact.opens or fact.details is not None):
             colour = p["heading"]
             link = rich_label(
-                f'<a href="{html.escape(fact.label)}" '
+                f'<a href="{html.escape(to)}" '
                 f'style="color:{colour};text-decoration:underline">'
                 f"{html.escape(fact.value)}</a>"
             )
@@ -156,7 +159,7 @@ def fact_grid(
                 Qt.TextInteractionFlag.LinksAccessibleByMouse
                 | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
             )
-            link.linkActivated.connect(choose)
+            link.linkActivated.connect(follow)
             cell.addWidget(link)
         else:
             ink = p["foreground"] if fact.value else p["dim"]

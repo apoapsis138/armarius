@@ -990,11 +990,13 @@ def _notes(section: SectionView) -> list[Block]:
 def _hermetic_background(section: SectionView) -> list[Block]:
     facts = _told(section)
     blocks: list[Block] = [Facts(facts, 3)] if facts else []
-    for title, entries in _groups(section):
-        if title:
-            paragraphs = [b for e in entries for b in _paragraphs(e.cells[1])]
-            if paragraphs:
-                blocks += [Heading(title, 2), *paragraphs]
+    for group in section.groups:
+        pairs = [e.cells for e in section.entries if e.group == group.key]
+        under: list[Block] = [b for _, said in pairs for b in _paragraphs(said)]
+        if group.short:
+            under = [Facts(tuple((label, said) for label, said in pairs), 3)]
+        if under:
+            blocks += [Heading(group.title, 2), *under]
     return [Heading("Hermetic Background"), *blocks] if blocks else []
 
 

@@ -65,6 +65,7 @@ def autumn(tmp_path: Path) -> Path:
                 name="Bonisagus",
                 covenant_id="cov-1",
                 sigil_holder_id="ch-9",  # Read back after the one who names it.
+                parens_id="ch-9",
                 owner="ana",
                 type="grog",  # No season waits for one to have a plan.
                 concept="founder",
@@ -180,6 +181,7 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
         assert saga.info().date == AUTUMN
         assert saga.get(Character, "ch-1").record.concept == "founder"
         assert saga.get(Character, "ch-1").record.sigil_holder_id == "ch-9"
+        assert saga.get(Character, "ch-1").record.parens_id == "ch-9"
         (tough,) = saga.get(Character, "ch-1").record.virtues_and_flaws
         assert tough.copy_id
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"

@@ -73,6 +73,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant.
+- **Seasons** lists what is waiting for you and how many seasons were played (see [The Seasons chapter](help:saga-seasons)).
 - **Calendarium** is the saga's calendar, where the storyguide moves the date (see [The Calendarium](help:calendarium)).
 - **Places** lists where things are and the auras felt there (see [Places and auras](help:places-and-auras)). A player has it once they know of a Place.
 - **Saga Management**, for the storyguide, keeps the saga's players and hosts it for them (see [Saga Management](help:saga-management)).
@@ -148,9 +149,10 @@ What the storyguide sets for the whole saga. Click any setting card to read abou
 
 - **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
 - **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
+- **Default Plans** has one each for magi, companions and grogs without a player: what they do with a season that has nothing planned (see [A season nobody planned](help:planning-defaults)). Each starts **As the rules suggest**.
 - **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
-  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting, optional rule choices and Auras by Day on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
-  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting, optional rules and Auras by Day onto this saga in one step. Rules that this version lacks are skipped, and settings saved without Auras by Day leave this saga's own as they are.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting, optional rule choices, Auras by Day and default plans on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting, optional rules, Auras by Day and default plans onto this saga in one step. Rules that this version lacks are skipped, and settings saved without Auras by Day or default plans leave this saga's own as they are.
   - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
 - **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 - **Auras by Day**, under **Realms and Auras**, is how much each realm's auras change on a Sunday, a holy day, an evil day, Easter Saturday and at night. **Edit Auras by Day** opens a grid with a number from -9 to +9 for each. Only a storyguide sees it.
@@ -365,6 +367,13 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 <!-- help: section-hermetic-background -->
 
 The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. A Guest of House Criamon also has their **House of Origin** here. No one else's sheet has this section. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
+
+**Parens** is "the magus who trained another magus" (DE p. 6). The magus's player or storyguide sets it with **Edit**: a name, and the House if it is known. A storyguide can instead pick a magus of the saga, and then the name opens that magus's sheet.
+
+- **A Parens the player doesn't know of** is shown to them by name and House alone, with nothing to open. It looks the same as a name entered by hand.
+- **Other players** see a Parens only when it is a magus of the saga they know of. They don't see a name entered by hand, nor one kept from a magus who has been deleted.
+
+**Filii** are the magi this one trained, each a filius or filia, with their House. Click a name to open that sheet. The list is made from the Parens chosen on their own sheets, so there is nothing to edit here. It holds only those you know of, and doesn't say whether there are others.
 
 **Voting Sigil held by** shows **Self** when they cast their own vote, or the holder's name and House when another member of the Order holds it (DE p. 224). Only the storyguide can change who holds it, with **Edit**.
 
@@ -713,6 +722,8 @@ The books they hold are deleted too. Books they wrote that somebody else holds a
 
 A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
 
+The magi they trained keep their name and House as **Parens**, with no sheet to open. The question names those you know of.
+
 The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.
 
 The question says whether they can come back. If they were there before the saga's date last moved, and that move can still be undone, only [Undo Advance](help:undo-advance) brings them back, and it undoes everything else done since then. Otherwise, deleting them can't be undone.
@@ -880,6 +891,8 @@ An Ability should have a specialty, so the last experience step lists those with
 <!-- help: creation-worksheet-apprenticeship -->
 
 "The fifteen years of apprenticeship give the character 240 experience points, and 120 levels of spells" (DE p. 49). The experience buys Arts and Abilities, and the levels buy spells, so the strip has a bar for each. Virtues and Flaws such as Skilled Parens change them. An [apprentice](help:creation-worksheet-apprentices) has a share for each year served.
+
+**Parens.** For a magus, **Choose Parens** says who trained them, as **Edit** does under [Hermetic Background](help:section-hermetic-background) once they are in play. It can stay empty.
 
 **Arts.** Enter the experience spent on each of the fifteen Arts. It saves as you leave the box, as for [Abilities on a step](help:creation-worksheet-abilities). The Score counts what Virtues add, such as Affinity with (Art) and Elemental Magic, while the box keeps the experience you spent. Choose an Art to read about it.
 

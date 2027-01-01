@@ -9,19 +9,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..calendarium import season_of
+from ..calendarium import SeasonYear, season_of
 from ..catalog import Catalog
 from ..commands import auras_today
+from ..commands.season_work import order_of
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
 from ..seats import DESKTOP, TABLE, SeenCharacter, Viewer, readable
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
+from .days_away import days_away_act
 from .forms import Act
 from .health_forms import rest_everyone
 from .month_grid import MonthGridView, month_grid
 from .move_forms import date_panel
+from .needs_you import NeedsYouGroup, needs_you
 from .new_character import NewCharacterForm
 from .places import PlacesView, places_view
 from .printing import has_player
@@ -70,6 +73,11 @@ class SagaView(PageView):
     #: For a storyguide; None for a player.
     rest_everyone: Act | None
     calendarium: MonthGridView
+    #: What waits for the viewer, each group with something in it.
+    needs_you: tuple[NeedsYouGroup, ...]
+    #: Saying who was away this season, for a storyguide; None for a player.
+    days_away: Act | None
+    seasons_played: tuple[Fact, ...]
     #: How many of the saga's own sources are in play.
     saga_sources: str
     #: Whether the viewer runs it.
@@ -107,6 +115,8 @@ def saga_view(
         places = auras_today(saga, catalog, viewer)
         panel = date_panel(saga, viewer)
         calendarium = month_grid(saga, viewer, catalog, month)
+        waiting = needs_you(saga, viewer, catalog)
+        played = saga.played_seasons()
     known = {record.id for record in (*covenants, *characters)} | places.keys()
     read = characters_by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
@@ -150,9 +160,23 @@ def saga_view(
         rest_everyone=rest_everyone(viewer, characters),
         saga_sources=in_play(own, catalog),
         runs=runs,
-        settings=saga_settings_view(info, preset, local=local) if runs else None,
+        settings=saga_settings_view(info, preset, catalog, local=local)
+        if runs
+        else None,
         places=places_view(places, named, viewer),
         calendarium=calendarium,
+        needs_you=waiting,
+        days_away=days_away_act(viewer, now),
+        seasons_played=_played(played, now),
+    )
+
+
+def _played(played: list[SeasonYear], now: SeasonYear) -> tuple[Fact, ...]:
+    over = [each for each in played if order_of(each) < order_of(now)]
+    last = max(over, key=order_of, default=None)
+    return (
+        Fact(label="Years", value=str(len({each.year for each in over}))),
+        Fact(label="Last", value=str(last) if last else "None"),
     )
 
 

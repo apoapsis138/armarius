@@ -36,6 +36,7 @@ _ICONS: Mapping[str, Concept] = {
     "Add": "add",
     "Advance": "hourglass",
     "Advance Here": "calendar",
+    "Days Away": "calendar",
     "Delete": "delete",
     "Drop": "delete",
     "Export Pack": "export",

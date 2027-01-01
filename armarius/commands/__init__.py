@@ -59,7 +59,7 @@ from .creation import (
 )
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
 from .deeds import NoteDeed
-from .deleting import Delete, sigils_held
+from .deleting import Delete, sigils_held, trained_by
 from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -88,6 +88,7 @@ from .gear_drafts import (
     CoverageDraft,
     WeaponDraft,
 )
+from .hermetic_background import EditHermeticBackground, Parens
 from .house_rules import (
     ABILITY_FIELDS,
     DEFAULT_ABBREVIATION,
@@ -142,7 +143,7 @@ from .reading import OpenBook, books_had, in_their_season, opened
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
-from .season_plans import PlanSeason, SeasonRuling, SetDefaultPlan
+from .season_plans import DaysAway, PlanSeason, SeasonRuling, SetDefaultPlan, Went
 from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
@@ -168,6 +169,7 @@ from .switches import (
     SagaSettingsState,
     SetAuraChanges,
     SetMedallionStyle,
+    SetSagaDefault,
     SetWhoRolls,
     SwitchRule,
     clean_saga_line,
@@ -275,6 +277,7 @@ __all__ = [
     "CreateAndTake",
     "CreateFromTemplate",
     "CreationXpDraft",
+    "DaysAway",
     "DeclareLabSeasons",
     "Delete",
     "DeleteBook",
@@ -291,6 +294,7 @@ __all__ = [
     "EditBook",
     "EditCalendarEntry",
     "EditCondition",
+    "EditHermeticBackground",
     "EditPlace",
     "EditRawVis",
     "EditSaga",
@@ -324,6 +328,7 @@ __all__ = [
     "OpenableType",
     "OverdidIt",
     "OwnCondition",
+    "Parens",
     "PlanSeason",
     "Put",
     "RaiseConfidenceScore",
@@ -371,6 +376,7 @@ __all__ = [
     "SetMedallionStyle",
     "SetMedics",
     "SetPortrait",
+    "SetSagaDefault",
     "SetTaintedVisUsed",
     "SetWhoRolls",
     "SingleWriter",
@@ -394,6 +400,7 @@ __all__ = [
     "UsedSource",
     "VirtueFlawDraft",
     "WeaponDraft",
+    "Went",
     "WholeSaga",
     "WithCharacter",
     "WorkedOut",
@@ -419,6 +426,7 @@ __all__ = [
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",
+    "trained_by",
     "undo_brings_back",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",

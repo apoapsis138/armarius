@@ -34,6 +34,7 @@ from .places_chapter import place_entries, place_shown, places_parts
 from .plain_text import plain_label
 from .saga_settings import SettingsChapter
 from .season_panel import SeasonPanel
+from .seasons_chapter import seasons_parts
 from .style.few_lines import FewLines
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
 from .style.tokens import VALUE, L, M, S
@@ -236,6 +237,10 @@ def _covenants(page: SagaPage) -> list[QWidget]:
     ]
 
 
+def _seasons(page: SagaPage) -> list[QWidget]:
+    return seasons_parts(page.view, page.p, page.open_character, page.ask_change)
+
+
 def _calendarium(page: SagaPage) -> QWidget:
     turn = page.turn_month
     month = MonthPage(page.view, page.p, page.picks, page.ask_change, turn)
@@ -261,6 +266,7 @@ def _settings(page: SagaPage) -> QWidget:
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
+    "Seasons": Chapter("calendar", _seasons),
     CALENDARIUM: Chapter("calendar", build=_calendarium),
     "Places": Chapter("saga", _places, lambda view: view.places is not None),
     "Saga Settings": Chapter(

@@ -172,7 +172,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.AuraChange: _f(plain="realm day_kind amount"),
             records.SagaInfo: _f(
                 "unoffered_traditions",
-                "rule_choices date aura_changes",
+                "rule_choices date aura_changes default_plans",
                 "name storyguide description medallions who_rolls",
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
@@ -197,6 +197,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Activity: _f(
                 nested="subjects exposure", plain="name with_specialty in_their_subject"
             ),
+            records.DefaultPlans: _f(nested="magi companions grogs"),
             records.PlanGain: _f(nested="subject", plain="xp"),
             records.Book: _f(
                 nested="subject",
@@ -206,8 +207,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SeasonPlan: _f(
                 nested="activity gains",
                 plain="id character_id year season place_id teacher_id book_id "
-                "run_id goal applied missed days_away work_excused parma_covers_students "
-                "book_shared known storyguide_id",
+                "run_id goal applied missed days_away days_away_settled work_excused "
+                "parma_covers_students book_shared known storyguide_id",
             ),
             records.Grant: _f(
                 "by",
@@ -247,7 +248,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="form levels_lost",
             ),
             records.Character: _f(
-                "house tradition_id mythic_kind",
+                "house tradition_id mythic_kind parens_house",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations conditions raw_vis tainted_vis_used "
                 "vis_hungers secrets fatigue_counts_from "
@@ -257,7 +258,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
-                "sigil_holder_id wizard_sigil "
+                "sigil_holder_id wizard_sigil parens_id parens_name "
                 "confidence_gained "
                 "confidence_spent confidence_raises short_term_fatigue "
                 "long_term_fatigue not_resting travelling_hard travelling_on_foot "
