@@ -332,8 +332,9 @@ def test_a_deed_that_cant_be_noted_changes_nothing(
 def test_no_deed_starts_a_good_reputation_a_flaw_bars(
     tmp_path: Path, flaw: str, name: str
 ):
-    """DE pp. 134, 135 and 146. A bad one may start all the same."""
-    barred = replace(OURS, virtues_and_flaws=(TakenEntry(id=flaw),), reputations=())
+    """DE pp. 134, 135 and 146. A bad one may start all the same, and a
+    good one they have may gain."""
+    barred = replace(OURS, virtues_and_flaws=(TakenEntry(id=flaw),))
     path = new_saga(tmp_path, barred)
     good = StartsReputation(content="Pious", type=CHURCH, bad=False)
     with writer_on(path) as writer:
@@ -342,6 +343,39 @@ def test_no_deed_starts_a_good_reputation_a_flaw_bars(
         assert f"{name} lets no one have a good Reputation." in refused.words
         bad = note(replace(good, bad=True))
         assert isinstance(writer.submit(bad).result(10), Applied)
+        gains = note(ONE, version=2)
+        assert isinstance(writer.submit(gains).result(10), Applied)
+
+
+def test_a_bar_on_one_type_or_in_one_house_leaves_the_rest(tmp_path: Path):
+    def barring(id: str, **where: str) -> dict[str, object]:
+        return {
+            "id": id,
+            "kind": "flaw",
+            "name": "Shy",
+            "size": "minor",
+            "category": "general",
+            "facts": [{"name": "bars_positive_reputation", "of_type": LOCAL, **where}],
+        }
+
+    catalog = made_up_pack(
+        tmp_path,
+        barring("vf_shy"),
+        barring("vf_shy_at_home", in_house="house_jerbiton"),
+        base=load_definitive_edition(),
+    )
+
+    def started(flaw: str, type: str) -> int:
+        character = replace(DARIUS, virtues_and_flaws=(taken_as(flaw),), reputations=())
+        context = RuleContext(
+            saga=INFO, character=character, aura=NO_AURA, catalog=catalog
+        )
+        start = StartsReputation(content="Pious", type=type, bad=False)
+        return reputation_score(note_deed(context, start).now)
+
+    with pytest.raises(ValueError, match="Shy lets no one have a good Local"):
+        started("vf_shy", LOCAL)
+    assert started("vf_shy", CHURCH) == started("vf_shy_at_home", LOCAL) == 1
 
 
 def test_a_deed_over_the_wire_is_the_command_it_says():
