@@ -57,9 +57,10 @@ def as_created(context: RuleContext) -> RuleContext:
 
 
 def also_holding(context: RuleContext, entry_ids: Collection[str]) -> RuleContext:
-    """`context` as if they held those too, for what a rule asks of them alone."""
+    """`context` as if they held those too, for what a rule asks of them alone.
+    None of those has a copy id, as none is a copy they hold."""
     character = context.character
-    held = tuple(TakenEntry(id=each, copy_id=f"also-{each}") for each in entry_ids)
+    held = tuple(TakenEntry(id=each, copy_id="") for each in entry_ids)
     if not held:
         return context
     both = (*character.virtues_and_flaws, *held)

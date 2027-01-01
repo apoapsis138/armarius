@@ -40,6 +40,7 @@ from armarius.rules import (
     teaching_use,
     too_little_work,
 )
+from armarius.rules.taking import also_holding
 from armarius.store import SagaReader
 
 STUDY = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_awareness"),))
@@ -160,6 +161,13 @@ def spending_as(monkeypatch: pytest.MonkeyPatch, *uses: seasons.SeasonUse) -> No
             "would leave 2.",
         ),
         (("regular", "poor"), ("worship", "work"), ""),
+        # Nor is there a season for it beside four of work.
+        (
+            ("landed_noble", "poor", "regular"),
+            ("worship",),
+            "Ann owes 4 seasons of work and 1 season of worship in 1220, and this "
+            "would leave 3.",
+        ),
         (
             ("landed_noble", "poor"),
             ("free",),
@@ -183,6 +191,13 @@ def test_a_year_planned_with_too_little_work_says_what_is_owed(
     assert too_little_work(holding(*held), 1220, STUDY, others=others) == said
 
 
+def test_what_turns_by_the_year_may_be_held_twice_or_come_from_a_pack():
+    """Two entries may name the same one for a year, and a pack's id has a colon."""
+    ann = holding("fluctuating_fortune")
+    assert seasons_of_work(also_holding(ann, ["vf_wealthy"] * 2), RICH).work.total == 1
+    assert seasons_of_work(also_holding(ann, ["pack:vf_feast"]), RICH).work.total == 1
+
+
 @pytest.mark.parametrize(
     "status",
     [
@@ -202,8 +217,8 @@ def test_planning_keeps_the_seasons_of_work_a_year_asks_for(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     """A season planned for what they please is refused if it would take one they
-    owe, alone, in a run, with the rest of a run or by default, and a run that
-    goes on "until done" passes over the seasons they owe."""
+    owe, alone, in a run or with the rest of a run, and a run that goes on "until
+    done" passes over the seasons they owe. What they do by default is work."""
     ann = Character(
         id="ann",
         name="Ann",
@@ -212,7 +227,8 @@ def test_planning_keeps_the_seasons_of_work_a_year_asks_for(
         known=True,
         abilities=(AbilityXp(id="ab_awareness", xp=1),),
     )
-    path = new_saga(tmp_path, ann)
+    smith = Character(id="smith", name="Otto", type="companion", default_plan=STUDY)
+    path = new_saga(tmp_path, ann, smith)
     owes = "Ann owes 2 seasons of work in {}, and this would leave {}."
     with writer_on(path) as writer:
 
@@ -243,14 +259,15 @@ def test_planning_keeps_the_seasons_of_work_a_year_asks_for(
         plan(late, activity=None, later=True)
         with SagaReader.open(path) as saga:
             read = RecordsRead(saga.versions(["ann"]))
-        refused(
-            owes.format(1220, "none"),
-            SetDefaultPlan(actor=Desk(), read=read, character_id="ann", activity=STUDY),
+        default = SetDefaultPlan(
+            actor=Desk(), read=read, character_id="ann", activity=STUDY
         )
+        assert isinstance(writer.submit(default).result(10), Applied)
 
         # A score of 1 is two seasons off, and one of 2 is further.
         plan(until=1)
         assert isinstance(advance(writer, path), Applied)
+        assert [each.work_excused for each in plans(path, "smith")] == [True]
         plan(SeasonYear("Summer", 1220), until=2, later=True)
         assert isinstance(advance(writer, path), Applied)
         to_come = [when(each) for each in plans(path, "ann") if not each.applied]

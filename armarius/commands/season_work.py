@@ -48,9 +48,9 @@ def order_of(season: SeasonYear) -> tuple[int, int]:
 
 
 def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
-    """What they do with each season of that year that is planned or worked out.
-    One in which they could do nothing was given to nothing of their own, and one
-    that was excused counts as work."""
+    """What they do with each season of that year that is planned or worked out,
+    apart from any that count as work whatever they do. One in which they could do
+    nothing is left out too: it took none of their free seasons."""
     return [
         each.activity
         for each in plans
@@ -66,7 +66,7 @@ class _Spending:
     plan: SeasonPlan | None
     lost: TimeLost
     #: Whether wounds leave them no month of it, if they last until it ends.
-    gone: bool
+    lost_to_wounds: bool
     #: Why the plan can't be carried out; empty if it can, or if there is none.
     problem: str
 
@@ -83,7 +83,7 @@ class _Spending:
             self.who.owner != ""
             and self.who.type != "grog"
             and not is_incapacitated(self.who)
-            and not self.gone
+            and not self.lost_to_wounds
         )
 
 
@@ -197,6 +197,8 @@ def _outcome(
             activity=doing,
             place_id=_known_home(working.saga, who),
             days_away=spent.days_away if spent else 0,
+            # What they do by default counts as work, whatever it is.
+            work_excused=activity is not None,
         )
     spent = replace(spent, applied=True, missed=activity is None, gains=gains)
     words = _told(spending, activity, gains, now)

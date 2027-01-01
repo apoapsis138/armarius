@@ -19,6 +19,8 @@ WORK_CITATION: Final = Citation(book=DE_BOOK, page=376, verified=True)
 #: "A character can never have more than four free seasons in a year."
 MOST_FREE_CITATION: Final = Citation(book=DE_BOOK, page=91, verified=True)
 SEASONS_IN_YEAR: Final = len(SEASONS)
+#: What anyone owes whose type the catalog has nothing of.
+ORDINARY_WORK: Final = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,11 +38,11 @@ class YearsWork:
 def seasons_of_work(context: RuleContext, year: int) -> YearsWork:
     """The seasons of work and of worship they owe in `year`."""
     context = also_holding(context, _held_in(context, year))
-    of_magus = context.character.type == "magus"
+    of_type = context.allowance
     owed = Line(
         source_id="seasons_of_work",
-        label="A magus" if of_magus else "Anyone but a magus",
-        amount=0 if of_magus else 2,
+        label=f"Being a {of_type.name}" if of_type else "Anyone",
+        amount=of_type.seasons_of_work if of_type else ORDINARY_WORK,
         citation=WORK_CITATION,
     )
     added, unknown = collect_modifiers(context, "seasons_of_work")
@@ -82,7 +84,8 @@ def too_little_work(
         return ""
     uses = [*(season_use(context, each) for each in others), *[use] * times]
     owed = seasons_of_work(context, year)
-    worship = min(uses.count("worship"), owed.worship.total)
+    beside = min(owed.worship.total, SEASONS_IN_YEAR - owed.work.total)
+    worship = min(uses.count("worship"), beside)
     taken = len(uses) - uses.count("work") - worship
     if taken <= owed.free:
         return ""

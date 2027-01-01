@@ -50,13 +50,13 @@ A grog, or a character no player has, who has no plan they can carry out gains E
 - a magus in Magic Theory;
 - anyone else in their highest Ability that isn't a language, or the first by name of several as high.
 
-The storyguide can choose something else for a character to do by default. Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
+The storyguide can choose something else for a character to do by default. It counts as a season of work, whatever it is. Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 
 ### How Armarius reads this
 <!-- help: planning-readings -->
 
 - **What an unplanned season gives.** The book gives Exposure for each season with no other form of advancement, in Abilities or Arts "being used consistently during the season" (DE p. 376). It doesn't say which those are when nobody has said what the character did, so Armarius takes the ones above.
-- **Months lost.** The book counts months, and wounds heal by the day. Armarius takes 30 days as a month, in a row or not. A day counts once, by the wounds they have as it begins. One they are both hurt and away for counts once too, as a day lost.
+- **Months lost.** The book counts months, and wounds heal by the day. Armarius takes 30 days as a month, in a row or not. A day counts once, by the wounds they have as its night begins. One they are both hurt and away for counts once too, as a day lost.
 - **Too badly hurt to study.** The book says that someone at -6 or worse can't study. Armarius takes each month so as a month lost, and refuses study only when all three are.
 - **What is rounded up.** It is what is left of the total. So Exposure still gives 2 experience after one month lost, and 1 after two. If both wounds and lost months count, the total is halved first and rounded down. An odd point goes to the first Ability or Art named.
 - **Fluctuating Fortune.** Someone with it is Wealthy in even years and Poor in odd ones. The book says that the two alternate (DE p. 130), and not which comes first.

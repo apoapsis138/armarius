@@ -16,7 +16,6 @@ from ..records import (
     MOST_GOAL,
     MOST_SEASONS_IN_RUN,
     MOST_YEARS_AHEAD,
-    SEASONS,
     UNNAMED,
     Activity,
     Character,
@@ -95,7 +94,7 @@ class PlanSeason(Command):
                 )
         name = who.name or UNNAMED
         if self.activity is None:
-            self._refuse_to_forget(change, who, changing)
+            self._refuse_drop(change, who, changing)
             return self._drop(change, name, changing)
         days_away = self._days_away(held)
         lost = time_lost(who, self.season, days_away)
@@ -190,7 +189,7 @@ class PlanSeason(Command):
         excused = " It counts as work they owe."
         return away * (days > 0) + excused * self.ruling.work_excused
 
-    def _refuse_to_forget(
+    def _refuse_drop(
         self, change: Change, who: Character, plans: list[SeasonPlan]
     ) -> None:
         """Only their storyguide drops a plan that says they are away."""
@@ -352,11 +351,6 @@ class SetDefaultPlan(CharacterCommand):
     def changed(self, context: RuleContext) -> Character:
         if self.activity and (stops := season_hindrance(context, self.activity)):
             raise ValueError(stops.words)
-        year = context.saga.date.year
-        if self.activity and (
-            words := too_little_work(context, year, self.activity, len(SEASONS))
-        ):
-            raise ValueError(words)
         return replace(context.character, default_plan=self.activity)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:

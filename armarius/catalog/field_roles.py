@@ -276,7 +276,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain=f"{_HEAD} joins_a_house is_of_a_kind gift_is_hermetic "
                 "character_type flaw_points minor_flaws "
                 "virtue_points_per_flaw_point virtue_points tainted_flaw_points "
-                "tainted_virtue_points barred_sizes barred_categories",
+                "tainted_virtue_points barred_sizes barred_categories "
+                "seasons_of_work",
             ),
             Ability: _f(
                 "house",

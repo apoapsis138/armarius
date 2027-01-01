@@ -863,6 +863,7 @@ def test_who_cant_do_as_planned_is_recorded_as_doing_what_they_did(tmp_path: Pat
         activity=WATCH,
         applied=True,
         gains=(PlanGain(subject=AWARENESS, xp=2),),
+        work_excused=True,
     )
 
 

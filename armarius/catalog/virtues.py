@@ -131,6 +131,9 @@ class VirtueFlawAllowance(CatalogEntry):
     #: Whether Hermetic magic is the one Supernatural Ability that The Gift
     #: lets each have with no Virtue (DE p. 64).
     gift_is_hermetic: bool = False
+    #: How many seasons of a year each must work, before their Virtues and Flaws
+    #: (DE p. 376).
+    seasons_of_work: int = 2
     #: What to say of Confidence, for a type that has none.
     no_confidence: CitedWords | None = None
     gain_advice: tuple[GainAdvice, ...] = ()
@@ -159,6 +162,7 @@ class VirtueFlawAllowance(CatalogEntry):
             "virtue_points",
             "tainted_flaw_points",
             "tainted_virtue_points",
+            "seasons_of_work",
         )
 
 
