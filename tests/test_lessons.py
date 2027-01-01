@@ -74,6 +74,7 @@ SUMMER = SeasonYear("Summer", 1220)
 NO_SUCH = "There is no such lesson for them to join."
 #: What a seat is told of a lesson whose teacher it may not know of.
 UNTOLD = "The lesson can't be given as planned."
+NO_MORE = " No more of these lessons are planned for them."
 CATALOG = load_definitive_edition()
 PLAYER, OTHERS = Viewer("ana", "player"), Viewer("ben", "player")
 STORYGUIDE = Viewer("sg", "storyguide")
@@ -246,9 +247,12 @@ def test_every_lesson_that_cant_be_joined_is_refused_in_the_same_words(
         "hall",
         None,
     ):
-        asked = planning(path, ANA, activity=taught(), teacher_id=teacher_id)
-        refused = assert_refused_unchanged(writer, path, asked, reason="invalid")
-        assert refused.words == NO_SUCH, teacher_id
+        for until in (None, 3):
+            asked = planning(
+                path, ANA, activity=taught(), teacher_id=teacher_id, until=until
+            )
+            refused = assert_refused_unchanged(writer, path, asked, reason="invalid")
+            assert refused.words == NO_SUCH, (teacher_id, until)
 
 
 def test_a_student_isnt_told_where_a_lesson_moved_to_if_they_cant_read_it(
@@ -528,6 +532,18 @@ def test_a_run_of_lessons_lasts_as_long_as_its_teacher_gives_them(
     assert plans(path)[-1].teacher_id == "otto"
 
 
+def test_a_run_of_lessons_that_ends_says_only_that_no_more_are_planned(
+    path: Path, writer: SingleWriter
+):
+    done(writer, planning(path, BEN, who="julia", activity=WATCH))
+    give(writer, path)
+    join(writer, path, until=3)
+    assert isinstance(advance(writer, path), Applied)
+    with SagaReader.open(path) as saga:
+        told = [each.words for each in saga.diary() if "Marcus spent" in each.words]
+    assert [each.endswith(NO_MORE) for each in told] == [True]
+
+
 @pytest.mark.parametrize("stops", ["planned", "full"])
 def test_a_run_until_done_stops_at_a_season_it_cant_be_learned_in(
     tmp_path: Path, stops: str
@@ -588,6 +604,37 @@ def test_a_run_doesnt_follow_a_teacher_its_player_cant_read(
     assert plans(path)[0].goal == later.goal == 5
     assert isinstance(advance(writer, path), Applied)
     assert [each.season for each in plans(path)] == ["Spring"]
+    with SagaReader.open(path) as saga:
+        told = [each.words for each in saga.diary() if "Marcus spent" in each.words]
+    # The same words as for a teacher who planned no more.
+    assert [each.endswith(NO_MORE) for each in told] == [True]
+
+
+@pytest.mark.parametrize(
+    ("teacher", "student", "goes_on"),
+    [
+        # Every seat reads a character who has a player, known or not.
+        (replace(OTTO, known=False, owner="ben"), MARCUS, True),
+        # No player reads the student, so none learns of the teacher from them.
+        (replace(OTTO, known=False), replace(MARCUS, owner=""), True),
+        # Everyone reads this one, whom nobody plays either.
+        (replace(OTTO, known=False), replace(MARCUS, owner="", known=True), False),
+    ],
+    ids=["a player's teacher", "a hidden student", "a known student"],
+)
+def test_a_run_goes_on_with_a_teacher_if_that_tells_no_player_of_them(
+    tmp_path: Path, teacher: Character, student: Character, goes_on: bool
+):
+    path = a_saga(tmp_path, student, teacher)
+    with writer_on(path) as writer:
+        admit(writer)
+        give(writer, path)
+        join(writer, path, actor=SG, until=3)
+        give(writer, path, season=SUMMER)
+        assert [each.season for each in plans(path)] == ["Spring"]
+        assert isinstance(advance(writer, path), Applied)
+        seasons = ["Spring", "Summer"] if goes_on else ["Spring"]
+        assert [each.season for each in plans(path)] == seasons
 
 
 def test_the_lists_put_their_own_place_first_and_can_be_narrowed(

@@ -37,6 +37,7 @@ from ..rules import (
     unattended,
     with_gains,
 )
+from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import in_their_lesson, lesson_given
@@ -294,6 +295,9 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
         return ""
     more = _next_to_spend(working.saga, context, spent, plans)
     if more is None:
+        # One line for every lesson, since why it ended may be a hidden teacher.
+        if spent.activity.is_taken:
+            return " No more of these lessons are planned for them."
         return " They have no season free to go on with it."
     working.plan(more)
     return f" They are to go on with it in {when(more)}."
@@ -306,7 +310,7 @@ def _next_to_spend(
     and can go to it and leave them the work they owe. None if none can in all the
     years a season may be planned for. A student goes on only in a season their
     teacher gives the lesson in, and only if the season told of says nothing of a
-    teacher their player doesn't know of."""
+    teacher to a player who can't read them."""
     if not _may_follow(saga, context.character, spent.teacher_id):
         return None
     taken = {when(each) for each in plans}
@@ -352,8 +356,8 @@ def _where_taught(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
 
 def _may_follow(saga: SagaReads, who: Character, teacher_id: str | None) -> bool:
     """Whether a run may go on by itself with the teacher. Each season it went on
-    in would tell of theirs."""
+    in would tell whoever reads the student of the teacher's."""
     found = saga.look_up(teacher_id) if teacher_id else None
     if found is None or not isinstance(found.record, Character):
         return True
-    return found.record.known or found.record.owner == who.owner
+    return can_read(TABLE, found.record) or not can_read(TABLE, who)
