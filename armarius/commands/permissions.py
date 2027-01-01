@@ -93,6 +93,7 @@ from .switches import (
 )
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 from .templates import CreateAndTake, CreateFromTemplate
+from .vis_hunger import ConsumeVisPawn
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -166,6 +167,7 @@ def _may_act_for(
     asked: AddCondition
     | AddRawVis
     | AggravateLingeringInjury
+    | ConsumeVisPawn
     | CreationCommand
     | DeleteCondition
     | DeleteRawVis
@@ -379,6 +381,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     DeleteRawVis: _may_act_for,
     GiveRawVis: _may_act_for,
     SetTaintedVisUsed: _runs_the_character,
+    ConsumeVisPawn: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,

@@ -92,7 +92,8 @@ def spend_vis(
 def with_vis_used(character: Character, taint: str, pawns: int) -> Character:
     """The character with the count of what they have used of one Taint at
     `pawns`. Of 0 nothing is kept. ValueError for a count a saga can't keep."""
-    now = TaintedVisUsed(taint=taint, pawns=pawns) if pawns != 0 else None
+    none = is_whole_number(pawns) and pawns == 0
+    now = None if none else TaintedVisUsed(taint=taint, pawns=pawns)
     counts = character.tainted_vis_used
     if now and all(used.taint != taint for used in counts):
         return replace(character, tainted_vis_used=(*counts, now))

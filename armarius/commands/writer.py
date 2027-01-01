@@ -416,6 +416,7 @@ class SingleWriter:
                     },
                     partial(_enter, tx, command, viewer),
                     moves,
+                    [],
                 )
                 try:
                     words = command.apply(change)
@@ -425,7 +426,7 @@ class SingleWriter:
                         catalog = self._catalog_with(
                             tx.sources, store, catalog, change.catalog_now
                         )
-                    _keep_account(tx, command, viewer, words)
+                    _keep_account(tx, command, viewer, words, change.for_storyguide)
                 except Refusal as error:
                     raise _Refuse(
                         Refused(error.reason, str(error), tuple(checks), catalog.codes)
@@ -869,12 +870,19 @@ def _harmed(
 
 
 def _keep_account(
-    tx: Transaction, command: Command, viewer: Viewer, words: str
+    tx: Transaction,
+    command: Command,
+    viewer: Viewer,
+    words: str,
+    for_storyguide: Collection[str],
 ) -> None:
     """Write the Diary entry for what `command` changed, or only that a
-    storyguide changed it."""
+    storyguide changed it. What is for the storyguide alone follows it,
+    in an entry of its own that no player may read."""
     if command.writes_diary:
-        _enter(tx, command, viewer, words, read_by_all=command.read_by_all)
+        about = _enter(tx, command, viewer, words, read_by_all=command.read_by_all)
+        for told in for_storyguide:
+            tx.write_diary(actor_name(command.actor), told, about)
     elif viewer.role == "storyguide":
         tx.record_storyguide_change(actor_name(command.actor))
 

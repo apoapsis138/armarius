@@ -32,16 +32,17 @@ from .conditions import (
     AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
+    CannotOwnVis,
     CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
     Fact,
-    FactName,
     FactOfBlank,
     FeltAs,
     HalvedOutsideSpecialty,
     HasFact,
     HasTheGift,
+    HungersForVis,
     IgnoresSpecialties,
     IgnoresTheGift,
     MayEnter,
@@ -118,6 +119,7 @@ from .events_csv import (
     ReadEvent,
     read_events,
 )
+from .fact_names import FactName
 from .field_diffs import FieldDiff
 from .field_roles import FIELD_ROLES, FieldRole
 from .gear import MOST_GEAR_FIGURE, MOST_RANGE, Armor, Coverage, Weapon
@@ -343,6 +345,7 @@ __all__ = [
     "Blank",
     "BlankKind",
     "BookCodes",
+    "CannotOwnVis",
     "CantDieUntilMet",
     "Catalog",
     "CatalogEntry",
@@ -399,6 +402,7 @@ __all__ = [
     "HoldsShare",
     "House",
     "HouseSlotKey",
+    "HungersForVis",
     "IgnoresSpecialties",
     "IgnoresTheGift",
     "InCircumstance",

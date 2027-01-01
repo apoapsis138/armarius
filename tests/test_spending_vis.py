@@ -123,6 +123,7 @@ def test_a_count_that_cant_be_kept_is_refused(tmp_path: Path):
     with seated(path) as writer:
         for asked, why in (
             (set_used(SG, -1), "pawns"),
+            (set_used(SG, False), "pawns"),
             (set_used(SG, MOST_VIS_USED + 1), "pawns"),
             (set_used(SG, 1, taint=FAERIE), "no warning"),
             (set_used(SG, 1, taint="taint_none"), "no such Taint"),

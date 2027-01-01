@@ -48,6 +48,7 @@ from ..commands import (
     ChooseHouse,
     ChooseMythicKind,
     ChooseTradition,
+    ConsumeVisPawn,
     Create,
     CreateAndTake,
     CreateFromTemplate,
@@ -943,6 +944,13 @@ class SetTaintedVisUsedMsg(_CharacterMsg):
     pawns: int = Field(ge=0, le=MOST_VIS_USED)
 
 
+class ConsumeVisPawnMsg(_CharacterMsg):
+    """A pawn for Hunger for (Form) Magic."""
+
+    type: Literal["consume_vis_pawn"]
+    lot_id: PlainId
+
+
 AnyRawVisMsg = (
     AddRawVisMsg
     | EditRawVisMsg
@@ -951,6 +959,7 @@ AnyRawVisMsg = (
     | DeleteRawVisMsg
     | GiveRawVisMsg
     | SetTaintedVisUsedMsg
+    | ConsumeVisPawnMsg
 )
 
 
@@ -1777,6 +1786,10 @@ def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
         return DeleteRawVis(
             actor=actor, read=read, character_id=who, lot_id=message.lot_id
         )
+    if isinstance(message, ConsumeVisPawnMsg):
+        return ConsumeVisPawn(
+            actor=actor, read=read, character_id=who, lot_id=message.lot_id
+        )
     if isinstance(message, GiveRawVisMsg):
         return GiveRawVis(
             actor=actor,
@@ -2156,6 +2169,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | DeleteRawVisMsg()
             | GiveRawVisMsg()
             | SetTaintedVisUsedMsg()
+            | ConsumeVisPawnMsg()
         ):
             return _raw_vis_command(message, actor)
         case (

@@ -14,7 +14,7 @@ ANY_FREE = frozenset({"rules", "port", "commands", "style", "gui"})
 #: How often each edge or hook module may write `Any`: what Pydantic,
 #: dataclasses, asyncio and SQLite hand over, or ask for.
 ANY_CAPS: dict[str, int] = {
-    "armarius/catalog/conditions.py": 6,
+    "armarius/catalog/fact_names.py": 6,
     "armarius/catalog/pack_file.py": 1,
     "armarius/catalog/shapes.py": 7,
     "armarius/catalog/sources.py": 12,

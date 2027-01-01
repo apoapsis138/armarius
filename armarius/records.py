@@ -488,6 +488,17 @@ class SagaDate(Kept):
         _check_flag(self.night, "night")
 
 
+@dataclass(frozen=True, slots=True)
+class SeasonYear(Kept):
+    """A season and the year it belongs to, such as Winter 1220."""
+
+    season: Season
+    year: int
+
+    def __str__(self) -> str:
+        return f"{self.season} {self.year}"
+
+
 Weekday = Literal[
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
 ]
@@ -1346,6 +1357,33 @@ class TaintedVisUsed(Kept):
         _check_up_to(self.pawns, "The pawns used", 1, MOST_VIS_USED)
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VisHunger(Kept):
+    """How a character's hunger for vis of one Form stands (DE p. 133). It is
+    kept after they lose the Flaw, as they may have it again in a season that a
+    pawn has covered.
+
+    Pattern: Value Object."""
+
+    form: Form
+    #: The last season they consumed a pawn of it in.
+    last_season_covered: SeasonYear | None = None
+    #: The last season that ended without one and took a level.
+    last_season_hungry: SeasonYear | None = None
+    #: How many of their Long-Term levels only such a pawn gives back.
+    levels_lost: int = 0
+
+    def __post_init__(self) -> None:
+        if self.form not in FORMS:
+            raise ValueError("A hunger for vis is for one Form.")
+        for season in (self.last_season_covered, self.last_season_hungry):
+            if season is not None:
+                # January and February are of the Winter before.
+                first = FIRST_YEAR - (season.season == "Winter")
+                _check_up_to(season.year, "A season's year", first, LAST_YEAR)
+        _check_up_to(self.levels_lost, "The levels a hunger took", 0, MOST_FATIGUE)
+
+
 #: Where a piece of gear is. All but what is left behind counts for Load.
 GearPlace = Literal["in_hand", "worn", "carried", "left_behind"]
 #: How much of the body a suit of armor covers (DE p. 400).
@@ -1642,6 +1680,7 @@ class Character(Record):
     #: For their storyguide alone: what they used of each Taint that has a
     #: warning, whether or not the players knew of it.
     tainted_vis_used: tuple[TaintedVisUsed, ...] = ()
+    vis_hungers: tuple[VisHunger, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -1753,6 +1792,10 @@ class Character(Record):
         if len(self.raw_vis) > MOST_VIS_LOTS:
             raise ValueError(f"A character has at most {MOST_VIS_LOTS} lots of vis.")
         _check_distinct([used.taint for used in self.tainted_vis_used], "taints used")
+        _check_distinct([hunger.form for hunger in self.vis_hungers], "vis_hungers")
+        hungry = sum(hunger.levels_lost for hunger in self.vis_hungers)
+        if hungry > self.long_term_fatigue:
+            raise ValueError("A hunger takes only Long-Term levels that are lost.")
 
     def _check_wounds_and_death(self) -> None:
         if len(self.wounds) > MOST_WOUNDS:

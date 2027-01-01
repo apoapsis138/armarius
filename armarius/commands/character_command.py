@@ -14,7 +14,7 @@ from typing import ClassVar, final
 
 from ..catalog import Catalog
 from ..records import Character
-from ..rules import NO_AURA, Check, RuleContext
+from ..rules import NO_AURA, Check, RuleContext, without_ended_hungers
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
@@ -108,6 +108,9 @@ class CharacterCommand(Command):
             character = self.changed(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
+        character = without_ended_hungers(
+            replace(context, character=character), context.saga.date
+        )
         if self.saves_unchanged or character != context.character:
             change.write.put(character)
         after = replace(context, character=character)

@@ -20,7 +20,7 @@ from ..catalog import (
     TerrorsAtNight,
     WeakenedByCircumstances,
 )
-from ..records import MOST_FATIGUE, Character, SagaDate
+from ..records import MOST_FATIGUE, Character, SagaDate, VisHunger
 from .breakdown import Breakdown, Line
 from .condition import FATIGUE_LEVELS, FatigueLevel, has_days
 from .context import RuleContext
@@ -93,11 +93,30 @@ def set_fatigue(
     character: Character, now: SagaDate, *, short_term: int, long_term: int
 ) -> Character:
     """The character with just so many levels lost. ValueError for more than a
-    saga keeps, or fewer than none."""
+    saga keeps, or fewer than none. What a hunger for vis took is never more than
+    the Long-Term levels lost."""
     after = replace(
-        character, short_term_fatigue=short_term, long_term_fatigue=long_term
+        character,
+        short_term_fatigue=short_term,
+        long_term_fatigue=long_term,
+        vis_hungers=_hungers_within(character, long_term),
     )
     return still_counting(character, _woken_if_up(after), now)
+
+
+def _hungers_within(character: Character, long_term: int) -> tuple[VisHunger, ...]:
+    room, kept = max(0, long_term), list[VisHunger]()
+    for hunger in character.vis_hungers:
+        levels = min(hunger.levels_lost, room)
+        room -= levels
+        kept.append(replace(hunger, levels_lost=levels))
+    return tuple(kept)
+
+
+def _taken_by_hunger(character: Character) -> int:
+    """How many of their Long-Term levels no rest gives back, only vis (DE p.
+    133)."""
+    return sum(hunger.levels_lost for hunger in character.vis_hungers)
 
 
 def _woken_if_up(character: Character) -> Character:
@@ -184,11 +203,14 @@ def _without_what_passes(character: Character, last: SagaDate) -> Character:
 
 def _after_night(context: RuleContext, morning: SagaDate) -> Character:
     """The character as they wake: from a bad night with a Long-Term level lost,
-    from the day and night a string of terrors ends in at Winded, and from any
-    other as rest leaves them (DE pp. 139, 144, 404)."""
+    from the day and night a string of terrors ends in at Winded, or as low as a
+    hunger for vis keeps them, and from any other as rest leaves them (DE pp. 133,
+    139, 144, 404)."""
     character = context.character
     if character.night_terrors_sleeping_until is not None:
-        return set_fatigue(character, morning, short_term=0, long_term=1)
+        woken = replace(character, night_terrors_sleeping_until=None)
+        levels = max(1, _taken_by_hunger(character))
+        return set_fatigue(woken, morning, short_term=0, long_term=levels)
     slept = replace(character, tonights_sleep=None)
     if character.tonights_sleep == "bad":
         tired = lose_fatigue(slept, morning, long_term=1)
@@ -257,7 +279,8 @@ def _travels(character: Character) -> bool:
 def _rests(character: Character) -> bool:
     """Whether a night's rest gives them a Long-Term level back (DE p. 404)."""
     kept_from_it = character.not_resting or character.baneful_circumstances
-    return character.long_term_fatigue > 0 and not kept_from_it
+    from_rest = character.long_term_fatigue - _taken_by_hunger(character)
+    return from_rest > 0 and not kept_from_it
 
 
 def _next_counted(character: Character) -> FatigueDue | None:

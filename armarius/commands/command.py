@@ -191,6 +191,9 @@ class Change:
     enter: Callable[[str, Collection[str]], frozenset[str]]
     #: The move `apply` made of the date, for it to add.
     moves: list[Move]
+    #: What only the storyguide of those it changed may read of it, for it to add
+    #: to: each a Diary entry of its own, after the one for the rest.
+    for_storyguide: list[str]
 
 
 class Refusal(Exception):

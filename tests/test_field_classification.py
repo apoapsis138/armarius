@@ -25,6 +25,7 @@ from armarius.catalog import (
     load_definitive_edition,
     used_by,
 )
+from armarius.catalog.fact_names import NamedFact
 from armarius.records import (
     Kept,
     SagaSource,
@@ -47,6 +48,7 @@ NEVER_AUTHORED: frozenset[type[Kept | Authored]] = frozenset(
     {
         shapes.GivenStage,
         shapes.CreationChange,
+        NamedFact,
         shapes.AnyFact,
         shapes.AbilityFact,
         shapes.FactOfBlank,

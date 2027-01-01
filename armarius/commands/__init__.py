@@ -187,6 +187,7 @@ from .virtue_drafts import (
     VirtueFlawDraft,
     unexposed_virtue_parts,
 )
+from .vis_hunger import ConsumeVisPawn
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -248,6 +249,7 @@ __all__ = [
     "ChooseMythicKind",
     "ChooseTradition",
     "Command",
+    "ConsumeVisPawn",
     "CoverageDraft",
     "Create",
     "CreateAndTake",

@@ -93,7 +93,7 @@ class EditRawVis(Command):
 
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
-        old = _held(who, self.lot_id)
+        old = held_lot(who, self.lot_id)
         mark = self.mark or TaintMark(taint=old.taint, known=old.taint_known)
         _refuse_unknown_taint(mark, old, change.catalog)
         try:
@@ -128,7 +128,7 @@ class DeleteRawVis(Command):
 
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
-        old = _held(who, self.lot_id)
+        old = held_lot(who, self.lot_id)
         lots = tuple(each for each in who.raw_vis if each != old)
         change.write.put(replace(who, raw_vis=lots))
         return f"{who.name or UNNAMED} no longer has {vis_words(old)}."
@@ -159,7 +159,7 @@ class GiveRawVis(Command):
         found = seen(change.viewer, change.saga, self.receiver_id)
         if found is None or not isinstance(found.record, Character):
             raise Refusal("There is no such character to give it to.")
-        receiver, lot = found.record, _held(giver, self.lot_id)
+        receiver, lot = found.record, held_lot(giver, self.lot_id)
         if not (is_whole_number(self.pawns) and 1 <= self.pawns <= lot.pawns):
             raise Refusal(f"Give from 1 to {lot.pawns} of its pawns.")
         if len(receiver.raw_vis) >= MOST_VIS_LOTS:
@@ -185,7 +185,7 @@ class SetTaintedVisUsed(Command):
         who = _read_alone(change, self.read, self.character_id)
         entry = change.catalog.known(self.taint)
         if all(used.taint != self.taint for used in who.tainted_vis_used):
-            if not isinstance(entry, Taint):
+            if not isinstance(change.catalog.get(self.taint), Taint):
                 raise Refusal("The catalog has no such Taint.")
             if not has_warning(self.taint, change.catalog):
                 raise Refusal("That Taint has no warning, so its use isn't counted.")
@@ -205,7 +205,7 @@ def _read_alone(change: Change, read: RecordsRead, character_id: str) -> Charact
     return change.saga.get(Character, character_id).record
 
 
-def _held(who: Character, lot_id: str) -> VisLot:
+def held_lot(who: Character, lot_id: str) -> VisLot:
     for lot in who.raw_vis:
         if lot.id == lot_id:
             return lot

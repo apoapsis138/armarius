@@ -65,6 +65,7 @@ from armarius.commands import (
     RefusedFor,
     RemoveSource,
     Seat,
+    SetTaintedVisUsed,
     SingleWriter,
     SwitchSource,
     TaintMark,
@@ -405,6 +406,14 @@ def test_a_packs_taint_is_used_and_outlasts_its_pack_being_out_of_play(tmp_path:
         now = RecordsRead({"bens": version(path, "bens")})
         again = replace(add(SG, mark=blight), read=now)
         assert_refused_unchanged(writer, path, again, match="no such Taint")
+        counted = SetTaintedVisUsed(
+            actor=SG,
+            read=now,
+            character_id="bens",
+            taint="practice:turnip_blight",
+            pawns=1,
+        )
+        assert_refused_unchanged(writer, path, counted, match="no such Taint")
     [lot] = of(path, "bens").raw_vis
     assert (lot.pawns, lot.taint) == (2, "practice:turnip_blight")
 
@@ -529,6 +538,8 @@ async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
     assert (await ask(edited))["status"] == "applied"
     gift = {"type": "give_raw_vis", "lot_id": lot.id, "pawns": 1}
     gift["receiver_id"] = "cov-1"
+    consumed = {"type": "consume_vis_pawn", "lot_id": lot.id}
+    assert (await ask(consumed))["reason"] == "invalid"
     for bad in (
         {**added, "taint": INFERNAL},
         {**added, "taint_known": False},
