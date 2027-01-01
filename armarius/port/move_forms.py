@@ -6,7 +6,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from ..calendarium import days_between, in_words, next_season, season_of, weekday
+from ..calendarium import (
+    SeasonYear,
+    days_between,
+    in_words,
+    next_season,
+    season_of,
+    weekday,
+)
 from ..catalog import Catalog
 from ..commands import (
     Advance,
@@ -86,7 +93,10 @@ class AdvanceForm:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeasonForm:
-    """The move to the next season, made at once."""
+    """The move to the next season, made at once. None once the season its page
+    showed is over, so that a second press ends no second season."""
+
+    ends: SeasonYear
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -97,8 +107,10 @@ class AdvanceSeasonForm:
         with saga.snapshot():
             now, read = saga.info().date, WholeSaga(saga.change_counter)
             names = _names(saga, viewer)
+        if season_of(now) != self.ends or next_season(self.ends).year > LAST_YEAR:
+            return None
         command = AdvanceSeason(actor=actor_for(viewer), read=read)
-        begun = f"{next_season(season_of(now))} has begun."
+        begun = f"{next_season(self.ends)} has begun."
         return FormRequest(
             title=ADVANCE_SEASON,
             asks=lambda _: Asked(questions=()),
@@ -111,7 +123,11 @@ class AdvanceSeasonForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UndoAdvanceForm:
     """Taking back the last move of the date. It asks first only where that
-    would take back later changes too, and then always."""
+    would take back later changes too, and then always. None for any move but
+    the one its page showed."""
+
+    #: The change that move was.
+    moved_at: int
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -119,12 +135,11 @@ class UndoAdvanceForm:
         del catalog
         with saga.snapshot():
             moved_at, now = saga.undoable_at, saga.change_counter
-        if viewer.role != "storyguide" or not moved_at:
+        if viewer.role != "storyguide" or not moved_at or moved_at != self.moved_at:
             return None
         later = now > moved_at
-        command = UndoAdvance(
-            actor=actor_for(viewer), confirm_at=now if later else None
-        )
+        # Named even with nothing asked, or a newer move would be undone.
+        command = UndoAdvance(actor=actor_for(viewer), confirm_at=now)
         says = (
             "The saga was changed after the date was moved. Those changes are "
             "undone with the move, and can't be brought back."
@@ -173,7 +188,7 @@ class SetDateForm:
 
 def date_panel(saga: SagaReads, viewer: Viewer) -> DatePanel:
     with saga.snapshot():
-        now, undoable = saga.info().date, bool(saga.undoable_at)
+        now, moved_at = saga.info().date, saga.undoable_at
     words = short_date(now)
     if viewer.role != "storyguide":
         return DatePanel(date=words, night=now.night)
@@ -189,10 +204,14 @@ def date_panel(saga: SagaReads, viewer: Viewer) -> DatePanel:
         )
         if target is not None and reached
         else None,
-        advance_season=Act(label=ADVANCE_SEASON, form=AdvanceSeasonForm())
+        advance_season=Act(
+            label=ADVANCE_SEASON, form=AdvanceSeasonForm(ends=season_of(now))
+        )
         if next_season(season_of(now)).year <= LAST_YEAR
         else None,
-        undo=Act(label=UNDO_ADVANCE, form=UndoAdvanceForm()) if undoable else None,
+        undo=Act(label=UNDO_ADVANCE, form=UndoAdvanceForm(moved_at=moved_at))
+        if moved_at
+        else None,
     )
 
 

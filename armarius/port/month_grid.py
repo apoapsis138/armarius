@@ -33,10 +33,18 @@ from .almanac import (
     turned,
     years_in_brief,
 )
+from .calendar_entry_form import (
+    AddEntryForm,
+    DeleteEntryForm,
+    EditEntryForm,
+    HideEntryForm,
+    RevealEntryForm,
+)
 from .forms import Act
 from .move_forms import UNDO_ADVANCE, AdvanceForm, SetDateForm, UndoAdvanceForm
 from .sheet import Fact
 
+_ADD = "Add Entry"
 _KINDS: Final[dict[DayMarkKind, str]] = {
     "holy_day": "Holy day",
     "evil_day": "Evil day",
@@ -54,6 +62,8 @@ class DayEventView:
     mark: DayMarkKind
     #: What it is, such as "Calendar entry, holy day".
     kind: str
+    #: The other kind of day it is, if its sources differ.
+    also: DayMarkKind | None = None
     facts: tuple[Fact, ...] = ()
     #: Who else can't see it; empty for what the players see too.
     note: str = ""
@@ -111,7 +121,7 @@ def month_grid(
 ) -> MonthGridView:
     """That month, or this one for None or a month outside the calendar."""
     with saga.snapshot():
-        days, undoable = almanac(saga, viewer, catalog), bool(saga.undoable_at)
+        days, moved_at = almanac(saga, viewer, catalog), saga.undoable_at
     if month is None or not in_calendar(month):
         month = month_number(days.now)
     dates = days_of(month)
@@ -120,8 +130,13 @@ def month_grid(
         on.setdefault(each.date.day, []).append(each)
     season = season_of(dates[0])
     acts = (
+        Act(label=_ADD, form=AddEntryForm()),
         Act(label="Set Date", form=SetDateForm()),
-        *([Act(label=UNDO_ADVANCE, form=UndoAdvanceForm())] if undoable else []),
+        *(
+            [Act(label=UNDO_ADVANCE, form=UndoAdvanceForm(moved_at=moved_at))]
+            if moved_at
+            else []
+        ),
     )
     return MonthGridView(
         title=month_title(month),
@@ -131,13 +146,13 @@ def month_grid(
         season=season.season,
         year=season.year,
         blanks=blanks_before(dates[0]),
-        days=tuple(_day(date, on.get(date.day, []), days) for date in dates),
+        days=tuple(_day(date, on.get(date.day, []), days, viewer) for date in dates),
         acts=acts if days.runs else (),
         until=_until(days),
     )
 
 
-def _day(date: SagaDate, on: list[Happening], days: Almanac) -> DayView:
+def _day(date: SagaDate, on: list[Happening], days: Almanac, viewer: Viewer) -> DayView:
     away, goes = days_between(days.now, date), days.reaches(date)
     season = season_of(date)
     last = days_between(date, last_night(season)) == 0
@@ -148,7 +163,7 @@ def _day(date: SagaDate, on: list[Happening], days: Almanac) -> DayView:
         subtitle=f"{weekday(date).capitalize()}, {within}",
         is_today=away == 0,
         is_sunday=weekday(date) == "sunday",
-        events=tuple(_event(each, days) for each in on),
+        events=tuple(_event(each, days, viewer) for each in on),
         away=_away(away) if away >= 0 else f"{_away(-away)} ago",
         on_the_way=in_lines(days.on_the_way(date)) if goes else (),
         advance=Act(
@@ -158,6 +173,13 @@ def _day(date: SagaDate, on: list[Happening], days: Almanac) -> DayView:
         )
         if goes
         else None,
+        add=Act(
+            label=_ADD,
+            form=AddEntryForm(day=date),
+            in_full=f"Add an entry on {full_date(date)}",
+        )
+        if days.runs
+        else None,
     )
 
 
@@ -165,7 +187,7 @@ def _away(days: int) -> str:
     return f"{days} day{'' if days == 1 else 's'}" if days else ""
 
 
-def _event(each: Happening, days: Almanac) -> DayEventView:
+def _event(each: Happening, days: Almanac, viewer: Viewer) -> DayEventView:
     if each.of is None:
         return DayEventView(name=each.name, mark=each.mark, kind=_KINDS[each.mark])
     recurrence = each.of.recurrence
@@ -173,15 +195,51 @@ def _event(each: Happening, days: Almanac) -> DayEventView:
     if years := years_in_brief(recurrence):
         facts.append(Fact(label="Years", value=years))
     kind = _KINDS[each.mark]
+    if each.also:
+        kind = f"{kind}, {_KINDS[each.also].lower()}"
     closed = isinstance(each.of, CalendarEntry) and not each.of.known
     if isinstance(each.of, CalendarEntry) and each.mark != "entry":
         kind = f"Calendar entry, {kind.lower()}"
     return DayEventView(
         name=each.name,
         mark=each.mark,
+        also=each.also,
         kind=kind,
         facts=tuple(facts),
         note="Only the storyguide sees it." if closed and days.runs else "",
+        acts=_entry_acts(each.of, viewer) if isinstance(each.of, CalendarEntry) else (),
+    )
+
+
+def _entry_acts(entry: CalendarEntry, viewer: Viewer) -> tuple[Act, ...]:
+    if not viewer.runs(entry):
+        return ()
+    shown = (
+        Act(
+            label="Hide",
+            form=HideEntryForm(entry_id=entry.id),
+            in_full=f"Hide {entry.name}",
+        )
+        if entry.known
+        else Act(
+            label="Reveal",
+            form=RevealEntryForm(entry_id=entry.id),
+            in_full=f"Reveal {entry.name}",
+        )
+    )
+    return (
+        shown,
+        Act(
+            label="Edit",
+            form=EditEntryForm(entry_id=entry.id),
+            in_full=f"Edit {entry.name}",
+        ),
+        Act(
+            label="Delete",
+            form=DeleteEntryForm(entry_id=entry.id),
+            in_full=f"Delete {entry.name}",
+            intent="take_off",
+        ),
     )
 
 

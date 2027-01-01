@@ -3,6 +3,7 @@ Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
 from .calendar_entries import (
+    MOST_COVENANTS_TOLD,
     AddCalendarEntry,
     DeleteCalendarEntry,
     EditCalendarEntry,
@@ -204,6 +205,7 @@ __all__ = [
     "EDITABLE_TOTALS",
     "HOST_ONLY_COMMANDS",
     "LEFT_TO_HOST",
+    "MOST_COVENANTS_TOLD",
     "MOST_WORDS",
     "OPENABLE_TYPES",
     "PENDING_REMOTE_WIRE",

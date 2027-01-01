@@ -25,7 +25,7 @@ from sources_kit import (
 )
 
 import armarius.port
-from armarius.calendarium import days_later
+from armarius.calendarium import days_later, season_of
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
     Advance,
@@ -63,6 +63,7 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     Aura,
+    CalendarEntry,
     Character,
     Chosen,
     Covenant,
@@ -287,6 +288,14 @@ DELL = Place(
         Aura(realm="divine", rating=3),
     ),
 )
+MARKET = CalendarEntry(
+    id="market",
+    name="Market",
+    known=True,
+    recurrence=Recurrence(recurs="yearly", month=9, day=29),
+    day_kind="neither",
+)
+VIGIL = replace(MARKET, id="vigil", name="Vigil", known=False)
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
@@ -334,7 +343,7 @@ def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[An
 def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     """What each form in the port asks round-trips through JSON, whoever it is
     asked of. A form added later is found here, and fails until it is opened."""
-    path = new_saga(tmp_path, KNOWN, DELL, *CAST)
+    path = new_saga(tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST)
     marsh = pack(tmp_path, MARSH_BORN, FEN_LORE, PACK_TRADITION)
     with_sources(
         path,
@@ -364,6 +373,13 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         values: dict[str, tuple[Any, ...]] = {
             "target": (days_later(tonight, 1),),
             "asks": (True, False),
+            "day": (None, tonight),
+            "ends": (season_of(tonight),),
+            "moved_at": (saga.undoable_at,),
+            "EditEntryForm.entry_id": (MARKET.id,),
+            "DeleteEntryForm.entry_id": (MARKET.id,),
+            "RevealEntryForm.entry_id": (VIGIL.id,),
+            "HideEntryForm.entry_id": (MARKET.id,),
             "character_id": tuple(who.id for who in CAST),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),

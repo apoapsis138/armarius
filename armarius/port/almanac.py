@@ -5,7 +5,7 @@ on show and the forms that move the date both read it, so they agree."""
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal, get_args
 
 from ..calendarium import (
@@ -131,6 +131,8 @@ class Happening:
     of: CalendarEntry | Event | None = None
     #: What falls due, and on whom.
     due: tuple[str, str] = ("", "")
+    #: The other kind of day, where one source says holy and another evil.
+    also: DayMarkKind | None = None
 
     @property
     def order(self) -> tuple[SagaDate, int, str, str]:
@@ -196,16 +198,15 @@ class Almanac:
         return _each_event_once(found)
 
     def on_the_way(self, target: SagaDate) -> list[Happening]:
-        """What comes after today and before the day of `target`, and what a
-        move to `target` works out."""
+        """What comes after today and before `target`, and what a move to
+        `target` works out."""
         return [
             each
             for each in self.between(self.now, target)
             if (
                 each.date <= target
                 if each.mark == "due"
-                else days_between(self.now, each.date) > 0
-                and days_between(each.date, target) > 0
+                else days_between(self.now, each.date) > 0 and each.date < target
             )
         ]
 
@@ -258,15 +259,18 @@ def _mark(of: CalendarEntry | Event) -> DayMarkKind:
 
 
 def _each_event_once(found: list[Happening]) -> list[Happening]:
-    """In order, with one of each name the saga's sources give one day. What a
-    storyguide entered is always kept."""
+    """In order, with one of each name the saga's sources give one day, of both
+    kinds if they differ. What a storyguide entered is always kept."""
     told: list[Happening] = []
-    named: set[tuple[SagaDate, str]] = set()
+    named: dict[tuple[SagaDate, str], int] = {}
     for each in sorted(found, key=lambda each: each.order):
         if isinstance(each.of, Event):
             if (said := (each.date, each.name.casefold())) in named:
+                first = told[named[said]]
+                if each.mark not in (first.mark, "event"):
+                    told[named[said]] = replace(first, also=each.mark)
                 continue
-            named.add(said)
+            named[said] = len(told)
         told.append(each)
     return told
 
@@ -352,10 +356,11 @@ def typed_date(words: str) -> SagaDate | None:
     if len(said) != 3:
         return None
     day, month, year = said if said[0][:1].isdecimal() else (said[1], said[0], said[2])
+    begins = month.casefold().rstrip(".")
     months = [
         number
         for number, name in enumerate(MONTHS, 1)
-        if len(month) >= 3 and name.casefold().startswith(month.casefold().rstrip("."))
+        if len(begins) >= 3 and name.casefold().startswith(begins)
     ]
     if len(months) != 1 or not (_short_number(day) and _short_number(year)):
         return None

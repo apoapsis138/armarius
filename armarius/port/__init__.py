@@ -4,6 +4,13 @@ on screen."""
 
 from .ability_edits import DeleteAbilityForm, EditAbilityForm
 from .almanac import DayMarkKind, SmallCalendar, SmallMonth
+from .calendar_entry_form import (
+    AddEntryForm,
+    DeleteEntryForm,
+    EditEntryForm,
+    HideEntryForm,
+    RevealEntryForm,
+)
 from .creation import (
     SHORT_NAMES,
     EditCharacteristicsForm,
@@ -180,6 +187,7 @@ __all__ = [
     "Act",
     "ActForm",
     "ActRequest",
+    "AddEntryForm",
     "AddHouseRuleForm",
     "AddLabYearForm",
     "AddSpellsForm",
@@ -204,6 +212,7 @@ __all__ = [
     "DayView",
     "DeleteAbilityForm",
     "DeleteCharacterForm",
+    "DeleteEntryForm",
     "DeleteHouseRuleForm",
     "DeleteLabYearForm",
     "DeletePlaceForm",
@@ -212,6 +221,7 @@ __all__ = [
     "Edit",
     "EditAbilityForm",
     "EditCharacteristicsForm",
+    "EditEntryForm",
     "EditHouseRuleForm",
     "EditPlaceForm",
     "EditSagaForm",
@@ -224,6 +234,7 @@ __all__ = [
     "FormRequest",
     "Given",
     "Group",
+    "HideEntryForm",
     "HouseRuleView",
     "LabSeasonsSave",
     "LabYearRow",
@@ -257,6 +268,7 @@ __all__ = [
     "Reconciled",
     "Remark",
     "RemoveSourceForm",
+    "RevealEntryForm",
     "RollOutcome",
     "RuleGroupView",
     "RuleKind",
