@@ -28,6 +28,7 @@ from armarius.catalog import (
 )
 from armarius.records import (
     AbilityXp,
+    Activity,
     ArtXp,
     Character,
     Chosen,
@@ -37,6 +38,7 @@ from armarius.records import (
     Kept,
     LabSeasons,
     PersonalityTrait,
+    PlanSubject,
     Reputation,
     SagaSource,
     Secret,
@@ -87,6 +89,12 @@ def _source_entry(entry_id: str, kind: str = "virtue", **extra: Any) -> SourceEn
     }
     raw = json.dumps(base)
     return SourceEntry(id=entry_id, entry=raw, delivered=raw)
+
+
+def _ability_entry(entry_id: str) -> SourceEntry:
+    return _source_entry(
+        entry_id, kind="ability", type="general", needs_experience=False
+    )
 
 
 def _target_source(entries: list[SourceEntry]) -> SagaSource:
@@ -269,6 +277,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         (CreationSpend, "budget", "spend"): f"{PREFIX}:stage_spend",
         (CreationSpend, "target", "spend"): f"{PREFIX}:ab_spend",
         (LabSeasons, "budget", "lab"): f"{PREFIX}:stage_lab",
+        (PlanSubject, "ability_id", "default"): f"{PREFIX}:ab_default",
     }
     plain_id = f"{PREFIX}:vf_plain_only"
 
@@ -292,12 +301,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 category="general",
             ),
             _source_entry(probe_ids[(Grant, "by", "vf")], kind="house"),
-            _source_entry(
-                probe_ids[(Chosen, "value", "ability")],
-                kind="ability",
-                type="general",
-                needs_experience=False,
-            ),
+            _ability_entry(probe_ids[(Chosen, "value", "ability")]),
             _source_entry(
                 probe_ids[(TakenEntry, "id", "spell")],
                 kind="spell",
@@ -306,12 +310,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 level=5,
             ),
             _source_entry(probe_ids[(Grant, "by", "spell")], kind="house"),
-            _source_entry(
-                probe_ids[(AbilityXp, "id", "ability")],
-                kind="ability",
-                type="general",
-                needs_experience=False,
-            ),
+            _ability_entry(probe_ids[(AbilityXp, "id", "ability")]),
             _source_entry(probe_ids[(Grant, "by", "ability")], kind="house"),
             _source_entry(
                 probe_ids[(GearItem, "entry", "gear")],
@@ -334,12 +333,8 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 kind="creation_stage",
                 xp=45,
             ),
-            _source_entry(
-                probe_ids[(CreationSpend, "target", "spend")],
-                kind="ability",
-                type="general",
-                needs_experience=False,
-            ),
+            _ability_entry(probe_ids[(CreationSpend, "target", "spend")]),
+            _ability_entry(probe_ids[(PlanSubject, "ability_id", "default")]),
             _source_entry(
                 probe_ids[(LabSeasons, "budget", "lab")], kind="creation_stage", xp=30
             ),
@@ -347,6 +342,8 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         ]
     )
 
+    default_id = probe_ids[(PlanSubject, "ability_id", "default")]
+    learns = PlanSubject(ability_id=default_id, detail=plain_id)
     character = Character(
         id="ch-1",
         name=plain_id,
@@ -355,6 +352,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         mythic_kind=probe_ids[(Character, "mythic_kind", "mythic_kind")],
         tradition_id=probe_ids[(Character, "tradition_id", "tradition_id")],
         arts=(ArtXp(art="creo", xp=5),),
+        default_plan=Activity(name="exposure", subjects=(learns,)),
         abilities=(
             AbilityXp(
                 id=probe_ids[(AbilityXp, "id", "ability")],

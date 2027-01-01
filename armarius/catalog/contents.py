@@ -325,6 +325,16 @@ class Catalog:
         several are."""
         return self._tends.get(cause)
 
+    def magus_default(self) -> Ability | None:
+        """The Ability a magus learns in a season nobody planned for them, the
+        first loaded if several are."""
+        found = (
+            each
+            for each in self.entries.values()
+            if isinstance(each, Ability) and each.magus_default
+        )
+        return next(found, None)
+
     def grouped(self, *groups: str) -> frozenset[str]:
         """The id of every Ability in those `AbilityGroup`s, with those of each
         group that adds to one of them."""

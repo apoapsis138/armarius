@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, MAY_CAST, KeepAsIs, writer_on
+from conftest import INFO, MAY_CAST, KeepAsIs, watching, writer_on
 
 from armarius.commands import Applied, Desk, Put, RecordsRead, SingleWriter
 from armarius.records import (
@@ -312,6 +312,7 @@ def saga_path_fixture(tmp_path: Path, request: pytest.FixtureRequest) -> Path:
                 private_notes="Ana's note.",
             )
         )
+        tx.put(watching("ch-ana"))
         tx.write_diary("", "Saga began.")
     return path
 

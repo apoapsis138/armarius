@@ -119,6 +119,8 @@ from .questions import (
 )
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
+from .season_plans import PlanSeason, SetDefaultPlan
+from .season_work import unready
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
@@ -281,6 +283,7 @@ __all__ = [
     "NeedsConfirmation",
     "OpenableType",
     "OverdidIt",
+    "PlanSeason",
     "Put",
     "RaiseConfidenceScore",
     "Read",
@@ -318,6 +321,7 @@ __all__ = [
     "SetCreationXp",
     "SetDate",
     "SetDeathProphecyMet",
+    "SetDefaultPlan",
     "SetEpitaph",
     "SetFatigueMarks",
     "SetMagicalAid",
@@ -364,5 +368,6 @@ __all__ = [
     "store_error_refusal",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
+    "unready",
     "untaken",
 ]

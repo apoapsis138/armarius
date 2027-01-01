@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..catalog.holdings import HIDDEN_HOLDER
-from ..records import UNNAMED, Character
+from ..records import UNNAMED, Character, SeasonPlan
 from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
@@ -13,8 +13,9 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Delete(Command):
-    """Take a character out of the saga, with everything on their sheet. One
-    another record links to stays."""
+    """Take a character out of the saga, with everything on their sheet and
+    their Season plans. One another record links to stays, unless it is a plan
+    they were to teach in, which is left without a teacher."""
 
     read: RecordsRead
     character_id: str
@@ -24,6 +25,10 @@ class Delete(Command):
         who = change.saga.get(Character, self.character_id).record
         if holds := sigils_held(change.saga, change.viewer, who):
             raise Refusal(holds)
+        for plan in change.saga.season_plans(teacher_id=who.id):
+            change.write.put(replace(plan.record, teacher_id=None))
+        for plan in change.saga.season_plans(character_id=who.id):
+            change.write.delete(SeasonPlan, plan.record.id)
         change.write.delete(Character, who.id)
         return f"{who.name or UNNAMED} was deleted."
 

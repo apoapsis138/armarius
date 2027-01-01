@@ -90,6 +90,7 @@ from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
+from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
 
 Request = Command | UndoAdvance
@@ -810,6 +811,8 @@ def _found(command: Command) -> set[str]:
         # A deleted record's lines are read by nobody, and each Place that had
         # a rating for the day has a line that its storyguide reads.
         return set()
+    if isinstance(command, PlanSeason):
+        return {command.character_id}
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
@@ -891,7 +894,7 @@ def _enter(
     """Write a Diary entry for what `tx` changed since its last one, in the name
     of whoever asked for `command`. The ids of the records it is about, which an
     entry every seat reads must not have."""
-    changed = tx.fresh
+    changed = {tx.planned_for.get(each, each) for each in tx.fresh}
     if isinstance(command, Create | Put):
         # An entry is read by whoever runs, or may know of, all it is about.
         # The Place made or handed on with a covenant may be neither to

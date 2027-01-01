@@ -419,8 +419,10 @@ def test_who_may_move_the_date_or_switch_a_rule(
     ):
         assert outcome(writer.submit(asked).result(10)) == expected
     made = 4 + len(OPTIONS) if expected == "applied" else 0
+    seasons = 4 if expected == "applied" else 0  # A line for each who spent one.
     with SagaReader.open(path) as saga:
-        assert (saga.change_counter, len(saga.diary())) == (SEEDED + made, made)
+        counted = (saga.change_counter, len(saga.diary()))
+    assert counted == (SEEDED + made, made + seasons)
 
 
 @pytest.mark.parametrize(
@@ -660,10 +662,11 @@ def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
 ):
     advance = AdvanceSeason(actor=Desk(), read=WholeSaga(SEEDED))
     assert outcome(writer.submit(advance).result(10)) == "applied"
-    rolled = writer.submit(replace(look(ANA, "anas"), request_id="r1")).result(10)
+    asks = replace(look(ANA, "anas", SEEDED + 1), request_id="r1")
+    rolled = writer.submit(asks).result(10)
     assert isinstance(rolled, Applied)
     (roll_id,) = rolled.roll_ids
-    assert outcome(spend(writer, ANA, "anas", roll_id)) == "applied"
+    assert outcome(spend(writer, ANA, "anas", roll_id, SEEDED + 1)) == "applied"
 
     asked = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(asked, NeedsConfirmation)

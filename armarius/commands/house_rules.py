@@ -90,7 +90,7 @@ ABILITY_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
         Ability: EVERY_ENTRY.and_also(
             asked="type needs_experience specialties is_language realm text summary",
             left="takes_specialization house never_rolled protects_from_the_gift "
-            "may_penetrate opened_by_penetrating tends not_applied",
+            "magus_default may_penetrate opened_by_penetrating tends not_applied",
         ),
         Citation: CITATION,
     }

@@ -15,6 +15,7 @@ from typing import Never, cast
 from ..records import (
     CHARACTERISTICS,
     AbilityXp,
+    Activity,
     ArtXp,
     Aura,
     AuraChange,
@@ -33,6 +34,8 @@ from ..records import (
     Medic,
     PersonalityTrait,
     Place,
+    PlanGain,
+    PlanSubject,
     Record,
     Recurrence,
     Reputation,
@@ -40,6 +43,7 @@ from ..records import (
     SagaDate,
     SagaInfo,
     SagaSource,
+    SeasonPlan,
     Secret,
     SourceEntry,
     TakenEntry,
@@ -289,6 +293,35 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
+    PlanSubject: _open("art", "ability_id", "detail"),
+    Activity: _open("name", "subjects"),
+    PlanGain: _open("subject", "xp"),
+    # Who may read one is its character's to settle (`subject_of`), so a plan
+    # alone is shown to nobody.
+    SeasonPlan: Shape(
+        {
+            **{
+                name: Field("anyone", None)
+                for name in (
+                    "id",
+                    "character_id",
+                    "year",
+                    "season",
+                    "activity",
+                    "run_id",
+                    "goal",
+                    "applied",
+                    "gains",
+                )
+            },
+            "place_id": Field("anyone", None, link=True),
+            "teacher_id": Field("anyone", None, link=True),
+            "book_id": Field("anyone", None, link=True),
+            "known": Field("storyguide", None),
+            "storyguide_id": Field("storyguide", None),
+        },
+        shown=_never,
+    ),
     Grant: _open(
         "by",
         "by_house",
@@ -404,6 +437,7 @@ FIELDS: Table = {
             # A list of its own Commands' making, so no edit writes over one that
             # was added, or cleared by the date, since it was read.
             "conditions": Field("anyone", change=None, closed=_always),
+            "default_plan": Field("anyone", change=None),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

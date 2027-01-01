@@ -22,6 +22,7 @@ from ..rules import (
     SpendRow,
     ability_held,
     as_art,
+    blank_problem,
     bought_label,
     check_experience,
     declare_lab_seasons,
@@ -487,10 +488,8 @@ def _purchase(catalog: Catalog, target: str, detail: str) -> Purchase:
     ability = catalog.get(target)
     if not isinstance(ability, Ability):
         raise ValueError("The catalog has no such Art or Ability.")
-    if detail and not ability.has_blank:
-        raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
-    if ability.has_blank and not detail:
-        raise ValueError(f"Which one has to be said: {ability.label()}.")
+    if why := blank_problem(ability, detail):
+        raise ValueError(why)
     return "abilities"
 
 

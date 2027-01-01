@@ -40,6 +40,7 @@ _WHAT: Final = MappingProxyType(
         "abilities": "Ability",
         "gear": "Weapon or armor",
         "reputations": "Reputation type",
+        "default_plan": "Season by default",
     }
 )
 

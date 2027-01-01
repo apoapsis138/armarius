@@ -4,6 +4,7 @@ from .abilities import (
     ABILITY_STEP,
     ability_held,
     ability_key,
+    blank_problem,
 )
 from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
@@ -176,6 +177,7 @@ from .ledger import (
     count,
     is_begun,
     is_lost,
+    joined,
     label_of,
     spend_row,
     spends_from,
@@ -278,6 +280,16 @@ from .rolls import (
     with_every_roll,
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
+from .seasons import (
+    default_activity,
+    has_reached,
+    season_gains,
+    season_hindrance,
+    season_label,
+    seasons_until,
+    subject_label,
+    with_gains,
+)
 from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
@@ -444,6 +456,7 @@ __all__ = [
     "bare_casting_score",
     "base_botch_dice",
     "belongs_to_tradition",
+    "blank_problem",
     "botch_chance",
     "bought_label",
     "brought_back",
@@ -490,6 +503,7 @@ __all__ = [
     "creation_stages",
     "declare_lab_seasons",
     "declared_circumstances",
+    "default_activity",
     "details_asked",
     "done_with_reserves",
     "drawing_on_reserves",
@@ -525,6 +539,7 @@ __all__ = [
     "has_days",
     "has_death_prophecy",
     "has_night_terrors",
+    "has_reached",
     "has_the_gift",
     "has_tradition_house",
     "healing",
@@ -559,6 +574,7 @@ __all__ = [
     "is_unmet",
     "is_weakened_by_circumstances",
     "join_house",
+    "joined",
     "killed",
     "label_of",
     "learning_limit",
@@ -613,6 +629,10 @@ __all__ = [
     "round_down",
     "round_up",
     "score_progress",
+    "season_gains",
+    "season_hindrance",
+    "season_label",
+    "seasons_until",
     "set_art_xp",
     "set_fatigue",
     "set_xp",
@@ -635,6 +655,7 @@ __all__ = [
     "status_refusal",
     "steps_emptied",
     "strongest",
+    "subject_label",
     "sway_over",
     "switch_tradition",
     "switched",
@@ -649,6 +670,7 @@ __all__ = [
     "virtue_points",
     "with_copy_ids",
     "with_every_roll",
+    "with_gains",
     "with_gear_ids",
     "with_least_abilities",
     "with_realms",

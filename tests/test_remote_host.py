@@ -293,8 +293,9 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     adv_msg = await _recv_result(sg_ch, "adv1")
     assert adv_msg["status"] == "applied"
     summer = {"year": 1220, "month": 6, "day": 1, "night": False}
+    (worked,) = adv_msg["move"].pop("worked")
+    assert worked["words"].startswith("Tytalus spent Spring 1220 in Exposure")
     assert adv_msg["move"] == {
-        "worked": [],
         "reached": summer,
         "stopped": "target",
         "why": "Summer 1220 has begun.",

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import new_saga, watching, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, WholeSaga
 from armarius.records import (
@@ -44,6 +45,7 @@ def path_fixture(tmp_path: Path) -> Path:
             recurrence=Recurrence(recurs="yearly", month=9, day=29),
             day_kind="neither",
         ),
+        replace(watching("ch-1"), place_id="place-1"),
     )
     with SagaStore.open(path) as store, store.write() as tx:
         tx.keep_picture("maps", PNG)

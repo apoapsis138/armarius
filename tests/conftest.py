@@ -34,13 +34,16 @@ from armarius.commands import (
 )
 from armarius.commands.command import RefusedFor
 from armarius.records import (
+    Activity,
     ArmorCoverage,
     Character,
     Chosen,
     GearItem,
+    PlanSubject,
     Record,
     SagaDate,
     SagaInfo,
+    SeasonPlan,
     TakenEntry,
 )
 from armarius.rules.dice import SeededDice
@@ -89,6 +92,16 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
                 for record in records:
                     tx.put(record)
     return path
+
+
+def watching(who: str) -> SeasonPlan:
+    """A plan anyone can carry out, so that Spring 1220 doesn't wait for theirs."""
+    watch = Activity(
+        name="exposure", subjects=(PlanSubject(ability_id="ab_awareness"),)
+    )
+    return SeasonPlan(
+        id=f"{who}-plan", character_id=who, year=1220, season="Spring", activity=watch
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

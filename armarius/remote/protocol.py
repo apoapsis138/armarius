@@ -30,6 +30,7 @@ from pydantic import (
     model_validator,
 )
 
+from ..calendarium import SeasonYear
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_WORDS,
@@ -69,6 +70,7 @@ from ..commands import (
     LatestRoll,
     Move,
     OverdidIt,
+    PlanSeason,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -91,6 +93,7 @@ from ..commands import (
     SetCreationXp,
     SetDate,
     SetDeathProphecyMet,
+    SetDefaultPlan,
     SetEpitaph,
     SetFatigueMarks,
     SetMagicalAid,
@@ -113,6 +116,8 @@ from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
     DAY_KINDS,
+    FIRST_YEAR,
+    LAST_YEAR,
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
     MOST_DAMAGE,
@@ -120,9 +125,12 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
+    MOST_GOAL,
     MOST_PLACE_NAME,
+    MOST_SEASONS_IN_RUN,
     MOST_TENDED,
     SUPERNATURAL_REALMS,
+    Activity,
     Aura,
     AuraChange,
     Characteristic,
@@ -137,6 +145,7 @@ from ..records import (
     Record,
     Recurrence,
     SagaDate,
+    Season,
     SupernaturalRealm,
     WoundCause,
     WoundLevel,
@@ -678,6 +687,24 @@ class EditConditionMsg(_SaidConditionMsg):
 class DeleteConditionMsg(_CharacterMsg):
     type: Literal["delete_condition"]
     condition_id: PlainId
+
+
+class PlanSeasonMsg(_CharacterMsg):
+    """No activity drops what is planned."""
+
+    type: Literal["plan_season"]
+    year: int = Field(ge=FIRST_YEAR - 1, le=LAST_YEAR)
+    season: Season
+    activity: Activity | None
+    place_id: PlainId | None = None
+    times: int = Field(default=1, ge=1, le=MOST_SEASONS_IN_RUN)
+    until: int | None = Field(default=None, ge=1, le=MOST_GOAL)
+    later: bool = False
+
+
+class SetDefaultPlanMsg(_CharacterMsg):
+    type: Literal["set_default_plan"]
+    activity: Activity | None
 
 
 class _SaidEntryMsg(_WireModel):
@@ -1261,6 +1288,8 @@ CommandMessage = (
     | DeletePlaceMsg
     | RevealPlaceMsg
     | HidePlaceMsg
+    | PlanSeasonMsg
+    | SetDefaultPlanMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -1678,6 +1707,30 @@ def _condition_command(
     )
 
 
+def _plan_command(
+    message: PlanSeasonMsg | SetDefaultPlanMsg, actor: Seat
+) -> PlanSeason | SetDefaultPlan:
+    read = RecordsRead(message.read)
+    if isinstance(message, SetDefaultPlanMsg):
+        return SetDefaultPlan(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            activity=message.activity,
+        )
+    return PlanSeason(
+        actor=actor,
+        read=read,
+        character_id=message.character_id,
+        season=SeasonYear(message.season, message.year),
+        activity=message.activity,
+        place_id=message.place_id,
+        times=message.times,
+        until=message.until,
+        later=message.later,
+    )
+
+
 def _calendar_command(
     message: AddCalendarEntryMsg
     | EditCalendarEntryMsg
@@ -2030,6 +2083,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HidePlaceMsg()
         ):
             return _place_command(message, actor)
+        case PlanSeasonMsg() | SetDefaultPlanMsg():
+            return _plan_command(message, actor)
 
 
 def _json_value(value: object) -> object:

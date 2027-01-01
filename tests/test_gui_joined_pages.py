@@ -202,7 +202,8 @@ def test_a_seat_reads_the_saga_date_as_its_season(
     assert window.joined.view.info.date == JANUARY
     assert window.headpiece.date == ("Winter", 1220)
     secret = Secret(id="s-1", title="Plot", text="Out.", revealed=JANUARY)
-    edit_ana(writer, saga_path, secrets=(secret,))
+    # No season waits for a grog to have a plan.
+    edit_ana(writer, saga_path, secrets=(secret,), type="grog")
 
     def told() -> bool:
         codex = codex_of(window.page())

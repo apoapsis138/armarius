@@ -36,7 +36,7 @@ from armarius.commands import (
     UndoAdvance,
     WholeSaga,
 )
-from armarius.commands.dates import SeasonWork, Working
+from armarius.commands.due import SeasonWork, Working
 from armarius.records import SEASONS, Character, Covenant, SagaInfo, Season
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore

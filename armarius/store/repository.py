@@ -22,7 +22,17 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
 
-from ..records import Place, Record, Role, SagaDate, SagaInfo, SagaSource
+from ..records import (
+    SEASONS,
+    Place,
+    Record,
+    Role,
+    SagaDate,
+    SagaInfo,
+    SagaSource,
+    Season,
+    SeasonPlan,
+)
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
     InvalidRecord,
@@ -224,6 +234,35 @@ class SagaReads:
         rows = self._rows(f"{_select(kind_of(record_type))} ORDER BY r.id")
         return [self._stored(record_type, row) for row in rows]
 
+    def season_plans(
+        self,
+        *,
+        character_id: str | None = None,
+        teacher_id: str | None = None,
+        place_id: str | None = None,
+        in_season: tuple[int, Season] | None = None,
+    ) -> list[Stored[SeasonPlan]]:
+        """The Season plans that fit all that is asked, first season first."""
+        year, season = in_season or (None, None)
+        asked = {
+            "character_id": character_id,
+            "teacher_id": teacher_id,
+            "place_id": place_id,
+            "year": year,
+            "season": season,
+        }
+        wanted = {name: value for name, value in asked.items() if value is not None}
+        where = " AND ".join(f"k.{name} = ?" for name in wanted) or "1"
+        rows = self._rows(
+            f"{_select(kind_of(SeasonPlan))} WHERE {where} ORDER BY r.id",
+            tuple(wanted.values()),
+        )
+        found = [self._stored(SeasonPlan, row) for row in rows]
+        return sorted(
+            found,
+            key=lambda each: (each.record.year, SEASONS.index(each.record.season)),
+        )
+
     def overflow(self, record_id: str | None) -> list[Overflow]:
         """What is kept unplaced for one record (None: for the saga itself)."""
         rows = self._rows(
@@ -415,6 +454,9 @@ class Transaction:
         self.removed: set[str] = set()
         #: The id assigned by `create`, if this write created one.
         self.created_id: str | None = None
+        #: Whose each Season plan this write put or removed is, by its id, as the
+        #: plan's own lines in the Diary are about them.
+        self.planned_for: dict[str, str] = {}
         #: Whether this write changed the saga's own info.
         self.saga_changed = False
         self._non_record_changed = False
@@ -702,7 +744,10 @@ class Transaction:
             stamp = self._change()
             self._insert_new_record(kind, columns, body, stamp)
         self.fresh.add(record_id)
-        self.created_id = record_id
+        if isinstance(record, SeasonPlan):
+            self.planned_for[record_id] = record.character_id
+        else:
+            self.created_id = record_id
         return record_id
 
     def put(self, record: Record) -> int:
@@ -716,6 +761,8 @@ class Transaction:
             if isinstance(record, Place):
                 self._refuse_looped_places()
         self.fresh.add(columns["id"])
+        if isinstance(record, SeasonPlan):
+            self.planned_for[record.id] = record.character_id
         return version
 
     def put_all(self, records: Iterable[Record], *, found_in: str) -> None:
@@ -830,6 +877,13 @@ class Transaction:
         kind = kind_of(record_type)
         with self._all_or_nothing():
             self._change()
+            if record_type is SeasonPlan:
+                self.planned_for.update(
+                    self._connection.execute(
+                        "SELECT id, character_id FROM season_plan WHERE id = ?",
+                        (record_id,),
+                    )
+                )
             try:
                 gone = self._connection.execute(
                     "DELETE FROM record WHERE id = ? AND kind = ?",
