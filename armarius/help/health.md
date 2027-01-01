@@ -5,7 +5,7 @@ How tired a character is, in the **Health** part of their sheet. There are six l
 
 Click a level to set it by hand. The character's player and their storyguide can, for as long as the character lives.
 
-**Short-Term and Long-Term levels** are lost from the same six (DE p. 403). Short-Term ones come of sudden effort, such as a sprint. Long-Term ones come of long effort, such as a day's hike under a hot sun, and only a night's rest gives those back (DE p. 404). When some are Long-Term, the heading says how many.
+**Short-Term and Long-Term levels** are lost from the same six (DE p. 403). Short-Term ones come of sudden effort, such as a sprint. Long-Term ones come of long effort, such as a day's hike under a hot sun, and rest gives those back only by the night (DE p. 404). When some are Long-Term, their number is given with the levels. Setting a fresher level by hand takes off Short-Term ones first, then Long-Term.
 
 **Enduring Constitution** makes the penalty 1 less, and **Low Tolerance** 1 more (DE pp. 78, 135). The book increases "the penalties for reduced Fatigue levels", and Winded has none, so Armarius adds nothing there.
 
@@ -29,12 +29,12 @@ The app keeps no count of minutes, so the time it takes is yours to judge. The b
 
 The book also lets the storyguide allow a Stamina roll against 9, to rest in half the time (DE p. 403). Armarius doesn't make that roll.
 
-**Any move of the date** gives back all Short-Term Fatigue. The book doesn't say so: Armarius takes even the shortest move, from day to night, as time enough.
+**Any move of the date** gives back all Short-Term Fatigue, except in [Baneful Circumstances](help:fatigue-nights). The book doesn't say so: Armarius takes even the shortest move, from day to night, as time enough.
 
 ### Nights and travel
 <!-- help: fatigue-nights -->
 
-Each night that the date moves through gives back one Long-Term level (DE p. 404). Armarius counts every night as a good one, unless their [Conditions](help:conditions) say otherwise:
+Each night that the date moves through gives back one Long-Term level (DE p. 404). A level lost to hunger for vis stays until they are fed. Armarius counts every night as a good one, unless their [Conditions](help:conditions) say otherwise:
 
 - **Not Resting**: the night gives nothing back.
 - **Travelling Hard**: each day costs one Long-Term level (DE p. 408). With **Motion Sickness** it costs two, unless **On Foot** is on too (DE p. 138).
@@ -76,7 +76,7 @@ A Light Wound takes 1 from every roll and total that is an action, a Medium Woun
 
 - **Soak** isn't an action, so neither comes off it.
 - **A Recovery roll** has no Wound Penalty (DE p. 405), but Fatigue's comes off it.
-- **Enduring Constitution** makes the total from wounds 1 less, and **Low Tolerance** 1 more (DE pp. 78, 135).
+- **Enduring Constitution** makes the total from wounds 1 less, and **Low Tolerance** 1 more (DE pp. 78, 135). Neither changes anything for someone with no Wound Penalty.
 - **Someone Incapacitated** can't act, so any roll that is an action is refused. The same goes for someone Unconscious.
 
 ### Recovery rolls
@@ -88,23 +88,23 @@ Each wound has a roll of its own, which falls due as [the date moves](help:movin
 - **Medium**: every month. 12 or more makes it Light, and 5 or less makes it Heavy.
 - **Heavy**: every season. 15 or more makes it Medium, and 8 or less makes it Incapacitating.
 
-Any other total keeps the wound as it is, with +3 on its later rolls until it changes.
+Any other total keeps the wound as it is, and adds +3 to its later rolls until it changes. Each such roll adds another +3.
 
-**Incapacitated**, they roll at every sunrise and sunset. 9 or more makes every Incapacitating Wound Heavy. 0 or less, and they die. Anything else takes 1 from the rolls after it.
+**Incapacitated**, they roll at every sunrise and sunset. 9 or more makes every Incapacitating Wound Heavy. 0 or less, and they die. Anything else takes 1 more from each roll they make after it while Incapacitated.
 
-**When it can't wait for the app's dice**, the date stops at the roll, and **Recovery Roll** makes it (see [Who rolls the dice](help:entered-dice)). While Baneful Circumstances apply, a roll waits until they are switched off and the date next moves.
+**When you roll your own dice**, the date stops at the roll, and **Recovery Roll** makes it (see [Who rolls the dice](help:entered-dice)). While Baneful Circumstances apply, a roll waits until they are switched off and the date next moves.
 
-**Confidence** can be spent on one, until the next wound is rolled for or something else changes.
+**Confidence** can be spent on one until the next wound is rolled for, or until their wounds, their death or the date change.
 
 ### Who tends them
 <!-- help: care -->
 
 **Edit Care** names who helps them heal, and keeps it until you change it.
 
-- **The chirurgeon** tends injuries, with Chirurgy. **The physician** tends disease and poison, with Medicine (DE p. 405). Each is a character, or **Someone else** with a name and a score you give.
+- **The chirurgeon** tends injuries, with Chirurgy. **The physician** tends disease and poison, with Medicine (DE p. 406). Each is a character, or **Someone else** with a name and a score you give.
 - **Their score** is read on the day of each roll. One who is Incapacitated or dead adds nothing.
-- **Surgical Empiricus** halves Chirurgy outside their specialization (DE p. 146). The form asks of each wound whether the specialization fits it.
-- **Magical aid** is a spell such as *Purification of the Festering Wounds*, with its bonus and its days. It must last "for the whole of the recovery period" (DE p. 406), so it counts only on a roll whose whole interval it covers. You can count the interval again from its first day.
+- **Surgical Empiricus** halves Chirurgy outside their specialization (DE p. 146). The form asks of each wound they tend whether the specialization fits it.
+- **Magical aid** is a spell such as *Purification of the Festering Wounds*, with its bonus and its days. It must last "for the whole of the recovery period" (DE p. 406), so it counts only on a roll whose whole interval it covers. While the aid lasts, you can count the intervals again from its first day, but not for a wound whose roll is already waiting.
 
 A player sees nobody where the medic is someone they don't know of. Saving the form leaves that medic in place, unless the player picks another.
 
@@ -118,7 +118,7 @@ What someone wounded can safely do is limited. At -1 or -2 they can't undertake 
 ### Death
 <!-- help: death -->
 
-A character dies of more damage than an Incapacitating Wound takes, or of a roll while Incapacitated. A window gives the day and the cause, and takes an **Epitaph** if you want one. It can be written later too.
+A character dies of more damage than an Incapacitating Wound takes, or of a Recovery roll of 0 or less while Incapacitated. A window gives the day, the cause and any event of that day that the players know of, and takes an **Epitaph** if you want one. It can be written later too.
 
 Their sheet stays, with **Death** in place of Health. They make no rolls and take no seasons. Their storyguide can **Take Back the Death**, which leaves them Incapacitated and loses the epitaph.
 
@@ -131,7 +131,7 @@ What is so of a character just now. **Edit Conditions** changes any number of th
 
 - **Rest and Travel** has the marks that [nights and travel](help:fatigue-nights) go by.
 - **Virtues and Flaws** has what they can be in and out of, such as Berserk.
-- **Your Own** has anything else, such as Blinded, with a note if you like. Give it a **Last Day** and it goes by itself the morning after. One of these changes no roll.
+- **Your Own** has anything else, such as Blinded, with a note if you like. Give it a **Last Day** and it goes by itself as the date moves past that day. **Set Date** doesn't take it off. One of these changes no roll.
 
 **Quick** keeps up to three switches on the sheet, for what you change most. Your own computer remembers them, for every character.
 

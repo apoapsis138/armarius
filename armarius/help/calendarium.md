@@ -26,7 +26,7 @@ Only the storyguide moves the date, and only forward. None of these passes the l
 
 **Do not ask this again** turns that question off for **Advance Here** and **Advance Until…** together, once you press **Advance**. It is kept on your own computer, not in the saga. **Reset Cautions**, in Settings, brings it back.
 
-A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, Conditions that end and, on the season's last night, hunger for vis and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
+A move works out what falls due on the way, in order: nights of rest and days of hard travel for Fatigue, Recovery rolls for wounds, Conditions that end and, on the season's last night, hunger for vis and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
 
 The date stops short of where you sent it when something needs you:
 
