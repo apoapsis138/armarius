@@ -83,6 +83,7 @@
       "name": "Artes Liberales",
       "type": "academic",
       "needs_experience": true,
+      "is_literacy": true,
       "specialties": [
         "grammar",
         "logic",

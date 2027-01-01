@@ -68,6 +68,7 @@ from armarius.gui.window import MainWindow
 from armarius.records import (
     SEASONS,
     AbilityXp,
+    Book,
     Character,
     PlanGain,
     Season,
@@ -187,6 +188,48 @@ def test_this_season_is_planned_changed_and_dropped(window: MainWindow, sagas: P
     press_on(_shown(window), "Drop", "this_season")
     assert not _planned(path)
     assert "Drop" not in buttons_of(_shown(window), "this_season")
+
+
+def test_a_book_is_picked_to_read_and_marked_among_those_they_have(
+    window: MainWindow, sagas: Path
+):
+    lettered = (
+        *MARCUS.abilities,
+        AbilityXp(id="ab_dead_language", detail="Latin", xp=50),
+        AbilityXp(id="ab_artes_liberales", xp=5),
+    )
+    who = replace(MARCUS, abilities=lettered)
+    book = Book(
+        id="owls",
+        title="On Owls",
+        kind="tractatus",
+        subject=THEORY,
+        quality=9,
+        level=None,
+        language="Latin",
+        character_id=who.id,
+    )
+    other = replace(book, id="bats", title="On Bats", kind="summa", level=4)
+    path = saga(sagas, records=(who, book, other))
+    window.open_saga(path)
+    window.open_character(who.id)
+    open_chapter(window, "Planning")
+
+    def read(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Reading")
+        pick(box, "Book", "owls")
+        tables = {each.accessibleName(): each for each in box.findChildren(QTableView)}
+        (row,) = tables["Books They Can Read"].selectionModel().selectedRows()
+        assert row.data() == "On Owls"
+        assert "+9 xp" in words(box)
+        press(box, "Save")
+
+    answers(window, read)
+    press_on(_shown(window), "Plan", "this_season")
+    (made,) = plans(path)
+    assert (made.activity.name, made.book_id) == ("reading", "owls")
+    assert "On Owls" in words(_shown(window))
 
 
 @pytest.mark.shows("tab/character/Planning | Planning > Seasons Ahead")

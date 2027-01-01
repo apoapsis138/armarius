@@ -47,6 +47,7 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "reserves_of_strength": "the Virtue alone is drawn on once a day (DE p. 106)",
     "aggravated_by_botch": "Lingering Injury alone is worse for a botch (DE p. 135)",
     "ignores_the_gift": "Unaffected by The Gift alone says it of its holder (DE p. 114)",
+    "ponders_unread_books": "Wisdom from Ignorance alone learns from one (DE p. 116)",
 }
 #: Facts no shipped entry carries, each with the entries that will.
 AWAITING_AN_ENTRY: dict[FactName, str] = {}

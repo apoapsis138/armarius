@@ -968,7 +968,9 @@ class CalendarEntry(Record):
 
 
 #: What a character can spend a season at.
-ActivityName = Literal["exposure", "teaching", "taught", "training", "trained"]
+ActivityName = Literal[
+    "exposure", "teaching", "taught", "training", "trained", "reading"
+]
 
 #: Each way of giving a lesson, and what its students do (DE pp. 377-378).
 LESSONS: Mapping[ActivityName, ActivityName] = MappingProxyType(
@@ -1014,6 +1016,72 @@ class PlanSubject(Kept):
         return AbilityKey(self.ability_id, self.detail)
 
 
+BookKind = Literal["summa", "tractatus"]
+#: The most books one holder has, and the most a book's words and figures run to.
+#: Far past any use, they bound what one seat can add to a saga.
+MOST_BOOKS: Final = 500
+MOST_BOOK_WORDS: Final = 200
+MOST_BOOK_FIGURE: Final = 100
+MOST_BOOK_POINTS: Final = 1000
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Book(Record):
+    """One work, in one copy (DE p. 378). Three tractatus bound together are
+    three of these. Who may read it, and who changes it, is asked of whoever
+    holds it."""
+
+    id: str
+    title: str
+    kind: BookKind
+    subject: PlanSubject
+    quality: int
+    #: How far a summa takes its reader; None for a tractatus.
+    level: int | None = None
+    #: What a language Ability has in its blank, such as "Latin".
+    language: str
+    author: str = ""
+    #: The character of the saga who wrote it; None for anyone else, or for a
+    #: reader who may not know of them.
+    author_id: str | None = None
+    #: Who holds it: one of these two, never both.
+    character_id: str | None = None
+    covenant_id: str | None = None
+    #: Whether it was miscopied, which leaves it useless (DE p. 380).
+    corrupted: bool = False
+    #: What has been put toward a summa still being written or copied; None once
+    #: it is finished.
+    points: int | None = None
+    #: A book has neither of its own: its holder's are what count.
+    known: bool = False
+    storyguide_id: str = ""
+
+    def __post_init__(self) -> None:
+        _check_words(self.title, "A book's title")
+        _check_words(self.language, "A book's language")
+        _check_trimmed(self.author, "author")
+        if max(map(len, (self.title, self.language, self.author))) > MOST_BOOK_WORDS:
+            raise ValueError("A book's title, language or author is too long.")
+        _check_up_to(self.quality, "A book's Quality", 0, MOST_BOOK_FIGURE)
+        if self.kind == "summa":
+            _check_up_to(self.level, "A summa's Level", 1, MOST_BOOK_FIGURE)
+        elif self.level is not None or self.points is not None:
+            raise ValueError("Only a summa has a Level, or is written by points.")
+        if (self.character_id is None) == (self.covenant_id is None):
+            raise ValueError("A book is held by a character or a covenant.")
+        _check_flag(self.corrupted, "corrupted")
+        if self.points is not None:
+            _check_up_to(self.points, "A book's points", 0, MOST_BOOK_POINTS)
+        if self.known or self.storyguide_id:
+            raise ValueError("A book is read as its holder is.")
+
+    @property
+    def holder_id(self) -> str:
+        held_by = self.character_id or self.covenant_id
+        assert held_by is not None
+        return held_by
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Activity(Kept):
     """What a season is spent at, and what it is spent learning."""
@@ -1033,8 +1101,8 @@ class Activity(Kept):
         if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
             raise ValueError(f"A season is spent on 1 to {MOST_SUBJECTS} subjects.")
         _check_distinct([each.key for each in self.subjects], "subjects")
-        if (self.is_given or self.is_taken) and len(self.subjects) > 1:
-            raise ValueError("A lesson has one subject.")
+        if self.name != "exposure" and len(self.subjects) > 1:
+            raise ValueError("A lesson or a book has one subject.")
         is_training = self.name in ("training", "trained")
         if is_training and any(each.art for each in self.subjects):
             raise ValueError("Nobody is trained in an Art.")
@@ -1063,6 +1131,16 @@ class Activity(Kept):
     def is_taken(self) -> bool:
         """Whether it is being a student in another's lesson."""
         return self.name in LESSONS.values()
+
+    @property
+    def is_reading(self) -> bool:
+        return self.name == "reading"
+
+    @property
+    def turns_on_others(self) -> bool:
+        """Whether what others do with a season can keep them from it: nobody
+        gives the lesson then, or somebody else has the book."""
+        return self.is_taken or self.is_reading
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
@@ -1115,6 +1193,8 @@ class SeasonPlan(Record):
     #: Whether one who teaches protects as many students as they can with their
     #: Parma Magica.
     parma_covers_students: bool = True
+    #: Whether their storyguide lets them read a book another is reading too.
+    book_shared: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1132,6 +1212,7 @@ class SeasonPlan(Record):
         _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
+        _check_flag(self.book_shared, "book_shared")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):

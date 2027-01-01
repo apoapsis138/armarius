@@ -61,6 +61,7 @@ from .context import (
     InLesson,
     Lesson,
     OtherPerson,
+    Reading,
     RuleContext,
     check_claimed,
 )
@@ -260,6 +261,14 @@ from .raw_vis import (
     vis_words,
     with_vis_used,
 )
+from .reading import (
+    BOOK_TAKEN,
+    IGNORANCE_CITATION,
+    READING_CITATION,
+    is_same_text,
+    rereading_hindrance,
+    unread_subjects,
+)
 from .recovery import (
     RECOVERY_CITATION,
     RECOVERY_TABLE,
@@ -429,6 +438,7 @@ from .wounds import (
 __all__ = [
     "ABILITY_STEP",
     "ART_STEP",
+    "BOOK_TAKEN",
     "BURDENS",
     "BURDEN_CITATION",
     "CHARACTERISTIC_COSTS",
@@ -437,6 +447,7 @@ __all__ = [
     "CONFIDENCE_BONUS",
     "EXPOSURE_CITATION",
     "FATIGUE_LEVELS",
+    "IGNORANCE_CITATION",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
@@ -449,6 +460,7 @@ __all__ = [
     "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
+    "READING_CITATION",
     "RECOVERY_CITATION",
     "RECOVERY_TABLE",
     "ROLL_CITATION",
@@ -495,6 +507,7 @@ __all__ = [
     "Passing",
     "Pick",
     "RatioLine",
+    "Reading",
     "RecoveryResult",
     "Roll",
     "RuleContext",
@@ -674,6 +687,7 @@ __all__ = [
     "is_of_the_order",
     "is_on",
     "is_open_to",
+    "is_same_text",
     "is_sick_unless_on_foot",
     "is_theirs",
     "is_tradition_offered",
@@ -735,6 +749,7 @@ __all__ = [
     "reputation_roll",
     "reputation_score",
     "reputation_types",
+    "rereading_hindrance",
     "reserves_used_today",
     "resolve_house_picks",
     "rested",
@@ -794,6 +809,7 @@ __all__ = [
     "travel_loss",
     "unattended",
     "unexposed",
+    "unread_subjects",
     "unsettled_hungers",
     "virtue_points",
     "vis_for_hunger",
