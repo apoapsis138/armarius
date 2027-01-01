@@ -233,12 +233,6 @@ def _may_change_vis(
     return _may_act_for(viewer, asked, saga)
 
 
-def _at_the_desk(viewer: Viewer, asked: BoundRoll, saga: SagaReads) -> bool:
-    """The host, for a character they run. A seat would learn from asking how a
-    hidden aura stands."""
-    return viewer == DESKTOP and _runs_the_character(viewer, asked, saga)
-
-
 def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, but their storyguide alone says that
     they are away or need not work."""
@@ -377,7 +371,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollTonightsSleep: _may_roll_sleep,
     AggravateLingeringInjury: _may_act_for,
     RecoveryRoll: _may_roll,
-    BoundRoll: _at_the_desk,
+    BoundRoll: _may_roll,
     OverdidIt: _may_roll,
     SetMedics: _may_act_for,
     SetMagicalAid: _may_act_for,
@@ -424,7 +418,6 @@ WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."
 HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
     SetPortrait: "It reads the picture from the host's own disk.",
     SetWhoRolls: WHO_ROLLS_HOST_ONLY,
-    BoundRoll: "The app throws every die of a move a seat asks for.",
     ApplySagaSettings: "Saved saga settings live on the host's own computer.",
 }
 

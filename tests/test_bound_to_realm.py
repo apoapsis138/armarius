@@ -427,18 +427,33 @@ def test_a_seat_spends_on_the_roll_its_move_made_for_someone_it_runs(
     assert levels(path) == ([] if runs else ["Heavy"])
 
 
-@pytest.mark.parametrize("who", [Seat("ana"), Seat("sg"), Desk()])
-def test_no_seat_may_ask_for_the_roll(tmp_path: Path, who: Actor) -> None:
-    """The answer would tell it how a hidden aura stands. Nor may the host's
-    desktop, for another storyguide's character."""
+@pytest.mark.parametrize("who", [Seat("ana"), Seat("sg")])
+def test_whoever_plays_or_runs_them_may_make_the_roll(
+    tmp_path: Path, who: Seat
+) -> None:
+    """Only the host's own desktop enters its dice, and it may not roll for
+    another storyguide's character."""
     ann = replace(ANN, owner="ana", storyguide_id="sg")
-    path = saga_in(tmp_path, SUMMER, KEEP, HOME, ann)
-    with writer_on(path) as writer:
-        writer.admit("ana", "player")
-        writer.admit("sg", "storyguide")
-        asking: dict[str, Any] = asked(path) | {"actor": who}
-        said = BoundRoll(**asking)
-        assert_refused_unchanged(writer, path, said, reason="not permitted")
+    night = replace(INFO, date=last_night(SUMMER))
+    path = new_saga(tmp_path, KEEP, HOME, ann, info=night)
+
+    def roll_of(actor: Actor, **entered: Any) -> BoundRoll:
+        return BoundRoll(**asked(path) | {"actor": actor}, **entered)
+
+    with writer_on(path, dice=Falls(6)) as writer:
+        for player in ("ana", "ben"):
+            writer.admit(player, "player")
+        for storyguide in ("sg", "other"):
+            writer.admit(storyguide, "storyguide")
+        faces = EnteredFaces(faces=(6,), mode="stress")
+        for refused in (
+            *(roll_of(each) for each in (Seat("ben"), Seat("other"), Desk())),
+            roll_of(who, entered=faces),
+        ):
+            assert_refused_unchanged(writer, path, refused, reason="not permitted")
+        made = done(writer, roll_of(who))
+    assert len(made.roll_ids) == 1
+    assert levels(path) == ["Heavy"]
 
 
 def test_a_player_learns_nothing_of_the_check_or_where_it_fell_short(
