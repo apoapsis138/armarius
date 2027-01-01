@@ -40,6 +40,7 @@ _WHAT: Final = MappingProxyType(
         "abilities": "Ability",
         "gear": "Weapon or armor",
         "reputations": "Reputation type",
+        "raw_vis": "Taint",
     }
 )
 
@@ -130,16 +131,31 @@ def has_what(holding: Holding) -> str:
     return f"{holder(holding)}: {names}"
 
 
+def _withheld(whole: Character, seen: Character) -> frozenset[str]:
+    """The ids `whole` holds that are nowhere on `seen`, the same character as
+    someone may read them."""
+    told = {entry_id for *_, entry_id in _record_ids(seen)}
+    return frozenset(i for *_, i in _record_ids(whole) if i not in told)
+
+
 def told_of(
     held: Collection[Holding],
-    can_see: Callable[[Character], bool],
+    seen: Callable[[Character], Character | None],
     says: Callable[[Holding], str] = has_what,
 ) -> tuple[str, ...]:
-    """What `says` has of each of `held`, naming only characters `can_see`
-    permits and collapsing any others into one anonymous entry."""
-    known = [each for each in held if can_see(each[0])]
-    hidden = [HIDDEN_HOLDER] if len(known) < len(held) else []
-    return (*map(says, known), *hidden)
+    """What `says` has of each of `held`, going only by what is told of each
+    character: what `seen` makes of them, or None for one not to be known of.
+    Whatever else is held, by whoever, is one anonymous entry."""
+    known: list[Holding] = []
+    hidden = False
+    for who, entries in held:
+        told = seen(who)
+        withheld = frozenset[str]() if told is None else _withheld(who, told)
+        left = tuple(each for each in entries if each.id not in withheld)
+        hidden |= told is None or len(left) < len(entries)
+        if told is not None and left:
+            known.append((told, left))
+    return (*map(says, known), *([HIDDEN_HOLDER] if hidden else ()))
 
 
 def unfit_holdings(now: Replacement, held: Iterable[Holding]) -> list[Holding]:

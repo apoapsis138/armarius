@@ -15,6 +15,7 @@ from ..catalog import (
     CitedTable,
     MayEnter,
     Spell,
+    Taint,
     VirtueOrFlaw,
     Weapon,
     catalog_ids,
@@ -63,6 +64,7 @@ _NAMED: Final[dict[str, type[CatalogEntry] | tuple[type[CatalogEntry], ...]]] = 
     "Spell": Spell,
     "Reputation type": CitedTable,
     "Weapon or armor": (Weapon, Armor),
+    "Taint": Taint,
 }
 
 

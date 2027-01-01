@@ -1,0 +1,189 @@
+"""Adding, editing, deleting and giving a character's raw vis, as Commands (ADR
+0048). What taints a lot is its storyguide's to say, and no answer or Diary line
+someone else may read tells of it."""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass, replace
+
+from ..catalog import Catalog, Taint
+from ..records import MOST_VIS_LOTS, UNNAMED, Art, Character, VisLot
+from ..rules import vis_handed_over, vis_words
+from ..seats import seen
+from .command import (
+    Change,
+    Command,
+    RecordsRead,
+    Refusal,
+    refuse_others_read,
+    refuse_unread,
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaintMark:
+    """What a storyguide says of a lot's Taint. Nobody else may say anything of
+    it."""
+
+    #: The catalog's entry for it; None for vis with none.
+    taint: str | None = None
+    #: Whether the players know of it.
+    known: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddRawVis(Command):
+    """Give a character a new lot of raw vis."""
+
+    read: RecordsRead
+    character_id: str
+    art: Art
+    pawns: int
+    words: str = ""
+    mark: TaintMark | None = None
+
+    def apply(self, change: Change) -> str:
+        who = _read_alone(change, self.read, self.character_id)
+        mark = self.mark or TaintMark()
+        _refuse_unknown_taint(mark, None, change.catalog)
+        try:
+            new = VisLot(
+                id=secrets.token_hex(16),
+                art=self.art,
+                pawns=self.pawns,
+                words=" ".join(self.words.split()),
+                taint=mark.taint,
+                taint_known=mark.known,
+            )
+            after = replace(who, raw_vis=(*who.raw_vis, new))
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(after)
+        tainted = f" {_taint_words(new, change.catalog)}" if new.taint else ""
+        return f"{who.name or UNNAMED} gained {vis_words(new)}.{tainted}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditRawVis(Command):
+    """Say again what one of a character's lots is. Without a `mark` its Taint
+    stays as it is, and the answer doesn't say there is one."""
+
+    read: RecordsRead
+    character_id: str
+    lot_id: str
+    art: Art
+    pawns: int
+    words: str = ""
+    mark: TaintMark | None = None
+
+    def apply(self, change: Change) -> str:
+        who = _read_alone(change, self.read, self.character_id)
+        old = _held(who, self.lot_id)
+        mark = self.mark or TaintMark(taint=old.taint, known=old.taint_known)
+        _refuse_unknown_taint(mark, old, change.catalog)
+        try:
+            new = replace(
+                old,
+                art=self.art,
+                pawns=self.pawns,
+                words=" ".join(self.words.split()),
+                taint=mark.taint,
+                taint_known=mark.known,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        lots = tuple(new if each == old else each for each in who.raw_vis)
+        change.write.put(replace(who, raw_vis=lots))
+        was, now = vis_words(old), vis_words(new)
+        owner = f"{who.name or UNNAMED}'s {was}"
+        marked = (new.taint, new.taint_known) != (old.taint, old.taint_known)
+        tainted = _taint_words(new, change.catalog)
+        if was != now:
+            return f"{owner} became {now}.{f' {tainted}' if marked else ''}"
+        return f"{owner}: {tainted}" if marked else f"{owner} stayed as it was."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeleteRawVis(Command):
+    """Take a whole lot of vis off a character."""
+
+    read: RecordsRead
+    character_id: str
+    lot_id: str
+
+    def apply(self, change: Change) -> str:
+        who = _read_alone(change, self.read, self.character_id)
+        old = _held(who, self.lot_id)
+        lots = tuple(each for each in who.raw_vis if each != old)
+        change.write.put(replace(who, raw_vis=lots))
+        return f"{who.name or UNNAMED} no longer has {vis_words(old)}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GiveRawVis(Command):
+    """Hand a lot of vis, or some of its pawns, to another character. It arrives
+    as a lot of its own, with its Taint and whether the players know of it. Both
+    must have been read, so no pawn is given twice."""
+
+    read: RecordsRead
+    #: Who gives it.
+    character_id: str
+    lot_id: str
+    pawns: int
+    receiver_id: str
+
+    def apply(self, change: Change) -> str:
+        for each in (self.character_id, self.receiver_id):
+            refuse_unread(each, self.read)
+        if self.receiver_id == self.character_id:
+            raise Refusal("Give it to someone else.")
+        if len(self.read.versions) > 2:
+            raise Refusal("A gift of vis reads who gives it, who gets it and no other.")
+        giver = change.saga.get(Character, self.character_id).record
+        if giver.play_state == "In Creation":
+            raise Refusal("A character In Creation gives no vis yet.")
+        found = seen(change.viewer, change.saga, self.receiver_id)
+        if found is None or not isinstance(found.record, Character):
+            raise Refusal("There is no such character to give it to.")
+        receiver, lot = found.record, _held(giver, self.lot_id)
+        if not 1 <= self.pawns <= lot.pawns:
+            raise Refusal(f"Give from 1 to {lot.pawns} of its pawns.")
+        if len(receiver.raw_vis) >= MOST_VIS_LOTS:
+            raise Refusal(f"{receiver.name or UNNAMED} has no room for more vis.")
+        for each in vis_handed_over(giver, lot, self.pawns, receiver):
+            change.write.put(each)
+        what = vis_words(replace(lot, pawns=self.pawns))
+        return f"{giver.name or UNNAMED} gave {what} to {receiver.name or UNNAMED}."
+
+
+def _read_alone(change: Change, read: RecordsRead, character_id: str) -> Character:
+    refuse_others_read(character_id, read, "A change to vis")
+    return change.saga.get(Character, character_id).record
+
+
+def _held(who: Character, lot_id: str) -> VisLot:
+    for lot in who.raw_vis:
+        if lot.id == lot_id:
+            return lot
+    raise Refusal("The character no longer has that vis.")
+
+
+def _refuse_unknown_taint(
+    mark: TaintMark, old: VisLot | None, catalog: Catalog
+) -> None:
+    """A Taint the lot has already may stay, its source gone or out of play."""
+    if mark.taint is None or (old and mark.taint == old.taint):
+        return
+    if not isinstance(catalog.get(mark.taint), Taint):
+        raise Refusal("The catalog has no such Taint.")
+
+
+def _taint_words(lot: VisLot, catalog: Catalog) -> str:
+    """For a line that only storyguides may read."""
+    if lot.taint is None:
+        return "It has no Taint."
+    entry = catalog.known(lot.taint)
+    name = lot.taint if entry is None else entry.name
+    told = "know" if lot.taint_known else "don't know"
+    return f"Its Taint is {name}, which the players {told}."

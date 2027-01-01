@@ -735,6 +735,12 @@ def _migrate_v28(connection: Connection) -> None:
             )
 
 
+#: A character may have raw vis. One kept without any reads as having none, so
+#: nothing is rewritten: the version alone keeps an older Armarius from a field
+#: it can't read.
+_V29: tuple[str, ...] = ()
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -764,4 +770,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v26,
     _statements(_V27),
     _migrate_v28,
+    _statements(_V29),
 )

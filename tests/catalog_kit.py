@@ -37,7 +37,7 @@ from armarius.records import ARTS
 
 _ART_NAMES = "|".join(ARTS)
 CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template|quick|childhood|weapon|armor(?!_protection\b))_[a-z0-9_-]*"
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|tradition|template|quick|childhood|weapon|armor(?!_protection\b)|taint(?!_known\b))_[a-z0-9_-]*"
     rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
 )

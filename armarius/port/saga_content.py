@@ -59,7 +59,7 @@ from ..commands import (
 )
 from ..records import MAX_PACK_NAME_LENGTH, Character, SagaSource, SourceEntry
 from ..rules import count
-from ..seats import DESKTOP, Viewer, can_read, readable
+from ..seats import DESKTOP, Viewer, as_read_by, readable
 from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
@@ -89,7 +89,7 @@ def _told(
     viewer: Viewer,
     says: Callable[[Holding], str] = has_what,
 ) -> tuple[str, ...]:
-    return told_of(held, lambda who: can_read(viewer, who), says)
+    return told_of(held, lambda who: as_read_by(viewer, who), says)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

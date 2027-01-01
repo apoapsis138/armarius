@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "practice:turnip_blight",
+      "kind": "taint",
+      "name": "Turnip Blight (Practice)",
+      "text": "Vis from a blighted field smells of old turnips, and so does whoever uses it.",
+      "warning": "Whoever uses this vis smells of old turnips for a month.",
+      "not_applied": [
+        {
+          "effect": "The smell",
+          "at_table": "The storyguide says who notices."
+        }
+      ],
+      "book": "Practice Pack",
+      "page": 19,
+      "verified": false
+    }
+  ]
+}
