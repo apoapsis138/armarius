@@ -7,7 +7,7 @@ up, or whose connection ends, leaves nothing behind.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TypeIs
+from typing import Literal, TypeIs, get_args
 
 from .protocol import (
     PIECE,
@@ -18,9 +18,16 @@ from .protocol import (
     WireProtocolError,
 )
 
-#: A new picture drawn from the bytes of one and its kind, png or jpg. ValueError,
-#: in words, if it can't be drawn.
-FreshCopy = Callable[[bytes, str], bytes]
+#: The kinds of picture a host opens for a seat.
+OpenedKind = Literal["png", "jpg"]
+#: A new picture drawn from the bytes of one and its kind. ValueError, in words,
+#: if it can't be drawn.
+FreshCopy = Callable[[bytes, OpenedKind], bytes]
+
+
+def opened_kind(suffix: str) -> OpenedKind | None:
+    """The kind a file of that suffix is; None for one a host doesn't open."""
+    return next((kind for kind in get_args(OpenedKind) if suffix == f".{kind}"), None)
 
 
 class Upload:

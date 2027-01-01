@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import random
+import zlib
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from gui_kit import (
 )
 from joined_kit import Line, joined
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QColorSpace, QImage
+from PySide6.QtGui import QColor, QColorSpace, QImage, QImageWriter
 from PySide6.QtWidgets import QFileDialog
 from seat_kit import (
     edit_ana,
@@ -33,7 +34,7 @@ from test_gui_sheet_edits import _picture as picture
 from test_gui_sheet_edits import _unusable as unusable
 
 from armarius.commands import SingleWriter
-from armarius.gui.fresh_copies import fresh_copy
+from armarius.gui.fresh_copies import fresh_copy, to_send
 from armarius.gui.note import NoteStrip
 from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
@@ -120,6 +121,12 @@ def _shows(path: Path, chosen: Path) -> bool:
     return kept.size() == was.size() and bytes(kept.constBits()) == bytes(
         was.constBits()
     )
+
+
+def _save_webp(drawn: QImage, path: Path) -> None:
+    writer = QImageWriter(str(path), b"webp")
+    writer.setQuality(100)
+    assert writer.write(drawn), writer.errorString()
 
 
 def _version(path: Path) -> int:
@@ -216,7 +223,7 @@ def test_the_host_keeps_only_what_a_picture_shows(
 
     # A WebP is sent as a kind the host takes, clear where it was.
     webp = tmp_path / "clear.webp"
-    assert drawn.save(str(webp), "WEBP", 100)  # pyright: ignore[reportCallIssue, reportArgumentType]
+    _save_webp(drawn, webp)
     assert choose(webp, take="Choose Another") == []
     kept = QImage.fromData(_portrait(saga_path) or b"")
     assert kept.pixelColor(20, 20).alpha() == 128
@@ -225,6 +232,39 @@ def test_the_host_keeps_only_what_a_picture_shows(
     for data, kind in ((sent, "jpg"), (webp.read_bytes(), "png"), (sent[:60], "png")):
         with pytest.raises(ValueError, match="picture"):
             fresh_copy(data, kind)
+
+
+def test_a_photograph_is_copied_upright_and_without_what_its_file_says(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    chosen = picture(tmp_path / "photo.jpg", Qt.GlobalColor.red).read_bytes()
+    turned = b"Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06" + bytes(6)
+    said = b"Where it was taken"
+    segments = b"".join(
+        b"\xff" + mark + (len(held) + 2).to_bytes(2) + held
+        for mark, held in ((b"\xe1", turned), (b"\xfe", said))
+    )
+    photo = chosen[:2] + segments + chosen[2:]
+    copy = fresh_copy(photo, "jpg")
+    assert said not in copy and b"Exif" not in copy
+    assert QImage.fromData(copy).size().toTuple() == (100, 80)
+
+    webp = tmp_path / "photo.webp"
+    _save_webp(QImage.fromData(chosen), webp)
+    sent = to_send(webp.read_bytes())
+    assert sent.startswith(b"\xff\xd8\xff") and fresh_copy(sent, "jpg")
+    assert to_send(photo) == photo
+
+    # One that is small to send and vast once opened is never opened.
+    vast = b"\x89PNG\r\n\x1a\n" + b"".join(
+        len(held).to_bytes(4) + name + held + zlib.crc32(name + held).to_bytes(4)
+        for name, held in (
+            (b"IHDR", (60_000).to_bytes(4) * 2 + b"\x08\x02\0\0\0"),
+            (b"IDAT", zlib.compress(bytes(100))),
+        )
+    )
+    with pytest.raises(ValueError, match="too large to draw"):
+        fresh_copy(vast, "png")
 
 
 def test_a_picture_lost_on_its_way_is_said_and_never_sent_again(

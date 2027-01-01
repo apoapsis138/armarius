@@ -51,7 +51,13 @@ def change_portrait(
     picture = port.read_picture(Path(chosen[0]), to_send=window.in_joined)
     if isinstance(picture, Told):
         tell(picture)
-    elif why := why_not_drawn(picture):
+        return
+    try:
+        picture = to_send(picture) if window.in_joined else picture
+        why = why_not_drawn(picture)
+    except ValueError as error:
+        why = str(error)
+    if why:
         window.tell("Choose a portrait", f"{edits.keeps} {why}".strip())
     else:
-        ask_act(edits.act(to_send(picture) if window.in_joined else picture))
+        ask_act(edits.act(picture))

@@ -11,6 +11,7 @@ import math
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
+from typing import Literal
 
 from PySide6.QtCore import (
     QBuffer,
@@ -142,7 +143,9 @@ def why_not_drawn(data: bytes | None) -> str:
     return drawn if isinstance(drawn, str) else ""
 
 
-def opened(data: bytes, kind: str = "") -> QImage | str:
+def opened(
+    data: bytes, kind: Literal["png", "jpg", "webp"] | None = None
+) -> QImage | str:
     """A picture the way up it was taken, or why it can't be drawn, in
     sentences. With a `kind`, only Qt's reader of that kind is given it."""
     source = QBuffer()

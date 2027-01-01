@@ -72,7 +72,7 @@ from . import page_asks
 from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
-from .picture_up import FreshCopy, Upload
+from .picture_up import FreshCopy, Upload, opened_kind
 from .protocol import (
     AddBookMsg,
     AddCalendarEntryMsg,
@@ -175,7 +175,9 @@ _CREATES = (
 )
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
-_NOT_COPIED = Refused("invalid", "The host takes only a PNG or JPEG from a seat.")
+_NO_PICTURES = Refused("invalid", "This host takes no pictures from a seat.")
+_NOT_OPENED = Refused("invalid", "The host takes only a PNG or JPEG from a seat.")
+_NOT_COPIED = Refused("invalid", "The host couldn't copy that picture.")
 _COPY_TOO_LARGE = Refused(
     "invalid",
     "The copy the host made of that picture is larger than "
@@ -408,7 +410,7 @@ class RemoteHost:
 
     def _end_worker(self) -> None:
         """Close the reader once all asked of the worker is done, and end it."""
-        self._copier.shutdown(cancel_futures=True)
+        self._copier.shutdown(wait=False, cancel_futures=True)
         closed = self._worker.submit(self._close_reader)
         self._worker.shutdown()
         closed.result()
@@ -1376,37 +1378,57 @@ class RemoteHost:
             await self._say_role_changed(session, name)
         elif (whole := upload.whole(name)) is not None:
             session.upload = None
-            copied = await self._copied(session, whole) if whole.size else whole
-            if isinstance(copied, Refused):
-                await self._answer_piece(session, _result_message(name, copied), msg)
-            else:
-                await self._start_command(session, copied, admission)
+            if not whole.size:
+                await self._start_command(session, whole, admission)
+            elif await self._has_room(session, name):
+                session.in_flight += 1
+                self._keep(
+                    session,
+                    self.loop.create_task(self._copy(session, whole, admission)),
+                )
         else:
             await self._answer_piece(session, PortraitWantedMsg(request_id=name), msg)
 
-    async def _copied(
-        self, session: _Session, whole: SetPortraitMsg
-    ) -> SetPortraitMsg | Refused:
-        """`whole` with the host's own copy of its picture, so that nothing else a
-        seat's file holds is kept or reaches another player."""
-        assert self._fresh_copy is not None
-        kind = suffix_for("portraits", whole.piece, whole.size).removeprefix(".")
+    async def _copy(
+        self, session: _Session, whole: SetPortraitMsg, admission: int
+    ) -> None:
+        """Hand the writer `whole` with the host's own copy of its picture, so that
+        nothing else a seat's file holds is kept or reaches another player. Its
+        connection goes on meanwhile, and ends this if it closes."""
+        try:
+            copied = await self._copied(whole)
+        finally:
+            session.in_flight -= 1
+        state = self._live_state(session)
+        if state is None or state.role != whole.as_role:
+            await self._say_role_changed(session, whole.request_id)
+        elif isinstance(copied, Refused):
+            await self._audit_off_loop(
+                whole.type,
+                session.seat_id,
+                copied.reason,
+                computer_id=session.computer_id,
+            )
+            answer = _result_message(whole.request_id, copied)
+            await self._answer_piece(session, answer, whole)
+        else:
+            await self._start_command(session, copied, admission)
+
+    async def _copied(self, whole: SetPortraitMsg) -> SetPortraitMsg | Refused:
+        kind = opened_kind(suffix_for("portraits", whole.piece, whole.size))
+        if self._fresh_copy is None or kind is None:
+            return _NOT_COPIED
         drawing = self._copier.submit(self._fresh_copy, whole.piece, kind)
         try:
             copy = await asyncio.wrap_future(drawing)
         except ValueError as error:
-            refused = Refused("invalid", str(error))
-        else:
-            if len(copy) <= KINDS["portraits"].cap:
-                return whole.model_copy(update={"size": len(copy), "piece": copy})
-            refused = _COPY_TOO_LARGE
-        await self._audit_off_loop(
-            whole.type,
-            session.seat_id,
-            refused.reason,
-            computer_id=session.computer_id,
-        )
-        return refused
+            return Refused("invalid", str(error))
+        except Exception:  # never leave a seat hanging without a reply
+            log.exception("A seat's picture couldn't be copied.")
+            return _NOT_COPIED
+        if len(copy) > KINDS["portraits"].cap:
+            return _COPY_TOO_LARGE
+        return whole.model_copy(update={"size": len(copy), "piece": copy})
 
     async def _answer_piece(
         self,
@@ -1456,8 +1478,10 @@ class RemoteHost:
             suffix = suffix_for("portraits", head.piece, head.size)
         except InvalidRecord as error:
             return Refused("invalid", str(error))
-        if self._fresh_copy is None or suffix not in (".png", ".jpg"):
-            return _NOT_COPIED
+        if self._fresh_copy is None:
+            return _NO_PICTURES
+        if opened_kind(suffix) is None:
+            return _NOT_OPENED
         sent = self._pictures_sent[seat_id] + head.size
         return _SENT_ENOUGH if sent > self._limits.max_pictures_sent else None
 
@@ -1503,13 +1527,7 @@ class RemoteHost:
         self, session: _Session, msg: CommandMessage, admission: int
     ) -> None:
         assert session.seat_id is not None
-        if session.in_flight >= self._max_in_flight:
-            await self._send_error(
-                session,
-                "rate_limited",
-                "Too many unanswered commands.",
-                request_id=msg.request_id,
-            )
+        if not await self._has_room(session, msg.request_id):
             return
         command = build_command(msg, session.seat_id)
         asked = _HandedOver(msg.type, msg.as_role, admission)
@@ -1518,8 +1536,24 @@ class RemoteHost:
         task = self.loop.create_task(
             self._finish_command(session, msg, command.discloses, future, entered)
         )
+        self._keep(session, task)
+
+    def _keep(self, session: _Session, task: asyncio.Task[None]) -> None:
+        """Hold a task of a connection's, to be ended with it."""
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
+
+    async def _has_room(self, session: _Session, request_id: str) -> bool:
+        """Whether a seat may have another Command answered. It is told if not."""
+        if session.in_flight < self._max_in_flight:
+            return True
+        await self._send_error(
+            session,
+            "rate_limited",
+            "Too many unanswered commands.",
+            request_id=request_id,
+        )
+        return False
 
     async def _hand_over(
         self, session: _Session, command: Request, asked: _HandedOver

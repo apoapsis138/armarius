@@ -3,8 +3,11 @@ large, then its pieces in order, kept only once the whole of it is here."""
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import threading
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -33,8 +36,9 @@ from armarius.remote.host import RemoteHost
 from armarius.remote.identity import MemoryStore
 from armarius.remote.limits import Limits
 from armarius.remote.page_asks import Made, TurnedDown
+from armarius.remote.picture_up import FreshCopy
 from armarius.remote.protocol import PIECE, PIECES_AT_ONCE
-from armarius.remote.secure import SecureChannel
+from armarius.remote.secure import ChannelError, SecureChannel
 from armarius.store import SagaReader, SagaStore
 from armarius.store.pictures import KINDS, folder_of
 
@@ -43,6 +47,8 @@ LARGE = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 120
 EVEN = b"\xff\xd8\xff" + b"\x07" * (2 * PIECE - 3)
 SMALL = b"\xff\xd8\xff" + b"small"
 TORN = b"\xff\xd8\xff" + b"torn"
+GROWS = b"\xff\xd8\xff" + b"grows"
+BREAKS = b"\xff\xd8\xff" + b"breaks"
 
 
 def _copy(data: bytes, kind: str) -> bytes:
@@ -50,7 +56,9 @@ def _copy(data: bytes, kind: str) -> bytes:
     assert kind == ("png" if data.startswith(b"\x89PNG") else "jpg")
     if data == TORN:
         raise ValueError("The picture is damaged or unreadable.")
-    return data
+    if data == BREAKS:
+        raise TypeError("Not a picture.")
+    return data + bytes(KINDS["portraits"].cap) if data == GROWS else data
 
 
 @pytest.fixture
@@ -79,6 +87,22 @@ def host(
     )
     yield remote
     remote.stop()
+
+
+@contextmanager
+def closing_host(
+    writer: SingleWriter,
+    saga_path: Path,
+    identity: ident.HostIdentity,
+    fresh_copy: FreshCopy,
+) -> Iterator[RemoteHost]:
+    remote = RemoteHost(
+        writer=writer, saga_path=saga_path, identity=identity, fresh_copy=fresh_copy
+    )
+    try:
+        yield remote
+    finally:
+        remote.stop()
 
 
 def _head(picture: bytes, name: str = "up", **more: Any) -> dict[str, Any]:
@@ -183,6 +207,8 @@ async def test_what_may_not_be_sent_is_refused_before_any_more_of_it_is_taken(
         (_head(b"GIF89a" * 9000, "gif"), "PNG, JPEG or WebP"),
         (_head(b"RIFF\0\0\0\0WEBP" * 2000, "webp"), "only a PNG or JPEG"),
         (_head(TORN, "torn"), "damaged or unreadable"),
+        (_head(GROWS, "grows"), "copy the host made of that picture is larger"),
+        (_head(BREAKS, "breaks"), "couldn't copy that picture"),
     ):
         refused = await _ask(channel, sent)
         assert refused["status"] == "refused" and why in refused["words"]
@@ -284,6 +310,52 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
     assert (await recv_answer(again))["code"] == "revoked"
     assert _shown(saga_path)[0] is None and _files(saga_path) == 1
     pipe.close_peer()
+
+
+async def test_a_picture_being_copied_goes_with_its_role_or_its_seat(
+    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity
+) -> None:
+    began, go = threading.Event(), threading.Event()
+    opened: list[bytes] = []
+
+    def held(data: bytes, _: str) -> bytes:
+        opened.append(data)
+        began.set()
+        assert go.wait(5)
+        return data
+
+    with closing_host(writer, saga_path, identity, held) as host:
+        channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+        await send_json(channel, _head(SMALL, "a"))
+        assert await asyncio.to_thread(began.wait, 5)
+        # Its connection goes on meanwhile.
+        shown = await _ask(channel, {"type": "get_view", "request_id": "v"})
+        assert shown["type"] == "view"
+        host.set_role("ana", "storyguide")
+        await _told(channel, "storyguide")
+        go.set()
+        refused = await recv_answer(channel)
+        assert (refused["request_id"], refused["reason"]) == ("a", "stale")
+
+        host.set_role("ana", "player")
+        await _told(channel, "player")
+        began.clear()
+        go.clear()
+        await send_json(channel, _head(SMALL, "b"))
+        assert await asyncio.to_thread(began.wait, 5)
+        await send_json(channel, _head(SMALL + b"waits", "c"))
+        await _ask(channel, {"type": "get_view", "request_id": "w"})
+        host.revoke_seat("ana")
+        assert (await recv_answer(channel))["code"] == "revoked"
+        with pytest.raises(ChannelError):
+            await recv_json(channel)
+        # Once the host has let another in, it has done with the closed one.
+        _, other = await connect(host, identity.pin, peer="10.0.0.9")
+        go.set()
+        other.close_peer()
+        pipe.close_peer()
+    assert opened == [SMALL, SMALL], "one that waits is never opened"
+    assert _shown(saga_path) == (None, 1) and _files(saga_path) == 0
 
 
 async def test_a_seat_closed_as_its_portrait_is_checked_is_told_only_that(
