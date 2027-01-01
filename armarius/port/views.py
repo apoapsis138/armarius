@@ -101,6 +101,7 @@ from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
 from .known import known_seal
+from .known_names import known_by_name_to
 from .learned import (
     ability_in_use,
     changed,
@@ -832,6 +833,7 @@ def character_sheet(
         events = events_on(saga, viewer, died, catalog) if died else ()
         plans = read_plans(saga, viewer, viewed)
         books = books_of(saga, viewer, character_id, for_players=for_players)
+        known_to = known_by_name_to(saga, viewer, viewed)
         plans_for_them = viewed.standing != "anyone"
         teaches = would_teach(saga, viewed.rules, books) if plans_for_them else {}
     character, standing = viewed.character, viewed.standing
@@ -884,11 +886,14 @@ def character_sheet(
         name=character.name,
         subtitle=_who_where_and_when(viewed, covenant),
         summary=_character_summary(viewed),
-        sections=tuple(
-            listed(key, section)
-            for key, section in SECTIONS.items()
-            if section.given(viewed)
-            and all(reaches(standing, may_read[name].read) for name in section.reads)
+        sections=(
+            *(
+                listed(key, section)
+                for key, section in SECTIONS.items()
+                if section.given(viewed)
+                and all(reaches(standing, may_read[x].read) for x in section.reads)
+            ),
+            *known_to,
         ),
         portrait=character.portrait or "",
         portraits=portrait_edits(subject),

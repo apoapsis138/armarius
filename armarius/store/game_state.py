@@ -39,8 +39,9 @@ from .typed_gear import drop_all_typed_gear
 #: `named_day`, for a recurrence. A file of version 5 or before is read as having
 #: no Season plans, and one of version 6 or before no books. Version 7 had no plan
 #: that says only that somebody is away, and kept neither how many days away were
-#: settled nor a saga's default plans.
-FORMAT_VERSION: Final = 8
+#: settled nor a saga's default plans. An export of version 8 or before says
+#: nothing of who was told of what.
+FORMAT_VERSION: Final = 9
 
 
 @dataclass(frozen=True, slots=True)

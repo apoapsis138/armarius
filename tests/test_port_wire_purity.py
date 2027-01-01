@@ -64,6 +64,7 @@ from armarius.port.pages import Page
 from armarius.port.recovered_roll import RecoveredRoll
 from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
+    TROUPE,
     AbilityXp,
     ArtXp,
     Aura,
@@ -74,6 +75,7 @@ from armarius.records import (
     Covenant,
     CreationSpend,
     DayRating,
+    Disclosure,
     GearItem,
     LabSeasons,
     PersonalityTrait,
@@ -93,7 +95,7 @@ from armarius.remote.view_codec import HeldForm, decode, encode
 from armarius.rules import Breakdown, Die, Roll
 from armarius.seats import DESKTOP
 from armarius.settings import SavedSagaSettings
-from armarius.store import SagaReader, SagaReads
+from armarius.store import SagaReader, SagaReads, SagaStore
 
 CATALOG = load_definitive_edition()
 KNOWN = Covenant(id="cov-1", name="Durenmar", known=True)
@@ -360,6 +362,8 @@ BOUND = replace(
     ),
 )
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
+#: Known by name alone to every player.
+HIDDEN = Character(id="ch-hidden", name="Isolde", play_state="In Play")
 
 
 def _form_classes() -> Iterator[type[Any]]:
@@ -406,7 +410,9 @@ def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[An
 def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     """What each form in the port asks round-trips through JSON, whoever it is
     asked of. A form added later is found here, and fails until it is opened."""
-    path = new_saga(tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST, ON_FIRE)
+    path = new_saga(tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST, HIDDEN, ON_FIRE)
+    with SagaStore.open(path) as store, store.write() as tx:
+        tx.disclose(Disclosure(record_id=HIDDEN.id, player_id=TROUPE))
     marsh = pack(tmp_path, MARSH_BORN, FEN_LORE, PACK_TRADITION)
     with_sources(
         path,
@@ -466,6 +472,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "RevealEntryForm.entry_id": (VIGIL.id,),
             "HideEntryForm.entry_id": (MARKET.id,),
             "character_id": tuple(who.id for who in (*CAST, HURT, DEAD, BOUND)),
+            "ForgetNameForm.character_id": (HIDDEN.id,),
+            "player_id": (TROUPE,),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),

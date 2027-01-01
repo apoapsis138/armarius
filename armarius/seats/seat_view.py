@@ -25,9 +25,10 @@ from ..records import (
     SeasonPlan,
     one_line,
 )
+from ..rules import has_days
 from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
-from .viewer import Standing, Viewer
+from .viewer import TABLE, Standing, Viewer
 
 
 @dataclass(frozen=True, slots=True)
@@ -300,6 +301,57 @@ def reads(viewer: Viewer, saga: SagaReads, record: Record) -> bool:
     """Whether `viewer` may know that `record`, as `saga` holds it, exists."""
     with saga.snapshot():
         return _Reader.of(saga, viewer).reads(record)
+
+
+def known_by_name(viewer: Viewer, saga: SagaReads, character_id: str | None) -> str:
+    """What a character `viewer` can't read is called now, if their player was
+    told of them; empty for anyone else, one they can read included. It is all
+    that they may have: no id, link, score or version goes with it, and every
+    question of what they may read is answered as if it weren't so."""
+    if character_id is None or not viewer.is_named_player:
+        return ""
+    with saga.snapshot():
+        told = saga.disclosures(character_id)
+        if not any(viewer.was_told(each) for each in told):
+            return ""
+        found = _linked(saga, character_id)
+        if not isinstance(found, Character) or can_read(viewer, found):
+            return ""
+        return found.name or UNNAMED
+
+
+def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
+    """What pages show `viewer` of who knows whom by name, which their seat view
+    says nothing of: for a player, the names of those who teach or tend somebody
+    they read, and for a storyguide, each Player told of a hidden character they
+    run. For telling when it changes, never to send: it holds ids."""
+    with saga.snapshot():
+        told = saga.disclosures()
+        if viewer.role == "storyguide":
+            hidden = {
+                each: who
+                for each in {each.record_id for each in told}
+                if not can_read(TABLE, who := _linked(saga, each))
+            }
+            return frozenset(
+                (each.record_id, each.player_id)
+                for each in told
+                if each.record_id in hidden and viewer.runs(hidden[each.record_id])
+            )
+        mine = {each.record_id for each in told if viewer.was_told(each)}
+        if not mine:
+            return frozenset()
+        people = readable(saga, Character, viewer)
+        played = {each.id for each in people if each.play_state == "In Play"}
+        linked = {
+            each.teacher_id
+            for each in readable(saga, SeasonPlan, viewer)
+            if each.character_id in played
+        }
+        for who in filter(has_days, people):
+            linked |= {x.character_id for x in (who.chirurgeon, who.physician) if x}
+        named = ((each, known_by_name(viewer, saga, each)) for each in mine & linked)
+        return frozenset(each for each in named if each[1])
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
