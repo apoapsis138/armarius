@@ -14,6 +14,7 @@ import pytest
 from armarius import records
 from armarius.records import (
     Aura,
+    Book,
     CalendarEntry,
     Character,
     Condition,
@@ -23,6 +24,7 @@ from armarius.records import (
     Kept,
     PersonalityTrait,
     Place,
+    PlanSubject,
     Recurrence,
     Reputation,
     SagaDate,
@@ -95,6 +97,13 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "hidden-place": (SG,),
     "secret-feast": (SG,),
     "PLACE-LINE": (SG,),
+    # A hidden character's book, one a hidden character wrote, a known covenant's
+    # and one Ben's magus is writing for Ana's.
+    "UNKNOWN-BOOK": (SG,),
+    "UNKNOWN-AUTHORS-BOOK": VIEWERS,
+    "ch-unknown": (SG,),
+    "COVENANT-BOOK": (BEN, SG),
+    "BEN-DRAFT": (BEN, SG, OTHER_SG, DESK),
     "OVERFLOW": (),
 }
 
@@ -250,6 +259,24 @@ def path_fixture(tmp_path: Path) -> Path:
                 private_notes="TROUPE-NOTES",
             )
         )
+        for title, whose in (
+            ("UNKNOWN-BOOK", {"character_id": "ch-unknown"}),
+            ("UNKNOWN-AUTHORS-BOOK", {"author_id": "ch-unknown"}),
+            ("COVENANT-BOOK", {"covenant_id": "durenmar", "character_id": None}),
+            ("BEN-DRAFT", {"author_id": "ben-magus", "points": 4}),
+        ):
+            tx.put(
+                Book(
+                    id=title.lower(),
+                    title=title,
+                    kind="summa",
+                    subject=PlanSubject(art="ignem"),
+                    quality=9,
+                    level=5,
+                    language="Latin",
+                    **{"character_id": "ana-magus", **whose},
+                )
+            )
         tx.keep_overflow("ana-magus", "Covenants", "somewhere", "OVERFLOW")
     return path
 

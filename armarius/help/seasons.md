@@ -7,7 +7,7 @@ A plan says what the character is to do and where. Unless it says where, they ar
 
 - **Who plans.** A character's player plans for them, and so does a storyguide who runs them.
 - **When.** Plan for the season the saga is in, or any to come in the next 25 years. A plan can be changed or dropped until its season ends, even on the last day.
-- **Who can see it.** Whoever can see the character sees what they plan. Someone who doesn't know of the Place, or of whoever teaches them, sees the plan without it.
+- **Who can see it.** Whoever can see the character sees what they plan. Someone who doesn't know of the Place, or of whoever teaches them, sees the plan without it. The same goes for a book they can't see.
 
 ### The Planning chapter
 <!-- help: tab-planning -->
@@ -27,7 +27,7 @@ Every character who is In Play has a **Planning** chapter on their sheet.
 
 - **Activity** opens a list you can search, with what they did last at the front. See [Ways to Learn](help:ways-to-learn) for what each one gives.
 - **For** is this season only, several seasons, or [until done](help:planning-runs).
-- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. Only their storyguide sees it.
+- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has. Only their storyguide sees it.
 
 ### Choose an Activity
 <!-- help: plan-season-activity -->
@@ -70,7 +70,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 
 Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
 
-A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
+A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. What is wrong with a book is said in the same way. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
 
 ### A season nobody planned
 <!-- help: planning-defaults -->
@@ -153,6 +153,21 @@ A character can't be exposed to an Ability they may not learn, nor to an Art wit
 
 Exposure comes in every season with no other form of advancement, and only then. A normal character works for two seasons of the year, which "generate Exposure experience" (DE p. 376).
 
+### Reading
+<!-- help: ways-reading -->
+
+A character studies one [book](help:books) for the season (DE p. 378). They can read their own books and those of their covenant.
+
+- **Source Quality:** the book's Quality.
+- **Gain Limit:** a summa's Level. A tractatus has none.
+- **To read at all** they need a score of 4 in the book's language and 1 in Artes Liberales.
+- **A summa** can be read until their score is its Level. **A tractatus** teaches each reader once, and never its own author.
+- **A Supernatural Ability** can be raised from a book once they have a score of 1 in it.
+
+**Books They Can Read** lists what they have, where each one is and whether it is free that season. **✘ Taken** means that somebody else is to read it then. The form names them if you know of them.
+
+Someone with Wisdom from Ignorance learns from a book about an Ability that they can't read. Choose what it teaches them: Theology, Dominion Lore or Organization Lore: Sufis (DE p. 116).
+
 ### Teaching
 <!-- help: ways-teaching -->
 
@@ -203,6 +218,9 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
+- **One reader for each copy.** The book doesn't say how many can read a copy in one season. Armarius takes one, and their storyguide can let others share it. Another copy of the same book is free for someone else.
+- **Unable to read.** Wisdom from Ignorance needs a book they are "unable to read". Armarius takes that as a score under 4 in its language, or none in Artes Liberales.
+- **The same tractatus.** A copy counts as the same one if its title, author and subject are the same.
 - **One language for a class.** The book asks for a common language, and doesn't say how well each must know it. Armarius asks for a score of 1, and for the same language throughout. If the teacher is exposed to a language, that is the one they teach in. It doesn't count a language close to another.
 - **A specialty in Teaching.** The book adds 1 to a score whose specialty applies. Armarius adds it before counting the places in a class, and once for the whole lesson. A specialty in a kind of student should fit every one of them, and Armarius takes your word that it does.
 - **Academic Concentration.** It gives +3 to Artes Liberales in the chosen subject and -1 in the others, in "every total that Artes Liberales is used for" (DE p. 69). Armarius counts that in the Source Quality of Training, so a master who has it has to say which the lesson is in. Their score without it is the Gain Limit, and is what must be 2 or more and higher than the apprentice's. What a student concentrates on changes nothing.

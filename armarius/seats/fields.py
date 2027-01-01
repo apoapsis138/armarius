@@ -19,6 +19,7 @@ from ..records import (
     ArtXp,
     Aura,
     AuraChange,
+    Book,
     BoundCheck,
     CalendarEntry,
     Character,
@@ -67,8 +68,9 @@ def reaches(standing: Standing, needed: Standing | None) -> bool:
 @dataclass(frozen=True, slots=True)
 class Field:
     #: The least a viewer must be to the record to read it, and to change it
-    #: by an edit; None if no edit may, only a Command of its own.
-    read: Standing
+    #: by an edit; None if nobody is told it, and if no edit may change it, only
+    #: a Command of its own.
+    read: Standing | None
     change: Standing | None = "storyguide"
     #: Whether it holds another record's id, by itself or as who a `Medic` is, or
     #: None. It is read as None by who can't read that record.
@@ -303,7 +305,36 @@ FIELDS: Table = {
     ),
     PlanGain: _open("subject", "xp"),
     DaysHurt: _open("until", "moderate", "severe"),
-    # Who may read one is its character's to settle (`subject_of`), so a plan
+    # Who may read one is its holder's to settle (`reads`), so a book alone is
+    # shown to nobody.
+    Book: Shape(
+        {
+            **{
+                name: Field("anyone", None)
+                for name in (
+                    "id",
+                    "title",
+                    "kind",
+                    "subject",
+                    "quality",
+                    "level",
+                    "language",
+                    "author",
+                    "corrupted",
+                    "points",
+                )
+            },
+            # Having none under a name somebody goes by would say that another,
+            # hidden, goes by it too.
+            "author_id": Field(None, None),
+            "character_id": Field("anyone", None),
+            "covenant_id": Field("anyone", None),
+            "known": Field("storyguide", None),
+            "storyguide_id": Field("storyguide", None),
+        },
+        shown=_never,
+    ),
+    # Who may read one is its character's to settle (`reads`), so a plan
     # alone is shown to nobody.
     SeasonPlan: Shape(
         {
@@ -323,6 +354,7 @@ FIELDS: Table = {
                     "days_away",
                     "work_excused",
                     "parma_covers_students",
+                    "book_shared",
                 )
             },
             "place_id": Field("anyone", None, link=True),

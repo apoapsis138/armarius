@@ -8,15 +8,17 @@ from ..catalog.holdings import HIDDEN_HOLDER
 from ..records import UNNAMED, Character, SeasonPlan
 from ..seats import Viewer, can_read, named_parens
 from ..store import SagaReads
+from .books import delete_book
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Delete(Command):
-    """Take a character out of the saga, with everything on their sheet and
-    their Season plans. One another record links to stays, unless it is a plan
-    they were to teach in, which is left without a teacher, or a magus they
-    trained, who keeps their name and House as a parens."""
+    """Take a character out of the saga, with everything on their sheet,
+    their Season plans and the books they hold. Another's plan they were to teach
+    in is left without a teacher, a book of theirs that another holds keeps its
+    author's name alone, and a magus they trained keeps their name and House as a
+    parens. Anything else that links to them keeps them."""
 
     read: RecordsRead
     character_id: str
@@ -32,6 +34,9 @@ class Delete(Command):
             change.write.delete(SeasonPlan, plan.record.id)
         for filius in trained_by(change.saga, who):
             change.write.put(replace(filius, **named_parens(who)))
+        for book in change.saga.books(character_id=who.id):
+            delete_book(change, book.record)
+        change.write.forget_author(who.id)
         change.write.delete(Character, who.id)
         return f"{who.name or UNNAMED} was deleted."
 

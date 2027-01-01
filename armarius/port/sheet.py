@@ -347,6 +347,9 @@ class SectionView:
     #: The filters it has while it lists anything. Its entries' other facets
     #: are offered only where they differ.
     filters: tuple[Filter, ...] = ()
+    #: The key of the entry marked as the one picked, in a form's table; empty for
+    #: none.
+    chosen: str = ""
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]
@@ -356,6 +359,8 @@ class SectionView:
                 raise ValueError(f"{self.title} lists two that can't be told apart.")
         if not set(self.numeric_columns) <= set(self.columns):
             raise ValueError(f"{self.title} names a numeric column it lacks.")
+        if self.chosen and self.chosen not in keys:
+            raise ValueError(f"{self.title} marks one it doesn't list.")
         for entry in self.entries:
             if entry.group and entry.group not in groups:
                 raise ValueError(f"{self.title} has no group {entry.group!r}.")

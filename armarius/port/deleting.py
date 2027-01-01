@@ -50,10 +50,12 @@ class DeleteCharacterForm:
                 for each in trained_by(saga, who)
                 if each.type == "magus" and can_read(viewer, each)
             ]
+            books = _books(len(saga.books(character_id=who.id)))
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"
             f"{_keeping_their_parens(filii, who)}"
+            f"{books}"
             "The Diary keeps a line saying they were deleted.\n"
             f"{ends}"
         )
@@ -76,6 +78,13 @@ def _keeping_their_parens(filii: list[Character], who: Character) -> str:
     keep = "keeps" if len(filii) == 1 else "keep"
     what = "name and House" if who.house else "name"
     return f"{names} {keep} {who.name or UNNAMED}'s {what} as their Parens.\n"
+
+
+def _books(held: int) -> str:
+    if not held:
+        return ""
+    theirs = "Their book is" if held == 1 else f"Their {held} books are"
+    return f"{theirs} deleted too. Books they wrote that others hold are kept.\n"
 
 
 def delete_act(seen_character: SeenCharacter) -> Act | None:

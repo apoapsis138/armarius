@@ -35,6 +35,7 @@ from .shapes import (
     BY_KIND,
     Authored,
     BadField,
+    EntryRef,
     NotWritten,
     check_counts,
     check_non_blank,
@@ -342,6 +343,21 @@ class TeachesForWork(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PondersUnreadBooks(AnyFact):
+    """A book about an Ability, which they can't read, teaches them one of these
+    instead of its own subject."""
+
+    name: ClassVar[Literal["ponders_unread_books"]] = "ponders_unread_books"
+    subjects: tuple[EntryRef, ...]
+
+    def __post_init__(self) -> None:
+        with naming("subjects"):
+            if not self.subjects:
+                raise ValueError("a book they can't read teaches at least one thing")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HungersForVis(AnyFact):
     """They need a pawn of vis of a Form each season, or lose a Long-Term
     Fatigue level that only one gives back."""
@@ -503,6 +519,7 @@ Fact = (
     | MayStartWith
     | HeldByTurns
     | TeachesForWork
+    | PondersUnreadBooks
     | CannotOwnVis
     | HungersForVis
     | BoundToAura

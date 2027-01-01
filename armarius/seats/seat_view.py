@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
+from functools import cached_property
 from typing import cast, final
 
 from ..records import (
     MAX_CHOICE_LENGTH,
     UNNAMED,
+    Book,
     Character,
     Kept,
     Medic,
@@ -23,7 +25,7 @@ from ..records import (
     SeasonPlan,
     one_line,
 )
-from ..store import KINDS, DiaryEntry, SagaReads, Stored
+from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
 
@@ -234,12 +236,70 @@ def _seen_entry(entry: DiaryEntry, viewer: Viewer) -> SeenEntry:
     return SeenEntry(entry.date, entry.actor if told_who else None, entry.words)
 
 
-def subject_of(saga: SagaReads, record: Record) -> Record:
-    """Whose reading settles who may read `record`: a Season plan's character, or
-    the record itself."""
-    if isinstance(record, SeasonPlan):
-        return saga.get(Character, record.character_id).record
-    return record
+@dataclass(frozen=True)
+class _Reader:
+    """What `viewer` may read, each record judged by whose it is."""
+
+    viewer: Viewer
+    #: The record with this id, which another one links to.
+    find: Callable[[str], Record]
+    characters: Callable[[], Iterable[Character]]
+    table: Table
+
+    @classmethod
+    def of(cls, saga: SagaReads, viewer: Viewer) -> _Reader:
+        return cls(
+            viewer,
+            lambda record_id: _linked(saga, record_id),
+            lambda: [stored.record for stored in saga.find(Character)],
+            FIELDS,
+        )
+
+    def subject(self, record: Record) -> Record:
+        """Whose standing settles the viewer's to `record`: a Season plan's
+        character, a book's holder, or the record itself."""
+        if isinstance(record, SeasonPlan):
+            return self.find(record.character_id)
+        if isinstance(record, Book):
+            return self.find(record.holder_id)
+        return record
+
+    def reads(self, record: Record) -> bool:
+        subject = self.subject(record)
+        if type(record) not in self.table or not can_read(
+            self.viewer, subject, self.table
+        ):
+            return False
+        if not isinstance(record, Book) or self.viewer.runs(subject):
+            return True
+        if record.points is not None:
+            # Still being written, it is its author's and its holder's storyguide's.
+            return record.author_id is not None and self.viewer.plays(
+                self.find(record.author_id)
+            )
+        return record.covenant_id is None or record.covenant_id in self._lives_at
+
+    @cached_property
+    def _lives_at(self) -> frozenset[str]:
+        """The covenants of the characters the viewer plays or runs."""
+        return frozenset(
+            each.covenant_id
+            for each in self.characters()
+            if each.covenant_id and (self.viewer.plays(each) or self.viewer.runs(each))
+        )
+
+
+def _linked(saga: SagaReads, record_id: str) -> Record:
+    stored = saga.look_up(record_id)
+    if stored is None:
+        raise MissingRecord(f"There is no record {record_id!r}.")
+    return stored.record
+
+
+def reads(viewer: Viewer, saga: SagaReads, record: Record) -> bool:
+    """Whether `viewer` may know that `record`, as `saga` holds it, exists."""
+    with saga.snapshot():
+        return _Reader.of(saga, viewer).reads(record)
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
@@ -248,9 +308,10 @@ def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool
     if viewer.role != "storyguide":
         return False
     with saga.snapshot():
+        reader = _Reader.of(saga, viewer)
         stored = [saga.look_up(record_id) for record_id in record_ids]
         return all(
-            each is not None and viewer.runs(subject_of(saga, each.record))
+            each is not None and viewer.runs(reader.subject(each.record))
             for each in stored
         )
 
@@ -259,8 +320,10 @@ def readable[R: Record](saga: SagaReads, kind: type[R], viewer: Viewer) -> list[
     """The saga's records of `kind` that `viewer` may know exist, by id. Each
     is whole: which of its fields they may read is for `seat_view`."""
     with saga.snapshot():
-        found = [stored.record for stored in saga.find(kind)]
-        return [each for each in found if can_read(viewer, subject_of(saga, each))]
+        reader = _Reader.of(saga, viewer)
+        return [
+            stored.record for stored in saga.find(kind) if reader.reads(stored.record)
+        ]
 
 
 def _pictures(record: Record, viewer: Viewer, table: Table) -> set[str]:
@@ -291,19 +354,10 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         kept: list[tuple[str, Stored[Record]]] = [
             (kind.name, stored) for kind in KINDS for stored in saga.find(kind.record)
         ]
-    people = {s.record.id: s.record for _, s in kept if isinstance(s.record, Character)}
-
-    def subject(record: Record) -> Record:
-        """A Season plan is read by whoever reads its character (`subject_of`)."""
-        if isinstance(record, SeasonPlan):
-            return people[record.character_id]
-        return record
-
-    mine = [
-        (k, s)
-        for k, s in kept
-        if type(s.record) in table and can_read(viewer, subject(s.record), table)
-    ]
+    every = {stored.record.id: stored.record for _, stored in kept}
+    people = [each for each in every.values() if isinstance(each, Character)]
+    reader = _Reader(viewer, every.__getitem__, lambda: people, table)
+    mine = [(k, s) for k, s in kept if reader.reads(s.record)]
     ids = frozenset(stored.record.id for _, stored in mine)
     run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
     played = frozenset(s.record.id for _, s in mine if viewer.plays(s.record))
@@ -313,8 +367,8 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
     for kind, stored in mine:
         record = stored.record
         if isinstance(record, Character) and record.parens_id:
-            record = with_parens_told(record, people[record.parens_id], viewer)
-        fields = project.fields_of(record, viewer.standing(subject(record)))
+            record = with_parens_told(record, every[record.parens_id], viewer)
+        fields = project.fields_of(record, viewer.standing(reader.subject(record)))
         records.append(SeenRecord(kind, stored.version, fields))
         pictures |= _pictures(record, viewer, table)
     return SeatView(

@@ -25,10 +25,12 @@ from ..records import (
     SeasonPlan,
 )
 from ..rules import (
+    BOOK_TAKEN,
     RuleContext,
     WorkShort,
     has_reached,
     is_dead,
+    rereading_hindrance,
     season_hindrance,
     season_label,
     seasons_until,
@@ -38,17 +40,20 @@ from ..rules import (
 from ..seats import seen
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
-from .lessons import in_their_lesson, lesson_given
+from .lessons import lesson_given
+from .reading import books_had, in_their_season
 from .season_work import may_go_on_with, order_of, spent_in, when
 
 #: What a student who can't join is told, whatever of it isn't there or isn't for
 #: whoever asked to know of.
 _NO_SUCH_LESSON = "There is no such lesson for them to join."
+#: The same of a book that is gone, hidden from the asker or not theirs to read.
+_NO_SUCH_BOOK = "There is no such book for them to read."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SeasonRuling:
-    """What a storyguide says of a season, both parts each time. Nobody else may
+    """What a storyguide says of a season, every part each time. Nobody else may
     say anything of it."""
 
     #: How many days of it they are away, apart from any they are badly hurt for.
@@ -57,6 +62,9 @@ class SeasonRuling:
     #: Whether it, and all planned with it, count as seasons of work they owe.
     #: None leaves each as it was, unless they are to do something else.
     work_excused: bool | None = False
+    #: Whether they may read a book somebody else is reading too. None leaves that
+    #: as it was, unless they are to read another.
+    shares_book: bool | None = None
 
 
 class TooLittleWork(Refusal):
@@ -69,19 +77,24 @@ class TooLittleWork(Refusal):
         self.seasons = short.seasons
 
 
+class BookTaken(Refusal):
+    """A plan refused because somebody else has the book, which only a ruling of
+    their storyguide's allows."""
+
+
 @dataclass(frozen=True, slots=True)
 class _Placed:
     """A plan that is to be saved, where its lesson is if it is of one."""
 
     plan: SeasonPlan
-    #: The character, in that lesson.
+    #: The character, in that lesson or with that book.
     context: RuleContext
-    #: Whether the asker can read who teaches them.
-    knows_teacher: bool
+    #: Whether the asker can read who teaches them, or the book they read.
+    knows_source: bool
 
 
 #: Puts a new plan in its lesson, given what it changes, if anything; None if
-#: there is no such lesson for it.
+#: there is no such lesson, or no such book, for it.
 type _Placing = Callable[[SeasonPlan, SeasonPlan | None], _Placed | None]
 
 
@@ -118,6 +131,9 @@ class PlanSeason(Command):
     #: The lesson their teacher, who has nothing planned, is to give in the same
     #: seasons, for an asker who plans for both. `place_id` is then where.
     teaches: Activity | None = None
+    #: What they read. None keeps whatever they read already, which the asker may
+    #: not be shown.
+    book_id: str | None = None
 
     def apply(self, change: Change) -> str:
         self._refuse_odd_lesson()
@@ -153,7 +169,7 @@ class PlanSeason(Command):
         taken_up = self.until or not changing or changing[0].teacher_id != teacher_id
         if teacher_id and taken_up and self._goal(changing):
             self._refuse_telling_run(change, who, first[0].plan)
-        new = self._whole(first, plans, placed)
+        new = self._whole(first, changing, plans, placed)
         said = season_label(context, self.activity)
         if self.later:
             return self._change_rest(change, name, new, changing[0], said)
@@ -168,14 +184,22 @@ class PlanSeason(Command):
         return f"{name} is to spend {span} in {said}{_aim(self.until)}.{self._ruled()}"
 
     def why_not(
-        self, context: RuleContext, plans: Iterable[SeasonPlan]
+        self,
+        context: RuleContext,
+        plans: Iterable[SeasonPlan],
+        around: Callable[[SeasonPlan], RuleContext] | None = None,
+        *,
+        knows_source: bool = True,
     ) -> Refusal | None:
         """Why it would be refused for the character in `context`, whose plans
         are `plans`, apart from what a Place or who asks could add; None if
-        nothing would stop it. A lesson is judged as the one in `context`."""
+        nothing would stop it. A lesson or a book is judged as the one in what
+        `around` gives for a plan, or in `context`; `knows_source` says whether
+        the asker can read it."""
 
         def placed(new: SeasonPlan, _: SeasonPlan | None) -> _Placed:
-            return _Placed(new, context, knows_teacher=False)
+            there = around(new) if around else context
+            return _Placed(new, there, knows_source)
 
         by_season = {when(each): each for each in plans}
         try:
@@ -188,7 +212,7 @@ class PlanSeason(Command):
                     self._checked(placed, self._changed(each, self.place_id), each)
                     for each in olds
                 ]
-                self._whole(first, by_season, placed)
+                self._whole(first, changing, by_season, placed)
         except Refusal as refusal:
             return refusal
         return None
@@ -216,15 +240,21 @@ class PlanSeason(Command):
     def _whole(
         self,
         first: list[_Placed],
+        changing: list[SeasonPlan],
         plans: dict[SeasonYear, SeasonPlan],
         placed: _Placing,
     ) -> list[SeasonPlan]:
-        """All it is for: `first`, and for a new run every season after it.
+        """All it is for: `first`, which `changing` becomes if there is any, and
+        for a new run every season after it.
         Refusal if it would give them nothing more or take them from work."""
         assert self.activity is not None
         context = first[0].context
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
+        goal = self._goal(changing)
+        many = len(first) > 1 or self.times > 1 or goal is not None
+        if many and (stops := rereading_hindrance(context, goal)):
+            raise Refusal(stops.told(knows_source=first[0].knows_source))
         new = [each.plan for each in first]
         if not self.later:
             new += self._rest_of_run(context, new[0], plans, placed)
@@ -260,6 +290,8 @@ class PlanSeason(Command):
                 raise Refusal("Only a student in a lesson has a teacher.")
         elif self.place_id is not None and self.teaches is None:
             raise Refusal("A lesson is held where its teacher is.")
+        if self.book_id is not None and not (doing and doing.is_reading):
+            raise Refusal("Only a reader has a book.")
         gives = self.teaches or doing
         if self.parma_covers_students is not None and not (gives and gives.is_given):
             raise Refusal("Only one who gives a lesson protects its students.")
@@ -304,6 +336,8 @@ class PlanSeason(Command):
             activity=self.activity,
             place_id=place_id if moves else old.place_id,
             teacher_id=None,
+            book_id=self._book(old),
+            book_shared=self._shares_book(old),
             days_away=self._days_away(old)
             if when(old) == self.season
             else old.days_away,
@@ -350,21 +384,55 @@ class PlanSeason(Command):
             if joined is None:
                 return None
             new = joined
-        around = in_their_lesson(change.saga, context, new)
-        return _Placed(new, around, _reads(change, new.teacher_id))
+        elif new.activity.is_reading and not self._may_read(change, context, new, old):
+            return None
+        around = in_their_season(change.saga, context, new)
+        source_id = new.book_id if new.activity.is_reading else new.teacher_id
+        return _Placed(new, around, _reads(change, source_id))
+
+    def _book(self, old: SeasonPlan) -> str | None:
+        """What they are to read, if anything."""
+        return (self.book_id or old.book_id) if self._reads_book else None
+
+    def _shares_book(self, held: SeasonPlan | None) -> bool:
+        """Whether their storyguide lets them read, in a season that was planned
+        as `held`, what another reads then."""
+        if not self._reads_book:
+            return False
+        if self.ruling is not None and self.ruling.shares_book is not None:
+            return self.ruling.shares_book
+        if held is None:
+            return False
+        return held.book_shared and held.book_id == self._book(held)
+
+    def _may_read(
+        self,
+        change: Change,
+        context: RuleContext,
+        new: SeasonPlan,
+        old: SeasonPlan | None,
+    ) -> bool:
+        """Whether the book is there for them, and one the asker can read or that
+        they were to read already. None of these is told from another."""
+        keeps = self.book_id is None and old is not None and old.book_id == new.book_id
+        if new.book_id is None or not (keeps or _reads(change, new.book_id)):
+            return False
+        had = books_had(change.saga, context.character.id)
+        return any(each.id == new.book_id for each in had)
 
     def _checked(
         self, placed: _Placing, new: SeasonPlan, old: SeasonPlan | None = None
     ) -> _Placed:
-        """`new` in its lesson. Refusal if it can't be carried out as everyone now
-        is. `old` is what it is to change."""
+        """`new` in its lesson or with its book. Refusal if it can't be carried
+        out as everyone now is. `old` is what it is to change."""
         found = placed(new, old)
         if found is None:
-            raise Refusal(_NO_SUCH_LESSON)
+            raise Refusal(_NO_SUCH_BOOK if new.activity.is_reading else _NO_SUCH_LESSON)
         plan, context = found.plan, found.context
         lost = time_lost(context.character, when(plan), plan.days_away)
         if stops := season_hindrance(context, plan.activity, lost):
-            raise Refusal(stops.told(knows_teacher=found.knows_teacher))
+            told = stops.told(knows_source=found.knows_source)
+            raise BookTaken(told) if stops is BOOK_TAKEN else Refusal(told)
         return found
 
     def _rest_of_run(
@@ -375,20 +443,28 @@ class PlanSeason(Command):
         placed: _Placing,
     ) -> list[SeasonPlan]:
         """The plans after the first of a new run. One made "until done" stops
-        before a season whose lesson they can't join, and goes on from there as
-        its teacher does."""
-        again = replace(first, id="", days_away=0, work_excused=self._is_excused(None))
+        before a season whose lesson they can't join, or in which somebody else has
+        the book, and goes on from there once it can."""
+        again = replace(
+            first,
+            id="",
+            days_away=0,
+            work_excused=self._is_excused(None),
+            book_shared=self._shares_book(None),
+        )
         rest: list[SeasonPlan] = []
         for season in self._seasons(context)[1:]:
             new = replace(again, year=season.year, season=season.season)
-            if self.until and new.activity.is_taken:
-                found = placed(new, None)
+            # They go on with the book of the first, which the asker may not read.
+            old = first if new.activity.is_reading else None
+            if self.until and new.activity.turns_on_others:
+                found = placed(new, old)
                 if found is None or season_hindrance(found.context, new.activity):
                     break
             if season in plans:
                 name = context.character.name or UNNAMED
                 raise Refusal(f"{name} already has a plan for {season}.")
-            rest.append(self._checked(placed, new).plan)
+            rest.append(self._checked(placed, new, old).plan)
         return rest
 
     def _refuse_outright(self, context: RuleContext) -> None:
@@ -442,7 +518,16 @@ class PlanSeason(Command):
         days = self.ruling.days_away
         away = f" They are away for {days} day{'s' * (days != 1)} of {self.season}."
         excused = " It counts as work they owe."
-        return away * (days > 0) + excused * bool(self.ruling.work_excused)
+        shared = " They may read it while another does."
+        return (
+            away * (days > 0)
+            + excused * bool(self.ruling.work_excused)
+            + shared * bool(self.ruling.shares_book and self._reads_book)
+        )
+
+    @property
+    def _reads_book(self) -> bool:
+        return self.activity is not None and self.activity.is_reading
 
     def _refuse_drop(
         self, change: Change, who: Character, plans: list[SeasonPlan]

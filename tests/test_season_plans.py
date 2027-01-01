@@ -14,6 +14,7 @@ import pytest
 from conftest import (
     MAY_CAST,
     assert_refused_unchanged,
+    drop_books,
     new_saga,
     without_parens,
     writer_on,
@@ -924,6 +925,7 @@ def test_an_older_saga_has_no_plans_and_an_export_carries_those_it_gains(
 ):
     path = new_saga(tmp_path, CRYPT, HALL, ORDER, MARCUS, GROG)
     raw = sqlite3.connect(path)
+    drop_books(raw)
     without_parens(raw)
     raw.executescript("DROP TABLE season_plan; PRAGMA user_version = 29;")
     raw.close()

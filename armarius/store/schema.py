@@ -777,8 +777,29 @@ _V33: tuple[str, ...] = ()
 #: covers the students. One saved before this has no teacher, and reads as covering.
 _V34: tuple[str, ...] = ()
 
-#: A magus may have a parens. One saved before this has none.
+#: The saga keeps books, so a Season plan's book is now a link to one. No plan
+#: from before this can have named any.
 _V35 = (
+    """CREATE TABLE book (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'book' CHECK (kind = 'book'),
+        character_id TEXT REFERENCES character (id),
+        covenant_id TEXT REFERENCES covenant (id),
+        author_id TEXT REFERENCES character (id),
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        CHECK ((character_id IS NULL) <> (covenant_id IS NULL)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX book_character ON book (character_id)",
+    "CREATE INDEX book_covenant ON book (covenant_id)",
+    "CREATE INDEX book_author ON book (author_id)",
+    "ALTER TABLE season_plan DROP COLUMN book_id",
+    "ALTER TABLE season_plan ADD COLUMN book_id TEXT REFERENCES book (id)",
+    "CREATE INDEX season_plan_book ON season_plan (book_id)",
+)
+
+#: A magus may have a parens. One saved before this has none.
+_V36 = (
     "ALTER TABLE character ADD COLUMN parens_id TEXT REFERENCES character (id)",
     "CREATE INDEX character_parens ON character (parens_id)",
 )
@@ -820,4 +841,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V33),
     _statements(_V34),
     _statements(_V35),
+    _statements(_V36),
 )
