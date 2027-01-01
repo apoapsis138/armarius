@@ -904,6 +904,26 @@ async def test_connection_gate_message_rate_limit_and_open_saga_close(
     assert not remote._thread.is_alive()
 
 
+async def test_a_storyguides_seat_says_who_was_away_only_so_often_in_a_while(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(host, "_create_limiter", RateLimiter(1, 60))
+    channel, _, _ = await _join_and_sign_in(host, identity.pin, "sg", role="storyguide")
+    who = [{"character_id": "ch-ana", "instead_of": 0}]
+    asked = {"type": "days_away", "request_id": "r", "as_role": "storyguide"}
+    asked |= {"season": "Spring", "year": 1220, "days": 40, "who": who}
+    await _send_json(channel, asked)
+    assert (await recv_answer(channel))["status"] == "applied"
+    await _send_json(channel, asked)
+    assert (await recv_answer(channel))["code"] == "rate_limited"
+    with SagaReader.open(saga_path) as saga:
+        (plan,) = saga.season_plans(character_id="ch-ana")
+    assert plan.record.days_away == 40
+
+
 async def test_a_seat_makes_only_so_many_plans_in_a_while(
     host: RemoteHost,
     identity: ident.HostIdentity,

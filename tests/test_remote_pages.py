@@ -73,7 +73,7 @@ from armarius.records import (
 from armarius.remote import identity as ident
 from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
-from armarius.remote.limits import Limits
+from armarius.remote.limits import Limits, RateLimiter
 from armarius.remote.page_asks import (
     Answering,
     AskForm,
@@ -442,6 +442,24 @@ async def test_a_seats_advance_season_lists_who_is_still_without_a_plan_afresh(
     assert again.to_settle is None
     made = await seat(SubmitForm(form_id=advance.form_id, given={}))
     assert isinstance(made, Made)
+    pipe.close_peer()
+
+
+async def test_a_seats_days_away_form_is_held_to_the_limit_on_new_records(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(host, "_create_limiter", RateLimiter(1, 60))
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+    form = await seat.open(act_named(await seat(PageAsk()), "Days Away"))
+    given: dict[str, Any] = {"days": 40, "who": (Ticked(value="ch-ana"),)}
+    assert isinstance(await seat(SubmitForm(form_id=form.form_id, given=given)), Made)
+    form = await seat.open(act_named(await seat(PageAsk()), "Days Away"))
+    again = await seat(SubmitForm(form_id=form.form_id, given=given | {"days": 7}))
+    assert isinstance(again, TurnedDown)
+    assert again.words == "Too many new records."
     pipe.close_peer()
 
 

@@ -48,6 +48,7 @@ from ..commands import (
     Create,
     CreateAndTake,
     CreateFromTemplate,
+    DaysAway,
     NeedsConfirmation,
     PlanSeason,
     Refused,
@@ -163,6 +164,7 @@ _CREATES = (
     AddCalendarEntry,
     AddPlace,
     PlanSeason,
+    DaysAway,
 )
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NO_SENSE = Refused("invalid", "The host could make nothing of that.")
