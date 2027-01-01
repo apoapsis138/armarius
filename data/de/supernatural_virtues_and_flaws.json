@@ -2975,11 +2975,10 @@
       "page": 120,
       "verified": true,
       "text": "The character is no longer able to survive in the mundane world, and sickens if it is outside a particular sort of supernatural aura for an extended period of time. The character must live in a supernatural aura of 5 or greater to remain healthy; if it spends most of a season outside such an aura, make a Stamina Roll against an Ease Factor of (9 – Size). If you fail the roll, the character sustains a Heavy wound, unless the previous season it also failed such a roll, in which case it sustains an Incapacitating wound instead. Choose the realm (Divine, Faerie, Infernal, or Magic) to which the character is bound when you take the Flaw.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Stamina against 9 – Size, or a wound, after most of a season outside an aura of 5 or more",
-          "moment": "Roll at the table",
-          "rules": "Realms"
+          "name": "bound_to_aura",
+          "chosen": "realm"
         }
       ]
     },

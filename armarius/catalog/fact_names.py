@@ -41,6 +41,7 @@ FactName = Literal[
     "hungers_for_vis",
     "held_by_turns",
     "teaches_for_work",
+    "bound_to_aura",
 ]
 
 

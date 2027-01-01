@@ -137,6 +137,7 @@ from .sheet import (
 )
 from .spell_choices import spell_facets
 from .spell_focus import counted, spell_focus
+from .staying_well import season_remark
 from .subject import Subject, character_read
 from .traditions import (
     abilities_of_tradition,
@@ -787,6 +788,7 @@ def character_sheet(
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen, catalog)
         panel = date_panel(saga, viewer)
+        remark = season_remark(saga, viewer, viewed.seen, catalog)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -838,6 +840,7 @@ def character_sheet(
         portraits=portrait_edits(subject),
         house=(character.house or "") if character.type == "magus" else "",
         confidence=_confidence(viewed),
+        season_remark=remark,
         glance=_glance(viewed, covenant),
         acts=(*header_acts(subject),),
         scores=score_edits(subject),

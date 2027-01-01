@@ -46,7 +46,7 @@ from .portrait_frame import Frame
 from .seal import Seal
 from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
-from .style.tokens import HEADING, VALUE, L, M, S
+from .style.tokens import HEADING, VALUE, XS, L, M, S
 from .themes import Palette
 from .tradition_chapter import tradition_parts
 from .virtue_cards import virtue_parts
@@ -138,6 +138,12 @@ class CharacterSheet(QWidget):
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
         column.addWidget(self.header)
+        if (said := sheet.season_remark) is not None:
+            remark = text(
+                f"{said.mark} {said.words}", p["foreground"], serif(VALUE), wrap=True
+            )
+            remark.setContentsMargins(L, XS, L, XS)
+            column.addWidget(remark)
         column.addWidget(self.codex, 1)
 
     def _add(

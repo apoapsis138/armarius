@@ -294,6 +294,15 @@ class MayStartWith(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BoundToAura(AnyFact):
+    """They sicken away from a strong aura of the realm they are bound to."""
+
+    name: ClassVar[Literal["bound_to_aura"]] = "bound_to_aura"
+    #: The blank that names the realm.
+    chosen: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HeldByTurns(AnyFact):
     """They count as holding one of `entries` each year, the next one the year
     after."""
@@ -496,6 +505,7 @@ Fact = (
     | TeachesForWork
     | CannotOwnVis
     | HungersForVis
+    | BoundToAura
 )
 
 
@@ -522,7 +532,8 @@ class HasFact(Authored):
     def __post_init__(self) -> None:
         asked = self.fact
         of_blank = isinstance(
-            asked, FactOfBlank | CreatedAsAnotherHouse | HungersForVis
+            asked,
+            FactOfBlank | CreatedAsAnotherHouse | HungersForVis | BoundToAura,
         )
         chosen = (of_blank and asked.chosen) or (
             isinstance(asked, Opens) and asked.detail_chosen

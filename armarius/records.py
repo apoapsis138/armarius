@@ -1713,6 +1713,22 @@ class MagicalAid(Kept):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BoundCheck(Kept):
+    """The last season someone Bound to (Realm) rolled for, and how it went (DE
+    p. 121).
+
+    Pattern: Value Object."""
+
+    season: Season
+    year: int
+    failed: bool
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.year, "A season's year", FIRST_YEAR - 1, LAST_YEAR)
+        _check_flag(self.failed, "Whether the roll failed")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Character(Record):
     id: str
     name: str
@@ -1809,6 +1825,9 @@ class Character(Record):
     #: What their Recovery rolls so far take from the next while Incapacitated
     #: (DE p. 405).
     incapacitated_penalty: int = 0
+    #: None while they have never rolled for living outside the aura they are
+    #: bound to.
+    last_bound_check: BoundCheck | None = None
     #: When they died, of what, and by how much the damage passed their Soak;
     #: all None while they live.
     dead_on: SagaDate | None = None

@@ -8,11 +8,17 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from conftest import assert_refused_unchanged, made_up_pack, new_saga, writer_on
+from conftest import (
+    assert_refused_unchanged,
+    made_up_pack,
+    new_saga,
+    taken_as,
+    writer_on,
+)
 from rules_kit import wound
 from test_vis_hunger import HUNGRY
 
-from armarius.calendarium import next_after
+from armarius.calendarium import last_night, next_after, season_of
 from armarius.catalog import Catalog, load_definitive_edition
 from armarius.commands import (
     AddCalendarEntry,
@@ -51,6 +57,7 @@ from armarius.records import (
     Character,
     Condition,
     Covenant,
+    Place,
     Recurrence,
     SagaDate,
     SagaInfo,
@@ -231,26 +238,33 @@ def test_the_calendar_marks_what_each_due_source_has_next(
 ) -> None:
     """Short-Term Fatigue is left out: any move at all ends it. A hunger for vis
     comes due only with the season's end."""
-    cold = Condition(
-        id="cold",
-        name="Chill",
-        last_day=SagaDate(year=1220, month=6, day=19),
-    )
+    now = replace(NOW, month=8)
+    cold = Condition(id="cold", name="Chill", last_day=replace(now, day=19))
     rider = replace(
-        GUNNAR, conditions=(cold,), travelling_hard=True, fatigue_counts_from=NOW
+        GUNNAR,
+        wounds=(replace(wound("Light"), interval_from=replace(now, day=8)),),
+        conditions=(cold,),
+        travelling_hard=True,
+        fatigue_counts_from=now,
+        covenant_id="home",
+        virtues_and_flaws=(taken_as("vf_bound_to_realm", "faerie"),),
     )
-    path = new_saga(tmp_path, rider, info=INFO)
+    home = Covenant(id="home", name="Durenmar", place_id="keep")
+    keep = Place(id="keep", name="Keep")
+    path = new_saga(tmp_path, keep, home, rider, info=replace(INFO, date=now))
+    last = last_night(season_of(now))
     view = grid(path, catalog, SG)
     marked = {
         day.number: [each.name for each in day.events if each.mark == "due"]
         for day in view.days
     }
     with SagaReader.open(path) as saga:
-        found = [source(saga, replace(NOW, day=30), catalog) for source in DUE_SOURCES]
+        found = [source(saga, last, catalog) for source in DUE_SOURCES]
     days = [due.when.day for due in found if due]
     assert len(days) == len(DUE_SOURCES) - 2
     assert sorted(days) == [day for day, names in marked.items() if names]
     assert marked[10] == ["Hard travel: Gunnar"]
+    assert marked[31] == ["Stamina roll: Gunnar"]
     assert view.until[1].name == "Next thing due: Hard travel, Gunnar"
 
 

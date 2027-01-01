@@ -21,7 +21,7 @@ from ..calendarium import (
     weekday,
 )
 from ..catalog import Catalog, Event
-from ..commands import condition_clears_on
+from ..commands import condition_clears_on, falls_short
 from ..records import (
     FIRST_YEAR,
     LAST_YEAR,
@@ -234,14 +234,14 @@ def almanac(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> Almanac:
         characters = [
             each for each in readable(saga, Character, viewer) if has_days(each)
         ]
-    due: list[Happening] = []
-    for character in characters:
-        runs = viewer.runs(character)
-        if runs:
-            due += _due_on(character, info.date)
-        # The troupe's are every player's, and so no one's own.
-        if runs or viewer.is_player(character.owner):
-            due += _hungers_on(character, info, catalog)
+        due: list[Happening] = []
+        for character in characters:
+            runs = viewer.runs(character)
+            if runs:
+                due += _due_on(character, info.date, saga, viewer, catalog)
+            # The troupe's are every player's, and so no one's own.
+            if runs or viewer.is_player(character.owner):
+                due += _hungers_on(character, info, catalog)
     return Almanac(
         now=info.date,
         runs=viewer.role == "storyguide",
@@ -252,9 +252,18 @@ def almanac(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> Almanac:
     )
 
 
-def _due_on(character: Character, now: SagaDate) -> Iterator[Happening]:
+def _due_on(
+    character: Character,
+    now: SagaDate,
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+) -> Iterator[Happening]:
     who = character.name or UNNAMED
     found = [(when, "Recovery roll") for when, _ in recoveries_due(character)]
+    short = falls_short(saga, catalog, character.id, viewer)
+    if short is not None and short.place_name is not None:
+        found.append((last_night(season_of(now)), "Stamina roll"))
     if (tires := next_hard_travel(character)) is not None:
         found.append((tires, "Hard travel"))
     found += [
