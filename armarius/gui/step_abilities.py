@@ -23,11 +23,12 @@ from ..port import (
     XpRows,
     XpTableView,
 )
-from .acts import under_table, wire_row_actions
+from .acts import wire_row_actions
 from .arts_grid import arts_grid
 from .picks import Picks
 from .places import at
 from .plain_text import set_plain_tooltip
+from .row_tables import under_table
 from .step_edits import StepEdits, TableActions
 from .style.pieces import serif, text
 from .style.tokens import LABEL, S

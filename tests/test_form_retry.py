@@ -12,6 +12,7 @@ from armarius.port import (
     Asked,
     Choice,
     Entry,
+    Fact,
     FormBaseline,
     FormRequest,
     Question,
@@ -389,14 +390,19 @@ def test_non_stale_refusal_locks_confirming_box_and_keeps_valid_dependent_answer
 ):
     confirm_only = FormRequest[dict[str, Answer]](
         title="Split Secret",
-        asks=lambda _: Asked(questions=(), says="Secret excerpt."),
+        asks=lambda _: Asked(
+            questions=(),
+            says="Secret excerpt.",
+            tables=(SectionView(key="a", title="A", columns=(), entries=()),),
+            facts=(Fact(label="Secret", value="Excerpt"),),
+        ),
         build=dict,
         confirm="Split",
     )
     locked = reconcile(FormBaseline(request=confirm_only), NOT_PERMITTED, None)
     assert locked.baseline.over is True
     assert locked.words == NOT_PERMITTED.words
-    assert locked.baseline.asked().says == ""
+    assert locked.baseline.asked() == Asked(questions=())
 
     cond0 = _conditional_form(has=False, year="1190")
     filled = FormBaseline(request=cond0).answer("has", True).answer("year", "1195")

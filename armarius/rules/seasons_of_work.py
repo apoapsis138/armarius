@@ -67,32 +67,42 @@ def _held_in(context: RuleContext, year: int) -> list[str]:
     return [entries[year % len(entries)] for entries in turns]
 
 
+@dataclass(frozen=True, slots=True)
+class WorkShort:
+    """Too few seasons of a year left for the work they owe."""
+
+    #: How many more of them it takes.
+    seasons: int
+    words: str
+
+
 def too_little_work(
     context: RuleContext,
     year: int,
     activity: Activity,
     times: int = 1,
     others: Iterable[Activity] = (),
-) -> str:
+) -> WorkShort | None:
     """Why `times` seasons of `activity`, beside what the `others` of that year
-    go to, leave too few seasons of work; empty if they don't. A season with
+    go to, leave too few seasons of work; None if they don't. A season with
     nothing planned counts as work."""
     use = season_use(context, activity)
     if use == "work":
-        return ""
+        return None
     uses = [*(season_use(context, each) for each in others), *[use] * times]
     owed = seasons_of_work(context, year)
     beside = min(owed.worship.total, SEASONS_IN_YEAR - owed.work.total)
     worship = min(uses.count("worship"), beside)
     taken = len(uses) - uses.count("work") - worship
     if taken <= owed.free:
-        return ""
+        return None
     name = context.character.name or UNNAMED
     asks = _seasons(owed.work.total, "work")
     if owed.worship.total:
         asks += f" and {_seasons(owed.worship.total, 'worship')}"
     left = SEASONS_IN_YEAR - taken
-    return f"{name} owes {asks} in {year}, and this would leave {left or 'none'}."
+    words = f"{name} owes {asks} in {year}, and this would leave {left or 'none'}."
+    return WorkShort(taken - owed.free, words)
 
 
 def _seasons(count: int, of: str) -> str:

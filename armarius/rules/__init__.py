@@ -314,6 +314,8 @@ from .rolls import (
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .seasons import (
+    EXPOSURE_CITATION,
+    activity_label,
     default_activity,
     gains_label,
     has_reached,
@@ -322,10 +324,13 @@ from .seasons import (
     season_label,
     season_use,
     seasons_until,
+    subject_label,
+    subject_score,
+    subject_xp,
     teaching_use,
     with_gains,
 )
-from .seasons_of_work import YearsWork, seasons_of_work, too_little_work
+from .seasons_of_work import WorkShort, YearsWork, seasons_of_work, too_little_work
 from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
@@ -423,6 +428,7 @@ __all__ = [
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
     "CONFIDENCE_BONUS",
+    "EXPOSURE_CITATION",
     "FATIGUE_LEVELS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
@@ -492,6 +498,7 @@ __all__ = [
     "TimeLost",
     "TimeOfLife",
     "Today",
+    "WorkShort",
     "WoundRange",
     "YearsWork",
     "abilities_from",
@@ -501,6 +508,7 @@ __all__ = [
     "ability_score",
     "ability_score_total",
     "ability_total",
+    "activity_label",
     "advice_on",
     "affinity_raises",
     "affinity_with",
@@ -753,6 +761,9 @@ __all__ = [
     "status_refusal",
     "steps_emptied",
     "strongest",
+    "subject_label",
+    "subject_score",
+    "subject_xp",
     "sway_over",
     "switch_tradition",
     "switched",

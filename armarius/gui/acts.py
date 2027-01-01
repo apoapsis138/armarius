@@ -5,18 +5,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
+from types import MappingProxyType
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
-    QHBoxLayout,
     QMenu,
     QPushButton,
     QSpinBox,
-    QTableView,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -27,7 +25,6 @@ from .picks import Picks
 from .places import at, typing_in_a_field
 from .plain_text import set_plain_tooltip
 from .sections import section
-from .style.tokens import S
 from .themes import Palette
 from .widgets.ledgers import KEY, mark_key
 from .widgets.switches import StateSwitch
@@ -40,6 +37,7 @@ _ICONS: Mapping[str, Concept] = {
     "Advance": "hourglass",
     "Advance Here": "calendar",
     "Delete": "delete",
+    "Drop": "delete",
     "Export Pack": "export",
     "Give": "give",
     "Import Events": "import",
@@ -48,11 +46,13 @@ _ICONS: Mapping[str, Concept] = {
     "Issue Invite": "players",
     "Move to Source": "open",
     "New": "add",
+    "Plan": "add",
     "Record": "add",
     "Remove": "delete",
     "Reset": "hourglass",
     "Reveal": "open",
     "Roll": "d10",
+    "Same": "hourglass",
     "Set Date": "calendar",
     "Suggest Events": "import",
     "Undo Advance": "hourglass",
@@ -117,17 +117,14 @@ def act_buttons(
     listed: SectionView, p: Palette, ask: Callable[[Act], object]
 ) -> list[QPushButton]:
     """A button for each act of `listed`."""
-    return [
-        act_button(
-            act.label,
-            p,
-            partial(ask, act),
-            listed.key,
-            act.in_full,
-            why_not=act.why_not,
-        )
-        for act in listed.acts
-    ]
+    return [_plain_button(act, listed, p, ask) for act in listed.acts]
+
+
+def _plain_button(
+    act: Act, listed: SectionView, p: Palette, ask: Callable[[Act], object]
+) -> QPushButton:
+    does, key = partial(ask, act), listed.key
+    return act_button(act.label, p, does, key, act.in_full, why_not=act.why_not)
 
 
 def list_buttons(
@@ -138,21 +135,27 @@ def list_buttons(
     labels: tuple[str, ...] = (),
     within: QWidget | None = None,
 ) -> list[QPushButton]:
-    """A button for each act of `listed`, then one for each label its entries'
-    own acts have, which waits for one of them to be chosen, then one for each
-    of its `then`. `within` is what the buttons are put in, if those that wait
-    are to be hidden until then, and `labels` are those of buttons to have
-    though no entry has such an act."""
-    buttons = act_buttons(listed, p, ask)
-    named = names_of(listed.entries)
-    then = {act.label for act in listed.then}
-    own = (act.label for entry in listed.entries for act in entry.acts)
+    """A button for each act of `listed`, then one for each other label its
+    entries' own acts have, which waits for one of them to be chosen, then one
+    for each of its `then`. `within` is what the buttons are put in, if those
+    that wait are to be hidden until then, and `labels` are those of buttons to
+    have though no entry has such an act."""
+    named, key = names_of(listed.entries), listed.key
+    own = [act.label for entry in listed.entries for act in entry.acts]
+    buttons = [
+        _starting(act, listed, p, picks, ask)
+        if act.label in own
+        else _plain_button(act, listed, p, ask)
+        for act in listed.acts
+    ]
+    had = {act.label for act in (*listed.acts, *listed.then)}
     for label in dict.fromkeys((*labels, *own)):
-        if label not in then:
+        if label not in had:
             acts = acts_called(label, listed.entries)
-            buttons.append(
-                waiting_button(label, acts, named, p, picks, ask, listed.key, within)
-            )
+            whys = {each: act.why_not for each, act in acts.items() if act.why_not}
+            acts = {each: act for each, act in acts.items() if each not in whys}
+            waits = (label, acts, named, p, picks, ask, key, within)
+            buttons.append(waiting_button(*waits, whys=whys))
     buttons += [_starting(act, listed, p, picks, ask) for act in listed.then]
     return buttons
 
@@ -177,17 +180,22 @@ def _starting(
     ask: Callable[[Act], object],
 ) -> QPushButton:
     """A button for `first`, or for what the chosen entry has in its place."""
-    acts, chosen = acts_called(first.label, listed.entries), ""
+    acts, now = acts_called(first.label, listed.entries), first
 
     def press() -> None:
-        ask(acts.get(chosen, first))
+        ask(now)
 
     def choose(key: str) -> None:
-        nonlocal chosen
-        chosen = key
+        nonlocal now
+        now = acts.get(key, first)
+        button.setEnabled(not now.why_not)
+        set_plain_tooltip(button, now.why_not)
+        button.setAccessibleName(now.in_full or now.label)
 
+    button = act_button(first.label, p, press, listed.key, first.in_full)
+    choose("")
     picks.listed(listed.key, choose)
-    return act_button(first.label, p, press, listed.key, first.in_full)
+    return button
 
 
 def waiting_button[Does](
@@ -200,10 +208,12 @@ def waiting_button[Does](
     section: str,
     within: QWidget | None = None,
     also: Sequence[str] = (),
+    *,
+    whys: Mapping[str, str] = MappingProxyType({}),
 ) -> QPushButton:
     """A button that waits for an entry of `section`, or of a section it goes
     for `also`, to be chosen, then asks what `acts` has for it. `named` is what
-    each entry is called."""
+    each entry is called, and `whys` why it can't be done for one."""
     chosen = ""
 
     def press() -> None:
@@ -214,7 +224,7 @@ def waiting_button[Does](
         chosen = key
         button.setEnabled(key in acts)
         why = f"Not for {named[key]}." if key in named else "Choose a row first."
-        set_plain_tooltip(button, "" if key in acts else why)
+        set_plain_tooltip(button, "" if key in acts else whys.get(key, why))
         if within is not None:
             button.setVisible(key in named)
 
@@ -227,31 +237,6 @@ def waiting_button[Does](
     return button
 
 
-def under_table(
-    view: QTableView, adds: Sequence[tuple[str, Callable[[], object]]], step: str
-) -> QWidget:
-    """A table with the buttons that add to it under it, plain as a dialog's."""
-    box = QWidget()
-    column = QVBoxLayout(box)
-    column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(S)
-    column.addWidget(view)
-    if adds:
-        adding = QHBoxLayout()
-        for words, on_click in adds:
-            button = at(QPushButton(words), step, words)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.clicked.connect(partial(_run, on_click))
-            adding.addWidget(button)
-        adding.addStretch(1)
-        column.addLayout(adding)
-    return box
-
-
-def _run(on_click: Callable[[], object], _checked: bool = False) -> None:
-    on_click()
-
-
 def build_row_menu(
     parent: QWidget,
     own: Sequence[Act],
@@ -259,18 +244,24 @@ def build_row_menu(
     ask: Callable[[Act], object],
 ) -> QMenu | None:
     """Build a row context menu from the row's own `Act`s in port order, then
-    a separator when both sides are non-empty, then the table's Add acts.
-    Returns None when neither side has any action."""
-    if not own and not add_acts:
+    a separator when both sides are non-empty, then those of the table's Add
+    acts the row has none of its own for. Returns None when neither side has
+    any action."""
+    called = {act.label for act in own}
+    adds = [each for each in add_acts if each[0] not in called]
+    if not own and not adds:
         return None
     menu = QMenu(parent)
     menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    menu.setToolTipsVisible(True)
     for act in own:
         action = menu.addAction(act.label)
+        action.setEnabled(not act.why_not)
+        set_plain_tooltip(action, act.why_not)
         action.triggered.connect(partial(_run_act, ask, act))
-    if own and add_acts:
+    if own and adds:
         menu.addSeparator()
-    for label, callback in add_acts:
+    for label, callback in adds:
         action = menu.addAction(label)
         action.triggered.connect(partial(_run_callback, callback))
     return menu
@@ -300,7 +291,8 @@ def delete_asked(event: QKeyEvent, own: Sequence[Act]) -> Act | None:
         or typing_in_a_field()
     ):
         return None
-    return next((act for act in own if act.intent == "take_off"), None)
+    takes_off = (act for act in own if act.intent == "take_off" and not act.why_not)
+    return next(takes_off, None)
 
 
 class _RowActions(QObject):

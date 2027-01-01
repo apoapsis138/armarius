@@ -290,7 +290,9 @@ class ListedField(QWidget):
 
         def place(entry: Entry) -> tuple[int, bool]:
             unnamed = any(w not in entry.cells[0].lower() for w in words)
-            return order.get(entry.group, len(order)), unnamed
+            # One of no group comes before the first heading, not under the last.
+            at = order.get(entry.group, len(order)) if entry.group else -1
+            return at, unnamed
 
         entries = sorted(filter(asked.lets_through, self.listing.entries), key=place)
         under = ""

@@ -35,7 +35,7 @@ from ..port import (
     Ticked,
     reconcile,
 )
-from . import cautions, eval_seam, form_fields, form_lines, form_table
+from . import cautions, eval_seam, form_answers, form_fields, form_lines, form_table
 from .choices import PickerButton
 from .form_blocks import field_for
 from .form_fields import Field, FormRow, Said
@@ -119,11 +119,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         )
         self._listing_key: str | None = questions[0].key if self._listing else None
         face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
-        self.says, self.error, self._foot, self._scrolls = form_fields.make_words(
-            self.column,
-            self.grid,
-            face,
-            self.p,
+        self.says, self.error, self._foot, self._scrolls = form_answers.make_words(
+            *(self.column, self.grid, face, self.p),
             listing=self._listing,
             confirming=confirming,
         )
@@ -266,9 +263,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
         words = marked("\n".join(filter(None, lines)))
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
-        said = form_fields.form_said_html(words, asked.passages, self.p)
-        self.says.setText(said)
-        self._foot.setVisible(bool(said) or any(q.also for q in shown))
+        self.says.setText(form_fields.form_said_html(words, asked.passages, self.p))
+        comes_to_any = self._foot.comes_to(asked)
+        self._foot.setVisible(comes_to_any or any(q.also for q in shown))
         self.confirm.setText(asked.confirm or self.request.confirm)
         self._waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
         self._sync_confirm()
@@ -315,7 +312,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 agree=self._agree,
             )
             listed = ListedField(question, question.listing, asks, self.p)
-            if isinstance(self._foot, form_fields.Foot):
+            if isinstance(self._foot, form_answers.Foot):
                 self._foot.put_over(listed.also)
             field = Field(listed, listed.show_question)
         else:

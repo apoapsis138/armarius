@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import secrets
 from collections import Counter
-from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field, replace
 
 from ..calendarium import SeasonYear, days_in, next_season, season_of
 from ..records import (
@@ -25,6 +25,7 @@ from ..records import (
 )
 from ..rules import (
     RuleContext,
+    WorkShort,
     has_reached,
     is_dead,
     season_hindrance,
@@ -48,7 +49,30 @@ class SeasonRuling:
     #: It is of the first season alone.
     days_away: int = 0
     #: Whether it, and all planned with it, count as seasons of work they owe.
-    work_excused: bool = False
+    #: None leaves each as it was, unless they are to do something else.
+    work_excused: bool | None = False
+
+
+class TooLittleWork(Refusal):
+    """A plan refused for the work it takes them from, which only a ruling of
+    their storyguide's allows."""
+
+    def __init__(self, short: WorkShort) -> None:
+        super().__init__(short.words)
+        #: How many more seasons of work it would take.
+        self.seasons = short.seasons
+
+
+@dataclass(frozen=True, slots=True)
+class _Checked:
+    """What a plan is for, once the character, their seasons and the work they owe
+    allow it. Its Place and who asks are still to be checked."""
+
+    #: What is planned for its first season already.
+    held: SeasonPlan | None
+    changing: list[SeasonPlan]
+    #: All it is for; none for a drop, or for a run that stays as long as it is.
+    seasons: list[SeasonYear] = field(default_factory=list[SeasonYear])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -76,12 +100,58 @@ class PlanSeason(Command):
     ruling: SeasonRuling | None = None
 
     def apply(self, change: Change) -> str:
-        context = self._context(change)
+        context = read_character(
+            change.saga,
+            change.catalog,
+            self.read,
+            self.character_id,
+            before="their season was planned",
+        )
         who = context.character
-        plans = {
-            when(stored.record): stored.record
-            for stored in change.saga.season_plans(character_id=who.id)
-        }
+        found = change.saga.season_plans(character_id=who.id)
+        checked = self._checked(context, [stored.record for stored in found])
+        held, changing = checked.held, checked.changing
+        name = who.name or UNNAMED
+        if self.activity is None:
+            self._refuse_drop(change, who, changing)
+            return self._drop(change, name, changing)
+        place_id = self._place(change, who)
+        said = season_label(context, self.activity)
+        if self.later:
+            return self._change_rest(change, name, changing, place_id, said)
+        seasons = checked.seasons
+        run_id = _run_id(len(seasons), self.until)
+        made = self._made(who, self.activity, place_id, run_id)
+        for season in seasons:
+            new = replace(made, year=season.year, season=season.season)
+            if season == self.season:
+                excused = self._is_excused(held)
+                away = self._days_away(held)
+                new = replace(new, days_away=away, work_excused=excused)
+            if held is not None and season == self.season:
+                at = place_id if self.place_id else held.place_id
+                change.write.put(replace(new, id=held.id, place_id=at))
+            else:
+                change.write.create(new)
+        return f"{name} is to spend {self._span(seasons)} in {said}{_aim(self.until)}.{self._ruled()}"
+
+    def why_not(
+        self, context: RuleContext, plans: Iterable[SeasonPlan]
+    ) -> Refusal | None:
+        """Why it would be refused for the character in `context`, whose plans
+        are `plans`, apart from what a Place or who asks could add; None if
+        nothing would stop it."""
+        try:
+            self._checked(context, plans)
+        except Refusal as refusal:
+            return refusal
+        return None
+
+    def _checked(self, context: RuleContext, found: Iterable[SeasonPlan]) -> _Checked:
+        """What it is for and the plans it changes. Refusal if they can't spend
+        it so, whoever asks."""
+        self._refuse_outright(context)
+        who, plans = context.character, {when(each): each for each in found}
         held = plans.get(self.season)
         if held is not None and held.applied:
             raise Refusal(f"What they did with {self.season} is already worked out.")
@@ -92,10 +162,8 @@ class PlanSeason(Command):
                     f"A plan was made for {when(each)} since this was read.",
                     reason="stale",
                 )
-        name = who.name or UNNAMED
         if self.activity is None:
-            self._refuse_drop(change, who, changing)
-            return self._drop(change, name, changing)
+            return _Checked(held, changing)
         days_away = self._days_away(held)
         away = {when(each): each.days_away for each in changing}
         for season, days in (away | {self.season: days_away}).items():
@@ -104,42 +172,22 @@ class PlanSeason(Command):
                 raise Refusal(stops.words)
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
-        place_id = self._place(change, who)
-        said = season_label(context, self.activity)
         if self.later:
             owing = [when(each) for each in changing if not self._is_excused(each)]
             self._refuse_too_little_work(context, plans, owing)
-            return self._change_rest(change, name, changing, place_id, said)
+            return _Checked(held, changing)
         seasons = self._seasons(context)
         for season in seasons[1:]:
             if season in plans:
-                raise Refusal(f"{name} already has a plan for {season}.")
+                raise Refusal(f"{who.name or UNNAMED} already has a plan for {season}.")
         owing = [] if self._is_excused(held) else [self.season]
         owing += [] if self._is_excused(None) else seasons[1:]
         self._refuse_too_little_work(context, plans, owing)
-        run_id = _run_id(len(seasons), self.until)
-        made = self._made(who, self.activity, place_id, run_id)
-        for season in seasons:
-            new = replace(made, year=season.year, season=season.season)
-            if season == self.season:
-                excused = self._is_excused(held)
-                new = replace(new, days_away=days_away, work_excused=excused)
-            if held is not None and season == self.season:
-                at = place_id if self.place_id else held.place_id
-                change.write.put(replace(new, id=held.id, place_id=at))
-            else:
-                change.write.create(new)
-        return f"{name} is to spend {self._span(seasons)} in {said}{_aim(self.until)}.{self._ruled()}"
+        return _Checked(held, changing, seasons)
 
-    def _context(self, change: Change) -> RuleContext:
-        """Refusal if the season can't be planned for the character."""
-        context = read_character(
-            change.saga,
-            change.catalog,
-            self.read,
-            self.character_id,
-            before="their season was planned",
-        )
+    def _refuse_outright(self, context: RuleContext) -> None:
+        """Refuse a season that can't be planned for the character, and a run of
+        no such length."""
         who = context.character
         if who.play_state == "In Creation":
             raise Refusal("A character In Creation has no seasons to plan yet.")
@@ -156,7 +204,6 @@ class PlanSeason(Command):
             raise Refusal(f"A run goes on to a score from 1 to {MOST_GOAL}.")
         if self.times > 1 and (self.until is not None or self.later):
             raise Refusal("A run is of so many seasons, or until done, or as it was.")
-        return context
 
     def _refuse_too_far(self, season: SeasonYear, now: SeasonYear) -> None:
         if season.year > min(now.year + MOST_YEARS_AHEAD, LAST_YEAR):
@@ -176,7 +223,7 @@ class PlanSeason(Command):
     def _is_excused(self, held: SeasonPlan | None) -> bool:
         """Whether a season that was planned as `held` counts as work they owe,
         whatever they do with it."""
-        if self.ruling is not None:
+        if self.ruling is not None and self.ruling.work_excused is not None:
             return self.ruling.work_excused
         if held is None or self.activity is None:
             return False
@@ -189,7 +236,7 @@ class PlanSeason(Command):
         days = self.ruling.days_away
         away = f" They are away for {days} day{'s' * (days != 1)} of {self.season}."
         excused = " It counts as work they owe."
-        return away * (days > 0) + excused * self.ruling.work_excused
+        return away * (days > 0) + excused * bool(self.ruling.work_excused)
 
     def _refuse_drop(
         self, change: Change, who: Character, plans: list[SeasonPlan]
@@ -214,8 +261,8 @@ class PlanSeason(Command):
         others = [each for season, each in plans.items() if season not in seasons]
         for year, count in Counter(each.year for each in seasons).items():
             spent = spent_in(year, others)
-            if words := too_little_work(context, year, self.activity, count, spent):
-                raise Refusal(words)
+            if short := too_little_work(context, year, self.activity, count, spent):
+                raise TooLittleWork(short)
 
     def _changing(
         self, held: SeasonPlan | None, plans: dict[SeasonYear, SeasonPlan]

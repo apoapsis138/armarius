@@ -78,6 +78,13 @@ Concept = Literal[
     "moon",
     "before",
     "after",
+    "laboratory",
+    "study",
+    "writing",
+    "work",
+    "adventure",
+    "recovery",
+    "other",
 ]
 #: Each app concept's icon: a Phosphor one (assets/icons/<name>.svg), or one
 #: of the app's own (DRAWN) for those in DRAWN_CONCEPTS.
@@ -118,6 +125,13 @@ ICON_NAMES: dict[Concept, str] = {
     "moon": "moon-fill",
     "before": "caret-left",
     "after": "caret-right",
+    "laboratory": "flask",
+    "study": "book-open",
+    "writing": "feather",
+    "work": "hand-coins",
+    "adventure": "sword",
+    "recovery": "moon-stars",
+    "other": "dots-three",
 }
 
 

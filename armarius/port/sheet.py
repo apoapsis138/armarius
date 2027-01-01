@@ -5,9 +5,9 @@ says how it is drawn.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from ..catalog import (
     LONG_TEXT,
@@ -93,6 +93,8 @@ class Fact:
     details: Summary | None = None
     #: Whether it goes on the line of the fact before it.
     runs_on: bool = False
+    #: Whether it says that something is wrong.
+    problem: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -176,6 +178,34 @@ class CellPick:
     choices: tuple[Act, ...]
 
 
+#: What a season was spent at, as a calendar of seasons tells one kind from
+#: another.
+SeasonKind = Literal[
+    "laboratory", "study", "writing", "work", "adventure", "recovery", "other"
+]
+#: What each of them is called, in the order they are listed.
+SEASON_KINDS: Final[Mapping[SeasonKind, str]] = {
+    "laboratory": "Laboratory",
+    "study": "Study",
+    "writing": "Teaching & Writing",
+    "work": "Work",
+    "adventure": "Adventure",
+    "recovery": "Recovery",
+    "other": "Other",
+}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SeasonMark:
+    """Where a season goes in a calendar, and how it is marked there."""
+
+    season: Season
+    year: int
+    kind: SeasonKind
+    #: Whether it is still to come.
+    planned: bool
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Entry:
     """One thing a section lists."""
@@ -220,6 +250,8 @@ class Entry:
     is_broken: bool = False
     #: What tells it from one that reads the same, such as what it gave.
     apart: tuple[str, ...] = ()
+    #: None for anything but a season of a calendar.
+    season: SeasonMark | None = None
 
     def __post_init__(self) -> None:
         if not self.cells:
@@ -297,12 +329,12 @@ class SectionView:
     headed: bool = True
     #: What it says when it lists nothing.
     empty: str = ""
-    #: What the viewer may do there with none of its entries in particular.
+    #: What the viewer may do there with none of its entries in particular. An
+    #: entry with an act of the same label has that one done while it is chosen.
     acts: tuple[Act, ...] = ()
     #: As `Group.entry_acts`, for a list of no groups.
     entry_acts: tuple[str, ...] = ()
-    #: As `acts`, but shown after what may be done with one entry. An entry
-    #: with an act of the same label has that one done while it is chosen.
+    #: As `acts`, but shown after what may be done with one entry.
     then: tuple[Act, ...] = ()
     #: What to know of what it lists, each on a line of its own after it.
     notes: tuple[str, ...] = ()

@@ -190,6 +190,16 @@ def _page_rules(p: Palette, page: str = "") -> str:
         font-weight: 600;
     }}
     QTableView[ledger="true"]{page} QTableCornerButton::section {{ background: transparent; border: none; }}
+    QTableView[calendar="true"]{page} {{
+        background: {p["surface"]}; border: 1px solid {p["rule-strong"]}; outline: 0;
+    }}
+    QTableView[calendar="true"]{page} QHeaderView, QTableView[calendar="true"]{page} QTableCornerButton::section {{
+        background: transparent; border: none;
+    }}
+    QTableView[calendar="true"]{page} QHeaderView::section {{
+        background: transparent; color: {p["label"]}; border: none; padding: 4px 10px;
+        border-bottom: 1px solid {p["rule-strong"]};
+    }}
     QPushButton[chip="true"]{page}, QPushButton[chip="true"]{page}:hover, QPushButton[chip="true"]{page}:default {{
         color: {p["label"]}; border: 1px solid {p["label"]}; border-radius: 9px;
         padding: 1px {S + XS // 2}px; background: transparent;

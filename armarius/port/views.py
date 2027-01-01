@@ -123,8 +123,10 @@ from .personal_gear import (
     with_gear_acts,
     with_gear_notes,
 )
+from .planning import PLANNING, planning_added
 from .portrait import portrait_edits
 from .recovery_forms import stays_well_waits
+from .season_plans import read_plans
 from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
@@ -727,6 +729,7 @@ SECTIONS: dict[str, Section] = {
         reads=_GEAR,
         entries=other_items,
     ),
+    **PLANNING,
     **SECRETS,
 }
 
@@ -801,6 +804,7 @@ def character_sheet(
         waits = stays_well_waits(saga, viewer, character_id, catalog)
         died = viewed.character.dead_on
         events = events_on(saga, viewer, died, catalog) if died else ()
+        plans = read_plans(saga, viewer, viewed.seen)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -812,6 +816,7 @@ def character_sheet(
     added = {
         **_ADDED,
         **health_added(medics, events=events, stays_well_waits=waits),
+        **planning_added(viewed, plans),
         "hermetic_background": partial(with_sigil, holder=holder),
     }
 

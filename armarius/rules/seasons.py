@@ -23,7 +23,7 @@ from .abilities import ability_held, blank_problem
 from .access import ability_access
 from .breakdown import Line
 from .context import RuleContext
-from .counted_xp import ability_score, art_score
+from .counted_xp import ability_score, art_score, counted_art_xp, counted_xp
 from .ledger import joined, label_of
 from .modifiers import facts_in_force, has_the_gift
 from .study import Study, add_experience, evenly, source_quality, study_gain
@@ -177,6 +177,15 @@ def subject_score(context: RuleContext, subject: PlanSubject) -> int:
     return ability_score(context, held)
 
 
+def subject_xp(context: RuleContext, subject: PlanSubject) -> int:
+    """What their experience in it counts for."""
+    if subject.art is not None:
+        return counted_art_xp(context, subject.art)
+    assert subject.ability_id is not None
+    held = ability_held(context.character, subject.ability_id, subject.detail)
+    return counted_xp(context, held)
+
+
 def has_reached(context: RuleContext, activity: Activity, goal: int) -> bool:
     return all(subject_score(context, each) >= goal for each in activity.subjects)
 
@@ -214,7 +223,11 @@ def gains_label(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
     )
 
 
+def activity_label(name: ActivityName) -> str:
+    return ACTIVITIES[name].name
+
+
 def season_label(context: RuleContext, activity: Activity) -> str:
     """What they do, in a sentence: "Exposure to Magic Theory and Awareness"."""
     subjects = [subject_label(context, each) for each in activity.subjects]
-    return f"{ACTIVITIES[activity.name].name} to {joined(subjects)}"
+    return f"{activity_label(activity.name)} to {joined(subjects)}"

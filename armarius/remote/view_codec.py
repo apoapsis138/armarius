@@ -32,7 +32,7 @@ from typing import (
 from ..catalog import Catalog
 from ..port import ActForm, FormRequest, PortraitEdits, ScoreEdits, SmallCalendar
 from ..port.known import KnownSeal
-from ..port.sheet import Passage, SectionView, Summary
+from ..port.sheet import Fact, Passage, SectionView, Summary
 from ..seats import Viewer
 from ..store import SagaReads
 
@@ -41,6 +41,7 @@ _KIND = ""
 _PLAIN = (str, int, bool, float, NoneType)
 #: Names the port's modules import for type checking alone.
 _NAMES = {
+    "Fact": Fact,
     "KnownSeal": KnownSeal,
     "Passage": Passage,
     "PortraitEdits": PortraitEdits,
