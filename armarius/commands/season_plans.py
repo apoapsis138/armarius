@@ -149,7 +149,9 @@ class PlanSeason(Command):
             self._checked(placed, self._changed(each, place_id), each)
             for each in changing or [made]
         ]
-        if self.until and first[0].plan.teacher_id:
+        teacher_id = first[0].plan.teacher_id
+        taken_up = self.until or not changing or changing[0].teacher_id != teacher_id
+        if teacher_id and taken_up and self._goal(changing):
             self._refuse_telling_run(change, who, first[0].plan)
         new = self._whole(first, plans, placed)
         said = season_label(context, self.activity)
@@ -177,6 +179,7 @@ class PlanSeason(Command):
 
         by_season = {when(each): each for each in plans}
         try:
+            self._refuse_odd_lesson()
             changing = self._open(context, by_season)
             if self.activity is not None:
                 made = self._made(context.character, self.activity, self.place_id)
@@ -200,6 +203,8 @@ class PlanSeason(Command):
         if held is not None and held.applied:
             raise Refusal(f"What they did with {self.season} is already worked out.")
         changing = self._changing(held, plans)
+        if self.activity is None and self.ruling is not None:
+            raise Refusal("There is no plan for that to be said of.")
         for each in changing:
             if each.id not in self.read.versions:
                 raise Refusal(
@@ -226,6 +231,13 @@ class PlanSeason(Command):
         owing = [when(each) for each in new if not each.work_excused]
         self._refuse_too_little_work(context, plans, owing)
         return new
+
+    def _goal(self, old: list[SeasonPlan]) -> int | None:
+        """The score its run goes on to: the one asked for, or for the rest of
+        the run that is `old` its own, if it is still of the same activity."""
+        if self.until is not None or not self.later or self.activity is None:
+            return self.until
+        return old[0].goal if _is_same(old[0].activity, self.activity) else None
 
     def _refuse_telling_run(
         self, change: Change, who: Character, plan: SeasonPlan
@@ -436,8 +448,6 @@ class PlanSeason(Command):
         self, change: Change, who: Character, plans: list[SeasonPlan]
     ) -> None:
         """Only their storyguide drops a plan that says they are away."""
-        if self.ruling is not None:
-            raise Refusal("There is no plan for that to be said of.")
         if any(each.days_away for each in plans) and not change.viewer.runs(who):
             raise Refusal(
                 "Their storyguide has said that they are away, so only the "
@@ -491,9 +501,7 @@ class PlanSeason(Command):
     ) -> str:
         """Save what is left of a run. It keeps its goal if they go on doing the
         same, which `first` says they were."""
-        goal = self.until
-        if goal is None and _is_same(first.activity, plans[0].activity):
-            goal = first.goal
+        goal = self._goal([first])
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
         for each in plans:

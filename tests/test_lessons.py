@@ -41,6 +41,7 @@ from armarius.commands import (
     PlanSeason,
     Put,
     RecordsRead,
+    SeasonRuling,
     SetDefaultPlan,
     SingleWriter,
     UndoAdvance,
@@ -69,6 +70,7 @@ from armarius.remote.protocol import (
     build_command,
     decode_client_message,
 )
+from armarius.rules import NO_AURA, RuleContext
 from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader
 
@@ -637,6 +639,15 @@ def test_lessons_with_a_teacher_their_player_cant_read_are_of_a_number_of_season
         ("Summer", None),
     ]
 
+    # Nor does a run made with a teacher she knows go on with this one.
+    done(writer, planning(path, SG, SUMMER, None))
+    done(writer, planning(path, SG, SPRING, None))
+    give(writer, path, times=2)
+    join(writer, path, until=5)
+    asked = planning(path, SG, activity=taught(), teacher_id="veiled", later=True)
+    again = assert_refused_unchanged(writer, path, asked, reason="invalid")
+    assert again.words == refused.words
+
 
 @pytest.mark.parametrize(
     ("teacher", "student", "goes_on"),
@@ -756,9 +767,33 @@ def test_the_planning_chapter_shows_lessons(path: Path, writer: SingleWriter):
     assert teacher["seasons"].entries[0].season.kind == "writing"
     (ahead, *_) = chapter(path, "julia", OTHERS)["seasons_ahead"].entries
     assert (ahead.cells[1], ahead.cells[3]) == ("Training", "+2 xp")
+    give(writer, path, season=SUMMER, place_id="library")
+    done(writer, planning(path, SG, SUMMER, None))
+    join(writer, path, season=SUMMER)
+    (ahead, *_) = chapter(path, "otto", STORYGUIDE)["seasons_ahead"].entries
+    assert (ahead.cells[1], ahead.cells[3]) == ("Teaching", "Teaching +2 xp")
 
     same = student["seasons_ahead"].entries[1].acts[-1]
     assert (same.label, bool(same.why_not)) == ("Same as Last Season", True)
+
+
+def test_what_a_form_asks_first_is_what_planning_refuses(
+    path: Path, writer: SingleWriter
+):
+    done(writer, planning(path, ANA, activity=WATCH))
+    with SagaReader.open(path) as saga:
+        who = saga.get(Character, "marcus").record
+        context = RuleContext(
+            saga=saga.info(), character=who, aura=NO_AURA, catalog=CATALOG
+        )
+    for asked in (
+        planning(path, SG, activity=WATCH, teacher_id="otto"),
+        planning(path, SG, activity=None, ruling=SeasonRuling(days_away=5)),
+    ):
+        refused = assert_refused_unchanged(writer, path, asked, reason="invalid")
+        said = asked.why_not(context, plans(path))
+        assert said is not None
+        assert str(said) == refused.words
 
 
 def test_a_sheet_never_tells_of_a_teacher_its_reader_cant_read(
