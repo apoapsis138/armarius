@@ -401,6 +401,11 @@ def button_bar(
     return bar, aside, cancel, confirm
 
 
+def is_listed(question: Question) -> bool:
+    """Whether it is picked from a long list, and not in the form itself."""
+    return question.listing is not None and question.kind != "ticks"
+
+
 def clear_stale_rows(
     grid: QGridLayout, rows: dict[str, FormRow], keep: list[str]
 ) -> None:

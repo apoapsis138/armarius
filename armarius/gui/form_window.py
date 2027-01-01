@@ -56,11 +56,6 @@ from .style.window_frame import Window
 from .themes import Palette
 
 
-def _is_listed(question: Question) -> bool:
-    """Whether it is picked from a long list, and not in the form itself."""
-    return question.listing is not None and question.kind != "ticks"
-
-
 class FormWindow[Built = Command, Done = Applied](Window):
     """One `FormRequest` as a window. It accepts once the change is made."""
 
@@ -117,7 +112,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         #: its own is only a blank here, unless this is that box.
         self._listing = (
             not confirming
-            and _is_listed(questions[0])
+            and form_fields.is_listed(questions[0])
             and (len(questions) == 1 or not questions[0].opens)
         )
         self._listing_key: str | None = questions[0].key if self._listing else None
@@ -309,7 +304,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         def said(answer: Answer) -> None:
             self._answered(key, answer)
 
-        if not _is_listed(question):
+        if not form_fields.is_listed(question):
             field = field_for(question, said, self.p, self._ask_part)
         elif self._listing:
             asks = Asks(
