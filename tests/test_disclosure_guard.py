@@ -173,7 +173,7 @@ def test_no_command_takes_a_class_policy_as_a_field() -> None:
         cls.__name__: sorted(found)
         for cls in _app_commands()
         if (found := _policy_fields(cls))
-    } == {}
+    } == {}, "annotate each of these `ClassVar[...]` on the Command subclass"
 
     @dataclass(frozen=True, slots=True, kw_only=True)
     class Shadowing(_DefaultCommand):
@@ -183,15 +183,38 @@ def test_no_command_takes_a_class_policy_as_a_field() -> None:
 
 
 def _viewer_id_comparisons(tree: ast.Module) -> list[int]:
-    """Lines comparing a Viewer's `id`: one named `viewer`, annotated `Viewer`,
-    or `TABLE` or `DESKTOP` under any import name."""
-    annotated = {
-        node.arg
+    """Lines comparing a Viewer's `id`: one named `viewer`, a parameter
+    annotated `Viewer`, or `TABLE` or `DESKTOP`, under any import name."""
+    viewer_types = {"Viewer"} | {
+        alias.asname
         for node in ast.walk(tree)
-        if isinstance(node, ast.arg)
-        and node.annotation is not None
-        and ast.unparse(node.annotation).split(".")[-1] == "Viewer"
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+        if alias.name == "Viewer" and alias.asname
     }
+
+    def names_viewer(annotation: ast.expr) -> bool:
+        return any(
+            ast.unparse(part).split(".")[-1] in viewer_types
+            for part in ast.walk(annotation)
+            if isinstance(part, ast.Name | ast.Attribute)
+        )
+
+    annotated: dict[ast.Compare, set[str]] = {}
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        params = {
+            node.arg
+            for node in ast.walk(function.args)
+            if isinstance(node, ast.arg)
+            and node.annotation is not None
+            and names_viewer(node.annotation)
+        }
+        for node in ast.walk(function):
+            if isinstance(node, ast.Compare):
+                annotated.setdefault(node, set()).update(params)
+
     found: set[int] = set()
     for node, scope in walk_scopes(tree):
         if not isinstance(node, ast.Compare):
@@ -203,7 +226,7 @@ def _viewer_id_comparisons(tree: ast.Module) -> list[int]:
             name = ast.unparse(owner).split(".")[-1]
             if (
                 name == "viewer"
-                or name in annotated
+                or name in annotated.get(node, ())
                 or scope.matches_symbol(owner, "TABLE")
                 or scope.matches_symbol(owner, "DESKTOP")
             ):
@@ -213,25 +236,27 @@ def _viewer_id_comparisons(tree: ast.Module) -> list[int]:
 
 def test_seat_code_asks_the_viewer_who_it_is() -> None:
     """`TABLE`'s id is `""`, as is the actor of an imported Diary entry, so a
-    bare `viewer.id == actor` hands the table what a named player asked.
+    bare `viewer.id == actor` reads the table as whoever asked that entry.
     Pyright and Ruff see two `str`s and cannot tell them apart: ask `Viewer`
     (`is_player`, `is_named_player`)."""
     folder = REPO / "armarius" / "seats"
     assert [
         f"{path.name}:{line}"
         for path in tracked_python_files()
-        if path.parent == folder and path.name != "viewer.py"
+        if path.is_relative_to(folder) and path != folder / "viewer.py"
         for line in _viewer_id_comparisons(parsed(path))
-    ] == []
+    ] == [], "ask `Viewer.is_player` or `Viewer.is_named_player` instead"
 
     bad = "def f(viewer, actor): return viewer.id == actor"
     renamed = "def f(who: Viewer, actor): return actor != who.id"
+    optional = "from .viewer import Viewer as V\ndef f(w: V | None): return w.id == 1"
     table = "from .viewer import TABLE as T\ndef f(a): return a in (T.id,)"
     assert all(
-        _viewer_id_comparisons(ast.parse(source)) for source in (bad, renamed, table)
+        _viewer_id_comparisons(ast.parse(source))
+        for source in (bad, renamed, optional, table)
     )
     assert not _viewer_id_comparisons(
-        ast.parse("def f(record, other): return record.id == other")
+        ast.parse("def f(x: Viewer): ...\ndef g(x: Record, y): return x.id == y")
     )
 
 
