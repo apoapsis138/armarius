@@ -231,6 +231,7 @@ SAID = {
     "spells": "spells",
     "Secrets": "secrets",
     "notes": "private_notes",
+    "Goals": "goals",
     "portrait": "portrait",
 }
 

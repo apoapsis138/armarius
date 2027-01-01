@@ -31,6 +31,7 @@ from ..records import (
     DaysHurt,
     DefaultPlans,
     GearItem,
+    Goal,
     Grant,
     Kept,
     LabSeasons,
@@ -124,6 +125,9 @@ class Shape:
     fields: Mapping[str, Field]
     #: Whether someone who doesn't run the record may know this exists.
     shown: Callable[[Never], bool]
+    #: The least a viewer must be to the record to be told of one not `shown`, for
+    #: what is kept within a record.
+    told_to: Standing = "storyguide"
 
     def shows(self, kept: Kept) -> bool:
         return cast("Callable[[Kept], bool]", self.shown)(kept)
@@ -150,6 +154,10 @@ def _known_or_played(character: Character) -> bool:
 
 def _revealed(secret: Secret) -> bool:
     return secret.revealed is not None
+
+
+def _shared(goal: Goal) -> bool:
+    return goal.shared
 
 
 def _known_aura(aura: Aura) -> bool:
@@ -413,6 +421,21 @@ FIELDS: Table = {
     BoundCheck: _open("season", "year", "failed"),
     PersonalityTrait: _open("name", "score"),
     Condition: _open("id", "name", "note", "last_day"),
+    Goal: Shape(
+        {
+            name: Field("anyone", None)
+            for name in (
+                "id",
+                "words",
+                "shared",
+                "subject",
+                "target_score",
+                "target_year",
+            )
+        },
+        _shared,
+        told_to="player",
+    ),
     VisLot: Shape(
         {
             **{
@@ -525,6 +548,8 @@ FIELDS: Table = {
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),
             "private_notes": Field("player", change="player"),
+            # Not closed: a refusal would say that there are more than were shown.
+            "goals": Field("anyone", change=None),
             **{
                 name: Field("anyone", change="player")
                 for name in (

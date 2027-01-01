@@ -160,6 +160,7 @@ from .gear import (
     with_gear_ids,
     worn_armor,
 )
+from .goals import goal_aim, goal_met
 from .grants import (
     Pick,
     abilities_from,
@@ -654,6 +655,8 @@ __all__ = [
     "given_by_house",
     "given_by_kind",
     "gives_a_tradition",
+    "goal_aim",
+    "goal_met",
     "gone_hungry",
     "grant_ability",
     "group_default",

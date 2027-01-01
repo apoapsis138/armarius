@@ -104,7 +104,9 @@ class _Projection:
             return value
         if isinstance(value, Kept):
             shape = self.table.get(type(value))
-            if shape is None or not (standing == "storyguide" or shape.shows(value)):
+            if shape is None or not (
+                reaches(standing, shape.told_to) or shape.shows(value)
+            ):
                 return _HIDDEN
             return self.within(value, self.fields_of(value, standing))
         if isinstance(value, tuple):

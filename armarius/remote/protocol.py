@@ -38,6 +38,7 @@ from ..commands import (
     AddBook,
     AddCalendarEntry,
     AddCondition,
+    AddGoal,
     AddPlace,
     AddRawVis,
     Advance,
@@ -69,6 +70,7 @@ from ..commands import (
     EditBook,
     EditCalendarEntry,
     EditCondition,
+    EditGoal,
     EditHermeticBackground,
     EditPlace,
     EditRawVis,
@@ -95,6 +97,7 @@ from ..commands import (
     RecoveryRoll,
     RefundCreationXp,
     RefusedFor,
+    RemoveGoal,
     RemoveWound,
     RenameAbility,
     Rest,
@@ -154,6 +157,8 @@ from ..records import (
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
     MOST_GOAL,
+    MOST_GOAL_SCORE,
+    MOST_GOAL_WORDS,
     MOST_PAWNS,
     MOST_PLACE_NAME,
     MOST_SEASONS_IN_RUN,
@@ -1113,6 +1118,35 @@ class GiveGearMsg(_WireModel):
     as_role: Role
 
 
+class _SaidGoalMsg(_CharacterMsg):
+    """All that is said of a Goal, each time in full, so that leaving a part out
+    can't share or change one. That a score goes with what it is in is for `Goal`
+    to refuse."""
+
+    words: str = Field(min_length=1, max_length=MOST_GOAL_WORDS)
+    shared: bool
+    subject: PlanSubject | None
+    target_score: int | None = Field(ge=1, le=MOST_GOAL_SCORE)
+    target_year: int | None = Field(ge=FIRST_YEAR, le=LAST_YEAR)
+
+
+class AddGoalMsg(_SaidGoalMsg):
+    type: Literal["add_goal"]
+
+
+class EditGoalMsg(_SaidGoalMsg):
+    type: Literal["edit_goal"]
+    goal_id: PlainId
+
+
+class RemoveGoalMsg(_CharacterMsg):
+    type: Literal["remove_goal"]
+    goal_id: PlainId
+
+
+AnyGoalMsg = AddGoalMsg | EditGoalMsg | RemoveGoalMsg
+
+
 class _SaidRawVisMsg(_CharacterMsg):
     """What anyone may say of a lot of vis. None of it says anything of a Taint,
     so that a player's message can't."""
@@ -1568,6 +1602,7 @@ CommandMessage = (
     | SetConditionsMsg
     | EditHermeticBackgroundMsg
     | GiveGearMsg
+    | AnyGoalMsg
     | AnyRawVisMsg
     | RecordWoundMsg
     | RemoveWoundMsg
@@ -2088,6 +2123,36 @@ def _gear_command(message: GiveGearMsg, actor: Seat) -> Request:
     )
 
 
+def _goal_command(message: AnyGoalMsg, actor: Seat) -> Request:
+    read, who = RecordsRead(message.read), message.character_id
+    if isinstance(message, RemoveGoalMsg):
+        return RemoveGoal(
+            actor=actor, read=read, character_id=who, goal_id=message.goal_id
+        )
+    if isinstance(message, AddGoalMsg):
+        return AddGoal(
+            actor=actor,
+            read=read,
+            character_id=who,
+            words=message.words,
+            shared=message.shared,
+            subject=message.subject,
+            target_score=message.target_score,
+            target_year=message.target_year,
+        )
+    return EditGoal(
+        actor=actor,
+        read=read,
+        character_id=who,
+        goal_id=message.goal_id,
+        words=message.words,
+        shared=message.shared,
+        subject=message.subject,
+        target_score=message.target_score,
+        target_year=message.target_year,
+    )
+
+
 def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
     read, who = RecordsRead(message.read), message.character_id
     if isinstance(message, DeleteRawVisMsg):
@@ -2570,6 +2635,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _deed_command(message, actor)
         case GiveGearMsg():
             return _gear_command(message, actor)
+        case AddGoalMsg() | EditGoalMsg() | RemoveGoalMsg():
+            return _goal_command(message, actor)
         case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
             return _condition_command(message, actor)
         case SetConditionsMsg():

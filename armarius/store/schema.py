@@ -820,6 +820,10 @@ def _migrate_v37(connection: Connection) -> None:
             )
 
 
+#: A character may have Goals. One kept without any reads as having none, as with
+#: `_V29`.
+_V38: tuple[str, ...] = ()
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -858,4 +862,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V35),
     _statements(_V36),
     _migrate_v37,
+    _statements(_V38),
 )

@@ -58,6 +58,7 @@ from .fatigue import (
     SetFatigueMarks,
 )
 from .gear import GiveGear
+from .goals import AddGoal, EditGoal, RemoveGoal
 from .hermetic_background import EditHermeticBackground
 from .house_rules import (
     DeleteHouseRule,
@@ -172,6 +173,7 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 def _may_act_for(
     viewer: Viewer,
     asked: AddCondition
+    | AddGoal
     | AddRawVis
     | AggravateLingeringInjury
     | ConsumeVisPawn
@@ -180,6 +182,7 @@ def _may_act_for(
     | DeleteRawVis
     | DrawOnReserves
     | EditCondition
+    | EditGoal
     | EditHermeticBackground
     | EditRawVis
     | FinishCreation
@@ -188,6 +191,7 @@ def _may_act_for(
     | LatestRoll
     | PlanSeason
     | RecordWound
+    | RemoveGoal
     | Rest
     | RollCommand
     | SetConditions
@@ -457,6 +461,9 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     EditHermeticBackground: _may_edit_background,
     SetConditions: _may_act_for,
     DeleteCondition: _may_act_for,
+    AddGoal: _may_act_for,
+    EditGoal: _may_act_for,
+    RemoveGoal: _may_act_for,
     AddRawVis: _may_change_vis,
     EditRawVis: _may_change_vis,
     DeleteRawVis: _may_act_for,

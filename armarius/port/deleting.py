@@ -53,7 +53,7 @@ class DeleteCharacterForm:
             books = _books(len(saga.books(character_id=who.id)))
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
-            "Arts, spells, Secrets, notes and portrait.\n"
+            "Arts, spells, Secrets, notes, Goals and portrait.\n"
             f"{_keeping_their_parens(filii, who)}"
             f"{books}"
             "The Diary keeps a line saying they were deleted.\n"

@@ -239,6 +239,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
+            records.Goal: _f(
+                nested="subject", plain="id words shared target_score target_year"
+            ),
             records.DaysHurt: _f(plain="moderate severe", nested="until"),
             records.VisLot: _f("taint", plain="id art pawns words taint_known"),
             records.TaintedVisUsed: _f("taint", plain="pawns"),
@@ -254,7 +257,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "vis_hungers secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on "
-                "last_bound_check default_plan days_hurt",
+                "last_bound_check default_plan days_hurt goals",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "

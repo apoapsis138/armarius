@@ -1590,6 +1590,53 @@ def _check_conditions(conditions: tuple[Condition, ...]) -> None:
         raise ValueError(f"A character has at most {MOST_CONDITIONS} Conditions.")
 
 
+#: The longest words a Goal has, the highest score one is for, and the most one
+#: character has. Far past any use, they keep a hostile message small.
+MOST_GOAL_WORDS: Final = 200
+MOST_GOAL_SCORE: Final = 100
+MOST_GOALS: Final = 50
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Goal(Kept):
+    """Something a character is working toward. It gives them nothing.
+
+    Pattern: Value Object."""
+
+    #: Tells it from another in the same words.
+    id: str
+    words: str
+    #: Whether everyone who reads the character reads it, or only their player and
+    #: storyguide.
+    shared: bool = False
+    #: What they mean to be good at, and the score to reach in it: both or neither.
+    subject: PlanSubject | None = None
+    target_score: int | None = None
+    #: The year they mean to have done it by the end of.
+    target_year: int | None = None
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "A Goal's id")
+        _check_words(self.words, "A Goal's words")
+        if len(self.words) > MOST_GOAL_WORDS:
+            raise ValueError(f"A Goal is at most {MOST_GOAL_WORDS} characters.")
+        _check_flag(self.shared, "Whether a Goal is shared")
+        if (self.subject is None) != (self.target_score is None):
+            raise ValueError(
+                "A Goal has both an Art or Ability and a score, or neither."
+            )
+        if self.target_score is not None:
+            _check_up_to(self.target_score, "A Goal's score", 1, MOST_GOAL_SCORE)
+        if self.target_year is not None:
+            _check_up_to(self.target_year, "A Goal's year", FIRST_YEAR, LAST_YEAR)
+
+
+def _check_goals(goals: tuple[Goal, ...]) -> None:
+    _check_distinct([goal.id for goal in goals], "goals")
+    if len(goals) > MOST_GOALS:
+        raise ValueError(f"A character has at most {MOST_GOALS} Goals.")
+
+
 #: The most pawns one lot of raw vis is, the most lots one character has, and the
 #: longest words on one. The book has no limit; these keep a hostile message
 #: small.
@@ -2042,6 +2089,8 @@ class Character(Record):
     secrets: tuple[Secret, ...] = ()
     #: For the character's player and storyguide alone.
     private_notes: str = ""
+    #: Each one not shared is for the same two alone.
+    goals: tuple[Goal, ...] = ()
     #: Who plays them, as the troupe writes it. It gives nobody a right to the
     #: character: `owner` does.
     player_name: str = ""
@@ -2139,8 +2188,12 @@ class Character(Record):
         _check_distinct([held.key for held in self.reputations], "reputations")
         _check_conditions(self.conditions)
         self._check_vis()
-        _check_distinct([secret.id for secret in self.secrets], "secrets")
+        self._check_written()
         self._check_seasons()
+
+    def _check_written(self) -> None:
+        _check_distinct([secret.id for secret in self.secrets], "secrets")
+        _check_goals(self.goals)
 
     def _check_seasons(self) -> None:
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
