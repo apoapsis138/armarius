@@ -236,6 +236,11 @@ A Calendar entry and an event in the catalog each say how they come round in a
 `store/recurring_events.py` brings what an older Armarius saved of them up to
 date, in the same three places.
 
+An export and a season snapshot hold the same game state, a `GameStateMemento`
+(`store/game_state.py`), each in an envelope of its own. That module alone
+captures it, upgrades an older one and checks it, and both files share its
+`FORMAT_VERSION`.
+
 What a character has is a list of `GearItem`s in their JSON body, each a
 catalog weapon or armor or a plain item with its own Load. `rules/gear.py` works
 out Load, Burden and Encumbrance from it, and none of them is saved (ADR 0003).

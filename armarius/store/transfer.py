@@ -11,6 +11,7 @@ then made whole or not at all (workshop.py).
 from __future__ import annotations
 
 import base64
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Literal
 
@@ -150,27 +151,36 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
     return data
 
 
-def _checked(
-    document: SagaDocument,
-) -> tuple[GameState, list[tuple[PictureEntry, bytes | None]], list[SavedPlayer]]:
+@dataclass(frozen=True, slots=True)
+class _Import:
+    """An export checked whole, ready to be made a saga."""
+
+    state: GameState
+    pictures: list[tuple[PictureEntry, bytes | None]]
+    diary: list[DiaryLine]
+    players: list[SavedPlayer]
+
+
+def _checked(document: SagaDocument) -> _Import:
     state = checked(document, _HELD_IN)
     players = [
         SavedPlayer(id=entry.id, name=entry.name, role=entry.role)
         for entry in document.players
     ]
     once("player", ((p.id,) for p in players), _HELD_IN)
-    return (
-        state,
-        [(entry, _picture_bytes(entry)) for entry in document.pictures],
-        players,
+    return _Import(
+        state=state,
+        pictures=[(entry, _picture_bytes(entry)) for entry in document.pictures],
+        diary=document.diary,
+        players=players,
     )
 
 
-def _build(path: Path, document: SagaDocument) -> None:
-    state, kept, players = _checked(document)
+def _build(path: Path, whole: _Import) -> None:
+    state = whole.state
     with SagaStore.create(path, state.info) as saga:
         with saga.write() as tx:
-            for entry, data in kept:
+            for entry, data in whole.pictures:
                 if data is None:
                     tx.keep_missing_picture(entry.kind, entry.name)
                 else:
@@ -180,7 +190,7 @@ def _build(path: Path, document: SagaDocument) -> None:
                 tx.keep_source(source)
             for left in state.overflow:
                 tx.keep_overflow(left.record_id, left.book, left.path, left.value)
-            for line in document.diary:
+            for line in whole.diary:
                 tx.keep_diary(
                     line.date,
                     line.actor,
@@ -190,7 +200,7 @@ def _build(path: Path, document: SagaDocument) -> None:
                     read_by_all=line.read_by_all,
                 )
         seats = saga.seats()
-        for player in players:
+        for player in whole.players:
             seats.add_player(player)
 
 
@@ -199,6 +209,6 @@ def import_saga(text: str, path: Path) -> SagaStore:
     Refused whole (InvalidRecord, LinkError or NewerSaga) if any of it fails
     the store's checks; FileExistsError if a saga, or what one left behind,
     is already there."""
-    document = _document(text)
-    make_at(path, lambda built: _build(built, document))
+    whole = _checked(_document(text))
+    make_at(path, lambda built: _build(built, whole))
     return SagaStore.open(path)

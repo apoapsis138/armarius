@@ -85,34 +85,35 @@ class GameState:
 
 
 def capture_state(saga: SagaReads) -> GameStateMemento[PictureListing]:
-    """The game state of `saga`, to be called inside one snapshot or write."""
-    records: dict[str, list[dict[str, JsonValue]]] = {}
-    for kind in KINDS:
-        checker = boundary.adapter(kind.record)
-        records[kind.name] = [
-            checker.dump_python(stored.record, mode="json")
-            for stored in saga.find(kind.record)
-        ]
-    return GameStateMemento(
-        info=boundary.adapter(SagaInfo).dump_python(saga.info(), mode="json"),
-        records=records,
-        overflow=[
-            OverflowEntry.model_validate(
-                {
-                    "record_id": entry.record_id,
-                    "book": entry.book,
-                    "path": entry.path,
-                    "value": entry.value,
-                }
-            )
-            for entry in saga.kept_overflow()
-        ],
-        pictures=[
-            PictureListing.model_validate({"kind": kind, "name": name})
-            for name, kind in saga.kept_pictures()
-        ],
-        sources=sources.dump(saga.saga_sources()),
-    )
+    """The game state of `saga`, as one commit or the write under way has it."""
+    with saga.snapshot():
+        records: dict[str, list[dict[str, JsonValue]]] = {}
+        for kind in KINDS:
+            checker = boundary.adapter(kind.record)
+            records[kind.name] = [
+                checker.dump_python(stored.record, mode="json")
+                for stored in saga.find(kind.record)
+            ]
+        return GameStateMemento(
+            info=boundary.adapter(SagaInfo).dump_python(saga.info(), mode="json"),
+            records=records,
+            overflow=[
+                OverflowEntry.model_validate(
+                    {
+                        "record_id": entry.record_id,
+                        "book": entry.book,
+                        "path": entry.path,
+                        "value": entry.value,
+                    }
+                )
+                for entry in saga.kept_overflow()
+            ],
+            pictures=[
+                PictureListing.model_validate({"kind": kind, "name": name})
+                for name, kind in saga.kept_pictures()
+            ],
+            sources=sources.dump(saga.saga_sources()),
+        )
 
 
 def upgraded(text: str, version: int, held_in: HeldIn) -> str:
