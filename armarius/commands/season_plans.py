@@ -23,6 +23,7 @@ from ..records import (
     Covenant,
     Place,
     SeasonPlan,
+    is_whole_number,
 )
 from ..rules import (
     BOOK_TAKEN,
@@ -459,8 +460,8 @@ class PlanSeason(Command):
         placed: _Placing,
     ) -> list[SeasonPlan]:
         """The plans after the first of a new run. One made "until done" stops
-        before a season whose lesson they can't join, or in which somebody else has
-        the book, and goes on from there once it can."""
+        before a season they can't spend so, as one whose lesson they can't join or
+        which they are away for the whole of, and goes on from there once it can."""
         assert self.activity is not None
         again = replace(
             first,
@@ -473,18 +474,19 @@ class PlanSeason(Command):
         rest: list[SeasonPlan] = []
         for season in self._seasons(context)[1:]:
             new = replace(again, year=season.year, season=season.season)
-            # They go on with the book of the first, which the asker may not read.
-            old = first if self.activity.is_reading else None
-            if self.until and self.activity.turns_on_others:
-                found = placed(new, old)
-                if found is None or season_hindrance(found.context, self.activity):
-                    break
             if (held := plans.get(season)) and held.activity is None:
                 days, settled = held.days_away, held.days_away_settled
                 new = replace(
                     new, id=held.id, days_away=days, days_away_settled=settled
                 )
-            elif held:
+            # They go on with the book of the first, which the asker may not read.
+            old = first if self.activity.is_reading else None
+            if self.until:
+                found = placed(new, old)
+                lost = time_lost(context.character, season, new.days_away)
+                if not found or season_hindrance(found.context, self.activity, lost):
+                    break
+            if held and held.activity:
                 name = context.character.name or UNNAMED
                 raise Refusal(f"{name} already has a plan for {season}.")
             rest.append(self._checked(placed, new, old).plan)
@@ -678,7 +680,7 @@ def _knows_lesson(change: Change, plan: SeasonPlan) -> bool:
 
 
 def _refuse_days(season: SeasonYear, days: int) -> None:
-    if not 0 <= days <= days_in(season):
+    if not is_whole_number(days) or not 0 <= days <= days_in(season):
         raise Refusal(f"{season} has {days_in(season)} days.")
 
 
@@ -746,7 +748,7 @@ class DaysAway(Command):
             # An entry for each, as whoever reads of one may not know of another.
             if told:
                 change.enter(told, ())
-            told = self._go(change, each)
+            told = self._say_away(change, each)
         return told
 
     def _held(self, change: Change, went: Went) -> tuple[Character, SeasonPlan | None]:
@@ -766,7 +768,7 @@ class DaysAway(Command):
             )
         return who, held
 
-    def _go(self, change: Change, went: Went) -> str:
+    def _say_away(self, change: Change, went: Went) -> str:
         who, held = self._held(change, went)
         name = who.name or UNNAMED
         if held is None:

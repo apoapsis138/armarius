@@ -306,8 +306,8 @@ def _told(
 
 def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -> str:
     """Plan another season of a run made "until done" if it isn't and none is to
-    come, and drop what is left of one that is, apart from any season they are
-    away for. What the Diary adds of it."""
+    come, and drop what is left of one that is, apart from any days away. What the
+    Diary adds of it."""
     activity = spent.activity
     if spent.goal is None or activity is None:
         return ""
@@ -324,9 +324,18 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
     ]
     if has_reached(context, activity, spent.goal):
         for each in left:
-            # Only their storyguide drops a plan that says they are away.
+            # Only their storyguide says that they aren't away after all.
             if each.days_away:
-                working.put(replace(each, run_id="", goal=None))
+                days_only = SeasonPlan(
+                    id=each.id,
+                    character_id=each.character_id,
+                    year=each.year,
+                    season=each.season,
+                    activity=None,
+                    days_away=each.days_away,
+                    days_away_settled=each.days_away_settled,
+                )
+                working.put(days_only)
             else:
                 working.drop(each)
         return " That is as far as they meant to go."
