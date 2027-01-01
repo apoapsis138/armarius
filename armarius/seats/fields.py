@@ -175,7 +175,8 @@ def _counted_arts(_: Character, held: tuple[ArtXp, ...]) -> object:
 
 
 def _counted_xp(_: Character, held: tuple[AbilityXp, ...]) -> object:
-    """All but the specialties, as with Arts."""
+    """The Abilities and their experience, in any order, but not their
+    specialties."""
     return Counter(replace(ability, specialty="") for ability in held)
 
 

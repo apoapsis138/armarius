@@ -395,8 +395,8 @@ class DeleteSpellForm:
 
 
 def _learns_magic(found: Subject, stops: Hindrance | None) -> bool:
-    """Whether they may learn more Hermetic magic but on the worksheet, which is
-    where one In Creation does."""
+    """Whether they may be given more Hermetic magic from the sheet. One In
+    Creation learns it on the worksheet."""
     return found.character.play_state == "In Play" and not stops
 
 
