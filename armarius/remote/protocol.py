@@ -72,6 +72,7 @@ from ..commands import (
     HidePlace,
     LatestRoll,
     Move,
+    NoteDeed,
     OverdidIt,
     Put,
     RaiseConfidenceScore,
@@ -158,11 +159,13 @@ from ..rules import (
     ActingAura,
     Breakdown,
     Check,
+    DeedFor,
     DieMode,
     Line,
     Mark,
     Pick,
     Roll,
+    StartsReputation,
     base_botch_dice,
     check_claimed,
 )
@@ -664,6 +667,30 @@ class AwardConfidenceMsg(_CharacterMsg):
 class RaiseConfidenceScoreMsg(_CharacterMsg):
     type: Literal["raise_confidence_score"]
     note: str = Field(min_length=1, max_length=MOST_NOTE)
+
+
+class _DeedForMsg(_WireModel):
+    type: Literal["deed_for"]
+    content: str = Field(min_length=1)
+    reputation_type: CatalogIdStr
+    bad: bool
+    general: bool = False
+    xp: int = Field(default=1, ge=1, le=_MOST_XP)
+    lowers_old: bool = False
+
+
+class _StartsReputationMsg(_WireModel):
+    type: Literal["starts_reputation"]
+    content: str = Field(min_length=1)
+    reputation_type: CatalogIdStr
+    bad: bool
+    beyond_most: bool = False
+
+
+class NoteDeedMsg(_CharacterMsg):
+    type: Literal["note_deed"]
+    deed: str = Field(min_length=1, max_length=MOST_NOTE)
+    to: Annotated[_DeedForMsg | _StartsReputationMsg, Field(discriminator="type")]
 
 
 class _SaidConditionMsg(_CharacterMsg):
@@ -1308,6 +1335,7 @@ CommandMessage = (
     | GetLatestRollMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
+    | NoteDeedMsg
     | RaiseConfidenceScoreMsg
     | AddConditionMsg
     | EditConditionMsg
@@ -1982,6 +2010,33 @@ def _confidence_command(
     return command
 
 
+def _deed_command(message: NoteDeedMsg, actor: Seat) -> Request:
+    match message.to:
+        case _DeedForMsg() as asked:
+            to = DeedFor(
+                content=asked.content,
+                type=asked.reputation_type,
+                bad=asked.bad,
+                general=asked.general,
+                xp=asked.xp,
+                lowers_old=asked.lowers_old,
+            )
+        case _StartsReputationMsg() as asked:
+            to = StartsReputation(
+                content=asked.content,
+                type=asked.reputation_type,
+                bad=asked.bad,
+                beyond_most=asked.beyond_most,
+            )
+    return NoteDeed(
+        actor=actor,
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        deed=message.deed,
+        to=to,
+    )
+
+
 def _date_command(
     message: AdvanceMsg | SetDateMsg | AdvanceSeasonMsg | UndoAdvanceMsg,
     actor: Seat,
@@ -2124,6 +2179,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return build_finish(message, seat_id)
         case SpendConfidenceMsg() | AwardConfidenceMsg() | RaiseConfidenceScoreMsg():
             return _confidence_command(message, actor)
+        case NoteDeedMsg():
+            return _deed_command(message, actor)
         case GiveGearMsg():
             return _gear_command(message, actor)
         case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():

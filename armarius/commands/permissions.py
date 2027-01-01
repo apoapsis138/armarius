@@ -35,6 +35,7 @@ from .creation import (
     FinishCreation,
 )
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .deeds import NoteDeed
 from .deleting import Delete
 from .edits import Create, Put, SetPortrait
 from .experience import (
@@ -228,6 +229,7 @@ def _runs_the_character(
     | AwardConfidence
     | Delete
     | EditRawVis
+    | NoteDeed
     | RaiseConfidenceScore
     | RemoveWound
     | RollCommand
@@ -372,6 +374,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     DeleteRawVis: _may_act_for,
     GiveRawVis: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
+    NoteDeed: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,
     DeleteCalendarEntry: _runs_the_entry,

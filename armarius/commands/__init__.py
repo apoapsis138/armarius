@@ -47,6 +47,7 @@ from .creation import (
     FinishSteps,
 )
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .deeds import NoteDeed
 from .deleting import Delete, sigils_held
 from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
@@ -284,6 +285,7 @@ __all__ = [
     "MoveHouseRules",
     "MovingEntry",
     "NeedsConfirmation",
+    "NoteDeed",
     "OpenableType",
     "OverdidIt",
     "Put",

@@ -17,6 +17,9 @@ REPUTATION_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
 #: an Ability (DE p. 386).
 REPUTATION_STEP = 5
 
+#: How many Reputations most characters should have at most (DE p. 387).
+MOST_REPUTATIONS = 2
+
 
 def reputation_score(held: Reputation) -> int:
     """The score its experience points have bought (DE p. 386)."""
@@ -64,8 +67,11 @@ class HeldReputation:
 
 def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
     """Every Reputation the character has: those kept on them, then those
-    their Virtues and Flaws give, which last as long as the entry does."""
+    their Virtues and Flaws give, which last as long as the entry does. One
+    kept stands in place of any just like it that an entry gives."""
     catalog = context.catalog
+    given = _from_entries(context)
+    chosen = {(each.key, each.bad): each.chosen for each in given}
     kept = tuple(
         HeldReputation(
             content=held.content,
@@ -80,10 +86,19 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
                 amount=reputation_score(held),
                 citation=REPUTATION_CITATION,
             ),
+            chosen=chosen.get((held.key, held.bad), ""),
         )
         for held in context.character.reputations
     )
-    given = tuple(
+    own = {(each.key, each.bad) for each in kept}
+    return kept + tuple(each for each in given if (each.key, each.bad) not in own)
+
+
+def _from_entries(context: RuleContext) -> tuple[HeldReputation, ...]:
+    """Each Reputation their Virtues and Flaws give, whether or not one kept on
+    them stands in its place."""
+    catalog = context.catalog
+    return tuple(
         HeldReputation(
             content=content,
             type=reputation.type,
@@ -101,7 +116,6 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
         for entry, taken, reputation in given_reputations(context)
         if (content := catalog.answered(entry, taken, reputation.content)) is not None
     )
-    return kept + given
 
 
 def reputation_types(catalog: Catalog) -> tuple[CitedTable, ...]:
@@ -139,10 +153,7 @@ def with_reputation(
     gives them one just like it."""
     now = after if after is not None and after.bad else None
     was = before.key if before is not None and before.bad else None
-    if any(
-        each.given_by is not None and each.bad and each.key == was
-        for each in held_reputations(context)
-    ):
+    if any(each.bad and each.key == was for each in _from_entries(context)):
         was = None
 
     def following(other: Reputation) -> Reputation:
@@ -157,6 +168,151 @@ def with_reputation(
     if before is None:
         kept.append(after)
     return replace(context.character, reputations=tuple(filter(None, kept)))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeedFor:
+    """A noteworthy deed that adds to a Reputation they have (DE p. 386)."""
+
+    content: str
+    #: The catalog id of its type.
+    type: str
+    bad: bool
+    #: Whether the deed supports the one named no more than any other. The one
+    #: named is then meant to replace another, which gains from the deed until
+    #: the one named is the higher.
+    general: bool = False
+    xp: int = 1
+    #: Whether the one it replaces is lowered by 1 in place of its own rise.
+    lowers_old: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StartsReputation:
+    """A deed that gives them a new Reputation, at a score of 1 (DE p. 386)."""
+
+    content: str
+    #: The catalog id of its type.
+    type: str
+    bad: bool
+    #: Whether they may have more than most characters should.
+    beyond_most: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NotedDeed:
+    """What a deed did to a character's Reputations."""
+
+    character: Character
+    #: The one that gained from it, as it was; None for one it started.
+    was: Reputation | None
+    now: Reputation
+    #: The one that could be lowered in place of a rise; None if none could.
+    old: Reputation | None = None
+    #: That one once lowered, at 0 if nothing is left of it; None if it wasn't.
+    lowered: Reputation | None = None
+
+
+def note_deed(context: RuleContext, deed: DeedFor | StartsReputation) -> NotedDeed:
+    """The character once a noteworthy deed is noted (DE pp. 386-387).
+    ValueError, in plain words, for one that can't be."""
+    if isinstance(deed, StartsReputation):
+        return _started(context, deed)
+    check_int(deed.xp, "A deed's experience", minimum=1)
+    named, older = _named_and_older(context, deed)
+    if older is None and (deed.general or deed.lowers_old):
+        raise ValueError("That Reputation isn't replacing another.")
+    ahead = older is not None and reputation_score(named) > reputation_score(older)
+    if older is not None and deed.general and not ahead:
+        was, old = older, None
+    else:
+        was, old = named, older if ahead else None
+    now = replace(was, xp=was.xp + deed.xp)
+    rises = reputation_score(now) > reputation_score(was)
+    if old is not None and not (rises and reputation_score(old)):
+        old = None
+    if not deed.lowers_old:
+        return NotedDeed(character=_with_own(context, now), was=was, now=now, old=old)
+    if old is None:
+        raise ValueError("The new Reputation must rise for the old one to be lowered.")
+    # The experience that would have bought the rise is spent on lowering it.
+    now = replace(now, xp=now.xp - next_reputation_xp(was) + _reached(was))
+    lowered = replace(old, xp=xp_for_score(reputation_score(old) - 1, REPUTATION_STEP))
+    after = replace(context, character=_with_own(context, now))
+    return NotedDeed(
+        character=_with_own(after, lowered), was=was, now=now, old=old, lowered=lowered
+    )
+
+
+def _started(context: RuleContext, deed: StartsReputation) -> NotedDeed:
+    held = held_reputations(context)
+    made = reputation_at(1, content=deed.content, type=deed.type, bad=deed.bad)
+    if context.catalog.table(deed.type, measures="reputation_type") is None:
+        raise ValueError("The catalog has no such type of Reputation.")
+    if any(each.key == made.key for each in held):
+        raise ValueError("They have that Reputation already.")
+    if past_most_reputations(context) and not deed.beyond_most:
+        raise ValueError(
+            f"Most characters should have no more than {MOST_REPUTATIONS} "
+            "Reputations (DE p. 387)."
+        )
+    return NotedDeed(character=with_reputation(context, None, made), was=None, now=made)
+
+
+def past_most_reputations(context: RuleContext) -> int:
+    """How many Reputations they have, if one more is more than most characters
+    should have (DE p. 387), and otherwise 0. One lowered to 0 isn't counted."""
+    count = sum(each.line.amount > 0 for each in held_reputations(context))
+    return count if count >= MOST_REPUTATIONS else 0
+
+
+def _named_and_older(
+    context: RuleContext, deed: DeedFor
+) -> tuple[Reputation, Reputation | None]:
+    """The Reputation a deed names, and the one that it is meant to replace."""
+    key = NonBlankText(deed.content) if deed.content.strip() else None
+    alike = [
+        each
+        for each in held_reputations(context)
+        if each.key == (key, deed.type) and each.bad == deed.bad
+    ]
+    if not alike:
+        raise ValueError(f"{context.character.name} has no such Reputation.")
+    named = _own(context, max(alike, key=lambda each: each.line.amount))
+    older = replaced_by(context, named)
+    return named, _own(context, older) if older else None
+
+
+def _own(context: RuleContext, held: HeldReputation) -> Reputation:
+    """The Reputation as it is kept on them, or as it would be if it weren't
+    only given by a Virtue or Flaw."""
+    for kept in context.character.reputations:
+        if (kept.key, kept.bad) == (held.key, held.bad):
+            return kept
+    return reputation_at(
+        held.line.amount, content=held.content, type=held.type, bad=held.bad
+    )
+
+
+def _with_own(context: RuleContext, now: Reputation) -> Character:
+    """The character with `now` in place of the one it was. One at 0 is gone,
+    unless a Virtue or Flaw would give it back at its old score."""
+    was = next((e for e in context.character.reputations if e.key == now.key), None)
+    if was is not None and was.bad != now.bad:
+        raise ValueError(
+            "They have a good and a bad Reputation of that name and type. Rename "
+            "their own first."
+        )
+    given = any(
+        (each.key, each.bad) == (now.key, now.bad) for each in _from_entries(context)
+    )
+    gone = not given and not reputation_score(now)
+    return with_reputation(context, was, None if gone else now)
+
+
+def _reached(held: Reputation) -> int:
+    """The experience points its score cost in all (DE p. 386)."""
+    return xp_for_score(reputation_score(held), REPUTATION_STEP)
 
 
 def rollable_type(held: HeldReputation) -> CitedTable:

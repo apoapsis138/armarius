@@ -103,20 +103,31 @@ class RaiseConfidenceScore(CharacterCommand):
     note: str
 
     def changed(self, context: RuleContext) -> Character:
-        event = self._event()
-        if not event:
-            raise ValueError("Say which story event raised the Confidence Score.")
-        if len(event) > MOST_NOTE:
-            raise ValueError(
-                f"A story event is described in at most {MOST_NOTE} characters."
-            )
+        told_in_a_line(
+            self.note,
+            "A story event",
+            missing="Say which story event raised the Confidence Score.",
+        )
         return raise_confidence_score(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
-        return f"{after.character.name}'s Confidence Score rose by 1: {self._event()}"
+        event = in_a_line(self.note)
+        return f"{after.character.name}'s Confidence Score rose by 1: {event}"
 
-    def _event(self) -> str:
-        return " ".join(self.note.split())
+
+def in_a_line(note: str) -> str:
+    """What a storyguide says happened, on one line for the Diary."""
+    return " ".join(note.split())
+
+
+def told_in_a_line(note: str, what: str, *, missing: str) -> None:
+    """ValueError if the account of `what` is empty, in the words `missing`,
+    or too long for a line of the Diary."""
+    said = in_a_line(note)
+    if not said:
+        raise ValueError(missing)
+    if len(said) > MOST_NOTE:
+        raise ValueError(f"{what} is described in at most {MOST_NOTE} characters.")
 
 
 def _points(points: int) -> str:

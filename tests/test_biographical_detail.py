@@ -246,10 +246,12 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
         ("Wise", "+2", "17/30"),
         ("Poisoner (bad)", "+1", "7/15"),
     ]
-    # One a Virtue gives is known by the Virtue, whatever else they are known for.
+    # One a Virtue gives is known by the Virtue, whatever else they are known for,
+    # unless one of their own just like it stands in its place.
     gives = TakenEntry(id="vf_hermetic_prestige", copy_id="c1")
-    alike = replace(known_for, content="Hermetic Prestige")
-    known, bare = (
+    own = replace(known_for, content="Hermetic Prestige")
+    alike = replace(own, type="table_reputation_local")
+    known, bare, instead = (
         reputations(
             SeenContext(
                 seen=as_seen(each, "storyguide", lambda _: True),
@@ -260,8 +262,10 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
         for each in (
             replace(magus, virtues_and_flaws=(gives,), reputations=(alike,)),
             replace(magus, virtues_and_flaws=(gives,), reputations=()),
+            replace(magus, virtues_and_flaws=(gives,), reputations=(own,)),
         )
     )
+    assert [each.cells for each in instead] == [("Hermetic Prestige", "+2", "17/30")]
     assert known[1:] == bare
     assert [each.cells for each in _listed(sheet, "biographical_detail")] == [
         ("Player", "Sam"),
