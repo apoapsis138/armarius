@@ -50,6 +50,7 @@ from ..commands import (
     ChooseHouse,
     ChooseMythicKind,
     ChooseTradition,
+    ConsumeVisPawn,
     Create,
     CreateAndTake,
     CreateFromTemplate,
@@ -103,6 +104,7 @@ from ..commands import (
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
+    SetTaintedVisUsed,
     SpendConfidence,
     SpendCreationXp,
     StopDrawingOnReserves,
@@ -136,6 +138,7 @@ from ..records import (
     MOST_PLACE_NAME,
     MOST_SEASONS_IN_RUN,
     MOST_TENDED,
+    MOST_VIS_USED,
     MOST_VIS_WORDS,
     SUPERNATURAL_REALMS,
     Activity,
@@ -963,6 +966,22 @@ class GiveRawVisMsg(_CharacterMsg):
     receiver_id: PlainId
 
 
+class SetTaintedVisUsedMsg(_CharacterMsg):
+    """The permission rule refuses it to anyone but the character's own
+    storyguide."""
+
+    type: Literal["set_tainted_vis_used"]
+    taint: CatalogIdStr
+    pawns: int = Field(ge=0, le=MOST_VIS_USED)
+
+
+class ConsumeVisPawnMsg(_CharacterMsg):
+    """A pawn for Hunger for (Form) Magic."""
+
+    type: Literal["consume_vis_pawn"]
+    lot_id: PlainId
+
+
 AnyRawVisMsg = (
     AddRawVisMsg
     | EditRawVisMsg
@@ -970,6 +989,8 @@ AnyRawVisMsg = (
     | EditTaintedRawVisMsg
     | DeleteRawVisMsg
     | GiveRawVisMsg
+    | SetTaintedVisUsedMsg
+    | ConsumeVisPawnMsg
 )
 
 
@@ -1822,6 +1843,10 @@ def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
         return DeleteRawVis(
             actor=actor, read=read, character_id=who, lot_id=message.lot_id
         )
+    if isinstance(message, ConsumeVisPawnMsg):
+        return ConsumeVisPawn(
+            actor=actor, read=read, character_id=who, lot_id=message.lot_id
+        )
     if isinstance(message, GiveRawVisMsg):
         return GiveRawVis(
             actor=actor,
@@ -1830,6 +1855,14 @@ def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
             lot_id=message.lot_id,
             pawns=message.pawns,
             receiver_id=message.receiver_id,
+        )
+    if isinstance(message, SetTaintedVisUsedMsg):
+        return SetTaintedVisUsed(
+            actor=actor,
+            read=read,
+            character_id=who,
+            taint=message.taint,
+            pawns=message.pawns,
         )
     mark = None
     if isinstance(message, AddTaintedRawVisMsg | EditTaintedRawVisMsg):
@@ -2097,6 +2130,18 @@ def _new_character_command(
     )
 
 
+def _house_rules_command(
+    message: SwitchRuleMsg | SetAuraChangesMsg, actor: Seat
+) -> SwitchRule | SetAuraChanges:
+    if isinstance(message, SwitchRuleMsg):
+        return SwitchRule(actor=actor, key=cast(RuleKey, message.key), on=message.on)
+    return SetAuraChanges(
+        actor=actor,
+        instead_of=tuple(message.instead_of),
+        changes=tuple(message.changes),
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -2123,16 +2168,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             )
         case AdvanceMsg() | SetDateMsg() | AdvanceSeasonMsg() | UndoAdvanceMsg():
             return _date_command(message, actor)
-        case SwitchRuleMsg():
-            return SwitchRule(
-                actor=actor, key=cast(RuleKey, message.key), on=message.on
-            )
-        case SetAuraChangesMsg():
-            return SetAuraChanges(
-                actor=actor,
-                instead_of=tuple(message.instead_of),
-                changes=tuple(message.changes),
-            )
+        case SwitchRuleMsg() | SetAuraChangesMsg():
+            return _house_rules_command(message, actor)
         case (
             CastSpellMsg()
             | RollAbilityMsg()
@@ -2197,6 +2234,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | EditTaintedRawVisMsg()
             | DeleteRawVisMsg()
             | GiveRawVisMsg()
+            | SetTaintedVisUsedMsg()
+            | ConsumeVisPawnMsg()
         ):
             return _raw_vis_command(message, actor)
         case (

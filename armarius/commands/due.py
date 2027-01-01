@@ -102,8 +102,9 @@ class Due:
 
 
 #: The first thing due by the end of a span of time, given the saga, whose date
-#: the span begins at, and its last moment. What is due at the saga's own date
-#: or earlier counts, since a move can stop before all of one moment is worked
-#: out, and a season begins with its first morning still to be. All of that is
-#: worked out at the saga's own date, so a source orders it as due then.
-DueSource = Callable[[SagaReads, SagaDate], Due | None]
+#: the span begins at, its last moment, and its catalog. What is due at the
+#: saga's own date or earlier counts, since a move can stop before all of one
+#: moment is worked out, and a season begins with its first morning still to be.
+#: All of that is worked out at the saga's own date, so a source orders it as
+#: due then.
+DueSource = Callable[[SagaReads, SagaDate, Catalog], Due | None]

@@ -2202,12 +2202,13 @@
       "page": 138,
       "verified": true,
       "text": "You have taken vows of poverty, chastity, and obedience to a religious superior, which means that you cannot own vis and must only possess functional magic devices. You cannot marry, and many magi might interpret that as prohibiting binding a familiar. You must do what your master commands in service of your order, though in return you can expect aid and assistance when needed.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Cannot own vis",
-          "moment": "Play a season",
-          "rules": "Arts, the Gift, and vis"
-        },
+          "name": "cannot_own_vis",
+          "words": "They can't own vis."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Hold only functional magic devices, cannot marry (often barring a familiar), and obey their superior",
           "at_table": "How the vows and superior's orders constrain the magus is judged at the table."

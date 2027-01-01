@@ -15,6 +15,7 @@ from .conditions import (
     AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
+    CannotOwnVis,
     CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
@@ -27,6 +28,7 @@ from .conditions import (
     Holds,
     HoldsKindVirtue,
     HoldsShare,
+    HungersForVis,
     IgnoresSpecialties,
     IgnoresTheGift,
     IsAged,
@@ -223,10 +225,17 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
             records.VisLot: _f("taint", plain="id art pawns words taint_known"),
+            records.TaintedVisUsed: _f("taint", plain="pawns"),
+            records.SeasonYear: _f(plain="season year"),
+            records.VisHunger: _f(
+                nested="last_season_covered last_season_hungry",
+                plain="form levels_lost",
+            ),
             records.Character: _f(
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
-                "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
+                "personality_traits reputations conditions raw_vis tainted_vis_used "
+                "vis_hungers secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on "
                 "default_plan",
@@ -318,7 +327,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
-            MayStartWith: _f(nested=_FACT, plain="words"),
+            **dict.fromkeys(
+                (MayStartWith, CannotOwnVis), _f(nested=_FACT, plain="words")
+            ),
+            HungersForVis: _f(nested=_FACT, plain="chosen"),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),

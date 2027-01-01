@@ -65,6 +65,7 @@ from armarius.commands import (
     RefusedFor,
     RemoveSource,
     Seat,
+    SetTaintedVisUsed,
     SingleWriter,
     SwitchSource,
     TaintMark,
@@ -81,7 +82,7 @@ from armarius.records import (
 )
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
-from armarius.rules import vis_handed_over
+from armarius.rules import spend_vis, vis_handed_over
 from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader, SagaStore
 from armarius.store.transfer import export_saga, import_saga
@@ -397,14 +398,29 @@ def test_a_packs_taint_is_used_and_outlasts_its_pack_being_out_of_play(tmp_path:
             writer, path, RemoveSource(actor=Desk(), source_id=source.id)
         )
         assert "Bonisagus" not in kept.words and "Blight" not in kept.words
+        counted = SetTaintedVisUsed(
+            actor=SG,
+            read=RecordsRead({"bens": SEEDED}),
+            character_id="bens",
+            taint="practice:turnip_blight",
+            pawns=2,
+        )
+        applied(writer, path, counted)
         off = SwitchSource(actor=Desk(), source_id=source.id, in_play=False)
         assert isinstance(writer.submit(off).result(10), Applied)
 
         applied(writer, path, edit(BEN, lot=lot.id, pawns=3))
         applied(writer, path, edit(SG, lot=lot.id, pawns=2, mark=blight))
+        # What is there already is still counted, and can still be cleared.
+        spent = spend_vis(of(path, "bens"), {lot.id: 1}, played(writer, path))
+        assert [used.pawns for used in spent.character.tainted_vis_used] == [3]
+        applied(writer, path, replace(counted, pawns=0))
+        assert of(path, "bens").tainted_vis_used == ()
         now = RecordsRead({"bens": version(path, "bens")})
         again = replace(add(SG, mark=blight), read=now)
         assert_refused_unchanged(writer, path, again, match="no such Taint")
+        counted = replace(counted, read=now)
+        assert_refused_unchanged(writer, path, counted, match="no such Taint")
     [lot] = of(path, "bens").raw_vis
     assert (lot.pawns, lot.taint) == (2, "practice:turnip_blight")
 
@@ -529,6 +545,8 @@ async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
     assert (await ask(edited))["status"] == "applied"
     gift = {"type": "give_raw_vis", "lot_id": lot.id, "pawns": 1}
     gift["receiver_id"] = "cov-1"
+    consumed = {"type": "consume_vis_pawn", "lot_id": lot.id}
+    assert (await ask(consumed))["reason"] == "invalid"
     for bad in (
         {**added, "taint": INFERNAL},
         {**added, "taint_known": False},
@@ -546,6 +564,7 @@ async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
     for theirs in (
         {**added, **tainted, "type": "add_tainted_raw_vis"},
         {**edited, **tainted, "type": "edit_tainted_raw_vis"},
+        {"type": "set_tainted_vis_used", "taint": INFERNAL, "pawns": 0},
     ):
         assert (await ask(theirs))["reason"] == "not permitted"
     assert of(saga_path, "ch-ana").raw_vis == (replace(lot, pawns=4),)

@@ -123,7 +123,14 @@ from .questions import (
     ask,
     entered_roll_probe,
 )
-from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis, TaintMark
+from .raw_vis import (
+    AddRawVis,
+    DeleteRawVis,
+    EditRawVis,
+    GiveRawVis,
+    SetTaintedVisUsed,
+    TaintMark,
+)
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
 from .season_plans import PlanSeason, SetDefaultPlan
@@ -188,6 +195,7 @@ from .virtue_drafts import (
     VirtueFlawDraft,
     unexposed_virtue_parts,
 )
+from .vis_hunger import ConsumeVisPawn
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -250,6 +258,7 @@ __all__ = [
     "ChooseMythicKind",
     "ChooseTradition",
     "Command",
+    "ConsumeVisPawn",
     "CoverageDraft",
     "Create",
     "CreateAndTake",
@@ -341,6 +350,7 @@ __all__ = [
     "SetMedallionStyle",
     "SetMedics",
     "SetPortrait",
+    "SetTaintedVisUsed",
     "SetWhoRolls",
     "SingleWriter",
     "SourceSnapshot",

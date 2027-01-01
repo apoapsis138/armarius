@@ -44,9 +44,12 @@ from ..records import (
     SagaInfo,
     SagaSource,
     SeasonPlan,
+    SeasonYear,
     Secret,
     SourceEntry,
+    TaintedVisUsed,
     TakenEntry,
+    VisHunger,
     VisLot,
     Wound,
 )
@@ -379,6 +382,17 @@ FIELDS: Table = {
         },
         _always,
     ),
+    TaintedVisUsed: Shape(
+        {
+            "taint": Field("storyguide", None),
+            "pawns": Field("storyguide", None),
+        },
+        shown=_never,
+    ),
+    SeasonYear: _open("season", "year"),
+    VisHunger: _open(
+        "form", "last_season_covered", "last_season_hungry", "levels_lost"
+    ),
     Reputation: _open(
         "content", "type", "bad", "xp", "reach", "replaces", "replaces_type"
     ),
@@ -456,6 +470,9 @@ FIELDS: Table = {
             # As Conditions are. What a player isn't told of a lot they are shown
             # as no Taint at all.
             "raw_vis": Field("anyone", change=None, closed=_always),
+            # That there is a count at all says that they used some.
+            "tainted_vis_used": Field("storyguide", change=None),
+            "vis_hungers": Field("anyone", change=None, closed=_always),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

@@ -9,6 +9,7 @@ from ..records import SUPERNATURAL_REALMS
 from .conditions import (
     CreatedAsAnotherHouse,
     FactOfBlank,
+    HungersForVis,
     Opens,
     ZeroAlwaysBotches,
 )
@@ -97,6 +98,10 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
     _check_aims(entry)
     _check_other_houses(entry)
     for index, fact in enumerate(entry.facts):
+        if isinstance(fact, HungersForVis) and kinds.get(fact.chosen) != "form":
+            raise BadField(
+                "the entry has no such blank for a Form", "facts", index, "chosen"
+            )
         if not isinstance(fact, FactOfBlank) or not fact.chosen:
             continue
         if kinds.get(fact.chosen) != "ability":
