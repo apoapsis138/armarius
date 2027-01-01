@@ -1,0 +1,366 @@
+"""A hidden character known by name to whoever they share a lesson or a healing
+with: who comes to know it, what they read, and how it is forgotten."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from conftest import assert_refused_unchanged, new_saga, writer_on
+from lesson_kit import (
+    ANA,
+    CRYPT,
+    HALL,
+    HOME,
+    LIBRARY,
+    OTHER,
+    SG,
+    person,
+    scores,
+    taught,
+    teaching,
+)
+from season_kit import SPRING, STUDY, advance, planning, plans
+
+from armarius.calendarium import SeasonYear
+from armarius.commands import (
+    Applied,
+    Command,
+    Delete,
+    Desk,
+    ForgetName,
+    Put,
+    RecordsRead,
+    SetMedics,
+    SingleWriter,
+    UndoAdvance,
+    revealed_by_lesson,
+)
+from armarius.records import TROUPE, Character, Disclosure, Medic, SeasonPlan
+from armarius.remote.protocol import (
+    ForgetNameMsg,
+    build_command,
+    decode_client_message,
+)
+from armarius.seats import TABLE, Viewer, known_by_name, seat_view
+from armarius.store import InvalidRecord, SagaReader
+from armarius.store.transfer import export_saga, import_saga
+
+PLAYER, OTHERS = Viewer("ana", "player"), Viewer("ben", "player")
+STORYGUIDE, ANOTHER = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
+SUMMER = SeasonYear("Summer", 1220)
+
+MARCUS = person("marcus", "Marcus", owner="ana")
+JULIA = person("julia", "Julia", owner="ben", known=True)
+OTTO = person("otto", "Otto", known=True, abilities=scores(awareness=6, teaching=1))
+#: Whom no player reads, though there is plenty else to tell of.
+ISOLDE = person(
+    "isolde",
+    "Isolde",
+    storyguide_id="sg",
+    abilities=scores(awareness=5, teaching=1, chirurgy=3),
+    concept="A spy of Tremere",
+)
+#: One run by another storyguide, who can't read Isolde.
+VARIUS = person("varius", "Varius", storyguide_id="other", concept="An informer")
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    people = (MARCUS, JULIA, OTTO, ISOLDE, VARIUS)
+    return new_saga(tmp_path, CRYPT, HALL, LIBRARY, HOME, *people)
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        for player in ("ana", "ben"):
+            single.admit(player, "player")
+        for storyguide in ("sg", "other"):
+            single.admit(storyguide, "storyguide")
+        yield single
+
+
+def done(writer: SingleWriter, asked: Command | UndoAdvance) -> Applied:
+    result = writer.submit(asked).result(10)
+    assert isinstance(result, Applied), result
+    return result
+
+
+def read(path: Path, who: str) -> RecordsRead:
+    with SagaReader.open(path) as saga:
+        return RecordsRead(saga.versions([who]))
+
+
+def change(writer: SingleWriter, path: Path, who: str, **said: Any) -> None:
+    with SagaReader.open(path) as saga:
+        record = replace(saga.get(Character, who).record, **said)
+    done(writer, Put(actor=SG, read=read(path, who), record=record, words="Changed."))
+
+
+def give(writer: SingleWriter, path: Path, who: str = "isolde", **said: Any) -> None:
+    done(writer, planning(path, SG, who=who, activity=teaching(), **said))
+
+
+def join(
+    writer: SingleWriter, path: Path, who: str = "marcus", actor: Any = SG, **said: Any
+) -> None:
+    asked: dict[str, Any] = {"activity": taught(), "teacher_id": "isolde"} | said
+    done(writer, planning(path, actor, who=who, **asked))
+
+
+def told(path: Path) -> set[tuple[str, str]]:
+    with SagaReader.open(path) as saga:
+        return {(each.record_id, each.player_id) for each in saga.disclosures()}
+
+
+def name(path: Path, viewer: Viewer = PLAYER, who: str = "isolde") -> str:
+    with SagaReader.open(path) as saga:
+        return known_by_name(viewer, saga, who)
+
+
+def sent(path: Path, viewer: Viewer) -> str:
+    with SagaReader.open(path) as saga:
+        return repr(seat_view(saga, viewer))
+
+
+def tend(writer: SingleWriter, path: Path, **by: Any) -> None:
+    asked = SetMedics(actor=SG, read=read(path, "marcus"), character_id="marcus", **by)
+    done(writer, asked)
+
+
+def forget(path: Path, actor: Any = SG, player_id: str = "ana") -> ForgetName:
+    return ForgetName(
+        actor=actor,
+        read=read(path, "isolde"),
+        character_id="isolde",
+        player_id=player_id,
+    )
+
+
+def test_a_hidden_teacher_is_known_by_name_to_their_students_player_alone(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, place_id="crypt")
+    assert (told(path), name(path)) == (set(), "")
+    join(writer, path)
+    assert told(path) == {("isolde", "ana")}
+    assert name(path) == "Isolde"
+    # Nobody outside the lesson, no view of a shared screen, and nobody who
+    # reads the whole of them already.
+    for viewer in (OTHERS, TABLE, ANOTHER, STORYGUIDE, Viewer("ana", "storyguide")):
+        assert name(path, viewer) == ""
+    # What a seat is sent holds no part of them, the link's id included.
+    for viewer in (PLAYER, OTHERS):
+        for secret in ("Isolde", "isolde", "Tremere", "crypt"):
+            assert secret not in sent(path, viewer)
+
+
+def test_everyone_in_a_lesson_knows_whoever_is_hidden_in_it(
+    path: Path, writer: SingleWriter
+):
+    """Hidden students, to one there before them and to one who joins after."""
+    give(writer, path, "otto")
+    join(writer, path, teacher_id="otto")
+    join(writer, path, "isolde", teacher_id="otto")
+    join(writer, path, "varius", OTHER, teacher_id="otto")
+    assert told(path) == {("isolde", "ana"), ("varius", "ana")}
+    join(writer, path, "julia", teacher_id="otto")
+    both = {("isolde", "ben"), ("varius", "ben")}
+    assert told(path) == {("isolde", "ana"), ("varius", "ana")} | both
+    assert name(path, OTHERS, "varius") == "Varius"
+
+
+def test_the_lesson_rule_answers_before_anything_is_saved(
+    path: Path, writer: SingleWriter
+):
+    """What a form warns of is what planning it then saves, a lesson its teacher
+    is only now to give included."""
+    when: dict[str, Any] = {"id": "new", "year": 1220, "season": "Spring"}
+    gives = SeasonPlan(character_id="isolde", activity=teaching(), **when)
+    joins = SeasonPlan(
+        character_id="marcus", activity=taught(), teacher_id="isolde", **when
+    )
+    with SagaReader.open(path) as saga:
+        assert revealed_by_lesson(saga, joins) == ()
+        (one,) = revealed_by_lesson(saga, joins, gives)
+        assert revealed_by_lesson(saga, replace(joins, activity=STUDY)) == ()
+    assert (one.hidden.name, one.shared_with.name) == ("Isolde", "Marcus")
+    give(writer, path)
+    with SagaReader.open(path) as saga:
+        assert revealed_by_lesson(saga, joins) == (
+            replace(one, hidden=saga.get(Character, "isolde").record),
+        )
+    join(writer, path)
+    with SagaReader.open(path) as saga:
+        assert revealed_by_lesson(saga, joins) == ()
+
+
+def test_a_hidden_medic_is_known_by_name_to_their_patients_player(
+    path: Path, writer: SingleWriter
+):
+    tend(writer, path, physician=Medic(name="Someone", score=2))
+    assert told(path) == set()
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    assert told(path) == {("isolde", "ana")}
+    assert "isolde" not in sent(path, PLAYER) and "Isolde" not in sent(path, PLAYER)
+
+    # One who knows who tends them may leave them be or send them away.
+    def asks(medic: Any) -> None:
+        about = read(path, "marcus")
+        done(
+            writer,
+            SetMedics(actor=ANA, read=about, character_id="marcus", chirurgeon=medic),
+        )
+
+    asks("keep")
+    assert _chirurgeon(path) is not None
+    asks(None)
+    assert _chirurgeon(path) is None
+    # Having been named once, they are known still.
+    assert name(path) == "Isolde"
+
+
+def _chirurgeon(path: Path) -> Medic | None:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, "marcus").record.chirurgeon
+
+
+def test_what_the_whole_troupe_plays_tells_every_player(
+    path: Path, writer: SingleWriter
+):
+    change(writer, path, "marcus", owner=TROUPE)
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    assert name(path) == name(path, OTHERS) == "Isolde"
+    assert name(path, TABLE) == ""
+
+
+def test_a_name_is_read_as_it_stands_and_only_while_the_rest_is_hidden(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path)
+    join(writer, path)
+    change(writer, path, "isolde", name="Ilse")
+    assert name(path) == "Ilse"
+    change(writer, path, "isolde", known=True)
+    assert name(path) == ""
+    change(writer, path, "isolde", known=False)
+    assert name(path) == "Ilse"
+    gone = Delete(actor=SG, read=read(path, "isolde"), character_id="isolde")
+    done(writer, gone)
+    assert (name(path), told(path)) == ("", set())
+
+
+def test_undoing_an_advance_takes_no_name_back(path: Path, writer: SingleWriter):
+    give(writer, path, season=SUMMER)
+    for who, actor in (("marcus", SG), ("julia", SG), ("varius", OTHER), ("otto", SG)):
+        done(writer, planning(path, actor, who=who, activity=STUDY))
+    done(writer, planning(path, SG, who="isolde", activity=STUDY))
+    advance(writer, path)
+    join(writer, path, season=SUMMER)
+    with SagaReader.open(path) as saga:
+        now = saga.change_counter
+    done(writer, UndoAdvance(actor=Desk(), confirm_at=now))
+    assert [each.season for each in plans(path)] == [SPRING.season]
+    assert name(path) == "Isolde"
+
+
+def test_a_name_forgotten_is_told_again_only_by_a_lesson_newly_shared(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path)
+    give(writer, path, season=SUMMER)
+    join(writer, path)
+    for actor in (ANA, OTHER):
+        asked = forget(path, actor)
+        assert_refused_unchanged(writer, path, asked, reason="not permitted")
+    assert done(writer, forget(path)).event is not None
+    with SagaReader.open(path) as saga:
+        entry = saga.diary()[-1]
+    assert entry.words.endswith(" no longer knows Isolde by name.")
+    assert entry.about == {"isolde"}
+    assert name(path) == ""
+    assert_refused_unchanged(writer, path, forget(path), match="doesn't know them")
+    # The same plan saved again is no new lesson.
+    join(writer, path)
+    give(writer, path, parma_covers_students=False)
+    assert name(path) == ""
+    join(writer, path, season=SUMMER)
+    assert name(path) == "Isolde"
+
+
+def test_forgetting_over_the_wire():
+    sent_by = {
+        "type": "forget_name",
+        "request_id": "r-1",
+        "character_id": "isolde",
+        "read": {"isolde": 1},
+        "as_role": "storyguide",
+        "player_id": "ana",
+    }
+    message = decode_client_message(json.dumps(sent_by).encode())
+    assert isinstance(message, ForgetNameMsg)
+    assert build_command(message, "sg") == ForgetName(
+        actor=SG,
+        read=RecordsRead({"isolde": 1}),
+        character_id="isolde",
+        player_id="ana",
+    )
+
+
+def test_an_export_keeps_who_was_told(path: Path, writer: SingleWriter, tmp_path: Path):
+    give(writer, path)
+    join(writer, path)
+    copy = tmp_path / "copy.armarius"
+    with SagaReader.open(path) as saga:
+        said = export_saga(saga)
+    import_saga(said, copy).close()
+    assert told(copy) == {("isolde", "ana")}
+
+    document = json.loads(said)
+    (row,) = document["disclosures"]
+    for damaged in (
+        [row, row],
+        [row | {"record_id": "nobody"}],
+        [row | {"record_id": "crypt"}],
+        [row | {"degree": "fully"}],
+        [row | {"player_id": ""}],
+    ):
+        with pytest.raises(InvalidRecord):
+            import_saga(
+                json.dumps(document | {"disclosures": damaged}),
+                tmp_path / "damaged.armarius",
+            )
+    del document["disclosures"]
+    import_saga(json.dumps(document), tmp_path / "older.armarius").close()
+    assert told(tmp_path / "older.armarius") == set()
+
+
+def test_a_player_taken_off_the_saga_leaves_nothing_they_were_told(
+    path: Path, writer: SingleWriter
+):
+    cei = writer.seats.create_player("Cei", "player")
+    change(writer, path, "marcus", owner=cei.id)
+    give(writer, path)
+    join(writer, path)
+    join(writer, path, "julia")
+    assert told(path) == {("isolde", "ben"), ("isolde", cei.id)}
+    change(writer, path, "marcus", owner="")
+    writer.seats.remove_player(cei.id)
+    assert told(path) == {("isolde", "ben")}
+
+
+def test_telling_a_name_raises_no_version_of_who_it_is(
+    path: Path, writer: SingleWriter
+):
+    """A seat that reads them would otherwise see a change it can't explain."""
+    before = read(path, "isolde")
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    assert told(path) == {("isolde", "ana")}
+    assert read(path, "isolde") == before
+    with pytest.raises(ValueError, match="degree"):
+        Disclosure(record_id="isolde", player_id="ana", degree=cast(Any, "fully"))

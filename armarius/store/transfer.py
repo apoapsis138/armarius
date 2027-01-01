@@ -14,13 +14,14 @@ import base64
 from pathlib import Path
 from typing import Final, Literal
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, TypeAdapter, ValidationError, field_validator
 
-from ..records import Role, SagaDate
+from ..records import Character, Disclosure, Role, SagaDate
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .game_state import (
     FORMAT_VERSION,
+    GameState,
     GameStateMemento,
     HeldIn,
     PictureListing,
@@ -68,6 +69,12 @@ class PlayerEntry(Strict):
     role: Role
 
 
+class DisclosureEntry(Strict):
+    record_id: str
+    player_id: str
+    degree: str
+
+
 class _Envelope(Strict):
     format: Literal["armarius-saga"]
     format_version: int
@@ -81,6 +88,8 @@ class SagaDocument(GameStateMemento[PictureEntry], _Envelope):
     #: Absent from an export made before sagas kept Players. Carries ids,
     #: names and roles only: never passcode hashes, credentials or requests.
     players: list[PlayerEntry] = Field(default_factory=list[PlayerEntry])
+    #: Absent from an export made before sagas kept them.
+    disclosures: list[DisclosureEntry] = Field(default_factory=list[DisclosureEntry])
 
 
 def export_saga(saga: SagaReads) -> str:
@@ -115,6 +124,12 @@ def _document_of(saga: SagaReads) -> SagaDocument:
         ],
         players=[
             PlayerEntry(id=p.id, name=p.name, role=p.role) for p in saga.players()
+        ],
+        disclosures=[
+            DisclosureEntry(
+                record_id=told.record_id, player_id=told.player_id, degree=told.degree
+            )
+            for told in saga.disclosures()
         ],
         **shared,
     )
@@ -156,6 +171,25 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
     return data
 
 
+def _disclosed(document: SagaDocument, state: GameState) -> list[Disclosure]:
+    """Who was told of what, each of a character the document holds."""
+    once(
+        "disclosure",
+        ((each.record_id, each.player_id) for each in document.disclosures),
+        _HELD_IN,
+    )
+    people = {each.id for each in state.records if isinstance(each, Character)}
+    if any(each.record_id not in people for each in document.disclosures):
+        raise InvalidRecord("The import says who was told of a character it lacks.")
+    checker = TypeAdapter(Disclosure)
+    try:
+        return [checker.validate_python(dict(each)) for each in document.disclosures]
+    except ValidationError as error:
+        raise InvalidRecord(
+            f"A disclosure in the import is damaged ({boundary.problem(error)})."
+        ) from None
+
+
 def _build(path: Path, document: SagaDocument) -> None:
     state = checked(document, _HELD_IN)
     players = [
@@ -163,6 +197,7 @@ def _build(path: Path, document: SagaDocument) -> None:
         for entry in document.players
     ]
     once("player", ((p.id,) for p in players), _HELD_IN)
+    disclosed = _disclosed(document, state)
     kept = [(entry, _picture_bytes(entry)) for entry in document.pictures]
     with SagaStore.create(path, state.info) as saga:
         with saga.write() as tx:
@@ -176,6 +211,8 @@ def _build(path: Path, document: SagaDocument) -> None:
                 tx.keep_source(source)
             for left in state.overflow:
                 tx.keep_overflow(left.record_id, left.book, left.path, left.value)
+            for told in disclosed:
+                tx.disclose(told)
             for line in document.diary:
                 tx.keep_diary(
                     line.date,

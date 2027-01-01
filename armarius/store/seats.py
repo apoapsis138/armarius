@@ -584,6 +584,7 @@ class SeatRepository(SeatAuthReads):
                 )
             conn.execute("INSERT INTO retired_player (id) VALUES (?)", (player_id,))
             conn.execute("DELETE FROM player WHERE id = ?", (player_id,))
+            conn.execute("DELETE FROM disclosure WHERE player_id = ?", (player_id,))
 
     def set_passcode(
         self,

@@ -40,6 +40,7 @@ from ..rules import (
 from ..seats import seen
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
+from .disclosing import reveal, revealed_by_lesson
 from .lessons import lesson_given
 from .reading import books_had, in_their_season
 from .season_work import may_go_on_with, order_of, spent_in, when
@@ -172,7 +173,7 @@ class PlanSeason(Command):
         new = self._whole(first, changing, plans, placed)
         said = season_label(context, self.activity)
         if self.later:
-            return self._change_rest(change, name, new, changing[0], said)
+            return self._change_rest(change, name, new, changing, said)
         run_id = _run_id(len(new), self.until)
         for each in new:
             made = replace(each, run_id=run_id, goal=self.until)
@@ -180,6 +181,7 @@ class PlanSeason(Command):
                 change.write.put(made)
             else:
                 change.write.create(made)
+        _reveal_joined(change, new, changing)
         span = self._span([when(each) for each in new])
         return f"{name} is to spend {span} in {said}{_aim(self.until)}.{self._ruled()}"
 
@@ -581,16 +583,17 @@ class PlanSeason(Command):
         change: Change,
         name: str,
         plans: list[SeasonPlan],
-        first: SeasonPlan,
+        changing: list[SeasonPlan],
         said: str,
     ) -> str:
         """Save what is left of a run. It keeps its goal if they go on doing the
-        same, which `first` says they were."""
-        goal = self._goal([first])
+        same as in `changing`, which these were."""
+        goal = self._goal(changing)
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
         for each in plans:
             change.write.put(replace(each, run_id=run_id, goal=goal))
+        _reveal_joined(change, plans, changing)
         span = self._span([when(each) for each in plans])
         return f"{name} is now to spend {span} in {said}{_aim(goal)}.{self._ruled()}"
 
@@ -700,3 +703,19 @@ class SetDefaultPlan(CharacterCommand):
             return f"{name} spends a season nobody planned as the rules say."
         did = season_label(after, self.activity)
         return f"{name} spends a season nobody planned in {did}."
+
+
+def _reveal_joined(
+    change: Change, saved: Iterable[SeasonPlan], were: Iterable[SeasonPlan]
+) -> None:
+    """Reveal whoever is hidden in each lesson that `saved` gives or joins. One
+    left as `were` has it tells nobody again what they have been made to forget."""
+    before = {each.id: each for each in were}
+    for plan in saved:
+        old = before.get(plan.id)
+        if (
+            old is None
+            or (old.teacher_id, old.place_id) != (plan.teacher_id, plan.place_id)
+            or not _is_same(old.activity, plan.activity)
+        ):
+            reveal(change, revealed_by_lesson(change.saga, plan))

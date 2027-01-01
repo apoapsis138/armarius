@@ -798,6 +798,18 @@ _V35 = (
     "CREATE INDEX season_plan_book ON season_plan (book_id)",
 )
 
+#: Who was told of what, apart from the records themselves: putting a season
+#: back replaces every record, and nobody forgets a name by it. So `record_id` is
+#: no foreign key, and a row outlives its record in case that is put back.
+_V36 = (
+    """CREATE TABLE disclosure (
+        record_id TEXT NOT NULL CHECK (record_id <> ''),
+        player_id TEXT NOT NULL CHECK (player_id <> ''),
+        degree TEXT NOT NULL CHECK (degree <> ''),
+        PRIMARY KEY (record_id, player_id)
+    ) STRICT""",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -835,4 +847,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V33),
     _statements(_V34),
     _statements(_V35),
+    _statements(_V36),
 )

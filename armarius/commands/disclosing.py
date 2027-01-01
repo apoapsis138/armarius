@@ -1,0 +1,113 @@
+"""Who comes to know a hidden character's name by what is planned with them, and
+forgetting it again.
+
+One plain function says who is revealed to whom, and a lesson and a medic both
+ask it: what is warned of before a change is what the change then saves."""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass
+
+from ..records import TROUPE, UNNAMED, Character, Disclosure, Medic, SeasonPlan
+from ..seats import TABLE, can_read
+from ..store import SagaReads
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
+from .lessons import lesson_given, students_of
+
+
+@dataclass(frozen=True, slots=True)
+class Reveal:
+    """One hidden character whose name another's player comes to know."""
+
+    hidden: Character
+    #: Whoever they share the season or the care with.
+    shared_with: Character
+
+    @property
+    def told(self) -> Disclosure:
+        return Disclosure(record_id=self.hidden.id, player_id=self.shared_with.owner)
+
+
+def revealed_by_lesson(
+    saga: SagaReads, plan: SeasonPlan, teaches: SeasonPlan | None = None
+) -> tuple[Reveal, ...]:
+    """Whom `plan`, saved or not, would reveal to whom by the lesson it gives or
+    joins; `teaches` is its teacher's own plan, where the saga has none. Everyone
+    in the lesson comes to know everyone else in it. Whoever shows any of it
+    leaves out who its reader may not know of."""
+    if plan.activity.is_given:
+        given = plan
+    elif plan.activity.is_taken:
+        given = teaches or lesson_given(saga, plan)
+    else:
+        given = None
+    if given is None:
+        return ()
+    there = {each.character_id for each in students_of(saga, given)}
+    there |= {given.character_id, plan.character_id}
+    people = [saga.get(Character, each).record for each in sorted(there)]
+    return _between(saga, people, people)
+
+
+def revealed_by_medic(
+    saga: SagaReads, patient: Character, medic: Medic | None
+) -> tuple[Reveal, ...]:
+    """Whom naming `medic` would reveal to the patient's player."""
+    if medic is None or medic.character_id is None:
+        return ()
+    who = saga.get(Character, medic.character_id).record
+    return _between(saga, [who], [patient])
+
+
+def _between(
+    saga: SagaReads, people: Iterable[Character], others: Collection[Character]
+) -> tuple[Reveal, ...]:
+    """Each of `people` no player can read, to each of `others` a player plays
+    who doesn't know their name already."""
+    found: list[Reveal] = []
+    for hidden in people:
+        if can_read(TABLE, hidden):
+            continue
+        knows = {each.player_id for each in saga.disclosures(hidden.id)}
+        if TROUPE not in knows:
+            found += (
+                Reveal(hidden, each)
+                for each in others
+                if each.owner and each.owner not in knows
+            )
+    return tuple(found)
+
+
+def reveal(change: Change, reveals: Iterable[Reveal]) -> None:
+    for each in reveals:
+        change.write.disclose(each.told)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ForgetName(Command):
+    """Have a Player no longer know a hidden character by name, as memory magic
+    does. What they share afterwards tells them again."""
+
+    read: RecordsRead
+    character_id: str
+    #: TROUPE for what every Player was told at once.
+    player_id: str
+
+    def apply(self, change: Change) -> str:
+        refuse_others_read(self.character_id, self.read, "Forgetting a name")
+        who = change.saga.get(Character, self.character_id).record
+        known_to = {each.player_id for each in change.saga.disclosures(who.id)}
+        if self.player_id not in known_to:
+            raise Refusal("That player doesn't know them by name.")
+        change.write.forget_disclosure(who.id, self.player_id)
+        whose = player_called(change.saga, self.player_id)
+        return f"{whose} no longer knows {who.name or UNNAMED} by name."
+
+
+def player_called(saga: SagaReads, player_id: str) -> str:
+    """A Player by name, as their character's storyguide reads it."""
+    if player_id == TROUPE:
+        return "Every player"
+    names = {each.id: each.name for each in saga.players()}
+    return names.get(player_id, "A player")

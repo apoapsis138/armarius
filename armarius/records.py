@@ -1795,6 +1795,27 @@ def _check_short_name(value: str, what: str) -> None:
         raise ValueError(f"{what}'s name is too long.")
 
 
+#: How much of a record somebody has been told of. "aware" is its name alone.
+Degree = Literal["aware"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Disclosure:
+    """What a Player has been told of a record they can't read. It is no part of
+    that record, and lasts whatever becomes of it until it is forgotten."""
+
+    record_id: str
+    #: A Player's id, or TROUPE for every Player there is or will be.
+    player_id: str
+    degree: Degree = "aware"
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.record_id, "disclosed record's id")
+        check_plain_id(self.player_id, "id of who it is disclosed to")
+        if self.degree not in get_args(Degree):
+            raise ValueError(f"A degree must be {choices_text(Degree)}.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Medic(Kept):
     """Who tends someone's wounds: a character of the saga, the patient

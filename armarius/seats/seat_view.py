@@ -13,7 +13,16 @@ from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from functools import cached_property
 from typing import cast, final
 
-from ..records import Book, Character, Kept, Medic, Record, SagaDate, SeasonPlan
+from ..records import (
+    UNNAMED,
+    Book,
+    Character,
+    Kept,
+    Medic,
+    Record,
+    SagaDate,
+    SeasonPlan,
+)
 from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -265,6 +274,23 @@ def reads(viewer: Viewer, saga: SagaReads, record: Record) -> bool:
     """Whether `viewer` may know that `record`, as `saga` holds it, exists."""
     with saga.snapshot():
         return _Reader.of(saga, viewer).reads(record)
+
+
+def known_by_name(viewer: Viewer, saga: SagaReads, character_id: str | None) -> str:
+    """What a character `viewer` can't read is called now, if their player was
+    told of them; empty for anyone else, one they can read included. It is all
+    that they may have: no id, link, score or version goes with it, and every
+    question of what they may read is answered as if it weren't so."""
+    if character_id is None or not viewer.is_named_player:
+        return ""
+    with saga.snapshot():
+        told = saga.disclosures(character_id)
+        if not any(viewer.was_told(each) for each in told):
+            return ""
+        found = _linked(saga, character_id)
+        if not isinstance(found, Character) or can_read(viewer, found):
+            return ""
+        return found.name or UNNAMED
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:

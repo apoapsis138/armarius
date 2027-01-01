@@ -36,8 +36,9 @@ from .typed_gear import drop_all_typed_gear
 #: and Encumbrance, version 3 had covenants that stood on no Place, and version
 #: 4 had a Calendar entry's `repeat` and date, and an imported event's
 #: `named_day`, for a recurrence. A file of version 5 or before is read as having no Season
-#: plans, and one of version 6 or before no books.
-FORMAT_VERSION: Final = 7
+#: plans, and one of version 6 or before no books. An
+#: export of version 7 or before says nothing of who was told of what.
+FORMAT_VERSION: Final = 8
 
 
 @dataclass(frozen=True, slots=True)

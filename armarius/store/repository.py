@@ -26,6 +26,7 @@ from typing import Any, Final, Self, cast
 from ..records import (
     SEASONS,
     Book,
+    Disclosure,
     Place,
     Record,
     Role,
@@ -418,6 +419,22 @@ class SagaReads:
         except InvalidRecord as error:
             raise DamagedSaga(f"A Player in the saga is damaged: {error}") from None
 
+    def disclosures(self, record_id: str | None = None) -> tuple[Disclosure, ...]:
+        """Who was told of a record still in the saga, or of every one."""
+        rows = self._rows(
+            "SELECT d.record_id, d.player_id, d.degree FROM disclosure AS d "
+            "JOIN record AS r ON r.id = d.record_id "
+            "WHERE ?1 IS NULL OR d.record_id = ?1 ORDER BY d.record_id, d.player_id",
+            (record_id,),
+        )
+        try:
+            return tuple(
+                Disclosure(record_id=of, player_id=to, degree=degree)
+                for of, to, degree in rows
+            )
+        except ValueError as error:
+            raise DamagedSaga(f"Who was told of a record is damaged: {error}") from None
+
     def retired_players(self) -> frozenset[str]:
         """Every removed Player id that may never be reused."""
         rows = self._rows("SELECT id FROM retired_player")
@@ -765,8 +782,10 @@ class Transaction:
                     "UNION ALL "
                     "SELECT 1 FROM diary_record_id WHERE id = ? "
                     "UNION ALL "
-                    "SELECT 1 FROM diary_about WHERE record_id = ? LIMIT 1",
-                    (candidate, candidate, candidate),
+                    "SELECT 1 FROM diary_about WHERE record_id = ? "
+                    "UNION ALL "
+                    "SELECT 1 FROM disclosure WHERE record_id = ? LIMIT 1",
+                    (candidate,) * 4,
                 ).fetchone()
                 is not None
             )
@@ -825,6 +844,25 @@ class Transaction:
             self._change()
             self._connection.execute(
                 "UPDATE season_plan SET book_id = NULL WHERE book_id = ?", (book_id,)
+            )
+
+    def disclose(self, told: Disclosure) -> None:
+        """Keep that they were told. The record keeps its version, which whoever
+        reads it would otherwise see change for nothing they can see."""
+        with self._all_or_nothing():
+            self._change()
+            self._connection.execute(
+                "INSERT INTO disclosure (record_id, player_id, degree) "
+                "VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                (told.record_id, told.player_id, told.degree),
+            )
+
+    def forget_disclosure(self, record_id: str, player_id: str) -> None:
+        with self._all_or_nothing():
+            self._change()
+            self._connection.execute(
+                "DELETE FROM disclosure WHERE record_id = ? AND player_id = ?",
+                (record_id, player_id),
             )
 
     def _note_whose(self, kind: Kind[Record], record_id: str | None = None) -> None:
@@ -982,7 +1020,8 @@ class Transaction:
     ) -> set[str]:
         """Replace only the game-state tables from a Memento snapshot in this
         transaction, stamping every restored record's `version` with the new
-        monotonic `change_counter` and leaving `diary` untouched."""
+        monotonic `change_counter` and leaving `diary` and `disclosure`
+        untouched."""
         with self._all_or_nothing():
             stamp = self._change()
             before_ids = {
