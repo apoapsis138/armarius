@@ -63,9 +63,13 @@ def event_text(text: str) -> str:
     """A Saga source's entry, written as JSON: a `named_day` as the `event` it
     is, and any other as it stands."""
     try:
-        read = json.loads(text)
+        return _event_text(text)
     except ValueError, RecursionError:
         return text
+
+
+def _event_text(text: str) -> str:
+    read = json.loads(text)
     if not isinstance(read, dict):
         return text
     entry = cast("dict[str, object]", read)

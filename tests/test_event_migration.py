@@ -89,6 +89,9 @@ PROCESSION: dict[str, Any] = {
 }
 
 
+TOO_DEEP = "[" * 100_000 + "]" * 100_000
+
+
 def _aged_entry(fields: dict[str, Any], entry_id: str) -> None:
     del fields["recurrence"]
     fields.update(OLD_ENTRIES[entry_id])
@@ -278,9 +281,33 @@ def test_a_damaged_older_entry_is_left_as_it_was_and_refused(
         '{"kind": "named_day", "month": 6, "day": 24, "first_year": 1220}',
         '{"kind": "named_day", "month": 6, "day": 24, "weekday": null}',
         '{"kind": "named_day", "month": 6, "day": 24, "recurrence": {}}',
-        "[" * 100_000 + "]" * 100_000,
+        TOO_DEEP,
+        # Python reads JSON this deep, and can't write it.
+        '{"kind": "named_day", "month": ' + "[" * 7000 + "]" * 7000 + ', "day": 24}',
+        '{"kind": "named_day", "month": 6, "day": 24, "x": '
+        + '{"a":' * 7000
+        + "{}"
+        + "}" * 7001,
     ],
-    ids=range(9),
+    ids=range(11),
 )
 def test_a_source_entry_that_is_no_older_event_is_left_as_it_was(text: str):
     assert event_text(text) == text
+
+
+@pytest.mark.parametrize("table", ["calendar_entry", "place"])
+def test_a_saga_with_a_row_too_deep_to_read_is_refused_as_damaged(
+    path: Path, table: str
+):
+    _age(path)
+    raw = sqlite3.connect(path)
+    # As a damaged file could hold it.
+    raw.execute("PRAGMA ignore_check_constraints = ON")
+    raw.execute(f"UPDATE {table} SET body = ?", (TOO_DEEP,))
+    raw.commit()
+    raw.close()
+    with pytest.raises(InvalidRecord, match="The saga is damaged"):
+        SagaStore.open(path)
+    raw = sqlite3.connect(path)
+    assert raw.execute("PRAGMA user_version").fetchone() == (27,)
+    raw.close()

@@ -213,10 +213,11 @@ _V5 = (
 def _object_in(body: str) -> dict[str, object] | None:
     """The JSON object in a row's body, or None if it holds something else,
     which is left for the store's door to refuse. InvalidRecord if Python
-    can't read it: SQLite takes a whole number of any length."""
+    can't read it: SQLite takes a whole number of any length, and a damaged
+    file may nest too deep."""
     try:
         fields = json.loads(body)
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise InvalidRecord(f"The saga is damaged: {error}") from None
     return cast("dict[str, object]", fields) if isinstance(fields, dict) else None
 
