@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import Final, Literal
+from typing import ClassVar, Final
 
 from ..calendarium import SeasonYear, days_in, next_season, season_of
 from ..catalog import Catalog
@@ -18,12 +18,13 @@ from ..commands import (
     PlanSeason,
     RecordsRead,
     Refusal,
+    Refused,
     SeasonRuling,
     SetDefaultPlan,
     auras_today,
 )
-from ..commands.season_plans import TooLittleWork
-from ..commands.season_work import order_of, when
+from ..commands.season_plans import TooLittleWork, is_same_activity
+from ..commands.season_work import order_of, season_problem, when
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
@@ -54,7 +55,16 @@ from ..seats import Viewer, seen
 from ..store import SagaReads
 from .creation import called, text
 from .entry_choices import Asking
-from .forms import ActForm, ActRequest, Answer, Asked, Choice, FormRequest, Question
+from .forms import (
+    OUT_OF_DATE,
+    ActForm,
+    ActRequest,
+    Answer,
+    Asked,
+    Choice,
+    FormRequest,
+    Question,
+)
 from .places import with_aura
 from .season_plans import how_far
 from .season_questions import OFFERED, Asks
@@ -116,11 +126,18 @@ class PlanSeasonForm:
     character_id: str
     #: None for the first one nobody planned.
     season: SeasonYear | None = None
-    #: What it must find planned already, to change: that season's plan, or the
-    #: rest of its run too. Empty for a season that may have none.
-    changes: Literal["", "one", "run"] = ""
+    #: The plans it must find there still, to change: that season's, or the rest
+    #: of its run too. Empty for a season that may have none.
+    changes: tuple[str, ...] = ()
     #: Whether it starts from what they did last before it.
     repeats: bool = False
+    title: ClassVar[str] = "Plan Season"
+
+    def prepare(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | Refused:
+        made = self.request(saga, viewer, catalog)
+        return Refused("stale", OUT_OF_DATE) if made is None else made
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -138,14 +155,15 @@ class PlanSeasonForm:
             open_to_it = season in free if held is None else not held.applied
             if season is None or not open_to_it:
                 return None
-            run = rest_of_run(season, plans) if self.changes == "run" else ()
-            if self.changes and held is None or len(run) == 1:
+            run = rest_of_run(season, plans)
+            changing = run if len(self.changes) > 1 else run[:1]
+            if self.changes and self.changes != tuple(each.id for each in changing):
                 return None
             starts = last_before(season, plans) if self.repeats else held
             if self.repeats and starts is None:
                 return None
             was = starts.activity if starts else None
-            places, place = _places(saga, viewer, catalog, found, starts)
+            places, place = _places(saga, viewer, catalog, found, starts, held)
             asks = _asks(saga, viewer, found, was)
         planning = _Planning(
             found=found,
@@ -155,7 +173,8 @@ class PlanSeasonForm:
             season=season,
             held=held,
             was=was,
-            run=run,
+            run=changing if len(changing) > 1 else (),
+            in_run=len(run) > 1,
             places=places,
             place=place,
             asks=asks,
@@ -168,7 +187,7 @@ class PlanSeasonForm:
             return command
 
         return FormRequest(
-            title=f"Plan Season: {called(found.seen)}",
+            title=f"{self.title}: {called(found.seen)}",
             asks=lambda given: planning.worked_out(given)[0],
             build=build,
             confirm="Save",
@@ -200,22 +219,25 @@ def _places(
     catalog: Catalog,
     found: Subject,
     was: SeasonPlan | None,
+    held: SeasonPlan | None,
 ) -> tuple[dict[str, str], str]:
     """Each Place the asker knows of, by id, with its aura, and the one to start
-    from. Where that is one they don't know of, it is as if none was said."""
+    from: where it `was` spent, or where it is saved if none is said. One they
+    don't know of is as if none was said."""
     with saga.snapshot():
         known = {
             each.place.record.id: with_aura(each)
             for each in auras_today(saga, catalog, viewer).values()
         }
-        place_id = was.place_id if was else None
-        if was is None and found.character.covenant_id:
+        saved = held.place_id if held else None
+        if held is None and found.character.covenant_id:
             home = seen(viewer, saga, found.character.covenant_id)
             if home is not None and isinstance(home.record, Covenant):
-                place_id = home.record.place_id
+                saved = home.record.place_id
     named = dict(sorted(known.items(), key=lambda each: each[1].casefold()))
-    if place_id in known:
-        return named, str(place_id)
+    for place_id in (was.place_id if was else None, saved):
+        if place_id in known:
+            return named, str(place_id)
     return {_UNSAID: "Not said", **named}, _UNSAID
 
 
@@ -233,6 +255,8 @@ class _Planning:
     was: Activity | None
     #: What it changes of a run; empty unless it changes the rest of one.
     run: tuple[SeasonPlan, ...]
+    #: Whether others of its run come after it.
+    in_run: bool
     places: Mapping[str, str]
     place: str
     asks: Mapping[ActivityName, Asks]
@@ -271,24 +295,34 @@ class _Planning:
             ruling=SeasonRuling(days_away=days) if self._rules else None,
         )
         refusal = command.why_not(self.found.context, self.plans)
+        excused = bool(self.held and self.held.work_excused)
         if isinstance(refusal, TooLittleWork) and self._rules:
-            excused = bool(self.held and self.held.work_excused)
             if asking.yes(
                 "excused", "Allow too few seasons of work", str(refusal), excused
             ):
                 ruling = SeasonRuling(days_away=days, work_excused=True)
                 command = replace(command, ruling=ruling)
                 refusal = command.why_not(self.found.context, self.plans)
+        elif self._rules:
+            # What was ruled before stands, though they owe no more without it.
+            held = self.held
+            alike = held is not None and is_same_activity(held.activity, activity)
+            ruling = SeasonRuling(days_away=days, work_excused=excused and alike)
+            same = days == (held.days_away if held else 0)
+            command = replace(command, ruling=None if same else ruling)
         if refusal is not None:
             asking.wrong(str(refusal))
         tables: tuple[SectionView, ...] = ()
+        problem = ""
         if 0 <= days <= days_in(season):
-            lost = time_lost(self.found.character, season, days)
-            tables = would_give(self.found.context, activity, lost)
+            context = self.found.context
+            lost = time_lost(context.character, season, days)
+            problem = season_problem(context, activity, season, lost)
+            tables = () if problem else would_give(context, activity, lost)
         return (
             replace(
                 asking.asked(),
-                says="",
+                says="" if refusal else problem,
                 tables=tables,
                 facts=(self._owed(season.year, refusal),),
             ),
@@ -316,6 +350,9 @@ class _Planning:
             # It changes the seasons there are, and adds and drops none.
             many = f"This season and {len(self.run) - 1} after it"
             offered = {_UNTIL: offered[_UNTIL]} if goal else {_REST: many}
+        elif self.in_run:
+            # The season after it is planned already.
+            offered = {_ONCE: offered[_ONCE]}
         picked = asking.pick("for", "For", offered, next(iter(offered)))
         if picked == _SEVERAL:
             return asking.number("times", "Seasons", 2), None
@@ -482,19 +519,20 @@ class EditSeasonForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> ActRequest | None:
-        alone = PlanSeasonForm(
-            character_id=self.character_id, season=self.season, changes="one"
-        )
         with saga.snapshot():
             read = planner(saga, viewer, self.character_id, catalog)
             run = rest_of_run(self.season, read[1]) if read else ()
+            ids = tuple(each.id for each in run)
+            alone = PlanSeasonForm(
+                character_id=self.character_id, season=self.season, changes=ids[:1]
+            )
             if len(run) == 1:
                 return alone.request(saga, viewer, catalog)
         if not run:
             return None
 
         def build(answers: Mapping[str, Answer]) -> ActForm:
-            return replace(alone, changes="run") if _has_later(answers) else alone
+            return replace(alone, changes=ids) if _has_later(answers) else alone
 
         return FormRequest[ActForm](
             title=f"Edit {self.season}",

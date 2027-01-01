@@ -10,7 +10,15 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pytest
-from conftest import INFO, MAY_CAST, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    INFO,
+    MAY_CAST,
+    KeepAsIs,
+    assert_refused_unchanged,
+    new_saga,
+    writer_on,
+)
+from rules_kit import wound
 from season_kit import SPRING, STUDY, THEORY, plans
 
 from armarius import rules
@@ -18,7 +26,13 @@ from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, SingleWriter
 from armarius.port import Act, Asked, SectionView, SheetView, character_sheet
-from armarius.port.forms import ActForm, Answer
+from armarius.port.forms import (
+    OUT_OF_DATE,
+    ActForm,
+    Answer,
+    PreparedForm,
+    prepare_next,
+)
 from armarius.port.plan_season import (
     DefaultPlanForm,
     DropSeasonForm,
@@ -55,6 +69,7 @@ HALL = Place(
     auras=(Aura(realm="magic", rating=3, known=True),),
 )
 CRYPT = Place(id="crypt", name="The Crypt")
+GARDEN = Place(id="garden", name="Garden", known=True)
 ORDER = Covenant(id="order", name="Durenmar", known=True, place_id="hall")
 MARCUS = Character(
     id="marcus",
@@ -105,7 +120,7 @@ NO_MORE = replace(
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
     people = (MARCUS, GROG, *HERMITS, ELDER, SMITH)
-    return new_saga(tmp_path, HALL, CRYPT, ORDER, *people, DONE, NO_MORE)
+    return new_saga(tmp_path, HALL, CRYPT, GARDEN, ORDER, *people, DONE, NO_MORE)
 
 
 @pytest.fixture(name="writer")
@@ -142,8 +157,16 @@ def _plan(season: SeasonYear | None = None, who: str = "marcus") -> PlanSeasonFo
     return PlanSeasonForm(character_id=who, season=season)
 
 
-def _run_from(season: SeasonYear, who: str = "marcus") -> PlanSeasonForm:
-    return PlanSeasonForm(character_id=who, season=season, changes="run")
+def _run_from(path: Path, season: SeasonYear, who: str = "marcus") -> PlanSeasonForm:
+    """What Edit goes on to for that season and the rest of its run."""
+    which = _asked(path, EditSeasonForm(character_id=who, season=season))
+    return which.command({"which": "rest"})
+
+
+def _is_stale(path: Path, form: ActForm) -> bool:
+    with SagaReader.open(path) as saga:
+        opened = prepare_next(form, saga, DESKTOP, CATALOG)
+    return not isinstance(opened, PreparedForm) and opened.words == OUT_OF_DATE
 
 
 def _sheet(path: Path, viewer: Viewer = DESKTOP, who: str = "marcus") -> SheetView:
@@ -301,6 +324,15 @@ def test_a_place_the_player_does_not_know_of_reads_as_none(
     for each, place in zip(who, ("crypt", None), strict=True):
         _save(writer, path, _plan(SUMMER, each), ANA, second="ab_awareness")
         assert [made.place_id for made in plans(path, each)] == [place]
+    # Done again, it is where the form says: at their covenant, or where a plan
+    # there is already has it.
+    again = PlanSeasonForm(character_id="elder", season=SPRING, repeats=True)
+    for place in ("Keep (Magic 3)", "Garden"):
+        assert _named(_asked(path, again, ANA).asked({}))["Place"] == place
+        _save(writer, path, again, ANA)
+        said = _this(path, ANA, "elder")["Place"]
+        assert place.startswith(said)
+        _save(writer, path, _plan(SPRING, "elder"), place="garden")
 
 
 def test_only_a_storyguide_is_asked_for_a_ruling(writer: SingleWriter, path: Path):
@@ -321,6 +353,9 @@ def test_only_a_storyguide_is_asked_for_a_ruling(writer: SingleWriter, path: Pat
         if each.label == "Drop"
     )
     assert drop.why_not
+    only = "40. Only their storyguide can drop this plan."
+    assert _this(path, ANA)["Days away"] == only
+    assert "Days away" not in _this(path)
     _save(writer, path, _plan(SPRING), ANA, second="ab_awareness")
     assert plans(path)[0].days_away == 40
 
@@ -347,6 +382,11 @@ def test_too_few_seasons_of_work_wait_for_a_ruling(
     assert (tick.label, tick.note) == ("Allow too few seasons of work", short)
     _save(writer, path, form, excused=True)
     assert [each.work_excused for each in plans(path, "grog")] == [False, False, True]
+    # It stays allowed once there is work enough without it, and a day is added.
+    _save(writer, path, DropSeasonForm(character_id="grog", season=SPRING))
+    for days in (0, 3):
+        _save(writer, path, form, days_away=days)
+        assert [each.work_excused for each in plans(path, "grog")] == [False, True]
 
 
 def test_a_run_is_planned_and_then_changed_from_one_season_on(
@@ -362,6 +402,11 @@ def test_a_run_is_planned_and_then_changed_from_one_season_on(
         "This one and the 1 after it",
     ]
     rest = which.command({"which": "rest"})
+    # One of them alone stays as long as it is: a season is planned after it.
+    alone = _asked(path, which.command({"which": "once"})).asked({})
+    (length,) = (each.choices for each in alone.questions if each.key == "for")
+    assert [each.label for each in length] == ["This season only"]
+    before = _asked(path, EditSeasonForm(character_id="marcus", season=SUMMER))
     _save(writer, path, rest, second="ab_awareness")
     assert [each.activity for each in plans(path)] == [STUDY, STUDY, BOTH, BOTH]
     drop = DropSeasonForm(character_id="marcus", season=AUTUMN)
@@ -369,21 +414,27 @@ def test_a_run_is_planned_and_then_changed_from_one_season_on(
     assert ["Winter 1220" in each for each in said] == [False, True]
     _save(writer, path, drop)
     assert [each.season for each in plans(path)] == ["Spring", "Summer", "Winter"]
-    # Neither answer to a question asked before the drop plans the season anew.
-    for which_ones in ("once", "rest"):
-        assert _asked(path, which.command({"which": which_ones})) is None
+    # Neither answer to a question asked before the drop plans the season anew,
+    # nor changes less of the run than it said.
+    for asked, which_ones, stale in (
+        (which, "once", True),
+        (which, "rest", True),
+        (before, "once", False),
+        (before, "rest", True),
+    ):
+        assert _is_stale(path, asked.command({"which": which_ones})) == stale
 
 
 def test_the_rest_of_a_run_stays_as_long_as_it_is(writer: SingleWriter, path: Path):
     given: dict[str, Any] = {"for": "until", "until": 4}
     _save(writer, path, _plan(), **given)
-    asked = _asked(path, _run_from(SUMMER)).asked({})
+    asked = _asked(path, _run_from(path, SUMMER)).asked({})
     assert _named(asked)["For"] == "Until done"
     until = next(each for each in asked.questions if each.key == "until")
     assert until.note == "9 seasons to a score of 4. 8 are planned."
     given = {"for": "several", "times": 2}
     _save(writer, path, _plan(SPRING_AFTER, "elder"), **given)
-    fixed = _asked(path, _run_from(SPRING_AFTER, "elder")).asked({})
+    fixed = _asked(path, _run_from(path, SPRING_AFTER, "elder")).asked({})
     (length,) = (each.choices for each in fixed.questions if each.key == "for")
     assert [each.label for each in length] == ["This season and 1 after it"]
 
@@ -395,7 +446,7 @@ def test_until_done_says_how_far_off_it_is(writer: SingleWriter, path: Path):
     assert until.note == "9 seasons to a score of 4."
     _save(writer, path, _plan(), **given)
     assert [each.goal for each in plans(path)] == [4] * 9
-    already = _asked(path, _plan(SPRING)).asked({"for": "until", "until": 3})
+    already = _asked(path, _run_from(path, SPRING)).asked({"until": 3})
     assert already.problem == "They have already come that far."
 
 
@@ -418,6 +469,27 @@ def test_what_cannot_be_done_again_says_why(path: Path):
     assert _named(asked)["Experience in"] == "Creo (score 0)"
     assert asked.problem
     assert not asked.tables
+
+
+def test_whoever_is_incapacitated_is_told_so_of_this_season_alone(
+    writer: SingleWriter, path: Path
+):
+    """The season can't end while that is what stops them, and they may be well
+    again before a later one."""
+    given: dict[str, Any] = {"for": "several", "times": 2}
+    _save(writer, path, _plan(), **given)
+    for who in (MARCUS, GROG):
+        hurt = replace(who, wounds=(wound("Incapacitating"),))
+        with SagaReader.open(path) as saga:
+            hurt = replace(
+                hurt, wounds=(replace(hurt.wounds[0], day_taken=saga.info().date),)
+            )
+        assert isinstance(writer.submit(KeepAsIs(record=hurt)).result(10), Applied)
+        assert _this(path, who=who.id)["Would give"] == "✘ They are Incapacitated."
+        later = _rows(_sheet(path, who=who.id), "seasons_ahead")[0]
+        assert "✘" not in " ".join(later) and "xp" in later[3]
+    asked = _asked(path, _plan(SPRING)).asked({})
+    assert (asked.says, asked.tables) == ("They are Incapacitated.", ())
 
 
 def test_an_answer_gone_stale_is_refused(writer: SingleWriter, path: Path):

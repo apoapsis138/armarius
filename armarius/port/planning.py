@@ -59,7 +59,7 @@ _SHOWN_AHEAD: Final = 3
 _UNPLANNED, _NOWHERE = "Nothing planned", "—"
 _PLAN, _EDIT, _DROP = "Plan", "Edit", "Drop"
 _SAME, _DEFAULT = "Same as Last Season", "Default Plan"
-_AWAY: Final = "Their storyguide has said that they are away."
+_ONLY_STORYGUIDE: Final = "Only their storyguide can drop this plan."
 _NONE_BEFORE: Final = "They have done nothing yet that could be done again."
 
 
@@ -77,8 +77,15 @@ class _Season:
         return self.plan or self.default
 
     def is_kept(self, standing: str) -> bool:
-        """Whether only their storyguide may drop its plan."""
-        return bool(self.plan and self.plan.days_away and standing != "storyguide")
+        """Whether whoever plans it may not drop it, as their storyguide has said
+        that they are away."""
+        plan = self.plan
+        return (
+            standing == "player"
+            and plan is not None
+            and plan.days_away > 0
+            and not plan.applied
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +185,8 @@ def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> Section
             facts.append(("Set by", by))
         else:
             facts.append((WORK_OWED, work_owed(context, season.at.year, whose=True)))
+        if season.is_kept(all_of.standing):
+            facts.append(("Days away", _days_away(season, all_of.standing)))
     first, *rest = (Entry(key=each[0], cells=each) for each in facts)
     if season.plan:
         first = replace(first, season=_mark(season.plan))
@@ -210,7 +219,7 @@ def _acts(all_of: _Seasons, season: _Season) -> tuple[Act, ...]:
             form=DropSeasonForm(character_id=who, season=at),
             in_full=f"Drop {at}",
             intent="take_off",
-            why_not=_AWAY if season.is_kept(all_of.standing) else "",
+            why_not=_ONLY_STORYGUIDE if season.is_kept(all_of.standing) else "",
         ),
         same,
     )
@@ -252,7 +261,7 @@ def _seasons_ahead(all_of: _Seasons, _: Subject, view: SectionView) -> SectionVi
             Entry(
                 key=str(season.at),
                 cells=cells,
-                details=_details(context, season),
+                details=_details(context, season, all_of.standing),
                 acts=_acts(all_of, season),
             )
         )
@@ -274,7 +283,14 @@ def _first_free(all_of: _Seasons) -> SeasonYear | None:
     return season if season.year <= last else None
 
 
-def _details(context: RuleContext, season: _Season) -> Summary:
+def _days_away(season: _Season, standing: str) -> str:
+    """How many days of it they are away, and whether that keeps its plan; empty
+    for none."""
+    days = str(season.plan.days_away or "") if season.plan else ""
+    return f"{days}. {_ONLY_STORYGUIDE}" if season.is_kept(standing) else days
+
+
+def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
     """All of that season, for the Inspector."""
     spent = season.spent
     if spent is None:
@@ -286,7 +302,7 @@ def _details(context: RuleContext, season: _Season) -> Summary:
         ("Gave" if spent.applied else "Would give", gained),
         ("Place", spent.place),
         ("Until", f"a score of {spent.goal}" if spent.goal else ""),
-        ("Days away", str(spent.days_away or "")),
+        ("Days away", _days_away(season, standing)),
     )
     offered = OFFERED[spent.activity.name]
     cited = context.catalog.cite(offered.citation)
@@ -310,11 +326,14 @@ def _calendar(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView:
         key=lambda each: (-each.season.year, SEASONS.index(each.season.season)),
     )
     return replace(
-        view, entries=tuple(_marked(all_of.context, each) for each in latest_first)
+        view,
+        entries=tuple(
+            _marked(all_of.context, each, all_of.standing) for each in latest_first
+        ),
     )
 
 
-def _marked(context: RuleContext, plan: PlannedSeason) -> Entry:
+def _marked(context: RuleContext, plan: PlannedSeason, standing: str) -> Entry:
     label = activity_label(plan.activity.name)
     xp = sum(each.xp for each in plan.gained)
     return Entry(
@@ -328,7 +347,7 @@ def _marked(context: RuleContext, plan: PlannedSeason) -> Entry:
             if xp
             else "",
         ),
-        details=_details(context, _Season(plan.season, plan=plan)),
+        details=_details(context, _Season(plan.season, plan=plan), standing),
         season=_mark(plan),
     )
 

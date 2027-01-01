@@ -10,7 +10,7 @@ from typing import Final
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..commands import LacksPlan, lacking_plans
-from ..commands.season_work import known_home, when
+from ..commands.season_work import known_home, season_problem, when
 from ..records import UNNAMED, Activity, Place, PlanGain, SeasonPlan
 from ..rules import (
     NO_TIME_LOST,
@@ -133,9 +133,8 @@ def drawn(
     season, lost = when(plan), NO_TIME_LOST
     if not plan.applied and seen_context.standing != "anyone":
         lost = time_lost(context.character, season, plan.days_away)
-        stops = season_hindrance(context, plan.activity, lost)
-        problem = stops.words if stops else ""
-        gains = () if stops else season_gains(context, plan.activity, lost)
+        problem = season_problem(context, plan.activity, season, lost)
+        gains = () if problem else season_gains(context, plan.activity, lost)
     return PlannedSeason(
         plan_id=plan.id,
         version=stored.version,

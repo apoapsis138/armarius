@@ -29,7 +29,15 @@ Every character who is In Play has a **Planning** chapter on their sheet.
 - **For** is this season only, several seasons, or [until done](help:planning-runs).
 - **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. Only their storyguide sees it.
 
-**Same as Last Season** opens the same form with what they did last filled in. Nothing is saved until you press **Save**. If they can't do it again, the form says why.
+### Choose an Activity
+<!-- help: plan-season-activity -->
+
+The list has everything a season can be spent on. What the character did last is at the front under **Recent**, and the rest is under its kind. Type part of a name to find one, or narrow the list to one kind. Choose one to read what it gives and its page in the book.
+
+### The same season again
+<!-- help: same-as-last-season -->
+
+**Same as Last Season** opens Plan Season with what they did last filled in. Nothing is saved until you press **Save**. If they can't do it again, the form says why.
 
 ### Several seasons at once
 <!-- help: planning-runs -->

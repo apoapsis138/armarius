@@ -64,7 +64,8 @@ class TooLittleWork(Refusal):
 
 @dataclass(frozen=True, slots=True)
 class _Checked:
-    """A plan nothing stops."""
+    """What a plan is for, once the character, their seasons and the work they owe
+    allow it. Its Place and who asks are still to be checked."""
 
     #: What is planned for its first season already.
     held: SeasonPlan | None
@@ -225,7 +226,7 @@ class PlanSeason(Command):
             return self.ruling.work_excused
         if held is None or self.activity is None:
             return False
-        return held.work_excused and _is_same(held.activity, self.activity)
+        return held.work_excused and is_same_activity(held.activity, self.activity)
 
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
@@ -295,7 +296,7 @@ class PlanSeason(Command):
     ) -> str:
         assert self.activity is not None
         goal = self.until
-        if goal is None and _is_same(plans[0].activity, self.activity):
+        if goal is None and is_same_activity(plans[0].activity, self.activity):
             goal = plans[0].goal
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
@@ -367,7 +368,7 @@ class PlanSeason(Command):
         return f"{len(seasons)} seasons from {first} to {last}"
 
 
-def _is_same(one: Activity, other: Activity) -> bool:
+def is_same_activity(one: Activity, other: Activity) -> bool:
     """Whether the two are spent alike. Subjects share a season evenly, so their
     order is nothing."""
     return one.name == other.name and set(one.subjects) == set(other.subjects)

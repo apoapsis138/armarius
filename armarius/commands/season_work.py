@@ -112,18 +112,20 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
         lost = time_lost(who, now, plan.days_away if plan else 0)
         hurt = days_hurt_after(context, last_night(now))
         gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
-        problem = _problem(context, plan, lost)
+        problem = season_problem(context, plan.activity, now, lost) if plan else ""
         found.append(_Spending(context, plan, lost, gone, problem))
     return found
 
 
-def _problem(context: RuleContext, plan: SeasonPlan | None, lost: TimeLost) -> str:
-    """Why the plan can't be carried out in the season now ending."""
-    if plan is None:
-        return ""
-    if is_incapacitated(context.character):
+def season_problem(
+    context: RuleContext, activity: Activity, season: SeasonYear, lost: TimeLost
+) -> str:
+    """Why they can't spend that season so, as they are now. Being Incapacitated
+    says nothing of a later one, as they may be well again."""
+    now = season_of(context.saga.date)
+    if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
-    stops = season_hindrance(context, plan.activity, lost)
+    stops = season_hindrance(context, activity, lost)
     return stops.words if stops else ""
 
 

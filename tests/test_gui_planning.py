@@ -35,7 +35,14 @@ from gui_kit import (
 from joined_kit import joined
 from PySide6.QtCore import QItemSelectionModel, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QListWidget, QTableView, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QListWidget,
+    QMenu,
+    QTableView,
+    QWidget,
+)
 from season_kit import STUDY, THEORY, plans
 from seat_kit import (
     host_fixture,  # noqa: F401
@@ -44,7 +51,16 @@ from seat_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.commands import Applied, SingleWriter
+from armarius.calendarium import SeasonYear
+from armarius.commands import (
+    Applied,
+    Desk,
+    PlanSeason,
+    RecordsRead,
+    SeasonRuling,
+    SingleWriter,
+)
+from armarius.gui.form_answers import Foot
 from armarius.gui.form_window import FormWindow
 from armarius.gui.medallions import Medallion
 from armarius.gui.widgets import Codex
@@ -186,28 +202,40 @@ def test_a_season_ahead_is_planned_from_its_row(window: MainWindow, sagas: Path)
 
     answers(window, several)
     pick_in_menu(_shown(window), "Autumn 1220", "Plan")
-    first, *later = _planned(path)
-    assert first == ("Autumn", 1220) and later
+    run = _planned(path)
+    assert run[0] == ("Autumn", 1220) and run[1:]
 
     # Edit asks which of the run first, and leaving it there changes nothing.
     titles = answers(window, _leave)
     click_row(_shown(window), "Autumn 1220")
     press_on(_shown(window), "Edit", "seasons_ahead")
     assert titles == ["Edit Autumn 1220"]
-    assert _planned(path) == [first, *later]
+    assert _planned(path) == run
 
-    # A row's menu leaves out what only a season with nothing planned has.
-    assert menu_of(_shown(window), "Autumn 1220")[:2] == ["Edit", "Drop"]
+    # The list's Same as Last Season is left out, as the row has its own.
+    listed = ["Edit", "Drop", "Same as Last Season", "---", "Plan"]
+    assert menu_of(_shown(window), "Autumn 1220") == listed
     menu = row_menu(_shown(window), "Autumn 1220")
     assert menu is not None
     owner = menu.parentWidget()
     menu.close()
     assert owner is not None
     owner.setFocus()
-    answers(window, _drop)
+    QTest.keyClick(owner, Qt.Key.Key_Menu)
+    opened = QApplication.activePopupWidget()
+    assert isinstance(opened, QMenu)
+    assert [each.text() for each in opened.actions()][:2] == ["Edit", "Drop"]
+    opened.close()
+
+    def rest(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Drop", "rest")
+        press(box, "Drop")
+
+    answers(window, rest)
     QTest.keyClick(owner, Qt.Key.Key_Delete)
-    QApplication.processEvents()  # the page is drawn again once it is saved
-    assert _planned(path) == later
+    QApplication.processEvents()
+    assert not _planned(path)
 
 
 @pytest.mark.shows("tab/character/Planning | Planning > Calendar")
@@ -253,10 +281,14 @@ def test_the_same_again_and_a_default_are_saved_from_their_forms(
         assert isinstance(box, FormWindow)
         listed = box.findChild(QListWidget)
         assert listed is not None
+        # What the rules suggest is under no kind's heading, and is shown too.
+        assert listed.item(0) is listed_in(box)["As the rules suggest"]
+        assert "This Season Would Give" in words(box)
+        foot = box.findChild(Foot)
+        assert foot is not None and foot.verticalScrollBar().maximum() == 0
         listed.setCurrentItem(listed_in(box)["Exposure"])
         press(box, "Save")
 
-    # What they are exposed to is asked next, in a box of its own.
     titles = answers(window, exposed, _save)
     press_on(_shown(window), "Default Plan", "this_season")
     assert titles == ["Default Plan: Hugo", "Exposure"]
@@ -274,6 +306,17 @@ def test_a_player_plans_their_own_with_no_ruling(
 ):
     for who in (MARCUS, replace(MARCUS, id="own", name="Una", owner="ana")):
         assert isinstance(writer.submit(KeepAsIs(record=who)).result(5), Applied)
+    with SagaReader.open(saga_path) as read:
+        version = read.get(Character, "own").version
+    away = PlanSeason(
+        actor=Desk(),
+        read=RecordsRead({"own": version}),
+        character_id="own",
+        season=SeasonYear("Summer", 1220),
+        activity=STUDY,
+        ruling=SeasonRuling(days_away=5),
+    )
+    assert isinstance(writer.submit(away).result(5), Applied)
     joined(window, host, identity)
     window.open_character("marcus")
     assert wait_until(lambda: "Marcus" in " ".join(words(window.page())))
@@ -286,6 +329,23 @@ def test_a_player_plans_their_own_with_no_ruling(
     offered = buttons_of(_shown(window), "this_season")
     assert set(offered) == {"Plan", "Same as Last Season"}
 
+    # Their storyguide has said they are away for some of it, so Drop says why
+    # it is closed to them, and no way to it opens anything.
+    assert "Only their storyguide can drop this plan" not in _inspected(window)
+    click_row(_shown(window), "Summer 1220")
+    assert "Only their storyguide can drop this plan" in _inspected(window)
+    assert not button_of(_shown(window), "Drop", "seasons_ahead").isEnabled()
+    menu = row_menu(_shown(window), "Summer 1220")
+    assert menu is not None
+    owner = menu.parentWidget()
+    assert owner is not None
+    closed = [each.text() for each in menu.actions() if not each.isEnabled()]
+    assert "Drop" in closed and "Edit" not in closed
+    menu.close()
+    titles = answers(window)
+    QTest.keyClick(owner, Qt.Key.Key_Delete)
+    assert not titles
+
     def plan(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         assert wait_until(lambda: "+2 xp" in words(box))
@@ -294,9 +354,10 @@ def test_a_player_plans_their_own_with_no_ruling(
         assert wait_until(box.confirm.isEnabled)
         press(box, "Save")
 
+    both = [("Spring", 1220), ("Summer", 1220)]
     answers(window, plan)
     press_on(_shown(window), "Plan", "this_season")
-    assert wait_until(lambda: _planned(saga_path, "own") == [("Spring", 1220)])
+    assert wait_until(lambda: _planned(saga_path, "own") == both)
 
 
 def test_four_hundred_past_seasons_cost_no_more_reads_or_widgets(

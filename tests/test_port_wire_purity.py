@@ -433,6 +433,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "ends": (season_of(tonight),),
             "season": (SeasonYear("Summer", 1220),),
             "later": (True, False),
+            "changes": ((), ("plan-Summer",), ("plan-Summer", "plan-Autumn")),
             "repeats": (True, False),
             "moved_at": (saga.undoable_at,),
             "wound_id": ("w-1",),
