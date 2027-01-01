@@ -64,7 +64,7 @@ class MainWindow(QMainWindow):
         #: Who the saga's pages are read for; open saga is None on the Saga list.
         self.viewer: Viewer = DESKTOP
         self.saga: OpenSaga | None = None
-        #: The active joined Remote-seat session and whether it is on show.
+        #: The joined Remote-seat session (never beside `saga`) and whether on show.
         self.joined: JoinedSession | None = None
         self.in_joined = False
         self.remote = joined.RemoteHooks()
@@ -267,6 +267,7 @@ class MainWindow(QMainWindow):
         self.in_joined = False
         try:
             self.saga = OpenSaga(path, self, catalog=self.catalog)
+            joined.close_session(self)
             self.saga.changed.connect(self.changes.on_saga_changed)
             self.redraw()
         except (StoreError, OSError) as error:
