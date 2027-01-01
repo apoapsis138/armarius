@@ -48,6 +48,7 @@ _ICONS: Mapping[str, Concept] = {
     "Remove": "delete",
     "Reveal": "open",
     "Roll": "d10",
+    "Suggest Events": "import",
     "Hide": "secrets",
 }
 

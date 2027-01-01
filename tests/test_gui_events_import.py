@@ -18,6 +18,8 @@ from gui_kit import (
     window_fixture,
     words,
 )
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QFileDialog, QPushButton
 
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
@@ -70,6 +72,11 @@ def events(path: Path) -> dict[str, list[dict[str, Any]]]:
         }
 
 
+def changes(path: Path) -> int:
+    with SagaReader.open(path) as saga:
+        return saga.change_counter
+
+
 def confirm(button: str, *said: str) -> Callable[[QDialog], None]:
     def drive(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
@@ -100,7 +107,13 @@ def test_a_file_of_events_is_listed_and_added_once_confirmed(
         "Michaelmas: every year, 29 September",
         "Market at the ford: every month, first Monday",
     )
-    titles = answers(window, confirm("Cancel", *listed))
+
+    def grouped(box: QDialog) -> None:
+        whole = "\n".join(words(box))
+        assert whole.index("Neither (1)") < whole.index("Holy days (1)")
+        confirm("Cancel", *listed)(box)
+
+    titles = answers(window, grouped)
     start("Import Events", file)
     assert titles == ["Import Events"]
     assert events(path) == {}
@@ -125,27 +138,32 @@ def test_a_refused_file_says_where_and_opens_help(
     window: MainWindow, sagas: Path, start: Press
 ):
     path = empty_saga(window, sagas)
-    bad = csv(sagas, HEADER + "Market,neither,monthly_weekday,,,,1\n")
+    good = "Michaelmas,holy_day,yearly,9,29,,\n"
+    bad = csv(sagas, HEADER + good + "Market,neither,monthly_weekday,,,,1\n")
+    before = changes(path)
 
     def read(box: QDialog) -> None:
         assert isinstance(box, Notice)
         whole = "\n".join(words(box))
         for each in (
             "Fix this cell in our events.csv",
-            "Row 2, column ",
+            "Row 3, column ",
             "weekday</span>",
             "• monday",
         ):
             assert each in whole, whole
-        [help_button] = [
-            each for each in box.findChildren(QPushButton) if each.text() == "Help"
-        ]
-        help_button.click()
+        assert [each for each in box.findChildren(QPushButton) if each.text() == "Help"]
+        # As exec() shows it, so the window behind takes no keys.
+        box.hide()
+        box.setModal(True)
+        box.show()
+        QTest.keyClick(box, Qt.Key.Key_F1)
 
     titles = answers(window, read)
     start("Import Events", bad)
     assert titles == ["Events not imported"]
     assert events(path) == {}
+    assert changes(path) == before
     shown = window.page()
     assert isinstance(shown, HelpPage)
     assert shown.topic_id == "importing-events"

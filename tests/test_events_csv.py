@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 import pytest
@@ -89,6 +90,27 @@ def test_a_file_that_is_no_list_of_events_or_too_large_is_refused(
 
     with pytest.raises(EventsRefused):
         read_events(path)
+
+
+def test_only_an_ordinary_file_is_opened(tmp_path: Path) -> None:
+    real = written(tmp_path, GOOD)
+    link = tmp_path / "link.csv"
+    others = [tmp_path, tmp_path / "gone.csv"]
+    with contextlib.suppress(OSError):  # Windows may not let a test make links
+        link.symlink_to(real)
+        others.append(link)
+
+    for path in others:
+        with pytest.raises(EventsRefused) as refused:
+            read_events(path)
+        assert str(tmp_path) not in repr(refused.value.problem)
+
+
+def test_blank_lines_may_come_before_the_column_names(tmp_path: Path) -> None:
+    path = tmp_path / "events.csv"
+    path.write_text(f"\n,,\n{HEADER}\n{GOOD}", encoding="utf-8")
+
+    assert [each.name for each in read_events(path)] == ["Fair"]
 
 
 def test_a_spreadsheets_file_is_read_with_every_way_of_recurring(

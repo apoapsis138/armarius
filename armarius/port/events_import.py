@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from ..calendarium import MONTHS, WHICH
 from ..catalog import (
     SUGGESTED_EVENTS,
     Catalog,
@@ -18,7 +19,7 @@ from ..catalog import (
     read_events,
 )
 from ..commands import AddEventsSource, Command
-from ..records import DayMark, Recurrence
+from ..records import DayMark, Recurrence, ordered
 from ..rules import count
 from ..seats import Viewer
 from ..store import SagaReads
@@ -36,21 +37,10 @@ _KINDS: Final[dict[DayMark, tuple[str, str]]] = {
     "evil_day": ("evil day", "Evil days"),
     "neither": ("neither", "Neither"),
 }
-_MONTHS: Final = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+#: The order the kinds are listed in.
+_LISTED: Final[tuple[DayMark, ...]] = ordered(
+    DayMark, ("evil_day", "neither", "holy_day")
 )
-_WHICH: Final = {1: "first", 2: "second", 3: "third", 4: "fourth", "last": "last"}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -132,8 +122,7 @@ def _told(name: str, problem: Problem) -> Told:
 
 
 def _listing(events: Sequence[ReadEvent]) -> tuple[Passage, ...]:
-    """How many of each kind of day there are, then each event under its kind,
-    the kinds in the order the list first has them."""
+    """How many of each kind of day there are, then each event under its kind."""
     grouped: dict[DayMark, list[str]] = {}
     for event in events:
         line = f"• {event.name}: {event_line(event.recurrence)}"
@@ -143,8 +132,11 @@ def _listing(events: Sequence[ReadEvent]) -> tuple[Passage, ...]:
     return (
         total,
         *(
-            Passage(title=f"{_KINDS[kind][1]} ({len(lines)})", lines=tuple(lines))
-            for kind, lines in grouped.items()
+            Passage(
+                title=f"{_KINDS[kind][1]} ({len(grouped[kind])})", lines=tuple(lines)
+            )
+            for kind in _LISTED
+            if (lines := grouped.get(kind))
         ),
     )
 
@@ -166,10 +158,10 @@ def event_line(of: Recurrence) -> str:
 
 
 def _way(of: Recurrence) -> str:
-    month = "" if of.month is None else _MONTHS[of.month - 1]
+    month = "" if of.month is None else MONTHS[of.month - 1]
     on = "" if of.weekday is None else of.weekday.capitalize()
     if of.which is not None:
-        on = f"{_WHICH[of.which]} {on}"
+        on = f"{WHICH[of.which]} {on}"
     if of.recurs == "once":
         return f"once, {of.day} {month} {of.year}"
     if of.recurs == "yearly":

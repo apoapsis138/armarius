@@ -6,7 +6,7 @@ import html
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QShowEvent
+from PySide6.QtGui import QKeyEvent, QShowEvent
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
 from ..port import Passage
@@ -50,7 +50,8 @@ class Notice(Window):
             self._add(passage, p)
         if passages:
             self.column.addStretch(1)
-        #: Whether its Help button closed it.
+        self._helps = helps
+        #: Whether it was closed by asking for Help.
         self.wants_help = False
         row = self.add_close_row()
         self.close_button.setText("OK")
@@ -76,6 +77,8 @@ class Notice(Window):
             )
             heading.setTextFormat(Qt.TextFormat.RichText)
             part.addWidget(heading)
+        if not passage.lines:
+            return
         mark = "• " if passage.typed else ""
         lines = "\n".join(f"{mark}{line}" for line in passage.lines)
         face = serif(VALUE, symbols=True)
@@ -86,6 +89,13 @@ class Notice(Window):
         if passage.typed:
             body.setContentsMargins(M, 0, 0, 0)
         part.addWidget(body)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """`?` and F1 ask for Help, as on a page."""
+        if self._helps and (event.key() == Qt.Key.Key_F1 or event.text() == "?"):
+            self._help()
+        else:
+            super().keyPressEvent(event)
 
     def _help(self) -> None:
         self.wants_help = True

@@ -218,7 +218,7 @@ A short file:
 - `Market at the ford,neither,monthly_weekday,,,,monday,1,`
 - `A council at Fengheld,neither,once,1221,6,10,,,`
 
-A file is taken whole or not at all. A refusal names the row, counted as a spreadsheet numbers it with the column names in row 1, and the column, and says what to type there. Mend that cell and import the file again.
+A file is taken whole or not at all. A refusal names the row, counted as a spreadsheet numbers it, and the column, and says what to type there. Mend that cell and import the file again.
 
 A holy day changes an aura only once you set a change in **Auras by Day** on [Saga Settings](help:saga-settings).
 

@@ -99,7 +99,7 @@ class EventsRefused(ValueError):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReadEvent:
-    """One row, checked."""
+    """One row, as `read_events` has checked it."""
 
     name: str
     day_kind: DayMark
@@ -110,10 +110,10 @@ def read_events(path: Path) -> tuple[ReadEvent, ...]:
     """The events of the CSV file at `path`. EventsRefused if it isn't a file of
     events the app can take whole."""
     rows = _rows(_text(path))
-    header = next(rows, None)
+    header = next((each for each in rows if any(each[1])), None)
     if header is None:
         raise _refused("The file is empty.")
-    columns = _columns(header[1])
+    columns = _columns(*header)
     found: list[ReadEvent] = []
     for row, cells in rows:
         if not any(cells):
@@ -181,14 +181,16 @@ def _rows(text: str) -> Iterator[tuple[int, list[str]]]:
         ) from None
 
 
-def _columns(header: list[str]) -> dict[str, int]:
+def _columns(row: int, header: list[str]) -> dict[str, int]:
     """Where each column the app reads is. Any other is ignored."""
     found: dict[str, int] = {}
     for at, name in enumerate(header):
         if name not in _COLUMNS:
             continue
         if name in found:
-            raise _refused("The first row names this column twice.", column=name, row=1)
+            raise _refused(
+                "The first row names this column twice.", column=name, row=row
+            )
         found[name] = at
     for name in _NEEDED_COLUMNS:
         if name not in found:
@@ -196,7 +198,7 @@ def _columns(header: list[str]) -> dict[str, int]:
                 "The first row has no column with this name.",
                 todo="Name the columns in the first row, separated by commas.",
                 column=name,
-                row=1,
+                row=row,
             )
     return found
 
@@ -278,7 +280,6 @@ def _word(row: int, column: str, said: str = _UNKNOWN_WORD) -> EventsRefused:
 def _recurrence_refused(
     row: int, column: str, written: dict[str, str]
 ) -> EventsRefused:
-    """What to say of the field `Recurrence` refused."""
     recurs = cast("Recurs", written["recurs"])
     said = written.get(column, "")
     unused = column not in (*NEEDS[recurs], *_YEARS) or (

@@ -29,7 +29,6 @@ class PackActs(NamedTuple):
 
     import_file: Callable[[], object]
     import_folder: Callable[[], object]
-    #: Brings events in from a CSV file.
     import_events: Callable[[], object]
     #: Brings in the events that come with the app.
     suggest_events: Callable[[], object]
