@@ -90,6 +90,7 @@ from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
+from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
 
 Request = Command | UndoAdvance
@@ -672,7 +673,7 @@ class SingleWriter:
                     actor_name(command.actor),
                     f"Undid the last move of the date, to {in_words(loaded.advanced_to)}, "
                     f"returning to {in_words(loaded.state.info.date)}.",
-                    affected,
+                    _told_of(tx, affected),
                     as_player=viewer.role == "player",
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
@@ -810,6 +811,8 @@ def _found(command: Command) -> set[str]:
         # A deleted record's lines are read by nobody, and each Place that had
         # a rating for the day has a line that its storyguide reads.
         return set()
+    if isinstance(command, PlanSeason):
+        return {command.character_id}
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
@@ -879,6 +882,12 @@ def _keep_account(
         tx.record_storyguide_change(actor_name(command.actor))
 
 
+def _told_of(tx: Transaction, changed: Iterable[str]) -> set[str]:
+    """Whom a Diary entry for these changes is about: whose a Season plan is, in
+    place of the plan."""
+    return {tx.planned_for.get(each, each) for each in changed}
+
+
 def _enter(
     tx: Transaction,
     command: Command,
@@ -891,7 +900,7 @@ def _enter(
     """Write a Diary entry for what `tx` changed since its last one, in the name
     of whoever asked for `command`. The ids of the records it is about, which an
     entry every seat reads must not have."""
-    changed = tx.fresh
+    changed = _told_of(tx, tx.fresh)
     if isinstance(command, Create | Put):
         # An entry is read by whoever runs, or may know of, all it is about.
         # The Place made or handed on with a covenant may be neither to

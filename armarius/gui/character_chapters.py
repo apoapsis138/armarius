@@ -237,8 +237,7 @@ class PlayChapters:
 
     def _planning(self) -> QWidget:
         """This Season: the plan and what it will give, with Plan, Edit
-        and Clear (a grog's Yearly Update instead), then A Season's Work
-        and the Seasons Ahead."""
+        and Clear, then A Season's Work and the Seasons Ahead."""
         saga, p, c = self.saga, self.p, self.character
         table = self._table()
         buttons = verb_buttons(

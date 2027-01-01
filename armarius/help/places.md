@@ -20,6 +20,11 @@ Click a Place to read about it in the Inspector: which aura holds sway today and
 - **Usual ratings…**, for a Divine aura, lists how strong the Dominion usually is, from the fields around a village at 1 to a place of God's direct intervention at 10 (DE pp. 418-419). Picking one fills in the rating, which you can still change.
 - **On particular days**: **Add Day** gives one aura another rating on a kind of day, an imported event or an entry in the saga's calendar.
 
+### Where a season is spent
+<!-- help: places-seasons -->
+
+A character spends a season where their covenant stands, unless their [Season plan](help:planning-a-season) names another Place. Deleting a Place leaves any plan that named it with none.
+
 ### Which aura holds sway
 <!-- help: places-sway -->
 

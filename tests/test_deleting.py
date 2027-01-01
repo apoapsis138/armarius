@@ -161,6 +161,9 @@ LINKS = {
     "covenant.id": "a covenant's own row, which no character's delete touches",
     "overflow.record_id": "what no table places yet, which goes with them",
     "place.id": "a Place's own row, which no character's delete touches",
+    "season_plan.character_id": "their own plans, which go with them",
+    "season_plan.id": "a plan's own row, which goes if it is theirs",
+    "season_plan.teacher_id": "set to nobody, and the other's plan stays",
 }
 #: Every kind of record, and how it may name a character.
 KINDS_NAME_THEM = {
@@ -169,10 +172,11 @@ KINDS_NAME_THEM = {
     "they then tend no more",
     "covenant": "never",
     "place": "never",
+    "season_plan": "character_id and teacher_id, in LINKS",
 }
 #: Every field of a character, by what the delete message calls it.
 SAID = {
-    "Their sheet": "id name covenant_id owner type play_state states conditions known "
+    "Their sheet": "id default_plan name covenant_id owner type play_state states conditions known "
     "storyguide_id creation_ledger intelligence perception presence "
     "communication strength stamina dexterity quickness "
     "confidence_gained confidence_spent confidence_raises "

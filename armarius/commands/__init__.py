@@ -120,6 +120,8 @@ from .questions import (
 from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis, TaintMark
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
+from .season_plans import PlanSeason, SetDefaultPlan
+from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
@@ -278,6 +280,7 @@ __all__ = [
     "HideCalendarEntry",
     "HidePlace",
     "JoinHouse",
+    "LacksPlan",
     "LatestRoll",
     "ModifierDraft",
     "Move",
@@ -286,6 +289,7 @@ __all__ = [
     "NeedsConfirmation",
     "OpenableType",
     "OverdidIt",
+    "PlanSeason",
     "Put",
     "RaiseConfidenceScore",
     "Read",
@@ -323,6 +327,7 @@ __all__ = [
     "SetCreationXp",
     "SetDate",
     "SetDeathProphecyMet",
+    "SetDefaultPlan",
     "SetEpitaph",
     "SetFatigueMarks",
     "SetMagicalAid",
@@ -364,6 +369,7 @@ __all__ = [
     "draft_rules_changed",
     "entered_roll_probe",
     "kinds_on",
+    "lacking_plans",
     "place_held",
     "saga_details_problem",
     "sigils_held",

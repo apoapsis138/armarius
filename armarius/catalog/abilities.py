@@ -64,6 +64,8 @@ class Ability(CatalogEntry):
     never_rolled: bool = False
     #: Whether one who can use it is protected from The Gift of others (DE p. 169).
     protects_from_the_gift: bool = False
+    #: Whether it is what a magus learns in a season nobody planned for them.
+    magus_default: bool = False
     #: Whether using a Supernatural one may take getting through Magic
     #: Resistance, and whether being given such a one opens this to its holder
     #: (DE p. 158).

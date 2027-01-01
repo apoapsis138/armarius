@@ -310,7 +310,7 @@ def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
     with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
         assert _placeless(export_saga(copy)) == json.loads(text)
 
-    huge = text.replace('"format_version": 5', '"format_version": 1')
+    huge = text.replace('"format_version": 6', '"format_version": 1')
     huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
     assert huge.count("9" * 5000) == 1
     with pytest.raises(InvalidRecord):
@@ -390,7 +390,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 5
+    assert json.loads(export_saga(saga))["format_version"] == 6
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

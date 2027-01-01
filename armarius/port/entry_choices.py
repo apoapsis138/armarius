@@ -44,6 +44,7 @@ from ..rules import (
     advice_on,
     covered,
     fits_slot,
+    joined,
     limit_reached,
 )
 from .creation import WHICH, number, text
@@ -182,12 +183,6 @@ def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
 def bare(ability: Ability) -> str:
     """Its name without the blank: "Craft"."""
     return NAME_BLANK.sub("", ability.name).rstrip(": ")
-
-
-def joined(names: Sequence[str]) -> str:
-    """The names in a sentence: "Bows, Brawl and Swim"."""
-    *most, last = names
-    return f"{', '.join(most)} and {last}" if most else last
 
 
 #: The key of what says which kind of a ticked Ability is meant.

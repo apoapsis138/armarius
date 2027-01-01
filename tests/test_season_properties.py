@@ -26,6 +26,7 @@ from armarius.commands import (
     Create,
     Desk,
     NeedsConfirmation,
+    PlanSeason,
     Put,
     RecordsRead,
     Refused,
@@ -36,10 +37,21 @@ from armarius.commands import (
     UndoAdvance,
     WholeSaga,
 )
-from armarius.commands.dates import SeasonWork, Working
-from armarius.records import SEASONS, Character, Covenant, SagaInfo, Season
+from armarius.commands.due import SeasonWork, Working
+from armarius.records import (
+    SEASONS,
+    AbilityXp,
+    Activity,
+    Character,
+    Covenant,
+    PlanSubject,
+    Record,
+    SagaInfo,
+    Season,
+    SeasonPlan,
+)
 from armarius.rules.dice import SeededDice
-from armarius.store import SagaReader, SagaStore
+from armarius.store import KINDS, SagaReader, SagaStore
 
 _NAMES = st.text(
     alphabet=st.characters(min_codepoint=97, max_codepoint=122),
@@ -372,3 +384,126 @@ def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]
                 assert result.reason == LEFT_TO_HOST
             else:
                 assert isinstance(result, NeedsConfirmation)
+
+
+_SUBJECTS = st.sampled_from(
+    [
+        PlanSubject(ability_id="ab_awareness"),
+        PlanSubject(ability_id="ab_swim"),
+        PlanSubject(ability_id="ab_brawl"),
+        # Nobody here has The Gift, so a plan to learn an Art can't be made.
+        PlanSubject(art="ignem"),
+    ]
+)
+_ACTIVITIES = st.builds(
+    Activity,
+    name=st.just("exposure"),
+    subjects=st.lists(_SUBJECTS, min_size=1, max_size=2, unique=True).map(tuple),
+)
+#: Somebody's experience before, and what is asked for of their seasons: the
+#: season, the activity or None to drop it, how many, and how far it changes.
+_PEOPLE = st.lists(
+    st.tuples(
+        st.integers(min_value=0, max_value=30),
+        st.lists(
+            st.tuples(
+                st.integers(min_value=0, max_value=3),
+                st.none() | _ACTIVITIES,
+                st.integers(min_value=1, max_value=3),
+                st.none() | st.integers(min_value=1, max_value=2),
+                st.booleans(),
+            ),
+            max_size=4,
+        ),
+    ),
+    min_size=1,
+    max_size=3,
+)
+_FIRST_SEASONS = tuple(SeasonYear(season, 1220) for season in SEASONS)
+
+
+def _everything_but_plans(path: Path) -> tuple[SagaInfo, list[Record]]:
+    with SagaReader.open(path) as saga:
+        return saga.info(), [
+            stored.record
+            for kind in KINDS
+            if kind.record is not SeasonPlan
+            for stored in saga.find(kind.record)
+        ]
+
+
+def _plans(path: Path) -> list[SeasonPlan]:
+    with SagaReader.open(path) as saga:
+        return [stored.record for stored in saga.season_plans()]
+
+
+@given(people=_PEOPLE)
+def test_plans_change_only_plans_and_a_season_is_worked_out_in_any_order(
+    people: list[tuple[int, list[tuple[int, Activity | None, int, int | None, bool]]]],
+):
+    """Nobody here has a player, so no season waits for them."""
+    outcomes: list[dict[str, object]] = []
+    for backwards in (False, True):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "Saga.armarius"
+            SagaStore.create(path, replace(INFO, name="Saga")).close()
+            count = len(people)
+            # The store gives records by id, so this turns their order round.
+            ids = [f"ch-{count - at if backwards else at}" for at in range(count)]
+            with SagaStore.open(path) as saga, saga.write() as tx:
+                for at, (xp, _) in enumerate(people):
+                    held = (AbilityXp(id="ab_awareness", xp=xp),) if xp else ()
+                    tx.put(Character(id=ids[at], name=f"Hugo {at}", abilities=held))
+            with writer_on(path) as writer:
+                untouched = _everything_but_plans(path)
+                for who, (_, edits) in zip(ids, people, strict=True):
+                    for season, activity, times, until, later in edits:
+                        with SagaReader.open(path) as saga:
+                            read = dict(saga.versions([who])) | {
+                                each.record.id: each.version
+                                for each in saga.season_plans(character_id=who)
+                            }
+                        before = _plans(path)
+                        result = writer.submit(
+                            PlanSeason(
+                                actor=Desk(),
+                                read=RecordsRead(read),
+                                character_id=who,
+                                season=_FIRST_SEASONS[season],
+                                activity=activity,
+                                times=times,
+                                until=until,
+                                later=later,
+                            )
+                        ).result(10)
+                        if not isinstance(result, Applied):
+                            assert _plans(path) == before
+                assert _everything_but_plans(path) == untouched
+                planned = _plans(path)
+                with SagaReader.open(path) as saga:
+                    counter = saga.change_counter
+                moved = writer.submit(
+                    AdvanceSeason(actor=Desk(), read=WholeSaga(counter))
+                ).result(10)
+                assert isinstance(moved, Applied)
+                _, after = _everything_but_plans(path)
+                outcomes.append(
+                    {
+                        each.name: (
+                            each.abilities,
+                            [
+                                (plan.year, plan.season, plan.activity, plan.gains)
+                                for plan in _plans(path)
+                                if plan.character_id == each.id
+                            ],
+                        )
+                        for each in after
+                        if isinstance(each, Character)
+                    }
+                )
+                undone = writer.submit(UndoAdvance(actor=Desk())).result(10)
+                assert isinstance(undone, Applied)
+                assert _everything_but_plans(path) == untouched
+                assert _plans(path) == planned
+    forwards, backwards_too = outcomes
+    assert forwards == backwards_too

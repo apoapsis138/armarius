@@ -146,6 +146,7 @@ def _age(path: Path) -> None:
             "UPDATE source_entry SET entry = ?, delivered = ? WHERE id = ?",
             (_aged_text(entry), _aged_text(delivered), row),
         )
+    raw.execute("DROP TABLE season_plan")
     raw.execute("PRAGMA user_version = 27")
     raw.commit()
     raw.close()
