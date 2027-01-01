@@ -267,6 +267,11 @@ def test_a_student_isnt_told_where_a_lesson_moved_to_if_they_cant_read_it(
     refused = assert_refused_unchanged(writer, path, asked, reason="invalid")
     assert refused.words == NO_SUCH
     assert plan_of(path, "marcus").place_id == "library"
+    # She reads that Otto teaches, and is neither told where nor offered it.
+    (his,) = planned(path, "otto")
+    assert (his.doing, his.place) == ("Teaching Awareness", "")
+    with SagaReader.open(path) as saga:
+        assert joinable_lessons(saga, PLAYER, "marcus", CATALOG, SPRING) == ()
     assert "crypt" not in everything_told(path, PLAYER)
 
 
