@@ -37,7 +37,7 @@ from ..seats import seen
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
 from .lessons import in_their_lesson, lesson_given
-from .season_work import order_of, spent_in, when
+from .season_work import may_go_on_with, order_of, spent_in, when
 
 #: What a student who can't join is told, whatever of it isn't there or isn't for
 #: whoever asked to know of.
@@ -122,9 +122,8 @@ class PlanSeason(Command):
             for each in changing or [self._made(who, self.activity, place_id)]
         ]
         context = in_their_lesson(change.saga, context, new[0])
-        if self.until and new[0].teacher_id and not _knows_lesson(change, new[0]):
-            # Each season it then went on in would tell them of their teacher's.
-            raise Refusal("Only their storyguide can say how long these lessons last.")
+        if self.until and new[0].teacher_id:
+            self._refuse_telling_run(change, who, new[0])
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
         said = season_label(context, self.activity)
@@ -144,6 +143,19 @@ class PlanSeason(Command):
                 change.write.create(made)
         span = self._span([when(each) for each in new])
         return f"{name} is to spend {span} in {said}{_aim(self.until)}.{self._ruled()}"
+
+    def _refuse_telling_run(
+        self, change: Change, who: Character, plan: SeasonPlan
+    ) -> None:
+        """Refuse lessons "until done" whose length would tell a player of a
+        teacher or a Place they can't read."""
+        if not _knows_lesson(change, plan):
+            raise Refusal("Only their storyguide can say how long these lessons last.")
+        if not may_go_on_with(change.saga, who, plan.teacher_id):
+            raise Refusal(
+                "Their player doesn't know of this teacher, so plan these lessons "
+                "for a number of seasons."
+            )
 
     def _refuse_odd_lesson(self) -> None:
         """Refuse what is said of a lesson that nobody who does this is in."""

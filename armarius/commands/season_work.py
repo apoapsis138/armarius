@@ -311,7 +311,7 @@ def _next_to_spend(
     years a season may be planned for. A student goes on only in a season their
     teacher gives the lesson in, and only if the season told of says nothing of a
     teacher to a player who can't read them."""
-    if not _may_follow(saga, context.character, spent.teacher_id):
+    if not may_go_on_with(saga, context.character, spent.teacher_id):
         return None
     taken = {when(each) for each in plans}
     again = replace(spent, id="", applied=False, gains=(), days_away=0)
@@ -354,9 +354,9 @@ def _where_taught(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
     return replace(plan, place_id=given.place_id)
 
 
-def _may_follow(saga: SagaReads, who: Character, teacher_id: str | None) -> bool:
-    """Whether a run may go on by itself with the teacher. Each season it went on
-    in would tell whoever reads the student of the teacher's."""
+def may_go_on_with(saga: SagaReads, who: Character, teacher_id: str | None) -> bool:
+    """Whether a run of lessons may last as long as the teacher gives them. Its
+    length would tell whoever reads the student of the teacher's seasons."""
     found = saga.look_up(teacher_id) if teacher_id else None
     if found is None or not isinstance(found.record, Character):
         return True

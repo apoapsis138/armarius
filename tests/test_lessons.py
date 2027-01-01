@@ -594,12 +594,13 @@ def test_a_run_doesnt_follow_a_teacher_its_player_cant_read(
     path: Path, writer: SingleWriter
 ):
     done(writer, planning(path, BEN, who="julia", activity=WATCH))
-    give(writer, path, "veiled", place_id="library")
-    give(writer, path, "veiled", season=SUMMER, place_id="library")
-    join(writer, path, actor=SG, teacher_id="veiled", until=5)
+    give(writer, path, place_id="library")
+    give(writer, path, season=SUMMER, place_id="library")
+    join(writer, path, until=5)
     (_, later) = plans(path)
     done(writer, planning(path, SG, SUMMER, None))
-    # She keeps the goal her storyguide gave it.
+    change(writer, path, "otto", known=False)
+    # She keeps the goal she gave it while she knew of him.
     join(writer, path, teacher_id=None, later=True)
     assert plans(path)[0].goal == later.goal == 5
     assert isinstance(advance(writer, path), Applied)
@@ -610,15 +611,35 @@ def test_a_run_doesnt_follow_a_teacher_its_player_cant_read(
     assert [each.endswith(NO_MORE) for each in told] == [True]
 
 
+def test_lessons_with_a_teacher_their_player_cant_read_are_of_a_number_of_seasons(
+    path: Path, writer: SingleWriter
+):
+    """Where a run until done stopped would tell her how long he goes on."""
+    give(writer, path, "veiled", times=2)
+    asked = planning(path, SG, activity=taught(), teacher_id="veiled")
+    refused = assert_refused_unchanged(
+        writer, path, replace(asked, until=5), reason="invalid"
+    )
+    assert refused.words == (
+        "Their player doesn't know of this teacher, so plan these lessons for a "
+        "number of seasons."
+    )
+    done(writer, replace(asked, times=2))
+    assert [(each.season, each.goal) for each in plans(path)] == [
+        ("Spring", None),
+        ("Summer", None),
+    ]
+
+
 @pytest.mark.parametrize(
     ("teacher", "student", "goes_on"),
     [
         # Every seat reads a character who has a player, known or not.
-        (replace(OTTO, known=False, owner="ben"), MARCUS, True),
+        (replace(OTTO, owner="ben"), MARCUS, True),
         # No player reads the student, so none learns of the teacher from them.
-        (replace(OTTO, known=False), replace(MARCUS, owner=""), True),
+        (OTTO, replace(MARCUS, owner=""), True),
         # Everyone reads this one, whom nobody plays either.
-        (replace(OTTO, known=False), replace(MARCUS, owner="", known=True), False),
+        (OTTO, replace(MARCUS, owner="", known=True), False),
     ],
     ids=["a player's teacher", "a hidden student", "a known student"],
 )
@@ -630,6 +651,7 @@ def test_a_run_goes_on_with_a_teacher_if_that_tells_no_player_of_them(
         admit(writer)
         give(writer, path)
         join(writer, path, actor=SG, until=3)
+        change(writer, path, "otto", known=False)
         give(writer, path, season=SUMMER)
         assert [each.season for each in plans(path)] == ["Spring"]
         assert isinstance(advance(writer, path), Applied)
