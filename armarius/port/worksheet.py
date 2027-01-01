@@ -17,6 +17,7 @@ from ..rules import (
     Check,
     Mark,
     age,
+    apprenticeship_stage,
     as_created,
     belongs_to_tradition,
     characteristic_total,
@@ -59,6 +60,7 @@ from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
 from .move_forms import date_panel
+from .parens import ChooseParensForm, may_edit_lineage, parens_fact
 from .personal_gear import starting_gear, weights
 from .sheet import (
     Entry,
@@ -107,6 +109,8 @@ class StepView:
     pins_meters: bool = False
     facts: tuple[Fact, ...] = ()
     phrases: tuple[str, ...] = ()
+    #: What typing in its table never changes, unlike `facts`.
+    settled: tuple[Fact, ...] = ()
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
@@ -153,10 +157,11 @@ def character_worksheet(
     creation is over."""
     with saga.snapshot():
         found = subject(saga, viewer, character_id, catalog, "In Creation")
+        if found is None:
+            return None
         panel = date_panel(saga, viewer)
-    if found is None:
-        return None
-    before = (*_steps(found, chosen_years or {}),)
+        parens = parens_fact(saga, viewer, found.seen, catalog, in_full=True)
+    before = (*_steps(found, chosen_years or {}, parens),)
     steps = (*before, _finishing(found, before))
     done = sum(step.mark == "✔" for step in steps)
     name = found.character.name
@@ -206,7 +211,7 @@ def _tally(checks: Iterable[Check]) -> str:
 
 
 def _steps(
-    found: Subject, chosen_years: Mapping[str, int | None]
+    found: Subject, chosen_years: Mapping[str, int | None], parens: Fact | None
 ) -> Iterator[StepView]:
     """Every step but the last."""
     context, character = found.context, found.character
@@ -253,7 +258,7 @@ def _steps(
             ),
         ),
     )
-    yield from _experience(found, chosen_years)
+    yield from _experience(found, chosen_years, parens)
     yield StepView(
         key="equipment",
         title="Equipment",
@@ -265,12 +270,13 @@ def _steps(
 
 
 def _experience(
-    found: Subject, chosen_years: Mapping[str, int | None]
+    found: Subject, chosen_years: Mapping[str, int | None], parens: Fact | None
 ) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
-    on the last."""
+    on the last. A magus's `parens` is chosen on their apprenticeship's."""
     context, character = found.context, found.character
     checks, steps = checks_of(context, "experience"), xp_steps(found.viewed)
+    trained = apprenticeship_stage(context) if parens else None
     # Until these are known a step may have no points to spend.
     ages_set = (
         age(context) is not None
@@ -291,6 +297,10 @@ def _experience(
                 for each in mine
             ]
         acts: list[Act] = []
+        settled = (parens,) if parens and step.stage == trained else ()
+        if settled and may_edit_lineage(found):
+            choose = ChooseParensForm(character_id=character.id)
+            acts.append(Act(label="Choose Parens", form=choose))
         if beside:
             acts.append(
                 Act(
@@ -340,6 +350,7 @@ def _experience(
             pins_meters=True,
             facts=budget.facts,
             phrases=budget.phrases,
+            settled=settled,
             spells=tuple(
                 spells_section(found, stage)
                 for stage in step.stages

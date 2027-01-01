@@ -366,6 +366,13 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 
 The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. A Guest of House Criamon also has their **House of Origin** here. No one else's sheet has this section. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
 
+**Parens** is "the magus who trained another magus" (DE p. 6). The magus's player or storyguide sets it with **Edit**: a name, and the House if it is known. A storyguide can instead pick a magus of the saga, and then the name opens that magus's sheet.
+
+- **A Parens the player doesn't know of** is shown to them by name and House alone, with nothing to open. It looks the same as a name typed in.
+- **Other players** see a Parens only when it is a magus of the saga they know of. They don't see a name typed in, nor one kept from a magus who has been deleted.
+
+**Filii** are the magi this one trained, each a filius or filia, with their House. Click a name to open that sheet. The list is made from the Parens chosen on their own sheets, so there is nothing to edit here. It holds only those you know of, and doesn't say whether there are others.
+
 **Voting Sigil held by** shows **Self** when they cast their own vote, or the holder's name and House when another member of the Order holds it (DE p. 224). Only the storyguide can change who holds it, with **Edit**.
 
 **Wizard's Sigil**, shown for a magus, holds the distinctive mark left on their magic (DE p. 224). Their player or storyguide writes and changes it with **Edit**.
@@ -675,6 +682,8 @@ The button named **Delete** and the character's name takes them out of the saga,
 
 A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
 
+The magi they trained keep their name and House as **Parens**, with no sheet to open. The question names those you know of.
+
 The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.
 
 The question says whether they can come back. If they were there before the saga's date last moved, and that move can still be undone, only [Undo Advance](help:undo-advance) brings them back, and it undoes everything else done since then. Otherwise, deleting them can't be undone.
@@ -842,6 +851,8 @@ An Ability should have a specialty, so the last experience step lists those with
 <!-- help: creation-worksheet-apprenticeship -->
 
 "The fifteen years of apprenticeship give the character 240 experience points, and 120 levels of spells" (DE p. 49). The experience buys Arts and Abilities, and the levels buy spells, so the strip has a bar for each. Virtues and Flaws such as Skilled Parens change them. An [apprentice](help:creation-worksheet-apprentices) has a share for each year served.
+
+**Parens.** For a magus, **Choose Parens** says who trained them, as **Edit** does under [Hermetic Background](help:section-hermetic-background) once they are in play. It can stay empty.
 
 **Arts.** Enter the experience spent on each of the fifteen Arts. It saves as you leave the box, as for [Abilities on a step](help:creation-worksheet-abilities). The Score counts what Virtues add, such as Affinity with (Art) and Elemental Magic, while the box keeps the experience you spent. Choose an Art to read about it.
 

@@ -105,6 +105,7 @@ from .dice import (
     check_entered_faces,
 )
 from .experience import (
+    apprenticeship_stage,
     check_abandoned_age,
     check_aging_rolls,
     check_apprenticeship,
@@ -534,6 +535,7 @@ __all__ = [
     "age",
     "aggravated",
     "apply_settings_choices",
+    "apprenticeship_stage",
     "art_score",
     "art_total",
     "arts_hindrance",

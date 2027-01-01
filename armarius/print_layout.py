@@ -991,7 +991,10 @@ def _hermetic_background(section: SectionView) -> list[Block]:
     facts = _told(section)
     blocks: list[Block] = [Facts(facts, 3)] if facts else []
     for title, entries in _groups(section):
-        if title:
+        if title and entries and entries[0].opens:
+            named = tuple((e.cells[0], e.cells[1]) for e in entries)
+            blocks += [Heading(title, 2), Facts(named, 3)]
+        elif title:
             paragraphs = [b for e in entries for b in _paragraphs(e.cells[1])]
             if paragraphs:
                 blocks += [Heading(title, 2), *paragraphs]

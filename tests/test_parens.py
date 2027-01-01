@@ -2,11 +2,12 @@
 who may change it, and what is left when a parens is deleted
 (docs/threat-model-remote-seats.md, sections 4 and 6).
 
-Book cited: Ars Magica Fifth Edition: Definitive Edition, pp. 54, 379
+Book cited: Ars Magica Fifth Edition: Definitive Edition, p. 6
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -27,8 +28,25 @@ from armarius.commands import (
     Seat,
     SingleWriter,
 )
+from armarius.port import (
+    DeleteCharacterForm,
+    Fact,
+    FormRequest,
+    StepView,
+    character_sheet,
+    character_worksheet,
+)
+from armarius.port.forms import Answer
+from armarius.port.houses import HermeticBackgroundForm
+from armarius.port.parens import ChooseParensForm
 from armarius.port.subject import character_read
 from armarius.records import MAX_CHOICE_LENGTH, Character
+from armarius.remote.protocol import (
+    EditHermeticBackgroundMsg,
+    WireProtocolError,
+    build_command,
+    decode_client_message,
+)
 from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader, SagaStore
 
@@ -311,3 +329,216 @@ def test_deleting_a_parens_leaves_their_name_and_house_to_those_they_trained(
     assert parens_of(path) == before == told(path, "ana")
     with SagaReader.open(path) as saga:
         assert not any(seat_view(saga, VIEWERS[each]).diary for each in VIEWERS)
+
+
+def sheet_lines(path: Path, seat: str, who: str) -> list[tuple[str, ...]]:
+    """What the sheet says of a parens and of filii, with whose sheet it opens."""
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, VIEWERS[seat], who, CATALOG)
+    assert sheet is not None
+    listed = next(s for s in sheet.sections if s.key == "hermetic_background")
+    assert bool(listed.groups) == any(entry.group for entry in listed.entries)
+    return [
+        (*entry.cells, entry.opens)
+        for entry in listed.entries
+        if entry.key == "Parens" or entry.group == "Filii"
+    ]
+
+
+def test_the_sheet_names_a_parens_and_filii_only_as_far_as_each_viewer_may_know(
+    path: Path,
+):
+    marcus = replace(
+        RUFUS, id="marcus", name="Marcus", owner="", known=True, house="house_criamon"
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(marcus)
+        tx.put(replace(RUFUS, id="quintus", name="Quintus", owner=""))
+    assert sheet_lines(path, "sg", "rufus") == [("Parens", "Severinus", "severinus")]
+    assert sheet_lines(path, "ana", "rufus") == [
+        ("Parens", "Severinus ex Bonisagus", "")
+    ]
+    # Nothing tells a magus with a parens Ben may not know of from one with none.
+    assert sheet_lines(path, "ben", "marcus") == sheet_lines(path, "ben", "petra") == []
+    marcus_line = ("House Criamon", "Marcus", "marcus")
+    rufus_line = ("No House", "Rufus", "rufus")
+    assert sheet_lines(path, "sg", "severinus") == [
+        ("Parens", "", ""),
+        marcus_line,
+        ("No House", "Quintus", "quintus"),
+        rufus_line,
+    ]
+
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(SEVERINUS, known=True))
+    for seat in ("ana", "ben"):
+        assert sheet_lines(path, seat, "severinus") == [marcus_line, rufus_line]
+    assert sheet_lines(path, "ben", "marcus") == [("Parens", "Severinus", "severinus")]
+
+
+def asked(
+    path: Path, seat: str, form: HermeticBackgroundForm | ChooseParensForm
+) -> FormRequest[EditHermeticBackground]:
+    with SagaReader.open(path) as saga:
+        request = form.request(saga, VIEWERS[seat], CATALOG)
+    assert request is not None
+    return request
+
+
+def saves(path: Path, command: EditHermeticBackground) -> None:
+    with writer_on(path) as writer:
+        for seat, viewer in VIEWERS.items():
+            writer.admit(seat, viewer.role)
+        assert outcome(writer.submit(command).result(10)) == "applied"
+
+
+def starts(
+    request: FormRequest[EditHermeticBackground], **given: str
+) -> dict[str, Answer]:
+    """Every question with what it starts from, or the answer `given`."""
+    for _ in range(3):
+        questions = request.asks(given).questions
+        given = {q.key: given.get(q.key, q.now) for q in questions}  # type: ignore[misc]
+    return dict(given)
+
+
+def test_a_player_is_asked_for_a_name_and_keeps_a_hidden_parens_unless_it_changes(
+    path: Path,
+):
+    request = asked(path, "ana", HermeticBackgroundForm(character_id="rufus"))
+    shown = starts(request)
+    assert shown == {
+        "parens_name": "Severinus",
+        "parens_house": "house_bonisagus",
+        "wizard_sigil": "",
+    }
+    kept = request.command({**shown, "wizard_sigil": "A smell of rain."})
+    assert kept.parens is None
+    saves(path, kept)
+    assert parens_of(path) == ("severinus", "", None)
+
+    request = asked(path, "ana", HermeticBackgroundForm(character_id="rufus"))
+    for name, problem in (
+        ("", "Type the parens's name, or choose no House."),
+        ("x" * (MAX_CHOICE_LENGTH + 1), "The parens's name is too long."),
+    ):
+        assert request.asks({**shown, "parens_name": name}).problem == problem
+    named = {**shown, "parens_name": "Fortunata", "parens_house": "(none)"}
+    saves(path, request.command(named))
+    assert parens_of(path) == (None, "Fortunata", None)
+
+
+def test_a_player_starts_from_the_name_of_a_parens_they_know_of(path: Path):
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(SEVERINUS, known=True))
+    request = asked(path, "ana", HermeticBackgroundForm(character_id="rufus"))
+    shown = starts(request)
+    assert shown["parens_name"] == "Severinus" and "parens" not in shown
+    assert request.command(shown).parens is None
+    cleared = request.command({**shown, "parens_name": "", "parens_house": "(none)"})
+    assert cleared.parens == Parens()
+    saves(path, cleared)
+    assert parens_of(path) == NOTHING
+
+
+def test_a_storyguide_picks_a_magus_of_the_saga_or_types_a_name(path: Path):
+    form = HermeticBackgroundForm(character_id="rufus")
+    request = asked(path, "sg", form)
+    questions = {q.key: q for q in request.asks({}).questions}
+    assert list(questions) == ["parens", "wizard_sigil", "holder"]
+    offered = [(c.value, c.label) for c in questions["parens"].choices]
+    assert offered == [
+        ("(typed)", "Not in this saga: type below"),
+        ("petra", "Petra"),
+        ("severinus", "Severinus"),
+    ]
+    assert request.command(starts(request)).parens is None
+    linked = request.command(starts(request, parens="petra"))
+    assert linked.parens == Parens(character_id="petra")
+    saves(path, linked)
+    assert parens_of(path) == ("petra", "", None)
+
+    request = asked(path, "sg", form)
+    typed = starts(request, parens="(typed)", parens_name="Fortunata")
+    assert list(typed)[:3] == ["parens", "parens_name", "parens_house"]
+    saves(path, request.command(typed))
+    assert parens_of(path) == (None, "Fortunata", None)
+
+
+def test_the_worksheet_chooses_the_parens_of_a_magus_alone(path: Path):
+    def step(seat: str, who: str) -> StepView | None:
+        with SagaReader.open(path) as saga:
+            made = character_worksheet(saga, VIEWERS[seat], who, CATALOG)
+        assert made is not None
+        found = [each for each in made.steps if each.title == "Apprenticeship"]
+        return found[0] if found else None
+
+    making = replace(
+        RUFUS, play_state="In Creation", year_of_birth=1190, apprenticed_at=10
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(making)
+        tx.put(replace(making, id="comes", type="companion", parens_id=None))
+    for seat in ("ana", "sg"):
+        shown = step(seat, "rufus")
+        assert shown is not None
+        assert shown.settled == (Fact(label="Parens", value="Severinus ex Bonisagus"),)
+        assert "Choose Parens" in [act.label for act in shown.acts]
+    other = step("ana", "comes")
+    assert other is None or not other.settled
+
+    request = asked(path, "ana", ChooseParensForm(character_id="rufus"))
+    assert list(starts(request)) == ["parens_name", "parens_house"]
+    named = request.command({"parens_name": "Fortunata", "parens_house": "(none)"})
+    saves(path, named)
+    assert parens_of(path) == (None, "Fortunata", None)
+    with SagaReader.open(path) as saga:
+        for who in ("comes", "petra"):
+            form = ChooseParensForm(character_id=who)
+            assert form.request(saga, VIEWERS["sg"], CATALOG) is None
+
+
+def test_the_delete_box_names_only_the_filii_its_reader_knows_of(path: Path):
+    form = DeleteCharacterForm(character_id="severinus")
+    hidden = replace(RUFUS, id="marcus", name="Marcus", owner="", storyguide_id="other")
+    for filius, names in (
+        (hidden, "Rufus keeps"),
+        (replace(hidden, storyguide_id="sg"), "Marcus and Rufus keep"),
+    ):
+        with SagaStore.open(path) as saga, saga.write() as tx:
+            tx.put(filius)
+        with SagaReader.open(path) as saga:
+            request = form.request(saga, VIEWERS["sg"], CATALOG)
+        assert request is not None
+        line = f"\n{names} Severinus's name and House as their Parens.\n"
+        assert line in request.asks({}).says
+
+
+def test_a_background_sent_by_a_seat_is_read_whole_and_says_no_more_than_it_may():
+    message = {
+        "type": "edit_hermetic_background",
+        "request_id": "r",
+        "as_role": "player",
+        "character_id": "rufus",
+        "read": {"rufus": 1},
+        "parens": {"name": "Severinus", "house": "house_bonisagus"},
+        "sigil_holder_id": "",
+    }
+    sent = decode_client_message(json.dumps(message).encode())
+    assert isinstance(sent, EditHermeticBackgroundMsg)
+    assert build_command(sent, "ana") == EditHermeticBackground(
+        actor=ANA,
+        read=RecordsRead({"rufus": 1}),
+        character_id="rufus",
+        parens=Parens(name="Severinus", house="house_bonisagus"),
+        sigil_holder_id="",
+    )
+    for wrong in (
+        {"parens": {"name": "x" * (MAX_CHOICE_LENGTH + 1)}},
+        {"parens": {"character_id": "../c"}},
+        {"parens": {"filii": ["petra"]}},
+        {"sigil_holder_id": "../c"},
+    ):
+        with pytest.raises(WireProtocolError) as caught:
+            decode_client_message(json.dumps({**message, **wrong}).encode())
+        assert caught.value.code == "malformed"

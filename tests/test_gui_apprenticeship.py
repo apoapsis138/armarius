@@ -15,6 +15,7 @@ from gui_kit import (
     click_rail,
     click_row,
     listed_in,
+    pick,
     press,
     press_on,
     rows,
@@ -412,3 +413,40 @@ def test_a_worksheet_spell_is_marked_within_the_focus(
         said.startswith("† Within Magical Focus") for said in words(_step(window))
     )
     assert _saved(path).spells[1] == TakenEntry(id=BALL, within_focus=True)
+
+
+@pytest.mark.shows("tab/worksheet/Apprenticeship | Choose Parens")
+def test_a_parens_is_chosen_and_stays_shown_while_xp_is_typed(
+    window: MainWindow, sagas: Path
+) -> None:
+    severinus = Character(
+        id="ch-severinus", name="Severinus", type="magus", house="house_bonisagus"
+    )
+    path = saga(sagas, records=(MARCUS, severinus))
+    window.open_saga(path)
+    window.open_worksheet(MARCUS.id)
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    click_rail(page.codex, "Apprenticeship")
+
+    def parens() -> list[str]:
+        said = words(_step(window))
+        at = said.index("Parens")
+        return said[at : at + 2]
+
+    def choose(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert list(rows(box)) == ["Parens", "Parens's name"]
+        pick(box, "Parens", severinus.id)
+        QApplication.processEvents()
+        assert list(rows(box)) == ["Parens"]
+        press(box, "Save")
+
+    assert parens() == ["Parens", "—"]
+    asked = answers(window, choose)
+    press_on(_step(window), "Choose Parens")
+    assert asked == ["Choose Parens"]
+    assert _saved(path).parens_id == severinus.id
+    assert parens() == ["Parens", "Severinus ex Bonisagus"]
+    _type(window, "creo", "66")
+    assert parens() == ["Parens", "Severinus ex Bonisagus"]

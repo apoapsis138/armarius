@@ -473,7 +473,7 @@ def _edit_sigil_as_player(
 
     def edit_sigil(box: QDialog) -> None:
         fields = rows(box)
-        assert list(fields) == ["Wizard's Sigil"]
+        assert list(fields) == ["Parens's name", "Wizard's Sigil"]
         sigil = fields["Wizard's Sigil"]
         assert isinstance(sigil, QPlainTextEdit)
         assert sigil.font().family() == "EB Garamond"
@@ -863,7 +863,13 @@ def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
         )
         assert isinstance(writer.submit(changed_holder).result(10), Applied)
         sigil_cmd = bg_form.command(
-            {"wizard_sigil": "Smell of ozone.", "holder": holder.id}
+            {
+                "parens": "(typed)",
+                "parens_name": "",
+                "parens_house": "(none)",
+                "wizard_sigil": "Smell of ozone.",
+                "holder": holder.id,
+            }
         )
         assert isinstance(writer.submit(sigil_cmd).result(10), Applied)
     assert _saved(path, held_magus.id).wizard_sigil == "Smell of ozone."
