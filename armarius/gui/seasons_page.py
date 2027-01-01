@@ -75,7 +75,8 @@ class SeasonsPage(QWidget):
         self.codex.set_foot(SeasonPanel(view, p, ask))
         self.codex.before_turn = self._drop_unread
         self.picks = Picks(self.codex, {}, {})
-        #: What was chosen on the page before, until its list is drawn.
+        #: What was chosen on the page before, until its list is drawn or
+        #: something else is chosen.
         self._chosen: Pick | None = None
         if isinstance(before, SeasonsPage):
             self._chosen = before.picks.chosen
@@ -201,7 +202,11 @@ class SeasonsPage(QWidget):
 
     def _list(self, listed: SectionView) -> QTableView:
         """Its entries as rows; a row's menu opens its character's sheet."""
-        chosen = self.picks.chooser(listed.key)
+
+        def chosen(key: str) -> None:
+            self._chosen = None
+            self.picks.choose(listed.key, key)
+
         keyed = {Pick(listed.key, each.key): each for each in listed.entries}
         self.picks.add(keyed)
         model = rows_model(
@@ -226,8 +231,8 @@ class SeasonsPage(QWidget):
         opens = [("Open Character", open_character)]
         wire_row_actions(view, {}, opens, self.ask, chosen)
         if self._chosen is not None and self._chosen in keyed:
-            self.picks.choose(*self._chosen, quietly=True)
-            self._chosen = None
+            before, self._chosen = self._chosen, None
+            self.picks.choose(*before, quietly=True)
         return at(view, listed.key)
 
     def _folding(self, title: str, listed: SectionView) -> QWidget:

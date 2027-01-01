@@ -280,6 +280,19 @@ def test_a_row_is_read_in_the_inspector_and_its_menu_opens_the_character(
     assert window.character_id == GUNTER.id
 
 
+def test_a_choice_made_before_the_page_was_drawn_again_gives_way_to_a_newer_one(
+    window: MainWindow, sagas: Path
+):
+    opened(window, sagas, MARCUS, played(MARCUS, 1218), played(MARCUS))
+    to_page(window)
+    click_row(page(window), "Marcus")
+    click_rail(codex(window), "1218")
+    window.redraw_in_place()
+    click_row(page(window), "Marcus")
+    click_rail(codex(window), "1219")
+    assert "Winter 1218" in words(codex(window).inspector)
+
+
 def test_a_rows_menu_opens_from_the_keyboard(window: MainWindow, sagas: Path):
     opened(window, sagas, MARCUS, played(MARCUS))
     to_page(window)
