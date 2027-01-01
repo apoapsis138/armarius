@@ -60,6 +60,9 @@ class Manner:
     #: What to say under the title in place of what kind of thing it is, which
     #: then opens the words, after its name.
     under: str = ""
+    #: Whether a passage is a bold title over dotted lines, or plain lines that
+    #: open with its names in bold.
+    listed: Literal["dotted", "plain"] = "dotted"
 
 
 class Inspect(Protocol):
@@ -121,6 +124,11 @@ def summary_markup(
         facts.insert(0, named)
     passages = [
         [_opening(each), *(f"{BULLET} {escape(line)}" for line in each.lines)]
+        if manner.listed == "dotted"
+        else [
+            f"[$label]{escape(each.title)}[/]",
+            *(_named(each, n) for n in each.lines),
+        ]
         for each in summary.passages
     ]
     parts = [
@@ -134,6 +142,13 @@ def summary_markup(
     if idle:
         parts.append([f"[dim]{IDLE_HINT}[/]"])
     return "\n\n".join("\n".join(part) for part in parts if part)
+
+
+def _named(passage: Passage, line: str) -> str:
+    """A line of it, with the name it opens with in bold."""
+    opens = (name for name in passage.names if line.startswith(name))
+    name = max(opens, key=len, default="")
+    return f"[b]{escape(name)}[/]{escape(line[len(name) :])}" if name else escape(line)
 
 
 def _opening(passage: Passage) -> str:

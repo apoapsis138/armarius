@@ -20,18 +20,24 @@ from ..port import (
     OUT_OF_DATE,
     Act,
     Edit,
-    FormRequest,
     Picked,
     SheetView,
     Told,
     WorksheetView,
     XpRows,
 )
+from ..port.move_forms import (
+    AdvanceForm,
+    AdvanceSeasonForm,
+    SetDateForm,
+    UndoAdvanceForm,
+)
 from ..port.pages import Page, PageAsk
 from ..port.saga_content import SagaContentView
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
-from . import medallions, motion
+from . import cautions, medallions, motion
 from .form_window import FormWindow
+from .move_told import MoveTold
 from .open_saga import SAGA_CONTENT
 from .pictures import why_not_drawn
 from .places import Place
@@ -40,12 +46,16 @@ from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
 from .waiting import Deliver, later, waited
+from .widgets import codex_of
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
 from .xp_table import clear_xp_memory
 
 if TYPE_CHECKING:
     from .window import MainWindow
+
+#: The forms that move the Saga date.
+_MOVES = (AdvanceForm, AdvanceSeasonForm, SetDateForm, UndoAdvanceForm)
 
 
 class Changes:
@@ -58,6 +68,9 @@ class Changes:
         self._chosen_years: dict[str, dict[str, int | None]] = {}
         #: Someone just made, until a page of theirs is shown.
         self._just_made: str | None = None
+        #: The month the Calendarium is turned to; None for the Saga date's.
+        self._month: int | None = None
+        self.move_told = MoveTold(self.ask_act)
 
     @property
     def source(self) -> Source | None:
@@ -79,7 +92,8 @@ class Changes:
     def let_go(self) -> None:
         """Close what is open to read from the saga."""
         self._redraw_after_menu = False
-        self._just_made = None
+        self._just_made = self._month = None
+        self.move_told.forget()
         self._chosen_years.clear()
         clear_xp_memory()
         close_readings(self.window)
@@ -112,7 +126,7 @@ class Changes:
         if win.slot == SAGA_CONTENT:
             return PageAsk(kind="content")
         if who is None:
-            return PageAsk()
+            return PageAsk(month=self._month)
         if not win.making:
             return PageAsk(kind="sheet", character_id=who)
         typed_on = before if isinstance(before, WorksheetPage) else None
@@ -155,7 +169,15 @@ class Changes:
 
     def ask_act(self, act: Act) -> Applied | None:
         title: str = getattr(act.form, "title", "Change")
-        return self.show(self._send(act.form), title)
+        done = self.show(self._send(act.form), title)
+        if done and self._month is not None and isinstance(act.form, _MOVES):
+            self.turn_month(None)
+        return done
+
+    def turn_month(self, month: int | None) -> None:
+        """Turn the Calendarium to `month`, or to the Saga date's for None."""
+        self._month = month
+        self.window.redraw_in_place()
 
     def ask_new(self, act: Act) -> None:
         """Ask what an act that makes someone asks, then show them."""
@@ -217,7 +239,9 @@ class Changes:
         request, answering = opening.request, opening.evaluator
         asked = answering.initial if answering else request.asked()
         if not (asked.questions or asked.says or asked.problem or asked.passages):
-            return self._make_now(request)
+            return self._make_now(opening)
+        if not (asked.questions or asked.problem) and cautions.is_off(request.caution):
+            return self._make_now(opening)
         win = self.window
         box = FormWindow[Making, Applied | Opening | Told | None](
             request,
@@ -234,17 +258,27 @@ class Changes:
         if box.outcome is None:
             opening.close()
         if isinstance(box.outcome, Applied):
+            cautions.turn_off(request.caution, box.tick, win.tell)
             self._tell(box.request.done(box.answers, box.outcome))
         return self.show(box.outcome)
 
     def _tell(self, told: Told | None) -> None:
-        if told is not None:
+        """Say it in a notice, or in the Inspector if it is for that."""
+        if told is None:
+            return
+        if told.shown is None or codex_of(self.window.current_page()) is None:
             self.window.tell(told.title, told.words)
+            return
+        self.move_told.tell(told.shown)
+        self.window.redraw_in_place()
 
-    def _make_now(self, request: FormRequest[Making]) -> Applied | None:
+    def _make_now(self, opening: Opening) -> Applied | None:
+        request = opening.request
         result = self._send(request.command({}))
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
+        else:
+            opening.close()
         told = request.refused(result) if isinstance(result, Refused) else None
         return self.show(told or result, request.title)
 

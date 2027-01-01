@@ -94,8 +94,9 @@ def saga_view(
     month: int | None = None,
 ) -> SagaView:
     """The saga's own page as `viewer` may have it. `saved_settings` is the
-    host desktop's local preset and is ignored unless `viewer == DESKTOP`. `month` is the one the Calendarium is
-    turned to, as its view counts them; None for the saga's own."""
+    host desktop's local preset and is ignored unless `viewer == DESKTOP`.
+    `month` is the one the Calendarium is turned to, as its view counts them;
+    None for the saga's own."""
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)

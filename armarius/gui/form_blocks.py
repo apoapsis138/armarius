@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from ..port import Answer, Block, Question, Ticked
 from .cards import edit_button
+from .date_field import DateField
 from .form_fields import FIELDS, Field, Said
 from .style.pieces import Card, serif, text
 from .style.tab_order import into_view
@@ -41,6 +42,9 @@ def field_for(question: Question, said: Said, p: Palette) -> Field:
     if question.kind == "blocks":
         field = BlocksField(question, said, p)
         return Field(field, field.show_question)
+    if question.kind == "date":
+        day = DateField(said, p)
+        return Field(day, day.show_question)
     return FIELDS[question.kind](question, said)
 
 

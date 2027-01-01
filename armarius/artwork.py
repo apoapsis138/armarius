@@ -68,6 +68,12 @@ Concept = Literal[
     "import",
     "help",
     "d10",
+    "calendar",
+    "hourglass",
+    "sun",
+    "moon",
+    "before",
+    "after",
 ]
 #: Each app concept's icon: a Phosphor one (assets/icons/<name>.svg), or one
 #: of the app's own (DRAWN) for those in DRAWN_CONCEPTS.
@@ -102,6 +108,12 @@ ICON_NAMES: dict[Concept, str] = {
     "export": "export",
     "import": "file-arrow-down",
     "help": "question",
+    "calendar": "calendar",
+    "hourglass": "hourglass-medium",
+    "sun": "sun-fill",
+    "moon": "moon-fill",
+    "before": "caret-left",
+    "after": "caret-right",
 }
 
 

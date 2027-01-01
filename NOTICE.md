@@ -182,8 +182,8 @@ in any tincture.
 ### Phosphor Icons
 
 The icons in `armarius/assets/icons/` are
-[Phosphor Icons](https://phosphoricons.com) (Light weight), © 2023
-Phosphor Icons, under the MIT licence (`assets/icons/LICENSE.txt`).
+[Phosphor Icons](https://phosphoricons.com) (Light weight; the sun and moon
+in Fill, the carets in Regular), © 2023 Phosphor Icons, under the MIT licence (`assets/icons/LICENSE.txt`).
 
 The ruin, `assets/drawn/ruin.svg`, is drawn by the app's own
 code (`tools/draw_ruin.py`) after Phosphor's castle turret, its top

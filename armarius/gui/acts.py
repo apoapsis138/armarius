@@ -36,6 +36,8 @@ from .widgets.switches import StateSwitch
 #: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
     "Add": "add",
+    "Advance": "hourglass",
+    "Advance Here": "calendar",
     "Delete": "delete",
     "Export Pack": "export",
     "Give": "give",
@@ -46,9 +48,12 @@ _ICONS: Mapping[str, Concept] = {
     "Move to Source": "open",
     "New": "add",
     "Remove": "delete",
+    "Reset": "hourglass",
     "Reveal": "open",
     "Roll": "d10",
+    "Set Date": "calendar",
     "Suggest Events": "import",
+    "Undo Advance": "hourglass",
     "Hide": "secrets",
 }
 
@@ -258,14 +263,14 @@ def _run_callback(callback: Callable[[], object], _checked: bool = False) -> Non
     callback()
 
 
-def _asks_for_menu(event: QKeyEvent) -> bool:
+def asks_for_menu(event: QKeyEvent) -> bool:
     return event.key() == Qt.Key.Key_Menu or (
         event.key() == Qt.Key.Key_F10
         and bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
     )
 
 
-def _delete_asked(event: QKeyEvent, own: Sequence[Act]) -> Act | None:
+def delete_asked(event: QKeyEvent, own: Sequence[Act]) -> Act | None:
     """The act of `own` that `event` asks for, if it is the `Delete` key
     pressed outside a text or number field."""
     if (
@@ -362,10 +367,10 @@ class _RowActions(QObject):
             or event.type() != QEvent.Type.KeyPress
         ):
             return super().eventFilter(watched, event)
-        if _asks_for_menu(event):
+        if asks_for_menu(event):
             self._open_for_current()
             return True
-        delete = _delete_asked(event, self._row_acts.get(self._current_key(), ()))
+        delete = delete_asked(event, self._row_acts.get(self._current_key(), ()))
         if delete is not None:
             self._ask(delete)
             return True
@@ -399,10 +404,10 @@ class _WidgetActions(QObject):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
-            if _asks_for_menu(event):
+            if asks_for_menu(event):
                 self._popup(self._widget.rect().center())
                 return True
-            delete = _delete_asked(event, self._own)
+            delete = delete_asked(event, self._own)
             if delete is not None:
                 self._choose()
                 self._ask(delete)
@@ -444,6 +449,17 @@ def wire_listed_widgets(
     for entry in listed.entries:
         widget = widgets[entry.key]
         _WidgetActions(widget, entry.acts, adds, ask, partial(choose, entry.key))
+
+
+def wire_widget(
+    widget: QWidget,
+    own: Sequence[Act],
+    adds: Sequence[tuple[str, Callable[[], object]]],
+    ask: Callable[[Act], object],
+) -> None:
+    """That menu and key on a widget that stands for one thing alone, which is
+    on show already."""
+    _WidgetActions(widget, own, adds, ask, lambda: None)
 
 
 def wire_row_actions(

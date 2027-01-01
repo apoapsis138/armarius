@@ -17,6 +17,7 @@ from typing import cast
 from ..commands import RefusedFor
 from ..port import (
     Asked,
+    Caution,
     Given,
     Picked,
     PortraitEdits,
@@ -116,6 +117,8 @@ class OpenedForm:
     confirm: str
     cancel: str
     asked: Asked
+    #: Which "are you sure" it is, if it may be turned off.
+    caution: Caution | None = None
 
 
 @dataclass(frozen=True, slots=True)
