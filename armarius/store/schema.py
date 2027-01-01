@@ -762,7 +762,7 @@ _V30 = (
 )
 
 #: A character may keep the last season they rolled for living outside the aura
-#: they are bound to. As with `_V24`, nothing is rewritten.
+#: they are bound to. One saved before this has none, and is read so.
 _V31: tuple[str, ...] = ()
 
 

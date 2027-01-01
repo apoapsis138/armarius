@@ -249,7 +249,7 @@ def _due_on(
 ) -> Iterator[Happening]:
     who = character.name or UNNAMED
     found = [(when, "Recovery roll") for when, _ in recoveries_due(character)]
-    short = falls_short(saga, catalog, character, viewer)
+    short = falls_short(saga, catalog, character.id, viewer)
     if short is not None and short.place_name is not None:
         found.append((last_night(season_of(now)), "Stamina roll"))
     if (tires := next_hard_travel(character)) is not None:

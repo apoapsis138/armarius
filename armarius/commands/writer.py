@@ -558,11 +558,11 @@ class SingleWriter:
             if made.roll.breakdown.total_kind in ("recovery", "bound_to_realm")
         }
         slept = frozenset(before) if moved else _slept(before, after)
-        healed = frozenset(before) if moved else _harmed(before, after) | rolled
+        harmed = frozenset(before) if moved else _harmed(before, after) | rolled
         since: dict[BreakdownKind, frozenset[str]] = {
             "fatigue_roll": _rested(before, after, () if moved else rolls),
-            "recovery": healed,
-            "bound_to_realm": healed,
+            "recovery": harmed,
+            "bound_to_realm": harmed,
             "night_terrors": slept,
             "sleep_disorder": slept,
         }

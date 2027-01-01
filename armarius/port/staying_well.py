@@ -16,7 +16,7 @@ def season_remark(
 ) -> Remark | None:
     """None while nothing that `viewer` may read says the season falls short."""
     with saga.snapshot():
-        short = falls_short(saga, catalog, seen.character, viewer)
+        short = falls_short(saga, catalog, seen.character.id, viewer)
         season = season_of(saga.info().date).season
     if short is None:
         return None

@@ -23,10 +23,17 @@ from conftest import (
 )
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from rules_kit import switch_rule
+from rules_kit import switch_rule, wound
 
-from armarius.calendarium import SeasonYear, first_morning, last_night, next_season
+from armarius.calendarium import (
+    SeasonYear,
+    days_later,
+    first_morning,
+    last_night,
+    next_season,
+)
 from armarius.commands import (
+    Actor,
     Advance,
     AdvanceSeason,
     Applied,
@@ -35,6 +42,7 @@ from armarius.commands import (
     FallsShort,
     FatigueLost,
     Move,
+    RecoveryRoll,
     RemoveWound,
     Rest,
     RollEvent,
@@ -95,6 +103,10 @@ ANN = Character(
     virtues_and_flaws=(taken_as("vf_bound_to_realm", "faerie", copy_id="bound"),),
 )
 PLAYER, SG = Viewer("ana", "player"), Viewer("sg", "storyguide")
+OTHER_SG = Viewer("other", "storyguide")
+_WEEK_BEFORE = days_later(last_night(SUMMER), -7)
+#: A Light Wound whose Recovery roll falls due as Summer ends.
+A_WEEK_OLD = replace(wound("Light"), day_taken=_WEEK_BEFORE, interval_from=_WEEK_BEFORE)
 
 
 def check(season: Season, *, failed: bool = True, year: int = 1220) -> BoundCheck:
@@ -359,14 +371,72 @@ def test_with_their_own_dice_the_night_waits_for_the_roll(tmp_path: Path) -> Non
     assert lines == [("Stamina", 0)]
 
 
-@pytest.mark.parametrize("seat", ["ana", "sg"])
-def test_no_seat_may_ask_for_the_roll(tmp_path: Path, seat: str) -> None:
-    """The answer would tell it how a hidden aura stands."""
-    path = saga_in(tmp_path, SUMMER, KEEP, HOME, replace(ANN, owner="ana"))
+def test_with_a_recovery_roll_due_that_night_each_is_made_once(tmp_path: Path) -> None:
+    ann = replace(ANN, wounds=(A_WEEK_OLD,))
+    path = saga_in(tmp_path, SUMMER, KEEP, HOME, ann, who_rolls="allowed")
+    with writer_on(path, dice=Falls()) as writer:
+
+        def onward() -> AdvanceSeason:
+            return AdvanceSeason(actor=Desk(), own_dice=True, read=whole(path))
+
+        assert move_of(done(writer, onward())).stopped == "dice due"
+        for face in (8, 5):
+            said = assert_refused_unchanged(writer, path, onward()).words
+            assert said == "A roll already waits for its dice, so the date rests here."
+            thrown: dict[str, Any] = asked(path)
+            thrown["entered"] = EnteredFaces(faces=(face,), mode="stress")
+            sickens = BoundRoll(**thrown)
+            heals = RecoveryRoll(**thrown, wound_id=A_WEEK_OLD.id)
+            done(writer, sickens if face == 8 else heals)
+        move = move_of(done(writer, onward()))
+    assert (move.reached, move.stopped) == (first_morning(AUTUMN), "target")
+    assert levels(path) == ["Light", "Heavy"]
+
+
+def test_a_move_rests_at_each_roll_that_can_take_confidence(tmp_path: Path) -> None:
+    """A Recovery roll and this one, due the same night."""
+    ann = replace(ANN, type="companion", wounds=(A_WEEK_OLD,))
+    path = saga_in(tmp_path, SUMMER, KEEP, HOME, ann)
+    with writer_on(path, dice=Falls(5, 6)) as writer:
+        first, second, last = (moved(writer, path) for _ in range(3))
+    for made in (first, second):
+        rested = move_of(made)
+        assert (rested.reached, rested.stopped) == (last_night(SUMMER), "confidence")
+        assert len(made.roll_ids) == 1
+    assert move_of(last).reached == first_morning(AUTUMN)
+    assert levels(path) == ["Light", "Heavy"]
+
+
+@pytest.mark.parametrize(("seat", "runs"), [("sg", True), ("other", False)])
+def test_a_seat_spends_on_the_roll_its_move_made_for_someone_it_runs(
+    tmp_path: Path, seat: str, runs: bool
+) -> None:
+    """Of another storyguide's, the mover isn't told that a roll was made."""
+    ann = replace(ANN, type="companion", storyguide_id="sg")
+    path = saga_in(tmp_path, SUMMER, KEEP, HOME, ann)
+    with writer_on(path, dice=Falls(6)) as writer:
+        writer.admit(seat, "storyguide")
+        onward = Advance(actor=Seat(seat), read=whole(path), target=last_night(SUMMER))
+        made = done(writer, onward)
+        assert levels(path) == ["Heavy"]
+        assert move_of(made).stopped == ("confidence" if runs else "target")
+        assert (len(made.roll_ids), len(move_of(made).worked)) == (runs, runs)
+        for roll_id in made.roll_ids:
+            spend: dict[str, Any] = asked(path) | {"actor": Seat(seat)}
+            done(writer, SpendConfidence(**spend, roll_id=roll_id, points=1))
+    assert levels(path) == ([] if runs else ["Heavy"])
+
+
+@pytest.mark.parametrize("who", [Seat("ana"), Seat("sg"), Desk()])
+def test_no_seat_may_ask_for_the_roll(tmp_path: Path, who: Actor) -> None:
+    """The answer would tell it how a hidden aura stands. Nor may the host's
+    desktop, for another storyguide's character."""
+    ann = replace(ANN, owner="ana", storyguide_id="sg")
+    path = saga_in(tmp_path, SUMMER, KEEP, HOME, ann)
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         writer.admit("sg", "storyguide")
-        asking: dict[str, Any] = asked(path) | {"actor": Seat(seat)}
+        asking: dict[str, Any] = asked(path) | {"actor": who}
         said = BoundRoll(**asking)
         assert_refused_unchanged(writer, path, said, reason="not permitted")
 
@@ -381,12 +451,12 @@ def test_a_player_learns_nothing_of_the_check_or_where_it_fell_short(
 
     def told(folder: str, who: Viewer, *records: Record) -> FallsShort | None:
         (tmp_path / folder).mkdir()
-        # A player isn't told that a roll was made, however Ann is handed over.
+        # A player isn't told that a roll was made.
         rolled = check("Summer", failed=False) if who == PLAYER else None
         ann = replace(ANN, owner="ana", known=True, last_bound_check=rolled)
         path = saga_in(tmp_path / folder, SUMMER, *records, ann)
         with writer_on(path) as writer, SagaReader.open(path) as saga:
-            return falls_short(saga, writer.catalog_for(saga), ann, who)
+            return falls_short(saga, writer.catalog_for(saga), "ann", who)
 
     home = replace(HOME, known=True, place_id="grove")
     for at, place_ in enumerate((grove, hidden)):
@@ -398,13 +468,19 @@ def test_a_player_learns_nothing_of_the_check_or_where_it_fell_short(
     for at, place_ in enumerate((GROVE, replace(hidden, known=False))):
         assert told(f"hidden-{at}", PLAYER, place_, home) == unplaced
 
-    failed = replace(ANN, owner="ana", last_bound_check=check("Spring"))
+    failed = replace(
+        ANN,
+        owner="ana",
+        known=True,
+        storyguide_id="sg",
+        last_bound_check=check("Spring"),
+    )
     path = saga_in(tmp_path, SUMMER, KEEP, HOME, failed)
     with writer_on(path, dice=Falls(2)) as writer:
         moved(writer, path, last_night(SUMMER))
     with SagaReader.open(path) as saga:
-        views = [seat_view(saga, who) for who in (PLAYER, SG)]
-    for view, sees in zip(views, (False, True), strict=True):
+        views = [seat_view(saga, who) for who in (PLAYER, SG, OTHER_SG)]
+    for view, sees in zip(views, (False, True, False), strict=True):
         shown = parse_remote_view(dict(serialize_seat_view(view)))
         (ann,) = shown.records_of(Character)
         assert len(ann.wounds) == 1

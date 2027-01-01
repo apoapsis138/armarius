@@ -58,6 +58,7 @@ from armarius.records import (
     MOST_AID,
     MOST_MEDIC_SCORE,
     AbilityXp,
+    BoundCheck,
     Character,
     MagicalAid,
     Medic,
@@ -83,6 +84,7 @@ CLOSED: dict[str, Any] = {
     "magical_aid": AID,
     "incapacitated_penalty": 2,
     "lingering_injury_aggravated": wound("Light", "injury"),
+    "last_bound_check": BoundCheck(season="Spring", year=1220, failed=True),
 }
 
 

@@ -49,22 +49,28 @@ class FallsShort:
 
 
 def falls_short(
-    saga: SagaReads,
-    catalog: Catalog,
-    character: Character,
-    viewer: Viewer | None = None,
+    saga: SagaReads, catalog: Catalog, character_id: str, viewer: Viewer
 ) -> FallsShort | None:
     """What of the season now under way won't keep them well, if anything and if
-    no roll is made for it yet; as the saga has it or, for a `viewer`, as far as
-    what they may read says, so that what they are told turns on nothing hidden
-    from them."""
+    `viewer` knows of no roll made for it yet. It goes by what `viewer` may read
+    alone, so that what they are told turns on nothing hidden from them."""
+    found = seen(viewer, saga, character_id)
+    if found is None or not isinstance(character := found.record, Character):
+        return None
+    shown = as_seen(
+        character,
+        viewer.standing(character),
+        lambda linked: seen(viewer, saga, linked) is not None,
+    )
+    return _falls_short(saga, catalog, shown.record, viewer)
+
+
+def _falls_short(
+    saga: SagaReads, catalog: Catalog, character: Character, viewer: Viewer | None
+) -> FallsShort | None:
+    """`falls_short` for a `character` as `viewer` may have them, or as the saga
+    has it all for no viewer."""
     info = saga.info()
-    if viewer is not None:
-        character = as_seen(
-            character,
-            viewer.standing(character),
-            lambda linked: seen(viewer, saga, linked) is not None,
-        ).record
     if not has_days(character) or not is_on(info, "realm_interaction"):
         return None
     if is_checked(character, info.date):
@@ -203,7 +209,7 @@ def _waiting(saga: SagaReads, catalog: Catalog) -> Iterator[str]:
 
 def _is_due(saga: SagaReads, catalog: Catalog, character: Character) -> bool:
     """Whether a roll is to be made for the season now under way."""
-    short = falls_short(saga, catalog, character)
+    short = _falls_short(saga, catalog, character, None)
     return short is not None and short.place_name is not None
 
 

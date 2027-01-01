@@ -13,7 +13,12 @@ from typing import Any
 import pytest
 from ann_kit import saved
 from conftest import Falls
-from gui_kit import app_fixture, sagas_fixture, window_fixture, words  # noqa: F401
+from gui_kit import (
+    app_fixture,  # noqa: F401
+    sagas_fixture,  # noqa: F401
+    window_fixture,  # noqa: F401
+    words,
+)
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel, QVBoxLayout

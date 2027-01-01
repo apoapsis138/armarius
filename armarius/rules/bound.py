@@ -16,10 +16,9 @@ from .modifiers import facts_in_force
 from .sway import Sway
 from .wounds import wounded
 
-AURA_CITATION = Citation(book=DE_BOOK, page=120, verified=True)
 SICKENS_CITATION = Citation(book=DE_BOOK, page=121, verified=True)
 
-#: The weakest aura of their realm that keeps them well.
+#: The weakest aura of their realm that keeps them well (DE p. 120).
 AURA_NEEDED: Final = 5
 EASE_FACTOR: Final = 9
 
@@ -33,7 +32,8 @@ class Bond:
     label: str
 
     def is_met_by(self, usual: Sway) -> bool:
-        """Whether a season under `usual` keeps them well."""
+        """Their realm has to hold sway there. Another's that does outweighs
+        theirs, however strong theirs is."""
         return usual.realm == self.realm and usual.rating >= AURA_NEEDED
 
 
