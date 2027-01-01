@@ -118,28 +118,30 @@ UNTAUGHT = replace(PLAYED, virtues_and_flaws=(TakenEntry(id="vf_the_gift"),))
 @pytest.mark.parametrize(
     ("who", "viewer", "may"),
     [
-        (PLAYED, DESKTOP, True),
-        (PLAYED, ANA, True),
-        (PLAYED, SG, True),
-        (PLAYED, BEN, False),
+        (PLAYED, DESKTOP, {"arts", "spells"}),
+        # A player's Arts improve as a season ends.
+        (PLAYED, ANA, {"spells"}),
+        (PLAYED, SG, {"arts", "spells"}),
+        (PLAYED, BEN, set()),
         # One still In Creation learns on the worksheet, and one who can't work
         # Hermetic magic learns none.
-        (MARCUS, DESKTOP, False),
-        (MARCUS, ANA, False),
-        (UNTAUGHT, DESKTOP, False),
+        (MARCUS, DESKTOP, set()),
+        (MARCUS, ANA, set()),
+        (UNTAUGHT, DESKTOP, set()),
     ],
 )
 def test_who_is_offered_spells_and_arts_in_play(
-    tmp_path: Path, who: Character, viewer: Viewer, may: bool
+    tmp_path: Path, who: Character, viewer: Viewer, may: set[str]
 ) -> None:
     path = new_saga(tmp_path, who)
     sections = _sections(path, viewer)
     offered = {
         (key, act.label) for key in ("arts", "spells") for act in sections[key].acts
     }
-    assert offered == ({("arts", "Edit"), ("spells", "Add")} if may else set())
-    for form in (LEARN, STUDY):
-        assert (_asked(path, form, viewer) is not None) == may
+    labels = {"arts": "Edit", "spells": "Add"}
+    assert offered == {(key, labels[key]) for key in may}
+    for key, form in (("spells", LEARN), ("arts", STUDY)):
+        assert (_asked(path, form, viewer) is not None) == (key in may)
 
 
 def test_spells_are_learned_in_play_and_one_over_the_lab_total_is_marked(

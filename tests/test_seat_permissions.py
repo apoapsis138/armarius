@@ -244,7 +244,7 @@ CATALOG = load_definitive_edition()
             )
         ),
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
-        (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
+        (ANA, replace(SEEN, spells=(PALM,)), 1, "applied"),
         # Whether a spell is within their Magical Focus is theirs to say.
         *(
             (
@@ -264,9 +264,27 @@ CATALOG = load_definitive_edition()
         # In Play, Hermetic magic is learned only by one who can work it, whoever
         # says so. What they have may still go.
         *(
-            (actor, replace(who, spells=(PILUM, PALM), arts=(CREO,)), 1, "applied")
+            (actor, replace(who, spells=(PILUM, PALM)), 1, "applied")
             for actor, who in ((ANA, SEEN), (BEN, POOLED), (SG, BENS))
         ),
+        # Experience comes of a season. All but a specialty of an Ability is its
+        # storyguide's to put right, and every Art.
+        *(
+            (actor, replace(who, **changed), 1, expected)
+            for actor, who, expected in (
+                (ANA, SEEN, "invalid"),
+                (BEN, POOLED, "invalid"),
+                (Desk(), SEEN, "applied"),
+                (SG, BENS, "applied"),
+            )
+            for changed in (
+                {"arts": (CREO,)},
+                {"abilities": (replace(AWARE, xp=16),)},
+                {"abilities": (AWARE, AbilityXp(id="ab_swim", xp=0))},
+            )
+        ),
+        (ANA, replace(SEEN, abilities=()), 1, "invalid"),
+        (Desk(), replace(SEEN, abilities=()), 1, "applied"),
         (ANA, replace(BENS, spells=(PILUM, PALM)), 1, "not permitted"),
         (BEN, replace(UNSEEN, arts=(CREO,)), 1, "not permitted"),
         *(
@@ -278,7 +296,12 @@ CATALOG = load_definitive_edition()
                 (OPEN, {"arts": (CREO,)}, "invalid"),
             )
         ),
-        (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
+        (
+            ANA,
+            replace(SEEN, abilities=(replace(AWARE, specialty="Traps"),)),
+            1,
+            "applied",
+        ),
         (ANA, replace(SEEN, abilities=(AbilityXp(id="ab_gone", xp=5),)), 1, "invalid"),
         (ANA, replace(SEEN, spells=(PILUM, OWN_ENTRY)), 1, "invalid"),
         # A Trait is the player's own, In Creation and In Play.

@@ -46,6 +46,7 @@ KNOWN_FOR = Reputation(content="Art", type="table_reputation_local", bad=False, 
 GREED = {"replaces": "Greed", "replaces_type": KNOWN_FOR.type}
 RESAID = ({"xp": 15}, {"bad": True}, {"reach": "Rome"}, GREED)
 #: Ana's magus, run by no storyguide in particular.
+AWARE = AbilityXp(id="ab_awareness", xp=15)
 ANAS = Character(
     id="anas",
     name="Tytalus",
@@ -53,6 +54,7 @@ ANAS = Character(
     covenant_id="hidden",
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
+    abilities=(AWARE,),
     spells=(PILUM,),
     virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
@@ -100,7 +102,6 @@ GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules",
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN, copy_id="given")
 GIVEN_SPELL = TakenEntry(id="vf_given", grant=GIVEN)
 GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
-AWARE = AbilityXp(id="ab_awareness", xp=15)
 SPENT = CreationSpend(budget="stage_childhood", target="ab_awareness", amount=15)
 IGNEM, CREO = ArtXp(art="ignem", xp=5), ArtXp(art="creo", xp=1)
 PALM = TakenEntry(id="spell_palm_of_flame")

@@ -928,7 +928,7 @@ def test_an_ability_is_added_changed_and_deleted_and_none_given_free_is_lost(
 
 
 @pytest.mark.shows("tab/character/Hermetic Magic | Known Spells: Remove")
-def test_a_player_changes_only_a_specialty_until_creation_is_over(
+def test_a_player_changes_only_a_specialty_and_deletes_a_spell_in_play(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
     bought = CreationSpend(budget="stage_childhood", target=AWARENESS.id, amount=30)
@@ -967,6 +967,11 @@ def test_a_player_changes_only_a_specialty_until_creation_is_over(
     assert "Delete" not in buttons_of(_chapter(window, "Hermetic Magic"), "spells")
 
     window.open_character(playing.id)
+    _chapter(window, "Abilities")
+    assert list(buttons_of(_shown(window), "abilities")) == ["Edit"]
+    click_row(_shown(window), "Awareness")
+    _press(window, "Edit", "abilities", specialty)
+    assert _saved(path, playing).abilities == (heard,)
     click_row(_chapter(window, "Hermetic Magic"), "Pilum of Fire")
 
     def delete(box: FormWindow) -> None:
