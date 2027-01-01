@@ -68,6 +68,7 @@ from ..commands import (
     EditBook,
     EditCalendarEntry,
     EditCondition,
+    EditHermeticBackground,
     EditPlace,
     EditRawVis,
     EveryCondition,
@@ -84,6 +85,7 @@ from ..commands import (
     NoteDeed,
     OverdidIt,
     OwnCondition,
+    Parens,
     PlanSeason,
     Put,
     RaiseConfidenceScore,
@@ -136,6 +138,7 @@ from ..records import (
     DAY_KINDS,
     FIRST_YEAR,
     LAST_YEAR,
+    MAX_CHOICE_LENGTH,
     MOST_BOOK_FIGURE,
     MOST_BOOK_WORDS,
     MOST_CONDITION_NAME,
@@ -1045,6 +1048,24 @@ class SetEpitaphMsg(_CharacterMsg):
     text: str = Field(max_length=MOST_EPITAPH)
 
 
+class ParensIn(_WireModel):
+    """Who trained a magus: one in the saga, a name and House, or nobody."""
+
+    character_id: PlainId | None = None
+    name: str = Field(default="", max_length=MAX_CHOICE_LENGTH)
+    house: CatalogIdStr | None = None
+
+
+class EditHermeticBackgroundMsg(_CharacterMsg):
+    """What to change under Hermetic Background; None leaves a part as it is."""
+
+    type: Literal["edit_hermetic_background"]
+    parens: ParensIn | None = None
+    wizard_sigil: str | None = None
+    #: Empty for the member themselves.
+    sigil_holder_id: Literal[""] | PlainId | None = None
+
+
 class GiveGearMsg(_WireModel):
     type: Literal["give_gear"]
     request_id: PlainId
@@ -1509,6 +1530,7 @@ CommandMessage = (
     | EditConditionMsg
     | DeleteConditionMsg
     | SetConditionsMsg
+    | EditHermeticBackgroundMsg
     | GiveGearMsg
     | AnyRawVisMsg
     | RecordWoundMsg
@@ -1865,11 +1887,15 @@ def _creation_command(
     | ChooseMythicKindMsg
     | ChooseTraditionMsg
     | ChangeVirtuesAndFlawsMsg
-    | DropVirtueOrFlawMsg,
+    | DropVirtueOrFlawMsg
+    | EditHermeticBackgroundMsg,
     actor: Seat,
 ) -> Request:
-    """`build_command` for character-creation choices."""
+    """`build_command` for what is chosen in creation, or under Hermetic
+    Background."""
     match message:
+        case EditHermeticBackgroundMsg():
+            return _background_command(message, actor)
         case BuyCharacteristicsMsg():
             return BuyCharacteristics(
                 actor=actor,
@@ -1925,6 +1951,19 @@ def _creation_command(
                 character_id=message.character_id,
                 copy_id=message.copy_id,
             )
+
+
+def _background_command(message: EditHermeticBackgroundMsg, actor: Seat) -> Request:
+    given = message.parens
+    return EditHermeticBackground(
+        actor=actor,
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        parens=given
+        and Parens(character_id=given.character_id, name=given.name, house=given.house),
+        wizard_sigil=message.wizard_sigil,
+        sigil_holder_id=message.sigil_holder_id,
+    )
 
 
 def _condition_command(
@@ -2463,6 +2502,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | ChooseTraditionMsg()
             | ChangeVirtuesAndFlawsMsg()
             | DropVirtueOrFlawMsg()
+            | EditHermeticBackgroundMsg()
         ):
             return _creation_command(message, actor)
         case (

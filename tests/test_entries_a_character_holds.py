@@ -38,6 +38,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     catalog = load_definitive_edition()
     probe_ids: dict[tuple[type[Kept], str, str], str] = {
         (Character, "house", "house"): f"{PREFIX}:house_x",
+        (Character, "parens_house", "parens_house"): f"{PREFIX}:house_of_parens",
         (Character, "mythic_kind", "mythic_kind"): f"{PREFIX}:kind_x",
         (Character, "tradition_id", "tradition_id"): f"{PREFIX}:tradition_x",
         (TakenEntry, "id", "vf"): f"{PREFIX}:vf_x",
@@ -62,6 +63,9 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     source = target_source(
         [
             source_entry(probe_ids[(Character, "house", "house")], kind="house"),
+            source_entry(
+                probe_ids[(Character, "parens_house", "parens_house")], kind="house"
+            ),
             source_entry(
                 probe_ids[(Character, "mythic_kind", "mythic_kind")],
                 kind="mythic_companion_kind",
@@ -133,6 +137,8 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         name=plain_id,
         concept=plain_id,
         house=probe_ids[(Character, "house", "house")],
+        parens_name=plain_id,
+        parens_house=probe_ids[(Character, "parens_house", "parens_house")],
         mythic_kind=probe_ids[(Character, "mythic_kind", "mythic_kind")],
         tradition_id=probe_ids[(Character, "tradition_id", "tradition_id")],
         arts=(ArtXp(art="creo", xp=5),),

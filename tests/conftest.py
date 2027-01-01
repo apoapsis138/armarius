@@ -95,6 +95,12 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
     return path
 
 
+def without_parens(raw: sqlite3.Connection) -> None:
+    """Take away the column for a magus's parens, as an older saga lacks it."""
+    raw.execute("DROP INDEX character_parens")
+    raw.execute("ALTER TABLE character DROP COLUMN parens_id")
+
+
 def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
     """Change the saga at `path` by `sql`, to hold what only a damaged file could."""
     with closing(sqlite3.connect(path)) as raw, raw:

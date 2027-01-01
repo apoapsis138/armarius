@@ -292,7 +292,7 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     )
 
 
-def _apprenticeship(context: RuleContext) -> CreationStage | None:
+def apprenticeship_stage(context: RuleContext) -> CreationStage | None:
     """The stage open to them that turns on the age they were apprenticed at,
     if one does: it takes a set number of years, or another open stage ends at
     it or comes after it."""
@@ -302,7 +302,7 @@ def _apprenticeship(context: RuleContext) -> CreationStage | None:
 
 
 def has_apprenticeship(context: RuleContext) -> bool:
-    return _apprenticeship(context) is not None
+    return apprenticeship_stage(context) is not None
 
 
 def check_apprenticeship(context: RuleContext) -> Check | None:
@@ -311,7 +311,7 @@ def check_apprenticeship(context: RuleContext) -> Check | None:
     born, begun = context.character.year_of_birth, context.character.apprenticed_at
     if born is None or begun is None or born + begun <= context.year:
         return None
-    stage = _apprenticeship(context)
+    stage = apprenticeship_stage(context)
     return stage and _apprenticed(
         stage,
         "An apprenticeship can't start in the future. They reach "
@@ -361,7 +361,7 @@ def check_apprenticeship_years(context: RuleContext) -> Check | None:
     if late := check_apprenticeship(context):
         return late
     reached, begun = age(context), context.character.apprenticed_at
-    stage = _apprenticeship(context)
+    stage = apprenticeship_stage(context)
     if (
         reached is None
         or begun is None

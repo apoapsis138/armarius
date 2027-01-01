@@ -185,6 +185,7 @@ def test_the_books_that_go_with_a_character_are_said(
 LINKS = {
     "calendar_entry.id": "an entry's own row, which no character's delete touches",
     "character.id": "their own row, which goes",
+    "character.parens_id": "their name and House are written in its place",
     "character.sigil_holder_id": "refused until they give the sigil back",
     "covenant.id": "a covenant's own row, which no character's delete touches",
     "overflow.record_id": "what no table places yet, which goes with them",
@@ -200,7 +201,7 @@ LINKS = {
 KINDS_NAME_THEM = {
     "book": "character_id and author_id, in LINKS",
     "calendar_entry": "never",
-    "character": "sigil_holder_id, in LINKS; as the medic of another, whose wounds "
+    "character": "parens_id and sigil_holder_id, in LINKS; as the medic of another, whose wounds "
     "they then tend no more",
     "covenant": "never",
     "place": "never",
@@ -221,7 +222,7 @@ SAID = {
     "last_bound_check "
     "wounds days_hurt chirurgeon physician magical_aid incapacitated_penalty dead_on death_cause death_past_soak epitaph death_prophecy_met",
     "description": "concept house tradition_id tradition_name mythic_kind "
-    "year_of_birth apprenticed_at abandoned_at player_name birth_name "
+    "parens_id parens_name parens_house year_of_birth apprenticed_at abandoned_at player_name birth_name "
     "race_nationality place_of_origin religion title_profession height weight "
     "hair eyes handedness appearance biography",
     "Abilities": "abilities",

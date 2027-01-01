@@ -33,6 +33,7 @@ MOST_LINES: Final = 12
 _WHAT: Final = MappingProxyType(
     {
         "house": "House",
+        "parens_house": "House",
         "tradition_id": "Magical tradition",
         "mythic_kind": "Mythic Companion kind",
         "virtues_and_flaws": "Virtue or Flaw",

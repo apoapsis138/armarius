@@ -798,6 +798,12 @@ _V35 = (
     "CREATE INDEX season_plan_book ON season_plan (book_id)",
 )
 
+#: A magus may have a parens. One saved before this has none.
+_V36 = (
+    "ALTER TABLE character ADD COLUMN parens_id TEXT REFERENCES character (id)",
+    "CREATE INDEX character_parens ON character (parens_id)",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -835,4 +841,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V33),
     _statements(_V34),
     _statements(_V35),
+    _statements(_V36),
 )
