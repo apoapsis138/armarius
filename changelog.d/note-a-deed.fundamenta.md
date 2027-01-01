@@ -1,0 +1,1 @@
+**Note a Deed on a character's Reputations.** The storyguide says what a character did, and it starts a Reputation or adds experience to one. While a new Reputation is replacing a bad one, a general deed goes to whichever the rules say, and a rise can lower the bad one instead (DE pp. 386-387).

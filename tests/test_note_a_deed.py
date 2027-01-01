@@ -203,6 +203,13 @@ def steady(xp: int) -> Reputation:
             "bad Reputation Rash is gone",
             id="an old one lowered to 0 is gone",
         ),
+        pytest.param(
+            (RASH, steady(30)),
+            replace(LOWERS, xp=45),
+            {"Rash": (1, 5), "Steady": (4, 55)},
+            "bad Reputation Rash fell to 1, and Steady rose to 4",
+            id="one rise of two is given up",
+        ),
     ],
 )
 def test_what_a_deed_does(

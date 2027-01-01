@@ -374,9 +374,17 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 What the character is known for, each with its score. A bad Reputation says **(bad)** after its name.
 
-One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives. Where the book says who knows of it, so does its name, such as "Templar Prestige, among the Templars" (DE p. 112). It can't be edited or deleted here: it goes when the Virtue or Flaw does.
+One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives, until a deed is noted for it. Where the book says who knows of it, so does its name, such as "Templar Prestige, among the Templars" (DE p. 112). It can't be edited or deleted here: it goes when the Virtue or Flaw does.
 
 **Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector. Right-clicking a Reputation (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, and the storyguide's `Delete` key asks to delete it.
+
+**Note a Deed** is the storyguide's too. Use it when the character does something before people who will talk about it (DE pp. 386-387). Say what they did, which goes in the Diary, and choose what it counts toward:
+
+- **A Reputation they have** gains 1 experience, or as much as you type. The first deed for one that comes from a Virtue or Flaw gives the character their own, which starts at that score and takes its place on the sheet. Their own stays if the Virtue or Flaw goes, and can be edited and deleted.
+- **A general deed** is offered while one Reputation is meant to replace a bad one. It counts toward the bad one until the new one has the higher score, and toward the new one after that.
+- **A new Reputation** starts at a score of 1. Most characters should have no more than two (DE p. 387), so a third asks you to tick a box first.
+
+When the new Reputation is the higher and a deed would raise it, you can lower the bad one by 1 instead. That spends the experience the rise would have cost. A bad one that falls to 0 is taken off the sheet, but one a Virtue or Flaw also gives stays there at 0.
 
 **Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 

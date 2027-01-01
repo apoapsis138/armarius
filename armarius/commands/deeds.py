@@ -34,13 +34,16 @@ class NoteDeed(CharacterCommand):
         who, deed = after.character.name or UNNAMED, in_a_line(self.deed)
         if noted.was is None:
             return f"{who} started the {_called(noted.now)}: {deed}"
+        score = reputation_score(noted.now)
+        rose = f" and rose to {score}" if score > reputation_score(noted.was) else ""
         if noted.lowered is not None:
             left = reputation_score(noted.lowered)
             fell = f"fell to {left}" if left else "is gone"
-            return f"{who}'s {_called(noted.lowered)} {fell}: {deed}"
+            also = f", and {noted.now.content}{rose.removeprefix(' and')}"
+            return (
+                f"{who}'s {_called(noted.lowered)} {fell}{also if rose else ''}: {deed}"
+            )
         gained = f"gained {noted.now.xp - noted.was.xp} experience"
-        score = reputation_score(noted.now)
-        rose = f" and rose to {score}" if score > reputation_score(noted.was) else ""
         return f"{who}'s {_called(noted.now)} {gained}{rose}: {deed}"
 
 
