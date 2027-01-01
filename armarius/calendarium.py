@@ -129,6 +129,12 @@ def days_between(start: SagaDate, end: SagaDate) -> int:
     return day_number(end) - day_number(start)
 
 
+def nights_between(start: SagaDate, end: SagaDate) -> int:
+    """How many nights begin after `start` and by `end`, which is no earlier.
+    A season has as many, from its first morning, as it has days."""
+    return days_between(start, end) + end.night - start.night
+
+
 def days_later(date: SagaDate, days: int) -> SagaDate:
     """The same time of day, `days` on, or back if below 0. ValueError outside
     the years a Saga date may have."""
@@ -343,6 +349,10 @@ def first_morning(of: SeasonYear) -> SagaDate:
     if of == SeasonYear("Winter", FIRST_YEAR - 1):
         return SagaDate(year=FIRST_YEAR, month=1, day=1)
     return SagaDate(year=of.year, month=_BEGINS[of.season], day=1)
+
+
+def days_in(season: SeasonYear) -> int:
+    return days_between(first_morning(season), last_night(season)) + 1
 
 
 def last_night(of: SeasonYear) -> SagaDate:

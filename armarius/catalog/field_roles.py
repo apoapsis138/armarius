@@ -222,6 +222,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
+            records.DaysHurt: _f(plain="year season moderate severe"),
             records.VisLot: _f("taint", plain="id art pawns words taint_known"),
             records.Character: _f(
                 "house tradition_id mythic_kind",
@@ -229,7 +230,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on "
-                "default_plan",
+                "default_plan days_hurt",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "

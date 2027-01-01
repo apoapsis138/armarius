@@ -336,6 +336,7 @@ from .taking import (
 )
 from .templates import details_asked, made_from_template, with_least_abilities
 from .the_gift import gift_line, other_person
+from .time_lost import days_hurt_after, days_hurt_in, days_hurt_words
 from .totals import soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
@@ -503,6 +504,9 @@ __all__ = [
     "created_house",
     "creation_ability_cap",
     "creation_stages",
+    "days_hurt_after",
+    "days_hurt_in",
+    "days_hurt_words",
     "declare_lab_seasons",
     "declared_circumstances",
     "default_activity",

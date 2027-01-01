@@ -1402,8 +1402,34 @@ def _check_conditions(conditions: tuple[Condition, ...]) -> None:
 #: longest words on one. The book has no limit; these keep a hostile message
 #: small.
 MOST_PAWNS: Final = 1000
+#: Spring and Summer have as many.
+MOST_DAYS_IN_SEASON: Final = 92
 MOST_VIS_LOTS: Final = 200
 MOST_VIS_WORDS: Final = 500
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DaysHurt(Kept):
+    """How many days of one season somebody was badly hurt, which costs them
+    some or all of it (DE p. 405).
+
+    Pattern: Value Object."""
+
+    year: int
+    season: Season
+    #: At a Wound Penalty of -3 to -5.
+    moderate: int = 0
+    #: At one of -6 or worse, or Incapacitated.
+    severe: int = 0
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.year, "A season's year", FIRST_YEAR - 1, LAST_YEAR)
+        for name in ("moderate", "severe"):
+            check_int(getattr(self, name), name, minimum=0)
+        if not 1 <= self.moderate + self.severe <= MOST_DAYS_IN_SEASON:
+            raise ValueError(
+                f"From 1 to {MOST_DAYS_IN_SEASON} days of a season are spent hurt."
+            )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1740,6 +1766,9 @@ class Character(Record):
     #: Changed by Commands of their own, and by the date as it moves.
     conditions: tuple[Condition, ...] = ()
     raw_vis: tuple[VisLot, ...] = ()
+    #: Of the last season any day was; None if none ever was. Those of another
+    #: season than the one asked about count for nothing.
+    days_hurt: DaysHurt | None = None
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
