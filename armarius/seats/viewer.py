@@ -17,6 +17,16 @@ class Viewer:
     id: str
     role: Role
 
+    @property
+    def is_named_player(self) -> bool:
+        """In the player role and someone in particular: `TABLE`'s id is no
+        player's."""
+        return self.role == "player" and self.id != ""
+
+    def is_player(self, actor: str) -> bool:
+        """Whether `actor` names this viewer, in the player role."""
+        return self.is_named_player and actor == self.id
+
     def runs(self, record: Record) -> bool:
         """Whether the viewer is a storyguide of `record`: it is theirs, or
         assigned to no one (ADR 0015, which excepts nobody, the host
@@ -28,8 +38,7 @@ class Viewer:
         role, theirs or the troupe's: a storyguide who also plays sees and
         changes those characters as a player only once they switch to it."""
         return (
-            self.role == "player"
-            and self.id != ""
+            self.is_named_player
             and isinstance(record, Character)
             and record.owner in (self.id, TROUPE)
         )
