@@ -2153,30 +2153,33 @@ def _new_character_command(
     )
 
 
+def _record_command(
+    message: CreateRecordMsg | PutRecordMsg | DeleteRecordMsg, actor: Seat
+) -> Request:
+    """`build_command` for a plain edit of a whole record."""
+    read = RecordsRead(message.read)
+    if isinstance(message, CreateRecordMsg):
+        return Create(
+            actor=actor, read=read, record=_record(message, ""), words=message.words
+        )
+    if isinstance(message, PutRecordMsg):
+        return Put(
+            actor=actor,
+            read=read,
+            record=_record(message, message.id),
+            words=message.words,
+        )
+    return Delete(actor=actor, read=read, character_id=message.id)
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
     match message:
-        case CreateRecordMsg():
-            return Create(
-                actor=actor,
-                read=RecordsRead(message.read),
-                record=_record(message, ""),
-                words=message.words,
-            )
+        case CreateRecordMsg() | PutRecordMsg() | DeleteRecordMsg():
+            return _record_command(message, actor)
         case CreateFromTemplateMsg() | CreateAndTakeMsg():
             return _new_character_command(message, actor)
-        case PutRecordMsg():
-            return Put(
-                actor=actor,
-                read=RecordsRead(message.read),
-                record=_record(message, message.id),
-                words=message.words,
-            )
-        case DeleteRecordMsg():
-            return Delete(
-                actor=actor, read=RecordsRead(message.read), character_id=message.id
-            )
         case AdvanceMsg() | SetDateMsg() | AdvanceSeasonMsg() | UndoAdvanceMsg():
             return _date_command(message, actor)
         case SwitchRuleMsg():
