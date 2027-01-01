@@ -448,7 +448,7 @@ def test_days_away_outlast_the_run_they_are_in(
     )
     doing = seasons.ACTIVITIES["exposure"]
     with monkeypatch.context() as patch:
-        study = replace(doing, effort="study")
+        study = replace(doing, effort=lambda context, doing: "study")
         patch.setattr(seasons, "ACTIVITIES", {"exposure": study})
         later = planning(path, Desk(), activity=WATCH, who="ann", later=True)
         with writer_on(path) as writer:

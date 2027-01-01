@@ -773,6 +773,10 @@ _V32: tuple[str, ...] = ()
 #: they are bound to. One saved before this has none, and is read so.
 _V33: tuple[str, ...] = ()
 
+#: A Season plan may be of a lesson, and says whether its teacher's Parma Magica
+#: covers the students. One saved before this has no teacher, and reads as covering.
+_V34: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -808,4 +812,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V31),
     _statements(_V32),
     _statements(_V33),
+    _statements(_V34),
 )

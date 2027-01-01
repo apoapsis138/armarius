@@ -778,6 +778,11 @@ class _PlanSeasonMsg(_CharacterMsg):
     times: int = Field(default=1, ge=1, le=MOST_SEASONS_IN_RUN)
     until: int | None = Field(default=None, ge=1, le=MOST_GOAL)
     later: bool = False
+    teacher_id: PlainId | None = None
+    parma_covers_students: bool | None = None
+    #: What their teacher is to give in the same seasons, from one who plans for
+    #: both. The permission rule refuses it to anyone else.
+    teaches: Activity | None = None
 
 
 class PlanSeasonMsg(_PlanSeasonMsg):
@@ -1927,6 +1932,9 @@ def _plan_command(
         times=message.times,
         until=message.until,
         later=message.later,
+        teacher_id=message.teacher_id,
+        parma_covers_students=message.parma_covers_students,
+        teaches=message.teaches,
         ruling=ruling,
     )
 

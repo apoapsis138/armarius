@@ -586,6 +586,13 @@ may say on it how many days of the season they are away, and that it counts as
 one of their Seasons of work.
 _Avoid_: Action, schedule
 
+**Lesson**:
+A season in which one character, its **teacher**, teaches another or several,
+its **students**, one Ability or Art: by **Teaching** a class or by **Training**
+one of them (DE pp. 377-378). It is the teacher's Season plan that gives it, and a
+student joins it with a plan of their own.
+_Avoid_: Course, tuition, class (for the lesson itself)
+
 **Seasons of work**:
 How many seasons of a year a character owes to the work that keeps them: two for
 most and none for a magus, before what their Virtues and Flaws add or take

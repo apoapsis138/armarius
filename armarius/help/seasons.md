@@ -7,7 +7,7 @@ A plan says what the character is to do and where. Unless it says where, they ar
 
 - **Who plans.** A character's player plans for them, and so does a storyguide who runs them.
 - **When.** Plan for the season the saga is in, or any to come in the next 25 years. A plan can be changed or dropped until its season ends, even on the last day.
-- **Who can see it.** Whoever can see the character sees what they plan. Someone who doesn't know of the Place sees the plan without it.
+- **Who can see it.** Whoever can see the character sees what they plan. Someone who doesn't know of the Place, or of whoever teaches them, sees the plan without it.
 
 ### The Planning chapter
 <!-- help: tab-planning -->
@@ -53,7 +53,7 @@ Changing or dropping one of several seasons changes that one alone, or that one 
 
 "A normal character works for two seasons of the year" (DE p. 376), and a magus for none. Virtues and Flaws change that. A Wealthy character owes one season, and a Poor one owes three. Landed Noble and Muqtaʿ owe none if they are also Wealthy, and every season if they are also Poor (DE pp. 89, 99). A Regular owes a season of worship as well, out of the seasons that are theirs (DE p. 143).
 
-A plan is refused if it would leave too few seasons for that, and the refusal says how many they owe. Exposure counts as work, and so does a season with nothing planned. Their storyguide can let a season count as work whatever the character does with it.
+A plan is refused if it would leave too few seasons for that, and the refusal says how many they owe. Exposure counts as work, and so does training another or a season with nothing planned. Their storyguide can let a season count as work whatever the character does with it.
 
 ### Time lost
 <!-- help: planning-time-lost -->
@@ -70,7 +70,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 
 Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
 
-A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
+A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
 
 ### A season nobody planned
 <!-- help: planning-defaults -->
@@ -93,6 +93,47 @@ A grog, or a character no player has, who has no plan they can carry out gains E
 - **Servant of the Land.** The season they serve the land is counted on top of the work they owe anyway, for a magus too (DE p. 144).
 - **How long a goal takes.** The number of seasons is worked out from the character as they are on the day you ask, so it can turn out to be more or fewer.
 
+# Lessons
+<!-- help: lessons -->
+
+In a **lesson** one character, the teacher, spends a season teaching an Ability or an Art to others, the students. It is given by [Teaching](help:ways-teaching) or by [Training](help:ways-training).
+
+1. **The teacher plans it first**: what they teach, where, and which Exposure they gain from it.
+2. **Each student joins it** with a plan of their own. Their season is spent where the teacher is.
+
+Someone who plans for both the teacher and a student can plan both at once. Either both plans are made or neither is. The teacher must have nothing planned for those seasons yet.
+
+### Finding a lesson
+<!-- help: lessons-finding -->
+
+The lessons a character can join are listed with the places left in each and what it would give them, those at their own covenant first. A full one is still listed. After them come the characters who could teach them, with what each is to do that season as it is. Only teachers and Places you know of are listed.
+
+### When a lesson changes
+<!-- help: lessons-changing -->
+
+What a lesson gives is worked out again each time you look at it, and for good when the season ends. So a student gains less if more join after them, where the size of the class matters.
+
+If the teacher plans something else, dies or is no longer better at it than the student, the student's plan stays and says what is wrong. Plan something else for them, or join another lesson. If the teacher moves the lesson, its students have to join it again.
+
+Lessons planned **until done** go on for as many seasons in a row as the teacher gives them and has a place left. When the last of those ends, they go on in the next season the teacher gives the same lesson. They follow the teacher to another Place, and pass over a season taught at one that isn't known to everyone. Only a storyguide can plan them so where the student's player doesn't know of the Place. With a teacher the player doesn't know of, plan a number of seasons instead.
+
+A lesson that nobody has joined gives the teacher nothing. It keeps the season from ending if the teacher is a player's magus or companion. Anyone else spends the season on what they do by default.
+
+### The Gift in a lesson
+<!-- help: lessons-the-gift -->
+
+[The Gift](help:the-gift) makes teaching harder: 3 comes off the Source Quality for a teacher or a student who has it, unless the other is protected or isn't bothered by it. Blatant Gift and Gentle Gift change that number.
+
+A teacher can protect one student for each point of their score in Parma Magica (DE p. 169). They do so unless you say on their plan that they don't. At a score of 3 or less it "still deadens the effect of The Gift" (DE p. 270).
+
+### How Armarius reads this
+<!-- help: lessons-readings -->
+
+- **Two with The Gift.** The book gives the penalty for one person's Gift, and doesn't say what happens when a teacher and a student both have it and neither is protected. Armarius counts each, so 6 comes off.
+- **Whom Parma Magica protects.** If it can't reach the whole class, Armarius takes the students by name. It passes over those whom the teacher's Gift wouldn't bother anyway.
+- **A lesson cut short.** The book takes months lost off what a character learns. Armarius takes a student's own off theirs, and the teacher's off the teacher's Exposure alone. A teacher who loses all three months gives no lesson.
+- **A craft master badly hurt.** Training someone in a craft is working at it. So a master with a month or more at a Wound Penalty of -3 or worse can't do it (DE pp. 377, 405). Any other lesson goes on.
+
 # Ways to Learn
 <!-- help: ways-to-learn -->
 
@@ -112,6 +153,42 @@ A character can't be exposed to an Ability they may not learn, nor to an Art wit
 
 Exposure comes in every season with no other form of advancement, and only then. A normal character works for two seasons of the year, which "generate Exposure experience" (DE p. 376).
 
+### Teaching
+<!-- help: ways-teaching -->
+
+A teacher gives [a lesson](help:lessons) in an Ability or an Art to one student or a class (DE p. 378).
+
+- **Source Quality:** Communication + Teaching + 3, and 6 more with one student or 3 more with two.
+- **Gain Limit:** the teacher's score in what they teach.
+- **The teacher** needs a score of 2 in an Ability or 5 in an Art, and a higher one than the student.
+- **How many:** five students for each point of Teaching, or one with no score. An Art is taught to one student only.
+- **Language:** the teacher and the whole class need one that they all have a score in.
+- **The teacher gains** Exposure to Teaching or to the language they teach in, or 1 experience in each.
+
+Say on the teacher's plan whether their specialty in Teaching applies. It adds 1 to their score, so a class can have five more.
+
+### Training
+<!-- help: ways-training -->
+
+A master shows one apprentice how to do their work (DE pp. 377-378). An Art can't be trained.
+
+- **Source Quality:** the master's score + 3.
+- **Gain Limit:** the master's score.
+- **The master** needs a score of 2, and a higher one than the apprentice. They don't need a language in common.
+- **The master gains** Exposure to the Ability, and the season counts as work.
+- **The apprentice** can't earn a living, so the season isn't work for them.
+
+### Supernatural Abilities
+<!-- help: ways-supernatural -->
+
+A character with The Gift can learn a Supernatural Ability of the Magic realm that they don't have. They first learn it from someone who has it, by Teaching or Training (DE p. 383).
+
+- Their scores in other Supernatural Abilities come off the Source Quality.
+- If their Hermetic Arts are open, the sum of their scores in the Arts comes off too, or 15 if that is more.
+- If they would gain less than 5 experience, they gain none.
+
+Once they have a score, they raise it as they would any other Ability.
+
 ### What a season gives
 <!-- help: ways-steps -->
 
@@ -126,6 +203,10 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
+- **One language for a class.** The book asks for a common language, and doesn't say how well each must know it. Armarius asks for a score of 1, and for the same language throughout. If the teacher is exposed to a language, that is the one they teach in. It doesn't count a language close to another.
+- **A specialty in Teaching.** The book adds 1 to a score whose specialty applies. Armarius adds it before counting the places in a class, and once for the whole lesson. A specialty in a kind of student should fit every one of them, and Armarius takes your word that it does.
+- **Academic Concentration.** It gives +3 to Artes Liberales in the chosen subject and -1 in the others, in "every total that Artes Liberales is used for" (DE p. 69). Armarius counts that in the Source Quality of Training, so a master who has it has to say which the lesson is in. Their score without it is the Gain Limit, and is what must be 2 or more and higher than the apprentice's. What a student concentrates on changes nothing.
+- **The master's work.** An apprentice may only be trained in what "the master is using to earn a living over the whole season" (DE p. 377). Armarius takes the word of whoever plans it.
 - **An Affinity in play.** It counts for experience gained from a season. Experience that is already on the sheet stays as it is.
 - **What was used all season.** The book asks for Abilities or Arts "which were being used consistently". Armarius takes the word of whoever makes the plan, as the troupe would at the table.
 - **Experience in something new.** Exposure to an Ability the character doesn't have yet adds it to their sheet with the experience gained, and no score until there is enough for one.

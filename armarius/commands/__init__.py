@@ -105,6 +105,7 @@ from .house_rules import (
     draft_of,
     draft_rules_changed,
 )
+from .lessons import in_their_lesson, lesson_of
 from .permissions import (
     HOST_ONLY_COMMANDS,
     PENDING_REMOTE_WIRE,
@@ -401,8 +402,10 @@ __all__ = [
     "draft_rules_changed",
     "entered_roll_probe",
     "falls_short",
+    "in_their_lesson",
     "kinds_on",
     "lacking_plans",
+    "lesson_of",
     "place_held",
     "saga_details_problem",
     "sigils_held",

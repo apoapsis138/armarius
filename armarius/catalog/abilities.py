@@ -66,6 +66,10 @@ class Ability(CatalogEntry):
     protects_from_the_gift: bool = False
     #: Whether it is what a magus learns in a season nobody planned for them.
     magus_default: bool = False
+    #: Whether it is what teaching a class uses (DE p. 378).
+    is_teaching: bool = False
+    #: Whether working at it is labor, which wounds stop (DE p. 405).
+    is_craft: bool = False
     #: Whether using a Supernatural one may take getting through Magic
     #: Resistance, and whether being given such a one opens this to its holder
     #: (DE p. 158).

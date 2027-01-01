@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import Field, dataclass, replace
 from enum import StrEnum
-from types import UnionType
+from types import MappingProxyType, UnionType
 from typing import (
     Any,
     ClassVar,
@@ -968,7 +968,12 @@ class CalendarEntry(Record):
 
 
 #: What a character can spend a season at.
-ActivityName = Literal["exposure"]
+ActivityName = Literal["exposure", "teaching", "taught", "training", "trained"]
+
+#: Each way of giving a lesson, and what its students do (DE pp. 377-378).
+LESSONS: Mapping[ActivityName, ActivityName] = MappingProxyType(
+    {"teaching": "taught", "training": "trained"}
+)
 
 #: The longest run of seasons planned at once, how far ahead of the saga's own
 #: year one may be planned, and the highest score a run may be made to reach. Far
@@ -1015,11 +1020,55 @@ class Activity(Kept):
 
     name: ActivityName
     subjects: tuple[PlanSubject, ...]
+    #: What one who teaches is exposed to themself meanwhile: Teaching, the
+    #: language they teach in, or both (DE p. 378).
+    exposure: tuple[PlanSubject, ...] = ()
+    #: Whether their specialty in Teaching applies to the lesson.
+    with_specialty: bool = False
+    #: Whether what one who trains another trains them in is the subject they
+    #: have an Academic Concentration in (DE p. 69); None if nobody said.
+    in_their_subject: bool | None = None
 
     def __post_init__(self) -> None:
         if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
             raise ValueError(f"A season is spent on 1 to {MOST_SUBJECTS} subjects.")
         _check_distinct([each.key for each in self.subjects], "subjects")
+        if (self.is_given or self.is_taken) and len(self.subjects) > 1:
+            raise ValueError("A lesson has one subject.")
+        is_training = self.name in ("training", "trained")
+        if is_training and any(each.art for each in self.subjects):
+            raise ValueError("Nobody is trained in an Art.")
+        most = MOST_SUBJECTS if self.name == "teaching" else 0
+        if not min(most, 1) <= len(self.exposure) <= most:
+            raise ValueError(
+                "One who teaches, and nobody else, says what exposes them."
+            )
+        _check_distinct([each.key for each in self.exposure], "exposure")
+        _check_flag(self.with_specialty, "with_specialty")
+        if self.with_specialty and self.name != "teaching":
+            raise ValueError("Only one who teaches uses a specialty in Teaching.")
+        if self.in_their_subject is not None:
+            _check_flag(self.in_their_subject, "in_their_subject")
+            if self.name != "training":
+                raise ValueError(
+                    "Only one who trains another says whose subject it is."
+                )
+
+    @property
+    def is_given(self) -> bool:
+        """Whether it is giving a lesson to others."""
+        return self.name in LESSONS
+
+    @property
+    def is_taken(self) -> bool:
+        """Whether it is being a student in another's lesson."""
+        return self.name in LESSONS.values()
+
+    def is_lesson_of(self, taken: Activity) -> bool:
+        """Whether it gives what one who does `taken` is to learn."""
+        return LESSONS.get(self.name) == taken.name and (
+            self.subjects[0].key == taken.subjects[0].key
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1063,6 +1112,9 @@ class SeasonPlan(Record):
     days_away: int = 0
     #: Whether their storyguide lets it count as a season of work they owe.
     work_excused: bool = False
+    #: Whether one who teaches protects as many students as they can with their
+    #: Parma Magica.
+    parma_covers_students: bool = True
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1079,6 +1131,7 @@ class SeasonPlan(Record):
         _check_flag(self.missed, "missed")
         _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
         _check_flag(self.work_excused, "work_excused")
+        _check_flag(self.parma_covers_students, "parma_covers_students")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):
@@ -1958,8 +2011,14 @@ class Character(Record):
         _check_conditions(self.conditions)
         self._check_vis()
         _check_distinct([secret.id for secret in self.secrets], "secrets")
+        self._check_seasons()
+
+    def _check_seasons(self) -> None:
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
+        default = self.default_plan
+        if default and (default.is_given or default.is_taken):
+            raise ValueError("A lesson is planned with whoever else is in it.")
 
     def _check_vis(self) -> None:
         _check_distinct([lot.id for lot in self.raw_vis], "raw_vis")

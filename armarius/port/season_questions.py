@@ -15,6 +15,8 @@ from ..catalog import Ability, Citation
 from ..records import ARTS, Activity, ActivityName, PlanSubject
 from ..rules import (
     EXPOSURE_CITATION,
+    TEACHING_CITATION,
+    TRAINING_CITATION,
     RuleContext,
     ability_access,
     arts_hindrance,
@@ -44,13 +46,29 @@ class Reads(Protocol):
     ) -> Asks: ...
 
 
+@dataclass(frozen=True, slots=True)
+class Sort:
+    """What kind of season an activity makes, and where the book has it."""
+
+    kind: SeasonKind
+    citation: Citation
+
+
+#: Everything a season may be planned for, whether or not a form offers it.
+SORTS: Final[Mapping[ActivityName, Sort]] = {
+    "exposure": Sort("work", EXPOSURE_CITATION),
+    "teaching": Sort("writing", TEACHING_CITATION),
+    "taught": Sort("study", TEACHING_CITATION),
+    "training": Sort("writing", TRAINING_CITATION),
+    "trained": Sort("study", TRAINING_CITATION),
+}
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Offered:
     """One thing a season may be spent at, as a list to pick from has it."""
 
-    kind: SeasonKind
     about: str
-    citation: Citation
     reads: Reads
 
 
@@ -228,11 +246,9 @@ def _entry(context: RuleContext, key: str, subject: PlanSubject) -> Entry:
 #: Each thing a season may be spent at, in the order they are offered.
 OFFERED: Final[Mapping[ActivityName, Offered]] = {
     "exposure": Offered(
-        kind="work",
         about="What a season teaches whoever spends it at their work, or at "
         "nothing that teaches them more: 2 experience in one Art or Ability, "
         "or 1 in each of two.",
-        citation=EXPOSURE_CITATION,
         reads=_exposure,
     ),
 }
