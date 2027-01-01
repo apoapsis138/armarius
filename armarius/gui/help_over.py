@@ -57,6 +57,7 @@ def _ensure_tables() -> tuple[
                 SagaPage: {
                     "Saga Management": "saga-management",
                     "The Troupe": "saga-troupe",
+                    "Seasons": "saga-seasons",
                     "Calendarium": "calendarium",
                     "Places": "places-and-auras",
                     "Saga Settings": "saga-settings",

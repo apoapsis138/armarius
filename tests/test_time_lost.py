@@ -449,6 +449,7 @@ def test_days_away_outlast_the_run_they_are_in(
         goal=1,
     )
     away = replace(first, id="p2", season="Summer", days_away=92)
+    away = replace(away, days_away_settled=92)
     path = new_saga(
         tmp_path, who, first, away, replace(first, id="p3", season="Autumn")
     )
@@ -464,7 +465,33 @@ def test_days_away_outlast_the_run_they_are_in(
     with writer_on(path) as writer:
         done(writer, AdvanceSeason(actor=Desk(), read=whole(path), sources=()))
     assert rulings(path) == [("Spring", 0, False), ("Summer", 92, False)]
-    assert [(each.run_id, each.goal) for each in plans(path, "ann")][1] == ("", None)
+    # It says only that they are away, which nobody has settled with no plan.
+    assert plans(path, "ann")[1] == replace(
+        away, activity=None, run_id="", goal=None, days_away_settled=0
+    )
+
+
+def test_a_run_until_done_goes_round_a_season_they_are_away_for_the_whole_of(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    who = Character(id="ann", name="Ann", type="companion", owner="ana")
+    gone = SeasonPlan(
+        id="gone",
+        character_id="ann",
+        year=1220,
+        season="Summer",
+        activity=None,
+        days_away=92,
+    )
+    path = new_saga(tmp_path, who, gone)
+    study = replace(seasons.ACTIVITIES["exposure"], effort=lambda *_: "study")
+    monkeypatch.setattr(seasons, "ACTIVITIES", {"exposure": study})
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), activity=WATCH, who="ann", until=1))
+        done(writer, AdvanceSeason(actor=Desk(), read=whole(path), sources=()))
+    spring, summer, autumn = plans(path, "ann")
+    assert spring.applied and summer == gone
+    assert (autumn.season, autumn.goal) == ("Autumn", 1)
 
 
 @pytest.mark.parametrize(("moderate", "severe"), [(0, 0), (-1, 2), (92, 1), (True, 0)])

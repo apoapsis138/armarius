@@ -29,6 +29,7 @@ from ..records import (
     CreationSpend,
     DayRating,
     DaysHurt,
+    DefaultPlans,
     GearItem,
     Grant,
     Kept,
@@ -211,6 +212,8 @@ FIELDS: Table = {
             "rule_choices": Field("anyone"),
             "unoffered_traditions": Field("anyone"),
             "aura_changes": Field("storyguide"),
+            # It names nobody, and a character's own is read by whoever reads them.
+            "default_plans": Field("anyone"),
         },
         shown=_always,
     ),
@@ -303,6 +306,7 @@ FIELDS: Table = {
     Activity: _open(
         "name", "subjects", "exposure", "with_specialty", "in_their_subject"
     ),
+    DefaultPlans: _open("magi", "companions", "grogs"),
     PlanGain: _open("subject", "xp"),
     DaysHurt: _open("until", "moderate", "severe"),
     # Who may read one is its holder's to settle (`reads`), so a book alone is
@@ -352,6 +356,7 @@ FIELDS: Table = {
                     "missed",
                     "gains",
                     "days_away",
+                    "days_away_settled",
                     "work_excused",
                     "parma_covers_students",
                     "book_shared",

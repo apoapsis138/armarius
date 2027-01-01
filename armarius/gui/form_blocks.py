@@ -34,6 +34,7 @@ from .style.pieces import Card, serif, text
 from .style.tab_order import into_view
 from .style.tokens import LABEL, VALUE, L, S
 from .themes import Palette
+from .ticks_field import ticks_field
 
 #: How wide a number in a block is, in pixels.
 _NUMBER_WIDTH = 48
@@ -49,6 +50,8 @@ def field_for(question: Question, said: Said, p: Palette, ask: AskPart) -> Field
     if question.kind == "blocks":
         field = BlocksField(question, said, p)
         return Field(field, field.show_question)
+    if question.kind == "ticks":
+        return ticks_field(question, said, p)
     if question.kind == "date":
         day = DateField(said, p)
         return Field(day, day.show_question)

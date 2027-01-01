@@ -302,7 +302,7 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
         across.setSpacing(M)
         across.addWidget(field.widget)
         across.addWidget(beside, 1)
-    elif question.kind == "blocks" and not question.opens:  # under its label
+    elif question.kind in {"blocks", "ticks"} and not question.opens:
         label.setFont(heading(HEADING, p, caps=True))
         set_ink(label, heading_ink(p))
         label.setContentsMargins(0, S, XS, 0)
@@ -403,6 +403,11 @@ def button_bar(
     bar.addWidget(cancel)
     bar.addWidget(confirm)
     return bar, aside, cancel, confirm
+
+
+def is_listed(question: Question) -> bool:
+    """Whether it is picked from a long list, and not in the form itself."""
+    return question.listing is not None and question.kind != "ticks"
 
 
 def clear_stale_rows(

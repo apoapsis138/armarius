@@ -104,6 +104,8 @@ class _Open:
     request: _Request
     #: Whether a refusal closes it, as it names the version its page showed.
     once: bool = False
+    #: Whether it opened on what is to be settled first, so is asked afresh.
+    settles: bool = False
 
 
 class SeatPages:
@@ -166,12 +168,16 @@ class SeatPages:
         self, look: Look, asking: AskForm | TickEntry | SubmitForm, request_id: str
     ) -> Answering | ToSend:
         held = self._forms.get(asking.form_id)
-        if held is None or _made(look, held.make) is None:
+        afresh = held and _made(look, held.make)
+        if held is None or afresh is None:
             self._forms.pop(asking.form_id, None)
             return _CLOSED
         self._forms.move_to_end(asking.form_id)
         match asking:
             case AskForm():
+                if held.settles:
+                    held = replace(held, request=afresh)
+                    self._forms[asking.form_id] = held
                 return held.request.asked(asking.given)
             case TickEntry():
                 return self._tick(look, held, asking)
@@ -208,7 +214,9 @@ class SeatPages:
             caution=request.caution,
             left=self.keep(request.left) if request.left else "",
         )
-        self._forms[opened.form_id] = _Open(make, request, once)
+        self._forms[opened.form_id] = _Open(
+            make, request, once, settles=opened.asked.to_settle is not None
+        )
         if len(self._forms) > MOST_FORMS:
             self._forms.popitem(last=False)
         return opened

@@ -19,7 +19,9 @@ from gui_kit import (
     button_of,
     buttons_of,
     click_rail,
+    listed_in,
     pick,
+    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -35,6 +37,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QLineEdit,
+    QListWidget,
     QPlainTextEdit,
     QPushButton,
     QWidget,
@@ -43,7 +46,7 @@ from PySide6.QtWidgets import (
 from armarius import paths
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Desk, FinishCreation, RecordsRead
-from armarius.gui import saga_settings as gui_saga_settings
+from armarius.gui import saved_settings as gui_saga_settings
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.medallions import Medallion
@@ -647,3 +650,47 @@ def test_auras_by_day_are_kept_while_realm_interaction_is_off_and_in_saved_setti
     answers(window, _asked("Load", "Replace this saga's settings"))
     press_on(_chapter(window), "Load Saved Settings")
     assert _aura_changes(second) == {("faerie", "night"): 2}
+
+
+@pytest.mark.shows("tab/saga/Saga Settings | Idle Magi, Companions and Grogs defaults")
+def test_a_default_plan_is_picked_from_its_card_and_set_back(
+    window: MainWindow, sagas: Path
+) -> None:
+    path = saga(sagas, LED, RECORDS)
+    shown = _open_settings(window, path)
+    title, by_rule = "Default for Grogs", "As the rules suggest"
+    QTest.mouseClick(_card(shown, title), Qt.MouseButton.LeftButton)
+    assert title in _inspector_text(window)
+
+    def exposed(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        listed = box.findChild(QListWidget)
+        assert listed is not None
+        listed.setCurrentItem(listed_in(box)["Exposure"])
+        press(box, "Save")
+
+    def in_brawl(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Experience in", "Brawl")
+        assert "Passed over for a character who can't use it." in _plain(box)
+        press(box, "Save")
+
+    def dropdown() -> SettingValue:
+        [drop] = _card(_chapter(window), title).findChildren(SettingValue)
+        return drop
+
+    assert dropdown().text() == by_rule
+
+    def set_back(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", by_rule)
+        press(box, "Save")
+
+    for drives, said in (
+        ((exposed, in_brawl), "Exposure: Brawl"),
+        ((set_back,), by_rule),
+    ):
+        answers(window, *drives)
+        QTest.mouseClick(dropdown(), Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        assert dropdown().text() == said

@@ -370,7 +370,7 @@ def _stale_words[Built](
     if conflicts:
         said.append(f"It would replace what is now saved for {_listed(conflicts)}.")
     asked = newer.asked(kept)
-    if (kept or not dropped) and not asked.problem:
+    if (kept or not dropped) and not (asked.problem or asked.to_settle):
         confirm = asked.confirm or newer.confirm
         said.append(f"Press {confirm} again if it is still right.")
     return " ".join(said)

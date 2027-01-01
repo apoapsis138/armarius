@@ -17,7 +17,8 @@ from ..store import SagaReads
 def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
     """Their teacher's plan to give the lesson they are a student in by `plan`;
     None if nobody is to give it, or it is over."""
-    if plan.teacher_id is None or plan.teacher_id == plan.character_id:
+    taken = plan.activity
+    if taken is None or plan.teacher_id is None or plan.teacher_id == plan.character_id:
         return None
     found = saga.season_plans(
         character_id=plan.teacher_id, in_season=(plan.year, plan.season)
@@ -27,7 +28,8 @@ def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
             each.record
             for each in found
             if not each.record.applied
-            and each.record.activity.is_lesson_of(plan.activity)
+            and each.record.activity
+            and each.record.activity.is_lesson_of(taken)
         ),
         None,
     )
@@ -39,17 +41,24 @@ def in_their_lesson(
     """`context` with the lesson its character gives or is a student in by
     `plan`. None if it isn't of a lesson, or its teacher doesn't give that one
     there now."""
-    if plan.activity.is_given:
+    doing = plan.activity
+    if doing and doing.is_given:
         given = plan
     else:
-        given = lesson_given(saga, plan) if plan.activity.is_taken else None
+        given = lesson_given(saga, plan) if doing and doing.is_taken else None
         if given is None or given.place_id != plan.place_id:
             return replace(context, lesson=None)
     return replace(context, lesson=lesson_of(saga, context, given))
 
 
-def lesson_of(saga: SagaReads, context: RuleContext, given: SeasonPlan) -> Lesson:
-    """What is `given`, with everyone in it but the character of `context`."""
+def lesson_of(
+    saga: SagaReads, context: RuleContext, given: SeasonPlan
+) -> Lesson | None:
+    """What is `given`, with everyone in it but the character of `context`.
+    None if it gives none."""
+    lesson = given.activity
+    if lesson is None:
+        return None
     found = saga.season_plans(
         teacher_id=given.character_id, in_season=(given.year, given.season)
     )
@@ -58,14 +67,15 @@ def lesson_of(saga: SagaReads, context: RuleContext, given: SeasonPlan) -> Lesso
         _in_lesson(saga, context, each.record)
         for each in found
         if not each.record.applied
-        and given.activity.is_lesson_of(each.record.activity)
+        and each.record.activity
+        and lesson.is_lesson_of(each.record.activity)
         and each.record.place_id == given.place_id
         and each.record.character_id not in left_out
     )
     return Lesson(
         season=SeasonYear(given.season, given.year),
         teacher=_in_lesson(saga, context, given),
-        activity=given.activity,
+        activity=lesson,
         parma_covers_students=given.parma_covers_students,
         students=tuple(each for each in students if has_days(each.context.character)),
     )

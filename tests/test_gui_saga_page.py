@@ -173,6 +173,7 @@ def test_the_troupe_lists_every_character_and_a_card_opens_their_sheet(
     assert codex(window.page()).chapters() == [
         "The Troupe",
         "The Covenants",
+        "Seasons",
         "Calendarium",
         "Places",
         "Saga Settings",

@@ -77,6 +77,8 @@ AnswerKind = Literal[
     "yes_no",
     "pick",
     "several",
+    #: Ticked in the form itself, in the first column of its table.
+    "ticks",
     "blocks",
     "date",
 ]
@@ -88,12 +90,13 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
     "yes_no": bool,
     "pick": str,
     "several": tuple,
+    "ticks": tuple,
     "blocks": tuple,
     "date": str,
 }
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
-_UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": ()}
+_UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": (), "ticks": ()}
 #: What an answer to an age starts with if it is no age: the words follow it.
 NO_AGE: Final = "?"
 
@@ -199,7 +202,7 @@ class Question:
             raise ValueError(f"{self.label} isn't what its blocks say.")
         if not self.fits(self.now) and not self.unmade:
             raise ValueError(f"{self.label} starts from an answer of another kind.")
-        if self.kind == "several" and not self.listing:
+        if self.kind in ("several", "ticks") and not self.listing:
             raise ValueError(f"{self.label} can't be ticked as it stands.")
 
     def reads(self, words: str) -> str:
@@ -261,6 +264,9 @@ class Asked:
     passages: tuple[Passage, ...] = ()
     #: What the answers come to, each table under its title after the questions.
     tables: tuple[SectionView, ...] = ()
+    #: What is to be settled first, each by an act of its own. The form can't be
+    #: agreed to while this lists any, and is asked afresh after each.
+    to_settle: SectionView | None = None
     #: What else they come to, said after the tables.
     facts: tuple[Fact, ...] = ()
     #: Optional secondary action shown on the opposite side of the button bar.
@@ -392,8 +398,8 @@ class FormRequest[Built = Command]:
             for question in asked.questions
         ):
             raise ValueError(f"{self.title} wasn't given an answer to each question.")
-        if asked.problem:
-            raise ValueError(asked.problem)
+        if asked.problem or asked.to_settle:
+            raise ValueError(asked.problem or asked.intro)
         # `True` is equal to 1, and what was asked is of the right kind.
         return self.build({question.key: question.now for question in asked.questions})
 
@@ -403,7 +409,7 @@ def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     if (
         question.key not in given
         or question.fixed
-        or question.kind in ("several", "blocks")
+        or question.kind in ("several", "ticks", "blocks")
     ):
         return question
     answer = given[question.key]
