@@ -35,7 +35,12 @@ from .command import (
     WholeSaga,
     WorkedOut,
 )
-from .conditions import AddCondition, DeleteCondition, EditCondition
+from .conditions import (
+    AddCondition,
+    DeleteCondition,
+    EditCondition,
+    condition_clears_on,
+)
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
     BuyCharacteristics,
@@ -352,6 +357,7 @@ __all__ = [
     "ask",
     "auras_today",
     "clean_saga_line",
+    "condition_clears_on",
     "current_saga_details",
     "current_settings_state",
     "draft_of",

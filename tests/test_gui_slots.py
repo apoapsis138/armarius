@@ -34,7 +34,7 @@ from armarius.gui.open_saga import OpenSaga
 from armarius.gui.slots import SHELL_PAGES, ShellPage
 from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
-from armarius.port import PageView
+from armarius.port import DatePanel, PageView
 from armarius.records import Character, SagaInfo
 from armarius.seats import Viewer, seen
 from armarius.store import SagaReader
@@ -56,6 +56,7 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
                 saga_name="Durenmar",
                 season="Winter",
                 year=1221,
+                panel=DatePanel(date="Mon 1 December", night=False),
                 book_codes=SHIPPED_CODES,
             ),
             page,

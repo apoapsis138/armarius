@@ -1,0 +1,279 @@
+"""Moving the Saga date, at the port: the questions before each move, the one
+Command it becomes, and what is said of it once it is made."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from ..calendarium import days_between, in_words, next_season, season_of, weekday
+from ..catalog import Catalog
+from ..commands import (
+    Advance,
+    AdvanceSeason,
+    Applied,
+    SetDate,
+    Stopped,
+    UndoAdvance,
+    WholeSaga,
+)
+from ..records import LAST_YEAR, UNNAMED, Character, SagaDate
+from ..seats import Viewer, readable
+from ..store import SagaReads
+from .almanac import (
+    SmallCalendar,
+    almanac,
+    day_and_month,
+    days_in_words,
+    full_date,
+    in_lines,
+    next_moment,
+    short_date,
+    typed_date,
+)
+from .forms import Act, Asked, FormRequest, Given, Question, Told, actor_for
+from .sheet import DatePanel, Fact, Passage, Summary
+
+ADVANCE_SEASON, UNDO_ADVANCE = "Advance Season", "Undo Advance"
+_CHOSEN = "the day you chose."
+#: What is wrong with words that name no day.
+NO_SUCH_DAY = "Type a day of the calendar, such as 18 June 1220."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdvanceForm:
+    """Whether to move the date on to `target`; no question where `asks` is
+    False."""
+
+    target: SagaDate
+    asks: bool = True
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        with saga.snapshot():
+            days = almanac(saga, viewer, catalog)
+            names = _names(saga, viewer)
+        if not days.reaches(self.target):
+            return None
+        target, now = self.target, days.now
+        command = Advance(
+            actor=actor_for(viewer),
+            read=WholeSaga(days.change_counter),
+            target=target,
+        )
+        asked = Asked(questions=())
+        if self.asks:
+            way = in_lines(days.on_the_way(target))
+            asked = Asked(
+                questions=(),
+                says=_passing(now, target),
+                passages=(Passage(title="On the way:", lines=way),) if way else (),
+            )
+        when = (
+            f"the night of {full_date(target)}" if target.night else full_date(target)
+        )
+        chosen = _CHOSEN if self.asks else "nightfall." if target.night else "morning."
+        return FormRequest(
+            title=f"Advance to {when}?",
+            asks=lambda _: asked,
+            build=lambda _: command,
+            confirm="Advance",
+            caution="advance" if self.asks else None,
+            done=_told(now, names, chosen),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdvanceSeasonForm:
+    """The move to the next season, made at once."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        del catalog
+        if viewer.role != "storyguide":
+            return None
+        with saga.snapshot():
+            now, read = saga.info().date, WholeSaga(saga.change_counter)
+            names = _names(saga, viewer)
+        command = AdvanceSeason(actor=actor_for(viewer), read=read)
+        begun = f"{next_season(season_of(now))} has begun."
+        return FormRequest(
+            title=ADVANCE_SEASON,
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: command,
+            confirm=ADVANCE_SEASON,
+            done=_told(now, names, begun),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UndoAdvanceForm:
+    """Taking back the last move of the date. It asks first only where that
+    would take back later changes too, and then always."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest[UndoAdvance] | None:
+        del catalog
+        with saga.snapshot():
+            moved_at, now = saga.undoable_at, saga.change_counter
+        if viewer.role != "storyguide" or not moved_at:
+            return None
+        later = now > moved_at
+        command = UndoAdvance(
+            actor=actor_for(viewer), confirm_at=now if later else None
+        )
+        says = (
+            "The saga was changed after the date was moved. Those changes are "
+            "undone with the move, and can't be brought back."
+        )
+        return FormRequest[UndoAdvance](
+            title="Undo the last move of the date?",
+            asks=lambda _: Asked(questions=(), says=says if later else ""),
+            build=lambda _: command,
+            confirm=UNDO_ADVANCE,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetDateForm:
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        with saga.snapshot():
+            days = almanac(saga, viewer, catalog)
+        now, read, calendar = days.now, WholeSaga(days.change_counter), days.calendar()
+        actor = actor_for(viewer)
+
+        def asks(given: Given) -> Asked:
+            question, target = date_question("Date", given, now, calendar)
+            return Asked(
+                questions=(question,),
+                says=f"From {_weekday_date(now)} {now.year}. Nothing is worked out for "
+                "the days between: no Recovery rolls and nothing that falls due. To "
+                "play the days, use Advance.",
+                problem=NO_SUCH_DAY
+                if target is None
+                else f"It is already {in_words(now)}."
+                if target == now
+                else "",
+            )
+
+        def build(given: Given) -> SetDate:
+            target = typed_date(str(given["date"]))
+            assert target is not None
+            return SetDate(actor=actor, read=read, target=target)
+
+        return FormRequest(title="Set Date", asks=asks, build=build, confirm="Set Date")
+
+
+def date_panel(saga: SagaReads, viewer: Viewer) -> DatePanel:
+    with saga.snapshot():
+        now, undoable = saga.info().date, bool(saga.undoable_at)
+    words = short_date(now)
+    if viewer.role != "storyguide":
+        return DatePanel(date=words, night=now.night)
+    target = next_moment(now)
+    # A season's last night ends with Advance Season alone.
+    reached = target is not None and season_of(target) == season_of(now)
+    return DatePanel(
+        date=words,
+        night=now.night,
+        turn=Act(
+            label="Next Morning" if now.night else "Nightfall",
+            form=AdvanceForm(target=target, asks=False),
+        )
+        if target is not None and reached
+        else None,
+        advance_season=Act(label=ADVANCE_SEASON, form=AdvanceSeasonForm())
+        if next_season(season_of(now)).year <= LAST_YEAR
+        else None,
+        undo=Act(label=UNDO_ADVANCE, form=UndoAdvanceForm()) if undoable else None,
+    )
+
+
+def _names(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
+    """Everyone a move may tell `viewer` of."""
+    return tuple(
+        each.name or UNNAMED
+        for each in readable(saga, Character, viewer)
+        if viewer.runs(each)
+    )
+
+
+def _weekday_date(date: SagaDate) -> str:
+    return f"{weekday(date).capitalize()}, {day_and_month(date)}"
+
+
+def _passing(now: SagaDate, target: SagaDate) -> str:
+    days = days_between(now, target)
+    if not days:
+        return f"Night falls on {_weekday_date(now)}."
+    pass_ = "passes" if days == 1 else "pass"
+    return f"{days_in_words(days)} {pass_}, from {_weekday_date(now)}."
+
+
+def _told(
+    was: SagaDate, names: tuple[str, ...], chosen: str
+) -> Callable[[Given, Applied], Told | None]:
+    """What to say of a move from `was`; `chosen` is what it came to rest on
+    where nothing stopped it."""
+
+    def told(_: Given, applied: Applied) -> Told | None:
+        if (move := applied.move) is None:
+            return None
+        reached = move.reached
+        days = days_between(was, reached)
+        since = f"{days_in_words(days)}, from" if days else "The same day,"
+        by_day: dict[str, list[str]] = {}
+        for each in move.worked:
+            by_day.setdefault(day_and_month(each.date), []).append(each.words)
+        rests: dict[Stopped, str] = {
+            "target": chosen,
+            "season's end": "the season's end.",
+        }
+        title = f"Advanced to {day_and_month(reached)}"
+        return Told(
+            title=title,
+            words=move.why,
+            shown=Summary(
+                title=title,
+                subtitle=f"{since} {day_and_month(was)}",
+                facts=(
+                    Fact(label="Came to rest", value=rests.get(move.stopped, move.why)),
+                ),
+                passages=tuple(
+                    Passage(title=day, lines=tuple(lines), names=names)
+                    for day, lines in by_day.items()
+                ),
+            ),
+        )
+
+    return told
+
+
+def date_question(
+    label: str, given: Given, starts: SagaDate, calendar: SmallCalendar
+) -> tuple[Question, SagaDate | None]:
+    """A day to be typed or chosen on a small month, under the key "date", and
+    the day answered; None while the words name no day."""
+    said = given.get("date", full_date(starts))
+    words = said if isinstance(said, str) else full_date(starts)
+    date = typed_date(words)
+    beside = (
+        f"{weekday(date).capitalize()}, in {season_of(date).season}" if date else ""
+    )
+    question = Question(
+        key="date",
+        label=label,
+        kind="date",
+        now=words,
+        beside=beside,
+        example="18 June 1220",
+        calendar=calendar,
+    )
+    return question, date

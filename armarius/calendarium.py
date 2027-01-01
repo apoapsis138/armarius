@@ -11,7 +11,7 @@ Pattern: Strategy, reduced to plain functions while there is one reckoning.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 from itertools import chain
 from typing import Final, Literal, Protocol
@@ -269,6 +269,19 @@ def next_after(recurrence: Recurrence, after: SagaDate) -> SagaDate | None:
         if found and days_between(after, found) > 0:
             return found
     return None
+
+
+def falls_between(
+    recurrence: Recurrence, start: SagaDate, end: SagaDate
+) -> Iterator[SagaDate]:
+    """The morning of each of its days from the day of `start` to that of
+    `end`, in order."""
+    # A weekday counted from the month before may land in the first.
+    begins = start.year * 12 + start.month - 2
+    for counted in range(begins, end.year * 12 + end.month):
+        found = _counted_from(recurrence, counted)
+        if found and days_between(start, found) >= 0 <= days_between(found, end):
+            yield found
 
 
 class MarkedDay(Protocol):

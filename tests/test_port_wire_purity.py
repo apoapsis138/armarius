@@ -25,8 +25,10 @@ from sources_kit import (
 )
 
 import armarius.port
+from armarius.calendarium import days_later
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
+    Advance,
     Applied,
     Desk,
     RecordsRead,
@@ -34,6 +36,7 @@ from armarius.commands import (
     SaveHouseRule,
     SetPortrait,
     SetWhoRolls,
+    WholeSaga,
 )
 from armarius.port import (
     Answer,
@@ -346,6 +349,10 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             ).result(10),
             Applied,
         )
+        # Nightfall, so there is a move to undo.
+        tonight, counted = replace(saga.info().date, night=True), saga.change_counter
+        fallen = Advance(actor=Desk(), read=WholeSaga(counted), target=tonight)
+        assert isinstance(writer.submit(fallen).result(10), Applied)
         catalog = played(writer, path)
         first = saga.saga_sources()[0]
         rule = first.entries[0].id
@@ -355,6 +362,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             asked_mode="stress",
         )
         values: dict[str, tuple[Any, ...]] = {
+            "target": (days_later(tonight, 1),),
+            "asks": (True, False),
             "character_id": tuple(who.id for who in CAST),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),

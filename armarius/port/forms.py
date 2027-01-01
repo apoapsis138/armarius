@@ -24,7 +24,9 @@ from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 
 if TYPE_CHECKING:
-    from .sheet import Passage, SectionView
+    from ..commands import UndoAdvance
+    from .almanac import SmallCalendar
+    from .sheet import Passage, SectionView, Summary
 
 #: What is said of a change to something changed since it was asked about.
 OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
@@ -68,7 +70,15 @@ class AlsoAsked:
 
 
 AnswerKind = Literal[
-    "text", "short_text", "long_text", "number", "yes_no", "pick", "several", "blocks"
+    "text",
+    "short_text",
+    "long_text",
+    "number",
+    "yes_no",
+    "pick",
+    "several",
+    "blocks",
+    "date",
 ]
 _TYPES: Final[Mapping[AnswerKind, type]] = {
     "text": str,
@@ -79,6 +89,7 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
     "pick": str,
     "several": tuple,
     "blocks": tuple,
+    "date": str,
 }
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
@@ -148,7 +159,7 @@ class Question:
     may_be_empty: bool = False
     #: What to know before answering it.
     note: str = ""
-    #: What the answer to a short text comes to, said with it.
+    #: What the answer to a short text or a date comes to, said with it.
     beside: str = ""
     #: What the field of a short text says; None if that is the answer itself.
     shown: str | None = None
@@ -168,6 +179,8 @@ class Question:
     new: Ticked | None = None
     #: Whether the order of the blocks matters, and so may be changed.
     ordered: bool = False
+    #: The calendar a date may be chosen on. What is typed is the answer.
+    calendar: SmallCalendar | None = None
 
     def __post_init__(self) -> None:
         if self.kind == "blocks" and self.now != tuple(b.answer for b in self.blocks):
@@ -248,6 +261,8 @@ class Told:
     passages: tuple[Passage, ...] = ()
     #: The Help topic it offers to open; empty for none.
     help: str = ""
+    #: What the page's Inspector says of it, in place of a notice.
+    shown: Summary | None = None
 
 
 def _nothing_more(_: Refused) -> Told | None:
@@ -290,6 +305,9 @@ class FormRequest[Built = Command]:
     confirm: str = "OK"
     #: What leaving it is called.
     cancel: str = "Cancel"
+    #: What kind of caution it is, for one that may be turned off; None for one
+    #: that always asks.
+    caution: Caution | None = None
     #: What to say of a refusal in place of its own words; None to leave them.
     refused: Callable[[Refused], Told | None] = _nothing_more
     #: What to say once a Command built from the answers is applied, such as
@@ -362,7 +380,16 @@ def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     return replace(question, now="") if question.kind == "pick" else question
 
 
-type ActRequest = FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm]
+type ActRequest = (
+    FormRequest
+    | FormRequest[UndoAdvance]
+    | FormRequest[ActForm]
+    | FormRequest[Command | ActForm]
+)
+
+#: A kind of "are you sure" that someone may ask not to be asked again. Each is
+#: turned off by itself: no kind speaks for another.
+Caution = Literal["advance"]
 
 
 class ActForm(Protocol):

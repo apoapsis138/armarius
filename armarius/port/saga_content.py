@@ -68,6 +68,7 @@ from .house_rules import (
     house_rules,
     listed_rules,
 )
+from .move_forms import date_panel
 from .saga_spells import saga_spells
 from .saga_traditions import TraditionView, how_many_play, saga_traditions
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
@@ -140,6 +141,7 @@ def saga_content_view(
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         characters = readable(saga, Character, viewer)
+        panel = date_panel(saga, viewer)
     people = characters_by_name(characters, viewer, {each.id for each in characters})
     seen = [each.character for each in people]
     # A storyguide's seat reads them all. Only the saga's own computer changes them.
@@ -156,6 +158,7 @@ def saga_content_view(
         saga_name=info.name,
         season=now.season,
         year=now.year,
+        panel=panel,
         book_codes=catalog.codes,
         medallions=info.medallions,
         subtitle=subtitle,

@@ -267,7 +267,9 @@ def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:
     assert desk is not None and seat is not None
     assert desk.edit_saga is not None and seat.edit_saga is None
     assert desk.medallion.act is not None and seat.medallion.act is None
-    assert isinstance(content, Page) and not list(acts_in(content))
+    # Moving the date is a storyguide's wherever they sit.
+    assert isinstance(content, Page)
+    assert [*acts_in(content)] == [*acts_in(content.view.panel)] != []
 
 
 @pytest.mark.parametrize(
