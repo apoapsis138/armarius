@@ -823,7 +823,8 @@ _Avoid_: Visible, discovered
 
 **Reveal** / **Hide from the Players**:
 To tell the players of a record (which writes a dated line in each troupe
-covenant's Diary), or to take that back.
+covenant's Diary), or to take that back. For a Calendar entry, the storyguide
+picks the covenants whose Diaries get the line.
 
 **Player view**:
 The saga shown as the players may read it, with Secrets and unknown records

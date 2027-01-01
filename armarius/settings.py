@@ -46,6 +46,8 @@ JOINED_SAGAS_KEY = "joined_sagas"
 #: The settings key holding saved default saga settings on this computer, kept
 #: separate from 5.x's `saved_saga_settings` so neither app overwrites the other.
 SAVED_SAGA_SETTINGS_KEY = "saved_saga_settings_6"
+#: The settings key holding the names of the cautions turned off.
+CAUTIONS_OFF_KEY = "cautions_off"
 _PIN = re.compile(r"^[0-9a-f]{64}$")
 #: Serializes read-modify-write calls on `app_settings.json` within this process;
 #: paired with a kernel file lock on `.lock` for cross-process safety.
@@ -198,6 +200,32 @@ def _read_or_recover(path: Path) -> dict[str, object]:
     except ValueError:
         path.replace(path.with_suffix(".damaged.json"))
         return {}
+
+
+def cautions_off() -> tuple[str, ...]:
+    """The names of the "are you sure" questions this person turned off."""
+    kept = load_settings().get(CAUTIONS_OFF_KEY)
+    if not isinstance(kept, list):
+        return ()
+    names = (each for each in cast("list[object]", kept) if isinstance(each, str))
+    return tuple(dict.fromkeys(names))
+
+
+def turn_off_caution(name: str) -> None:
+    """Ask that question no more. OSError if it can't be kept."""
+    path = paths.settings_file()
+    with _settings_lock(path):
+        saved = _read_or_recover(path)
+        kept = saved.get(CAUTIONS_OFF_KEY)
+        names = list(cast("list[object]", kept)) if isinstance(kept, list) else []
+        if name not in names:
+            _write(path, saved | {CAUTIONS_OFF_KEY: [*names, name]})
+
+
+def reset_cautions() -> None:
+    """Ask every question again. OSError if it can't be kept."""
+    off: list[str] = []
+    update_settings(**{CAUTIONS_OFF_KEY: off})
 
 
 def _update_joined_raw(

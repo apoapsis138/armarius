@@ -321,6 +321,7 @@ class SeatSource(QObject):
             build=partial(build, form),
             confirm=opened.confirm,
             cancel=opened.cancel,
+            caution=opened.caution,
             refused=lambda _: form.told,
             done=lambda _given, _applied: form.told,
         )

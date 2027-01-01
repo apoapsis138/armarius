@@ -31,6 +31,7 @@ from seat_kit import (
 from armarius.calendarium import next_after
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
+    MOST_COVENANTS_TOLD,
     Actor,
     AddCalendarEntry,
     AdvanceSeason,
@@ -105,7 +106,10 @@ MARKET = Recurrence(recurs="monthly_weekday", weekday="thursday", which=3)
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
     home = Covenant(id="cov", name="Durenmar", storyguide_id="sg")
-    return new_saga(tmp_path, CLOSED, SHARED, OPEN, home)
+    theirs = Covenant(id="theirs", name="Val-Negra", storyguide_id="other")
+    known = replace(theirs, id="known", name="Fengheld", known=True)
+    shared = replace(home, id="ours", name="Irencillia", storyguide_id="")
+    return new_saga(tmp_path, CLOSED, SHARED, OPEN, home, theirs, known, shared)
 
 
 @pytest.fixture(name="seated")
@@ -211,7 +215,8 @@ def test_a_player_isnt_told_who_runs_an_open_entry_or_that_any_is_closed(
     views: list[Any] = []
     for each in (path, alone):
         with SagaReader.open(each) as saga:
-            views.append(seat_view(saga, ANA).records)
+            entries = seat_view(saga, ANA).records
+            views.append([e for e in entries if e.kind == "calendar_entry"])
     assert views[0] == views[1]
     (seen,) = views[0]
     assert {"known", "storyguide_id"}.isdisjoint(seen.fields)
@@ -342,6 +347,37 @@ def test_a_change_out_of_date_or_already_made_is_refused(
         (_changes(SG_SEAT, "open")["reveal"], "already Revealed"),
     ):
         assert_refused_unchanged(seated, path, asked, reason="invalid", match=words)
+
+
+def test_a_reveal_writes_in_the_diaries_of_the_covenants_it_names(
+    seated: SingleWriter, path: Path
+):
+    reveal = RevealCalendarEntry(
+        actor=SG_SEAT,
+        read=RecordsRead({"closed": 1}),
+        entry_id="closed",
+        covenant_ids=("cov", "cov", "ours"),
+    )
+    for ids in (("gone",), ("cov", "open"), ("cov", "theirs"), ("cov", "known")):
+        assert_refused_unchanged(
+            seated,
+            path,
+            replace(reveal, covenant_ids=ids),
+            reason="invalid",
+            match="no covenant whose Diary you may write in",
+        )
+    assert isinstance(seated.submit(reveal).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        lines = [(entry.words, set(entry.about or ())) for entry in saga.diary()]
+        # `other` runs Irencillia too, but may not know of the entry.
+        read = {who: seat_view(saga, who).diary for who in (SG, OTHER_SG, ANA)}
+    falls = "It falls every year on 24 June."
+    assert sorted(lines) == [
+        (f"Durenmar was told of CLOSED-DAY. {falls}", {"cov", "closed"}),
+        (f"Irencillia was told of CLOSED-DAY. {falls}", {"ours", "closed"}),
+        (f"The Calendar entry CLOSED-DAY was Revealed. {falls}", {"closed"}),
+    ]
+    assert [len(read[who]) for who in (SG, OTHER_SG, ANA)] == [3, 0, 0]
 
 
 def test_a_change_reads_its_own_entry_and_no_other(seated: SingleWriter, path: Path):
@@ -560,6 +596,11 @@ EDITED: dict[str, Any] = {
     "entry_id": "e",
     "read": {"e": 1},
 }
+REVEALED: dict[str, Any] = {
+    "type": "reveal_calendar_entry",
+    "entry_id": "e",
+    "read": {"e": 1},
+}
 
 
 @pytest.mark.parametrize(
@@ -576,6 +617,8 @@ EDITED: dict[str, Any] = {
         (ADDED, {"read": {}}),
         (EDITED, {"storyguide_id": ""}),
         (EDITED, {"entry_id": "../e"}),
+        (REVEALED, {"covenant_ids": ["../c"]}),
+        (REVEALED, {"covenant_ids": ["c"] * (MOST_COVENANTS_TOLD + 1)}),
     ],
 )
 def test_wire_decoder_refuses_an_entry_that_says_more_than_it_may(

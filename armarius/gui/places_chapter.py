@@ -3,21 +3,18 @@ inside, whose chosen one the Inspector shows with what may be done to it."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from functools import partial
 
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
-from ..port import Act, Entry, PlacesView
-from .acts import act_button
+from ..port import Entry, PlacesView
+from .acts import Ask, act_button
 from .cards import edit_button
 from .picks import Pick, Picks, Shown
 from .row_tables import row_table
 from .sections import section
 from .style.tokens import S
 from .themes import Palette
-
-type Ask = Callable[[Act], object]
 
 
 def place_entries(places: PlacesView) -> dict[Pick, Entry]:

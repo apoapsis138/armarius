@@ -33,6 +33,7 @@ from pydantic import (
 from ..calendarium import SeasonYear
 from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
+    MOST_COVENANTS_TOLD,
     MOST_WORDS,
     AddCalendarEntry,
     AddCondition,
@@ -749,6 +750,9 @@ class DeleteCalendarEntryMsg(_EntryMsg):
 
 class RevealCalendarEntryMsg(_EntryMsg):
     type: Literal["reveal_calendar_entry"]
+    covenant_ids: list[PlainId] = Field(
+        default_factory=list[PlainId], max_length=MOST_COVENANTS_TOLD
+    )
 
 
 class HideCalendarEntryMsg(_EntryMsg):
@@ -1881,7 +1885,12 @@ def _calendar_command(
     if isinstance(message, DeleteCalendarEntryMsg):
         return DeleteCalendarEntry(actor=actor, read=read, entry_id=entry_id)
     if isinstance(message, RevealCalendarEntryMsg):
-        return RevealCalendarEntry(actor=actor, read=read, entry_id=entry_id)
+        return RevealCalendarEntry(
+            actor=actor,
+            read=read,
+            entry_id=entry_id,
+            covenant_ids=tuple(message.covenant_ids),
+        )
     return HideCalendarEntry(actor=actor, read=read, entry_id=entry_id)
 
 

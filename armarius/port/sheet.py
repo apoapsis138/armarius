@@ -51,6 +51,22 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class DatePanel:
+    """The Saga date as every page says it, and what its viewer may do to it."""
+
+    #: Such as "Wed 10 June".
+    date: str
+    night: bool
+    #: What brings on the night, or after it the next morning.
+    turn: Act | None = None
+    advance_season: Act | None = None
+    #: None while there is no move to undo.
+    undo: Act | None = None
+    #: The change that move was; None for someone who can't undo it.
+    moved_at: int | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PageView:
     """What every page says of its saga, read in one snapshot with the rest of
     the page, so that a front-end asks the saga nothing more to head it."""
@@ -58,6 +74,7 @@ class PageView:
     saga_name: str
     season: Season
     year: int
+    panel: DatePanel
     #: Book and Saga source short codes active for this page.
     book_codes: BookCodes
     #: Which medallion set draws the page's season medallions.
@@ -88,6 +105,8 @@ class Passage:
     lines: tuple[str, ...] = ()
     #: Whether it says that something is wrong.
     problem: bool = False
+    #: Names its lines may hold, to be told from the rest.
+    names: tuple[str, ...] = ()
     #: Whether it is a result, such as a roll's.
     figure: bool = False
     #: A word to be typed as it stands, ending the title.

@@ -25,6 +25,8 @@ from .cards import (
     record_card,
     symbol_label,
 )
+from .day_inspector import CALENDARIUM, day_entries, day_shown
+from .month_page import MonthPage
 from .picks import Picks
 from .pictures import PortraitSource, person_picture
 from .places import at
@@ -65,6 +67,9 @@ class SagaPage(QWidget):
         self.view, self.p = view, p
         self.open_character, self.ask = open_character, ask
         self.open_content, self.print_troupe = open_content, print_troupe
+        self.ask_change = ask_setting or ask
+        #: Turns the Calendarium to that month, as the port's `month_number` has it.
+        self.turn_month: Callable[[int], None] = lambda _month: None
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
@@ -73,9 +78,7 @@ class SagaPage(QWidget):
             for person in view.people
         }
         self.codex = Codex(p, view.summary, book_codes=view.book_codes)
-        self.codex.set_foot(
-            SeasonPanel(view.season, view.year, p, drawn_as=view.medallions)
-        )
+        self.codex.set_foot(SeasonPanel(view, p, self.ask_change))
         self.settings_chapter = (
             SettingsChapter(
                 view.settings,
@@ -93,6 +96,9 @@ class SagaPage(QWidget):
         )
         entries = self.settings_chapter.entries() if self.settings_chapter else {}
         shown = self.settings_chapter.shown() if self.settings_chapter else {}
+        days = view.calendarium.days
+        entries |= day_entries(days)
+        shown[CALENDARIUM] = day_shown(days, p, self.ask_change)
         if view.places is not None:
             entries |= place_entries(view.places)
             shown[view.places.listed.key] = place_shown(p, ask)
@@ -219,6 +225,12 @@ def _covenants(page: SagaPage) -> list[QWidget]:
     ]
 
 
+def _calendarium(page: SagaPage) -> QWidget:
+    turn = page.turn_month
+    month = MonthPage(page.view, page.p, page.picks, page.ask_change, turn)
+    return scrolling_page(page.p, month, fills=True)
+
+
 def _places(page: SagaPage) -> list[QWidget]:
     assert page.view.places is not None
     return [places_parts(page.view.places, page.p, page.picks, page.ask)]
@@ -238,6 +250,7 @@ def _settings(page: SagaPage) -> QWidget:
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
+    CALENDARIUM: Chapter("calendar", build=_calendarium),
     "Places": Chapter("saga", _places, lambda view: view.places is not None),
     "Saga Settings": Chapter(
         "edit", shown=lambda view: view.settings is not None, build=_settings

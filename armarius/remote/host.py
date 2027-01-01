@@ -44,7 +44,6 @@ from ..commands import (
     Applied,
     BotchDice,
     ChangeEvent,
-    Command,
     Create,
     CreateAndTake,
     CreateFromTemplate,
@@ -1475,7 +1474,7 @@ class RemoteHost:
         )
 
     async def _send_built(
-        self, session: _Session, msg: PageMsg, command: Command, admission: int
+        self, session: _Session, msg: PageMsg, command: Request, admission: int
     ) -> Result | None:
         """The writer's answer to what a form's answers came to; None once the
         connection is to end."""

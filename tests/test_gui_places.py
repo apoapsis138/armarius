@@ -186,7 +186,8 @@ def test_the_places_are_listed_and_one_chosen_is_told_of(
     assert path.exists()
     codex = codex_of(window.page())
     assert codex is not None
-    assert codex.chapters()[:3] == ["The Troupe", "The Covenants", "Places"]
+    first = ["The Troupe", "The Covenants", "Calendarium", "Places"]
+    assert codex.chapters()[:4] == first
     page = codex.pages.currentWidget()
     assert page is not None
     said = words(page)

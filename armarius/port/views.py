@@ -105,6 +105,7 @@ from .learned import (
     with_art_acts,
     with_spell_acts,
 )
+from .move_forms import date_panel
 from .personal_gear import (
     ARMOR_COLUMNS,
     ITEM_COLUMNS,
@@ -785,6 +786,7 @@ def character_sheet(
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen, catalog)
+        panel = date_panel(saga, viewer)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -815,6 +817,7 @@ def character_sheet(
         saga_name=viewed.saga.name,
         season=now.season,
         year=now.year,
+        panel=panel,
         book_codes=catalog.codes,
         medallions=viewed.saga.medallions,
         id=character.id,

@@ -208,9 +208,9 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
 PAGE_MARGIN = L
 
 
-def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
-    """A chapter: its parts one under another, closed by a tailpiece,
-    scrolling."""
+def scrolling_page(p: Palette, *widgets: QWidget, fills: bool = False) -> QScrollArea:
+    """A chapter that scrolls: its parts one under another, over a tailpiece
+    unless they fill it."""
     area = QScrollArea()
     area.setWidgetResizable(True)
     body = QWidget()
@@ -221,8 +221,9 @@ def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
     column.setSpacing(M)
     for widget in widgets:
         column.addWidget(widget)
-    column.addWidget(Tailpiece(p))
-    column.addStretch(1)
+    if not fills:
+        column.addWidget(Tailpiece(p))
+        column.addStretch(1)
     return area
 
 

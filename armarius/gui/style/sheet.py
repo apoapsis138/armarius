@@ -128,7 +128,9 @@ def _page_rules(p: Palette, page: str = "") -> str:
         border-radius: 6px;
     }}
     QFrame#newCard{page}:hover {{ background: {translucent(p["surface"], 160)}; }}
-    QListWidget#rail{page} {{ background: transparent; border: none; }}
+    QListWidget#rail{page}, QListWidget#untilRows{page} {{
+        background: transparent; border: none;
+    }}
     QListWidget#rail{page}::item {{
         padding: {RAIL_ROW}px 6px;
         color: {p["label"]};
@@ -315,7 +317,9 @@ def style_sheet(p: Palette, serif: str) -> str:
     QPushButton#crumb {{
         font-family: "{serif}"; font-size: {VALUE.size}pt; background: transparent; border: none; padding: 2px 4px;
     }}
-    QPushButton#fleuron {{ background: transparent; border: none; }}
+    QPushButton#fleuron, QPushButton#turner {{
+        background: transparent; border: none; padding: 0;
+    }}
     QComboBox, QPushButton#formPicker {{
         background: transparent; border: none;
         font-family: "{DATA.face}"; font-size: {DATA.size}pt; font-style: normal;

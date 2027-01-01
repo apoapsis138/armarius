@@ -30,9 +30,9 @@ from typing import (
 )
 
 from ..catalog import Catalog
-from ..port import ActForm, FormRequest, PortraitEdits, ScoreEdits
+from ..port import ActForm, FormRequest, PortraitEdits, ScoreEdits, SmallCalendar
 from ..port.known import KnownSeal
-from ..port.sheet import Passage, SectionView
+from ..port.sheet import Passage, SectionView, Summary
 from ..seats import Viewer
 from ..store import SagaReads
 
@@ -46,6 +46,8 @@ _NAMES = {
     "PortraitEdits": PortraitEdits,
     "ScoreEdits": ScoreEdits,
     "SectionView": SectionView,
+    "SmallCalendar": SmallCalendar,
+    "Summary": Summary,
 }
 
 type Keep = Callable[[ActForm], str]

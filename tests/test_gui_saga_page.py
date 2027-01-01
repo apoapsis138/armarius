@@ -59,6 +59,7 @@ from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
+from armarius.gui.season_panel import SeasonPanel
 from armarius.gui.style.few_lines import FewLines
 from armarius.gui.style.pieces import Card, EndLine, serif
 from armarius.gui.style.tab_order import stops
@@ -172,6 +173,7 @@ def test_the_troupe_lists_every_character_and_a_card_opens_their_sheet(
     assert codex(window.page()).chapters() == [
         "The Troupe",
         "The Covenants",
+        "Calendarium",
         "Places",
         "Saga Settings",
         "Saga Management",
@@ -188,7 +190,8 @@ def test_the_troupe_lists_every_character_and_a_card_opens_their_sheet(
     QApplication.processEvents()  # a page just put in its layout is shown by it
     assert codex(window.page()).inspector_pane.fold_button.isVisible()
     foot = codex(window.page()).foot
-    assert foot is not None and foot.accessibleName() == "Spring 1220"
+    assert isinstance(foot, SeasonPanel)
+    assert foot.card.accessibleName() == "Spring 1220. Advance Season"
 
     people = cards(chapter(window))
     assert list(people) == ["Aodhan", "Brigit", "Leandro"]

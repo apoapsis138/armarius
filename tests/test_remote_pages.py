@@ -48,6 +48,7 @@ from armarius.port import (
     Asked,
     Edit,
     Question,
+    SagaView,
     SectionView,
     SheetView,
     Ticked,
@@ -55,6 +56,7 @@ from armarius.port import (
     saga_view,
 )
 from armarius.port.identity import SetScoreForm
+from armarius.port.month_grid import MonthGridView
 from armarius.port.pages import Page, PageAsk, PageKind, read_page
 from armarius.port.saga_settings import MedallionStyleForm
 from armarius.port.table_asks import SaveRow
@@ -62,6 +64,7 @@ from armarius.records import (
     AuraChange,
     Character,
     PlayState,
+    SagaDate,
     SagaSource,
     SourceEntry,
 )
@@ -267,7 +270,9 @@ def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:
     assert desk is not None and seat is not None
     assert desk.edit_saga is not None and seat.edit_saga is None
     assert desk.medallion.act is not None and seat.medallion.act is None
-    assert isinstance(content, Page) and not list(acts_in(content))
+    # Moving the date is a storyguide's wherever they sit.
+    assert isinstance(content, Page)
+    assert [*acts_in(content)] == [*acts_in(content.view.panel)] != []
 
 
 @pytest.mark.parametrize(
@@ -364,6 +369,47 @@ async def test_a_storyguides_seat_sets_the_auras_by_day_and_a_players_has_none(
     assert saga_snapshot(saga_path) == before
     page = await seat(PageAsk(kind="saga"), "player")
     assert "Auras by Day" not in repr(page)
+    pipe.close_peer()
+
+
+async def test_a_storyguides_seat_moves_the_date_and_takes_the_move_back(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+
+    async def month(at: int | None = None) -> MonthGridView:
+        page = await seat(PageAsk(month=at))
+        assert isinstance(page, Page) and isinstance(page.view, SagaView)
+        return page.view.calendarium
+
+    def date() -> SagaDate:
+        with SagaReader.open(saga_path) as saga:
+            return saga.info().date
+
+    now = await month()
+    assert now.after is not None
+    turned = await month(now.after)
+    assert turned.month == now.after and turned.title != now.title
+    was = date()
+    asked = await seat.open(next(each.act for each in now.until if each.mark is None))
+    assert asked.caution == "advance"
+    moved = await seat(SubmitForm(form_id=asked.form_id, given={}))
+    assert isinstance(moved, Made) and moved.told is not None
+    assert moved.told.shown is not None and date() != was
+    undone = await seat.open(act_named(await seat(PageAsk()), "Undo Advance"))
+    assert undone.caution is None
+    assert isinstance(await seat(SubmitForm(form_id=undone.form_id, given={})), Made)
+    assert date() == was
+
+    host.set_role("ana", "player")
+    shown = await seat(PageAsk(), "player")
+    assert not {"Undo Advance", "Advance Season", "Add Entry", "Set Date"} & {
+        each.label for each in acts_in(shown)
+    }
+    for odd in (True, "3", 10**9):
+        refused = await seat.raw({"": "PageAsk", "month": odd}, "player")
+        assert refused["code"] == "malformed"
     pipe.close_peer()
 
 

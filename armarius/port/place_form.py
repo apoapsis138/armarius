@@ -26,6 +26,7 @@ from ..records import (
 )
 from ..seats import Viewer, as_seen, readable, seen
 from ..store import SagaReads
+from .deleting import for_good
 from .forms import (
     Answer,
     Asked,
@@ -141,10 +142,11 @@ class DeletePlaceForm:
                 return None
             place, read = found
             held = place_held(saga, viewer, place)
+            ends = for_good(saga, viewer, place.id)
         says = held or (
             "Its auras and their ratings for particular days go with it.\n"
             "The Diary keeps a line saying it was deleted.\n"
-            "This cannot be undone."
+            f"{ends}"
         )
         command = DeletePlace(actor=actor_for(viewer), read=read, place_id=place.id)
         return FormRequest(

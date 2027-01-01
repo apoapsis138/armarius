@@ -26,10 +26,12 @@ from ..commands import (
     NeedsConfirmation,
     Refused,
     Result,
+    UndoAdvance,
     store_error_refusal,
 )
 from ..commands.permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE
 from ..commands.rolling import LatestRoll, RollCommand
+from ..commands.writer import Request
 from ..port import (
     OUT_OF_DATE,
     ActForm,
@@ -89,7 +91,7 @@ class Look:
 class ToSend:
     """A Command for the writer, and what its result comes to."""
 
-    command: Command
+    command: Request
     then: Callable[[Result, Look], Answering | ToSend]
 
 
@@ -205,6 +207,7 @@ class SeatPages:
             confirm=request.confirm,
             cancel=request.cancel,
             asked=request.asked(),
+            caution=request.caution,
         )
         self._forms[opened.form_id] = _Open(make, request, once)
         if len(self._forms) > MOST_FORMS:
@@ -241,7 +244,7 @@ class SeatPages:
         # Closed first, so that what comes next opens in its place and no
         # other's, and a change made is never asked for again.
         del self._forms[asking.form_id]
-        if isinstance(made, Command):
+        if isinstance(made, Command | UndoAdvance):
             if isinstance(made, RollCommand):
                 made = replace(made, request_id=request_id)
             return _sending(made, partial(self._sent, held, asking))
@@ -331,7 +334,7 @@ def _made(look: Look, make: Callable[[Look], _Request | None]) -> _Request | Non
 
 
 def _sending(
-    command: Command, then: Callable[[Result, Look], Answering | ToSend]
+    command: Request, then: Callable[[Result, Look], Answering | ToSend]
 ) -> Answering | ToSend:
     """`command` for the writer, unless no seat may send its kind. A seat's
     pages offer none of those."""
