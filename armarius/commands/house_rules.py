@@ -380,9 +380,10 @@ class DeleteHouseRule(SourceCommand):
             )
         left = source.with_entries(tuple(e for e in source.entries if e is not gone))
         left = replace(left, deleted_ids=(*left.deleted_ids, gone.id))
-        if not catalog_queries.problem_of(source, change.catalog):
-            _refuse_if_broken(source, left, change)
-        change.write.keep_source(left)
+        if catalog_queries.problem_of(source, change.catalog):
+            change.write.keep_source(left)
+        else:
+            _keep(source, left, change)
         info = change.saga.info()
         if gone.id in info.unoffered_traditions:
             rest = tuple(each for each in info.unoffered_traditions if each != gone.id)
@@ -431,14 +432,8 @@ class SaveTraditionAndJoin(Command):
             source = new_source(DEFAULT_ABBREVIATION, DEFAULT_TITLE, change)
         made = _new_entries(self.draft, source)
         updated_source = source.with_entries((*source.entries, *made))
-        _refuse_if_broken(source, updated_source, change)
-        every = (
-            tuple(updated_source if s.id == source.id else s for s in sources)
-            if source.id
-            else (*sources, updated_source)
-        )
-        books = change.catalog.without({each.prefix for each in every})
-        new_catalog = catalog_queries.saga_catalog(books, every)
+        _keep(source, updated_source, change)
+        new_catalog = change.catalog_now()
         tradition = new_catalog.get(made[0].id)
         if not isinstance(tradition, MagicalTradition):
             raise Refusal("That tradition couldn't be put in play.")
@@ -487,7 +482,6 @@ class SaveTraditionAndJoin(Command):
                 )
         except ValueError as error:
             raise Refusal(str(error)) from error
-        change.write.keep_source(updated_source)
         if character != context.character:
             change.write.put(character)
         if character.play_state == "In Creation":
@@ -535,9 +529,7 @@ class MoveHouseRules(SourceCommand):
         _check_movable(chosen, sources, change)
         moved_entries = _reprefix_batch(chosen, dest)
         updated_by_id = _apply_move_updates(sources, dest, chosen, moved_entries)
-        _check_moved_catalog(sources, updated_by_id, dest, change)
-        for source in updated_by_id.values():
-            change.write.keep_source(source)
+        _keep_moved(sources, updated_by_id, dest, change)
         moved_ids = {
             kept.id: moved.id
             for (_, kept), moved in zip(chosen, moved_entries, strict=True)
@@ -688,12 +680,14 @@ def _apply_move_updates(
     return updated
 
 
-def _check_moved_catalog(
+def _keep_moved(
     sources: tuple[SagaSource, ...],
     updated_by_id: Mapping[str, SagaSource],
     dest: SagaSource,
     change: Change,
 ) -> None:
+    """Keep the sources a move changes. Refusal if the destination can't be put
+    in play; the writer refuses what the saga can't be played by."""
     every = tuple(updated_by_id.get(s.id, s) for s in sources)
     new_dest = updated_by_id[dest.id]
     others = [s for s in every if s.id != dest.id]
@@ -701,22 +695,12 @@ def _check_moved_catalog(
         why := catalog_queries.lacking(new_dest, others, change.catalog)
     ):
         raise Refusal(why)
-    books = change.catalog.without({each.prefix for each in every})
-    if (
-        not new_dest.in_play
-        and not catalog_queries.problem_of(dest, change.catalog)
-        and (why := catalog_queries.problem_if_played(new_dest, others, books))
-    ):
-        raise Refusal(why)
-    changed_ids = {
-        sid
-        for sid in updated_by_id
-        if not catalog_queries.problem_of(called(sources, sid), change.catalog)
-    }
-    if why := catalog_queries.catalog_problem(
-        catalog_queries.saga_catalog(books, every), change.catalog, every, changed_ids
-    ):
-        raise Refusal(why)
+    if not new_dest.in_play and not catalog_queries.problem_of(dest, change.catalog):
+        books = change.catalog.without({each.prefix for each in every})
+        if why := catalog_queries.problem_if_played(new_dest, others, books):
+            raise Refusal(why)
+    for source in updated_by_id.values():
+        change.write.keep_source(source)
 
 
 def _found(
@@ -812,12 +796,7 @@ def _told(held: Collection[catalog_queries.Holding], change: Change) -> tuple[st
 
 
 def _keep(was: SagaSource, now: SagaSource, change: Change) -> None:
-    _refuse_if_broken(was, now, change)
-    change.write.keep_source(now)
-
-
-def _refuse_if_broken(was: SagaSource, now: SagaSource, change: Change) -> None:
-    """Refusal if `now` can't be played, unless `was` couldn't be either, for
+    """Keep `now` in place of `was`. Refusal if `now` can't be played, unless `was` couldn't be either, for
     the same reason. An entry `was` has that can't be read is left out of it:
     it says nothing about the one that changed."""
     before = {entry.id: entry for entry in was.entries}
@@ -836,7 +815,21 @@ def _refuse_if_broken(was: SagaSource, now: SagaSource, change: Change) -> None:
             source.with_entries(read), others, change.catalog
         )
 
-    if (why := problem(now)) and (not was.id or why != problem(was)):
+    # A source that is disabled, or has entries left out, is tried as it isn't
+    # kept, so it needs a catalog of its own.
+    if not now.in_play or unread:
+        why = problem(now)
+        change.write.keep_source(now)
+    else:
+        why = catalog_queries.lacking(now, others, change.catalog)
+        kept_id = change.write.keep_source(now)
+        why = why or catalog_queries.catalog_problem(
+            change.catalog_now(),
+            change.catalog,
+            change.saga.saga_sources(),
+            {kept_id},
+        )
+    if why and (not was.id or why != problem(was)):
         raise Refusal(why)
 
 

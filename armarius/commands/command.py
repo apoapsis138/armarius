@@ -172,6 +172,9 @@ class Change:
     viewer: Viewer
     #: The saga's catalog as it was before this Command.
     catalog: Catalog
+    #: The catalog the saga's sources make as they now stand, this Command's
+    #: changes to them included.
+    catalog_now: Callable[[], Catalog]
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the Command has been applied, and drops them if it is refused.
     rolls: list[RollEvent]
