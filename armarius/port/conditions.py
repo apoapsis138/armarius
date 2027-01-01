@@ -70,6 +70,7 @@ from .forms import (
 )
 from .health_forms import alive, fatigue_words
 from .move_forms import NO_SUCH_DAY
+from .recovered_roll import offering_confidence
 from .roll_forms import RollAsked, roll_request
 from .sheet import Entry, Section, SectionView, SeenContext, Summary, with_text
 from .subject import Subject, run_by
@@ -520,6 +521,7 @@ class StopReservesForm:
                 "draw on it again today.",
                 outcome=_TwoRolls(title=title, means=_lost(found.context, title)),
                 makes=lambda _: command,
+                then=offering_confidence(self.character_id),
             ),
         )
 

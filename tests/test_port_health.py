@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, new_saga, writer_on
+from conftest import INFO, Falls, new_saga, writer_on
 from rules_kit import wound
 from seat_permissions_kit import ANAS, BENS, OPEN, UNSEEN, outcome
 from sources_kit import answer
@@ -34,7 +34,7 @@ from armarius.port import Entry, SectionView, SheetView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.entered_dice import EnteredDiceForm
 from armarius.port.forms import ActForm, Answer
-from armarius.port.health_forms import RecordWoundForm
+from armarius.port.health_forms import RecordWoundForm, SleepRollForm
 from armarius.port.recovery_forms import OverdidItForm, RecoveryRollForm
 from armarius.records import AbilityXp, Character, MagicalAid, Medic, TakenEntry
 from armarius.seats import DESKTOP, Viewer
@@ -69,7 +69,10 @@ HIDDEN = replace(
     covenant_id=None,
     abilities=(AbilityXp(id="ab_chirurgy", xp=30),),
 )
-TENDED = replace(GUNNAR, chirurgeon=Medic(character_id="alys"))
+TENDED = replace(
+    GUNNAR,
+    chirurgeon=Medic(character_id="alys", specialization_fits=("w-due",)),
+)
 
 
 @pytest.fixture(name="path")
@@ -187,8 +190,10 @@ def test_a_hidden_medic_is_named_to_nobody_else(path: Path):
     assert "Medic's Chirurgy" in told(RUNS)[1]
     for viewer in (ANA, BEN):
         assert told(viewer) == ("—", ["Stamina", "Recovery rolls so far"])
-    form = _made(path, RecoveryRollForm(character_id="anas", wound_id="w-due"))
-    assert "Alys" not in repr(form)
+    care = EditCareForm(character_id="anas")
+    assert "Alys" in repr(_asked(path, care, RUNS).asked())
+    asked = _asked(path, care).asked()
+    assert "Alys" not in repr(asked) and "alys" not in repr(asked)
 
 
 def test_care_left_alone_keeps_a_medic_hidden_from_who_asks(
@@ -282,6 +287,41 @@ def test_a_recovery_roll_says_what_each_total_does(path: Path, writer: SingleWri
     # Nothing waits any longer, and someone else's player rolls nothing.
     assert _asked(path, form, DESKTOP) is None
     assert _asked(path, OverdidItForm(character_id="anas"), BEN) is None
+
+
+def test_an_aggravated_injury_is_a_wound_of_its_own_name(tmp_path: Path):
+    """DE p. 135."""
+    who = replace(
+        GUNNAR,
+        wounds=(),
+        virtues_and_flaws=(TakenEntry(id="vf_lingering_injury", copy_id="c1"),),
+        lingering_injury_aggravated=wound("Light", "w-old"),
+    )
+    ((named, *_),) = _rows(_sheet(new_saga(tmp_path, who)), "wounds")
+    assert named == "Aggravated Lingering Injury"
+
+
+def test_a_nights_sleep_says_all_that_is_added_to_it(tmp_path: Path):
+    """DE pp. 29, 138: Confidence may turn a bad night."""
+    who = replace(
+        GUNNAR,
+        wounds=(wound("Medium"),),
+        virtues_and_flaws=(TakenEntry(id="vf_night_terrors", copy_id="c1"),),
+    )
+    path = new_saga(tmp_path, replace(who, type="companion"))
+    form = SleepRollForm(character_id="anas")
+    request = _asked(path, form, RUNS)
+    assert request.asked().says == (
+        "Stress die -3, less what they faced, against 8. Less is a bad night."
+    )
+    with writer_on(path, dice=Falls(8)) as single:
+        single.admit("sg", "storyguide")
+        done = answer(single, _made(path, form, RUNS, events="-2"))
+        assert isinstance(done, Applied)
+        told = request.done({}, done).words
+        assert "Sleep -5 = 3 vs 8" in told
+        offered = _asked(path, request.then(done), RUNS)
+        assert offered.title == "Spend Confidence?"
 
 
 def test_only_the_storyguide_is_told_that_a_death_prophecy_holds(tmp_path: Path):

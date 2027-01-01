@@ -47,7 +47,7 @@ from .entry_choices import Asking
 from .forms import ActForm, ActRequest, FormRequest, Told
 from .health_forms import alive, dies, wound_named
 from .medics import Medics, medics_of, with_medic
-from .recovered_roll import RecoveredRoll
+from .recovered_roll import offering_confidence
 from .roll_forms import RollAsked, entering, roll_request
 from .subject import Subject
 
@@ -354,15 +354,8 @@ def settling(
     """What to ask once a roll that harms or heals them is made. Only after one
     that `waited`, its dice entered by hand, does the next follow."""
 
-    def then(applied: Applied) -> ActForm | None:
-        return RecoveredRoll(
-            character_id=character_id,
-            rolls=tuple(zip(applied.roll_ids, applied.rolls, strict=True)),
-            lost=False,
-            then=Aftermath(
-                alive=(character_id,),
-                by_hand=waited and any(each.die.entered for each in applied.rolls),
-            ),
-        )
+    def after(applied: Applied) -> ActForm:
+        by_hand = waited and any(each.die.entered for each in applied.rolls)
+        return Aftermath(alive=(character_id,), by_hand=by_hand)
 
-    return then
+    return offering_confidence(character_id, after)

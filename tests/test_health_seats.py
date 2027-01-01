@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -77,7 +79,7 @@ class _Connected:
         made = self._looking(lambda at: self.pages.answer(at, asking, self.request_id))
         while isinstance(made, ToSend):
             then, result = made.then, answer(self.writer, made.command)
-            made = self._looking(lambda at: then(result, at))  # noqa: B023
+            made = self._looking(partial(then, result))
         said, listings = write_answer(made, self.pages.keep)
         return read_answer(json.loads(json.dumps(said)), listings)
 
@@ -125,8 +127,48 @@ def test_both_fatigue_rolls_come_back_one_after_the_other(tmp_path: Path):
         spent = again.submit(back)
         assert spent.told is not None and "Confidence" in spent.told.words
         # So it is with Confidence spent on the first.
-        (kept,) = again.open(spent.then).asked.passages
+        later = again.open(spent.then)
+        (kept,) = later.asked.passages
         assert kept.title == second.title and kept.lines
+        ended = again.submit(later)
+        assert ended.told is not None and "Confidence" in ended.told.words
+        # In another role they made no such roll.
+        writer.seats.admit("ana", "storyguide")
+        assert isinstance(
+            _Connected(path, writer, replace(ANA, role="storyguide"))(mine), Nothing
+        )
+
+
+def test_ending_reserves_offers_confidence_on_each_roll_that_takes_it(tmp_path: Path):
+    """DE pp. 29, 106: the second is judged again once the first costs nothing."""
+
+    def ended(kind: str, *faces: int) -> tuple[_Connected, Answering]:
+        folder = tmp_path / f"{kind}{faces}"
+        folder.mkdir()
+        path = new_saga(folder, replace(GUNNAR, type=kind, short_term_fatigue=1))
+        writer = writers.enter_context(writer_on(path, dice=Falls(*faces)))
+        writer.admit("ana", "player")
+        ana = _Connected(path, writer, ANA)
+        made = ana.submit(ana.open(StopReservesForm(character_id="anas", version=1)))
+        return ana, ana(OpenForm(handle=made.then))
+
+    with ExitStack() as writers:
+        ana, both = ended("companion", 3, 6)
+        assert isinstance(both, OpenedForm) and both.title == "Spend Confidence?"
+        assert both.asked.about == "Rolls for Gunnar:"
+        assert _who(ana.path).short_term_fatigue == 3
+        spent = ana.submit(both)
+        assert _who(ana.path).short_term_fatigue == 1
+        assert len(ana.open(spent.then).asked.passages) == 1
+
+        # A botch takes none, so only the other is asked about.
+        ana, other = ended("companion", 0, 0, 5)
+        assert isinstance(other, OpenedForm)
+        assert [bool(each.lines) for each in other.asked.passages] == [False, True]
+
+        for kind, *faces in (("grog", 3, 6), ("companion", 0, 0, 0, 0)):
+            _, nothing = ended(str(kind), *map(int, faces))
+            assert not isinstance(nothing, OpenedForm)
 
 
 @pytest.mark.parametrize("fell", [0, 5])

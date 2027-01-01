@@ -19,7 +19,16 @@ from ..rules import (
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import called, number
-from .forms import ActForm, ActRequest, Answer, Asked, FormRequest, Question, Told
+from .forms import (
+    ActForm,
+    ActRequest,
+    Answer,
+    Asked,
+    FormRequest,
+    Question,
+    Told,
+    nothing_next,
+)
 from .rolls import summed
 from .sheet import Passage
 from .subject import Subject, subject
@@ -91,9 +100,9 @@ class RecoveredRoll:
         )
 
     def _about(self, found: Subject) -> str:
-        if not self.lost:
-            return f"A roll for {called(found.seen)}:"
         several = len(self.rolls) > 1
+        if not self.lost:
+            return f"{'Rolls' if several else 'A roll'} for {called(found.seen)}:"
         rolls, them = ("rolls", "them") if several else ("roll", "it")
         return (
             f"The connection dropped before the answer to your {rolls} arrived. "
@@ -117,6 +126,23 @@ class RecoveredRoll:
             return replace(self, rolls=rest) if rest else self.then
 
         return then
+
+
+def offering_confidence(
+    character_id: str, after: Callable[[Applied], ActForm | None] = nothing_next
+) -> Callable[[Applied], ActForm | None]:
+    """What to ask once rolls of theirs are made: whether to spend Confidence on
+    each, and then what comes `after` them."""
+
+    def then(applied: Applied) -> ActForm | None:
+        return RecoveredRoll(
+            character_id=character_id,
+            rolls=tuple(zip(applied.roll_ids, applied.rolls, strict=True)),
+            lost=False,
+            then=after(applied),
+        )
+
+    return then
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -54,6 +54,7 @@ from .death import CAUSES, DeathWindow
 from .entered_dice import RollOutcome, made_with
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, actor_for
+from .recovered_roll import offering_confidence
 from .roll_forms import RollAsked, roll_request
 from .subject import Subject, run_by, subject
 
@@ -281,7 +282,13 @@ class FatigueRollForm:
         return roll_request(
             found,
             viewer,
-            RollAsked(title=title, says=says, outcome=outcome, makes=lambda _: command),
+            RollAsked(
+                title=title,
+                says=says,
+                outcome=outcome,
+                makes=lambda _: command,
+                then=offering_confidence(self.character_id),
+            ),
         )
 
 
@@ -317,7 +324,7 @@ class SleepRollForm:
             return None
         context = found.context
         try:
-            _, target = sleep_roll(context, 0)
+            terms, target = sleep_roll(context, 0)
         except ValueError:
             return None
         frightened = found.standing == "storyguide" and has_night_terrors(context)
@@ -338,19 +345,23 @@ class SleepRollForm:
 
         title = f"Tonight's Sleep: {called(found.seen)}"
         die = mode_thrown(context.saga, "stress").capitalize()
+        total = signed(with_every_roll(context, terms, "stress").total)
+        less = ", less what they faced," if frightened else ""
         return roll_request(
             found,
             viewer,
             RollAsked(
                 title=title,
-                says=f"{die} die against {target.amount}. Less is a bad night.",
+                says=f"{die} die {total}{less} against {target.amount}. "
+                "Less is a bad night.",
                 outcome=RollOutcome(
                     title=title,
-                    added="Sleep",
+                    added=made_with("Sleep"),
                     held="They will sleep soundly tonight.",
                     failed="They will sleep poorly tonight.",
                     botched="They will sleep poorly tonight.",
                 ),
                 makes=makes,
+                then=offering_confidence(self.character_id),
             ),
         )
