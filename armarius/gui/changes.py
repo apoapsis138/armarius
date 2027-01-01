@@ -136,7 +136,7 @@ class Changes:
         if win.slot == SAGA_CONTENT:
             return PageAsk(kind="content")
         if win.slot == SEASONS:
-            return self.seasons.asks()
+            return self.seasons.asks(before)
         if who is None:
             return PageAsk(month=self._month)
         if not win.making:

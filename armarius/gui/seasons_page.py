@@ -9,7 +9,7 @@ turned to are read.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from functools import partial
 
 from PySide6.QtCore import Qt
@@ -40,6 +40,13 @@ _NOTHING_PLAYED = "No seasons have been played."
 _UNREAD = "This year can't be read now."
 
 
+def _lists_in(view: SeasonsView | None) -> set[str]:
+    """The key of every list in its year."""
+    seasons = view.seasons if view else ()
+    parts = (part for season in seasons for part in season.parts)
+    return {part.listed.key for part in parts if part.listed is not None}
+
+
 class SeasonsPage(QWidget):
     """Drawn again after a change, it is given the page `before` it, and has the
     same volumes and lists open."""
@@ -62,8 +69,12 @@ class SeasonsPage(QWidget):
         self.volumes: dict[str, int] = {}
         #: The folding lists that are open, by their keys.
         self.unfolded: set[str] = set()
+        #: The chapters whose year couldn't be read, which are tried again when
+        #: turned to again.
+        self._unread: set[YearsChapter] = set()
         self.codex = Codex(p, view.summary, book_codes=view.book_codes)
         self.codex.set_foot(SeasonPanel(view, p, ask))
+        self.codex.before_turn = self._drop_unread
         self.picks = Picks(self.codex, {}, {})
         #: What was chosen on the page before, until its list is drawn.
         self._chosen: Pick | None = None
@@ -89,8 +100,28 @@ class SeasonsPage(QWidget):
         self._header.set_compact(compact)
         self.codex.set_compact(compact)
 
+    @property
+    def year(self) -> int | None:
+        """The year on show; of a bookcase with no volume open, the one the page
+        was last turned to."""
+        if not self.view.chapters:
+            return None
+        chapter = self.view.chapters[max(self.codex.rail.currentRow(), 0)]
+        if chapter.is_decade:
+            return self.volumes.get(chapter.title, self.view.shown)
+        return chapter.years[0]
+
+    def _drop_unread(self) -> None:
+        for chapter in self._unread:
+            row = self.view.chapters.index(chapter)
+            self.codex.rebuild_later(row, partial(self._year, chapter))
+        self._unread.clear()
+
     def _year(self, chapter: YearsChapter) -> QWidget:
-        return scrolling_page(self.p, *self._seasons(chapter.years[0]))
+        view = self._read(chapter.years[0])
+        if view is None:
+            self._unread.add(chapter)
+        return scrolling_page(self.p, *self._seasons(view))
 
     def _decade(self, chapter: YearsChapter) -> QWidget:
         p, opened = self.p, QWidget()
@@ -98,14 +129,20 @@ class SeasonsPage(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(M)
 
+        in_volume: set[str] = set()
+
         def open_volume(key: str) -> None:
+            self._let_go(in_volume)
+            view = self._read(int(key))
             self.volumes[chapter.title] = int(key)
+            in_volume.clear()
+            in_volume.update(_lists_in(view))
             while (item := column.takeAt(0)) is not None:
                 if (old := item.widget()) is not None:
                     old.hide()
                     old.deleteLater()
             case.set_open(key)
-            for part in self._seasons(int(key)):
+            for part in self._seasons(view):
                 column.addWidget(part)
 
         case = Bookcase(
@@ -115,9 +152,17 @@ class SeasonsPage(QWidget):
             open_volume(str(year))
         return scrolling_page(p, chapter_title(chapter.title, p), case, opened)
 
-    def _seasons(self, year: int) -> list[QWidget]:
-        """What was played in that year, a part for each of its seasons."""
-        view = self.view if self.view.shown == year else self._turn(year)
+    def _let_go(self, lists: Collection[str]) -> None:
+        """Choose nothing, if what is chosen is in one of these lists."""
+        if self.picks.chosen is not None and self.picks.chosen.section in lists:
+            self.picks.clear()
+
+    def _read(self, year: int) -> SeasonsView | None:
+        return self.view if self.view.shown == year else self._turn(year)
+
+    def _seasons(self, view: SeasonsView | None) -> list[QWidget]:
+        """What was played in its year, a part for each season; None for one that
+        can't be read now."""
         if view is None:
             return [dim_line(_UNREAD, self.p)]
         return [self._season(each) for each in view.seasons]
@@ -209,6 +254,8 @@ class SeasonsPage(QWidget):
                 column.addWidget(drawn[0])
             for each in drawn:
                 each.setVisible(is_open)
+            if not is_open:
+                self._let_go({listed.key})
 
         def turn() -> None:
             self.unfolded ^= {listed.key}

@@ -136,7 +136,7 @@ After an adventure, **Days Away** says for several characters at once how long t
 # The Seasons page
 <!-- help: seasons-page -->
 
-What everyone did with each season the saga has played. Open it from the **Seasons Played** card in the saga's [Seasons chapter](help:saga-seasons). After **Advance Season** it opens by itself for whoever pressed it, at the season just played, and **Esc** goes back to the page they were on. Nobody else's page changes.
+What everyone did with each season the saga has played. Open it from the **Seasons Played** card in the saga's [Seasons chapter](help:saga-seasons). After **Advance Season** it opens by itself on the computer that has the saga open, at the season just played, and **Esc** goes back to the page that was on show. Nobody at a Remote seat is moved to another page.
 
 ### Years and decades
 <!-- help: seasons-page-years -->

@@ -199,7 +199,9 @@ class MainWindow(QMainWindow):
     def open_worksheet(self, character_id: str) -> None:
         self.go(character_id, None, making=True)
 
-    def open_page(self, key: str) -> None:
+    def open_page(self, key: str, *, at_first: bool = False) -> None:
+        if at_first:
+            self._chapters.pop((None, key, False), None)
         self.go(None, key)
 
     def focusNextPrevChild(self, next: bool) -> bool:

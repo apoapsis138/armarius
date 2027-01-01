@@ -30,6 +30,7 @@ from armarius.records import (
     Book,
     Character,
     Covenant,
+    Grant,
     Place,
     PlanGain,
     PlanSubject,
@@ -251,6 +252,14 @@ def test_scores_that_rose_are_told_as_they_stood_at_that_season(tmp_path: Path):
     assert cells(autumn["table"])[0][-1] == "None"
     # Someone took experience away by hand since, and it is only told as none.
     assert cells(parts(page(path), 1)["table"])[0][-1] == "Creo 0 \u2192 3"
+
+
+def test_what_was_given_free_is_never_taken_off_a_score(tmp_path: Path):
+    given = Grant(reason="Given", book="House Rules", page=9)
+    theory = AbilityXp(id="ab_magic_theory", xp=6, granted_xp=5, grants=(given,))
+    learned = replace(MARCUS, abilities=(theory,))
+    path = new_saga(tmp_path, learned, played(MARCUS, gains=gain(2)))
+    assert cells(parts(page(path))["table"])[0][-1] == "None"
 
 
 def test_one_who_has_died_keeps_their_row(tmp_path: Path):

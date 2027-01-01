@@ -50,11 +50,13 @@ from armarius.gui.note import NoteStrip
 from armarius.gui.seasons_page import SeasonsPage
 from armarius.gui.widgets import Codex, chapter_of, codex_of
 from armarius.gui.window import MainWindow
+from armarius.port.seasons_page import SeasonsView
 from armarius.records import Character, Record, SeasonPlan
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.store import SagaReader
 
+UNREAD = "This year can't be read now."
 OTHERS = "1 other followed their default plan"
 #: Eleven finished years and the last, so that ten of them are in a bookcase.
 YEARS = (*range(1208, 1220),)
@@ -176,10 +178,51 @@ def test_a_volume_opens_its_year_by_mouse_and_by_keyboard(
         shown = [each.text() for each in page(window).findChildren(QLabel)]
         QApplication.processEvents()
         assert f"Winter {year}" in shown
+    # A choice goes with the volume it was made in.
+    (volume,) = [each for each in tables(page(window)) if each.isVisible()]
+    click_row(volume.parentWidget(), "Marcus")
+    assert "Winter 1216" in words(codex(window).inspector)
+    QTest.mouseClick(case(window)["1211"], Qt.MouseButton.LeftButton)
+    assert "Winter 1216" not in words(codex(window).inspector)
+    QTest.mouseClick(case(window)["1216"], Qt.MouseButton.LeftButton)
     # What is open stays open when the page is drawn again.
     window.redraw_in_place()
     assert open_years(window) == ["1216"]
     assert "Magic Theory +16 xp" in words(page(window))
+
+
+def test_only_the_year_on_show_is_read_and_one_unread_is_asked_for_again(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    given = [played(MARCUS, year, gains=gain(year - 1200)) for year in YEARS]
+    opened(window, sagas, MARCUS, *given)
+    visit, asked = window.changes.seasons, list[int]()
+    turned, is_lost = visit.turned_to, [False]
+
+    def turn(year: int) -> SeasonsView | None:
+        asked.append(year)
+        return None if is_lost[0] else turned(year)
+
+    monkeypatch.setattr(visit, "turned_to", turn)
+    to_page(window)
+    is_lost[0] = True
+    click_rail(codex(window), "1218")
+    assert UNREAD in words(page(window))
+    is_lost[0] = False
+    click_rail(codex(window), "1219")
+    click_rail(codex(window), "1218")
+    assert "Magic Theory +18 xp" in words(page(window))
+    assert asked == [1218, 1218]
+
+    # Drawn again or opened again, it reads the year it shows and no other.
+    window.redraw_in_place()
+    click_rail(codex(window), "1219")
+    window.redraw_in_place()
+    click_rail(codex(window), "1218")
+    window.back()
+    to_page(window)
+    assert "Magic Theory +19 xp" in words(page(window))
+    assert asked == [1218, 1218, 1219, 1218]
 
 
 @pytest.mark.parametrize("by_key", [False, True])
@@ -201,8 +244,10 @@ def test_the_line_of_others_opens_to_their_names_and_stays_open(
     assert "Gunter" in words(page(window))
     window.redraw_in_place()
     assert "Gunter" in words(page(window))
+    click_row(page(window), "Gunter")
     fold_line(window).click()
     assert [each.isHidden() for each in tables(page(window))] == [False, True]
+    assert "Gunter" not in words(codex(window).inspector)
 
 
 def test_a_row_is_read_in_the_inspector_and_its_menu_opens_the_character(
@@ -389,4 +434,4 @@ def test_a_joined_seat_reads_the_page_and_stays_where_it_is_as_the_host_advances
     assert lost is not None and wait_until(lost.isVisible)
     here: QWidget = window.page()
     click_rail(codex(window), "1218")
-    assert "This year can't be read now." in words(here)
+    assert UNREAD in words(here)

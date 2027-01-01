@@ -278,11 +278,13 @@ def _rose(read: SeasonRead, who: SeenCharacter, plan: SeasonPlan) -> str:
 
 
 def _less(character: Character, gains: Iterable[PlanGain]) -> Character:
-    """The character without that experience, or as much of it as they have."""
+    """The character without that experience, or as much of it as they have
+    that wasn't given free."""
     for gain in gains:
         xp, of = gain.xp, gain.subject
         if of.ability_id is not None:
-            xp = min(xp, ability_held(character, of.ability_id, of.detail).xp)
+            held = ability_held(character, of.ability_id, of.detail)
+            xp = min(xp, held.xp - held.granted_xp)
         character = add_experience(character, of, -xp)
     return character
 
