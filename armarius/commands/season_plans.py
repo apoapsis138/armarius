@@ -15,7 +15,6 @@ from ..records import (
     MOST_GOAL,
     MOST_SEASONS_IN_RUN,
     MOST_YEARS_AHEAD,
-    SEASONS,
     UNNAMED,
     Activity,
     Character,
@@ -33,11 +32,7 @@ from ..rules import (
 from ..seats import seen
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
-from .season_work import when
-
-
-def _order(season: SeasonYear) -> tuple[int, int]:
-    return season.year, SEASONS.index(season.season)
+from .season_work import order_of, when
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -50,8 +45,9 @@ class PlanSeason(Command):
     season: SeasonYear
     #: None to drop the plan.
     activity: Activity | None
-    #: None for where the plan already is, or their covenant's Place for a new
-    #: one. The asker may not be shown either.
+    #: None to leave a plan where it is, and to put a new one at their
+    #: covenant's Place, if the asker is shown the covenant. They may not be shown
+    #: the Place.
     place_id: str | None = None
     times: int = 1
     #: The score, in every subject, that a run made "until done" goes on to.
@@ -86,16 +82,12 @@ class PlanSeason(Command):
         for season in seasons[1:]:
             if season in plans:
                 raise Refusal(f"{name} already has a plan for {season}.")
-        run_id = secrets.token_hex(12) if len(seasons) > 1 or self.until else ""
+        run_id = _run_id(len(seasons), self.until)
         made = self._made(who, self.activity, place_id, run_id)
         for season in seasons:
             new = replace(made, year=season.year, season=season.season)
             if held is not None and season == self.season:
-                at = (
-                    place_id
-                    if self.place_id or held.place_id is None
-                    else held.place_id
-                )
+                at = place_id if self.place_id else held.place_id
                 change.write.put(replace(new, id=held.id, place_id=at))
             else:
                 change.write.create(new)
@@ -116,7 +108,7 @@ class PlanSeason(Command):
         if is_dead(who):
             raise Refusal("The dead have no seasons to plan.")
         now = season_of(context.saga.date)
-        if _order(self.season) < _order(now):
+        if order_of(self.season) < order_of(now):
             raise Refusal(f"{self.season} is over, so nothing can be planned for it.")
         if self.activity is not None:
             self._refuse_too_far(self.season, now)
@@ -147,7 +139,9 @@ class PlanSeason(Command):
         return [
             each
             for season, each in plans.items()
-            if each.run_id == held.run_id and _order(season) >= _order(self.season)
+            if each.run_id == held.run_id
+            and not each.applied
+            and order_of(season) >= order_of(self.season)
         ]
 
     def _drop(self, change: Change, name: str, plans: list[SeasonPlan]) -> str:
@@ -164,9 +158,10 @@ class PlanSeason(Command):
         said: str,
     ) -> str:
         assert self.activity is not None
-        run_id = plans[0].run_id or secrets.token_hex(12)
+        # What is left of the run before this goes on by itself.
+        run_id = _run_id(len(plans), self.until)
         for each in plans:
-            at = place_id if self.place_id or each.place_id is None else each.place_id
+            at = place_id if self.place_id else each.place_id
             change.write.put(
                 replace(
                     each,
@@ -189,7 +184,11 @@ class PlanSeason(Command):
             return self.place_id
         if who.covenant_id is None:
             return None
-        return change.saga.get(Covenant, who.covenant_id).record.place_id
+        # Its Place would tell them of a covenant they aren't shown.
+        home = seen(change.viewer, change.saga, who.covenant_id)
+        if home is None or not isinstance(home.record, Covenant):
+            return None
+        return home.record.place_id
 
     def _seasons(self, change: Change, context: RuleContext) -> list[SeasonYear]:
         """The seasons it is for, the first first."""
@@ -228,6 +227,10 @@ class PlanSeason(Command):
 
     def _aim(self) -> str:
         return f", until they have a score of {self.until}" if self.until else ""
+
+
+def _run_id(seasons: int, until: int | None) -> str:
+    return secrets.token_hex(12) if seasons > 1 or until else ""
 
 
 def _from(season: SeasonYear, count: int) -> Iterator[SeasonYear]:

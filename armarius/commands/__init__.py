@@ -120,7 +120,7 @@ from .questions import (
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
 from .season_plans import PlanSeason, SetDefaultPlan
-from .season_work import unready
+from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
@@ -275,6 +275,7 @@ __all__ = [
     "HideCalendarEntry",
     "HidePlace",
     "JoinHouse",
+    "LacksPlan",
     "LatestRoll",
     "ModifierDraft",
     "Move",
@@ -362,12 +363,12 @@ __all__ = [
     "draft_rules_changed",
     "entered_roll_probe",
     "kinds_on",
+    "lacking_plans",
     "place_held",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
-    "unready",
     "untaken",
 ]

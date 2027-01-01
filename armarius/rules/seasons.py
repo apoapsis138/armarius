@@ -161,6 +161,20 @@ def subject_label(context: RuleContext, subject: PlanSubject) -> str:
     return label_of(context, "abilities", subject.ability_id, subject.detail)
 
 
+def gains_label(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
+    """What a season gave, in a sentence: "1 experience in Magic Theory and 1 in
+    Awareness". Empty if it gave nothing."""
+    if not gains:
+        return ""
+    return joined(
+        [
+            f"{gain.xp}{' experience' if not at else ''} in "
+            f"{subject_label(context, gain.subject)}"
+            for at, gain in enumerate(gains)
+        ]
+    )
+
+
 def season_label(context: RuleContext, activity: Activity) -> str:
     """What they do, in a sentence: "Exposure to Magic Theory and Awareness"."""
     subjects = [subject_label(context, each) for each in activity.subjects]

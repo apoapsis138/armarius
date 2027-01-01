@@ -282,12 +282,12 @@ from .rolls import (
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .seasons import (
     default_activity,
+    gains_label,
     has_reached,
     season_gains,
     season_hindrance,
     season_label,
     seasons_until,
-    subject_label,
     with_gains,
 )
 from .sleep import MOST_TERRIFIED, sleep_roll
@@ -525,6 +525,7 @@ __all__ = [
     "flaw_points",
     "gain_notes",
     "gain_refusal",
+    "gains_label",
     "gear_name",
     "gift_line",
     "given_by_house",
@@ -655,7 +656,6 @@ __all__ = [
     "status_refusal",
     "steps_emptied",
     "strongest",
-    "subject_label",
     "sway_over",
     "switch_tradition",
     "switched",

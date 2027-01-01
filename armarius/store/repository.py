@@ -671,7 +671,11 @@ class Transaction:
                 f"VALUES ({', '.join('?' * (len(names) + 1))}){conflict}",
                 [*columns.values(), body],
             )
-        except sqlite3.IntegrityError:
+        except sqlite3.IntegrityError as refused:
+            if refused.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
+                raise InvalidRecord(
+                    f"{kind.name} not saved: the saga has another for the same."
+                ) from None
             raise LinkError(
                 f"{kind.name} not saved: it links to something that isn't in the saga."
             ) from None
@@ -764,6 +768,11 @@ class Transaction:
         if isinstance(record, SeasonPlan):
             self.planned_for[record.id] = record.character_id
         return version
+
+    def _note_whose_plans(self) -> None:
+        self.planned_for.update(
+            self._connection.execute("SELECT id, character_id FROM season_plan")
+        )
 
     def put_all(self, records: Iterable[Record], *, found_in: str) -> None:
         """Keep `records`, which may link to one another in any order, as
@@ -918,6 +927,7 @@ class Transaction:
                 row[0]
                 for row in self._connection.execute("SELECT id FROM record").fetchall()
             }
+            self._note_whose_plans()
             self._connection.execute(_SET_SAGA, _saga_columns(info))
             after_ids: set[str] = set()
             with self._linked_in_any_order(found_in="season snapshot"):
@@ -937,6 +947,7 @@ class Transaction:
                     columns, body = boundary.encode(kind, record)
                     self._insert_new_record(kind, columns, body, stamp)
                     after_ids.add(columns["id"])
+            self._note_whose_plans()
             for entry in overflow:
                 text = _overflow_text(entry.book, entry.path, entry.value)
                 try:

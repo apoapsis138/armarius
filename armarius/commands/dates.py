@@ -293,9 +293,9 @@ class Advance(Command):
 class AdvanceSeason(Command):
     """Move the date on to the season's last night, do the season's work, and
     begin the next, working out what falls due by its first morning. It is
-    refused while a player's magus or companion has no plan they can carry out. What stops
-    the move before the season's work ends it there, with none of that work done;
-    what stops it after leaves the date on that morning."""
+    refused while a player's magus or companion has no plan they can carry out.
+    What stops the move before the season's work ends it there, with none of that
+    work done; what stops it after leaves the date on that morning."""
 
     takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
