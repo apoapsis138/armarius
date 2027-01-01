@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from typing import Final
 
 from ..catalog import (
@@ -123,6 +124,8 @@ def listing(
     )
 
 
+# An open form asks for its long lists again at every answer.
+@lru_cache(maxsize=8192)
 def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     """What a long list shows of `entry`, not yet taken."""
     name = unfilled(entry)
@@ -155,6 +158,7 @@ def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     )
 
 
+@lru_cache(maxsize=1024)
 def listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     """What a long list shows of `ability`."""
     name, sort = ability.unfilled(), f"{ability.type} Ability".title()
