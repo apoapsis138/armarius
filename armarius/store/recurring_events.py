@@ -10,11 +10,17 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from typing import cast
+from typing import Final, cast
 
 from ..records import Recurrence
 from . import boundary
 from .errors import InvalidRecord
+
+#: What an event may say that a `named_day` was refused for saying. One that
+#: does stays refused, as its source would otherwise come into play.
+_NOT_A_NAMED_DAYS: Final = frozenset(
+    {"recurs", "recurrence", "year", "weekday", "which", "first_year", "last_year"}
+)
 
 
 def _has_a_day(said: dict[str, object]) -> bool:
@@ -58,12 +64,12 @@ def event_text(text: str) -> str:
     is, and any other as it stands."""
     try:
         read = json.loads(text)
-    except ValueError:
+    except ValueError, RecursionError:
         return text
     if not isinstance(read, dict):
         return text
     entry = cast("dict[str, object]", read)
-    if entry.get("kind") != "named_day" or "recurs" in entry:
+    if entry.get("kind") != "named_day" or not _NOT_A_NAMED_DAYS.isdisjoint(entry):
         return text
     recurs = "yearly" if entry.get("easter_offset") is None else "easter"
     if not _has_a_day(

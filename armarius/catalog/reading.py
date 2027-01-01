@@ -136,8 +136,8 @@ def _tupled(raw: object) -> object:
 
 def _as_kept(shape: type[CatalogEntry], raw: dict[str, object]) -> object:
     """An authored entry as `shape` keeps it. The two differ only in how an
-    author writes a kind, a citation, a recurrence and a row's bounds. A key the shape doesn't
-    have is left alone, to be refused as unknown."""
+    author writes a kind, a citation, a recurrence and a row's bounds. A key the
+    shape doesn't have is left alone, to be refused as unknown."""
     has = {field.name for field in fields(shape)}
     entry = _cited(raw, raw)
     for key in ("book", "verified"):

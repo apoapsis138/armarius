@@ -275,7 +275,12 @@ def test_a_damaged_older_entry_is_left_as_it_was_and_refused(
         '{"kind": "named_day", "recurs": "yearly", "month": 6, "day": 24}',
         '{"kind":"spell",  "month": 6, "day": 24}',
         '{"kind": "named_day", "month": ' + "9" * 5000 + "}",
+        '{"kind": "named_day", "month": 6, "day": 24, "first_year": 1220}',
+        '{"kind": "named_day", "month": 6, "day": 24, "weekday": null}',
+        '{"kind": "named_day", "month": 6, "day": 24, "recurrence": {}}',
+        "[" * 100_000 + "]" * 100_000,
     ],
+    ids=range(9),
 )
 def test_a_source_entry_that_is_no_older_event_is_left_as_it_was(text: str):
     assert event_text(text) == text
