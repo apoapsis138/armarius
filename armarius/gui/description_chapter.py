@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
+from ..style.fonts import SERIF, SYMBOL
 from .acts import (
     list_buttons,
     table_section,
@@ -28,8 +29,8 @@ from .places import at
 from .score_bars import Band, trait_list
 from .sections import dim_line, fact_grid, prose, section
 from .sheet_parts import TextBlock, subheading
-from .style.pieces import serif
-from .style.tokens import VALUE, S
+from .style.pieces import own_sheet
+from .style.tokens import XL, S
 from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
 
@@ -168,12 +169,14 @@ def _known_by_name(listed: SectionView, on: On) -> QWidget:
     table.setAccessibleName(listed.title)
     on.picks.listed(listed.key, partial(mark_key, table))
     wire_listed_view(table, listed, on.picks, on.ask)
+    table.setColumnWidth(0, table.columnWidth(0) + 3 * XL)
     last = len(columns) - 1
     for place, entry in enumerate(listed.entries):
         for act in entry.acts:
             press = partial(_press, on.ask, act)
             button = at(QPushButton(f"✘ {act.label}"), listed.key, act.in_full)
-            button.setFont(serif(VALUE, symbols=True))
+            # The app's style sheet names the serif alone, which has no ✘.
+            button.setStyleSheet(own_sheet(f"font-family: '{SERIF}', '{SYMBOL}';"))
             button.setAccessibleName(act.in_full)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(press)

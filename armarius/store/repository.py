@@ -25,6 +25,7 @@ from typing import Any, Final, Self, cast
 
 from ..records import (
     SEASONS,
+    TROUPE,
     Book,
     Disclosure,
     Place,
@@ -847,14 +848,21 @@ class Transaction:
             )
 
     def disclose(self, told: Disclosure) -> None:
-        """Keep that they were told. The record keeps its version, which whoever
-        reads it would otherwise see change for nothing they can see."""
+        """Keep that they were told. What every Player was told stands for what
+        any one was, so that forgetting it leaves nobody who knows. The record
+        keeps its version, which whoever reads it would otherwise see change for
+        nothing they can see."""
         with self._all_or_nothing():
             self._change()
+            if told.player_id == TROUPE:
+                self._connection.execute(
+                    "DELETE FROM disclosure WHERE record_id = ?", (told.record_id,)
+                )
             self._connection.execute(
                 "INSERT INTO disclosure (record_id, player_id, degree) "
-                "VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-                (told.record_id, told.player_id, told.degree),
+                "SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM disclosure "
+                "WHERE record_id = ?1 AND player_id IN (?2, ?4))",
+                (told.record_id, told.player_id, told.degree, TROUPE),
             )
 
     def forget_disclosure(self, record_id: str, player_id: str) -> None:
@@ -864,6 +872,7 @@ class Transaction:
                 "DELETE FROM disclosure WHERE record_id = ? AND player_id = ?",
                 (record_id, player_id),
             )
+        self._non_record_changed = True
 
     def _note_whose(self, kind: Kind[Record], record_id: str | None = None) -> None:
         """Add whose that plan or book is, as the saga now has it, to those it

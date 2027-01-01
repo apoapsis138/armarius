@@ -56,7 +56,7 @@ from ..commands import (
 )
 from ..commands.writer import Request
 from ..rules import Check
-from ..seats import Role, SeatView, Viewer, seat_view
+from ..seats import Role, SeatView, Viewer, names_told, seat_view
 from ..store import (
     InvalidRecord,
     MissingRecord,
@@ -223,6 +223,7 @@ class _Session:
     last_view: SeatView | None = None
     #: What the saga was played by when that was read.
     last_catalog: Catalog | None = None
+    last_names: frozenset[tuple[str, str]] = frozenset()
     #: The pages and forms it has open in its present role.
     pages: SeatPages | None = None
     #: Held from reading a view until it is sent, so views go out in order.
@@ -245,6 +246,8 @@ class _ReadView:
     view: SeatView
     wire: WireSeatView
     catalog: Catalog
+    #: As `names_told` has them: its pages may show one that the view lacks.
+    names: frozenset[tuple[str, str]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -776,18 +779,20 @@ class RemoteHost:
             cached = self._view_cache.get(key)
             if cached is not None:
                 return cached
-            view = seat_view(self._reader, Viewer(seat_id, role))
+            viewer = Viewer(seat_id, role)
+            view = seat_view(self._reader, viewer)
+            names = names_told(viewer, self._reader)
             catalog = self._writer.catalog_for(self._reader)
         if len(self._view_cache) > 64:
             self._view_cache.clear()
-        read = _ReadView(view, serialize_seat_view(view), catalog)
+        read = _ReadView(view, serialize_seat_view(view), catalog, names)
         self._view_cache[key] = read
         return read
 
     async def _push_view(self, session: _Session, *, always: bool = False) -> None:
         """Send a connection its seat's view as it is now, with the role if
         that has changed; if neither has since the last, nor the entries the
-        saga is played by, only `always`."""
+        saga is played by, nor whom its pages may name, only `always`."""
         async with session.view_lock:
             session.view_owed = False
             while not session.closed and session.seat_id and session.role:
@@ -809,6 +814,7 @@ class RemoteHost:
                     and same_role
                     and prev is not None
                     and session.last_catalog is read.catalog
+                    and session.last_names == read.names
                     and replace(prev, change_counter=read.view.change_counter)
                     == read.view
                 ):
@@ -824,6 +830,7 @@ class RemoteHost:
                     session.role = state.role
                     session.last_view = read.view
                     session.last_catalog = read.catalog
+                    session.last_names = read.names
                     return
 
     async def _end_dead_sessions(self) -> None:
@@ -1214,6 +1221,7 @@ class RemoteHost:
                 if await self._send_safe(session, sent, require_role=state.role):
                     session.last_view = read.view
                     session.last_catalog = read.catalog
+                    session.last_names = read.names
                     if isinstance(sent, WelcomeMsg):
                         session.role = sent.role
                     return

@@ -10,6 +10,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 from ..records import TROUPE, UNNAMED, Character, Disclosure, Medic, SeasonPlan
+from ..rules import has_days
 from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
@@ -32,29 +33,48 @@ class Reveal:
 def revealed_by_lesson(
     saga: SagaReads, plan: SeasonPlan, teaches: SeasonPlan | None = None
 ) -> tuple[Reveal, ...]:
-    """Whom `plan`, saved or not, would reveal to whom by the lesson it gives or
-    joins; `teaches` is its teacher's own plan, where the saga has none. Everyone
-    in the lesson comes to know everyone else in it. Whoever shows any of it
-    leaves out who its reader may not know of."""
+    """Whom saving `plan` would reveal to whom by the lesson it gives or joins;
+    `teaches` is its teacher's own plan, where the saga has none. Everyone in the
+    lesson comes to know everyone else in it. A plan of the lesson it is of in
+    the saga already reveals nobody, so that no name is told again to one made to
+    forget it. Whoever shows any of it leaves out who its reader may not know
+    of."""
     if plan.activity.is_given:
         given = plan
     elif plan.activity.is_taken:
         given = teaches or lesson_given(saga, plan)
     else:
         given = None
-    if given is None:
+    if given is None or _is_of_same_lesson(saga, plan):
         return ()
     there = {each.character_id for each in students_of(saga, given)}
     there |= {given.character_id, plan.character_id}
     people = [saga.get(Character, each).record for each in sorted(there)]
-    return _between(saga, people, people)
+    present = [each for each in people if has_days(each)]
+    return _between(saga, present, present)
+
+
+def _is_of_same_lesson(saga: SagaReads, plan: SeasonPlan) -> bool:
+    found = saga.look_up(plan.id) if plan.id else None
+    if found is None or not isinstance(found.record, SeasonPlan):
+        return False
+    held = found.record
+    return (
+        (held.teacher_id, held.place_id) == (plan.teacher_id, plan.place_id)
+        and (held.year, held.season) == (plan.year, plan.season)
+        and held.activity.is_same_as(plan.activity)
+    )
 
 
 def revealed_by_medic(
     saga: SagaReads, patient: Character, medic: Medic | None
 ) -> tuple[Reveal, ...]:
-    """Whom naming `medic` would reveal to the patient's player."""
+    """Whom naming `medic` would reveal to the player of `patient`, as the saga
+    has them. One who tends them already reveals nobody."""
     if medic is None or medic.character_id is None:
+        return ()
+    tending = (patient.chirurgeon, patient.physician)
+    if medic.character_id in {each.character_id for each in tending if each}:
         return ()
     who = saga.get(Character, medic.character_id).record
     return _between(saga, [who], [patient])

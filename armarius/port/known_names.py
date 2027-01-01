@@ -79,6 +79,8 @@ def known_by_name_to(
             key="known_by_name",
             title="Known by Name",
             columns=("Player", "Plays"),
-            entries=tuple(row(each.player_id) for each in told),
+            entries=tuple(
+                sorted((row(each.player_id) for each in told), key=lambda x: x.cells)
+            ),
         ),
     )

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import KeepAsIs, assert_refused_unchanged, new_saga, writer_on
 from lesson_kit import (
     ANA,
     CRYPT,
@@ -29,6 +29,7 @@ from season_kit import SPRING, STUDY, advance, planning, plans
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
+    LEFT_TO_HOST,
     Applied,
     Command,
     Delete,
@@ -36,6 +37,7 @@ from armarius.commands import (
     ForgetName,
     Put,
     RecordsRead,
+    Refused,
     SetMedics,
     SingleWriter,
     UndoAdvance,
@@ -238,10 +240,17 @@ def _chirurgeon(path: Path) -> Medic | None:
 def test_what_the_whole_troupe_plays_tells_every_player(
     path: Path, writer: SingleWriter
 ):
+    """It stands for what each was told, so forgetting it leaves nobody who knows."""
+    give(writer, path)
+    join(writer, path, "julia")
+    assert told(path) == {("isolde", "ben")}
     change(writer, path, "marcus", owner=TROUPE)
     tend(writer, path, chirurgeon=Medic(character_id="isolde"))
     assert name(path) == name(path, OTHERS) == "Isolde"
     assert name(path, TABLE) == ""
+    assert told(path) == {("isolde", TROUPE)}
+    done(writer, forget(path, player_id=TROUPE))
+    assert name(path) == name(path, OTHERS) == ""
 
 
 def test_a_name_is_read_as_it_stands_and_only_while_the_rest_is_hidden(
@@ -274,6 +283,51 @@ def test_undoing_an_advance_takes_no_name_back(path: Path, writer: SingleWriter)
     assert name(path) == "Isolde"
 
 
+def test_a_name_forgotten_leaves_another_storyguides_undo_to_the_host(
+    path: Path, writer: SingleWriter
+):
+    """As any change they can't read does, so nothing tells them which it was."""
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    for who in ("marcus", "julia", "otto", "isolde"):
+        done(writer, planning(path, SG, who=who, activity=STUDY))
+    done(writer, planning(path, OTHER, who="varius", activity=STUDY))
+    assert isinstance(advance(writer, path), Applied)
+    done(writer, forget(path))
+    refused = writer.submit(UndoAdvance(actor=OTHER)).result(10)
+    assert isinstance(refused, Refused) and refused.reason == LEFT_TO_HOST
+
+
+def test_a_run_that_goes_on_into_a_lesson_tells_who_is_in_it(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "otto")
+    join(writer, path, teacher_id="otto", until=5)
+    give(writer, path, "otto", season=SUMMER)
+    join(writer, path, "isolde", teacher_id="otto", season=SUMMER)
+    assert told(path) == set()
+    for who in ("julia", "isolde"):
+        done(writer, planning(path, SG, who=who, activity=STUDY))
+    done(writer, planning(path, OTHER, who="varius", activity=STUDY))
+    assert isinstance(advance(writer, path), Applied)
+    assert [each.season for each in plans(path)] == ["Spring", "Summer"]
+    assert told(path) == {("isolde", "ana")}
+
+
+def test_nobody_is_told_of_the_dead_or_for_them(path: Path, writer: SingleWriter):
+    """Their plan is kept, though the lesson goes on without them."""
+    give(writer, path, "otto")
+    join(writer, path, "isolde", teacher_id="otto")
+    with SagaReader.open(path) as saga:
+        dead = replace(
+            saga.get(Character, "isolde").record,
+            dead_on=saga.info().date,
+            death_cause="injury",
+        )
+    assert isinstance(writer.submit(KeepAsIs(record=dead)).result(10), Applied)
+    join(writer, path, teacher_id="otto")
+    assert told(path) == set()
+
+
 def test_a_name_forgotten_is_told_again_only_by_a_lesson_newly_shared(
     path: Path, writer: SingleWriter
 ):
@@ -290,7 +344,11 @@ def test_a_name_forgotten_is_told_again_only_by_a_lesson_newly_shared(
     assert entry.about == {"isolde"}
     assert name(path) == ""
     assert_refused_unchanged(writer, path, forget(path), match="doesn't know them")
-    # The same plan saved again is no new lesson.
+    # The same plan saved again is no new lesson, and warns of nothing.
+    with SagaReader.open(path) as saga:
+        (held,) = (each.record for each in saga.season_plans(character_id="marcus"))
+        assert revealed_by_lesson(saga, replace(held, days_away=5)) == ()
+        assert revealed_by_lesson(saga, replace(held, id=""))
     join(writer, path)
     give(writer, path, parma_covers_students=False)
     assert name(path) == ""
@@ -334,6 +392,7 @@ def test_an_export_keeps_who_was_told(path: Path, writer: SingleWriter, tmp_path
         [row | {"record_id": "crypt"}],
         [row | {"degree": "fully"}],
         [row | {"player_id": ""}],
+        [row | {"player_id": "host"}],
     ):
         with pytest.raises(InvalidRecord):
             import_saga(
@@ -429,6 +488,11 @@ def test_edit_care_warns_of_each_name_it_would_give_away(
     tend(writer, path, chirurgeon=Medic(character_id="isolde"))
     # Known already, so neither keeping them nor naming them anew is news.
     assert said() == said(chirurgeon="who isolde") == ("", "")
+    # Saving it tells nobody again of one who tends them still.
+    done(writer, forget(path, player_id=TROUPE))
+    assert said() == ("", "")
+    tend(writer, path, physician=Medic(name="Someone", score=2))
+    assert name(path) == ""
 
 
 def test_their_storyguide_alone_reads_who_knows_a_name_and_has_them_forget_it(

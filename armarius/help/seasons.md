@@ -108,6 +108,13 @@ Someone who plans for both the teacher and a student can plan both at once. Eith
 
 The lessons a character can join are listed with the places left in each and what it would give them, those at their own covenant first. A full one is still listed. After them come the characters who could teach them, with what each is to do that season as it is. Only teachers and Places you know of are listed.
 
+### A hidden character in a lesson
+<!-- help: lessons-hidden -->
+
+Sharing a lesson with a hidden character, as teacher or student, makes them known by name to the player of everyone else in it. Nothing else of them is shown. Someone who joins later knows the name from then on, and so does the player of anyone whose lessons go on into one with a hidden character. Nobody is asked first.
+
+The name stays known, even if the lesson is cancelled or the season is undone. Their storyguide can have a player [forget it](help:known-by-name).
+
 ### When a lesson changes
 <!-- help: lessons-changing -->
 

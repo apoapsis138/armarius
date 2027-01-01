@@ -213,9 +213,8 @@ class SetMedics(Command):
                 raise Refusal(str(error)) from error
             told.append(_aid_said(after, self.restart_interval))
         change.write.put(after)
-        for was, now in zip(before, (after.chirurgeon, after.physician), strict=True):
-            if now and (was is None or was.character_id != now.character_id):
-                reveal(change, revealed_by_medic(change.saga, after, now))
+        for medic in (after.chirurgeon, after.physician):
+            reveal(change, revealed_by_medic(change.saga, character, medic))
         return " ".join(told)
 
     def _medic(

@@ -177,11 +177,12 @@ class PlanSeason(Command):
         run_id = _run_id(len(new), self.until)
         for each in new:
             made = replace(each, run_id=run_id, goal=self.until)
+            reveals = revealed_by_lesson(change.saga, made)
             if made.id:
                 change.write.put(made)
             else:
                 change.write.create(made)
-        _reveal_joined(change, new, changing)
+            reveal(change, reveals)
         span = self._span([when(each) for each in new])
         return f"{name} is to spend {span} in {said}{_aim(self.until)}.{self._ruled()}"
 
@@ -269,7 +270,7 @@ class PlanSeason(Command):
         the run that is `old` its own, if it is still of the same activity."""
         if self.until is not None or not self.later or self.activity is None:
             return self.until
-        return old[0].goal if _is_same(old[0].activity, self.activity) else None
+        return old[0].goal if old[0].activity.is_same_as(self.activity) else None
 
     def _refuse_telling_run(
         self, change: Change, who: Character, plan: SeasonPlan
@@ -359,7 +360,7 @@ class PlanSeason(Command):
         stays = (
             self.teacher_id is None
             and old is not None
-            and _is_same(old.activity, new.activity)
+            and old.activity.is_same_as(new.activity)
         )
         if stays and old:
             new = replace(new, teacher_id=old.teacher_id)
@@ -511,7 +512,7 @@ class PlanSeason(Command):
             return self.ruling.work_excused
         if held is None or self.activity is None:
             return False
-        return held.work_excused and _is_same(held.activity, self.activity)
+        return held.work_excused and held.activity.is_same_as(self.activity)
 
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
@@ -592,8 +593,9 @@ class PlanSeason(Command):
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
         for each in plans:
+            reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
-        _reveal_joined(change, plans, changing)
+            reveal(change, reveals)
         span = self._span([when(each) for each in plans])
         return f"{name} is now to spend {span} in {said}{_aim(goal)}.{self._ruled()}"
 
@@ -662,14 +664,6 @@ def _knows_lesson(change: Change, plan: SeasonPlan) -> bool:
     return _reads(change, plan.teacher_id) and (not at or _reads(change, at))
 
 
-def _is_same(one: Activity, other: Activity) -> bool:
-    """Whether the two are spent alike. Subjects share a season evenly, so their
-    order is nothing."""
-    return one.name == other.name and (
-        {each.key for each in one.subjects} == {each.key for each in other.subjects}
-    )
-
-
 def _aim(goal: int | None) -> str:
     return f", until they have a score of {goal}" if goal else ""
 
@@ -703,19 +697,3 @@ class SetDefaultPlan(CharacterCommand):
             return f"{name} spends a season nobody planned as the rules say."
         did = season_label(after, self.activity)
         return f"{name} spends a season nobody planned in {did}."
-
-
-def _reveal_joined(
-    change: Change, saved: Iterable[SeasonPlan], were: Iterable[SeasonPlan]
-) -> None:
-    """Reveal whoever is hidden in each lesson that `saved` gives or joins. One
-    left as `were` has it tells nobody again what they have been made to forget."""
-    before = {each.id: each for each in were}
-    for plan in saved:
-        old = before.get(plan.id)
-        if (
-            old is None
-            or (old.teacher_id, old.place_id) != (plan.teacher_id, plan.place_id)
-            or not _is_same(old.activity, plan.activity)
-        ):
-            reveal(change, revealed_by_lesson(change.saga, plan))

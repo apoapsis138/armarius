@@ -846,6 +846,13 @@ Said of a record of the Region the players know exists; one they don't is
 left out of everything they see. The troupe's own records are always known.
 _Avoid_: Visible, discovered
 
+**Known by name**:
+Said of a hidden character whose name a Player knows, and nothing else, since
+they shared a lesson or the character tends theirs. It is kept for each Player,
+lasts until the storyguide has them **Forget** it, and is not being Known to
+the players.
+_Avoid_: Aware, half known
+
 **Reveal** / **Hide from the Players**:
 To tell the players of a record (which writes a dated line in each troupe
 covenant's Diary), or to take that back. For a Calendar entry, the storyguide

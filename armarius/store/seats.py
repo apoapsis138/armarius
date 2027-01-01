@@ -449,6 +449,7 @@ class SeatRepository(SeatAuthReads):
             "SELECT 1 FROM player WHERE id = ?",
             "SELECT 1 FROM retired_player WHERE id = ?",
             "SELECT 1 FROM diary WHERE actor = ?",
+            "SELECT 1 FROM disclosure WHERE player_id = ?",
         ]
         record_selects, record_params = _record_reference_selects(
             store_kinds.KINDS, ("owner", "storyguide_id")
