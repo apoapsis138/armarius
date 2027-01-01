@@ -44,6 +44,7 @@ from ..commands import (
     AggravateLingeringInjury,
     AtPlace,
     AwardConfidence,
+    BoundRoll,
     BuyCharacteristics,
     CastSpell,
     ChangeVirtuesAndFlaws,
@@ -569,6 +570,10 @@ class RecoveryChoices(_RollChoices):
     wound_id: PlainId
 
 
+class BoundChoices(_RollChoices):
+    type: Literal["bound_roll"]
+
+
 class OverdidItChoices(_RollChoices):
     type: Literal["overdid_it"]
 
@@ -590,6 +595,7 @@ AnyRollChoices = (
     | ReputationChoices
     | FatigueChoices
     | RecoveryChoices
+    | BoundChoices
     | OverdidItChoices
     | StopDrawingOnReservesChoices
     | TonightsSleepChoices
@@ -622,6 +628,11 @@ class FatigueRollMsg(FatigueChoices):
 
 
 class RecoveryRollMsg(RecoveryChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class BoundRollMsg(BoundChoices):
     request_id: PlainId
     as_role: Role
 
@@ -1382,6 +1393,7 @@ CommandMessage = (
     | RollReputationMsg
     | FatigueRollMsg
     | RecoveryRollMsg
+    | BoundRollMsg
     | OverdidItMsg
     | StopDrawingOnReservesMsg
     | RollTonightsSleepMsg
@@ -1545,6 +1557,14 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             botch_adjustment=choices.botch_adjustment,
             cant_botch=choices.cant_botch,
             wound_id=choices.wound_id,
+        )
+    if isinstance(choices, BoundChoices):
+        return BoundRoll(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
         )
     if isinstance(choices, TonightsSleepChoices):
         return RollTonightsSleep(
@@ -2257,6 +2277,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | RollReputationMsg()
             | FatigueRollMsg()
             | RecoveryRollMsg()
+            | BoundRollMsg()
             | OverdidItMsg()
             | StopDrawingOnReservesMsg()
             | RollTonightsSleepMsg()

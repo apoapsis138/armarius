@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
+from itertools import chain
 from typing import ClassVar
 
 from ..calendarium import (
@@ -34,6 +35,7 @@ from ..records import (
 )
 from ..rules import NO_AURA, RuleContext, days_hurt_after, days_hurt_words
 from ..seats import DESKTOP, runs_all
+from .bound import bound_due, waiting_to_stay_well
 from .command import (
     Actor,
     Change,
@@ -60,6 +62,7 @@ from .vis_hunger import vis_hunger_due
 DUE_SOURCES: tuple[DueSource, ...] = (
     fatigue_due,
     recovery_due,
+    bound_due,
     short_term_due,
     conditions_due,
     vis_hunger_due,
@@ -187,7 +190,8 @@ class _Mover:
 
     def refuse_waiting(self) -> None:
         """Refusal if a roll for the host's own dice waits before the move."""
-        waiting = waiting_to_recover(self._change.saga)
+        saga, catalog = self._change.saga, self._change.catalog
+        waiting = chain(waiting_to_recover(saga), waiting_to_stay_well(saga, catalog))
         if any(self._host_throws_for(each) for each in waiting):
             raise Refusal("A roll already waits for its dice, so the date rests here.")
 
@@ -280,8 +284,7 @@ _WHY: Mapping[Stopped, str] = {
     "something due": "Something fell due that needs a storyguide, "
     "so the date rests there.",
     "dice due": "A roll fell due and waits for its dice, so the date rests there.",
-    "confidence": "A roll was made for a wound that can take Confidence, "
-    "so the date rests there.",
+    "confidence": "A roll was made that can take Confidence, so the date rests there.",
 }
 
 

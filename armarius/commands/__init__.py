@@ -2,6 +2,7 @@
 Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
+from .bound import BoundRoll, FallsShort, falls_short
 from .calendar_entries import (
     MOST_COVENANTS_TOLD,
     AddCalendarEntry,
@@ -250,6 +251,7 @@ __all__ = [
     "AwardConfidence",
     "BlankDraft",
     "BotchDice",
+    "BoundRoll",
     "BuyCharacteristics",
     "CastSpell",
     "Change",
@@ -284,6 +286,7 @@ __all__ = [
     "EditSaga",
     "EditSource",
     "EnteredRollProbe",
+    "FallsShort",
     "FatigueLost",
     "FatigueRoll",
     "FinishCreation",
@@ -389,6 +392,7 @@ __all__ = [
     "draft_of",
     "draft_rules_changed",
     "entered_roll_probe",
+    "falls_short",
     "kinds_on",
     "lacking_plans",
     "place_held",

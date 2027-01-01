@@ -15,6 +15,7 @@ from ..records import CalendarEntry, Character, Place, Record
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
 from ..store import SagaReads
 from .abilities import RollAbility
+from .bound import BoundRoll
 from .calendar_entries import (
     AddCalendarEntry,
     DeleteCalendarEntry,
@@ -372,6 +373,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollTonightsSleep: _may_roll_sleep,
     AggravateLingeringInjury: _may_act_for,
     RecoveryRoll: _may_roll,
+    BoundRoll: _may_roll,
     OverdidIt: _may_roll,
     SetMedics: _may_act_for,
     SetMagicalAid: _may_act_for,
