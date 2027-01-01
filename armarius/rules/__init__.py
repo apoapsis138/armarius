@@ -120,7 +120,7 @@ from .experience import (
     set_xp,
     spend_xp,
 )
-from .exposure import unexposed
+from .exposure import EXPOSURE_CITATION, unexposed
 from .fatigue import (
     Passing,
     after_date_set,
@@ -191,7 +191,13 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .lessons import NO_PLACE_LEFT, places_in, unattended
+from .lessons import (
+    NO_PLACE_LEFT,
+    TEACHING_CITATION,
+    TRAINING_CITATION,
+    places_in,
+    unattended,
+)
 from .magical_traditions import (
     SLOT_LABELS,
     belongs_to_tradition,
@@ -318,6 +324,7 @@ from .rolls import (
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .seasons import (
+    activity_label,
     default_activity,
     gains_label,
     has_reached,
@@ -329,7 +336,7 @@ from .seasons import (
     teaching_use,
     with_gains,
 )
-from .seasons_of_work import YearsWork, seasons_of_work, too_little_work
+from .seasons_of_work import WorkShort, YearsWork, seasons_of_work, too_little_work
 from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
@@ -348,7 +355,7 @@ from .stage_years import (
 )
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
-from .subjects import is_language, subject_label, subject_score
+from .subjects import is_language, subject_label, subject_score, subject_xp
 from .supernatural import check_supernatural_abilities
 from .sway import (
     AuraChanges,
@@ -428,6 +435,7 @@ __all__ = [
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
     "CONFIDENCE_BONUS",
+    "EXPOSURE_CITATION",
     "FATIGUE_LEVELS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
@@ -449,6 +457,8 @@ __all__ = [
     "SLOT_LABELS",
     "SOAK_CITATION",
     "STABLE_BONUS",
+    "TEACHING_CITATION",
+    "TRAINING_CITATION",
     "VIRTUE_AND_FLAW_CHECKS",
     "WOUND_CITATION",
     "WOUND_PENALTIES",
@@ -500,6 +510,7 @@ __all__ = [
     "TimeLost",
     "TimeOfLife",
     "Today",
+    "WorkShort",
     "WoundRange",
     "YearsWork",
     "abilities_from",
@@ -509,6 +520,7 @@ __all__ = [
     "ability_score",
     "ability_score_total",
     "ability_total",
+    "activity_label",
     "advice_on",
     "affinity_raises",
     "affinity_with",
@@ -765,6 +777,7 @@ __all__ = [
     "strongest",
     "subject_label",
     "subject_score",
+    "subject_xp",
     "sway_over",
     "switch_tradition",
     "switched",

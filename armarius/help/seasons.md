@@ -9,6 +9,36 @@ A plan says what the character is to do and where. Unless it says where, they ar
 - **When.** Plan for the season the saga is in, or any to come in the next 25 years. A plan can be changed or dropped until its season ends, even on the last day.
 - **Who can see it.** Whoever can see the character sees what they plan. Someone who doesn't know of the Place, or of whoever teaches them, sees the plan without it.
 
+### The Planning chapter
+<!-- help: tab-planning -->
+
+Every character who is In Play has a **Planning** chapter on their sheet.
+
+- **This Season** says what they are doing now, what it would give and how many seasons of work they owe this year.
+- **Seasons Ahead** has the next three seasons, and any later one with a plan. Choose a row to **Edit** or **Drop** its plan. Right-clicking the row offers the same.
+- **Seasons** is a calendar with a row for each year. Each kind of season has its own colour and icon. One that is over is filled in, and one still planned has a dashed outline. Choose one to read what it gave.
+
+**✘** marks a plan they can no longer carry out, with the reason. Someone who has died keeps only their calendar.
+
+### Plan Season
+<!-- help: plan-season -->
+
+**Plan** opens on the first season with nothing planned, or on the one you chose. Pick the activity and what it asks for, and the form shows what the season would give before you save it.
+
+- **Activity** opens a list you can search, with what they did last at the front. See [Ways to Learn](help:ways-to-learn) for what each one gives.
+- **For** is this season only, several seasons, or [until done](help:planning-runs).
+- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. Only their storyguide sees it.
+
+### Choose an Activity
+<!-- help: plan-season-activity -->
+
+The list has everything a season can be spent on. What the character did last is at the front under **Recent**, and the rest is under its kind. Type part of a name to find one, or narrow the list to one kind. Choose one to read what it gives and its page in the book.
+
+### The same season again
+<!-- help: same-as-last-season -->
+
+**Same as Last Season** opens Plan Season with what they did last filled in. Nothing is saved until you press **Save**. If they can't do it again, the form says why.
+
 ### Several seasons at once
 <!-- help: planning-runs -->
 
@@ -50,7 +80,7 @@ A grog, or a character no player has, who has no plan they can carry out gains E
 - a magus in Magic Theory;
 - anyone else in their highest Ability that isn't a language, or the first by name of several as high.
 
-The storyguide can choose something else for a character to do by default. It counts as a season of work, whatever it is. Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
+**Default Plan** lets the storyguide choose something else for a character to do by default, or go back to **As the rules suggest**. It counts as a season of work, whatever it is. Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 
 ### How Armarius reads this
 <!-- help: planning-readings -->

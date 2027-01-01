@@ -3,16 +3,19 @@ what another would give, and who the season now ending waits for."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..commands import LacksPlan, in_their_lesson, lacking_plans
-from ..records import UNNAMED, Activity, Character, Place, SeasonPlan
+from ..commands.season_work import known_home, season_problem, when
+from ..records import UNNAMED, Activity, Character, Place, PlanGain, SeasonPlan
 from ..rules import (
     NO_TIME_LOST,
     Breakdown,
+    RuleContext,
     gains_label,
     season_gains,
     season_hindrance,
@@ -20,10 +23,10 @@ from ..rules import (
     seasons_of_work,
     seasons_until,
     time_lost,
-    unattended,
 )
 from ..seats import Viewer, seen
-from ..store import SagaReads
+from ..store import SagaReads, Stored
+from .sheet import SeenContext
 from .subject import character_read
 
 #: How far ahead an estimate looks for a goal: a hundred years.
@@ -48,6 +51,8 @@ class PlannedSeason:
     #: Empty for one to come if the viewer can't plan for them, and so may not
     #: know all it depends on.
     gains: str
+    #: The same, subject by subject.
+    gained: tuple[PlanGain, ...]
     #: What stops them doing it as they are now, or that they couldn't once the
     #: season is over; empty if nothing does, or if it is to come and the viewer
     #: can't plan for them.
@@ -97,54 +102,83 @@ def planned_seasons(
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
-        plans = saga.season_plans(character_id=character_id)
-        places = {
-            place_id: _name_of(saga, viewer, place_id, Place)
-            for place_id in {each.record.place_id for each in plans}
-        }
-        teachers = {
-            teacher_id: _name_of(saga, viewer, teacher_id, Character)
-            for teacher_id in {each.record.teacher_id for each in plans}
-        }
-        context = found[0].rules
-        plans_for_them = found[0].standing != "anyone"
-        around = {
+        read = read_plans(saga, viewer, found[0])
+    return tuple(drawn(found[0], read, each) for each in read.plans)
+
+
+@dataclass(frozen=True, slots=True)
+class PlansRead:
+    """A character's plans with the Places and teachers in them, as one viewer may
+    have them."""
+
+    plans: tuple[Stored[SeasonPlan], ...]
+    #: What each Place is called, by its id; empty for one they may not know of.
+    places: Mapping[str | None, str]
+    #: The same for whoever teaches them.
+    teachers: Mapping[str | None, str]
+    #: The character in the lesson each plan to come is of, by the plan's id, if
+    #: the viewer may plan for them. Others in it may be unknown to the viewer.
+    lessons: Mapping[str, RuleContext]
+    #: Where they spend a season nobody planned; empty as above.
+    home: str
+
+
+def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRead:
+    context, character = viewed.rules, viewed.character
+    with saga.snapshot():
+        plans = tuple(saga.season_plans(character_id=character.id))
+        home = known_home(saga, character)
+        at = {home, *(each.record.place_id for each in plans)}
+        by = {each.record.teacher_id for each in plans}
+        lessons = {
             each.record.id: in_their_lesson(saga, context, each.record)
             for each in plans
-            if plans_for_them and not each.record.applied
+            if viewed.standing != "anyone" and not each.record.applied
         }
+        places = {each: _name_of(saga, viewer, each, Place) for each in at}
+        teachers = {each: _name_of(saga, viewer, each, Character) for each in by}
+    return PlansRead(
+        plans=plans,
+        places=places,
+        teachers=teachers,
+        lessons=lessons,
+        home=places[home],
+    )
 
-    def drawn(plan: SeasonPlan, version: int) -> PlannedSeason:
-        problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
-        season = SeasonYear(plan.season, plan.year)
-        lost = NO_TIME_LOST
-        if then := around.get(plan.id):
-            lost = time_lost(context.character, season, plan.days_away)
-            stops = season_hindrance(then, plan.activity, lost) or unattended(
-                then, plan.activity
-            )
-            knows = bool(teachers[plan.teacher_id])
-            problem = stops.told(knows_teacher=knows) if stops else ""
-            gains = () if stops else season_gains(then, plan.activity, lost)
-        return PlannedSeason(
-            plan_id=plan.id,
-            version=version,
-            season=season,
-            activity=plan.activity,
-            doing=season_label(context, plan.activity),
-            place=places[plan.place_id],
-            teacher=teachers[plan.teacher_id],
-            applied=plan.applied,
-            gains=gains_label(context, gains),
-            problem=problem,
-            run_id=plan.run_id,
-            goal=plan.goal,
-            days_away=plan.days_away,
-            work_excused=plan.work_excused,
-            lost=lost.words,
+
+def drawn(
+    seen_context: SeenContext, read: PlansRead, stored: Stored[SeasonPlan]
+) -> PlannedSeason:
+    plan, context = stored.record, seen_context.rules
+    problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
+    season, lost = when(plan), NO_TIME_LOST
+    teacher = read.teachers.get(plan.teacher_id, "")
+    if not plan.applied and seen_context.standing != "anyone":
+        context = read.lessons.get(plan.id, context)
+        lost = time_lost(context.character, season, plan.days_away)
+        knows = bool(teacher)
+        problem = season_problem(
+            context, plan.activity, season, lost, knows_teacher=knows
         )
-
-    return tuple(drawn(each.record, each.version) for each in plans)
+        gains = () if problem else season_gains(context, plan.activity, lost)
+    return PlannedSeason(
+        plan_id=plan.id,
+        version=stored.version,
+        season=season,
+        activity=plan.activity,
+        doing=season_label(context, plan.activity),
+        place=read.places.get(plan.place_id, ""),
+        teacher=teacher,
+        applied=plan.applied,
+        gains=gains_label(context, gains),
+        gained=gains,
+        problem=problem,
+        run_id=plan.run_id,
+        goal=plan.goal,
+        days_away=plan.days_away,
+        work_excused=plan.work_excused,
+        lost=lost.words,
+    )
 
 
 def _name_of(
@@ -180,18 +214,23 @@ def season_estimate(
     gains = gains_label(context, season_gains(context, activity))
     if goal is None:
         return SeasonEstimate(gains=gains)
+    seasons, words = how_far(context, activity, goal)
+    return SeasonEstimate(gains=gains, seasons=seasons, words=words)
+
+
+def how_far(
+    context: RuleContext, activity: Activity, goal: int
+) -> tuple[int | None, str]:
+    """How many seasons of it take them to a score of `goal`, as
+    `SeasonEstimate` has it, and the same in a sentence."""
     seasons = seasons_until(context, activity, goal, MOST_SEASONS_ESTIMATED)
     if seasons is None:
-        words = (
-            f"They won't come to a score of {goal} within "
-            f"{MOST_SEASONS_ESTIMATED // 4} years."
-        )
-    elif seasons == 0:
-        words = f"They already have a score of {goal}."
-    else:
-        many = "1 season" if seasons == 1 else f"{seasons} seasons"
-        words = f"{many} to a score of {goal}."
-    return SeasonEstimate(gains=gains, seasons=seasons, words=words)
+        years = MOST_SEASONS_ESTIMATED // 4
+        return None, f"They won't come to a score of {goal} within {years} years."
+    if seasons == 0:
+        return 0, f"They already have a score of {goal}."
+    many = "1 season" if seasons == 1 else f"{seasons} seasons"
+    return seasons, f"{many} to a score of {goal}."
 
 
 def seasons_owed(

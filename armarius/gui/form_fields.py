@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
-from PySide6.QtGui import QFont, QKeyEvent, QRegularExpressionValidator, QResizeEvent
+from PySide6.QtGui import QKeyEvent, QRegularExpressionValidator, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -41,8 +41,6 @@ _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
 _LONG_TEXT = 120
 _SHORT_TEXT_WIDTH = 96
-#: How high what a long list's answers would do is, in pixels.
-_SUMMARY = 111
 
 
 class Rows(QScrollArea):
@@ -448,53 +446,3 @@ def settle(widget: QWidget) -> bool:
 
 def _stops(widget: QWidget) -> list[QWidget]:
     return widget.stops() if isinstance(widget, _ManyStops) else [widget]
-
-
-class Foot(QScrollArea):
-    """What a long list's answers would do, at one height, scrolling past it."""
-
-    def __init__(self, says: QLabel) -> None:
-        super().__init__()
-        inside = QWidget()
-        self._column = QVBoxLayout(inside)
-        self._column.setContentsMargins(0, 0, 0, 0)
-        self._column.addWidget(says, 1)
-        self.setWidgetResizable(True)
-        self.setWidget(inside)
-        self.setFixedHeight(_SUMMARY)
-
-    def put_over(self, widget: QWidget) -> None:
-        self._column.insertWidget(0, widget)
-
-
-def make_words(
-    column: QVBoxLayout,
-    grid: QGridLayout,
-    face: QFont,
-    p: Palette,
-    *,
-    listing: bool,
-    confirming: bool,
-) -> tuple[QLabel, QLabel, QWidget, Rows | None]:
-    """Build and attach the form's rows container, summary label, and error
-    label to `column`."""
-    if listing:
-        face = serif(VALUE, symbols=True)
-    says = text("", p["foreground"], face, wrap=True)
-    says.setTextFormat(Qt.TextFormat.RichText)
-    error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
-    error.setTextFormat(Qt.TextFormat.PlainText)
-    if listing:
-        scrolls: Rows | None = None
-        column.addLayout(grid, 1)
-        column.addSpacing(M)
-        says.setAlignment(Qt.AlignmentFlag.AlignTop)
-        foot: QWidget = Foot(says)
-        column.addWidget(foot)
-    else:
-        foot = says
-        scrolls = Rows(grid, says, gap=0 if confirming else M)
-        column.addWidget(scrolls, 1)
-    column.addWidget(error)
-    error.hide()
-    return says, error, foot, scrolls

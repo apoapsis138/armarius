@@ -47,11 +47,13 @@ from armarius.commands import (
 )
 from armarius.port import (
     PlannedSeason,
+    character_sheet,
     could_teach,
     joinable_lessons,
     missing_plans,
     planned_seasons,
 )
+from armarius.port.plan_season import EditSeasonForm
 from armarius.records import (
     AbilityXp,
     Activity,
@@ -713,6 +715,72 @@ def test_the_lists_put_their_own_place_first_and_can_be_narrowed(
         # Ana reads Julia, and plans nothing for her.
         for ask in (joinable_lessons, could_teach):
             assert ask(saga, PLAYER, "julia", CATALOG, SPRING) is None
+
+
+def chapter(path: Path, who: str, viewer: Viewer) -> dict[str, Any]:
+    """The Planning chapter of their sheet, by section."""
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, viewer, who, CATALOG)
+    assert sheet is not None
+    return {each.key: each for each in sheet.sections}
+
+
+def test_the_planning_chapter_shows_lessons(path: Path, writer: SingleWriter):
+    give(writer, path, place_id="library")
+    join(writer, path)
+    change(writer, path, "julia", abilities=scores(awareness=5))
+    give(writer, path, "julia", actor=BEN, activity=training(AWARENESS), season=SUMMER)
+    join(writer, path, activity=trained(AWARENESS), season=SUMMER, teacher_id="julia")
+
+    student = chapter(path, "marcus", PLAYER)
+    this = dict(each.cells for each in student["this_season"].entries)
+    assert this["Activity"] == "Taught"
+    assert this["Subject"] == "Awareness"
+    assert this["Would give"].startswith("Awareness +")
+    assert this["Place"] == "A Library"
+    (taught_row,) = [e for e in student["seasons"].entries if e.key == str(SPRING)]
+    assert taught_row.season.kind == "study"
+    assert taught_row.details.note == "DE p. 378: Taught."
+    (ahead, *_) = student["seasons_ahead"].entries
+    assert ahead.cells[1] == "Trained"
+
+    teacher = chapter(path, "otto", STORYGUIDE)
+    this = dict(each.cells for each in teacher["this_season"].entries)
+    assert (this["Activity"], this["Subject"]) == ("Teaching", "Awareness")
+    assert this["Would give"] == "Teaching +2 xp"
+    assert teacher["seasons"].entries[0].season.kind == "writing"
+    (ahead, *_) = chapter(path, "julia", OTHERS)["seasons_ahead"].entries
+    assert (ahead.cells[1], ahead.cells[3]) == ("Training", "+2 xp")
+
+    same = student["seasons_ahead"].entries[1].acts[-1]
+    assert (same.label, bool(same.why_not)) == ("Same as Last Season", True)
+
+
+def test_a_sheet_never_tells_of_a_teacher_its_reader_cant_read(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "veiled", place_id="crypt")
+    join(writer, path, actor=SG, teacher_id="veiled")
+    change(writer, path, "veiled", abilities=())
+    said = repr(chapter(path, "marcus", PLAYER))
+    assert UNTOLD in said
+    assert "Tytalus" not in said and "The Crypt" not in said
+    assert "veiled" not in said and "crypt" not in said
+
+
+def test_a_lesson_changed_on_the_form_moves_to_where_the_form_says(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, place_id="library")
+    join(writer, path)
+    with SagaReader.open(path) as saga:
+        form = EditSeasonForm(character_id="marcus", season=SPRING)
+        request: Any = form.request(saga, PLAYER, CATALOG)
+    asked = {each.key: each.now for each in request.asked({}).questions}
+    assert (asked["activity"], asked["place"]) == ("exposure", "hall")
+    answers = asked | {"place": "library", "first": "ab_living_language occitan"}
+    done(writer, request.command(answers))
+    assert plan_of(path, "marcus").place_id == "library"
 
 
 def test_a_seat_joins_and_gives_a_lesson_over_the_wire():

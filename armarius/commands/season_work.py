@@ -62,6 +62,12 @@ def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
     ]
 
 
+def plans_their_own(who: Character) -> bool:
+    """Whether a player plans each of their seasons, as for every magus and
+    companion who has one. Anyone else may be left to do as they do by default."""
+    return who.owner != "" and who.type != "grog"
+
+
 @dataclass(frozen=True, slots=True)
 class _Spending:
     """Somebody the season is still to end for, and what they planned for it."""
@@ -72,6 +78,7 @@ class _Spending:
     #: Whether wounds leave them no month of it, if they last until it ends.
     lost_to_wounds: bool
     #: Why the plan can't be carried out; empty if it can, or if there is none.
+    #: Every seat is told of it, so it says nothing of a teacher.
     problem: str
 
     @property
@@ -84,8 +91,7 @@ class _Spending:
         out: a player's magus or companion, unless they can do nothing at all
         or wounds took all of it."""
         return (
-            self.who.owner != ""
-            and self.who.type != "grog"
+            plans_their_own(self.who)
             and not is_incapacitated(self.who)
             and not self.lost_to_wounds
         )
@@ -115,22 +121,27 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
             lost = time_lost(who, now, plan.days_away if plan else 0)
             hurt = days_hurt_after(context, last_night(now))
             gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
-            problem = _problem(context, plan, lost)
+            problem = season_problem(context, plan.activity, now, lost) if plan else ""
             found.append(_Spending(context, plan, lost, gone, problem))
     return found
 
 
-def _problem(context: RuleContext, plan: SeasonPlan | None, lost: TimeLost) -> str:
-    """Why the plan can't be carried out in the season now ending. Every seat is
-    told of it, so it says nothing of a teacher."""
-    if plan is None:
-        return ""
-    if is_incapacitated(context.character):
+def season_problem(
+    context: RuleContext,
+    activity: Activity,
+    season: SeasonYear,
+    lost: TimeLost,
+    *,
+    knows_teacher: bool = False,
+) -> str:
+    """Why they can't spend that season so, as they are now, for somebody who may
+    or may not read their teacher. Being Incapacitated says nothing of a later
+    one, as they may be well again."""
+    now = season_of(context.saga.date)
+    if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
-    stops = season_hindrance(context, plan.activity, lost) or unattended(
-        context, plan.activity
-    )
-    return stops.told(knows_teacher=False) if stops else ""
+    stops = season_hindrance(context, activity, lost) or unattended(context, activity)
+    return stops.told(knows_teacher=knows_teacher) if stops else ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,7 +221,7 @@ def _outcome(
             year=now.year,
             season=now.season,
             activity=doing,
-            place_id=_known_home(working.saga, who),
+            place_id=known_home(working.saga, who),
             days_away=spent.days_away if spent else 0,
             # What they do by default counts as work, whatever it is.
             work_excused=activity is not None,
@@ -234,7 +245,7 @@ def _outcome(
     return save
 
 
-def _known_home(saga: SagaReads, who: Character) -> str | None:
+def known_home(saga: SagaReads, who: Character) -> str | None:
     """Where they are if nobody said: where their covenant stands. None for a
     covenant not every seat knows of, as whoever knows the Place would learn of
     it."""

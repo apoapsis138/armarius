@@ -41,6 +41,7 @@ SeasonUse = Literal["work", "worship", "free"]
 
 @dataclass(frozen=True, slots=True)
 class _Doing:
+    name: str
     #: What the Diary calls it, with its subjects to fill in.
     label: str
     #: What a season of it counts as, for one who does it.
@@ -68,6 +69,7 @@ def teaching_use(context: RuleContext) -> SeasonUse:
 
 ACTIVITIES: Mapping[ActivityName, _Doing] = {
     "exposure": _Doing(
+        name="Exposure",
         label="Exposure to {}",
         use=_work,
         hindrance=lambda context, doing: unexposed(context, doing.subjects),
@@ -75,6 +77,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         effort=lambda context, doing: "none",
     ),
     "teaching": _Doing(
+        name="Teaching",
         label="Teaching {}",
         use=teaching_use,
         hindrance=teacher_hindrance,
@@ -82,6 +85,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         effort=lesson_effort,
     ),
     "taught": _Doing(
+        name="Taught",
         label="Lessons in {}",
         use=_free,
         hindrance=learner_hindrance,
@@ -89,6 +93,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         effort=lesson_effort,
     ),
     "training": _Doing(
+        name="Training",
         label="Training another in {}",
         # A master trains another while earning a living (DE p. 377).
         use=_work,
@@ -97,6 +102,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         effort=lesson_effort,
     ),
     "trained": _Doing(
+        name="Trained",
         label="Training in {}",
         use=_free,
         hindrance=learner_hindrance,
@@ -193,6 +199,10 @@ def gains_label(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
             for at, gain in enumerate(gains)
         ]
     )
+
+
+def activity_label(name: ActivityName) -> str:
+    return ACTIVITIES[name].name
 
 
 def season_label(context: RuleContext, activity: Activity) -> str:

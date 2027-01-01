@@ -1,0 +1,1 @@
+**A Planning chapter on every character's sheet.** Plan this season or any ahead, one or several together, and see what it would give before you save. A calendar shows every season that is over or planned. **Same as Last Season** fills the form in for you, and a storyguide can set a character's **Default Plan**.

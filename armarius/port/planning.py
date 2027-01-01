@@ -1,0 +1,408 @@
+"""What a character does with their seasons, as their sheet shows it: the one
+under way, those ahead, and a calendar of every one that is planned or over.
+
+Pattern: Read Model. Each season is worked out once and the three sections read
+it; the acts name the forms of `plan_season`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from functools import partial
+from typing import Final
+
+from ..calendarium import SeasonYear, next_season, season_of
+from ..commands.season_work import order_of, plans_their_own
+from ..records import (
+    LAST_YEAR,
+    MOST_YEARS_AHEAD,
+    SEASONS,
+    Activity,
+    PlanGain,
+    SeasonPlan,
+)
+from ..rules import (
+    RuleContext,
+    activity_label,
+    default_activity,
+    has_days,
+    subject_label,
+)
+from ..store import Stored
+from .forms import Act
+from .plan_season import (
+    WORK_OWED,
+    DefaultPlanForm,
+    DropSeasonForm,
+    EditSeasonForm,
+    PlanSeasonForm,
+    last_before,
+    work_owed,
+)
+from .season_plans import PlannedSeason, PlansRead, drawn
+from .season_questions import SORTS
+from .sheet import (
+    Entry,
+    Fact,
+    Remark,
+    SeasonMark,
+    Section,
+    SectionView,
+    SeenContext,
+    Summary,
+)
+from .subject import Subject
+
+#: How many seasons to come are shown, whether or not anything is planned.
+_SHOWN_AHEAD: Final = 3
+_UNPLANNED, _NOWHERE = "Nothing planned", "—"
+_PLAN, _EDIT, _DROP = "Plan", "Edit", "Drop"
+_SAME, _DEFAULT = "Same as Last Season", "Default Plan"
+_ONLY_STORYGUIDE: Final = "Only their storyguide can drop this plan."
+_NONE_BEFORE: Final = "They have done nothing yet that could be done again."
+
+
+@dataclass(frozen=True, slots=True)
+class _Season:
+    """One season, with what is planned or was done, or the default; neither of
+    an idle one."""
+
+    at: SeasonYear
+    plan: PlannedSeason | None = None
+    default: PlannedSeason | None = None
+
+    @property
+    def spent(self) -> PlannedSeason | None:
+        return self.plan or self.default
+
+    def is_kept(self, standing: str) -> bool:
+        """Whether whoever plans it may not drop it, as their storyguide has said
+        that they are away."""
+        plan = self.plan
+        return (
+            standing == "player"
+            and plan is not None
+            and plan.days_away > 0
+            and not plan.applied
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _Seasons:
+    """Every season of theirs the sheet shows, in order."""
+
+    context: RuleContext
+    character_id: str
+    standing: str
+    now: SeasonYear
+    plans: tuple[SeasonPlan, ...]
+    planned: tuple[PlannedSeason, ...]
+    this: _Season
+    ahead: tuple[_Season, ...]
+
+
+def _read(viewed: SeenContext, read: PlansRead) -> _Seasons:
+    context, who = viewed.rules, viewed.character
+    now = season_of(viewed.saga.date)
+    planned = tuple(drawn(viewed, read, each) for each in read.plans)
+    by_season = {each.season: each for each in planned}
+    idle = plans_their_own(who) or viewed.standing == "anyone" or not has_days(who)
+    usual = None if idle else default_activity(context)
+
+    def at(season: SeasonYear) -> _Season:
+        if plan := by_season.get(season):
+            return _Season(season, plan=plan)
+        if usual is None:
+            return _Season(season)
+        made = SeasonPlan(
+            id="",
+            character_id=who.id,
+            year=season.year,
+            season=season.season,
+            activity=usual,
+        )
+        default = drawn(viewed, read, Stored(made, 0))
+        return _Season(season, default=replace(default, place=read.home))
+
+    ahead: list[SeasonYear] = []
+    season = now
+    while len(ahead) < _SHOWN_AHEAD and (season := next_season(season)).year <= (
+        LAST_YEAR
+    ):
+        ahead.append(season)
+    last = order_of(season)
+    ahead += (each for each in by_season if order_of(each) > last)
+    return _Seasons(
+        context=context,
+        character_id=who.id,
+        standing=viewed.standing,
+        now=now,
+        plans=tuple(each.record for each in read.plans),
+        planned=planned,
+        this=at(now),
+        ahead=tuple(at(each) for each in ahead),
+    )
+
+
+def _subjects(context: RuleContext, activity: Activity) -> str:
+    return ", ".join(subject_label(context, each) for each in activity.subjects)
+
+
+def _gains(context: RuleContext, gained: tuple[PlanGain, ...], *, named: bool) -> str:
+    """ "+1 xp, +1 xp", or "Latin +1 xp, Magic Theory +1 xp"."""
+    return ", ".join(
+        f"{subject_label(context, each.subject)} +{each.xp} xp"
+        if named
+        else f"+{each.xp} xp"
+        for each in gained
+    )
+
+
+def _called(season: _Season) -> str:
+    """What is done with it, as a default says that it is one."""
+    if season.spent is None:
+        return _UNPLANNED
+    label = activity_label(season.spent.activity.name)
+    return f"Default: {label}" if season.default else label
+
+
+def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> SectionView:
+    season, context = all_of.this, all_of.context
+    facts = [("Activity", _called(season))]
+    if spent := season.spent:
+        gained = _gains(context, spent.gained, named=not season.default)
+        gives = "Gave" if spent.applied else "Would give"
+        facts += [
+            ("Subject", _subjects(context, spent.activity)),
+            (gives, f"✘ {spent.problem}" if spent.problem else gained or _NOWHERE),
+            ("Place", spent.place or _NOWHERE),
+        ]
+    if all_of.standing != "anyone":
+        if season.default:
+            own = found.character.default_plan == season.default.activity
+            by = "Their own default" if own else "As the rules suggest"
+            facts.append(("Set by", by))
+        else:
+            facts.append((WORK_OWED, work_owed(context, season.at.year, whose=True)))
+        if season.is_kept(all_of.standing):
+            facts.append(("Days away", _days_away(season, all_of.standing)))
+    first, *rest = (Entry(key=each[0], cells=each) for each in facts)
+    if season.plan:
+        first = replace(first, season=_mark(season.plan))
+    return replace(
+        view,
+        title=f"This Season ({season.at})",
+        entries=(first, *rest),
+        acts=(*_acts(all_of, season), *_default_act(all_of)),
+    )
+
+
+def _acts(all_of: _Seasons, season: _Season) -> tuple[Act, ...]:
+    """What the viewer may do with that season."""
+    if all_of.standing == "anyone" or not has_days(all_of.context.character):
+        return ()
+    who, at, same = all_of.character_id, season.at, _same(all_of, season.at)
+    if season.plan is None:
+        plan = PlanSeasonForm(character_id=who, season=at)
+        return Act(label=_PLAN, form=plan, in_full=f"Plan {at}"), same
+    if season.plan.applied:
+        return ()
+    return (
+        Act(
+            label=_EDIT,
+            form=EditSeasonForm(character_id=who, season=at),
+            in_full=f"Edit {at}",
+        ),
+        Act(
+            label=_DROP,
+            form=DropSeasonForm(character_id=who, season=at),
+            in_full=f"Drop {at}",
+            intent="take_off",
+            why_not=_ONLY_STORYGUIDE if season.is_kept(all_of.standing) else "",
+        ),
+        same,
+    )
+
+
+def _same(all_of: _Seasons, at: SeasonYear) -> Act:
+    return Act(
+        label=_SAME,
+        form=PlanSeasonForm(character_id=all_of.character_id, season=at, repeats=True),
+        in_full=f"{_SAME}, for {at}",
+        why_not="" if last_before(at, all_of.plans) else _NONE_BEFORE,
+    )
+
+
+def _default_act(all_of: _Seasons) -> tuple[Act, ...]:
+    if all_of.standing != "storyguide" or not has_days(all_of.context.character):
+        return ()
+    return (
+        Act(label=_DEFAULT, form=DefaultPlanForm(character_id=all_of.character_id)),
+    )
+
+
+def _seasons_ahead(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView:
+    context = all_of.context
+    listed: list[Entry] = []
+    for season in all_of.ahead:
+        spent = season.spent
+        cells = (str(season.at), _called(season), "", "", _NOWHERE)
+        if spent:
+            subjects = _subjects(context, spent.activity)
+            cells = (
+                str(season.at),
+                _called(season),
+                f"✘ {spent.problem}" if spent.problem else subjects,
+                # One who teaches learns something else than what they teach.
+                _gains(context, spent.gained, named=bool(spent.activity.exposure)),
+                spent.place or _NOWHERE,
+            )
+        listed.append(
+            Entry(
+                key=str(season.at),
+                cells=cells,
+                details=_details(context, season, all_of.standing),
+                acts=_acts(all_of, season),
+            )
+        )
+    view = replace(view, entries=tuple(listed))
+    free = _first_free(all_of)
+    if free is None or not (acts := _acts(all_of, _Season(free))):
+        return view
+    plan, same = acts
+    return replace(view, acts=(plan,), entry_acts=(_EDIT, _DROP), then=(same,))
+
+
+def _first_free(all_of: _Seasons) -> SeasonYear | None:
+    """The first season ahead with nothing planned."""
+    planned = {each.season for each in all_of.planned}
+    season = next_season(all_of.now)
+    while season in planned:
+        season = next_season(season)
+    last = min(all_of.now.year + MOST_YEARS_AHEAD, LAST_YEAR)
+    return season if season.year <= last else None
+
+
+def _days_away(season: _Season, standing: str) -> str:
+    """How many days of it they are away, and whether that keeps its plan; empty
+    for none."""
+    days = str(season.plan.days_away or "") if season.plan else ""
+    return f"{days}. {_ONLY_STORYGUIDE}" if season.is_kept(standing) else days
+
+
+def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
+    """All of that season, for the Inspector."""
+    spent = season.spent
+    if spent is None:
+        return Summary(title=str(season.at), subtitle=_UNPLANNED)
+    said = _called(season)
+    gained = _gains(context, spent.gained, named=True)
+    facts = (
+        ("Subject", _subjects(context, spent.activity)),
+        ("Gave" if spent.applied else "Would give", gained),
+        ("Place", spent.place),
+        ("Until", f"a score of {spent.goal}" if spent.goal else ""),
+        ("Days away", _days_away(season, standing)),
+    )
+    cited = context.catalog.cite(SORTS[spent.activity.name].citation)
+    excused = ("It counts as work they owe.",) if spent.work_excused else ()
+    notes = (spent.lost, *excused)
+    label = activity_label(spent.activity.name)
+    return Summary(
+        title=str(season.at),
+        subtitle=said if spent.applied or season.default else f"{said} · Planned",
+        facts=tuple(Fact(label=each, value=value) for each, value in facts if value),
+        remarks=(Remark(mark="✘", words=spent.problem),) if spent.problem else (),
+        description=" ".join(filter(None, notes)),
+        note=f"{cited}: {label}.",
+    )
+
+
+def _calendar(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView:
+    """The newest year first, and its seasons in order."""
+    latest_first = sorted(
+        all_of.planned,
+        key=lambda each: (-each.season.year, SEASONS.index(each.season.season)),
+    )
+    return replace(
+        view,
+        entries=tuple(
+            _marked(all_of.context, each, all_of.standing) for each in latest_first
+        ),
+    )
+
+
+def _marked(context: RuleContext, plan: PlannedSeason, standing: str) -> Entry:
+    label = activity_label(plan.activity.name)
+    xp = sum(each.xp for each in plan.gained)
+    return Entry(
+        key=str(plan.season),
+        cells=(
+            str(plan.season),
+            f"✘ {label}" if plan.problem else label,
+            _subjects(context, plan.activity)
+            if plan.problem
+            else f"+{xp} xp"
+            if xp
+            else "",
+        ),
+        details=_details(context, _Season(plan.season, plan=plan), standing),
+        season=_mark(plan),
+    )
+
+
+def _mark(plan: PlannedSeason) -> SeasonMark:
+    return SeasonMark(
+        season=plan.season.season,
+        year=plan.season.year,
+        kind=SORTS[plan.activity.name].kind,
+        planned=not plan.applied,
+    )
+
+
+_READS: Final = ("default_plan", "play_state", "dead_on")
+
+
+def _filled_later(context: SeenContext) -> tuple[Entry, ...]:
+    return ()
+
+
+#: The Planning chapter's sections by key. What they list takes more of the saga
+#: than the character, so `planning_added` fills them.
+PLANNING: Final[dict[str, Section]] = {
+    "this_season": Section(
+        title="This Season",
+        columns=("Fact", "Value"),
+        reads=_READS,
+        entries=_filled_later,
+        given=lambda context: has_days(context.character),
+    ),
+    "seasons_ahead": Section(
+        title="Seasons Ahead",
+        columns=("Season", "Activity", "Subject", "Would give", "Place"),
+        reads=_READS,
+        entries=_filled_later,
+        given=lambda context: has_days(context.character),
+    ),
+    "seasons": Section(
+        title="Seasons",
+        columns=("Season", "Activity", "Would give"),
+        reads=_READS,
+        entries=_filled_later,
+        empty="No season has been planned yet.",
+        given=lambda context: context.character.play_state == "In Play",
+    ),
+}
+
+
+def planning_added(
+    viewed: SeenContext, read: PlansRead
+) -> dict[str, Callable[[Subject, SectionView], SectionView]]:
+    """What fills each of `PLANNING`, from the plans as the viewer has them."""
+    all_of = _read(viewed, read)
+    return {
+        "this_season": partial(_this_season, all_of),
+        "seasons_ahead": partial(_seasons_ahead, all_of),
+        "seasons": partial(_calendar, all_of),
+    }

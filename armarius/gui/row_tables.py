@@ -7,8 +7,15 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from functools import partial
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QTableView, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QPushButton,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..port import Act, CellPick, Entry, SectionView
 from .acts import adds_of, wire_row_actions
@@ -17,7 +24,7 @@ from .picks import Picks
 from .places import at
 from .sections import dim_line
 from .style.pieces import serif
-from .style.tokens import VALUE, M
+from .style.tokens import VALUE, M, S
 from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
 
@@ -34,11 +41,12 @@ def row_table(
     adds: tuple[Act, ...] | None = None,
     depths: Sequence[int] = (),
     spaced: int = 0,
+    stretch: int = 0,
 ) -> QWidget:
     """Its entries as rows, or what it says of having none. A row's menu ends
     with `adds`, which are the section's own acts unless given. `depths` is how
-    many of the rows over it each is inside, and `spaced` the room to add
-    after each column but the first."""
+    many of the rows over it each is inside, `spaced` the room to add after
+    each column but the first, and `stretch` the column with the spare room."""
     if not listed.entries and listed.empty:
         return dim_line(listed.empty, p)
     columns, choose = listed.columns, picks.chooser(listed.key)
@@ -55,7 +63,7 @@ def row_table(
             name = model.item(place, 0)
             name.setForeground(QColor(p["text-error"]))
             name.setFont(serif(VALUE, symbols=True))
-    view = rows_view(model, p, choose, stretch=0)
+    view = rows_view(model, p, choose, stretch=stretch)
     for column in range(1, len(columns)):
         view.setColumnWidth(column, view.columnWidth(column) + spaced)
     view.setAccessibleName(listed.title)
@@ -74,6 +82,31 @@ def row_table(
         boxes=boxes,
     )
     return at(view, listed.key)
+
+
+def under_table(
+    view: QTableView, adds: Sequence[tuple[str, Callable[[], object]]], step: str
+) -> QWidget:
+    """A table with the buttons that add to it under it, plain as a dialog's."""
+    box = QWidget()
+    column = QVBoxLayout(box)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(S)
+    column.addWidget(view)
+    if adds:
+        adding = QHBoxLayout()
+        for words, on_click in adds:
+            button = at(QPushButton(words), step, words)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(partial(_run, on_click))
+            adding.addWidget(button)
+        adding.addStretch(1)
+        column.addLayout(adding)
+    return box
+
+
+def _run(on_click: Callable[[], object], _checked: bool = False) -> None:
+    on_click()
 
 
 def _words(entry: Entry, columns: tuple[str, ...]) -> tuple[str, ...]:

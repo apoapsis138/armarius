@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from conftest import INFO, MAY_CAST, new_saga, writer_on
 from rules_kit import wound
+from season_kit import STUDY
 from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
@@ -26,7 +27,7 @@ from sources_kit import (
 )
 
 import armarius.port
-from armarius.calendarium import days_later, last_night, season_of
+from armarius.calendarium import SeasonYear, days_later, last_night, season_of
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
     Advance,
@@ -78,6 +79,7 @@ from armarius.records import (
     Recurrence,
     Reputation,
     SagaDate,
+    SeasonPlan,
     Secret,
     SourceEntry,
     TakenEntry,
@@ -314,6 +316,17 @@ HURT = replace(
     ),
     reserves_on=True,
 )
+RUN = tuple(
+    SeasonPlan(
+        id=f"plan-{season}",
+        character_id=HURT.id,
+        year=1220,
+        season=season,
+        activity=STUDY,
+        run_id="run",
+    )
+    for season in ("Summer", "Autumn")
+)
 DEAD = replace(FLAMMA, id="ch-dead", dead_on=LONG_AGO, death_cause="injury")
 AWAY = Covenant(id="cov-away", name="Away", known=True, place_id=DELL.id)
 BOUND = replace(
@@ -385,7 +398,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     )
     (tmp_path / "hurt").mkdir()
     # One whose date hasn't moved, so that a roll still waits in it.
-    still = new_saga(tmp_path / "hurt", HURT, DEAD)
+    still = new_saga(tmp_path / "hurt", HURT, DEAD, *RUN)
     (tmp_path / "ends").mkdir()
     # One whose season ends tonight, in no aura that keeps them well.
     ends = replace(INFO, date=last_night(season_of(INFO.date)), who_rolls="allowed")
@@ -418,6 +431,10 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "asks": (True, False),
             "day": (None, tonight),
             "ends": (season_of(tonight),),
+            "season": (SeasonYear("Summer", 1220),),
+            "later": (True, False),
+            "changes": ((), ("plan-Summer",), ("plan-Summer", "plan-Autumn")),
+            "repeats": (True, False),
             "moved_at": (saga.undoable_at,),
             "wound_id": ("w-1",),
             "level": (None, "Medium"),

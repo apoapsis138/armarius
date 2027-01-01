@@ -8,7 +8,7 @@ from ..records import UNNAMED, PlanSubject
 from .abilities import USE_CITATION, ability_held, blank_problem
 from .access import ability_access
 from .context import RuleContext
-from .counted_xp import ability_score, art_score
+from .counted_xp import ability_score, art_score, counted_art_xp, counted_xp
 from .ledger import label_of
 from .modifiers import has_the_gift
 from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
@@ -20,6 +20,15 @@ def subject_score(context: RuleContext, subject: PlanSubject) -> int:
     assert subject.ability_id is not None
     held = ability_held(context.character, subject.ability_id, subject.detail)
     return ability_score(context, held)
+
+
+def subject_xp(context: RuleContext, subject: PlanSubject) -> int:
+    """What their experience in it counts for."""
+    if subject.art is not None:
+        return counted_art_xp(context, subject.art)
+    assert subject.ability_id is not None
+    held = ability_held(context.character, subject.ability_id, subject.detail)
+    return counted_xp(context, held)
 
 
 def subject_label(context: RuleContext, subject: PlanSubject) -> str:
