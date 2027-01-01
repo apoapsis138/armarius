@@ -6,8 +6,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..commands import Delete, sigils_held, undo_brings_back
-from ..seats import SeenCharacter, Viewer
+from ..commands import Delete, sigils_held, trained_by, undo_brings_back
+from ..records import UNNAMED, Character
+from ..rules import joined
+from ..seats import SeenCharacter, Viewer, can_read
 from ..store import SagaReads
 from .creation import called
 from .forms import Act, Asked, FormRequest
@@ -43,10 +45,16 @@ class DeleteCharacterForm:
             who = found.character
             held = sigils_held(saga, viewer, who)
             ends = for_good(saga, viewer, who.id)
+            filii = [
+                each
+                for each in trained_by(saga, who)
+                if each.type == "magus" and can_read(viewer, each)
+            ]
             books = _books(len(saga.books(character_id=who.id)))
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"
+            f"{_keeping_their_parens(filii, who)}"
             f"{books}"
             "The Diary keeps a line saying they were deleted.\n"
             f"{ends}"
@@ -60,6 +68,16 @@ class DeleteCharacterForm:
             build=lambda _: command,
             confirm="Delete",
         )
+
+
+def _keeping_their_parens(filii: list[Character], who: Character) -> str:
+    """A line on what those `who` trained keep of them; empty for none."""
+    if not filii:
+        return ""
+    names = joined(sorted(each.name or UNNAMED for each in filii))
+    keep = "keeps" if len(filii) == 1 else "keep"
+    what = "name and House" if who.house else "name"
+    return f"{names} {keep} {who.name or UNNAMED}'s {what} as their Parens.\n"
 
 
 def _books(held: int) -> str:

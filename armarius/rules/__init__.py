@@ -106,6 +106,7 @@ from .dice import (
     check_entered_faces,
 )
 from .experience import (
+    apprenticeship_stage,
     check_abandoned_age,
     check_aging_rolls,
     check_apprenticeship,
@@ -170,6 +171,7 @@ from .grants import (
 )
 from .houses import (
     check_house,
+    ex_house,
     given_by_house,
     is_of_the_order,
     join_house,
@@ -551,6 +553,7 @@ __all__ = [
     "age",
     "aggravated",
     "apply_settings_choices",
+    "apprenticeship_stage",
     "art_score",
     "art_total",
     "arts_hindrance",
@@ -629,6 +632,7 @@ __all__ = [
     "encumbrance_total",
     "ending",
     "entries_of_tradition",
+    "ex_house",
     "exchange_refusal",
     "exchange_with_gifts",
     "experience_left",

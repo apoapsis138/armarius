@@ -75,14 +75,17 @@ class CharacterSheet(QWidget):
         read: PortraitSource,
         exports: Mapping[str, Callable[[SheetView], None]],
         before: QWidget | None = None,
+        *,
+        open: Callable[[str], None],
     ) -> None:
         """`move` has them moved between In Creation and In Play, `ask` makes a
         change they were handed, `choose` has their portrait changed, `make`
-        opens the Creation Worksheet of the character with that id, `read` reads
-        their portrait, and `exports` writes their sheet to a file, by the
-        `EXPORTS` button that does."""
+        opens the Creation Worksheet of the character with that id and `open`
+        the sheet, `read` reads their portrait, and `exports` writes their
+        sheet to a file, by the `EXPORTS` button that does."""
         super().__init__()
         self.sheet, self.p, self.ask, self.exports = sheet, p, ask, exports
+        self.open = open
         self.sections = {section.key: section for section in sheet.sections}
         read = cache(read)
         frame = Frame.of_person(
@@ -226,7 +229,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
 
 
 def _on(page: CharacterSheet) -> On:
-    return On(p=page.p, picks=page.picks, ask=page.ask)
+    return On(p=page.p, picks=page.picks, ask=page.ask, open=page.open)
 
 
 def _description(page: CharacterSheet) -> list[QWidget]:

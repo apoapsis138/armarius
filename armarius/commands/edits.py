@@ -201,7 +201,7 @@ def _refuse_unoffered_states(
         raise Refusal("Nothing they hold lets them be in that state.")
 
 
-def _refuse_a_sigil_outside_the_order(
+def refuse_a_sigil_outside_the_order(
     new: Character, saved: Character | None, change: Change
 ) -> None:
     """Refuse an edit that names who holds a character's voting sigil unless
@@ -326,7 +326,7 @@ class Create(Command):
             _refuse_wrong_abilities(kept, None, change.catalog)
             _refuse_untaught_magic(kept, None, change)
             _refuse_unoffered_states(kept, None, change)
-            _refuse_a_sigil_outside_the_order(kept, None, change)
+            refuse_a_sigil_outside_the_order(kept, None, change)
             _refuse_bad_apprenticeship_ages(kept, None, change)
         if isinstance(kept, Covenant):
             ground = Place(
@@ -375,7 +375,7 @@ class Put(Command):
             _refuse_wrong_abilities(kept, saved, change.catalog)
             _refuse_untaught_magic(kept, saved, change)
             _refuse_unoffered_states(kept, saved, change)
-            _refuse_a_sigil_outside_the_order(kept, saved, change)
+            refuse_a_sigil_outside_the_order(kept, saved, change)
             _refuse_bad_apprenticeship_ages(kept, saved, change)
             now = change.saga.info().date
             kept = without_ended_hungers(_for_rules(kept, change), now)

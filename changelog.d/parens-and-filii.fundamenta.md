@@ -1,0 +1,1 @@
+**Parens and Filii under Hermetic Background.** A magus's sheet says who trained them: a name and House, or a magus of the saga, whose sheet it opens. That magus's own sheet lists their Filii. **Choose Parens** sets it on the Creation Worksheet's Apprenticeship step, and printed sheets have both.

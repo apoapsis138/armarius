@@ -285,6 +285,8 @@ class WorksheetPage(QWidget):
 
         show_budget(Budget(meters=step.meters, facts=step.facts, phrases=step.phrases))
         parts: list[QWidget] = [] if points is None else [points]
+        if step.settled:
+            parts.append(fact_grid(step.settled, p))
         if step.empty_note:
             parts.append(book_text(escape(step.empty_note), p))
         if (review := step.review) is not None:

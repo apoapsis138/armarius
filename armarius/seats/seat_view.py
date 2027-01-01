@@ -13,7 +13,18 @@ from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from functools import cached_property
 from typing import cast, final
 
-from ..records import Book, Character, Kept, Medic, Record, SagaDate, SeasonPlan
+from ..records import (
+    MAX_CHOICE_LENGTH,
+    UNNAMED,
+    Book,
+    Character,
+    Kept,
+    Medic,
+    Record,
+    SagaDate,
+    SeasonPlan,
+    one_line,
+)
 from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -163,6 +174,30 @@ def as_seen[R: Record](
     projection = _Projection(FIELDS, knows, _record)
     redacted = _record(kept, projection.fields_of(kept, standing))
     return Seen(redacted, standing, _SEEN_TOKEN)
+
+
+def with_parens_told[R: Record](kept: R, parens: Record | None, viewer: Viewer) -> R:
+    """`kept` with its `parens`, if `viewer` can't read them, by name and House
+    in place of the link, as one who isn't in the saga is kept. So whoever may
+    read those of `kept` is told no more than who trained them. For `as_seen` or
+    the seat view to project."""
+    if (
+        not isinstance(kept, Character)
+        or not isinstance(parens, Character)
+        or can_read(viewer, parens)
+    ):
+        return kept
+    return replace(kept, **named_parens(parens))
+
+
+def named_parens(parens: Character) -> dict[str, str | None]:
+    """What an apprentice's record says of `parens` without a link to them,
+    their name cut to the most a typed one may have."""
+    return {
+        "parens_id": None,
+        "parens_name": one_line(parens.name)[:MAX_CHOICE_LENGTH].strip() or UNNAMED,
+        "parens_house": parens.house,
+    }
 
 
 def as_read_by[R: Record](viewer: Viewer, kept: R) -> R | None:
@@ -331,6 +366,8 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
     pictures: set[str] = set()
     for kind, stored in mine:
         record = stored.record
+        if isinstance(record, Character) and record.parens_id:
+            record = with_parens_told(record, every[record.parens_id], viewer)
         fields = project.fields_of(record, viewer.standing(reader.subject(record)))
         records.append(SeenRecord(kind, stored.version, fields))
         pictures |= _pictures(record, viewer, table)

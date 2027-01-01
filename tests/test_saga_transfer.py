@@ -66,8 +66,17 @@ def saga(tmp_path: Path):
             )
         )
         # Each holds the other's voting sigil, so neither can be read in first.
-        tx.put(Character(id="ch-2", name="Tremere", sigil_holder_id="ch-1"))
-        tx.put(replace(store.get(Character, "ch-1").record, sigil_holder_id="ch-2"))
+        tx.put(
+            Character(
+                id="ch-2",
+                name="Tremere",
+                sigil_holder_id="ch-1",
+                parens_name="Fortunata",
+                parens_house="house_bonisagus",
+            )
+        )
+        founder = store.get(Character, "ch-1").record
+        tx.put(replace(founder, sigil_holder_id="ch-2", parens_id="ch-2"))
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
         tx.write_diary("", "Durenmar was founded.", {"cov-1", "ch-1"})
     with store.write() as tx:

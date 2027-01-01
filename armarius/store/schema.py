@@ -799,8 +799,14 @@ _V35 = (
     "CREATE INDEX season_plan_book ON season_plan (book_id)",
 )
 
+#: A magus may have a parens. One saved before this has none.
+_V36 = (
+    "ALTER TABLE character ADD COLUMN parens_id TEXT REFERENCES character (id)",
+    "CREATE INDEX character_parens ON character (parens_id)",
+)
 
-def _migrate_v36(connection: Connection) -> None:
+
+def _migrate_v37(connection: Connection) -> None:
     """A Season plan keeps how many of its days away were settled with it. A saga
     may also have defaults of its own, and one without is read as having none."""
     for plan_id, body in connection.execute(
@@ -850,5 +856,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V33),
     _statements(_V34),
     _statements(_V35),
-    _migrate_v36,
+    _statements(_V36),
+    _migrate_v37,
 )

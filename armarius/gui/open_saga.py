@@ -196,6 +196,7 @@ def _sheet(
         source.picture,
         exports(window) if window.saga is not None else {},
         before,
+        open=window.open_character,
     )
 
 

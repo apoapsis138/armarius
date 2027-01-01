@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, drop_books, new_saga, watching, writer_on
+from conftest import (
+    assert_refused_unchanged,
+    drop_books,
+    new_saga,
+    watching,
+    without_parens,
+    writer_on,
+)
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
@@ -591,6 +598,7 @@ def test_an_older_saga_opens_with_no_books_and_its_plans_as_they_were(tmp_path: 
     path = new_saga(tmp_path, who, plan)
     with sqlite3.connect(path) as raw:
         drop_books(raw)
+        without_parens(raw)
         raw.execute("UPDATE season_plan SET book_id = 'nothing'")
         raw.execute("PRAGMA user_version = 34")
     raw.close()
