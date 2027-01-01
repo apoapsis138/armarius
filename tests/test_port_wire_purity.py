@@ -74,6 +74,7 @@ from armarius.records import (
     CreationSpend,
     DayRating,
     GearItem,
+    Goal,
     LabSeasons,
     PersonalityTrait,
     Place,
@@ -239,6 +240,7 @@ PLAYED = replace(
     secrets=(Secret(id="s-1", title="Diabolist", text="One.\n\nTwo."),),
     personality_traits=(BRAVE,),
     reputations=(FAMED,),
+    goals=(Goal(id="go-1", words="Master Creo", shared=True),),
 )
 ON_FIRE = Book(
     id="b-1",
@@ -463,6 +465,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
+            "GoalForm.goal_id": ("", "go-1"),
+            "goal_id": ("go-1",),
             "book_id": (ON_FIRE.id,),
             "place": ("in_hand",),
             "place_id": (DELL.id,),

@@ -548,8 +548,7 @@ FIELDS: Table = {
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),
             "private_notes": Field("player", change="player"),
-            # Not closed: a refusal would say that there are more than were shown.
-            "goals": Field("anyone", change=None),
+            "goals": Field("anyone", change=None, closed=_always),
             **{
                 name: Field("anyone", change="player")
                 for name in (

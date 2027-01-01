@@ -41,6 +41,7 @@ from armarius.commands import (
     Actor,
     AddGoal,
     Applied,
+    Create,
     Desk,
     EditGoal,
     Put,
@@ -308,26 +309,27 @@ def test_a_goal_changed_since_or_one_too_many_is_refused(tmp_path: Path):
             assert_refused_unchanged(writer, path, stale, reason="stale")
 
 
-def test_an_edit_of_the_character_neither_changes_their_goals_nor_tells_of_one(
+def test_an_edit_of_the_character_never_changes_their_goals_or_tells_of_one(
     tmp_path: Path,
 ):
-    """Whatever Goals are on the record sent, a right guess of a private one
-    included, the answer is the same and the saga's are kept."""
+    """Goals unlike those shown are refused, on a new character too, and somebody
+    shown none of them learns nothing by guessing right."""
     goals = (SISTER, MASTER)
     path = new_saga(tmp_path, KNOWN, HIDDEN, replace(BENS, goals=goals))
+    sent = replace(BENS, storyguide_id="", goals=goals, biography="Tall.")
+    asked = Put(actor=BEN, read=READ, record=sent, words="Changed.")
     with seated(path) as writer:
-        for sent in (goals, (MASTER,), (replace(SISTER, words="Guess"),), ()):
-            asked = Put(
-                actor=BEN,
-                read=READ,
-                record=replace(BENS, storyguide_id="", goals=sent, biography="Tall."),
-                words="Changed.",
-            )
-            applied(writer, path, asked)
-            assert of(path, "bens").goals == goals
-        other = replace(BENS, goals=goals, biography="Mine.")
-        asked = Put(actor=ANA, read=READ, record=other, words="Changed.")
-        assert outcome(writer.submit(asked).result(10)) == "not permitted"
+        for changed in ((MASTER,), (replace(SISTER, words="Guess"), MASTER), ()):
+            put = replace(asked, record=replace(sent, goals=changed))
+            assert_refused_unchanged(writer, path, put, match="'goals' can't be")
+        made = Character(id="", name="Dora", owner="ben", play_state="In Creation")
+        new = Create(actor=BEN, record=replace(made, goals=goals), words="Added.")
+        assert_refused_unchanged(writer, path, new, match="'goals' can't be")
+        for guess in (goals, (MASTER,)):
+            other = replace(asked, actor=ANA, record=replace(sent, goals=guess))
+            assert outcome(writer.submit(other).result(10)) == "not permitted"
+        applied(writer, path, asked)
+        assert of(path, "bens").goals == goals
 
 
 def test_a_goal_outlasts_the_pack_its_ability_is_from_and_never_keeps_it(

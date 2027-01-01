@@ -70,7 +70,7 @@ def test_manage_deletes_a_character_after_saying_what_goes(
         said = " ".join(label.text() for label in box.findChildren(QLabel))
         for line in (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
-            "Arts, spells, Secrets, notes and portrait.",
+            "Arts, spells, Secrets, notes, Goals and portrait.",
             "The Diary keeps a line saying they were deleted.",
             "This cannot be undone.",
         ):

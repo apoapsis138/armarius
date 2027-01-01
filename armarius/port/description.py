@@ -29,6 +29,8 @@ from ..rules import (
     HeldReputation,
     HeldTrait,
     RuleContext,
+    goal_aim,
+    goal_met,
     held_reputations,
     held_traits,
     is_of_the_order,
@@ -359,6 +361,29 @@ def _known_for(
     )
 
 
+def goals(context: SeenContext) -> tuple[Entry, ...]:
+    rules = context.rules
+    entries: list[Entry] = []
+    for goal in context.character.goals:
+        aim = goal_aim(rules, goal)
+        met = "✔ Met" if goal_met(rules, goal) else ""
+        readers = "The troupe" if goal.shared else "Private"
+        facts = (Fact(label="Aim", value=aim), Fact(label="Read by", value=readers))
+        entries.append(
+            Entry(
+                key=goal.id,
+                cells=(met, goal.words, aim, readers),
+                alone=goal.words,
+                details=Summary(
+                    title=goal.words,
+                    subtitle="Goal  ·  Met" if met else "Goal",
+                    facts=tuple(fact for fact in facts if fact.value),
+                ),
+            )
+        )
+    return tuple(entries)
+
+
 def notes(context: SeenContext) -> tuple[Entry, ...]:
     words = context.character.private_notes
     return (Entry(key="notes", cells=(words,)),) if words.strip() else ()
@@ -449,6 +474,18 @@ def _knows_some(context: SeenContext) -> bool:
 
 
 DESCRIPTION: dict[str, Section] = {
+    "goals": Section(
+        title="Goals",
+        columns=("Met", "Goal", "Aim", "Read by"),
+        reads=("goals",),
+        entries=goals,
+        empty=NONE,
+        # Whoever neither plays nor runs them is shown no empty list, which would
+        # raise the question of what it leaves out.
+        given=lambda context: (
+            context.standing != "anyone" or bool(context.character.goals)
+        ),
+    ),
     "hermetic_background": Section(
         title="Hermetic Background",
         columns=("Fact", "Value"),

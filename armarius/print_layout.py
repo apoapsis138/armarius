@@ -987,6 +987,16 @@ def _notes(section: SectionView) -> list[Block]:
     return [Heading(section.title), *words] if words else []
 
 
+def _goals(section: SectionView) -> list[Block]:
+    """Each in its own words, with what it aims at and whether it is met."""
+    said: list[Block] = []
+    for entry in section.entries:
+        met, words, aim, _readers = _cells(entry, 4)
+        after = ", ".join(each for each in (aim, met) if each)
+        said.append(Paragraph(f"{words} ({after})" if after else words))
+    return [Heading(section.title), *said] if said else []
+
+
 def _hermetic_background(section: SectionView) -> list[Block]:
     facts = _told(section)
     blocks: list[Block] = [Facts(facts, 3)] if facts else []
@@ -1011,6 +1021,7 @@ _FULL: dict[str, Callable[[SectionView], list[Block]]] = {
     "arts": _arts,
     "casting_scores": _casting_scores,
     "biographical_detail": _biography,
+    "goals": _goals,
     "notes": _notes,
     "secrets": _secrets,
     "known_secrets": _secrets,
@@ -1060,7 +1071,9 @@ def character_document(
     if background or magic:
         # Soft: the Virtues and Flaws running on from page 2 share its page.
         blocks += [NewPage(soft=True), *background, *magic, *(vis if magic else ())]
-    if story := parts("biographical_detail", "notes", "secrets", "known_secrets"):
+    if story := parts(
+        "biographical_detail", "goals", "notes", "secrets", "known_secrets"
+    ):
         blocks += [NewPage(), *story]
     blocks += _grimoire(sheet.name, character.spells, character.marked)
     return Document(sheet.name, sheet.subtitle, blocks, sheet.house)

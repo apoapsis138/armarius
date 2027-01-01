@@ -125,7 +125,7 @@ def test_the_description_chapter_says_what_was_recorded_as_it_was_written(
 
     empty = _open(window, GROG.id, "Description")
     assert "Hermetic Background" not in empty
-    assert empty.count("None recorded.") == 2  # Personality Traits, Reputations
+    assert empty.count("None recorded.") == 3  # Goals, Personality Traits, Reputations
     assert empty.count("Nothing recorded yet.") == 3  # Notes, Appearance, Biography
     none = "No secrets yet: add what only you should know, one secret at a time."
     assert none in _open(window, GROG.id, "Secrets")

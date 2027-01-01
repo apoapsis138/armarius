@@ -47,16 +47,24 @@ def written(value: float | None) -> str:
 
 
 def whole_number(
-    asking: Asking, key: str, label: str, now: int | None, example: str
+    asking: Asking,
+    key: str,
+    label: str,
+    now: int | None,
+    example: str = "",
+    *,
+    note: str = "",
+    called: str = "",
 ) -> int | None:
-    """Ask for a whole number that may be left unsaid."""
-    said = asking.words(key, label, written(now), example=example)
+    """Ask for a whole number that may be left unsaid, `called` that in what is
+    wrong with it if its label won't do."""
+    said = asking.words(key, label, written(now), example=example, note=note)
     if said == written(now):
         return now
     try:
         return int(said) if said else None
     except ValueError:
-        asking.wrong(f"{label} is a whole number, or nothing.")
+        asking.wrong(f"{called or label} is a whole number, or nothing.")
         return now
 
 
