@@ -360,6 +360,8 @@ class SheetView(PageView):
     house: str = ""
     #: None for one who has no Confidence.
     confidence: Confidence | None = None
+    #: What of the season now under way won't keep them well; None for nothing.
+    season_remark: Remark | None = None
     #: Who they are in a few facts.
     glance: tuple[Fact, ...] = ()
     #: What the viewer may change of who they are.

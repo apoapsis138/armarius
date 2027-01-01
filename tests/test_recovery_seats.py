@@ -58,6 +58,7 @@ from armarius.records import (
     MOST_AID,
     MOST_MEDIC_SCORE,
     AbilityXp,
+    BoundCheck,
     Character,
     MagicalAid,
     Medic,
@@ -83,6 +84,7 @@ CLOSED: dict[str, Any] = {
     "magical_aid": AID,
     "incapacitated_penalty": 2,
     "lingering_injury_aggravated": wound("Light", "injury"),
+    "last_bound_check": BoundCheck(season="Spring", year=1220, failed=True),
 }
 
 
@@ -452,6 +454,11 @@ async def test_recovery_commands_over_wire(
         "invalid",
         "No Recovery roll waits for that wound.",
     )
+    early = await ask("bound_roll")
+    assert (early["reason"], early["words"]) == (
+        "invalid",
+        "No roll to stay well waits for Tytalus.",
+    )
     read = {"ch-ana": ana()[1]}
     overdid = await ask("overdid_it", read=read)
     assert (overdid["status"], len(overdid["rolls"])) == ("applied", 1)
@@ -465,6 +472,8 @@ async def test_recovery_commands_over_wire(
         ("recovery_roll", {}),
         ("recovery_roll", {"wound_id": "../w"}),
         ("recovery_roll", {"wound_id": light.id, "total": 20}),
+        ("bound_roll", {"place_id": "keep"}),
+        ("bound_roll", {"entered": [1]}),
         ("overdid_it", {"wound_id": light.id}),
         ("overdid_it", {"entered": [1]}),
         ("set_medics", {"chirurgeon": {**outsider, "score": MOST_MEDIC_SCORE + 1}}),

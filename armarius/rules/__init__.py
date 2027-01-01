@@ -10,6 +10,7 @@ from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
 from .auras import attunements
+from .bound import Bond, after_bound_roll, bonds_of, bound_roll, is_checked
 from .breakdown import Breakdown, Line, RatioLine
 from .casting import (
     bare_casting_score,
@@ -422,6 +423,7 @@ __all__ = [
     "ActingAura",
     "AuraChanges",
     "AuraToday",
+    "Bond",
     "Breakdown",
     "Check",
     "CreationPart",
@@ -468,6 +470,7 @@ __all__ = [
     "advice_on",
     "affinity_raises",
     "affinity_with",
+    "after_bound_roll",
     "after_date_set",
     "after_overdoing_it",
     "after_passing",
@@ -491,8 +494,10 @@ __all__ = [
     "base_botch_dice",
     "belongs_to_tradition",
     "blank_problem",
+    "bonds_of",
     "botch_chance",
     "bought_label",
+    "bound_roll",
     "brought_back",
     "burden_total",
     "cant_die",
@@ -600,6 +605,7 @@ __all__ = [
     "is_abandoned_apprentice",
     "is_aggravated_by",
     "is_begun",
+    "is_checked",
     "is_dead",
     "is_free_from_kind",
     "is_from_creation",

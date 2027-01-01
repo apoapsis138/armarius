@@ -32,6 +32,7 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "cant_die_until_met": "Death Prophecy alone puts a condition on a death (DE p. 75)",
     "sick_unless_on_foot": "Motion Sickness alone doubles what travel costs (DE p. 138)",
     "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
+    "bound_to_aura": "Bound to (Realm) alone sickens away from one (DE pp. 120-121)",
     "attuned_to": "Faerie Magic alone attunes to a second realm (DE p. 236)",
     "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
     "held_by_turns": "Fluctuating Fortune alone is rich and poor by turns (DE p. 130)",
