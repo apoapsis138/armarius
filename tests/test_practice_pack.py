@@ -471,7 +471,7 @@ def test_the_practice_day_is_holy_only_while_its_source_is_in_play(tmp_path: Pat
     with writer_on(path) as writer:
 
         def kinds() -> frozenset[str]:
-            return kinds_of_day(feast, played(writer, path).named_days)
+            return kinds_of_day(feast, played(writer, path).events)
 
         def done(command: AddSource | RemoveSource | SwitchSource) -> None:
             assert isinstance(writer.submit(command).result(10), Applied)

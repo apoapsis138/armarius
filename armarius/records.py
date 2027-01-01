@@ -831,15 +831,15 @@ STRONGEST_AURA: Final = 10
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DayRating(Kept):
-    """What an aura rates on one kind of day, or one named day, in place of
+    """What an aura rates on one kind of day, or one event, in place of
     its usual rating. Names exactly one of the three; 0 is no aura that day."""
 
     rating: int
     day_kind: DayKind | None = None
     #: The id of a Calendar entry of the saga's.
     entry_id: str | None = None
-    #: The catalog id of a named day.
-    named_day: str | None = None
+    #: The id of an event in the catalog.
+    event: str | None = None
 
     def __post_init__(self) -> None:
         _check_up_to(self.rating, "An aura's rating for a day", 0, STRONGEST_AURA)
@@ -847,13 +847,13 @@ class DayRating(Kept):
             raise ValueError("An aura's rating for a day names one day.")
         if self.entry_id is not None:
             check_plain_id(self.entry_id, "Calendar entry id")
-        if self.named_day is not None:
-            check_catalog_id(self.named_day, "named day id")
+        if self.event is not None:
+            check_catalog_id(self.event, "event id")
 
     @property
     def day(self) -> tuple[DayKind | None, str | None, str | None]:
         """What tells it from the aura's other ratings, one to a day."""
-        return self.day_kind, self.entry_id, self.named_day
+        return self.day_kind, self.entry_id, self.event
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -937,33 +937,15 @@ class Covenant(Record):
         _check_distinct([secret.id for secret in self.secrets], "secrets")
 
 
-#: How often a Calendar entry comes round.
-Repeat = Literal["once", "yearly"]
-
-
-def check_calendar_day(repeat: Repeat, year: int | None, month: int, day: int) -> None:
-    """ValueError unless a Calendar entry may be on that day: one that comes
-    once names its year, and one that comes every year names none."""
-    if repeat == "once" and year is None:
-        raise ValueError("A Calendar entry that comes once needs its year.")
-    if repeat == "yearly" and year is not None:
-        raise ValueError("A Calendar entry that comes every year has no year.")
-    SagaDate(year=LEAP_YEAR if year is None else year, month=month, day=day)
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CalendarEntry(Record):
-    """A named day the storyguide marks on the saga's calendar. The players
+    """An event the storyguide marks on the saga's calendar. The players
     see one once it is `known`; until then it is closed, and counts all the
     same for what kind of day it is."""
 
     id: str
     name: str
-    month: int
-    day: int
-    #: None for one that comes every year.
-    year: int | None = None
-    repeat: Repeat
+    recurrence: Recurrence
     day_kind: DayMark
     known: bool = False
     storyguide_id: str = ""
@@ -972,14 +954,6 @@ class CalendarEntry(Record):
         _check_words(self.name, "A Calendar entry's name")
         if len(self.name) > MOST_DAY_NAME:
             raise ValueError("A Calendar entry's name is too long.")
-        check_calendar_day(self.repeat, self.year, self.month, self.day)
-
-    @property
-    def recurrence(self) -> Recurrence:
-        """`repeat` and its day, as the calendar's date questions ask for them."""
-        return Recurrence(
-            recurs=self.repeat, year=self.year, month=self.month, day=self.day
-        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

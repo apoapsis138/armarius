@@ -28,6 +28,7 @@ from .records import (
     SagaDate,
     Season,
     Weekday,
+    Which,
     date_in,
     day_number,
     days_in_month,
@@ -67,6 +68,55 @@ def in_words(date: SagaDate) -> str:
     """Such as "the morning of 10 June 1220"."""
     time = "night" if date.night else "morning"
     return f"the {time} of {date.day} {_MONTHS[date.month - 1]} {date.year}"
+
+
+_WHICH: Final[dict[Which, str]] = {
+    1: "first",
+    2: "second",
+    3: "third",
+    4: "fourth",
+    "last": "last",
+}
+
+
+def recurrence_in_words(recurrence: Recurrence) -> str:
+    """Such as "every month on the third Thursday, from 1220 to 1240", to
+    follow "It falls"."""
+    of = recurrence
+    month = "" if of.month is None else _MONTHS[of.month - 1]
+    on = "" if of.weekday is None else of.weekday.capitalize()
+    if of.which is not None:
+        on = f"{_WHICH[of.which]} {on}"
+    match of.recurs:
+        case "once":
+            words = f"once, on {of.day} {month} {of.year}"
+        case "yearly":
+            words = f"every year on {of.day} {month}"
+        case "easter":
+            assert of.easter_offset is not None
+            words = f"every year {_from_easter_words(of.easter_offset)}"
+        case "yearly_weekday":
+            words = f"every year on the {on} of {month}"
+        case "monthly_weekday":
+            words = f"every month on the {on}"
+        case "weekday_from":
+            words = f"every year on the first {on} on or after {of.day} {month}"
+    return words + _years_words(of.first_year, of.last_year)
+
+
+def _from_easter_words(offset: int) -> str:
+    if not offset:
+        return "on Easter Sunday"
+    days = "1 day" if abs(offset) == 1 else f"{abs(offset)} days"
+    return f"{days} {'after' if offset > 0 else 'before'} Easter Sunday"
+
+
+def _years_words(first: int | None, last: int | None) -> str:
+    if first is not None and first == last:
+        return f", in {first}"
+    since = "" if first is None else f" from {first}"
+    until = "" if last is None else f" {'to' if since else 'until'} {last}"
+    return f",{since}{until}" if since or until else ""
 
 
 def weekday(date: SagaDate) -> Weekday:
@@ -222,7 +272,7 @@ def next_after(recurrence: Recurrence, after: SagaDate) -> SagaDate | None:
 
 
 class MarkedDay(Protocol):
-    """A day someone has marked, such as a catalog's named day."""
+    """A day someone has marked, such as a catalog's event."""
 
     @property
     def day_kind(self) -> DayMark: ...
@@ -233,10 +283,10 @@ class MarkedDay(Protocol):
 
 def kinds_of_day(
     date: SagaDate,
-    named_days: Iterable[MarkedDay],
+    events: Iterable[MarkedDay],
     calendar_entries: Iterable[MarkedDay] = (),
 ) -> frozenset[DayKind]:
-    """Every kind of day `date` is, which may be several or none. `named_days`
+    """Every kind of day `date` is, which may be several or none. `events`
     are the catalog's and `calendar_entries` the saga's own."""
     kinds: set[DayKind] = set()
     if date.night:
@@ -245,7 +295,7 @@ def kinds_of_day(
         kinds.add("sunday")
     if days_between(date, easter(date.year)) == 1:
         kinds.add("easter_saturday")
-    for marked in chain(named_days, calendar_entries):
+    for marked in chain(events, calendar_entries):
         if marked.day_kind != "neither" and falls_on(marked.recurrence, date):
             kinds.add(marked.day_kind)
     return frozenset(kinds)

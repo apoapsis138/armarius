@@ -23,6 +23,7 @@ from armarius.records import (
     Kept,
     PersonalityTrait,
     Place,
+    Recurrence,
     Reputation,
     SagaDate,
     SagaInfo,
@@ -109,7 +110,7 @@ def path_fixture(tmp_path: Path) -> Path:
     info = SagaInfo(name="Durenmar", date=NIGHT)
     with SagaStore.create(path, info) as saga, saga.write() as tx:
         tx.put(Place(id="hidden-place", name="UNKNOWN-PLACE", storyguide_id="sg"))
-        feast = DayRating(rating=5, named_day="secret-feast")
+        feast = DayRating(rating=5, event="secret-feast")
         tx.put(
             Place(
                 id="village",
@@ -140,9 +141,7 @@ def path_fixture(tmp_path: Path) -> Path:
                 CalendarEntry(
                     id=name.lower(),
                     name=name,
-                    month=6,
-                    day=24,
-                    repeat="yearly",
+                    recurrence=Recurrence(recurs="yearly", month=6, day=24),
                     day_kind="holy_day",
                     known=known,
                     storyguide_id="sg",

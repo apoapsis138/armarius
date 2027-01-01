@@ -30,6 +30,7 @@ from . import boundary, pictures, sources
 from .covenant_places import with_places
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
+from .recurring_events import with_events
 from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
 from .season_stamps import dated_document
@@ -41,9 +42,10 @@ FORMAT = "armarius-saga"
 #: Raised only when an older Armarius would misread an export (GLOSSARY,
 #: "Format version"); a migration of the saga's tables leaves it alone.
 #: Version 1 dated the saga, its Diary and its Secrets by year and season, and
-#: version 2 held a typed armor Protection and Encumbrance, and version 3 had
-#: covenants that stood on no Place.
-FORMAT_VERSION = 4
+#: version 2 held a typed armor Protection and Encumbrance, version 3 had
+#: covenants that stood on no Place, and version 4 had Calendar entries and
+#: imported events that didn't say how they recur.
+FORMAT_VERSION = 5
 
 
 class _Strict(BaseModel):
@@ -174,11 +176,16 @@ def _from_version_3(text: str) -> str:
     return with_places(text, found_in="import")
 
 
+def _from_version_4(text: str) -> str:
+    return with_events(text, found_in="import")
+
+
 #: What takes an export from each older version to the next.
 _UPGRADES: Final[Mapping[int, Callable[[str], str]]] = {
     1: _from_version_1,
     2: _from_version_2,
     3: _from_version_3,
+    4: _from_version_4,
 }
 
 

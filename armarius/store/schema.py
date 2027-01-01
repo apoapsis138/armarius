@@ -71,6 +71,7 @@ from ..records import (
 )
 from .covenant_places import place_for
 from .errors import InvalidRecord
+from .recurring_events import event_text, name_rated_events, name_recurrence
 from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
 from .typed_gear import drop_typed_gear
 
@@ -707,6 +708,31 @@ def _migrate_v26(connection: Connection) -> None:
 _V27: tuple[str, ...] = ()
 
 
+def _migrate_v28(connection: Connection) -> None:
+    """Every event says how it recurs, and an aura is rated for an `event`."""
+    for table, change in (
+        ("calendar_entry", name_recurrence),
+        ("place", name_rated_events),
+    ):
+        rows = connection.execute(f"SELECT id, body FROM {table}").fetchall()
+        for record_id, body in rows:
+            fields = _object_in(body)
+            if fields is not None and change(fields):
+                connection.execute(
+                    f"UPDATE {table} SET body = ? WHERE id = ?",
+                    (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+                )
+    for row_id, *copies in connection.execute(
+        "SELECT id, entry, delivered FROM source_entry"
+    ).fetchall():
+        now = [None if copy is None else event_text(copy) for copy in copies]
+        if now != copies:
+            connection.execute(
+                "UPDATE source_entry SET entry = ?, delivered = ? WHERE id = ?",
+                (*now, row_id),
+            )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -735,4 +761,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V25),
     _migrate_v26,
     _statements(_V27),
+    _migrate_v28,
 )

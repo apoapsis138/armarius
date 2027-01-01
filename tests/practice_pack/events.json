@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "practice:first_turnip",
+      "kind": "event",
+      "recurs": "yearly",
+      "name": "Feast of the First Turnip (Practice)",
+      "month": 11,
+      "day": 3,
+      "day_kind": "holy_day",
+      "book": "Practice Pack",
+      "page": 18,
+      "verified": false
+    },
+    {
+      "id": "practice:turnip_market",
+      "kind": "event",
+      "recurs": "monthly_weekday",
+      "weekday": "thursday",
+      "which": 3,
+      "first_year": 1215,
+      "name": "Turnip Market (Practice)",
+      "day_kind": "neither",
+      "book": "Practice Pack",
+      "page": 18,
+      "verified": false
+    }
+  ]
+}

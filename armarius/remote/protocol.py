@@ -135,12 +135,11 @@ from ..records import (
     PlaceRelation,
     Realm,
     Record,
-    Repeat,
+    Recurrence,
     SagaDate,
     SupernaturalRealm,
     WoundCause,
     WoundLevel,
-    check_calendar_day,
     check_catalog_id,
     check_plain_id,
 )
@@ -201,7 +200,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 
 #: The two apps of a connection.
 Side = Literal["host", "seat"]
@@ -682,23 +681,14 @@ class DeleteConditionMsg(_CharacterMsg):
 
 
 class _SaidEntryMsg(_WireModel):
-    """The whole of what a storyguide says of a Calendar entry. A day the
-    calendar lacks is refused as malformed."""
+    """The whole of what a storyguide says of a Calendar entry. A recurrence
+    with no day, or that contradicts itself, is refused as malformed."""
 
     request_id: PlainId
     as_role: Role
     name: Annotated[str, Field(max_length=MOST_DAY_NAME), AfterValidator(_check_cited)]
-    month: int
-    day: int
-    #: Only of an entry that comes once.
-    year: int | None = None
-    repeat: Repeat
+    recurrence: Recurrence
     day_kind: DayMark
-
-    @model_validator(mode="after")
-    def _day_is_real(self) -> _SaidEntryMsg:
-        check_calendar_day(self.repeat, self.year, self.month, self.day)
-        return self
 
 
 class _EntryMsg(_WireModel):
@@ -1700,10 +1690,7 @@ def _calendar_command(
         return AddCalendarEntry(
             actor=actor,
             name=message.name,
-            month=message.month,
-            day=message.day,
-            year=message.year,
-            repeat=message.repeat,
+            recurrence=message.recurrence,
             day_kind=message.day_kind,
             storyguide_id=message.storyguide_id,
         )
@@ -1714,10 +1701,7 @@ def _calendar_command(
             read=read,
             entry_id=entry_id,
             name=message.name,
-            month=message.month,
-            day=message.day,
-            year=message.year,
-            repeat=message.repeat,
+            recurrence=message.recurrence,
             day_kind=message.day_kind,
         )
     if isinstance(message, DeleteCalendarEntryMsg):

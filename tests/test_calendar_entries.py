@@ -29,6 +29,7 @@ from seat_kit import (
 )
 
 from armarius.calendarium import next_after
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     AddCalendarEntry,
@@ -51,6 +52,7 @@ from armarius.commands import (
     WholeSaga,
     kinds_on,
 )
+from armarius.commands.place_auras import aura_at
 from armarius.records import (
     MOST_DAY_NAME,
     Aura,
@@ -58,7 +60,9 @@ from armarius.records import (
     Covenant,
     DayRating,
     Place,
+    Recurrence,
     SagaDate,
+    SagaInfo,
 )
 from armarius.remote import identity as ident
 from armarius.remote.client import parse_remote_view
@@ -81,9 +85,7 @@ SG_SEAT, OTHER_SEAT, ANA_SEAT = Seat("sg"), Seat("other"), Seat("ana")
 CLOSED = CalendarEntry(
     id="closed",
     name="CLOSED-DAY",
-    month=6,
-    day=24,
-    repeat="yearly",
+    recurrence=Recurrence(recurs="yearly", month=6, day=24),
     day_kind="evil_day",
     storyguide_id="sg",
 )
@@ -92,12 +94,12 @@ OPEN = replace(CLOSED, id="open", name="OPEN-DAY", known=True)
 COUNCIL = CalendarEntry(
     id="council",
     name="Tribunal",
-    month=2,
-    day=29,
-    year=1228,
-    repeat="once",
+    recurrence=Recurrence(recurs="once", year=1228, month=2, day=29),
     day_kind="neither",
 )
+LEAP = Recurrence(recurs="yearly", month=2, day=29)
+#: The third Thursday of every month.
+MARKET = Recurrence(recurs="monthly_weekday", weekday="thursday", which=3)
 
 
 @pytest.fixture(name="path")
@@ -129,9 +131,7 @@ def _changes(actor: Actor, entry_id: str, version: int = 1) -> dict[str, Command
     }
     said: dict[str, Any] = {
         "name": " Saint\n John ",
-        "month": 6,
-        "day": 25,
-        "repeat": "yearly",
+        "recurrence": Recurrence(recurs="yearly", month=6, day=25),
         "day_kind": "holy_day",
     }
     return {
@@ -145,10 +145,7 @@ def _changes(actor: Actor, entry_id: str, version: int = 1) -> dict[str, Command
 def _add(actor: Actor, **changed: Any) -> AddCalendarEntry:
     said: dict[str, Any] = {
         "name": " Grand\n Tribunal ",
-        "month": 2,
-        "day": 29,
-        "year": 1228,
-        "repeat": "once",
+        "recurrence": COUNCIL.recurrence,
         "day_kind": "neither",
     }
     return AddCalendarEntry(actor=actor, **{**said, **changed})
@@ -157,23 +154,12 @@ def _add(actor: Actor, **changed: Any) -> AddCalendarEntry:
 @pytest.mark.parametrize(
     ("changed", "why"),
     [
-        ({"month": 2, "day": 31}, "days from 1 to 29"),
-        ({"month": 13}, "month is from 1 to 12"),
-        ({"day": 0}, "days from 1 to 30"),
-        ({"day": True}, "must be an integer"),
-        ({"year": 1220}, "every year has no year"),
-        ({"repeat": "once"}, "comes once needs its year"),
-        ({"repeat": "once", "year": 0}, "from 1 to 9999"),
-        ({"repeat": "once", "year": 10_000}, "from 1 to 9999"),
-        ({"repeat": "once", "year": 1221, "month": 2, "day": 29}, "from 1 to 28"),
         ({"name": " "}, "must not be empty"),
         ({"name": " Midsummer"}, "start or end with spaces"),
         ({"name": "x" * (MOST_DAY_NAME + 1)}, "too long"),
     ],
 )
-def test_a_day_the_calendar_lacks_or_a_name_too_long_is_no_entry(
-    changed: dict[str, Any], why: str
-):
+def test_a_name_too_long_or_untidy_is_no_entrys(changed: dict[str, Any], why: str):
     with pytest.raises(ValueError, match=why):
         replace(CLOSED, **changed)
 
@@ -182,8 +168,8 @@ def test_a_day_the_calendar_lacks_or_a_name_too_long_is_no_entry(
     ("entry", "year", "falls"),
     [
         (CLOSED, 1, (6, 24)),
-        (replace(CLOSED, month=2, day=29), 1220, (2, 29)),
-        (replace(CLOSED, month=2, day=29), 1221, (2, 28)),
+        (replace(CLOSED, recurrence=LEAP), 1220, (2, 29)),
+        (replace(CLOSED, recurrence=LEAP), 1221, (2, 28)),
         (COUNCIL, 1228, (2, 29)),
         (COUNCIL, 1232, None),
     ],
@@ -244,7 +230,7 @@ def test_entries_are_exported_and_a_damaged_one_is_not_imported(
 
     damaged = text.replace('"day": 29', '"day": 31')
     assert damaged != text
-    with pytest.raises(ValueError, match="days from 1 to 29"):
+    with pytest.raises(ValueError, match="day is a whole number from 1 to 29"):
         import_saga(damaged, tmp_path / "bad.armarius")
     assert not (tmp_path / "bad.armarius").exists()
     assert not list(tmp_path.glob(".making-*"))
@@ -313,7 +299,12 @@ def test_only_a_storyguide_who_runs_an_entry_changes_it(
             assert refused == assert_refused_unchanged(seated, path, absent[name])
         return
     before = {each.id: each for each in _entries(path).values()}[entry_id]
-    edited = replace(before, name="Saint John", day=25, day_kind="holy_day")
+    edited = replace(
+        before,
+        name="Saint John",
+        recurrence=Recurrence(recurs="yearly", month=6, day=25),
+        day_kind="holy_day",
+    )
     for version, (name, then) in enumerate(
         (
             ("reveal", replace(before, known=True)),
@@ -330,7 +321,8 @@ def test_only_a_storyguide_who_runs_an_entry_changes_it(
         assert kept.get(entry_id) == then
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()] == [
-            f"The Calendar entry {before.name} was Revealed.",
+            f"The Calendar entry {before.name} was Revealed. It falls every year"
+            " on 24 June.",
             f"The Calendar entry {before.name} was changed, and is called Saint John.",
             "The Calendar entry Saint John was hidden.",
             "The Calendar entry Saint John was deleted.",
@@ -360,16 +352,10 @@ def test_a_change_reads_its_own_entry_and_no_other(seated: SingleWriter, path: P
             )
 
 
-def test_an_add_or_an_edit_to_no_day_or_no_name_is_refused(
-    seated: SingleWriter, path: Path
-):
+def test_an_add_or_an_edit_to_no_name_is_refused(seated: SingleWriter, path: Path):
     edit = _changes(SG_SEAT, "closed")["edit"]
     cases: tuple[tuple[Command, dict[str, Any], str], ...] = (
-        (_add(SG_SEAT), {"day": 31}, "days from 1 to 29"),
-        (_add(SG_SEAT), {"year": None}, "needs its year"),
         (_add(SG_SEAT), {"name": " \n "}, "must not be empty"),
-        (edit, {"month": 2, "day": 30}, "days from 1 to 29"),
-        (edit, {"year": 1220}, "has no year"),
         (edit, {"name": "x" * (MOST_DAY_NAME + 1)}, "too long"),
     )
     for asked, changed, words in cases:
@@ -412,19 +398,22 @@ def test_no_player_reads_an_entrys_diary_lines(seated: SingleWriter, path: Path)
 
 
 def test_what_kinds_of_day_the_sagas_entries_make_a_date(tmp_path: Path):
-    eve = replace(CLOSED, id="eve", month=3, day=28, year=1220, repeat="once")
-    leap = replace(CLOSED, id="leap", month=2, day=29, day_kind="holy_day")
-    only_named = replace(COUNCIL, month=3, day=1)
+    on_eve = Recurrence(recurs="once", year=1220, month=3, day=28)
+    eve = replace(CLOSED, id="eve", recurrence=on_eve)
+    leap = replace(CLOSED, id="leap", recurrence=LEAP, day_kind="holy_day")
+    on_march = Recurrence(recurs="once", year=1228, month=3, day=1)
+    only_named = replace(COUNCIL, recurrence=on_march)
     path = new_saga(tmp_path, CLOSED, eve, leap, only_named)
-    fair = {"id": "fair", "name": "Fair", "kind": "named_day", "day_kind": "holy_day"}
-    catalog = made_up_pack(tmp_path / "pack", {**fair, "month": 6, "day": 24})
+    fair = {"id": "fair", "name": "Fair", "kind": "event", "day_kind": "holy_day"}
+    on_fair = {"recurs": "yearly", "month": 6, "day": 24}
+    catalog = made_up_pack(tmp_path / "pack", {**fair, **on_fair})
     with SagaReader.open(path) as saga:
 
         def kinds(year: int, month: int, day: int) -> set[str]:
             on = SagaDate(year=year, month=month, day=day)
             return {kind for kind in kinds_on(on, saga, catalog) if kind != "sunday"}
 
-        # The storyguide's own entry and the catalog's named day both count.
+        # The storyguide's own entry and the catalog's event both count.
         both = {"evil_day", "holy_day"}
         assert kinds(1220, 6, 24) == both
         assert kinds(1220, 6, 25) == kinds(1228, 3, 1) == set()
@@ -556,21 +545,18 @@ def test_undo_advance_gives_back_what_was_deleted_changed_and_added(
 
 SAID: dict[str, Any] = {
     "name": "Midsummer",
-    "month": 6,
-    "day": 24,
+    "recurrence": {"recurs": "yearly", "month": 6, "day": 24},
     "day_kind": "holy_day",
 }
 ADDED: dict[str, Any] = {
     **SAID,
     "type": "add_calendar_entry",
-    "repeat": "yearly",
     "storyguide_id": "sg",
 }
 EDITED: dict[str, Any] = {
     **SAID,
     "type": "edit_calendar_entry",
-    "repeat": "once",
-    "year": 1221,
+    "recurrence": {"recurs": "once", "year": 1221, "month": 6, "day": 24},
     "entry_id": "e",
     "read": {"e": 1},
 }
@@ -579,10 +565,6 @@ EDITED: dict[str, Any] = {
 @pytest.mark.parametrize(
     ("message", "wrong"),
     [
-        (ADDED, {"month": 2, "day": 31}),
-        (ADDED, {"day": True}),
-        (ADDED, {"year": 1221}),
-        (ADDED, {"repeat": "monthly"}),
         (ADDED, {"day_kind": "easter_saturday"}),
         (ADDED, {"name": ""}),
         (ADDED, {"name": " \n "}),
@@ -592,15 +574,11 @@ EDITED: dict[str, Any] = {
         (ADDED, {"known": True}),
         (ADDED, {"id": "mine"}),
         (ADDED, {"read": {}}),
-        (EDITED, {"year": None}),
-        (EDITED, {"year": 0}),
-        (EDITED, {"year": 10_000}),
-        (EDITED, {"month": 2, "day": 29}),
         (EDITED, {"storyguide_id": ""}),
         (EDITED, {"entry_id": "../e"}),
     ],
 )
-def test_wire_decoder_refuses_an_entry_with_no_day_or_more_than_it_may_say(
+def test_wire_decoder_refuses_an_entry_that_says_more_than_it_may(
     message: dict[str, Any], wrong: dict[str, Any]
 ):
     whole = {**message, "request_id": "r", "as_role": "storyguide"}
@@ -608,6 +586,84 @@ def test_wire_decoder_refuses_an_entry_with_no_day_or_more_than_it_may_say(
     with pytest.raises(WireProtocolError) as caught:
         decode_client_message(json.dumps({**whole, **wrong}).encode())
     assert caught.value.code == "malformed"
+
+
+#: Each breaks one rule of how an event recurs.
+IMPOSSIBLE: tuple[dict[str, Any], ...] = (
+    {},
+    {"recurs": "daily"},
+    {"recurs": "once", "month": 6, "day": 24},
+    {"recurs": "once", "year": 1221, "month": 2, "day": 29},
+    {"recurs": "once", "year": 10_000, "month": 6, "day": 24},
+    {"recurs": "once", "year": 1221, "month": 6, "day": 24, "last_year": 1230},
+    {"recurs": "yearly", "month": 2, "day": 30},
+    {"recurs": "yearly", "month": 6, "day": True},
+    {"recurs": "yearly", "month": 6, "day": 24, "year": 1221},
+    {"recurs": "easter", "easter_offset": 251},
+    {"recurs": "monthly_weekday", "weekday": "thursday", "which": 5},
+    {"recurs": "monthly_weekday", "weekday": "thursday", "which": 3, "month": 1},
+    {
+        "recurs": "yearly",
+        "month": 6,
+        "day": 24,
+        "first_year": 1230,
+        "last_year": 1220,
+    },
+    {
+        "recurs": "weekday_from",
+        "month": 12,
+        "day": 31,
+        "weekday": "sunday",
+        "first_year": 1220,
+        "last_year": 1220,
+        "hour": 1,
+    },
+)
+
+
+@pytest.mark.parametrize("recurrence", IMPOSSIBLE)
+@pytest.mark.parametrize("message", [ADDED, EDITED], ids=["add", "edit"])
+def test_a_recurrence_with_no_day_never_passes_the_wire(
+    message: dict[str, Any], recurrence: dict[str, Any]
+):
+    whole = {**message, "request_id": "r", "as_role": "storyguide"}
+    with pytest.raises(WireProtocolError) as caught:
+        decode_client_message(json.dumps({**whole, "recurrence": recurrence}).encode())
+    assert caught.value.code == "malformed"
+
+
+def test_an_edit_to_how_an_entry_recurs_keeps_who_knows_of_it_and_its_ratings(
+    tmp_path: Path,
+):
+    """A Revealed entry made monthly, and then over before the saga's date."""
+    mound = _mound(3, ON_OPEN)
+    path = new_saga(tmp_path, OPEN, mound)
+    over = replace(MARKET, first_year=1200, last_year=1210)
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        for version, recurrence in enumerate((MARKET, over), 1):
+            asked = replace(
+                _changes(SG_SEAT, "open", version)["edit"], recurrence=recurrence
+            )
+            assert isinstance(writer.submit(asked).result(10), Applied)
+            (kept,) = _entries(path).values()
+            assert (kept.recurrence, kept.known) == (recurrence, True)
+    with SagaReader.open(path) as saga:
+        assert saga.get(Place, "mound").record == mound
+
+
+def test_a_rating_for_an_entry_counts_each_time_it_comes_round(tmp_path: Path):
+    """The third Thursdays of March and April 1220 are the 19th and the 16th."""
+    market = replace(OPEN, recurrence=MARKET, day_kind="neither")
+    mound = _mound(3, replace(ON_OPEN, rating=8))
+    for month, day, rating in ((3, 19, 8), (4, 16, 8), (4, 9, 3), (4, 23, 3)):
+        folder = tmp_path / f"{month}-{day}"
+        folder.mkdir()
+        today = SagaInfo(name="M", date=SagaDate(year=1220, month=month, day=day))
+        path = new_saga(folder, market, mound, info=today)
+        with SagaReader.open(path) as saga:
+            held, _ = aura_at("mound", saga, load_definitive_edition(), SG)
+        assert held.rating == rating, (month, day)
 
 
 async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
@@ -655,6 +711,7 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         read = {entry.id: stored.version + changes}
         return {"type": kind, "entry_id": entry.id, "read": read}
 
+    once = Recurrence(recurs="once", year=1221, month=6, day=24)
     edited = {**EDITED, **of("edit_calendar_entry", 0)}
     revealed = of("reveal_calendar_entry", 1)
     hidden = of("hide_calendar_entry", 2)
@@ -663,7 +720,7 @@ async def test_a_storyguides_seat_runs_all_five_over_the_wire_and_a_player_none(
         assert (await refused(asked, player=True))["reason"] == "not permitted"
         assert (await ask(asked))["status"] == "applied"
         kept = _entries(saga_path)["Midsummer"]
-        assert kept == replace(entry, year=1221, repeat="once", known=known)
+        assert kept == replace(entry, recurrence=once, known=known)
         # A player's view says neither who runs an entry nor that it is known.
         shown = (replace(kept, known=False, storyguide_id=""),) if known else ()
         if asked is not edited:

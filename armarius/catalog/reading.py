@@ -19,11 +19,10 @@ from pydantic import (
     ValidationError,
 )
 
-from ..records import check_int, check_plain_id
+from ..records import Recurrence, check_int, check_plain_id, is_whole_number
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .conditions import FACT_TAG, FACTS
 from .creation import CreationStage
-from .days import NamedDay
 from .effects import Modifier
 from .entries import (
     ArtEntry,
@@ -34,6 +33,7 @@ from .entries import (
     MythicCompanionKind,
     Spell,
 )
+from .events import Event
 from .gear import Armor, Weapon
 from .quick_starts import QuickStart, SampleChildhood
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
@@ -111,6 +111,19 @@ def _bounded(raw: object) -> object:
     return {**kept, "low": written.get("min", at), "high": written.get("max", at)}
 
 
+_RECURRENCE: Final = frozenset(field.name for field in fields(Recurrence))
+
+
+def _recurring(entry: Mapping[str, object]) -> dict[str, object]:
+    """`entry` with a `recurrence` made of those of its own keys."""
+    _refuse_keys(entry, "recurrence")
+    which = entry.get("which")
+    if which not in (None, "last") and not is_whole_number(which):
+        raise BadField("it is from 1 to 4, or last", "which")
+    kept = {key: value for key, value in entry.items() if key not in _RECURRENCE}
+    return {**kept, "recurrence": {k: entry[k] for k in entry if k in _RECURRENCE}}
+
+
 def _tupled(raw: object) -> object:
     """`raw` with a tuple for each list, as its dataclass keeps it."""
     if isinstance(raw, list):
@@ -123,7 +136,7 @@ def _tupled(raw: object) -> object:
 
 def _as_kept(shape: type[CatalogEntry], raw: dict[str, object]) -> object:
     """An authored entry as `shape` keeps it. The two differ only in how an
-    author writes a kind, a citation and a row's bounds. A key the shape doesn't
+    author writes a kind, a citation, a recurrence and a row's bounds. A key the shape doesn't
     have is left alone, to be refused as unknown."""
     has = {field.name for field in fields(shape)}
     entry = _cited(raw, raw)
@@ -131,6 +144,8 @@ def _as_kept(shape: type[CatalogEntry], raw: dict[str, object]) -> object:
         entry.pop(key, None)
     if "kind" not in has:
         del entry["kind"]
+    if "recurrence" in has:
+        entry = _recurring(entry)
     for key in ("warping", "advice", "lab_work", "no_confidence"):
         if key in has and isinstance(part := raw.get(key), dict):
             with naming(key):
@@ -176,7 +191,7 @@ _AnyEntry = Annotated[
     | Annotated[Spell, _kept(Spell), Tag("spell")]
     | Annotated[Weapon, _kept(Weapon), Tag("weapon")]
     | Annotated[Armor, _kept(Armor), Tag("armor")]
-    | Annotated[NamedDay, _kept(NamedDay), Tag("named_day")]
+    | Annotated[Event, _kept(Event), Tag("event")]
     | Annotated[CitedTable, _kept(CitedTable), Tag("table")]
     | Annotated[CharacterTemplate, _kept(CharacterTemplate), Tag("character_template")]
     | Annotated[QuickStart, _kept(QuickStart), Tag("quick_start")]
@@ -196,6 +211,7 @@ _ONE_ENTRY: TypeAdapter[CatalogEntry] = TypeAdapter(
 
 
 _CITED_PARTS: Final = (("book",), ("page",), ("verified",))
+_RECURRING_PARTS: Final = frozenset((name,) for name in _RECURRENCE)
 
 
 #: A field an author misspelled, safe to say back to them.
@@ -232,11 +248,12 @@ def problem_in(error: ValidationError) -> str:
     elif first["type"] == "union_tag_not_found":
         an_object = isinstance(first["input"], dict)
         words = "it needs a kind" if an_object else "Input should be an object"
-    # An author writes the parts of a citation beside it.
+    # An author writes the parts of a citation and a recurrence beside them.
     where = ".".join(
         str(part)
         for index, part in enumerate(loc)
-        if part != "citation" or loc[index + 1 :] not in _CITED_PARTS
+        if (part != "citation" or loc[index + 1 :] not in _CITED_PARTS)
+        and (part != "recurrence" or loc[index + 1 : index + 2] not in _RECURRING_PARTS)
     )
     return f"{where or 'file'}: {words}"
 

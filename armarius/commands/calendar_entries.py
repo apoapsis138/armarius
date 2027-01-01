@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from ..calendarium import DayKind, kinds_of_day
+from ..calendarium import DayKind, kinds_of_day, recurrence_in_words
 from ..catalog import Catalog
 from ..records import (
     Aura,
@@ -13,7 +13,7 @@ from ..records import (
     DayMark,
     DayRating,
     Place,
-    Repeat,
+    Recurrence,
     SagaDate,
     one_line,
 )
@@ -30,10 +30,7 @@ class AddCalendarEntry(Command):
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     name: str
-    month: int
-    day: int
-    year: int | None = None
-    repeat: Repeat
+    recurrence: Recurrence
     day_kind: DayMark
     #: Whoever adds it, to keep it from the other storyguides; empty for an
     #: entry that is every storyguide's.
@@ -44,10 +41,7 @@ class AddCalendarEntry(Command):
             new = CalendarEntry(
                 id="",
                 name=one_line(self.name),
-                month=self.month,
-                day=self.day,
-                year=self.year,
-                repeat=self.repeat,
+                recurrence=self.recurrence,
                 day_kind=self.day_kind,
                 storyguide_id=self.storyguide_id,
             )
@@ -59,16 +53,13 @@ class AddCalendarEntry(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditCalendarEntry(Command):
-    """Give a Calendar entry this name, day and kind. Whether the players know
+    """Give a Calendar entry this name, recurrence and kind. Whether the players know
     of it, and who runs it, stay as they are."""
 
     read: RecordsRead
     entry_id: str
     name: str
-    month: int
-    day: int
-    year: int | None = None
-    repeat: Repeat
+    recurrence: Recurrence
     day_kind: DayMark
 
     def apply(self, change: Change) -> str:
@@ -77,10 +68,7 @@ class EditCalendarEntry(Command):
             new = replace(
                 old,
                 name=one_line(self.name),
-                month=self.month,
-                day=self.day,
-                year=self.year,
-                repeat=self.repeat,
+                recurrence=self.recurrence,
                 day_kind=self.day_kind,
             )
         except ValueError as error:
@@ -149,7 +137,8 @@ class RevealCalendarEntry(Command):
         if entry.known:
             raise Refusal("That Calendar entry is already Revealed.")
         change.write.put(replace(entry, known=True))
-        return f"The Calendar entry {entry.name} was Revealed."
+        falls = recurrence_in_words(entry.recurrence)
+        return f"The Calendar entry {entry.name} was Revealed. It falls {falls}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -195,4 +184,4 @@ def kinds_on(
         for stored in saga.find(CalendarEntry)
         if viewer is None or can_read(viewer, stored.record)
     ]
-    return kinds_of_day(date, catalog.named_days, entries)
+    return kinds_of_day(date, catalog.events, entries)

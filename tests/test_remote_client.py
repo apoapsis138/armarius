@@ -304,7 +304,10 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
     made_up: store_kinds.Kind[Record] = store_kinds.Kind("familiar", Familiar)
     kinds = (*store_kinds.KINDS, made_up)
 
-    not_words = {"month": 6, "day": 24, "repeat": "yearly", "day_kind": "neither"}
+    not_words: dict[str, Any] = {
+        "recurrence": {"recurs": "yearly", "month": 6, "day": 24},
+        "day_kind": "neither",
+    }
 
     def view(*sent: store_kinds.Kind[Record]) -> dict[str, Any]:
         return {

@@ -41,8 +41,8 @@ class Today:
     """What of a day an aura may turn on."""
 
     kinds: frozenset[DayKind] = frozenset()
-    #: The names of the catalog's named days that fall on it, by id.
-    named_days: Mapping[str, str] = field(default_factory=dict[str, str])
+    #: The names of the catalog's events that fall on it, by id.
+    events: Mapping[str, str] = field(default_factory=dict[str, str])
     #: The names of the saga's Calendar entries that fall on it, by id.
     entries: Mapping[str, str] = field(default_factory=dict[str, str])
 
@@ -125,10 +125,10 @@ def _rated(
     aura: Aura, today: Today, changes: AuraChanges
 ) -> tuple[int, tuple[str, ...], tuple[DayRating, ...]]:
     """The aura's rating on the day, 0 if it isn't there, the reasons for it, and
-    those of its own ratings that give it. One for a named day comes first, then
+    those of its own ratings that give it. One for an event comes first, then
     one for a kind of day, then its usual rating with the most that the kinds of
     day raise and lower it by."""
-    own = [*_for_named_days(aura, today)] or [
+    own = [*_for_events(aura, today)] or [
         (each, _KIND_WORDS[each.day_kind])
         for each in aura.day_ratings
         if each.day_kind is not None and each.day_kind in today.kinds
@@ -155,10 +155,10 @@ def _rated(
     return rating, words, ()
 
 
-def _for_named_days(aura: Aura, today: Today) -> Iterator[tuple[DayRating, str]]:
+def _for_events(aura: Aura, today: Today) -> Iterator[tuple[DayRating, str]]:
     for each in aura.day_ratings:
         for names, day in (
-            (today.named_days, each.named_day),
+            (today.events, each.event),
             (today.entries, each.entry_id),
         ):
             if day is not None and day in names:

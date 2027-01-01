@@ -541,10 +541,15 @@ all that falls due on the way, in order of time. It rests early on a day that
 needs the storyguide, and never passes the season's last night.
 _Avoid_: Pass days, skip, fast-forward
 
-**Named day**:
-A day of the year with a name, on a fixed date or so many days from Easter,
-from a Content pack or a Saga source.
-_Avoid_: Holiday, event
+**Event**:
+Anything named on the saga's calendar, with how it recurs: once, every year or
+every month, on a date, a weekday or so many days from Easter. It is an
+imported event or a Calendar entry. A Story event is another thing.
+_Avoid_: Named day, holiday
+
+**Imported event**:
+An event from a Content pack, a Saga source or a file.
+_Avoid_: Named day, pack event
 
 **Holy day**:
 A day marked as sacred, on which the power of the Dominion increases, as it
@@ -609,10 +614,9 @@ covenant: its Diary and the diaries of what lies at its place.
 _Avoid_: Diary (which is one record's own)
 
 **Calendar entry**:
-A named day the storyguide marks on the saga's calendar, once or every year,
-that belongs to no other record: a council, a feast, an evil day. It may say
-that the day is a holy or an evil one, and is closed to the players until
-Revealed.
+An event the storyguide marks on the saga's calendar, that belongs to no other
+record: a council, a market, an evil day. It says how it recurs, may say that
+its days are holy or evil ones, and is closed to the players until Revealed.
 
 **Needs You**:
 Everything in the saga waiting on the storyguide, gathered afresh from every
