@@ -28,9 +28,11 @@ from .records import (
     SagaDate,
     Season,
     Weekday,
+    date_in,
     day_number,
     days_in_month,
     days_until,
+    first_weekday_from,
 )
 
 _MONTHS: Final = (
@@ -142,7 +144,10 @@ def _nth_weekday(recurrence: Recurrence, year: int, month: int) -> SagaDate:
 
 
 def _on_its_date(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
-    return recurrence.date_in(year) if month == recurrence.month else None
+    if month != recurrence.month:
+        return None
+    assert recurrence.day is not None
+    return date_in(year, month, recurrence.day)
 
 
 def _from_easter(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
@@ -158,12 +163,9 @@ def _nth_in_its_month(recurrence: Recurrence, year: int, month: int) -> SagaDate
 def _weekday_from(recurrence: Recurrence, year: int, month: int) -> SagaDate | None:
     if month != recurrence.month:
         return None
-    assert recurrence.weekday is not None
-    start = recurrence.date_in(year)
-    ahead = days_until(start, recurrence.weekday)
-    if (year, month) == (LAST_YEAR, 12) and start.day + ahead > 31:
-        return None
-    return days_later(start, ahead)
+    assert recurrence.day is not None and recurrence.weekday is not None
+    start = date_in(year, month, recurrence.day)
+    return first_weekday_from(start, recurrence.weekday)
 
 
 #: For each way of recurring, the day counted from one month of a year, or None

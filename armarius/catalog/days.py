@@ -64,7 +64,7 @@ class NamedDay(CatalogEntry):
 
     @property
     def recurrence(self) -> Recurrence:
-        """How it comes round."""
+        """Its day, as the calendar's date questions ask for it."""
         if self.easter_offset is not None:
             return Recurrence(recurs="easter", easter_offset=self.easter_offset)
         return Recurrence(recurs="yearly", month=self.month, day=self.day)

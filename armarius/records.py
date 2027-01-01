@@ -509,6 +509,23 @@ def days_until(start: SagaDate, weekday: Weekday) -> int:
     return (WEEKDAYS.index(weekday) - began) % len(WEEKDAYS)
 
 
+def date_in(year: int, month: int, day: int) -> SagaDate:
+    """The morning of that day in `year`. 29 February is the 28th in a year
+    without one."""
+    return SagaDate(year=year, month=month, day=min(day, days_in_month(year, month)))
+
+
+def first_weekday_from(start: SagaDate, weekday: Weekday) -> SagaDate | None:
+    """The morning of the first such weekday on or after `start`; None past the
+    end of the calendar."""
+    year, month = start.year, start.month
+    day = start.day + days_until(start, weekday)
+    if day > (length := days_in_month(year, month)):
+        turned, month = divmod(month, 12)
+        year, month, day = year + turned, month + 1, day - length
+    return None if year > LAST_YEAR else SagaDate(year=year, month=month, day=day)
+
+
 #: How an event comes round: once, every year on a date or so many days from
 #: Easter Sunday, every year or every month on a weekday of the month, or every
 #: year on the first weekday on or after a date.
@@ -516,8 +533,10 @@ Recurs = Literal[
     "once", "yearly", "easter", "yearly_weekday", "monthly_weekday", "weekday_from"
 ]
 #: Which of a month's weekdays. No fifth, as only some months have one.
-Which = Literal[1, 2, 3, 4, "last"]
-WHICH: Final[tuple[Which, ...]] = get_args(Which)
+#: The number is a plain int, as pydantic takes `true` and 1.0 for a 1 in a
+#: `Literal` even when strict.
+Which = int | Literal["last"]
+WHICH: Final[tuple[Which, ...]] = (1, 2, 3, 4, "last")
 
 #: How far from Easter an event may be. Easter is from 22 March to 25 April,
 #: so each year has the day exactly once.
@@ -618,21 +637,14 @@ class Recurrence(Kept):
         late December can miss a year, by landing in the next."""
         if self.recurs != "weekday_from":
             return True
+        assert self.month is not None and self.day is not None
+        assert self.weekday is not None
         for counted in range(max(year - 1, FIRST_YEAR), year + 1):
-            start = self.date_in(counted)
-            assert self.weekday is not None
-            turns = (
-                start.month == 12 and start.day + days_until(start, self.weekday) > 31
-            )
-            if turns == (counted < year):
+            start = date_in(counted, self.month, self.day)
+            found = first_weekday_from(start, self.weekday)
+            if found is not None and found.year == year:
                 return True
         return False
-
-    def date_in(self, year: int) -> SagaDate:
-        """Its month and day in `year`, for a way that has both."""
-        assert self.month is not None and self.day is not None
-        day = min(self.day, days_in_month(year, self.month))
-        return SagaDate(year=year, month=self.month, day=day)
 
 
 class Record(Kept):
@@ -962,7 +974,7 @@ class CalendarEntry(Record):
 
     @property
     def recurrence(self) -> Recurrence:
-        """How it comes round."""
+        """`repeat` and its day, as the calendar's date questions ask for them."""
         return Recurrence(
             recurs=self.repeat, year=self.year, month=self.month, day=self.day
         )

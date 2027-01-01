@@ -3,13 +3,17 @@ time."""
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Callable
 from decimal import Decimal
+from types import FrameType
 from typing import Any
 
 import pytest
 from conftest import PURE_MEMORY
 from hypothesis import example, given
 from hypothesis import strategies as st
+from pydantic import TypeAdapter, ValidationError
 
 from armarius.calendarium import (
     days_later,
@@ -28,6 +32,8 @@ from armarius.records import (
     SagaDate,
     days_in_month,
 )
+
+type TraceFunction = Callable[[FrameType, str, object], TraceFunction]
 
 
 def on(year: int, month: int, day: int, *, night: bool = False) -> SagaDate:
@@ -148,21 +154,28 @@ def test_the_next_day_an_event_falls_on(
 )
 @pytest.mark.parametrize("after", [on(1, 1, 1), on(5000, 6, 1), on(9999, 12, 31)])
 def test_extreme_years_are_answered_without_searching_them(
-    patch: dict[str, Any], after: SagaDate, monkeypatch: pytest.MonkeyPatch
+    patch: dict[str, Any], after: SagaDate
 ) -> None:
-    """A Content pack's author chooses these years."""
-    asked: list[int] = []
+    """A Content pack's author chooses these years. The lines run are counted:
+    a search through the years would run at least one for each."""
+    recurrence = Recurrence(recurs="easter", easter_offset=0, **patch)
+    lines = 0
 
-    def counting(year: int) -> SagaDate:
-        asked.append(year)
-        return easter(year)
+    def counting(frame: FrameType, event: str, arg: object) -> TraceFunction:
+        nonlocal lines
+        lines += event == "line"
+        return counting
 
-    monkeypatch.setattr("armarius.calendarium.easter", counting)
-    found = next_after(Recurrence(recurs="easter", easter_offset=0, **patch), after)
+    traced = sys.gettrace()
+    sys.settrace(counting)
+    try:
+        found = next_after(recurrence, after)
+    finally:
+        sys.settrace(traced)
+    assert lines < 4000
     first, last = patch.get("first_year", 1), patch.get("last_year", 9999)
     assert found is None or first <= found.year <= last
     assert (found is None) == (after >= easter(last) or after.year > last)
-    assert len(asked) <= 15
 
 
 @st.composite
@@ -212,18 +225,18 @@ def test_the_next_day_agrees_with_stepping_to_it(
 ) -> None:
     found = next_after(recurrence, after)
     assert found is None or (found > after and not found.night)
-    day = after
+    first, last = recurrence.years
+    day = after if after.year >= first else on(first - 1, 12, 31)
     for _ in range(800):
         if (day.year, day.month, day.day) == (9999, 12, 31):
-            assert found is None
-            return
+            break
         day = days_later(day, 1)
         if falls_on(recurrence, day):
             assert found == on(day.year, day.month, day.day)
             return
-    # Nothing in over two years: it is still to begin, or is over.
-    first, last = recurrence.years
-    assert found is None if last < day.year else found and found.year >= first
+    else:
+        assert last < day.year
+    assert found is None
 
 
 def plainly_falls(recurrence: Recurrence, date: SagaDate) -> bool:
@@ -345,3 +358,14 @@ def test_an_event_is_refused_only_in_a_year_it_never_comes(name: str, day: int) 
         else:
             with pytest.raises(BadField):
                 Recurrence(**asked, first_year=year, last_year=year)
+
+
+@pytest.mark.parametrize("which", ["true", "1.0", '"1"'])
+def test_json_gives_which_as_a_whole_number_or_last(which: str) -> None:
+    """Pydantic reads what comes from a pack, a seat or a saved saga."""
+    said = '{"recurs": "monthly_weekday", "weekday": "monday", "which": %s}'
+    reader = TypeAdapter(Recurrence)
+    assert reader.validate_json(said % 1) == FIRST_MONDAY
+    assert reader.validate_json(said % '"last"').which == "last"
+    with pytest.raises(ValidationError):
+        reader.validate_json(said % which)
