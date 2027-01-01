@@ -19,8 +19,6 @@ WORK_CITATION: Final = Citation(book=DE_BOOK, page=376, verified=True)
 #: "A character can never have more than four free seasons in a year."
 MOST_FREE_CITATION: Final = Citation(book=DE_BOOK, page=91, verified=True)
 SEASONS_IN_YEAR: Final = len(SEASONS)
-#: What anyone owes whose type the catalog has nothing of.
-ORDINARY_WORK: Final = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,8 +39,8 @@ def seasons_of_work(context: RuleContext, year: int) -> YearsWork:
     of_type = context.allowance
     owed = Line(
         source_id="seasons_of_work",
-        label=f"Being a {of_type.name}" if of_type else "Anyone",
-        amount=of_type.seasons_of_work if of_type else ORDINARY_WORK,
+        label=f"Being a {of_type.name}" if of_type else "No type known",
+        amount=of_type.seasons_of_work if of_type else 0,
         citation=WORK_CITATION,
     )
     added, unknown = collect_modifiers(context, "seasons_of_work")

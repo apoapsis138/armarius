@@ -12,7 +12,7 @@ from conftest import assert_refused_unchanged, new_saga, writer_on
 from season_kit import SPRING, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import Catalog, load_definitive_edition
 from armarius.commands import (
     Applied,
     Command,
@@ -119,6 +119,11 @@ def test_what_a_year_asks_of_someone_who_isnt_a_magus(
 def test_what_a_year_asks_of_a_magus(held: tuple[str, ...], work: int, free: int):
     owed = seasons_of_work(holding(*held, type="magus"), 1220)
     assert (owed.work.total, owed.free) == (work, free)
+
+
+def test_no_work_is_asked_of_a_type_the_catalog_says_nothing_of():
+    magus = replace(holding(type="magus"), catalog=Catalog({}))
+    assert seasons_of_work(magus, 1220).work.total == 0
 
 
 def test_a_fluctuating_fortune_is_wealthy_one_year_and_poor_the_next():
