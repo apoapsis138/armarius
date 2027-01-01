@@ -1,5 +1,5 @@
 """The Settings window the title bar's gear opens: the theme the desktop
-is drawn in, light or dark.
+is drawn in, light or dark, its sounds and movements, and its cautions.
 
 It stays open beside the page without blocking it. The theme is chosen in
 a selector over the registry (style.liveries.THEMES): closed, it shows the
@@ -17,6 +17,7 @@ the theme and brightness and remembers them.
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 import shiboken6
 from PySide6.QtCore import (
@@ -56,6 +57,7 @@ from . import image_cache, pictures
 from .cautions import CautionsPart
 from .choices import OwnRows, paint_choice
 from .plain_text import set_plain_tooltip
+from .sound_and_motion import SoundAndMotionPart
 from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
@@ -383,7 +385,13 @@ class SettingsWindow(Window):
         beside.addWidget(self.themes, 1)
         beside.addWidget(self.brightness, 0, Qt.AlignmentFlag.AlignVCenter)
         self.column.addLayout(beside)
-        self.cautions = CautionsPart(p, self._cautions_unsaved)
+        self.sound_and_motion = SoundAndMotionPart(
+            p, partial(self._unsaved, "This Choice Wasn't Saved")
+        )
+        self.column.addWidget(self.sound_and_motion)
+        self.cautions = CautionsPart(
+            p, partial(self._unsaved, "The Cautions Weren't Reset")
+        )
         self.column.addWidget(self.cautions)
         self.column.addStretch(1)
         self.add_close_row()
@@ -430,17 +438,18 @@ class SettingsWindow(Window):
                 with QSignalBlocker(self.themes):
                     self.themes.setCurrentIndex(at)
         self.brightness.set_palette(p, dark)
+        self.sound_and_motion.set_palette(p)
         self.cautions.set_palette(p)
         self.themes.update()
         self.resize(self.width(), self.sizeHint().height())
         self.update()
 
-    def _cautions_unsaved(self, error: OSError) -> None:
+    def _unsaved(self, title: str, error: OSError) -> None:
         # start-up: load the notice only on a settings write failure.
         from .notice import Notice, reason
 
         why = reason(error, paths.settings_file())
-        Notice("The Cautions Weren't Reset", why, self.p, self).exec()
+        Notice(title, why, self.p, self).exec()
 
     def _picked(self, at: int) -> None:
         name = self.themes.itemData(at, NAME_ROLE)

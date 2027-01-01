@@ -8,15 +8,16 @@ import math
 from collections.abc import Callable
 from typing import Literal
 
-from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRect, QRectF, Qt
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import (
     QColor,
-    QKeyEvent,
+    QFocusEvent,
     QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
     QPixmap,
+    QResizeEvent,
 )
 from PySide6.QtWidgets import QWidget
 
@@ -52,6 +53,12 @@ STARTS: dict[Step, int] = {
     step: sum(ms for _earlier, ms in STEPS[:index])
     for index, (step, _ms) in enumerate(STEPS)
 }
+#: The keyboard leaves the dial for these without going to what it covers:
+#: another window, or a menu.
+_STILL_ITS_OWN = (
+    Qt.FocusReason.ActiveWindowFocusReason,
+    Qt.FocusReason.PopupFocusReason,
+)
 _EASE = QEasingCurve(QEasingCurve.Type.OutCubic)
 
 
@@ -117,6 +124,7 @@ class SeasonDial(QWidget):
         self.shown = 1.0
         self._ended = False
         self.setGeometry(area)
+        host.installEventFilter(self)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         scale = max(1.0, host.devicePixelRatioF())
         self._small = {
@@ -178,6 +186,8 @@ class SeasonDial(QWidget):
         )
 
     def draw_at(self, ms: float) -> None:
+        if self._ended:
+            return
         if not motion.moving():
             self.finish()
             return
@@ -196,17 +206,30 @@ class SeasonDial(QWidget):
         self.deleteLater()
 
     def event(self, event: QEvent) -> bool:
-        # Accepted here, a key ends the dial and is no shortcut of the window's.
+        # Accepted here, a key is no shortcut of the window's, and Tab ends the
+        # dial as any other key does.
         if event.type() == QEvent.Type.ShortcutOverride:
             event.accept()
+            return True
+        if event.type() == QEvent.Type.KeyPress:
+            self.finish()
             return True
         return super().event(event)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.finish()
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        self.finish()
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        """End when the keyboard goes to something else in the window, such as
+        Help, so that no key acts on what the dial covers."""
+        if event.reason() not in _STILL_ITS_OWN:
+            self.finish()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Grow and shrink with the window it lies over."""
+        if isinstance(event, QResizeEvent) and watched is self.parent():
+            self.resize(self.size() + event.size() - event.oldSize())
+        return super().eventFilter(watched, event)
 
     def card(self) -> QRectF:
         width = min(440.0, self.width() - 32.0)
@@ -327,6 +350,7 @@ def turn_the_dial(
     """Sound the season `turn` came to, and turn the dial to it over `area` of
     `host`. With no motion there is only the sound."""
     sound_the_season(turn.now.season)
+    motion.choose_again()
     if not motion.moving():
         return None
     dial = SeasonDial(host, area, turn, p, done)

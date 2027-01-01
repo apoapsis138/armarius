@@ -28,7 +28,7 @@ from ..rules.dice import SystemDice
 from ..seats import DESKTOP
 from ..store import SagaReader, StoreError
 from .season_turn import SeasonWatch
-from .waiting import waited
+from .waiting import waited, when_free
 
 if TYPE_CHECKING:
     from ..port.pages import Page
@@ -93,8 +93,12 @@ class OpenSaga(QObject):
     def _pass_on(self, event: ChangeEvent) -> None:
         if not self._closed:
             self.changed.emit(event)
+        if event.saga:
+            when_free(self._see_season)
+
+    def _see_season(self) -> None:
         # The pages hear first, and may close a saga they can no longer read.
-        if event.saga and not self._closed:
+        if not self._closed:
             with suppress(StoreError):  # the next page drawn says why
                 self.seasons.see(self.reader.info())
 

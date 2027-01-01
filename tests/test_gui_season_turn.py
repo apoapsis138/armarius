@@ -3,8 +3,11 @@ weather and the season's sound, by the settings of the computer it is on."""
 
 from __future__ import annotations
 
+import sys
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from conftest import assert_refused_unchanged, new_saga
@@ -18,6 +21,7 @@ from gui_kit import (
 )
 from joined_kit import joined
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from season_kit import advance
@@ -28,11 +32,14 @@ from seat_kit import (
 )
 from test_port_calendarium import INFO
 
+from armarius import artwork, settings
 from armarius.calendarium import SeasonYear
 from armarius.commands import Applied, SingleWriter
 from armarius.gui import motion, season_dial, sounds
+from armarius.gui.notice import Notice
 from armarius.gui.season_dial import SeasonDial
 from armarius.gui.season_panel import SeasonPanel
+from armarius.gui.sound_and_motion import SoundAndMotionPart
 from armarius.gui.window import MainWindow
 from armarius.records import LAST_YEAR, SagaDate
 from armarius.remote.host import RemoteHost
@@ -40,6 +47,7 @@ from armarius.remote.identity import HostIdentity
 
 SUMMER, AUTUMN = SeasonYear("Summer", 1220), SeasonYear("Autumn", 1220)
 WINTER = SeasonYear("Winter", 1220)
+SEPTEMBER = SagaDate(year=1220, month=9, day=1)
 
 
 class Heard:
@@ -61,7 +69,10 @@ def heard_fixture(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 @pytest.fixture(name="moving")
 def moving_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(motion, "_player", motion.Moving())
+    """A computer whose Windows animates, with nothing set here."""
+    monkeypatch.delenv(motion.ENV_VAR)
+    monkeypatch.setattr(motion, "windows_animates", lambda: True)
+    monkeypatch.setattr(motion, "_player", None)
 
 
 @pytest.fixture(name="saga_path")
@@ -102,6 +113,7 @@ def on_top(dial: SeasonDial, ms: float) -> str:
 
 
 @pytest.mark.usefixtures("path", "moving")
+@pytest.mark.shows("page/saga | Season dial shown after Advance or Undo")
 def test_the_dial_turns_on_with_advance_season_and_back_with_its_undo(
     window: MainWindow, heard: list[str]
 ) -> None:
@@ -126,7 +138,7 @@ def test_the_dial_turns_on_with_advance_season_and_back_with_its_undo(
 
 
 @pytest.mark.usefixtures("path", "moving")
-@pytest.mark.parametrize("key", [Qt.Key.Key_Escape, Qt.Key.Key_Q, None])
+@pytest.mark.parametrize("key", [Qt.Key.Key_Escape, Qt.Key.Key_Q, Qt.Key.Key_Tab, None])
 def test_a_key_or_a_click_ends_the_dial_and_does_nothing_else(
     window: MainWindow, key: Qt.Key | None
 ) -> None:
@@ -146,9 +158,20 @@ def test_a_key_or_a_click_ends_the_dial_and_does_nothing_else(
 
 
 @pytest.mark.usefixtures("moving")
-def test_the_dial_goes_when_it_has_run_and_when_its_saga_is_closed(
+def test_the_dial_goes_when_it_has_run_and_when_its_saga_is_left(
     window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    end_season(window)
+    (dial,) = dials(window)
+    before = window.size()
+    window.resize(before.width() + 60, before.height() + 40)
+    QApplication.processEvents()
+    assert dial.geometry() == window.sheet_layout.geometry()
+    # Help, or another page, takes the keyboard and the dial's place.
+    window.help.open()
+    assert dials(window) == []
+    window.open_saga(path)
+    open_chapter(window, "Calendarium")
     end_season(window)
     assert len(dials(window)) == 1
     window.close_saga()
@@ -164,14 +187,17 @@ def test_the_dial_goes_when_it_has_run_and_when_its_saga_is_closed(
     assert wait_until(lambda: dials(window) == [])
 
 
-@pytest.mark.usefixtures("path")
+@pytest.mark.usefixtures("path", "moving")
 def test_reduce_motion_leaves_only_the_seasons_sound(
     window: MainWindow, heard: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # It follows Windows until it is set, though Windows changes meanwhile.
+    assert motion.moving()
+    monkeypatch.setattr(motion, "windows_animates", lambda: False)
     end_season(window)
     assert (dials(window), heard) == ([], ["autumn"])
 
-    monkeypatch.setattr(motion, "_player", motion.Moving())
+    monkeypatch.setattr(motion, "windows_animates", lambda: True)
     undo(window)
     assert len(dials(window)) == 1
     # Turned on while the dial runs, it ends the dial there.
@@ -216,3 +242,128 @@ def test_a_joined_seat_turns_its_own_dial_by_its_own_settings(
     assert isinstance(advance(writer, saga_path), Applied)
     assert wait_until(lambda: heard == ["autumn", "winter"])
     assert dials(window) == []
+
+
+def settings_part(window: MainWindow) -> SoundAndMotionPart:
+    window.open_settings()
+    (part,) = window.findChildren(SoundAndMotionPart)
+    return part
+
+
+@pytest.mark.usefixtures("path", "moving")
+@pytest.mark.shows("page/shelf | Settings window: Sounds")
+def test_sounds_start_on_and_settings_turns_them_off(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    part = settings_part(window)
+    assert part.sounds.isChecked() and sounds.enabled()
+    part.sounds.click()
+    assert not sounds.enabled()
+    # Chosen as on a computer with speakers, and not as the other tests are.
+    monkeypatch.delenv(sounds.ENV_VAR)
+    monkeypatch.setattr(sounds, "Windows", lambda: pytest.fail("It made a sound."))
+    end_season(window)
+    assert len(dials(window)) == 1
+
+
+@pytest.mark.usefixtures("path", "moving")
+@pytest.mark.shows("page/shelf | Settings window: Reduce motion")
+def test_reduce_motion_ticked_in_settings_ends_a_dial_and_starts_no_more(
+    window: MainWindow, heard: list[str]
+) -> None:
+    end_season(window)
+    assert len(dials(window)) == 1
+    part = settings_part(window)
+    assert not part.motion.isChecked()
+    part.motion.click()
+    assert motion.reduced()
+    assert wait_until(lambda: dials(window) == [])
+    undo(window)
+    assert dials(window) == [] and heard == ["autumn", "summer"]
+    part.motion.click()
+    part.window().close()
+    window.activateWindow()
+    QApplication.processEvents()
+    end_season(window)
+    assert len(dials(window)) == 1
+
+
+@pytest.mark.usefixtures("path", "moving")
+@pytest.mark.shows("page/shelf | Settings window: Season weather")
+def test_season_weather_turned_off_leaves_the_dial_and_its_sound(
+    window: MainWindow, heard: list[str]
+) -> None:
+    def leaves_falling() -> QImage:
+        """The dial at a moment when autumn's leaves fall, if they do."""
+        end_season(window)
+        undo(window)
+        (dial,) = dials(window)
+        dial.draw_at(250)
+        return dial.grab().toImage()
+
+    with_weather = leaves_falling()
+    assert leaves_falling() == with_weather
+    part = settings_part(window)
+    assert part.weather.isChecked()
+    part.weather.click()
+    assert leaves_falling() != with_weather
+    assert heard == ["autumn", "summer"] * 3
+
+
+def test_a_choice_that_cannot_be_kept_goes_back_and_says_why(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(**_changes: object) -> None:
+        raise OSError("disk full")
+
+    said: list[str] = []
+
+    def told(notice: Notice) -> int:
+        said.append(notice.windowTitle())
+        return 0
+
+    part = settings_part(window)
+    monkeypatch.setattr(settings, "update_settings", full)
+    monkeypatch.setattr(Notice, "exec", told)
+    for box in (part.sounds, part.motion, part.weather):
+        was = box.isChecked()
+        box.click()
+        assert box.isChecked() == was
+    assert said == ["This Choice Wasn't Saved"] * 3
+
+
+def test_a_computer_with_no_sound_device_stays_silent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tried: list[str] = []
+
+    def refuses(path: str, _flags: int) -> None:
+        tried.append(path)
+        raise RuntimeError("Failed to play sound")
+
+    winsound = SimpleNamespace(
+        PlaySound=refuses, SND_FILENAME=0, SND_ASYNC=0, SND_NODEFAULT=0
+    )
+    monkeypatch.setitem(sys.modules, "winsound", winsound)
+    monkeypatch.setattr(sys, "platform", "win32")
+    cue = artwork.SOUNDS["autumn"]
+    sounds.Windows(Mock(spec=sounds.AwakeLink)).play(cue)
+    assert tried == [str(cue)]
+
+
+def test_a_seat_left_shows_nothing_over_the_saga_opened_next(
+    window: MainWindow,
+    host: RemoteHost,
+    identity: HostIdentity,
+    sagas: Path,
+    heard: list[str],
+) -> None:
+    joined(window, host, identity)
+    seat = window.joined
+    assert seat is not None
+    later = replace(seat.view, info=replace(INFO, date=SEPTEMBER))
+    path = new_saga(sagas, info=INFO)
+    window.open_saga(path)
+    # Its host's word was on the way as the seat was left.
+    seat.view_updated.emit(later, "player")
+    assert heard == []

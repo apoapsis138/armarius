@@ -71,22 +71,18 @@ class SeasonShow:
         # start-up: load the dial and the sounds only when a season turns.
         from .season_dial import turn_the_dial
 
-        if self._dial is None:
-            self._focus = window.focusWidget()
-            self._place = widgets.focused(window.page())
         self.stop()
+        self._focus = window.focusWidget()
+        self._place = widgets.focused(window.page())
         area = window.sheet_layout.geometry()
         self._dial = turn_the_dial(window, area, turn, window.palette_, self._over)
 
     def stop(self) -> None:
-        dial, self._dial = self._dial, None
-        if dial is not None and shiboken6.isValid(dial):
-            dial.finish()
+        if self._dial is not None and shiboken6.isValid(self._dial):
+            self._dial.finish()
 
     def _over(self, dial: SeasonDial) -> None:
         """Give the keyboard back, unless it has gone elsewhere since."""
-        if dial is not self._dial:
-            return
         self._dial = None
         focus, self._focus = self._focus, None
         if self._window.focusWidget() is not dial:

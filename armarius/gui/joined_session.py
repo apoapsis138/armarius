@@ -82,7 +82,12 @@ class JoinedSession(QObject):
         if isinstance(view, RemoteView):
             self.view, self.role = view, cast("Role", role)
             self.source.refresh()
-            self.seasons.see(view.info)
+            when_free(self._see_season)
+
+    def _see_season(self) -> None:
+        # Kept for later, it may come after the seat has been left.
+        if self._window.joined is self:
+            self.seasons.see(self.view.info)
 
     @Slot()
     def _on_lost(self) -> None:
