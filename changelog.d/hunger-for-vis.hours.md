@@ -1,0 +1,1 @@
+**Hunger for (Form) Magic, worked out each season.** On a season's last night, such a character consumes a pawn of their Form's vis, or loses a Long-Term Fatigue level that rest doesn't give back (DE p. 133). The Calendarium marks that day for the storyguide and the character's own player, and for nobody else.

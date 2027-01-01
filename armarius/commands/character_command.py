@@ -14,7 +14,7 @@ from typing import ClassVar, final
 
 from ..catalog import Catalog
 from ..records import Character
-from ..rules import NO_AURA, Check, RuleContext
+from ..rules import NO_AURA, Check, RuleContext, without_ended_hungers
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
@@ -100,6 +100,11 @@ class CharacterCommand(Command):
         """The Diary's words for it, from the character as whoever plays them
         may read them."""
 
+    def for_storyguide(self, before: RuleContext) -> tuple[str, ...]:
+        """More for the Diary that only the character's own storyguide may
+        read, such as what a player isn't to know of what they did."""
+        return ()
+
     @final
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
@@ -108,10 +113,14 @@ class CharacterCommand(Command):
             character = self.changed(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
+        character = without_ended_hungers(
+            replace(context, character=character), context.saga.date
+        )
         if self.saves_unchanged or character != context.character:
             change.write.put(character)
         after = replace(context, character=character)
         shown = as_player_sees(after, change.saga)
         if character.play_state == "In Creation":
             change.checks.extend(run_checks(self.checks, shown))
+        change.for_storyguide.extend(self.for_storyguide(context))
         return self.said(as_player_sees(context, change.saga), shown)

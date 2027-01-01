@@ -63,7 +63,13 @@ from .house_rules import (
 )
 from .personality import RollPersonality, RollReputation
 from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
-from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis
+from .raw_vis import (
+    AddRawVis,
+    DeleteRawVis,
+    EditRawVis,
+    GiveRawVis,
+    SetTaintedVisUsed,
+)
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
 from .season_plans import PlanSeason, SetDefaultPlan
@@ -88,6 +94,7 @@ from .switches import (
 )
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 from .templates import CreateAndTake, CreateFromTemplate
+from .vis_hunger import ConsumeVisPawn
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -161,6 +168,7 @@ def _may_act_for(
     asked: AddCondition
     | AddRawVis
     | AggravateLingeringInjury
+    | ConsumeVisPawn
     | CreationCommand
     | DeleteCondition
     | DeleteRawVis
@@ -244,6 +252,7 @@ def _runs_the_character(
     | RollCommand
     | SaveTraditionAndJoin
     | SetDeathProphecyMet
+    | SetTaintedVisUsed
     | SetDefaultPlan
     | TakeBackDeath,
     saga: SagaReads,
@@ -383,6 +392,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     EditRawVis: _may_change_vis,
     DeleteRawVis: _may_act_for,
     GiveRawVis: _may_act_for,
+    SetTaintedVisUsed: _runs_the_character,
+    ConsumeVisPawn: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
     PlanSeason: _may_plan_season,
     SetDefaultPlan: _runs_the_character,

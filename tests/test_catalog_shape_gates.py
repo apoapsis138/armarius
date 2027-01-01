@@ -14,7 +14,8 @@ from pydantic import TypeAdapter
 
 from armarius import catalog
 from armarius.catalog import Authored, CatalogEntry, Closes, Opens
-from armarius.catalog.conditions import BY_NAME, facts_by_name
+from armarius.catalog.conditions import BY_NAME
+from armarius.catalog.fact_names import facts_by_name
 
 MOST_LINES = 700
 MOST_FIELDS = 12

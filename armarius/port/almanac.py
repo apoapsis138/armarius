@@ -1,5 +1,5 @@
 """What the days of a saga hold for one viewer: its Calendar entries, the
-events of its sources and, for a storyguide, what falls due on them. The month
+events of its sources and what they may know falls due on them. The month
 on show and the forms that move the date both read it, so they agree."""
 
 from __future__ import annotations
@@ -30,10 +30,18 @@ from ..records import (
     Character,
     Recurrence,
     SagaDate,
+    SagaInfo,
     days_in_month,
     days_until,
 )
-from ..rules import has_days, next_hard_travel, recoveries_due
+from ..rules import (
+    NO_AURA,
+    RuleContext,
+    has_days,
+    next_hard_travel,
+    recoveries_due,
+    unsettled_hungers,
+)
 from ..seats import Viewer, readable
 from ..store import SagaReads
 
@@ -145,11 +153,12 @@ class Almanac:
     """What one viewer may know of the saga's days, read in one snapshot."""
 
     now: SagaDate
-    #: Whether the viewer may move the date, and so is told what falls due.
+    #: Whether the viewer may move the date.
     runs: bool
     entries: tuple[CalendarEntry, ...]
     events: tuple[Event, ...]
-    #: In order of time. One already due is due now.
+    #: In order of time. One already due is due now. A player is told only of
+    #: their own characters' hunger for vis.
     due: tuple[Happening, ...]
     change_counter: int
 
@@ -219,20 +228,23 @@ def in_lines(happenings: list[Happening]) -> tuple[str, ...]:
 
 
 def almanac(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> Almanac:
-    runs = viewer.role == "storyguide"
     with saga.snapshot():
-        now, counted = saga.info().date, saga.change_counter
+        info, counted = saga.info(), saga.change_counter
         entries = tuple(readable(saga, CalendarEntry, viewer))
-        characters = [*readable(saga, Character, viewer)] if runs else []
-    due = [
-        each
-        for character in characters
-        if viewer.runs(character) and has_days(character)
-        for each in _due_on(character, now)
-    ]
+        characters = [
+            each for each in readable(saga, Character, viewer) if has_days(each)
+        ]
+    due: list[Happening] = []
+    for character in characters:
+        runs = viewer.runs(character)
+        if runs:
+            due += _due_on(character, info.date)
+        # The troupe's are every player's, and so no one's own.
+        if runs or viewer.is_player(character.owner):
+            due += _hungers_on(character, info, catalog)
     return Almanac(
-        now=now,
-        runs=runs,
+        now=info.date,
+        runs=viewer.role == "storyguide",
         entries=entries,
         events=catalog.events,
         due=tuple(sorted(due, key=lambda each: each.order)),
@@ -251,7 +263,22 @@ def _due_on(character: Character, now: SagaDate) -> Iterator[Happening]:
         if (when := condition_clears_on(held)) is not None
     ]
     for when, what in found:
-        yield Happening(max(now, when), "due", f"{what}: {who}", due=(what, who))
+        yield _falls_due(max(now, when), what, who)
+
+
+def _hungers_on(
+    character: Character, info: SagaInfo, catalog: Catalog
+) -> Iterator[Happening]:
+    """What the season's last night settles, unless they consume a pawn first."""
+    context = RuleContext(saga=info, character=character, aura=NO_AURA, catalog=catalog)
+    night = last_night(season_of(info.date))
+    for form in unsettled_hungers(context):
+        what = f"Hunger for {form.capitalize()} vis"
+        yield _falls_due(night, what, character.name or UNNAMED)
+
+
+def _falls_due(when: SagaDate, what: str, who: str) -> Happening:
+    return Happening(when, "due", f"{what}: {who}", due=(what, who))
 
 
 def _mark(of: CalendarEntry | Event) -> DayMarkKind:

@@ -45,6 +45,7 @@ from ..rules import (
     with_copy_ids,
     with_realms,
     with_type_gifts,
+    without_ended_hungers,
 )
 from ..seats import put_back
 from ..store import player_reference_problem
@@ -376,6 +377,8 @@ class Put(Command):
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)
             _refuse_bad_apprenticeship_ages(kept, saved, change)
+            now = change.saga.info().date
+            kept = without_ended_hungers(_for_rules(kept, change), now)
         if isinstance(kept, Covenant) and isinstance(saved_rec, Covenant):
             _hand_on_its_place(kept, saved_rec, change)
         change.write.put(kept)

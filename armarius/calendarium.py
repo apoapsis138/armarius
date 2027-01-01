@@ -12,7 +12,7 @@ Pattern: Strategy, reduced to plain functions while there is one reckoning.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from itertools import chain
 from typing import Final, Literal, Protocol
 
@@ -27,6 +27,7 @@ from .records import (
     Recurs,
     SagaDate,
     Season,
+    SeasonYear,
     Weekday,
     Which,
     date_in,
@@ -318,17 +319,6 @@ def kinds_of_day(
         if marked.day_kind != "neither" and falls_on(marked.recurrence, date):
             kinds.add(marked.day_kind)
     return frozenset(kinds)
-
-
-@dataclass(frozen=True, slots=True)
-class SeasonYear:
-    """A season and the year it belongs to, such as Winter 1220."""
-
-    season: Season
-    year: int
-
-    def __str__(self) -> str:
-        return f"{self.season} {self.year}"
 
 
 def season_of(date: SagaDate) -> SeasonYear:

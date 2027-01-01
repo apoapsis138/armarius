@@ -4,9 +4,8 @@ fact may wait on a condition, and a condition may ask for a fact."""
 from __future__ import annotations
 
 import itertools
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, fields
-from types import MappingProxyType
 from typing import Annotated, ClassVar, Final, Literal, get_args
 
 from ..records import (
@@ -31,7 +30,7 @@ from .asking import (
     never_both,
 )
 from .effects import HasState
-from .fact_reading import ByName
+from .fact_names import ByName, NamedFact, facts_by_name
 from .shapes import (
     BY_KIND,
     Authored,
@@ -51,47 +50,16 @@ from .vocabulary import (
     Tradition,
 )
 
-#: What a Virtue or Flaw may say is so of its holder, each a class below.
-FactName = Literal[
-    "removes_confidence",
-    "opens",
-    "closes",
-    "may_enter",
-    "has_the_gift",
-    "trained_in",
-    "barred_from",
-    "bars_positive_reputation",
-    "uses_untrained",
-    "no_untrained_use",
-    "zero_always_botches",
-    "ignores_specialties",
-    "felt_as",
-    "ignores_the_gift",
-    "attuned_to",
-    "created_as_another_house",
-    "sick_unless_on_foot",
-    "weakened_by_circumstances",
-    "terrors_at_night",
-    "sleeps_poorly",
-    "reserves_of_strength",
-    "aggravated_by_botch",
-    "halved_outside_specialty",
-    "cant_die_until_met",
-    "may_start_with",
-    "held_by_turns",
-    "teaches_for_work",
-]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
 _HOW_FAR: Final = frozenset({"creation_only", "most_score", "share"})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AnyFact(Authored):
+class AnyFact(NamedFact):
     """Something a held entry makes so, which is no number: what every one of
     them may say, whatever its `name`."""
 
-    name: ClassVar[FactName]
     #: When it is so; always, if it doesn't say.
     when: Annotated[Asked, BY_KIND] | None = None
     #: What must have been chosen as the entry was taken; anything, if None.
@@ -343,10 +311,35 @@ class HeldByTurns(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CannotOwnVis(AnyFact):
+    """They may own no vis. They are told so while they hold any."""
+
+    name: ClassVar[Literal["cannot_own_vis"]] = "cannot_own_vis"
+    #: What tells them, to be shown as it is written here.
+    words: str
+
+    def __post_init__(self) -> None:
+        with naming("words"):
+            check_non_blank(self.words, "words")
+            check_trimmed(self.words, "words")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TeachesForWork(AnyFact):
     """A season they teach is one of their seasons of work."""
 
     name: ClassVar[Literal["teaches_for_work"]] = "teaches_for_work"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HungersForVis(AnyFact):
+    """They need a pawn of vis of a Form each season, or lose a Long-Term
+    Fatigue level that only one gives back."""
+
+    name: ClassVar[Literal["hungers_for_vis"]] = "hungers_for_vis"
+    #: The blank that names the Form.
+    chosen: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -501,22 +494,14 @@ Fact = (
     | MayStartWith
     | HeldByTurns
     | TeachesForWork
+    | CannotOwnVis
+    | HungersForVis
 )
-
-
-def facts_by_name(
-    shapes: tuple[type[Fact], ...],
-) -> Mapping[FactName, type[Fact]]:
-    """Each of `shapes` by its name. TypeError if two have one name."""
-    named: dict[FactName, type[Fact]] = {shape.name: shape for shape in shapes}
-    if len(named) != len(shapes):
-        raise TypeError("two facts are written with one name")
-    return MappingProxyType(named)
 
 
 #: Each fact by the `name` it is written with.
 FACTS: Final = facts_by_name(get_args(Fact))
-#: How a fact is read: as the shape its name says.
+#: Marks `Fact`, each of which is written with its class's `name`.
 BY_NAME: Final = ByName(Fact, FACTS)
 
 
@@ -536,7 +521,9 @@ class HasFact(Authored):
 
     def __post_init__(self) -> None:
         asked = self.fact
-        of_blank = isinstance(asked, FactOfBlank | CreatedAsAnotherHouse)
+        of_blank = isinstance(
+            asked, FactOfBlank | CreatedAsAnotherHouse | HungersForVis
+        )
         chosen = (of_blank and asked.chosen) or (
             isinstance(asked, Opens) and asked.detail_chosen
         )

@@ -52,6 +52,7 @@ from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
 from .season_work import spend_season, unready
+from .vis_hunger import vis_hunger_due
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record. What passes with time comes after all that can stop the move
@@ -61,6 +62,7 @@ DUE_SOURCES: tuple[DueSource, ...] = (
     recovery_due,
     short_term_due,
     conditions_due,
+    vis_hunger_due,
 )
 
 
@@ -226,7 +228,9 @@ class _Mover:
         found = [
             (number, due)
             for number, source in enumerate(sources)
-            if (due := source(self._change.saga, last)) is not None and due.when <= last
+            if (due := source(self._change.saga, last, self._change.catalog))
+            is not None
+            and due.when <= last
         ]
         # All that was due before now is worked out now, so at one moment.
         return min(

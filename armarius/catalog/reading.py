@@ -34,7 +34,7 @@ from .entries import (
     Spell,
 )
 from .events import Event
-from .fact_reading import FACT_TAG
+from .fact_names import FACT_TAG
 from .gear import Armor, Weapon
 from .quick_starts import QuickStart, SampleChildhood
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
