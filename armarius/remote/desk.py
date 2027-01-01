@@ -43,6 +43,7 @@ from .identity import (
     load_or_create,
 )
 from .invites import pin_words, suggest_passcode
+from .picture_up import FreshCopy
 from .registry import INVITE_TTL_SECONDS, JOIN_TTL_SECONDS
 
 
@@ -78,9 +79,11 @@ class SeatsDesk:
         saga_path: Path,
         saga_id: str,
         *,
+        fresh_copy: FreshCopy,
         keys: KeyStore | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
+        self._fresh_copy = fresh_copy
         self._writer, self._saga_path, self._saga_id = writer, saga_path, saga_id
         self._keys = KeychainStore() if keys is None else keys
         self._clock = clock
@@ -312,5 +315,6 @@ class SeatsDesk:
                 identity=identity,
                 audit_path=self._log.path,
                 wall_clock=self._clock,
+                fresh_copy=self._fresh_copy,
             )
         return self.host

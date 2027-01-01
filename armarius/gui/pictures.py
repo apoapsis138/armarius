@@ -11,6 +11,7 @@ import math
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
+from typing import Literal
 
 from PySide6.QtCore import (
     QBuffer,
@@ -138,10 +139,23 @@ def why_not_drawn(data: bytes | None) -> str:
     empty if they can."""
     if data is None:
         return "The picture is missing."
+    drawn = opened(data)
+    return drawn if isinstance(drawn, str) else ""
+
+
+def opened(
+    data: bytes, kind: Literal["png", "jpg", "webp"] | None = None
+) -> QImage | str:
+    """A picture the way up it was taken, or why it can't be drawn, in
+    sentences. With a `kind`, only Qt's reader of that kind is given it."""
     source = QBuffer()
     source.setData(QByteArray(data))
     source.open(QIODevice.OpenModeFlag.ReadOnly)
     reader = QImageReader(source)
+    if kind:
+        reader.setAutoDetectImageFormat(False)
+        reader.setFormat(kind.encode())
+    reader.setAutoTransform(True)
     size, limit = reader.size(), QImageReader.allocationLimit()
     if limit and size.isValid():
         # Qt counts at least 32 bits for a pixel, and more for deep colour.
@@ -154,8 +168,9 @@ def why_not_drawn(data: bytes | None) -> str:
                 f"pixels). Use a smaller copy with at most {most:,} pixels "
                 f"({side} × {side} pixels for a square picture)."
             )
-    if not reader.read().isNull():
-        return ""
+    drawn = reader.read()
+    if not drawn.isNull():
+        return drawn
     if reader.error() == QImageReader.ImageReaderError.UnsupportedFormatError:
         return "The file isn't a supported picture."
     return f"The picture is damaged or unreadable. {reader.errorString()}".strip()

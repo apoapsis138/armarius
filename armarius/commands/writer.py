@@ -303,6 +303,17 @@ class SingleWriter:
             lambda _: asked.checklist(saga, self.catalog_for(saga)),
         )
 
+    def would_refuse(
+        self,
+        asked: Command,
+        saga: SagaReads,
+        *,
+        expected_role: Role | None = None,
+    ) -> Refused | None:
+        """Why `asked` would be refused before it is applied: whoever asks may
+        not, or has read something that has changed. None if it wouldn't be."""
+        return self._ask(asked, saga, expected_role, lambda _: None)
+
     def _ask[A](
         self,
         asked: Command,

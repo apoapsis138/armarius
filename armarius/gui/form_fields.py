@@ -32,6 +32,7 @@ from ..markup import escape
 from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
 from .markup_html import marked, to_html
+from .plain_text import set_plain_tooltip
 from .style.ornaments import FleuronRule
 from .style.pieces import heading, heading_ink, serif, set_ink, text
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
@@ -218,6 +219,8 @@ def _yes_no_field(question: Question, said: Said) -> Field:
     def show(now: Question) -> None:
         with QSignalBlocker(tick):
             tick.setChecked(bool(now.now))
+        tick.setEnabled(not now.fixed)
+        set_plain_tooltip(tick, now.fixed)
 
     return Field(tick, show)
 

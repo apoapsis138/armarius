@@ -851,6 +851,7 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
     titles += ["Use a sample childhood (replaces the childhood xp)"]
     titles += [
         "Add to Personal Gear",
+        "Add Raw Vis",
         "Move Jocosa to In Play?",
         "Add a Personality Trait",
         "Add a Reputation",

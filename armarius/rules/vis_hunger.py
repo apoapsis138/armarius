@@ -142,11 +142,8 @@ def check_raw_vis(context: RuleContext) -> tuple[Check, ...]:
         if lot or not held:
             continue
         taints = names_of_taints((each.taint for each in held), context.catalog)
-        words = (
-            f"All their {form.capitalize()} vis is known to be {taints}, so none "
-            "is consumed unless someone chooses to. Without a pawn by the season's "
-            "end, they lose a Long-Term Fatigue level."
-        )
+        left = f"Only {taints} {form.capitalize()} vis is left."
+        words = f"{left} Consume it, or go hungry."
         found.append(_advice(context, taken, citation, words))
     return tuple(found)
 

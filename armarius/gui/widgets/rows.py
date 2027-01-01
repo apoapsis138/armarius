@@ -17,7 +17,15 @@ from PySide6.QtCore import (
     QSize,
     Qt,
 )
-from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPen
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QPainter,
+    QPainterPath,
+    QPalette,
+    QPen,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QStyle,
@@ -48,6 +56,10 @@ ROW_HEIGHT = 30
 
 #: Marks a table's total row (Table.footed), for RuledRows to rule it off.
 FOOT_ROLE = Qt.ItemDataRole.UserRole + 7
+
+
+#: The item-data role holding the words a cell ends in that are drawn in italic.
+ENDS_APART = Qt.ItemDataRole.UserRole + 8
 
 
 class TallRows(QStyledItemDelegate):
@@ -167,6 +179,46 @@ def _text_inset(option: QStyleOptionViewItem) -> int:
     return cell.rect.width() - view.style().subElementRect(part, cell, view).width()
 
 
+class _EndsApartRows(QStyledItemDelegate):
+    """Draws a cell as Qt does, but what it ENDS_APART in, if anything, in
+    italic."""
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        ending = str(index.data(ENDS_APART) or "")
+        view = option.widget
+        if not ending or not isinstance(view, QAbstractItemView):
+            super().paint(painter, option, index)
+            return
+        cell = QStyleOptionViewItem(option)
+        self.initStyleOption(cell, index)
+        before = cell.text.removesuffix(ending)
+        font = QFont(cell.font)
+        font.setItalic(True)
+        style, part = view.style(), QStyle.SubElement.SE_ItemViewItemText
+        room = style.subElementRect(part, cell, view)
+        # Qt keeps this much clear at each side inside that, too.
+        clear = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        start = clear + QFontMetrics(cell.font).horizontalAdvance(before)
+        painter.save()
+        painter.setPen(cell.palette.color(QPalette.ColorRole.Text))
+        for words, its, left in ((before, cell.font, clear), (ending, font, start)):
+            painter.setFont(its)
+            rect = room.adjusted(left, 0, -clear, 0)
+            painter.drawText(
+                rect,
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                QFontMetrics(its).elidedText(
+                    words, Qt.TextElideMode.ElideRight, max(rect.width(), 0)
+                ),
+            )
+        painter.restore()
+
+
 class RuledRows(QStyledItemDelegate):
     """A table's own delegate (`inner`) with the table ruled as a ledger:
     a hairline under every row and a gilt double rule under a heading,
@@ -192,7 +244,7 @@ class RuledRows(QStyledItemDelegate):
             # Qt's own default, which the view owns and deletes with
             # itself: one of ours instead, which goes with this one, so no
             # wrapper outlives it for a later view to be handed back.
-            inner = QStyledItemDelegate(self)
+            inner = _EndsApartRows(self)
         self.inner, self.p, self.spread = inner, p, spread
         self.margin = self.MARGIN if margin else 0
 
@@ -200,7 +252,7 @@ class RuledRows(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
         size = self.inner.sizeHint(option, index)
-        if type(self.inner) is QStyledItemDelegate:
+        if isinstance(self.inner, _EndsApartRows):
             size.setWidth(size.width() + _text_inset(option))
         if index.column() == 0:
             size.setWidth(size.width() + self.margin)

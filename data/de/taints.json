@@ -23,7 +23,7 @@
       "kind": "taint",
       "name": "Infernal",
       "text": "Vis found in non-Magic auras may be tainted by its aura of origin.\n\nInfernal vis is avoided by all sensible magi. It tends to twist any project to evil ends, and slowly corrupt a magus's personality as he works with it. At the very least, using Infernally tainted vis adds twice as many botch dice as usual to spellcasting, and requires a roll on the experimental results chart for an enchanted item. Magi should be very wary of discoveries made while working with Infernal vis. For information on just how bad it can get, see *Realms of Power: The Infernal*, pages 18–19.",
-      "warning": "Infernal vis tends to twist any project to evil ends, and slowly corrupts the personality of a magus who works with it.",
+      "warning": "All sensible magi avoid it. It slowly corrupts the magus who works with it. There may be unforeseen consequences.",
       "not_applied": [
         {
           "effect": "Twice as many botch dice from it in spellcasting",

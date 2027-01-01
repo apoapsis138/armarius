@@ -124,6 +124,10 @@ ALLOWED: Mapping[tuple[str, str], str] = {
         "armarius/remote/host.py",
         "catches Exception from await asyncio.shield(asyncio.wrap_future(entered))",
     ): "a Command missing from the audit log ends the connection unanswered",
+    (
+        "armarius/remote/host.py",
+        "catches Exception from copy = await asyncio.wrap_future(drawing)",
+    ): "a picture that breaks the reader is refused rather than left unanswered",
 }
 
 
