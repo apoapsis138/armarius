@@ -131,15 +131,9 @@ def has_what(holding: Holding) -> str:
     return f"{holder(holding)}: {names}"
 
 
-def _withheld(whole: Character, seen: Character) -> frozenset[str]:
-    """The ids `whole` holds that are nowhere on `seen`, the same character as
-    someone may read them."""
-    told = {entry_id for *_, entry_id in _record_ids(seen)}
-    return frozenset(i for *_, i in _record_ids(whole) if i not in told)
-
-
 def told_of(
     held: Collection[Holding],
+    catalog: Catalog,
     seen: Callable[[Character], Character | None],
     says: Callable[[Holding], str] = has_what,
 ) -> tuple[str, ...]:
@@ -150,9 +144,9 @@ def told_of(
     hidden = False
     for who, entries in held:
         told = seen(who)
-        withheld = frozenset[str]() if told is None else _withheld(who, told)
-        left = tuple(each for each in entries if each.id not in withheld)
-        hidden |= told is None or len(left) < len(entries)
+        shown = frozenset(_ids_on(told, catalog)) if told else frozenset[str]()
+        left = tuple(each for each in entries if each.id in shown)
+        hidden |= len(left) < len(entries)
         if told is not None and left:
             known.append((told, left))
     return (*map(says, known), *([HIDDEN_HOLDER] if hidden else ()))

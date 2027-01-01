@@ -910,7 +910,7 @@ class EditTraditionForm:
             held = holders(everyone(saga), alone, catalog)
         _, name = titled(kept)
         entry = _read_tradition(kept)
-        names = told_of(held, lambda who: as_read_by(viewer, who), holder)
+        names = told_of(held, catalog, lambda who: as_read_by(viewer, who), holder)
 
         def saving(draft: TraditionDraft) -> SaveHouseRule:
             return SaveHouseRule(

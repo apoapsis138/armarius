@@ -790,6 +790,7 @@ def _told(held: Collection[catalog_queries.Holding], change: Change) -> tuple[st
     """Those `held` is of, naming only those whoever asked may know of."""
     return catalog_queries.told_of(
         held,
+        change.catalog,
         lambda who: as_read_by(change.viewer, who),
         catalog_queries.holder,
     )

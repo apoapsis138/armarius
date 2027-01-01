@@ -87,9 +87,10 @@ CONFLICT_OPTIONS: Final = (
 def _told(
     held: Collection[Holding],
     viewer: Viewer,
+    catalog: Catalog,
     says: Callable[[Holding], str] = has_what,
 ) -> tuple[str, ...]:
-    return told_of(held, lambda who: as_read_by(viewer, who), says)
+    return told_of(held, catalog, lambda who: as_read_by(viewer, who), says)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -424,7 +425,7 @@ class SwitchSourceForm:
                         "Characters with content from it\n"
                         "They keep it, marked out of play, and it has no effect "
                         "until the source is back in play.\n"
-                        f"{bulleted(_told(held, viewer))}"
+                        f"{bulleted(_told(held, viewer, catalog))}"
                     )
         command = SwitchSource(
             actor=actor_for(viewer), source_id=source.id, in_play=self.in_play
@@ -555,7 +556,7 @@ class PackForm:
     ) -> FormRequest:
         held = holders(everyone(saga), source, catalog)
         now = self.replacing(source, held)
-        passages = _change_passages(now, held, viewer)
+        passages = _change_passages(now, held, viewer, catalog)
         if not now.conflicts:
             intro = (
                 f"This saga already has {source.title}. Untouched House rules take "
@@ -569,7 +570,8 @@ class PackForm:
                 confirm="Replace",
             )
         questions = tuple(
-            _conflict_question(conflict, held, viewer) for conflict in now.conflicts
+            _conflict_question(conflict, held, viewer, catalog)
+            for conflict in now.conflicts
         )
         intro = (
             f"This saga already has {source.title}. Choose what to keep where both "
@@ -598,16 +600,16 @@ class PackForm:
 
 
 def _holders_of(
-    entry: SourceEntry, held: list[Holding], viewer: Viewer
+    entry: SourceEntry, held: list[Holding], viewer: Viewer, catalog: Catalog
 ) -> tuple[str, ...]:
     having = [(who, (entry,)) for who, entries in held if entry in entries]
-    return _told(having, viewer, holder)
+    return _told(having, viewer, catalog, holder)
 
 
 def _conflict_question(
-    conflict: Conflict, held: list[Holding], viewer: Viewer
+    conflict: Conflict, held: list[Holding], viewer: Viewer, catalog: Catalog
 ) -> Question:
-    names = _holders_of(conflict.saga, held, viewer)
+    names = _holders_of(conflict.saga, held, viewer, catalog)
     return Question(
         key=f"{CONFLICT_KEY}{conflict.saga.id}",
         label=_line(conflict.saga),
@@ -619,10 +621,10 @@ def _conflict_question(
 
 
 def _change_passages(
-    now: Replacement, held: list[Holding], viewer: Viewer
+    now: Replacement, held: list[Holding], viewer: Viewer, catalog: Catalog
 ) -> tuple[Passage, ...]:
     def line(entry: SourceEntry) -> str:
-        names = _holders_of(entry, held, viewer)
+        names = _holders_of(entry, held, viewer, catalog)
         return f"{_line(entry)} (held by {', '.join(names)})" if names else _line(entry)
 
     was = {entry.id: entry for _, entries in held for entry in entries}
@@ -752,7 +754,7 @@ def _nothing_to_add(
         now = form.replacing(source, held)
         if why := collision_message(source, now.collisions):
             return why
-        if why := unfit_message(_told(unfit_holdings(now, held), viewer)):
+        if why := unfit_message(_told(unfit_holdings(now, held), viewer, catalog)):
             return why
         has_conflicts = bool(now.conflicts)
         coming = replace(source, entries=now.entries)

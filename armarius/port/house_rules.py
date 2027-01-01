@@ -655,7 +655,9 @@ def confirm_held_edit(
             alone = replace(source, entries=(kept,), deleted_ids=())
             live = holders(everyone(saga), alone, catalog)
             if live:
-                names = told_of(live, lambda who: as_read_by(viewer, who), holder)
+                names = told_of(
+                    live, catalog, lambda who: as_read_by(viewer, who), holder
+                )
     return agreeing(
         f"Save changes to {name}?",
         body(names),
@@ -730,7 +732,7 @@ class EditHouseRuleForm:
         if ask is None:
             return None
         entry, _ = _read(kept)
-        names = told_of(held, lambda who: as_read_by(viewer, who), holder)
+        names = told_of(held, catalog, lambda who: as_read_by(viewer, who), holder)
 
         def saving(draft: Draft) -> SaveHouseRule:
             return SaveHouseRule(

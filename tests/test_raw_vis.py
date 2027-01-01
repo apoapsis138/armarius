@@ -4,6 +4,7 @@ nobody is told of a Taint they aren't to know of (DE pp. 212, 422)."""
 from __future__ import annotations
 
 import json
+import tempfile
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -54,6 +55,7 @@ from armarius.commands import (
     Actor,
     AddRawVis,
     Applied,
+    Create,
     DeleteRawVis,
     Desk,
     EditRawVis,
@@ -73,6 +75,8 @@ from armarius.records import (
     MOST_VIS_WORDS,
     Art,
     Character,
+    Chosen,
+    TakenEntry,
     VisLot,
 )
 from armarius.remote import identity as ident
@@ -85,6 +89,7 @@ from armarius.store.transfer import export_saga, import_saga
 INFERNAL = "taint_infernal"
 ACORNS = VisLot(id="v-1", art="ignem", pawns=5, words="golden acorns", taint=INFERNAL)
 PLAIN = replace(ACORNS, id="v-2", taint=None)
+NO_TAINT = TaintMark(taint=None, known=False)
 PRACTICE = Path(__file__).parent / "practice_pack"
 #: What no answer, line or view for a player has while the Taint is hidden.
 TELLS = ("infernal", "taint is", "no taint")
@@ -151,7 +156,7 @@ def test_a_hidden_taint_outlasts_all_a_player_does_and_is_never_told(tmp_path: P
     ben = Viewer("ben", "player")
     with seated(path) as writer:
         words = "golden\n acorns "
-        marked = add(SG, words=words, mark=TaintMark(taint=INFERNAL))
+        marked = add(SG, words=words, mark=TaintMark(taint=INFERNAL, known=False))
         applied(writer, path, marked)
         [lot] = of(path, "bens").raw_vis
         assert lot == replace(ACORNS, id=lot.id)
@@ -240,7 +245,11 @@ def test_who_may_add_edit_give_and_delete_whose_vis(
         assert [each.pawns for each in of(path, "taker").raw_vis] == [2]
 
 
-@pytest.mark.parametrize("held", [ACORNS, PLAIN], ids=["tainted", "plain"])
+@pytest.mark.parametrize(
+    "held",
+    [ACORNS, replace(ACORNS, taint_known=True), PLAIN],
+    ids=["tainted", "known", "plain"],
+)
 def test_only_their_own_storyguide_says_anything_of_a_taint(
     tmp_path: Path, held: VisLot
 ):
@@ -248,7 +257,7 @@ def test_only_their_own_storyguide_says_anything_of_a_taint(
     path = saga_with(tmp_path, replace(BENS, raw_vis=(held,)))
     with seated(path) as writer:
         for actor in (BEN, OTHER_SG, Desk()):
-            for mark in (TaintMark(), TaintMark(taint=INFERNAL, known=True)):
+            for mark in (NO_TAINT, TaintMark(taint=INFERNAL, known=True)):
                 for asked in (
                     add(actor, mark=mark),
                     edit(actor, lot=held.id, mark=mark),
@@ -256,8 +265,8 @@ def test_only_their_own_storyguide_says_anything_of_a_taint(
                     assert_refused_unchanged(
                         writer, path, asked, reason="not permitted"
                     )
-        applied(writer, path, edit(SG, lot=held.id, mark=TaintMark()))
-    assert of(path, "bens").raw_vis == (replace(held, taint=None),)
+        applied(writer, path, edit(SG, lot=held.id, mark=NO_TAINT))
+    assert of(path, "bens").raw_vis == (replace(held, taint=None, taint_known=False),)
 
 
 @pytest.mark.parametrize(
@@ -267,9 +276,9 @@ def test_only_their_own_storyguide_says_anything_of_a_taint(
         ({"pawns": MOST_PAWNS + 1}, "pawns"),
         ({"art": "vis"}, "one Technique or Form"),
         ({"words": "x" * (MOST_VIS_WORDS + 1)}, "at most"),
-        ({"mark": TaintMark(taint="taint_magical")}, "no such Taint"),
-        ({"mark": TaintMark(taint="vf_tough")}, "no such Taint"),
-        ({"mark": TaintMark(known=True)}, "no Taint"),
+        ({"mark": TaintMark(taint="taint_magical", known=False)}, "no such Taint"),
+        ({"mark": TaintMark(taint="vf_tough", known=False)}, "no such Taint"),
+        ({"mark": TaintMark(taint=None, known=True)}, "no Taint"),
     ],
 )
 def test_a_lot_that_cant_be_kept_is_refused(
@@ -300,6 +309,7 @@ def test_a_gift_that_cant_be_made_moves_nothing(tmp_path: Path):
             (give(BEN, "bens"), "someone else"),
             (give(BEN, "open", pawns=0), "from 1 to 5"),
             (give(BEN, "open", pawns=6), "from 1 to 5"),
+            (give(BEN, "open", pawns=True), "from 1 to 5"),
             (give(BEN, "open", lot="v-9"), "no longer has that vis"),
             (delete(BEN, lot="v-9"), "no longer has that vis"),
             (edit(BEN, lot="v-9"), "no longer has that vis"),
@@ -309,14 +319,24 @@ def test_a_gift_that_cant_be_made_moves_nothing(tmp_path: Path):
             (replace(edit(BEN), read=extra), "nobody else"),
         ):
             assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
-        hidden, absent = (
-            assert_refused_unchanged(writer, path, give(BEN, who))
-            for who in ("unseen", "nobody")
-        )
-        assert hidden.reason == absent.reason
-        assert hidden.words.replace("unseen", "nobody") == absent.words
+        for at, reason in ((SEEDED, "stale"), (0, "invalid")):
+            hidden, absent = (
+                assert_refused_unchanged(
+                    writer,
+                    path,
+                    replace(
+                        give(BEN, who), read=RecordsRead({"bens": SEEDED, who: at})
+                    ),
+                    reason=reason,
+                )
+                for who in ("unseen", "nobody")
+            )
+            assert hidden.words.replace("unseen", "nobody") == absent.words
 
         applied(writer, path, edit(ANA, "making", "v-2", pawns=1))
+        applied(writer, path, add(ANA, "making"))
+        applied(writer, path, delete(ANA, "making", "v-2"))
+        assert [each.pawns for each in of(path, "making").raw_vis] == [5]
         # Read before someone else changed who gives it, then who gets it.
         applied(writer, path, edit(SG, words="silver acorns"))
         for stale in (edit(BEN), delete(BEN), give(BEN, "open")):
@@ -352,10 +372,19 @@ def test_no_edit_of_the_character_changes_their_vis_or_tells_of_a_taint(tmp_path
 
 
 def test_a_packs_taint_is_used_and_outlasts_its_pack_being_out_of_play(tmp_path: Path):
-    path = saga_with(tmp_path, BENS)
+    """What he wrote of himself may be a Taint's id, and isn't told as one."""
+    wrote = Chosen(blank="secret", value="practice:turnip_blight")
+    secret = TakenEntry(id="vf_dark_secret", choices=(wrote,))
+    gone = replace(PLAIN, taint="gone:blight")
+    path = saga_with(
+        tmp_path, replace(BENS, virtues_and_flaws=(secret,), raw_vis=(gone,))
+    )
     with_sources(path, tmp_path, ("PP", "Practice Pack", PRACTICE))
-    blight = TaintMark(taint="practice:turnip_blight")
+    blight = TaintMark(taint="practice:turnip_blight", known=False)
     with seated(path) as writer:
+        applied(writer, path, edit(BEN, lot=gone.id, pawns=4))
+        assert of(path, "bens").raw_vis == (replace(gone, pawns=4),)
+        applied(writer, path, delete(BEN, lot=gone.id))
         applied(writer, path, add(SG, mark=blight))
         [lot] = of(path, "bens").raw_vis
         entry = played(writer, path).get("practice:turnip_blight")
@@ -442,8 +471,41 @@ def test_vis_is_exported_and_an_older_export_has_none(tmp_path: Path):
         import_saga(damaged, tmp_path / "bad.armarius")
 
 
-async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
+async def test_a_storyguides_messages_of_vis_say_its_taint(
     host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    said = {"art": "ignem", "pawns": 5, "words": "golden acorns", "taint": INFERNAL}
+    lot_id = {}
+    for asked, known in (
+        ("add_tainted_raw_vis", False),
+        ("edit_tainted_raw_vis", True),
+    ):
+        message = {
+            "type": asked,
+            "character_id": "ch-ana",
+            "read": {"ch-ana": version(saga_path, "ch-ana")},
+            "request_id": asked,
+            "as_role": "storyguide",
+            **said,
+            "taint_known": known,
+            **lot_id,
+        }
+        await send_json(channel, message)
+        while (answer := await recv_json(channel))["type"] == "view_update":
+            pass
+        assert answer["status"] == "applied", answer
+        [lot] = of(saga_path, "ch-ana").raw_vis
+        assert lot == replace(ACORNS, id=lot.id, taint_known=known)
+        lot_id = {"lot_id": lot.id}
+    pipe.close_peer()
+
+
+async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
 ) -> None:
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
@@ -466,7 +528,7 @@ async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
     edited = {"type": "edit_raw_vis", "lot_id": lot.id, **said, "pawns": 4}
     assert (await ask(edited))["status"] == "applied"
     gift = {"type": "give_raw_vis", "lot_id": lot.id, "pawns": 1}
-    gift["receiver_id"] = "ch-ben"
+    gift["receiver_id"] = "cov-1"
     for bad in (
         {**added, "taint": INFERNAL},
         {**added, "taint_known": False},
@@ -487,6 +549,21 @@ async def test_a_players_messages_of_vis_have_no_word_for_a_taint(
     ):
         assert (await ask(theirs))["reason"] == "not permitted"
     assert of(saga_path, "ch-ana").raw_vis == (replace(lot, pawns=4),)
+    other = Create(
+        actor=Desk(), record=Character(id="", name="Jerbiton", known=True), words="New."
+    )
+    assert isinstance(writer.submit(other).result(10), Applied)
+    with SagaReader.open(saga_path) as saga:
+        [to] = [
+            each.record.id
+            for each in saga.find(Character)
+            if each.record.name == "Jerbiton"
+        ]
+    gift |= {"receiver_id": to, "request_id": "gift"}
+    answer = await ask(gift, **{to: version(saga_path, to)})
+    assert answer["status"] == "applied", answer
+    [given] = of(saga_path, to).raw_vis
+    assert given == replace(lot, id=given.id, pawns=1)
     deleted = {"type": "delete_raw_vis", "lot_id": lot.id}
     assert (await ask(deleted))["status"] == "applied"
     assert of(saga_path, "ch-ana").raw_vis == ()
@@ -536,3 +613,45 @@ def test_a_gift_of_vis_keeps_every_pawn_and_its_taint_and_joins_no_lots(
         for each in giver.raw_vis
         if rest or each.id != lot.id
     )
+
+
+@given(
+    _LOTS.filter(bool),
+    st.lists(
+        st.tuples(
+            st.sampled_from(["edit", "give"]),
+            st.integers(0, 3),
+            st.sampled_from(_ARTS),
+            st.integers(1, MOST_PAWNS),
+        ),
+        min_size=1,
+        max_size=4,
+    ),
+)
+def test_nothing_a_player_does_to_a_lot_changes_its_taint(
+    lots: list[VisLot], asks: list[tuple[str, int, Art, int]]
+):
+    """Nor does any answer say that there is one they don't know of."""
+    held = _having("bens", lots).raw_vis
+    with tempfile.TemporaryDirectory() as folder:
+        path = saga_with(Path(folder), ANAS, replace(BENS, raw_vis=held))
+        with seated(path) as writer:
+            for what, at, art, pawns in asks:
+                mine, hers = (of(path, who).raw_vis for who in ("bens", "anas"))
+                if not mine:
+                    break
+                lot = mine[at % len(mine)]
+                if what == "edit":
+                    done = applied(
+                        writer, path, edit(BEN, lot=lot.id, art=art, pawns=pawns)
+                    )
+                    [now] = [e for e in of(path, "bens").raw_vis if e.id == lot.id]
+                else:
+                    some = min(pawns, lot.pawns)
+                    done = applied(
+                        writer, path, give(BEN, "anas", lot=lot.id, pawns=some)
+                    )
+                    *before, now = of(path, "anas").raw_vis
+                    assert tuple(before) == hers
+                assert (now.taint, now.taint_known) == (lot.taint, lot.taint_known)
+                assert not [word for word in TELLS if word in repr(done).lower()]
