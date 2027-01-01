@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import assert_refused_unchanged, new_saga, without_parens, writer_on
 from season_kit import SPRING, planning, plans
 
 from armarius.calendarium import SeasonYear, first_morning, last_night
@@ -483,6 +483,7 @@ def test_an_older_saga_opens_with_no_days_hurt_or_away(tmp_path: Path):
             for name in names:
                 del fields[name]
             raw.execute(f"UPDATE {table} SET body = ?", (json.dumps(fields),))
+        without_parens(raw)
         raw.execute("PRAGMA user_version = 30")
     raw.close()
     with SagaStore.open(path) as saga:

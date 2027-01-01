@@ -9,7 +9,7 @@ from ..catalog import Catalog, CreationStage
 from ..commands import Actor, RecordsRead, SetCreationXp, XpSpend
 from ..records import AbilityKey, Character, PlayState
 from ..rules import NO_AURA, RuleContext, spends_from
-from ..seats import SeenCharacter, Standing, Viewer, as_seen, seen
+from ..seats import SeenCharacter, Standing, Viewer, as_seen, seen, with_parens_told
 from ..store import SagaReads
 from .forms import actor_for
 from .sheet import SeenContext
@@ -90,9 +90,13 @@ def character_read(
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
             return None
-        standing = reader.standing(stored.record)
+        record = stored.record
+        if record.parens_id:
+            parens = saga.get(Character, record.parens_id).record
+            record = with_parens_told(record, parens, reader)
+        standing = reader.standing(record)
         seen_character = as_seen(
-            stored.record,
+            record,
             standing,
             lambda other: bool(other) and seen(reader, saga, other) is not None,
         )

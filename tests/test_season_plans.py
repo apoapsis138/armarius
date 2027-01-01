@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import MAY_CAST, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    MAY_CAST,
+    assert_refused_unchanged,
+    new_saga,
+    without_parens,
+    writer_on,
+)
 from season_kit import SPRING, STUDY, THEORY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear, first_morning, last_night
@@ -918,6 +924,7 @@ def test_an_older_saga_has_no_plans_and_an_export_carries_those_it_gains(
 ):
     path = new_saga(tmp_path, CRYPT, HALL, ORDER, MARCUS, GROG)
     raw = sqlite3.connect(path)
+    without_parens(raw)
     raw.executescript("DROP TABLE season_plan; PRAGMA user_version = 29;")
     raw.close()
     with writer_on(path) as writer:

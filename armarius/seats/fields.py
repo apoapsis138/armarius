@@ -432,6 +432,10 @@ FIELDS: Table = {
             "virtues_and_flaws": Field("anyone", closed=_always),
             "sigil_holder_id": Field("anyone", link=True),
             "wizard_sigil": Field("anyone", change="player"),
+            # A name may be that of a magus the other players don't know of.
+            "parens_id": Field("anyone", change=None, link=True),
+            "parens_name": Field("player", change=None),
+            "parens_house": Field("player", change=None),
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),
             "confidence_raises": Field("anyone", change=None),

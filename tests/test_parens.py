@@ -1,0 +1,250 @@
+"""Who trained a magus, and whom they trained: what each viewer is told of it,
+who may change it, and what is left when a parens is deleted
+(docs/threat-model-remote-seats.md, sections 4 and 6).
+
+Book cited: Ars Magica Fifth Edition: Definitive Edition, pp. 54, 379
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import assert_refused_unchanged, new_saga, writer_on
+from seat_permissions_kit import outcome
+
+from armarius.catalog import load_definitive_edition
+from armarius.commands import (
+    Actor,
+    Delete,
+    Desk,
+    EditHermeticBackground,
+    Parens,
+    RecordsRead,
+    Seat,
+    SingleWriter,
+)
+from armarius.port.subject import character_read
+from armarius.records import MAX_CHOICE_LENGTH, Character
+from armarius.seats import Viewer, seat_view
+from armarius.store import SagaReader, SagaStore
+
+ANA, BEN, SG, OTHER = Seat("ana"), Seat("ben"), Seat("sg"), Seat("other")
+VIEWERS = {
+    "ana": Viewer("ana", "player"),
+    "ben": Viewer("ben", "player"),
+    "sg": Viewer("sg", "storyguide"),
+    "other": Viewer("other", "storyguide"),
+}
+CATALOG = load_definitive_edition()
+#: Known to nobody but their storyguide.
+SEVERINUS = Character(
+    id="severinus",
+    name="Severinus",
+    type="magus",
+    house="house_bonisagus",
+    storyguide_id="sg",
+)
+RUFUS = Character(
+    id="rufus",
+    name="Rufus",
+    type="magus",
+    owner="ana",
+    storyguide_id="sg",
+    parens_id="severinus",
+)
+PETRA = Character(id="petra", name="Petra", type="magus", known=True)
+GROG = Character(id="grog", name="Hugo", type="grog", known=True)
+NAMED = ("parens_id", "parens_name", "parens_house")
+TOLD = (None, "Severinus", "house_bonisagus")
+NOTHING = (None, "", None)
+
+
+@pytest.fixture
+def path(tmp_path: Path) -> Path:
+    return new_saga(tmp_path, SEVERINUS, RUFUS, PETRA, GROG)
+
+
+@pytest.fixture
+def writer(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        for seat, viewer in VIEWERS.items():
+            single.admit(seat, viewer.role)
+        yield single
+
+
+def edit(
+    path: Path, actor: Actor, who: str = "rufus", **change: object
+) -> EditHermeticBackground:
+    with SagaReader.open(path) as saga:
+        read = RecordsRead({who: saga.get(Character, who).version})
+    return EditHermeticBackground(actor=actor, read=read, character_id=who, **change)  # type: ignore[arg-type]
+
+
+def parens_of(path: Path, who: str = "rufus") -> tuple[object, ...]:
+    with SagaReader.open(path) as saga:
+        kept = saga.get(Character, who).record
+    return tuple(getattr(kept, name) for name in NAMED)
+
+
+def told(path: Path, seat: str, who: str = "rufus") -> tuple[object, ...]:
+    """The parens as the seat's view has it, which the port must agree with."""
+    viewer = VIEWERS[seat]
+    with SagaReader.open(path) as saga:
+        fields = next(
+            each.fields
+            for each in seat_view(saga, viewer).records
+            if each.fields["id"] == who
+        )
+        found = character_read(saga, viewer, who, CATALOG)
+    assert found is not None
+    read = found[0].character
+    sent = tuple(fields.get(name, default) for name, default in zip(NAMED, NOTHING))
+    assert sent == tuple(getattr(read, name) for name in NAMED)
+    return sent
+
+
+def test_a_hidden_parens_is_told_by_name_and_to_whoever_plays_the_magus_alone(
+    path: Path,
+):
+    """What is sent is the same as for a parens typed in, or the seat could
+    tell that its magus was trained by someone in the saga."""
+    linked = ("severinus", "", None)
+    assert told(path, "ana") == TOLD
+    assert told(path, "sg") == linked
+    # Ben knows of a magus that the storyguide shows everyone.
+    known = replace(RUFUS, id="marcus", owner="", known=True)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(known)
+    assert told(path, "ben", "marcus") == NOTHING
+
+    typed = Parens(name="Severinus", house="house_bonisagus")
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        asked = edit(path, ANA, parens=typed)
+        assert outcome(writer.submit(asked).result(10)) == "applied"
+    assert told(path, "ana") == TOLD == parens_of(path)
+
+    # Revealed, the same magus is a link to all who can read them.
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(RUFUS)
+        tx.put(replace(SEVERINUS, known=True))
+    assert told(path, "ana") == linked
+    assert told(path, "ben", "marcus") == linked
+
+
+def test_a_hidden_parens_is_refused_as_one_who_isnt_there(
+    path: Path, writer: SingleWriter
+):
+    """Petra is run by every storyguide, one of whom can't read Severinus."""
+    words = {
+        assert_refused_unchanged(
+            writer,
+            path,
+            edit(path, OTHER, "petra", parens=Parens(character_id=named)),
+            reason="invalid",
+        ).words
+        for named in ("severinus", "nobody", "grog", "petra")
+    }
+    assert words == {"A parens in the saga is another magus."}
+
+
+@pytest.mark.parametrize(
+    ("actor", "change"),
+    [
+        (ANA, {"parens": Parens(character_id="petra")}),
+        (ANA, {"sigil_holder_id": "petra"}),
+        (ANA, {"sigil_holder_id": ""}),
+        (BEN, {"parens": Parens(name="Fortunata")}),
+        (OTHER, {"parens": Parens(name="Fortunata")}),
+        (OTHER, {"parens": Parens()}),
+    ],
+)
+def test_a_player_only_names_a_parens_and_nobody_else_changes_one(
+    path: Path, writer: SingleWriter, actor: Actor, change: dict[str, object]
+):
+    asked = edit(path, actor, **change)
+    assert_refused_unchanged(writer, path, asked, reason="not permitted")
+
+
+def test_a_parens_is_set_changed_and_cleared_with_a_line_that_names_nobody(
+    path: Path, writer: SingleWriter
+):
+    petra, fortunata = Parens(character_id="petra"), Parens(name=" Fortunata  of Rome ")
+    steps: tuple[tuple[Actor, str, Parens, tuple[object, ...]], ...] = (
+        (Desk(), "petra", Parens(name="Notatus"), (None, "Notatus", None)),
+        (ANA, "rufus", fortunata, (None, "Fortunata of Rome", None)),
+        (SG, "rufus", petra, ("petra", "", None)),
+        (ANA, "rufus", Parens(), NOTHING),
+    )
+    for actor, who, parens, kept in steps:
+        applied = writer.submit(edit(path, actor, who, parens=parens)).result(10)
+        assert outcome(applied) == "applied"
+        assert parens_of(path, who) == kept
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()] == [
+            "Petra's Parens changed.",
+            *["Rufus's Parens changed."] * 3,
+        ]
+
+
+@pytest.mark.parametrize(
+    ("who", "parens", "words"),
+    [
+        ("petra", Parens(house="house_bonisagus"), "goes with their name"),
+        ("petra", Parens(name="X", house="vf_tough"), "no such House"),
+        ("petra", Parens(name="X" * (MAX_CHOICE_LENGTH + 1)), "too long"),
+        ("petra", Parens(name="X", character_id="rufus"), "not both"),
+        ("grog", Parens(name="Fortunata"), "Only a magus"),
+    ],
+)
+def test_a_parens_that_makes_no_sense_is_refused(
+    path: Path, writer: SingleWriter, who: str, parens: Parens, words: str
+):
+    asked = edit(path, SG, who, parens=parens)
+    assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
+
+
+def test_all_of_the_background_is_one_change_and_a_stale_one_is_refused(
+    path: Path, writer: SingleWriter
+):
+    whole = edit(
+        path,
+        SG,
+        parens=Parens(character_id="petra"),
+        wizard_sigil="A smell of rain.",
+        sigil_holder_id="petra",
+    )
+    assert_refused_unchanged(writer, path, whole, reason="invalid", match="read")
+    whole = replace(whole, read=RecordsRead({"rufus": 1, "petra": 1}))
+    assert outcome(writer.submit(whole).result(10)) == "applied"
+    with SagaReader.open(path) as saga:
+        kept = saga.get(Character, "rufus").record
+        assert [e.words for e in saga.diary()] == [
+            "Rufus's Hermetic Background changed."
+        ]
+    assert kept == replace(
+        RUFUS,
+        parens_id="petra",
+        wizard_sigil="A smell of rain.",
+        sigil_holder_id="petra",
+    )
+    assert_refused_unchanged(writer, path, whole, reason="stale")
+
+
+def test_deleting_a_parens_leaves_their_name_and_house_to_those_they_trained(
+    path: Path, writer: SingleWriter
+):
+    """Their player is sent the same as before, so they can't tell that someone
+    they never knew of has gone."""
+    before = told(path, "ana")
+    gone = Delete(
+        actor=SG, read=RecordsRead({"severinus": 1}), character_id="severinus"
+    )
+    assert outcome(writer.submit(gone).result(10)) == "applied"
+    assert parens_of(path) == TOLD
+    assert told(path, "ana") == before
+    with SagaReader.open(path) as saga:
+        assert not any(seat_view(saga, VIEWERS[each]).diary for each in VIEWERS)

@@ -241,7 +241,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="form levels_lost",
             ),
             records.Character: _f(
-                "house tradition_id mythic_kind",
+                "house tradition_id mythic_kind parens_house",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
                 "personality_traits reputations conditions raw_vis tainted_vis_used "
                 "vis_hungers secrets fatigue_counts_from "
@@ -251,7 +251,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
-                "sigil_holder_id wizard_sigil "
+                "sigil_holder_id wizard_sigil parens_id parens_name "
                 "confidence_gained "
                 "confidence_spent confidence_raises short_term_fatigue "
                 "long_term_fatigue not_resting travelling_hard travelling_on_foot "

@@ -777,6 +777,12 @@ _V33: tuple[str, ...] = ()
 #: covers the students. One saved before this has no teacher, and reads as covering.
 _V34: tuple[str, ...] = ()
 
+#: A magus may have a parens. One saved before this has none.
+_V35 = (
+    "ALTER TABLE character ADD COLUMN parens_id TEXT REFERENCES character (id)",
+    "CREATE INDEX character_parens ON character (parens_id)",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -813,4 +819,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V32),
     _statements(_V33),
     _statements(_V34),
+    _statements(_V35),
 )

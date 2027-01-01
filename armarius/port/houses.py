@@ -24,6 +24,7 @@ from ..rules import (
     RuleContext,
     belongs_to_tradition,
     check_house,
+    ex_house,
     given_by_house,
     given_by_kind,
     is_free_from_kind,
@@ -391,11 +392,7 @@ def concept_acts(found: Subject) -> Iterator[Act]:
 
 def holder_called(seen_character: SeenCharacter, catalog: Catalog) -> str:
     """How a voting sigil's holder is named: with their House when known."""
-    name = called(seen_character)
-    house = catalog.known(seen_character.character.house or "")
-    if isinstance(house, House):
-        return f"{name} ex {house.label()}"
-    return name
+    return ex_house(called(seen_character), seen_character.character.house, catalog)
 
 
 def sigil_holder(

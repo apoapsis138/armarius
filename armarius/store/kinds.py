@@ -36,7 +36,9 @@ class Kind[K: Kept]:
 KINDS: tuple[Kind[Record], ...] = (
     Kind("covenant", Covenant, ("place_id",)),
     Kind(
-        "character", Character, ("covenant_id", "owner", "portrait", "sigil_holder_id")
+        "character",
+        Character,
+        ("covenant_id", "owner", "portrait", "sigil_holder_id", "parens_id"),
     ),
     Kind("calendar_entry", CalendarEntry),
     Kind("place", Place, ("parent_id",)),

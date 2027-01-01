@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from catalog_kit import HEAD
-from conftest import new_saga, write_content_pack, writer_on
+from conftest import new_saga, without_parens, write_content_pack, writer_on
 from sources_kit import answer, bring_in
 
 from armarius.catalog import read_pack, source_entries
@@ -153,6 +153,7 @@ def _age(path: Path) -> None:
             (_aged_text(entry), _aged_text(delivered), row),
         )
     raw.execute("DROP TABLE season_plan")
+    without_parens(raw)
     raw.execute("PRAGMA user_version = 27")
     raw.commit()
     raw.close()

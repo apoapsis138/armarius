@@ -77,6 +77,13 @@ def _is_let_into_a_house(context: RuleContext) -> bool:
     return any(isinstance(context.catalog.get(key), House) for key in opened)
 
 
+def ex_house(name: str, house_id: str | None, catalog: Catalog) -> str:
+    """A magus as the Order names them, such as "Severinus ex Bonisagus": by
+    `name` alone where their House isn't known."""
+    house = catalog.known(house_id or "")
+    return f"{name} ex {house.label()}" if isinstance(house, House) else name
+
+
 def open_houses(context: RuleContext) -> tuple[House, ...]:
     """The Houses they may join, by name. What a House gave them opens none."""
     without = _without_gifts(context)

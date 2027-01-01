@@ -9,7 +9,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
-from conftest import bare, new_saga, writer_on
+from conftest import bare, new_saga, without_parens, writer_on
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import AdvanceSeason, Applied, Desk, UndoAdvance, WholeSaga
@@ -57,6 +57,8 @@ def _set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
     if 0 < version < 30:
         raw.execute("DROP TABLE season_plan")
+    if 0 < version < 35:
+        without_parens(raw)
     if 0 < version < 26:
         raw.executescript(
             "DROP INDEX covenant_place; ALTER TABLE covenant DROP COLUMN place_id; "
@@ -89,7 +91,7 @@ def _without_diary_lookups(raw: sqlite3.Connection) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 34
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 35
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -539,7 +541,7 @@ def test_a_date_set_before_every_seat_read_of_it_keeps_its_readers(tmp_path: Pat
         ]
 
 
-def test_a_saga_from_before_voting_sigils_opens_with_every_holder_empty(
+def test_a_saga_from_before_voting_sigils_and_parentes_opens_with_neither(
     tmp_path: Path,
 ):
     path = tmp_path / "Durenmar.armarius"
@@ -563,7 +565,7 @@ def test_a_saga_from_before_voting_sigils_opens_with_every_holder_empty(
     writer.create(path, seed, MIGRATIONS[:4]).close()
 
     filius = Character(id="filius", name="Tremere")
-    held = replace(filius, sigil_holder_id="parens")
+    held = replace(filius, sigil_holder_id="parens", parens_id="parens")
     with SagaStore.open(path) as saga:
         found = [stored.record for stored in saga.find(Character)]
         assert found == [filius, replace(filius, id="parens")]
@@ -685,7 +687,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 34
+        assert _user_version(path) == len(MIGRATIONS) == 35
         assert saga.change_counter == 3
         covenant = saga.get(Covenant, "cov-1").record
         assert replace(covenant, place_id=None) == Covenant(id="cov-1", name="Durenmar")
@@ -738,7 +740,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 34
+        assert _user_version(path) == len(MIGRATIONS) == 35
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         covenant = saga.get(Covenant, "cov-1").record
@@ -785,7 +787,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 34
+        assert _user_version(path) == len(MIGRATIONS) == 35
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert (saga.info().who_rolls, saga.info().aura_changes) == ("app", ())

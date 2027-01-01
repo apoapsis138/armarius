@@ -87,6 +87,7 @@ from .gear_drafts import (
     CoverageDraft,
     WeaponDraft,
 )
+from .hermetic_background import EditHermeticBackground, Parens
 from .house_rules import (
     ABILITY_FIELDS,
     DEFAULT_ABBREVIATION,
@@ -286,6 +287,7 @@ __all__ = [
     "DropVirtueOrFlaw",
     "EditCalendarEntry",
     "EditCondition",
+    "EditHermeticBackground",
     "EditPlace",
     "EditRawVis",
     "EditSaga",
@@ -318,6 +320,7 @@ __all__ = [
     "OpenableType",
     "OverdidIt",
     "OwnCondition",
+    "Parens",
     "PlanSeason",
     "Put",
     "RaiseConfidenceScore",

@@ -57,6 +57,7 @@ from .fatigue import (
     SetFatigueMarks,
 )
 from .gear import GiveGear
+from .hermetic_background import EditHermeticBackground
 from .house_rules import (
     DeleteHouseRule,
     MoveHouseRules,
@@ -177,6 +178,7 @@ def _may_act_for(
     | DeleteRawVis
     | DrawOnReserves
     | EditCondition
+    | EditHermeticBackground
     | EditRawVis
     | FinishCreation
     | GiveGear
@@ -236,6 +238,17 @@ def _may_change_vis(
     return _may_act_for(viewer, asked, saga)
 
 
+def _may_edit_background(
+    viewer: Viewer, asked: EditHermeticBackground, saga: SagaReads
+) -> bool:
+    """Whoever runs or plays the magus, but their storyguide alone says which
+    magus in the saga trained them, or who holds their voting sigil."""
+    links = asked.parens is not None and asked.parens.character_id is not None
+    if links or asked.sigil_holder_id is not None:
+        return _runs_the_character(viewer, asked, saga)
+    return _may_act_for(viewer, asked, saga)
+
+
 def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, but their storyguide alone says that
     they are away or need not work. A teacher planned along with them is asked
@@ -254,6 +267,7 @@ def _runs_the_character(
     asked: AddRawVis
     | AwardConfidence
     | Delete
+    | EditHermeticBackground
     | EditRawVis
     | NoteDeed
     | PlanSeason
@@ -398,6 +412,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AwardConfidence: _runs_the_character,
     AddCondition: _may_act_for,
     EditCondition: _may_act_for,
+    EditHermeticBackground: _may_edit_background,
     SetConditions: _may_act_for,
     DeleteCondition: _may_act_for,
     AddRawVis: _may_change_vis,
