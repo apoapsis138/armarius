@@ -17,7 +17,7 @@ from armarius.commands import Applied, Command
 from armarius.port import AdvanceSeasonForm, DaysAwayForm, FormRequest, Ticked
 from armarius.port.needs_you import needs_you
 from armarius.port.saga import SagaView, saga_view
-from armarius.records import Character, SeasonPlan
+from armarius.records import AbilityXp, Character, SeasonPlan
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -47,6 +47,8 @@ def path_fixture(tmp_path: Path) -> Path:
         planned("marcus", days_away=10),
         planned("marcus", 1218, applied=True),
         planned("hidden", 1219, season="Winter", applied=True),
+        # Passed over by a change of the date, so it was never played.
+        planned("hidden", 1217),
     )
 
 
@@ -98,17 +100,17 @@ def test_days_away_lists_whoever_the_storyguide_runs_and_replaces_their_days(
 
 
 def test_days_away_says_what_a_grog_does_by_default_and_leaves_out_a_season_over(
-    path: Path,
+    tmp_path: Path,
 ):
+    grog = replace(HIDDEN, abilities=(AbilityXp(id="ab_athletics", xp=5),))
+    path = new_saga(tmp_path, MARCUS, grog, planned("marcus", applied=True))
     request = asked(path, DaysAwayForm(season=SPRING), OTHER)
     assert request is not None
     listing = request.asked().questions[1].listing
     assert listing is not None
-    assert [each.key for each in listing.entries] == ["jocosa", "marcus", "hidden"]
-    with writer_on(path) as writer:
-        writer.submit(
-            request.command(went("jocosa", days=1)),
-        ).result(10)
+    assert [each.cells for each in listing.entries] == [
+        ("", "Tremere", "Grog", "Exposure: Athletics", "0")
+    ]
 
 
 def test_advance_season_lists_who_it_waits_for_until_no_one_is_left(tmp_path: Path):

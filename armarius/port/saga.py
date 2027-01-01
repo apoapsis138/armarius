@@ -116,7 +116,7 @@ def saga_view(
         panel = date_panel(saga, viewer)
         calendarium = month_grid(saga, viewer, catalog, month)
         waiting = needs_you(saga, viewer, catalog)
-        planned = saga.planned_seasons()
+        played = saga.played_seasons()
     known = {record.id for record in (*covenants, *characters)} | places.keys()
     read = characters_by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
@@ -167,12 +167,12 @@ def saga_view(
         calendarium=calendarium,
         needs_you=waiting,
         days_away=days_away_act(viewer, now),
-        seasons_played=_played(planned, now),
+        seasons_played=_played(played, now),
     )
 
 
-def _played(planned: list[SeasonYear], now: SeasonYear) -> tuple[Fact, ...]:
-    over = [each for each in planned if order_of(each) < order_of(now)]
+def _played(played: list[SeasonYear], now: SeasonYear) -> tuple[Fact, ...]:
+    over = [each for each in played if order_of(each) < order_of(now)]
     last = max(over, key=order_of, default=None)
     return (
         Fact(label="Years", value=str(len({each.year for each in over}))),

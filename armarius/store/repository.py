@@ -238,9 +238,12 @@ class SagaReads:
         rows = self._rows(f"{_select(kind_of(record_type))} ORDER BY r.id")
         return [self._stored(record_type, row) for row in rows]
 
-    def planned_seasons(self) -> list[SeasonYear]:
-        """Each season somebody has a plan for, or had one."""
-        rows = self._rows("SELECT DISTINCT year, season FROM season_plan")
+    def played_seasons(self) -> list[SeasonYear]:
+        """Each season that ended with somebody's plan worked out."""
+        rows = self._rows(
+            "SELECT DISTINCT year, season FROM season_plan "
+            "WHERE json_extract(body, '$.applied')"
+        )
         return [SeasonYear(season, year) for year, season in rows]
 
     def season_plans(
