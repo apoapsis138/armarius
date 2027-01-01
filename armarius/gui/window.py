@@ -376,7 +376,7 @@ class MainWindow(QMainWindow):
         self.draw_trail()
         self.headpiece.update()
         if self.joined is not None:
-            self.joined.say_lost()
+            self.joined.say_note()
 
     def _shown(self) -> tuple[str | None, str | None, bool]:
         """Which page is on show."""

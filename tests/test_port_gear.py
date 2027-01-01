@@ -336,7 +336,7 @@ def test_someone_in_creation_has_a_step_for_what_they_start_with(tmp_path: Path)
         ("Burden", "5"),
         ("Encumbrance", "4"),
     ]
-    [listed] = step.sections
+    listed = step.sections[0]
     # The step has no Armor Protection for a note to explain.
     assert listed.notes == ()
     assert [each.cells[0] for each in listed.entries] == [

@@ -29,12 +29,19 @@ from armarius.commands import Applied, Desk, Put, RecordsRead
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character
+from armarius.records import Character, VisLot
 from armarius.saga_list import delete_saga, listed_sagas
 from armarius.store import SagaReader
 
 #: An "&" in a button's label would otherwise underline the letter after it.
-NAMED = replace(FLAMMA, name="Flamma & Co")
+NAMED = replace(
+    FLAMMA,
+    name="Flamma & Co",
+    raw_vis=(
+        VisLot(id="v1", art="ignem", pawns=8),
+        VisLot(id="v2", art="vim", pawns=4, taint="taint_infernal"),
+    ),
+)
 SEVERINUS = Character(
     id="severinus", name="Severinus", type="magus", sigil_holder_id=FLAMMA.id
 )
@@ -71,6 +78,7 @@ def test_manage_deletes_a_character_after_saying_what_goes(
         for line in (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes, Goals and portrait.",
+            "12 pawns of raw vis go too.",
             "The Diary keeps a line saying they were deleted.",
             "This cannot be undone.",
         ):

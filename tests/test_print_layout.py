@@ -33,6 +33,7 @@ from armarius.records import (
     Reputation,
     Secret,
     TakenEntry,
+    VisLot,
 )
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -420,6 +421,37 @@ def test_empty_sections_are_left_off(tmp_path: Path):
     assert _chapters(play) == ["Combat & Condition"]
 
 
+@pytest.mark.parametrize("sheet", [pl.FULL_RECORD, pl.PLAY_SHEET])
+def test_raw_vis_is_printed_lot_by_lot_with_a_line_to_pencil_in_more(
+    tmp_path: Path, sheet: str
+):
+    """A Player copy has a Taint only once the players know of it."""
+    lots = (
+        VisLot(id="v1", art="vim", pawns=5, words="amber", taint="taint_infernal"),
+        VisLot(id="v2", art="creo", pawns=2, taint="taint_faerie", taint_known=True),
+    )
+    grog = Character(id="ch-grog", name="Rolf", type="grog", raw_vis=lots)
+    hidden = {pl.STORYGUIDE_COPY: "Infernal (unknown)", pl.PLAYER_COPY: ""}
+    for who, level in ((replace(MAGUS, raw_vis=lots), 2), (grog, 1)):
+        for copy, taint in hidden.items():
+            doc = printed(tmp_path, pl.PrintOptions(copy=copy, sheet=sheet), who)
+            assert doc is not None
+            at = doc.blocks.index(pl.Heading("Raw Vis", level))
+            table, line = doc.blocks[at + 1 : at + 3]
+            assert isinstance(table, pl.Table) and line == pl.Blanks(1)
+            said = [
+                [c.text for c in row if isinstance(c, pl.Cell)] for row in table.rows
+            ]
+            assert said == [["Vim", "5", "amber", taint], ["Creo", "2", "", "Faerie"]]
+            assert ("Infernal" in render(doc)) is bool(taint)
+            assert "amber" in render(doc)
+    # A magus with none has the line alone.
+    empty = printed(tmp_path, replace(STORYGUIDE, sheet=sheet))
+    assert empty is not None
+    at = empty.blocks.index(pl.Heading("Raw Vis", 2))
+    assert empty.blocks[at + 1] == pl.Blanks(1)
+
+
 # ---------------------------------------------------------------- pagination
 
 
@@ -451,6 +483,18 @@ def test_long_tables_and_columns_run_on():
     assert all(a.last == b.first and b.header for a, b in pairwise(parts))
     tall = [p.top + table.header + sum(rows[p.first : p.last]) for p in parts]
     assert max(tall) <= 300
+    # Lines to pencil in under a table go on with the last of its rows.
+    for above in range(0, 300, 10):
+        for n in (1, 5, 6, 13, 30):
+            lots = pl.Piece(20 + 20 * n, 8, header=20, rows=(20.0,) * n, tail=26)
+            pages = _pages(pl.Piece(above), lots, pl.Piece(18))
+            assert [each.index for each in pages[-1]][-2:] == [1, 2], (above, n)
+            assert pages[-1][-1].top + 18 <= 300
+    # So does a table that fills a page without them, however few its rows.
+    for above in range(0, 300, 10):
+        lots = pl.Piece(285, 8, header=20, rows=(90.0, 90.0, 85.0), tail=26)
+        pages = _pages(pl.Piece(above), lots, pl.Piece(18))
+        assert [each.index for each in pages[-1]][-2:] == [1, 2], above
     # Few rows, but more than a page of them.
     few = pl.Piece(840, rows=(280.0,) * 3)
     for piece in (few, replace(few, two_up=True)):

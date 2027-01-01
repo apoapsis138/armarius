@@ -34,7 +34,7 @@ from armarius.commands import (
     SingleWriter,
 )
 from armarius.port import DeleteCharacterForm, character_sheet
-from armarius.records import Book, Character, PlanSubject
+from armarius.records import Book, Character, PlanSubject, VisLot
 from armarius.seats import DESKTOP, Viewer, seat_view
 from armarius.store import SagaReader
 from armarius.store.kinds import KINDS
@@ -179,6 +179,30 @@ def test_the_books_that_go_with_a_character_are_said(
     assert request is not None
     says = request.asked({}).says
     assert said in says and ("book" in says) is bool(held)
+    assert "vis" not in says
+
+
+@pytest.mark.parametrize(
+    ("pawns", "said"),
+    [
+        ((1,), "1 pawn of raw vis goes too."),
+        ((8, 4), "12 pawns of raw vis go too."),
+    ],
+)
+def test_the_vis_that_goes_with_a_character_is_said(
+    tmp_path: Path, pawns: tuple[int, ...], said: str
+):
+    """However much of it is tainted, it says only how much there is."""
+    lots = tuple(
+        VisLot(id=f"v{at}", art="vim", pawns=held, taint="taint_infernal")
+        for at, held in enumerate(pawns)
+    )
+    with SagaReader.open(new_saga(tmp_path, replace(LEANDRO, raw_vis=lots))) as saga:
+        form = DeleteCharacterForm(character_id="leandro")
+        request = form.request(saga, DESKTOP, load_definitive_edition())
+    assert request is not None
+    says = request.asked({}).says
+    assert f"notes and portrait.\n{said}\n" in says and "Infernal" not in says
 
 
 #: Every stored link to a record or a character, and what `Delete` does about it.

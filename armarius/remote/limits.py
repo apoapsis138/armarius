@@ -41,6 +41,9 @@ class Limits:
     max_message: int = 16 * 1024
     #: New records one seat may create in `window` seconds.
     max_creates_per_window: int = 30
+    #: Bytes of Pictures taken from one seat while the host is open. One that is
+    #: replaced stays on the host's disk.
+    max_pictures_sent: int = 100 * 1024 * 1024
 
 
 #: Keys the connection limiter tracks at once, at most; and how many keys

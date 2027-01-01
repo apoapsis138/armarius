@@ -1,5 +1,5 @@
-"""A character's portrait: the picture chosen at the desk, and what is asked
-before another takes its place."""
+"""A character's portrait: the picture chosen for it, and what is asked before
+another takes its place."""
 
 from __future__ import annotations
 
@@ -9,17 +9,24 @@ from pathlib import Path
 from typing import Final
 
 from ..catalog import Catalog
-from ..commands import Desk, RecordsRead, SetPortrait
+from ..commands import RecordsRead, SetPortrait
 from ..records import UNNAMED
 from ..seats import Viewer
 from ..store import SagaReads
-from ..store.pictures import KINDS
+from ..store.pictures import KINDS, MB
 from .biography import may_write
 from .forms import Act, Answer, Asked, FormRequest, Told
 from .subject import Subject, subject
 
 #: What a portrait that wasn't kept is told under.
 NOT_CHANGED: Final = "Portrait Not Changed"
+#: The same, of a picture that goes to a host.
+NOT_SENT: Final = "Picture Not Sent"
+
+_TOO_LARGE_TO_SEND: Final = (
+    f"That picture is larger than {KINDS['portraits'].cap // MB} MB. Choose a "
+    "smaller PNG, JPG or WebP. Nothing was changed."
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -51,7 +58,7 @@ class PortraitForm:
 
 
 def _may_change(found: Subject) -> bool:
-    return isinstance(found.actor, Desk) and may_write(found, "portrait")
+    return may_write(found, "portrait")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -122,13 +129,17 @@ def _yes(_: Mapping[str, Answer]) -> bool:
     return True
 
 
-def read_picture(path: Path) -> bytes | Told:
+def read_picture(path: Path, *, to_send: bool = False) -> bytes | Told:
     """The bytes of a picture chosen for a portrait, or why it won't do. One
-    larger than a portrait may be isn't read at all."""
+    larger than a portrait may be isn't read at all. `to_send` is for one that
+    goes to a host."""
     kind = KINDS["portraits"]
+    title, too_large = NOT_CHANGED, kind.too_large()
+    if to_send:
+        title, too_large = NOT_SENT, _TOO_LARGE_TO_SEND
     try:
         if path.stat().st_size > kind.cap:
-            return Told(title=NOT_CHANGED, words=kind.too_large())
+            return Told(title=title, words=too_large)
         return path.read_bytes()
     except OSError:
-        return Told(title=NOT_CHANGED, words=f"{path.name} can't be read.")
+        return Told(title=title, words=f"{path.name} can't be read.")

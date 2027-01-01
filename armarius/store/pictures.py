@@ -79,13 +79,19 @@ def kind_named(kind: str) -> PictureKind:
 def kept_name(kind: PictureKindName, data: bytes) -> str:
     """The name `data` is kept under as a picture of `kind`. InvalidRecord
     if it isn't a PNG, JPEG or WebP, or is over the kind's cap."""
+    return hashlib.sha256(data).hexdigest() + suffix_for(kind, data, len(data))
+
+
+def suffix_for(kind: PictureKindName, start: bytes, size: int) -> str:
+    """The suffix of a picture of `kind`, of `size` bytes, that begins with
+    `start`. InvalidRecord as `kept_name`, before the rest of it is here."""
     found = kind_named(kind)
-    suffix = _suffix(data)
+    suffix = _suffix(start)
     if suffix is None:
         raise InvalidRecord("That isn't a PNG, JPEG or WebP picture.")
-    if len(data) > found.cap:
+    if size > found.cap:
         raise InvalidRecord(found.too_large())
-    return hashlib.sha256(data).hexdigest() + suffix
+    return suffix
 
 
 def is_kept_name(name: str) -> bool:

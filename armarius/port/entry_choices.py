@@ -805,12 +805,21 @@ class Asking:
         self.unanswered.append(question)
         return ""
 
-    def yes(self, key: str, label: str, note: str = "", now: bool = False) -> bool:
-        """Ask a yes or no, which is `now` until it is answered."""
-        self.questions.append(
-            Question(key=key, label=label, kind="yes_no", now=now, note=note)
+    def yes(
+        self,
+        key: str,
+        label: str,
+        note: str = "",
+        now: bool = False,
+        fixed: str = "",
+    ) -> bool:
+        """Ask a yes or no, which is `now` until it is answered, or for good if
+        `fixed` says why it can't be changed."""
+        question = Question(
+            key=key, label=label, kind="yes_no", now=now, note=note, fixed=fixed
         )
-        answer = self.given.get(key, now)
+        self.questions.append(question)
+        answer = now if fixed else self.given.get(key, now)
         return answer if isinstance(answer, bool) else now
 
     def number(self, key: str, label: str, now: int, note: str = "") -> int:

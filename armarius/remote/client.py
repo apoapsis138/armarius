@@ -54,20 +54,26 @@ from .page_asks import (
     Answering,
     AskForm,
     Asking,
+    Made,
     TurnedDown,
     read_answer,
     write_asking,
 )
 from .protocol import (
+    PIECE,
+    PIECES_AT_ONCE,
     PROTOCOL_VERSION,
     ChallengeMsg,
     ChunkMsg,
+    CommandAppliedMsg,
+    CommandRefusedMsg,
     ErrorCode,
     ErrorServerMsg,
     JoinStatusMsg,
     PageAnswerMsg,
     PasscodeChangedMsg,
     PictureMsg,
+    PortraitWantedMsg,
     ResetRequestedMsg,
     ServerMessage,
     Side,
@@ -822,6 +828,7 @@ class SeatClient:
         self._poll_assembler = ChunkAssembler()
         self._send_lock: asyncio.Lock | None = None
         self._pending: dict[str, asyncio.Future[ServerMessage]] = {}
+        self._sending_portrait = asyncio.Lock()
         self._keepalive_ids: set[str] = set()
         self._timed_out: deque[str] = deque(maxlen=64)
         self._listings: OrderedDict[str, object] = OrderedDict()
@@ -1689,6 +1696,17 @@ class SeatClient:
         """A Picture the seat's pages name. SeatClientError if it can't be had."""
         return self._start(self._fetch_picture_async(name))
 
+    def send_portrait(
+        self, character_id: str, version: int, picture: bytes | None
+    ) -> Future[Made | TurnedDown]:
+        """Have the host keep `picture` as the portrait of a character as they
+        were at `version`, or keep them without one. If the connection is lost,
+        HostUnreachableError says whether the last of it was sent, before which
+        the host keeps nothing."""
+        return self._start(
+            self._send_portrait_async(character_id, version, picture or b"")
+        )
+
     def _start[T](self, coro: Coroutine[object, object, T]) -> Future[T]:
         if self._closed or not self._loop.is_running():
             coro.close()
@@ -1730,6 +1748,82 @@ class SeatClient:
             with contextlib.suppress(binascii.Error):
                 return base64.b64decode(reply.data_b64, validate=True)
         raise SeatClientError("Picture not available.")
+
+    async def _send_portrait_async(
+        self, character_id: str, version: int, picture: bytes
+    ) -> Made | TurnedDown:
+        """One at a time, as the host holds only one. One whose turn comes on
+        another connection isn't sent."""
+        channel = self._channel
+        async with self._sending_portrait:
+            return await self._send_pieces(channel, character_id, version, picture)
+
+    async def _send_pieces(
+        self,
+        channel: SecureChannel | None,
+        character_id: str,
+        version: int,
+        picture: bytes,
+    ) -> Made | TurnedDown:
+        with self._state_lock:
+            role = self._role
+
+        def piece(at: int) -> dict[str, object]:
+            encoded = base64.b64encode(picture[at : at + PIECE]).decode("ascii")
+            return {"piece": encoded, "as_role": role}
+
+        async def ask(payload: dict[str, object], request_id: str) -> ServerMessage:
+            if self._channel is not channel:
+                raise HostUnreachableError("The connection it began on is gone.")
+            return await self._ask_signed_in(payload, request_id)
+
+        async def send(at: int) -> ServerMessage:
+            part = {"type": "portrait_part", "upload": name, "at": at, **piece(at)}
+            return await ask(part, new_request_id())
+
+        name = new_request_id()
+        head: dict[str, object] = {
+            "type": "set_portrait",
+            "character_id": character_id,
+            "read": {character_id: version},
+            "size": len(picture),
+            **piece(0),
+        }
+        rest = range(PIECE, len(picture), PIECE)
+        if not rest:
+            return await self._kept_or_not(await ask(head, name))
+        try:
+            reply = await ask(head, name)
+            if not isinstance(reply, PortraitWantedMsg):
+                return await self._kept_or_not(reply)
+            for first in range(0, len(rest) - 1, PIECES_AT_ONCE):
+                sent = map(send, rest[:-1][first : first + PIECES_AT_ONCE])
+                # Each is waited for, so none is left to fail on its own.
+                replies = await asyncio.gather(*sent, return_exceptions=True)
+                for failed in replies:
+                    if isinstance(failed, BaseException):
+                        raise failed
+                for reply in replies:
+                    if not isinstance(reply, PortraitWantedMsg | BaseException):
+                        return await self._kept_or_not(reply)
+        except HostUnreachableError as exc:
+            # Without the last piece, the host keeps nothing.
+            raise type(exc)(str(exc)) from exc
+        return await self._kept_or_not(await send(rest[-1]))
+
+    async def _kept_or_not(self, reply: ServerMessage) -> Made | TurnedDown:
+        match reply:
+            case CommandAppliedMsg():
+                return Made()
+            case CommandRefusedMsg():
+                return TurnedDown(reason=reply.reason, words=reply.words)
+            case ErrorServerMsg():
+                return TurnedDown(reason="invalid", words=reply.message)
+            case _:
+                pass
+        error = UnreadableReply("Host sent something else for a picture.")
+        await self._stop_with_error(error)
+        raise error
 
     async def _ask_signed_in(
         self, payload: Mapping[str, object], request_id: str

@@ -28,6 +28,7 @@ import socket
 import sys
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Coroutine
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -66,10 +67,12 @@ from ..store import (
     SavedPlayer,
     StoreError,
 )
+from ..store.pictures import KINDS, MB, suffix_for
 from . import page_asks
 from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
+from .picture_up import FreshCopy, Upload, opened_kind
 from .protocol import (
     AddBookMsg,
     AddCalendarEntryMsg,
@@ -109,6 +112,8 @@ from .protocol import (
     PictureMsg,
     PlanSeasonMsg,
     PlanSeasonRuledMsg,
+    PortraitPartMsg,
+    PortraitWantedMsg,
     ProveMsg,
     QuestionMessage,
     RedeemInviteMsg,
@@ -116,6 +121,7 @@ from .protocol import (
     ResetRequestedMsg,
     RollSummary,
     ServerMessage,
+    SetPortraitMsg,
     StartPasscodeChangeMsg,
     ViewMsg,
     ViewUpdateMsg,
@@ -124,6 +130,7 @@ from .protocol import (
     WireSeatView,
     build_command,
     build_finish,
+    build_portrait,
     build_roll,
     chunk_server_message,
     decode_client_message,
@@ -167,6 +174,20 @@ _CREATES = (
     DaysAway,
 )
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
+_NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
+_NO_PICTURES = Refused("invalid", "This host takes no pictures from a seat.")
+_NOT_OPENED = Refused("invalid", "The host takes only a PNG or JPEG from a seat.")
+_NOT_COPIED = Refused("invalid", "The host couldn't copy that picture.")
+_COPY_TOO_LARGE = Refused(
+    "invalid",
+    "The copy the host made of that picture is larger than "
+    f"{KINDS['portraits'].cap // MB} MB. Choose a smaller one.",
+)
+_SENT_ENOUGH = Refused(
+    "invalid",
+    "You have sent as many pictures as the host takes from one player until it "
+    "is opened again.",
+)
 _NO_SENSE = Refused("invalid", "The host could make nothing of that.")
 
 
@@ -229,11 +250,17 @@ class _Session:
     last_names: frozenset[tuple[str, str]] = frozenset()
     #: The pages and forms it has open in its present role.
     pages: SeatPages | None = None
+    #: The picture it is part way through sending.
+    upload: Upload | None = None
     #: Held from reading a view until it is sent, so views go out in order.
     view_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     #: Whether a push is waiting to read a view, which will be the latest.
     view_owed: bool = False
     closed: bool = False
+
+    def drop_upload(self) -> None:
+        if self.upload is not None:
+            self.upload.close()
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,7 +303,9 @@ class RemoteHost:
         wall_clock: Callable[[], float] = time.time,
         max_in_flight: int = 8,
         audit_path: Path | None = None,
+        fresh_copy: FreshCopy | None = None,
     ) -> None:
+        """Without a `fresh_copy`, it takes no picture from a seat."""
         limits = Limits() if limits is None else limits
         self._writer = writer
         self._saga_path = saga_path.resolve()
@@ -303,9 +332,15 @@ class RemoteHost:
         self._conn_ids = itertools.count(1)
         self._chunk_ids = itertools.count(1)
         self._worker = ThreadPoolExecutor(1, "remote-host-worker")
+        self._fresh_copy = fresh_copy
+        #: Draws the pictures seats send, one at a time, so that a slow one
+        #: keeps only other pictures waiting.
+        self._copier = ThreadPoolExecutor(1, "remote-host-copier")
         #: The worker's alone, as the reader is.
         self._view_cache: dict[tuple[str, Role, int], _ReadView] = {}
         self._reader: SagaReader | None = None
+        #: The bytes of Pictures let in from each seat. The worker's too.
+        self._pictures_sent: Counter[str] = Counter()
         self._runner: web.AppRunner | None = None
         self._stopping = False
 
@@ -378,6 +413,7 @@ class RemoteHost:
 
     def _end_worker(self) -> None:
         """Close the reader once all asked of the worker is done, and end it."""
+        self._copier.shutdown(wait=False, cancel_futures=True)
         closed = self._worker.submit(self._close_reader)
         self._worker.shutdown()
         closed.result()
@@ -577,8 +613,14 @@ class RemoteHost:
             self.registry.set_role(seat_id, role)
             if admission is not None:
                 self.registry.bind_admission(seat_id, admission)
+        self._soon(partial(self._drop_uploads, seat_id))
         self._soon(partial(self._owe_views, seat_id))
         self._log_made("set_role", seat_id, role)
+
+    def _drop_uploads(self, seat_id: str) -> None:
+        for session in self._sessions:
+            if session.seat_id == seat_id:
+                session.drop_upload()
 
     def revoke_computer(self, computer_id: str) -> None:
         """Revoke one computer of a Player. Revokes the seat at the writer and
@@ -929,25 +971,33 @@ class RemoteHost:
             raw = await asyncio.wait_for(session.channel.receive(), timeout=timeout)
             signed_in = session.seat_id is not None
             door = self._read_limiter if signed_in else self._message_limiter
-            if not door.allow(session.conn_key):
+            upload = session.upload
+            # A piece of a picture can be free, which no message is until it is
+            # read.
+            if upload is None and not door.allow(session.conn_key):
                 await self._send_error(session, "rate_limited", "Too many messages.")
                 return
             try:
                 msg = decode_client_message(raw, max_bytes=self._limits.max_message)
-                if (
-                    signed_in
-                    and not (
-                        isinstance(msg, PageMsg)
-                        and not isinstance(msg.asking, page_asks.CHANGES)
+                if upload is not None and upload.lets_by(msg):
+                    within = True
+                else:
+                    within = upload is None or door.allow(session.conn_key)
+                    reads = isinstance(msg, PageMsg) and not isinstance(
+                        msg.asking, page_asks.CHANGES
                     )
-                    and not self._message_limiter.allow(session.conn_key)
-                ):
+                    if signed_in and not reads:
+                        within = within and self._message_limiter.allow(
+                            session.conn_key
+                        )
+                if not within:
                     await self._send_error(
                         session, "rate_limited", "Too many messages."
                     )
                     return
                 await self._dispatch(session, msg)
             except WireProtocolError as exc:
+                session.drop_upload()
                 await self._send_safe(session, ErrorServerMsg.of(exc))
                 if exc.code == "locked":
                     continue  # Waiting is penalty enough for a mistyped passcode.
@@ -1007,6 +1057,7 @@ class RemoteHost:
                 )
             case _:
                 if msg.as_role != live_role or session.role != live_role:
+                    session.drop_upload()
                     if isinstance(msg, PageMsg):
                         answer = _page_message(msg, _turned_down(_ROLE_CHANGED))
                     elif isinstance(msg, QuestionMessage):
@@ -1021,6 +1072,9 @@ class RemoteHost:
                     return
                 if isinstance(msg, QuestionMessage):
                     await self._answer_question(session, msg)
+                    return
+                if isinstance(msg, SetPortraitMsg | PortraitPartMsg):
+                    await self._take_picture(session, msg, state.admission)
                     return
                 if isinstance(
                     msg,
@@ -1309,6 +1363,143 @@ class RemoteHost:
         data = self._reader.picture(name)
         return None if data is None else base64.b64encode(data).decode("ascii")
 
+    async def _take_picture(
+        self, session: _Session, msg: SetPortraitMsg | PortraitPartMsg, admission: int
+    ) -> None:
+        """Take a picture a piece at a time, and hand the writer the whole. One
+        that may not be kept is refused at its head, before the rest is sent."""
+        name = msg.request_id
+        if isinstance(msg, SetPortraitMsg):
+            upload = session.upload = Upload(msg)
+            refused = await self._in_worker(partial(self._let_in, session, msg))
+            if refused is not None:
+                session.upload = None
+                await self._answer_piece(session, _result_message(name, refused), msg)
+                return
+        elif (upload := session.upload) is not None and upload.takes(msg):
+            upload.add(msg)
+        else:
+            gone = _result_message(name, _NOT_BEING_SENT)
+            await self._answer_piece(session, gone, msg)
+            return
+        if not upload.is_open:
+            await self._say_role_changed(session, name)
+        elif (whole := upload.whole(name)) is not None:
+            session.upload = None
+            if not whole.size:
+                await self._start_command(session, whole, admission)
+            elif await self._has_room(session, name):
+                session.in_flight += 1
+                self._keep(
+                    session,
+                    self.loop.create_task(self._copy(session, whole, admission)),
+                )
+        else:
+            await self._answer_piece(session, PortraitWantedMsg(request_id=name), msg)
+
+    async def _copy(
+        self, session: _Session, whole: SetPortraitMsg, admission: int
+    ) -> None:
+        """Hand the writer `whole` with the host's own copy of its picture, so that
+        nothing else a seat's file holds is kept or reaches another player. Its
+        connection goes on meanwhile, and ends this if it closes. `whole` is
+        already counted among those unanswered."""
+        copied = await self._copied(whole)
+        state = self._live_state(session)
+        same_role = state is not None and state.role == whole.as_role
+        if same_role and not isinstance(copied, Refused):
+            await self._start_counted(session, copied, admission)
+            return
+        session.in_flight -= 1
+        if same_role and isinstance(copied, Refused):
+            try:
+                await self._audit_off_loop(
+                    whole.type,
+                    session.seat_id,
+                    copied.reason,
+                    computer_id=session.computer_id,
+                )
+            except OSError:
+                log.exception("A seat's %s isn't in the audit log.", whole.type)
+                # In a task of its own, since closing cancels this one.
+                self._spawn(self._close_session(session))
+                return
+            answer = _result_message(whole.request_id, copied)
+            if await self._send_safe(session, answer, require_role=whole.as_role):
+                return
+        await self._say_role_changed(session, whole.request_id)
+
+    async def _copied(self, whole: SetPortraitMsg) -> SetPortraitMsg | Refused:
+        kind = opened_kind(suffix_for("portraits", whole.piece, whole.size))
+        if self._fresh_copy is None or kind is None:
+            return _NOT_COPIED
+        drawing = self._copier.submit(self._fresh_copy, whole.piece, kind)
+        try:
+            copy = await asyncio.wrap_future(drawing)
+        except ValueError as error:
+            return Refused("invalid", str(error))
+        except Exception:  # never leave a seat hanging without a reply
+            log.exception("A seat's picture couldn't be copied.")
+            return _NOT_COPIED
+        if len(copy) > KINDS["portraits"].cap:
+            return _COPY_TOO_LARGE
+        return whole.model_copy(update={"size": len(copy), "piece": copy})
+
+    async def _answer_piece(
+        self,
+        session: _Session,
+        answer: ServerMessage,
+        msg: SetPortraitMsg | PortraitPartMsg,
+    ) -> None:
+        """Send `answer` to a seat still in the role it asked in. For any other,
+        give up its picture."""
+        if not await self._send_safe(session, answer, require_role=msg.as_role):
+            session.drop_upload()
+            await self._say_role_changed(session, msg.request_id)
+
+    async def _say_role_changed(self, session: _Session, request_id: str) -> None:
+        """Nothing to a closed seat, which is told that it is closed."""
+        if self._live_state(session) is not None:
+            await self._send_safe(session, _result_message(request_id, _ROLE_CHANGED))
+
+    def _let_in(self, session: _Session, head: SetPortraitMsg) -> Refused | None:
+        """Why the picture `head` begins may not be kept, which goes in the audit
+        log; else its size is counted against its seat's. For the worker alone."""
+        assert session.seat_id is not None
+        refused = self._why_not_kept(session, session.seat_id, head)
+        if refused is None:
+            self._pictures_sent[session.seat_id] += head.size
+        else:
+            self._audit(
+                head.type,
+                session.seat_id,
+                refused.reason,
+                computer_id=session.computer_id,
+            )
+        return refused
+
+    def _why_not_kept(
+        self, session: _Session, seat_id: str, head: SetPortraitMsg
+    ) -> Refused | None:
+        assert self._reader is not None
+        if self._live_state(session) is None:
+            return Refused("revoked", "That seat has been closed.")
+        refused = self._writer.would_refuse(
+            build_portrait(head, seat_id), self._reader, expected_role=head.as_role
+        )
+        if refused is not None or not head.size:
+            return refused
+        try:
+            suffix = suffix_for("portraits", head.piece, head.size)
+        except InvalidRecord as error:
+            return Refused("invalid", str(error))
+        if self._fresh_copy is None:
+            return _NO_PICTURES
+        if opened_kind(suffix) is None:
+            return _NOT_OPENED
+        sent = self._pictures_sent[seat_id] + head.size
+        return _SENT_ENOUGH if sent > self._limits.max_pictures_sent else None
+
     async def _answer_question(self, session: _Session, msg: QuestionMessage) -> None:
         answer, book_codes = await self._in_worker(
             partial(self._ask_writer, session, msg)
@@ -1350,24 +1541,39 @@ class RemoteHost:
     async def _start_command(
         self, session: _Session, msg: CommandMessage, admission: int
     ) -> None:
+        if await self._has_room(session, msg.request_id):
+            session.in_flight += 1
+            await self._start_counted(session, msg, admission)
+
+    async def _start_counted(
+        self, session: _Session, msg: CommandMessage, admission: int
+    ) -> None:
+        """Start a Command already counted among its seat's unanswered ones."""
         assert session.seat_id is not None
-        if session.in_flight >= self._max_in_flight:
-            await self._send_error(
-                session,
-                "rate_limited",
-                "Too many unanswered commands.",
-                request_id=msg.request_id,
-            )
-            return
         command = build_command(msg, session.seat_id)
         asked = _HandedOver(msg.type, msg.as_role, admission)
         future, entered = await self._hand_over(session, command, asked)
-        session.in_flight += 1
         task = self.loop.create_task(
             self._finish_command(session, msg, command.discloses, future, entered)
         )
+        self._keep(session, task)
+
+    def _keep(self, session: _Session, task: asyncio.Task[None]) -> None:
+        """Hold a task of a connection's, to be ended with it."""
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
+
+    async def _has_room(self, session: _Session, request_id: str) -> bool:
+        """Whether a seat may have another Command answered. It is told if not."""
+        if session.in_flight < self._max_in_flight:
+            return True
+        await self._send_error(
+            session,
+            "rate_limited",
+            "Too many unanswered commands.",
+            request_id=request_id,
+        )
+        return False
 
     async def _hand_over(
         self, session: _Session, command: Request, asked: _HandedOver

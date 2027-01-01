@@ -20,12 +20,10 @@ from ..port import (
     Caution,
     Given,
     Picked,
-    PortraitEdits,
     SagaContentView,
     SagaSettingsView,
     SagaView,
     SavedSettingsView,
-    SheetView,
     Ticked,
     Told,
     Typed,
@@ -271,7 +269,7 @@ def _is_the_desks(page: Page) -> bool:
     match page.view:
         case SagaView(settings=SagaSettingsView(saved=SavedSettingsView())):
             return True
-        case SagaContentView(may_add=True) | SheetView(portraits=PortraitEdits()):
+        case SagaContentView(may_add=True):
             return True
         case _:
             pass

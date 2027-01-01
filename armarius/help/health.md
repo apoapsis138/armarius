@@ -34,7 +34,7 @@ The book also lets the storyguide allow a Stamina roll against 9, to rest in hal
 ### Nights and travel
 <!-- help: fatigue-nights -->
 
-Each night that the date moves through gives back one Long-Term level (DE p. 404). A level lost to hunger for vis stays until they are fed. Armarius counts every night as a good one, unless their [Conditions](help:conditions) say otherwise:
+Each night that the date moves through gives back one Long-Term level (DE p. 404). No rest gives back a level lost to [hunger for vis](help:consume-vis): it stays until they consume a pawn, or until you set a fresher level by hand. Armarius counts every night as a good one, unless their [Conditions](help:conditions) say otherwise:
 
 - **Not Resting**: the night gives nothing back.
 - **Travelling Hard**: each day costs one Long-Term level (DE p. 408). With **Motion Sickness** it costs two, unless **On Foot** is on too (DE p. 138).

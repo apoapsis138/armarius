@@ -27,6 +27,7 @@ from .style.pieces import serif
 from .style.tokens import VALUE, M, S
 from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
+from .widgets.rows import ENDS_APART
 
 BROKEN = "✘"
 #: What a row inside another opens with.
@@ -59,6 +60,8 @@ def row_table(
             name.setText(f"{INDENT * depth}{INSIDE}{name.text()}")
             name.setFont(serif(VALUE, symbols=True))
     for place, entry in enumerate(listed.entries):
+        if entry.ends_apart:
+            model.item(place, len(columns) - 1).setData(entry.ends_apart, ENDS_APART)
         if entry.is_broken:
             name = model.item(place, 0)
             name.setForeground(QColor(p["text-error"]))

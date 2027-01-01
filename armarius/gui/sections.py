@@ -100,6 +100,12 @@ def dim_line(words: str, p: Palette) -> QLabel:
     return text(words, p["dim"], serif(VALUE, italic=True))
 
 
+def advice_line(words: str, p: Palette) -> QLabel:
+    """What the rules say of a section, over what it lists."""
+    font = serif(VALUE, italic=True, symbols=True)
+    return text(words, p["label"], font, wrap=True)
+
+
 def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     """Free text in the book face, with its formatting (markdown_text),
     opening with a rubricated initial that hangs beside it, as the

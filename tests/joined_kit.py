@@ -78,6 +78,7 @@ class Line:
         #: What was sent, counted so that a test can say nothing was.
         self.sent = 0
         self._losing = self._sent_what_is_lost = False
+        self._once: Callable[[], bool] = lambda: True
         self._open = opener_for(lambda _: None if self.down else host)
         self._pipe: LoopPipe | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -91,9 +92,10 @@ class Line:
         self.down = True
         self._pipe.cut(self._loop)
 
-    def lose_next_answer(self) -> None:
-        """Go down once the host has answered what is sent next."""
-        self._losing = True
+    def lose_next_answer(self, once: Callable[[], bool] = lambda: True) -> None:
+        """Go down at the first message the host sends after the next one it is
+        sent, and not before `once` holds: that may be about something else."""
+        self._losing, self._once = True, once
 
     def mend(self) -> None:
         self.down = False
@@ -104,7 +106,7 @@ class Line:
             self._sent_what_is_lost, self._losing = True, False
 
     def on_received(self) -> None:
-        if self._sent_what_is_lost:
+        if self._sent_what_is_lost and self._once():
             self._sent_what_is_lost, self.down = False, True
             raise ChannelClosed("closed")
 
