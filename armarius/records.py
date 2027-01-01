@@ -547,7 +547,7 @@ MOST_EASTER_OFFSET: Final = 250
 
 #: The fields each way needs. It refuses the others, but for the first and last
 #: years of any way that comes more than once.
-_NEEDS: Final[dict[Recurs, tuple[str, ...]]] = {
+NEEDS: Final[dict[Recurs, tuple[str, ...]]] = {
     "once": ("year", "month", "day"),
     "yearly": ("month", "day"),
     "easter": ("easter_offset",),
@@ -608,7 +608,7 @@ class Recurrence(Kept):
             )
 
     def _check_asked(self) -> None:
-        needs = _NEEDS[self.recurs]
+        needs = NEEDS[self.recurs]
         for name in ("year", "month", "day", "weekday", "which", "easter_offset"):
             given = getattr(self, name) is not None
             if given and name not in needs:
