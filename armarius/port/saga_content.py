@@ -58,7 +58,7 @@ from ..commands import (
     untaken,
 )
 from ..records import MAX_PACK_NAME_LENGTH, Character, SagaSource, SourceEntry
-from ..rules import count
+from ..rules import count, joined
 from ..seats import DESKTOP, Viewer, as_read_by, readable
 from ..store import SagaReads
 from .creation import characters_by_name
@@ -306,13 +306,12 @@ def _counted(entries: Sequence[SourceEntry]) -> str:
     if len(others) == len(entries):
         return count(len(entries), "House rule")
     events = count(len(entries) - len(others), "event")
-    *most, last = (events, *_by_kind(others))
-    return f"{', '.join(most)} and {last}" if most else last
+    return joined((events, *_by_kind(others)))
 
 
 def _noun(entries: Sequence[SourceEntry], otherwise: str) -> str:
-    """What a message calls `entries` without counting them: `otherwise` of
-    those that are not events."""
+    """What a message calls `entries` without counting them: `otherwise` where
+    none is an event."""
     events = sum(map(_is_event, entries))
     if not events:
         return otherwise
