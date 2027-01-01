@@ -26,7 +26,7 @@ Only the storyguide moves the date, and only forward. None of these passes the l
 
 **Do not ask this again** turns that question off for **Advance Here** and **Advance Until…** together, once you press **Advance**. It is kept on your own computer, not in the saga. **Reset Cautions**, in Settings, brings it back.
 
-A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, and Conditions that end. The Inspector then lists it day by day, and the Diary keeps it. A night's rest isn't marked on the calendar.
+A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, and Conditions that end. The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
 
 The date stops short of where you sent it when something needs you:
 
@@ -55,7 +55,7 @@ A date is typed, such as 18 June 1220, or picked from the small calendar its but
 ### Calendar entries
 <!-- help: calendar-entries -->
 
-An entry is an event the storyguide adds by hand. **Add Entry** asks for one, starting from today, or from the day you chose when you use it in the Inspector or a day's menu. Right-click a day, or press `Menu` or `Shift+F10` on it, for everything you can do there. `Delete` asks to delete the day's entry.
+An entry is an event the storyguide adds by hand. **Add Entry** asks for one, starting from today, or from the day you chose when you use it in that day's menu. Right-click a day, or press `Menu` or `Shift+F10` on it, for everything you can do there. `Delete` asks to delete the day's entry.
 
 **Recurs** says when it falls:
 
@@ -77,7 +77,7 @@ Players don't see an entry until you **Reveal** it. That shows them every day it
 ### Importing events
 <!-- help: calendar-imports -->
 
-To bring in a whole list of events, or the app's own list of holy days, use **Import Events** or **Suggest Events** on [Saga Content](help:importing-events). Those are open to every player from the start.
+To bring in a whole list of events, or the app's own list of holy and evil days, use **Import Events** or **Suggest Events** on [Saga Content](help:importing-events). Those are open to every player from the start.
 
 ### What players see
 <!-- help: calendarium-players -->

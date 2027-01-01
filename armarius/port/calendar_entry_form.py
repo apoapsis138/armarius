@@ -50,7 +50,7 @@ from ..records import (
 )
 from ..seats import Viewer, readable, seen
 from ..store import SagaReads
-from .almanac import SmallCalendar, almanac, typed_date
+from .almanac import SmallCalendar, almanac, is_short_number, typed_date
 from .deleting import for_good
 from .forms import Answer, Asked, Choice, FormRequest, Given, Question, actor_for
 from .move_forms import NO_SUCH_DAY, date_question
@@ -142,7 +142,7 @@ class EditEntryForm:
             name=old.name,
             recurrence=old.recurrence,
             day_kind=old.day_kind,
-            day=next_after(old.recurrence, days.now) or days.now,
+            day=_starts_on(old.recurrence, days.now),
             calendar=days.calendar(),
         )
 
@@ -218,11 +218,16 @@ class RevealEntryForm:
                 kind="yes_no",
                 now=False,
             )
-            for each in covenants[:MOST_COVENANTS_TOLD]
+            for each in covenants
         )
-        intro = f"The players will see {entry.name} on the calendar."
+        says = f"The players will see {entry.name} on the calendar."
         if boxes:
-            intro += " Tick each covenant whose Diary gets a line for it."
+            says += " Tick each covenant whose Diary gets a line for it."
+
+        def asks(given: Given) -> Asked:
+            many = sum(map(bool, given.values())) > MOST_COVENANTS_TOLD
+            problem = f"Tick no more than {MOST_COVENANTS_TOLD} covenants."
+            return Asked(questions=boxes, says=says, problem=problem if many else "")
 
         def build(given: Given) -> RevealCalendarEntry:
             return RevealCalendarEntry(
@@ -236,7 +241,7 @@ class RevealEntryForm:
 
         return FormRequest(
             title="Reveal the Calendar Entry",
-            asks=lambda _: Asked(questions=boxes, intro=intro),
+            asks=asks,
             build=build,
             confirm="Reveal",
         )
@@ -265,6 +270,15 @@ class HideEntryForm:
             build=lambda _: command,
             confirm="Hide",
         )
+
+
+def _starts_on(of: Recurrence, now: SagaDate) -> SagaDate:
+    """The day a form for it starts from: its own if it falls once, else the
+    next it falls on, or today once it has no more."""
+    if of.recurs != "once":
+        return next_after(of, now) or now
+    assert of.year is not None and of.month is not None and of.day is not None
+    return SagaDate(year=of.year, month=of.month, day=of.day)
 
 
 def _run_by(
@@ -315,13 +329,14 @@ def _about(way: Recurs, given: Given, start: _Start) -> list[Question]:
     asked = [_ASKED[name](kept) for name in NEEDS[way]]
     return [
         *asked,
-        _year("first_year", "First year", kept.first_year),
-        _year("last_year", "Last year", kept.last_year),
+        _year("first_year", "First year", start.recurrence.first_year),
+        _year("last_year", "Last year", start.recurrence.last_year),
     ]
 
 
 def _filled(way: Recurs, start: _Start) -> Recurrence:
-    """That way of recurring, so that it falls on the day the form starts from."""
+    """That way of recurring, so that it falls on the day the form starts from.
+    It has no first or last year, as it may fall in none of those answered."""
     day = start.day
     which: Which = "last" if day.day > 28 else cast("Which", (day.day - 1) // 7 + 1)
     offset = days_between(easter(day.year), day)
@@ -334,8 +349,6 @@ def _filled(way: Recurs, start: _Start) -> Recurrence:
         weekday=weekday(day) if "weekday" in needs else None,
         which=which if "which" in needs else None,
         easter_offset=offset if "easter_offset" in needs else None,
-        first_year=start.recurrence.first_year,
-        last_year=start.recurrence.last_year,
     )
 
 
@@ -428,7 +441,7 @@ def _year_said(answers: Given, key: str) -> int | None | Literal["wrong"]:
     words = str(answers.get(key, "")).strip()
     if not words:
         return None
-    if not (words.isascii() and words.isdecimal() and len(words) <= 4):
+    if not is_short_number(words):
         return "wrong"
     return year if FIRST_YEAR <= (year := int(words)) <= LAST_YEAR else "wrong"
 

@@ -33,7 +33,7 @@ from ..records import (
     days_in_month,
     days_until,
 )
-from ..rules import has_days, recoveries_due
+from ..rules import has_days, next_hard_travel, recoveries_due
 from ..seats import Viewer, readable
 from ..store import SagaReads
 
@@ -243,6 +243,8 @@ def almanac(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> Almanac:
 def _due_on(character: Character, now: SagaDate) -> Iterator[Happening]:
     who = character.name or UNNAMED
     found = [(when, "Recovery roll") for when, _ in recoveries_due(character)]
+    if (tires := next_hard_travel(character)) is not None:
+        found.append((tires, "Hard travel"))
     found += [
         (when, f"{held.name} ends")
         for held in character.conditions
@@ -362,7 +364,7 @@ def typed_date(words: str) -> SagaDate | None:
         for number, name in enumerate(MONTHS, 1)
         if len(begins) >= 3 and name.casefold().startswith(begins)
     ]
-    if len(months) != 1 or not (_short_number(day) and _short_number(year)):
+    if len(months) != 1 or not (is_short_number(day) and is_short_number(year)):
         return None
     try:
         return SagaDate(year=int(year), month=months[0], day=int(day))
@@ -370,7 +372,8 @@ def typed_date(words: str) -> SagaDate | None:
         return None
 
 
-def _short_number(words: str) -> bool:
+def is_short_number(words: str) -> bool:
+    """Whether that is a whole number of at most four digits."""
     return words.isascii() and words.isdecimal() and len(words) <= 4
 
 

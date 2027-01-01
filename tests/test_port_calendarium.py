@@ -22,6 +22,7 @@ from armarius.commands import (
     RevealCalendarEntry,
     UndoAdvance,
 )
+from armarius.commands.dates import DUE_SOURCES
 from armarius.commands.writer import Request
 from armarius.port import (
     Act,
@@ -44,6 +45,7 @@ from armarius.port.almanac import typed_date
 from armarius.records import (
     CalendarEntry,
     Character,
+    Condition,
     Covenant,
     Recurrence,
     SagaDate,
@@ -217,6 +219,55 @@ def test_advance_until_offers_each_event_once_by_the_seasons_end(
     ]
 
 
+def test_the_calendar_marks_what_each_due_source_has_next(
+    tmp_path: Path, catalog: Catalog
+) -> None:
+    """Short-Term Fatigue is left out: any move at all ends it."""
+    cold = Condition(
+        id="cold",
+        name="Chill",
+        last_day=SagaDate(year=1220, month=6, day=19),
+    )
+    rider = replace(
+        GUNNAR, conditions=(cold,), travelling_hard=True, fatigue_counts_from=NOW
+    )
+    path = new_saga(tmp_path, rider, info=INFO)
+    view = grid(path, catalog, SG)
+    marked = {
+        day.number: [each.name for each in day.events if each.mark == "due"]
+        for day in view.days
+    }
+    with SagaReader.open(path) as saga:
+        found = [source(saga, replace(NOW, day=30)) for source in DUE_SOURCES]
+    days = [due.when.day for due in found if due]
+    assert len(days) == len(DUE_SOURCES) - 1
+    assert sorted(days) == [day for day, names in marked.items() if names]
+    assert marked[10] == ["Hard travel: Gunnar"]
+    assert view.until[1].name == "Next thing due: Hard travel, Gunnar"
+
+
+def test_an_entry_is_edited_from_the_days_it_has(
+    tmp_path: Path, catalog: Catalog
+) -> None:
+    once = replace(COUNCIL, recurrence=replace(COUNCIL.recurrence, day=5))
+    brief = Recurrence(
+        recurs="yearly", month=6, day=10, first_year=1221, last_year=1221
+    )
+    ended = replace(MARKET, recurrence=brief)
+    late = replace(INFO, date=SagaDate(year=1226, month=12, day=28))
+    path = new_saga(tmp_path, once, ended, info=late)
+    edit = form(path, catalog, EditEntryForm(entry_id=once.id))
+    assert edit is not None
+    assert asked(edit)["date"] == "5 June 1220"
+    edit = form(path, catalog, EditEntryForm(entry_id=ended.id))
+    assert edit is not None
+    # No Monday on or after 28 December falls in 1221.
+    shown = edit.asked({"recurs": "weekday_from"})
+    years = [q.now for q in shown.questions if q.key in ("first_year", "last_year")]
+    assert years == ["1221", "1221"]
+    assert shown.problem == "It never falls in the years it has."
+
+
 def test_each_way_of_recurring_starts_from_the_day_clicked(
     path: Path, catalog: Catalog
 ) -> None:
@@ -302,12 +353,25 @@ def test_reveal_offers_each_covenant_unticked(tmp_path: Path, catalog: Catalog) 
     assert reveal is not None
     shown = reveal.asked()
     assert [(q.label, q.now) for q in shown.questions] == [("Durenmar", False)]
-    assert shown.intro.startswith("The players will see Council at Fengheld")
+    assert shown.says.startswith("The players will see Council at Fengheld")
     (box,) = shown.questions
     for ticked, told in ((False, ()), (True, ("cov",))):
         made = reveal.command({box.key: ticked})
         assert isinstance(made, RevealCalendarEntry)
         assert made.covenant_ids == told
+    alone = new_saga(tmp_path, COUNCIL, info=replace(INFO, name="Alone"))
+    bare = form(alone, catalog, RevealEntryForm(entry_id="council"))
+    assert bare is not None
+    assert (
+        bare.asked().says == "The players will see Council at Fengheld on the calendar."
+    )
+    many = [Covenant(id=f"cov-{at}", name=f"Covenant {at}") for at in range(201)]
+    path = new_saga(tmp_path, COUNCIL, *many, info=replace(INFO, name="Many"))
+    full = form(path, catalog, RevealEntryForm(entry_id="council"))
+    assert full is not None
+    every = dict.fromkeys((each.key for each in full.asked().questions), True)
+    assert full.asked(every).problem == "Tick no more than 200 covenants."
+    assert not full.asked({**every, "told:cov-0": False}).problem
 
 
 @pytest.mark.parametrize(
