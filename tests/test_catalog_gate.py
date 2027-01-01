@@ -463,6 +463,28 @@ MAX_RESCUING_IN_MOMENT_2 = 0
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset()
 
 
+def test_moved_effects_wait_on_their_later_moment() -> None:
+    """Effects that seasons do not work out wait on the moment of their own rules."""
+    expected = {
+        "vf_flawless_magic": ("Roll at the table", "Casting"),
+        "vf_loose_magic": ("Roll at the table", "Casting"),
+        "vf_faerie_raised_magic": ("A laboratory season", "Laboratory work"),
+        "vf_blood_of_the_nephilim": (
+            "Familiars and creatures",
+            "Aging, Warping, and Twilight",
+        ),
+        "vf_wanderlust": ("Run the saga's world", "The Region"),
+        "vf_curse_of_slander": ("Run the saga's world", "The Region"),
+    }
+    shipped = load_definitive_edition().entries
+    for entry_id, waits_on in expected.items():
+        entry = shipped[entry_id]
+        assert isinstance(entry, VirtueOrFlaw)
+        tags = {(row.moment, row.rules) for row in entry.not_applied if row.moment}
+        assert waits_on in tags, entry_id
+        assert "Play a season" not in {moment for moment, _ in tags}, entry_id
+
+
 def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
     """Every shipped `NotApplied.moment` on Virtues, Flaws, and Abilities is a
     canonical moment name, none waits on a completed moment, and every bare

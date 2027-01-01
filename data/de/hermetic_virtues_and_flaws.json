@@ -429,8 +429,8 @@
       "not_applied": [
         {
           "effect": "Learn non-Ritual Formulaic spells mimicking observed supernatural effects from Exposure, Adventure, or Practice experience outside the laboratory",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -470,8 +470,8 @@
         },
         {
           "effect": "Double all Advancement Totals for Spell Mastery Abilities",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -2168,8 +2168,8 @@
       "not_applied": [
         {
           "effect": "Halve Advancement Totals when mastering spells",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
