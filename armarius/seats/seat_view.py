@@ -13,6 +13,7 @@ from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from typing import cast, final
 
 from ..records import (
+    MAX_CHOICE_LENGTH,
     UNNAMED,
     Character,
     Kept,
@@ -188,10 +189,11 @@ def with_parens_told[R: Record](kept: R, parens: Record | None, viewer: Viewer) 
 
 
 def named_parens(parens: Character) -> dict[str, str | None]:
-    """What an apprentice's record says of `parens` without a link to them."""
+    """What an apprentice's record says of `parens` without a link to them,
+    their name cut to the most a typed one may have."""
     return {
         "parens_id": None,
-        "parens_name": one_line(parens.name) or UNNAMED,
+        "parens_name": one_line(parens.name)[:MAX_CHOICE_LENGTH].strip() or UNNAMED,
         "parens_house": parens.house,
     }
 

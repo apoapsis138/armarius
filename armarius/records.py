@@ -2042,6 +2042,8 @@ class Character(Record):
         if self.id and self.parens_id == self.id:
             raise ValueError("A magus can't be their own parens.")
         _check_trimmed(self.parens_name, "parens_name")
+        if len(self.parens_name) > MAX_CHOICE_LENGTH:
+            raise ValueError("A parens's name is too long.")
         if self.parens_id is not None and self.parens_name:
             raise ValueError("A parens is a magus in the saga or a name, not both.")
         if self.parens_house is not None:

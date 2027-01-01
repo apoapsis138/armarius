@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from ..catalog import House
 from ..records import MAX_CHOICE_LENGTH, UNNAMED, Character, one_line
 from ..rules import ex_house
-from ..seats import link_to_keep, seen
+from ..seats import can_read, link_to_keep, seen, with_parens_told
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 from .edits import refuse_a_sigil_outside_the_order
 
@@ -42,9 +42,9 @@ class EditHermeticBackground(Command):
         saved = change.saga.get(Character, self.character_id).record
         kept = saved
         if self.parens is not None:
-            kept = _with_parens(kept, self.parens, change)
+            kept = _with_parens(kept, self.parens, self.read, change)
         if self.wizard_sigil is not None:
-            if kept.type != "magus":
+            if self.wizard_sigil and kept.type != "magus":
                 raise Refusal("Only a magus has a Wizard's Sigil.")
             kept = replace(kept, wizard_sigil=self.wizard_sigil)
         if self.sigil_holder_id is not None:
@@ -54,8 +54,17 @@ class EditHermeticBackground(Command):
             change.write.put(kept)
         return self._said(saved, kept, change)
 
+    @property
+    def told_of(self) -> set[str]:
+        """Whom its Diary line is about: the member, and the holder it may name.
+        A parens it read is left out, since the line names none and their
+        storyguide may be someone else."""
+        return {each for each in (self.character_id, self.sigil_holder_id) if each}
+
     def _holder(self, saved: Character, change: Change) -> str | None:
         asked = self.sigil_holder_id or None
+        if asked == saved.id:
+            raise Refusal("The holder of a voting sigil is someone else.")
         if asked is not None:
             # The Diary names them, so its readers must be those who may.
             refuse_unread(asked, self.read)
@@ -87,10 +96,20 @@ def _parens_of(character: Character) -> tuple[str | None, str, str | None]:
     return character.parens_id, character.parens_name, character.parens_house
 
 
-def _with_parens(who: Character, parens: Parens, change: Change) -> Character:
+def _with_parens(
+    who: Character, parens: Parens, read: RecordsRead, change: Change
+) -> Character:
     """`who` with `parens` in place of any they had. Who they may be trained by
     is refused in the same words for a magus the actor can't read as for
-    nobody."""
+    nobody. Sending back what the actor was shown changes nothing, so a hidden
+    parens stays linked and answers as a typed one does."""
+    held = change.saga.get(Character, who.parens_id).record if who.parens_id else None
+    shown = _parens_of(with_parens_told(who, held, change.viewer))
+    if (parens.character_id, one_line(parens.name), parens.house) == shown:
+        return who
+    if held is not None and can_read(change.viewer, held):
+        # They may have been shown a name alone before this one was revealed.
+        refuse_unread(held.id, read)
     if parens != Parens() and who.type != "magus":
         raise Refusal("Only a magus has a parens.")
     name, linked = one_line(parens.name), parens.character_id
@@ -105,12 +124,14 @@ def _with_parens(who: Character, parens: Parens, change: Change) -> Character:
             or magus.id == who.id
         ):
             raise Refusal("A parens in the saga is another magus.")
+        # One hidden since would be named to the apprentice's player.
+        refuse_unread(linked, read)
     if len(name) > MAX_CHOICE_LENGTH:
         raise Refusal("The parens's name is too long.")
     if parens.house is not None:
         if not name:
             raise Refusal("A parens's House goes with their name.")
         known = isinstance(change.catalog.get(parens.house), House)
-        if not known and parens.house != who.parens_house:
+        if not known and parens.house != shown[2]:
             raise Refusal("The catalog has no such House.")
     return replace(who, parens_id=linked, parens_name=name, parens_house=parens.house)
