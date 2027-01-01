@@ -16,9 +16,7 @@ from ..records import Character, Season
 from ..seats import SeenEntry, Viewer, reads, seen_entries
 from ..store import SagaReads
 
-#: The entries a page holds.
 PAGE_LENGTH: Final = 100
-#: The letters a search may have.
 MOST_SEARCHED: Final = 100
 
 Activity = Literal[
@@ -47,7 +45,8 @@ class DiaryAsk:
     first_year: int | None = None
     last_year: int | None = None
     season: Season | None = None
-    #: Whether the entries left out at first are wanted too. None is.
+    #: Whether to include entries a Diary leaves out until asked. It leaves out
+    #: none, so this changes nothing.
     show_all: bool = False
     #: For **Older Entries**, the `older` of the page before; None for the newest.
     older: int | None = None
@@ -82,18 +81,25 @@ class DiaryPage:
     #: How many entries the viewer may read fit what was asked, on every page.
     count: int = 0
     #: How many of those are older than this page's. Counted from the oldest, so
-    #: what is written while a page is open moves no later page.
+    #: a newer entry written while a page is open moves no later page. One dated
+    #: back among those still to come does.
     older: int = 0
+
+    def __post_init__(self) -> None:
+        shown = len(self.entries)
+        if shown > PAGE_LENGTH or self.older < 0 or shown + self.older > self.count:
+            raise ValueError("A page of the Diary holds more than it counts.")
 
 
 def diary_page(saga: SagaReads, viewer: Viewer, ask: DiaryAsk) -> DiaryPage:
-    """The page `ask` names. A character the viewer may not know of has an empty
-    one, as does one that isn't there. StoreError if an entry is damaged."""
+    """The page `ask` names. It is empty for a character the viewer neither plays
+    nor runs, as for one that isn't there. StoreError if an entry is damaged."""
     with saga.snapshot():
         stored = saga.look_up(ask.character_id)
         if (
             stored is None
             or not isinstance(stored.record, Character)
+            or not (viewer.runs(stored.record) or viewer.plays(stored.record))
             or not reads(viewer, saga, stored.record)
         ):
             return DiaryPage()

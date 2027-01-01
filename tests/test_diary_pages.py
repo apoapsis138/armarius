@@ -3,9 +3,8 @@ nothing a page says shows that an entry was left out."""
 
 from __future__ import annotations
 
-import sqlite3
-from contextlib import closing
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 import pytest
 from conftest import damage_saga
@@ -16,6 +15,7 @@ from seat_kit import (
     join_and_sign_in,
     recv_json,
     saga_path_fixture,  # noqa: F401
+    send_json,
     writer_fixture,  # noqa: F401
 )
 from test_remote_pages import Seat
@@ -30,11 +30,18 @@ from test_seat_view import (
 )
 
 from armarius.commands import SingleWriter
-from armarius.port.diary import PAGE_LENGTH, DiaryAsk, DiaryPage, diary_page
-from armarius.records import SagaDate
+from armarius.port.diary import (
+    PAGE_LENGTH,
+    Activity,
+    DiaryAsk,
+    DiaryPage,
+    diary_page,
+)
+from armarius.records import Character, SagaDate, Season
 from armarius.remote import identity as ident
+from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
-from armarius.remote.page_asks import write_asking
+from armarius.remote.page_asks import TurnedDown, write_asking
 from armarius.seats import SeenEntry, Viewer, seat_view
 from armarius.store import DamagedSaga, SagaReader, SagaStore
 
@@ -48,10 +55,21 @@ def _day(year: int, month: int = 3, *, night: bool = False) -> SagaDate:
 MARCH = _day(1220)
 
 
-def _read(path: Path, viewer: Viewer, **asked: object) -> DiaryPage:
-    ask = DiaryAsk(**{"character_id": WHO, **asked})  # type: ignore[arg-type]
+class Narrowed(TypedDict, total=False):
+    search: str
+    activity: Activity
+    first_year: int
+    last_year: int
+    season: Season
+    show_all: bool
+    older: int
+
+
+def _read(
+    path: Path, viewer: Viewer, who: str = WHO, **asked: Unpack[Narrowed]
+) -> DiaryPage:
     with SagaReader.open(path) as saga:
-        return diary_page(saga, viewer, ask)
+        return diary_page(saga, viewer, DiaryAsk(character_id=who, **asked))
 
 
 def _words(page: DiaryPage) -> list[str]:
@@ -93,8 +111,22 @@ def test_a_character_a_seat_may_not_know_of_reads_as_one_that_isnt_there(path: P
         for who in ("ch-unknown", "durenmar"):
             tx.keep_diary(MARCH, "sg", "Said to all.", {who}, read_by_all=True)
     for who in ("ch-unknown", "durenmar", "nobody"):
-        assert _read(path, ANA, character_id=who) == DiaryPage()
-    assert _words(_read(path, SG, character_id="ch-unknown")) == ["Said to all."]
+        assert _read(path, ANA, who) == DiaryPage()
+    assert _words(_read(path, SG, "ch-unknown")) == ["Said to all."]
+
+
+def test_a_used_again_id_shows_nothing_of_the_character_who_had_it(path: Path):
+    again = Character(id="again", name="Hilda", owner="ana")
+    with SagaStore.open(path) as saga:
+        with saga.write() as tx:
+            tx.put(again)
+            tx.keep_diary(MARCH, "ana", "Hilda's.", {"again"}, as_player=True)
+        with saga.write() as tx:
+            tx.delete(Character, "again")
+        with saga.write() as tx:
+            tx.put(again)
+            tx.keep_diary(MARCH, "ana", "The new one's.", {"again"}, as_player=True)
+    assert _words(_read(path, ANA, "again")) == ["The new one's."]
 
 
 def test_older_entries_follow_on_however_much_is_written_meanwhile(path: Path):
@@ -140,7 +172,7 @@ def test_older_entries_follow_on_however_much_is_written_meanwhile(path: Path):
     ],
 )
 def test_a_diary_is_narrowed_by_words_years_and_season(
-    path: Path, asked: dict[str, object], found: list[str]
+    path: Path, asked: Narrowed, found: list[str]
 ):
     with SagaStore.open(path) as saga, saga.write() as tx:
         for date, words in (
@@ -159,47 +191,106 @@ def test_a_search_past_its_length_is_refused():
         DiaryAsk(character_id=WHO, search="é" * 101)
 
 
+def _write_beside(
+    host: RemoteHost, path: Path, words: str, *, as_player: bool, month: int = 3
+) -> None:
+    """A Diary entry of Ana's, written with no record changed, and its host told
+    as the writer tells it of a change of its own."""
+    damage_saga(path, "UPDATE saga SET change_counter = change_counter + 1")
+    damage_saga(
+        path,
+        "INSERT INTO diary (change_counter, year, month, day, night, actor, words, "
+        "about, as_player) SELECT change_counter, 1220, CAST(? AS INTEGER), 1, 0, "
+        "'ana', ?, '[\"ch-ana\"]', CAST(? AS INTEGER) FROM saga",
+        (str(month), words, str(int(as_player))),
+    )
+    host.loop.call_soon_threadsafe(host._owe_views)
+
+
 async def test_a_seat_reads_its_diary_and_hears_only_of_entries_it_may_read(
     host: RemoteHost,
     writer: SingleWriter,
     identity: ident.HostIdentity,
     saga_path: Path,
 ) -> None:
-    def read_by_ana(words: str, as_player: bool) -> None:
-        line = (MARCH.year, MARCH.month, MARCH.day, words, '["ch-ana"]', as_player)
-        with closing(sqlite3.connect(saga_path)) as raw, raw:
-            raw.execute("UPDATE saga SET change_counter = change_counter + 1")
-            raw.execute(
-                "INSERT INTO diary (change_counter, year, month, day, night, actor, "
-                "words, about, as_player) "
-                "SELECT change_counter, ?, ?, ?, 0, 'ana', ?, ?, ? FROM saga",
-                line,
-            )
-        # As the writer tells its host of a change of its own.
-        host.loop.call_soon_threadsafe(host._owe_views)
-
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
     seat = Seat(channel)
     ask = DiaryAsk(character_id="ch-ana")
     assert await seat(ask) == DiaryPage()
-    read_by_ana("Mine.", True)
+    _write_beside(host, saga_path, "Mine.", as_player=True)
     heard = await recv_json(channel)
     assert heard["type"] == "view_update" and "Mine." not in repr(heard)
     told = DiaryPage(entries=(SeenEntry(MARCH, "ana", "Mine."),), count=1)
     assert await seat(ask) == told
 
     # Nothing is pushed for an entry that is the storyguide's alone: the next
-    # message is the answer.
-    read_by_ana("The storyguide's.", False)
-    assert await seat(ask) == told
+    # view sent is of the edit after it.
+    _write_beside(host, saga_path, "The storyguide's.", as_player=False)
+    await send_json(
+        channel,
+        {
+            "type": "page",
+            "request_id": "q-next",
+            "as_role": "player",
+            "ask": write_asking(ask),
+        },
+    )
+    answer = await recv_json(channel)
+    assert answer["type"] == "page_answer" and "storyguide's" not in repr(answer)
     edit_ana(writer, saga_path, private_notes="New.")
-    assert (await recv_json(channel))["type"] == "view_update"
+    heard = await recv_json(channel)
+    assert heard["type"] == "view_update" and "New." in repr(heard)
 
     damage_saga(saga_path, "UPDATE diary SET month = 13")
     refused = await seat.raw(write_asking(ask))
     assert refused["code"] == "unavailable"
     assert refused["message"] == "Saga cannot be read."
     pipe.close_peer()
+
+
+async def test_damage_in_the_diary_holds_back_no_view_or_role(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    _write_beside(host, saga_path, "Damaged.", as_player=True, month=13)
+    edit_ana(writer, saga_path, private_notes="New.")
+    heard = await recv_json(channel)
+    assert heard["type"] == "view_update" and "New." in repr(heard)
+    _write_beside(host, saga_path, "Damaged too.", as_player=True, month=13)
+    host.set_role("ana", "storyguide")
+    heard = await recv_json(channel)
+    assert heard["type"] == "view_update" and heard["role"] == "storyguide"
+    pipe.close_peer()
+
+
+async def test_damage_met_in_a_role_since_lost_isnt_told(
+    host: RemoteHost, identity: ident.HostIdentity, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    host.set_role("ana", "storyguide")
+    assert (await recv_json(channel))["role"] == "storyguide"
+
+    def damaged(*_: object) -> DiaryPage:
+        host.set_role("ana", "player")
+        raise DamagedSaga("A date is wrong.")
+
+    monkeypatch.setattr(seat_pages, "diary_page", damaged)
+    told = await Seat(channel, "storyguide")(DiaryAsk(character_id="ch-ana"))
+    assert isinstance(told, TurnedDown) and "role has changed" in told.words
+    pipe.close_peer()
+
+
+def test_a_player_who_doesnt_play_a_character_reads_none_of_their_diary(path: Path):
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.keep_diary(MARCH, "ana", "Mine.", {WHO}, as_player=True)
+    damage_saga(path, "UPDATE diary SET month = 13")
+    for viewer in (BEN, OTHER_PLAYING):
+        with SagaReader.open(path) as saga:
+            assert saga.get(Character, WHO)
+        assert _read(path, viewer) == DiaryPage()
 
 
 def test_a_damaged_entry_stops_its_page_and_no_seats_view(path: Path):

@@ -837,14 +837,18 @@ class RemoteHost:
     def _read_news(
         self, seat_id: str, role: Role, last: SeatView | None
     ) -> tuple[_ReadView, bool]:
-        """The seat's view, and whether its Diary has grown since `last`. For
+        """The seat's view, and whether its Diary has grown since `last`. Damage
+        in the Diary counts as no growth, so it holds back no view or role. For
         the worker alone."""
         assert self._reader is not None
         with self._reader.snapshot():
             read = self._read_view(seat_id, role)
-            grew = last is not None and diary_grew(
-                self._reader, Viewer(seat_id, role), last.change_counter
-            )
+            viewer, grew = Viewer(seat_id, role), False
+            if last is not None:
+                try:
+                    grew = diary_grew(self._reader, viewer, last.change_counter)
+                except StoreError:
+                    log.exception("Failed to read the Diary for %s.", seat_id)
         return read, grew
 
     async def _push_view(self, session: _Session, *, always: bool = False) -> None:
@@ -1680,15 +1684,15 @@ class RemoteHost:
                 step = partial(found.then, result)
         except StoreError:
             log.exception("Failed to read a page for %s.", session.seat_id)
-            if not applied:
-                await self._send_error(
-                    session,
-                    "unavailable",
-                    "Saga cannot be read.",
+            found = (
+                _page_message(msg, page_asks.Made())
+                if applied
+                else ErrorServerMsg(
+                    code="unavailable",
+                    message="Saga cannot be read.",
                     request_id=msg.request_id,
                 )
-                return
-            found = _page_message(msg, page_asks.Made())
+            )
         except ValueError, KeyError:
             # An answer that fits its field may still name nothing its form has.
             log.exception("A question of %s's made no sense.", session.seat_id)

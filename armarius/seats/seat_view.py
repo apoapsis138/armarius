@@ -375,7 +375,7 @@ def seen_entries(
 
 def diary_grew(saga: SagaReads, viewer: Viewer, since: int) -> bool:
     """Whether a Diary entry `viewer` may read was written after the change
-    counter `since`, which their seat view doesn't say."""
+    counter `since`. StoreError if an entry written since is damaged."""
     with saga.snapshot():
         return any(seen_entries(saga, viewer, saga.diary_since(since)))
 

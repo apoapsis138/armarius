@@ -9,6 +9,7 @@ measured: `pytest -s` shows it.
 from __future__ import annotations
 
 import json
+import shutil
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
@@ -175,8 +176,8 @@ def _measured(path: Path, label: str) -> tuple[float, dict[str, float]]:
     return size, took
 
 
-@pytest.fixture(name="played", scope="module")
-def played_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
+@pytest.fixture(name="century", scope="module")
+def century_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
     people = [
         Character(
             id=who,
@@ -192,6 +193,12 @@ def played_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
     _play_a_year(path)
     _repeat(path, YEARS - 1)
     return path
+
+
+@pytest.fixture(name="played")
+def played_fixture(century: Path, tmp_path: Path) -> Path:
+    """Each test's own copy, since laying the years down takes longest."""
+    return Path(shutil.copy(century, tmp_path))
 
 
 def test_a_hundred_years_of_play_open_search_and_save_at_once(played: Path):
