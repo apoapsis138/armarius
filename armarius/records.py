@@ -512,7 +512,9 @@ def days_until(start: SagaDate, weekday: Weekday) -> int:
 def date_in(year: int, month: int, day: int) -> SagaDate:
     """The morning of that day in `year`. 29 February is the 28th in a year
     without one."""
-    return SagaDate(year=year, month=month, day=min(day, days_in_month(year, month)))
+    if (month, day) == (2, 29):
+        day = days_in_month(year, month)
+    return SagaDate(year=year, month=month, day=day)
 
 
 def first_weekday_from(start: SagaDate, weekday: Weekday) -> SagaDate | None:

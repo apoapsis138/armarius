@@ -30,6 +30,7 @@ from armarius.records import (
     BadField,
     Recurrence,
     SagaDate,
+    date_in,
     days_in_month,
 )
 
@@ -280,6 +281,14 @@ def test_falling_on_a_day_is_what_its_way_says(
         for day in range(1, days_in_month(start.year, month) + 1):
             date = on(start.year, month, day, night=start.night)
             assert falls_on(recurrence, date) == plainly_falls(recurrence, date), date
+
+
+def test_only_29_february_moves_in_a_year_without_it() -> None:
+    assert date_in(1220, 2, 29) == on(1220, 2, 29)
+    assert date_in(1221, 2, 29) == on(1221, 2, 28)
+    for month, day in ((2, 30), (4, 31), (4, 0)):
+        with pytest.raises(ValueError):
+            date_in(1221, month, day)
 
 
 ONCE: dict[str, Any] = {"recurs": "once", "year": 1221, "month": 6, "day": 10}
