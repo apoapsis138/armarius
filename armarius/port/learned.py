@@ -85,13 +85,17 @@ def _blank_name(ability: Ability) -> str:
     return ability.unfilled(ability.blank.title())
 
 
-def _learns(found: Subject) -> bool:
-    """Whether the viewer may do more by hand than say a Specialty: their
-    storyguide always, and their player once they are In Play, as the worksheet
-    is where a player spends on the rest until then."""
-    if found.standing == "player":
-        return found.character.play_state == "In Play"
+def _corrects(found: Subject) -> bool:
+    """Whether the viewer may set experience by hand. A player spends it on the
+    worksheet, and gains it In Play as a season ends."""
     return found.standing == "storyguide"
+
+
+def _keeps_spells(found: Subject) -> bool:
+    """Whether the viewer may add and delete spells by hand: their storyguide
+    always, and their player once they are In Play."""
+    in_play = found.character.play_state == "In Play"
+    return _corrects(found) or (found.standing == "player" and in_play)
 
 
 def row_key(held: AbilityXp | TakenEntry) -> str:
@@ -105,11 +109,15 @@ def _none_yet(asking: Asking, found: Subject, ability_id: str, detail: str) -> N
         asking.wrong(f"They have {found.context.catalog.label(held)} already.")
 
 
-def _learner(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+def _allowed(
+    may: Callable[[Subject], bool],
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    catalog: Catalog,
 ) -> Subject | None:
     found = subject(saga, viewer, character_id, catalog, play_state=None)
-    return found if found and _learns(found) else None
+    return found if found and may(found) else None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -121,7 +129,7 @@ class AddAbilityForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest[ActForm] | None:
-        found = _learner(saga, viewer, self.character_id, catalog)
+        found = _allowed(_corrects, saga, viewer, self.character_id, catalog)
         if found is None:
             return None
         held = {ability.id for ability in found.character.abilities}
@@ -200,7 +208,7 @@ class WhichAbilityForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest[ActForm] | None:
-        found = _learner(saga, viewer, self.character_id, catalog)
+        found = _allowed(_corrects, saga, viewer, self.character_id, catalog)
         ability = catalog.get(self.ability_id)
         if found is None or not isinstance(ability, Ability):
             return None
@@ -252,7 +260,7 @@ class AbilityForm:
             return None
         # One added comes from the form before, and may be out of play since.
         in_play = isinstance(catalog.get(self.ability_id), Ability)
-        if self.new and not (in_play and _learns(found)):
+        if self.new and not (in_play and _corrects(found)):
             return None
         none = AbilityXp(id=self.ability_id, detail=self.detail, xp=0)
         start = none if self.new else _held(found, none.id, none.detail)
@@ -264,7 +272,7 @@ class AbilityForm:
             asking = Asking(found.context, given)
             if self.new:
                 _none_yet(asking, found, start.id, start.detail)
-            xp = asking.number("xp", "XP", start.xp) if _learns(found) else start.xp
+            xp = asking.number("xp", "XP", start.xp) if _corrects(found) else start.xp
             specialty = asking.words(
                 "specialty", "Specialty", start.specialty, example="e.g. Swords"
             )
@@ -332,7 +340,7 @@ def _score_line(found: Subject, made: AbilityXp) -> str:
 def _from_the_worksheet(found: Subject, held: AbilityXp, name: str) -> str:
     """For whoever may change its xp here, how much was spent on it there."""
     who = found.character
-    if who.play_state != "In Creation" or not _learns(found):
+    if who.play_state != "In Creation" or not _corrects(found):
         return ""
     spent = sum(
         line.amount
@@ -356,7 +364,7 @@ class DeleteAbilityForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _learner(saga, viewer, self.character_id, catalog)
+        found = _allowed(_corrects, saga, viewer, self.character_id, catalog)
         gone = _held(found, self.ability_id, self.detail) if found else None
         if found is None or gone is None or gone.grants:
             return None
@@ -375,7 +383,8 @@ class DeleteSpellForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found, gone = _learner(saga, viewer, self.character_id, catalog), self.spell
+        found = _allowed(_keeps_spells, saga, viewer, self.character_id, catalog)
+        gone = self.spell
         if found is None or gone not in found.character.spells or gone.grant:
             return None
         who = found.character
@@ -386,17 +395,18 @@ class DeleteSpellForm:
 
 
 def _learns_magic(found: Subject, stops: Hindrance | None) -> bool:
-    """Whether the viewer may add to their Hermetic magic by hand, where nothing
-    stops them. One In Creation learns it on the worksheet, whoever asks."""
-    return _learns(found) and found.character.play_state == "In Play" and not stops
+    """Whether they may be given more Hermetic magic from the sheet. One In
+    Creation learns it on the worksheet."""
+    return found.character.play_state == "In Play" and not stops
 
 
 def _learns_spells(found: Subject) -> bool:
-    return _learns_magic(found, hindrance(found.context, "hermetic_magic"))
+    stops = hindrance(found.context, "hermetic_magic")
+    return _keeps_spells(found) and _learns_magic(found, stops)
 
 
 def _improves_arts(found: Subject) -> bool:
-    return _learns_magic(found, arts_hindrance(found.context))
+    return _corrects(found) and _learns_magic(found, arts_hindrance(found.context))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -408,8 +418,8 @@ class LearnSpellsForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _learner(saga, viewer, self.character_id, catalog)
-        if found is None or not _learns_spells(found):
+        found = _allowed(_learns_spells, saga, viewer, self.character_id, catalog)
+        if found is None:
             return None
         who, context = found.character, found.context
         choices = SpellChoices(
@@ -451,8 +461,8 @@ class EditArtsForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _learner(saga, viewer, self.character_id, catalog)
-        if found is None or not _improves_arts(found):
+        found = _allowed(_improves_arts, saga, viewer, self.character_id, catalog)
+        if found is None:
             return None
         who = found.character
         before = {held.art: held.xp for held in who.arts}
@@ -526,12 +536,12 @@ def with_art_acts(found: Subject, listed: SectionView) -> SectionView:
 def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
     if found.standing == "anyone":
         return listed
-    who, learns = found.character, _learns(found)
+    who, corrects = found.character, _corrects(found)
 
     def acts(held: AbilityXp) -> Iterator[Act]:
         edit = AbilityForm(character_id=who.id, ability_id=held.id, detail=held.detail)
         yield Act(label="Edit", form=edit)
-        if learns and not held.grants:
+        if corrects and not held.grants:
             gone = DeleteAbilityForm(
                 character_id=who.id, ability_id=held.id, detail=held.detail
             )
@@ -545,12 +555,13 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
     return replace(
         listed,
         entries=tuple(replace(entry, acts=of[entry.key]) for entry in listed.entries),
-        acts=(add,) if learns else (),
+        acts=(add,) if corrects else (),
     )
 
 
 def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
-    focus, learns, id = spell_focus(found.context), _learns(found), found.character.id
+    focus, id = spell_focus(found.context), found.character.id
+    keeps = _keeps_spells(found)
     catalog, known = found.context.catalog, found.character.spells
     marked = any(
         spell.within_focus and isinstance(catalog.get(spell.id), Spell)
@@ -559,7 +570,7 @@ def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
 
     def acts(spell: TakenEntry) -> Iterator[Act]:
         yield from edit_spell_act(found, spell, "Edit")
-        if learns and not spell.grant:
+        if keeps and not spell.grant:
             yield Act(
                 label="Delete",
                 form=DeleteSpellForm(character_id=id, spell=spell),

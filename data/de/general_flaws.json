@@ -1756,12 +1756,25 @@
       "page": 134,
       "verified": true,
       "text": "You are almost completely unable to convey the knowledge and understanding that you have. Anyone trying to learn from you or from a book you have written must halve their Advancement Total (or Lab Total, if you are a magus and have written Lab Texts on some spells or enchanted items). If you are a magus teaching spells, halve all applicable Lab Totals, both yours and the student's.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Half the Advancement Total of whoever learns from them or from a book they wrote",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "kind": "ratio",
+          "total": "advancement_total",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "teaching",
+              "training",
+              "reading"
+            ],
+            "role": "teacher"
+          }
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Half the Lab Total of whoever learns from their Lab Texts, and of both when they teach a spell",
           "moment": "A laboratory season",
@@ -3199,11 +3212,18 @@
       "page": 141,
       "verified": true,
       "text": "You are bad at learning new things. Subtract 3 from all Advancement Totals derived from teaching and books (that is, you have no penalty to adventure experience, exposure, practice, studying from vis, or training), but do not reduce a total below one. If you could learn something without this Flaw, you still learn a bit.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "–3 to Advancement Totals from teaching and books, to no less than one",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "advancement_total",
+          "amount": -3,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "teaching",
+              "reading"
+            ]
+          },
+          "floor": 1
         }
       ]
     },
@@ -3572,6 +3592,18 @@
           "total": "specialty_bonus",
           "chosen": "favored ability",
           "amount": 2
+        },
+        {
+          "kind": "ratio",
+          "total": "advancement_total",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "studying"
+          },
+          "chosen": "favored ability",
+          "all_but": true
         }
       ],
       "creation": {
@@ -3585,14 +3617,7 @@
           }
         ],
         "halves_xp": true
-      },
-      "not_applied": [
-        {
-          "effect": "Half of every Advancement Total but for the favored Ability",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        }
-      ]
+      }
     },
     {
       "id": "vf_short_of_breath",

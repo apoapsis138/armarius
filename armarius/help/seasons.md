@@ -58,7 +58,7 @@ The storyguide can choose something else for a character to do by default. It co
 - **What an unplanned season gives.** The book gives Exposure for each season with no other form of advancement, in Abilities or Arts "being used consistently during the season" (DE p. 376). It doesn't say which those are when nobody has said what the character did, so Armarius takes the ones above.
 - **Months lost.** The book counts months, and wounds heal by the day. Armarius takes 30 days as a month, in a row or not. A day counts once, by the wounds they have as its night begins. One they are both hurt and away for counts once too, as a day lost.
 - **Too badly hurt to study.** The book says that someone at -6 or worse can't study. Armarius takes each month so as a month lost, and refuses study only when all three are.
-- **What is rounded up.** It is what is left of the total. So Exposure still gives 2 experience after one month lost, and 1 after two. If both wounds and lost months count, the total is halved first and rounded down. An odd point goes to the first Ability or Art named.
+- **What is rounded up.** It is what is left of the total. So Exposure still gives 2 experience after one month lost, and 1 after two. If both wounds and lost months count, the total is halved first and rounded down. When Exposure is split, each of the two has a total of 1 of its own, so wounds that halve it leave nothing, and one month lost leaves 1 in each.
 - **Fluctuating Fortune.** Someone with it is Wealthy in even years and Poor in odd ones. The book says that the two alternate (DE p. 130), and not which comes first.
 - **Servant of the Land.** The season they serve the land is counted on top of the work they owe anyway, for a magus too (DE p. 144).
 - **How long a goal takes.** The number of seasons is worked out from the character as they are on the day you ask, so it can turn out to be more or fewer.
@@ -82,9 +82,21 @@ A character can't be exposed to an Ability they may not learn, nor to an Art wit
 
 Exposure comes in every season with no other form of advancement, and only then. A normal character works for two seasons of the year, which "generate Exposure experience" (DE p. 376).
 
+### What a season gives
+<!-- help: ways-steps -->
+
+The book works out a season in three steps (DE p. 376):
+
+1. **Source Quality** is how good the source is. Exposure's is 2.
+2. **Advancement Total** is the Source Quality with what makes a character learn more or less from it. Savantism halves it for all but their favored Ability, rounded down (DE p. 143). Wounds and months lost come off here too.
+3. **Experience gained** is the Advancement Total with what raises it for what they studied. An Affinity adds half as much again (DE p. 69), and Linguist a quarter for any language (DE p. 91). Both round up.
+
+When a season is split, the Abilities or Arts share its Source Quality. Each then has an Advancement Total and experience gained of its own.
+
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
+- **An Affinity in play.** It counts for experience gained from a season. Experience that is already on the sheet stays as it is.
 - **What was used all season.** The book asks for Abilities or Arts "which were being used consistently". Armarius takes the word of whoever makes the plan, as the troupe would at the table.
 - **Experience in something new.** Exposure to an Ability the character doesn't have yet adds it to their sheet with the experience gained, and no score until there is enough for one.
 - **A score that rises.** A score goes up as soon as its experience reaches what the next one costs, as the season ends.

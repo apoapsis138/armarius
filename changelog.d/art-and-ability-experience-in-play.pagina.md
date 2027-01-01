@@ -1,0 +1,1 @@
+**A player's Art and Ability experience now comes from their seasons.** Before, a player could type it on the sheet of a character In Play. Now only their storyguide can, with **Edit**, and the player still changes an Ability's Specialty there.

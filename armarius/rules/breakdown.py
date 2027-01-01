@@ -10,7 +10,7 @@ from typing import Final, Literal
 
 from ..catalog import CatalogEntry, Citation, RatioChange, TotalKind
 from ..records import check_catalog_id, check_int, check_plain_id
-from .scores import increased, multiplied
+from .scores import increased, left_over, multiplied
 
 #: What a `Breakdown` can be of: a total a `Modifier` may change, or one that
 #: has nothing else added to it.
@@ -38,7 +38,8 @@ class Line:
     citation: Citation
     #: The circumstance the roller claimed for it, or "" if it always counts.
     circumstance: str = ""
-    #: The fewest botch dice it may leave, if it takes some away.
+    #: The least it may leave, if it takes away botch dice or some of an
+    #: Advancement Total.
     floor: int = 0
     #: Every amount the storyguide may pick for it, if the book prints a range.
     picked_from: range | None = None
@@ -50,7 +51,7 @@ class Line:
         check_int(self.amount, "Line amount")
         check_int(self.floor, "Line floor", minimum=0)
         if self.floor and self.amount > 0:
-            raise ValueError("Only a line that takes botch dice away has a floor.")
+            raise ValueError("Only a line that takes some away has a floor.")
         if self.circumstance:
             check_plain_id(self.circumstance, "circumstance")
         if not self.label.strip():
@@ -62,9 +63,13 @@ def entry_line(entry: CatalogEntry, label: str, amount: int) -> Line:
     return Line(source_id=entry.id, label=label, amount=amount, citation=entry.citation)
 
 
-#: What each kind of ratio makes of a total.
-_CHANGED: Final[Mapping[RatioChange, Callable[[int, Fraction], int]]] = (
-    MappingProxyType({"multiply": multiplied, "increase": increased})
+#: How a ratio changes a total: as an entry may say, or to what is `left` of it,
+#: rounded up, as a month lost does (DE p. 379).
+LineChange = RatioChange | Literal["left"]
+
+#: What each makes of a total, in the order they are worked.
+_CHANGED: Final[Mapping[LineChange, Callable[[int, Fraction], int]]] = MappingProxyType(
+    {"multiply": multiplied, "left": left_over, "increase": increased}
 )
 
 
@@ -74,22 +79,22 @@ class RatioLine:
 
     source_id: str
     label: str
-    change: RatioChange
+    change: LineChange
     part: Fraction
     citation: Citation
     #: The circumstance the roller claimed for it, or "" if it always counts.
     circumstance: str = ""
 
     def __post_init__(self) -> None:
-        if self.part <= 0:
+        if self.part < 0 or (self.part == 0 and self.change != "left"):
             raise ValueError("A ratio must be above 0.")
 
     @property
-    def turn(self) -> tuple[bool, Fraction]:
+    def turn(self) -> tuple[int, Fraction]:
         """When it is worked: what a total is multiplied by first, the least
-        first, then its increases, the largest first."""
+        first, then what is left of it, then its increases, the largest first."""
         grows = self.change == "increase"
-        return grows, -self.part if grows else self.part
+        return [*_CHANGED].index(self.change), -self.part if grows else self.part
 
     def worked(self, total: int) -> Line:
         """What it adds to that `total`, or takes from it."""

@@ -21,11 +21,12 @@ from ..records import (
 )
 from .abilities import ability_held, blank_problem
 from .access import ability_access
+from .breakdown import Line
 from .context import RuleContext
 from .counted_xp import ability_score, art_score
-from .experience import with_ability, with_art_xp
 from .ledger import joined, label_of
 from .modifiers import facts_in_force, has_the_gift
+from .study import Study, add_experience, evenly, source_quality, study_gain
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
 
@@ -58,13 +59,23 @@ def _unexposed(context: RuleContext, activity: Activity) -> Hindrance | None:
 
 
 def _exposure(
-    _: RuleContext, activity: Activity, lost: TimeLost
+    context: RuleContext, activity: Activity, lost: TimeLost
 ) -> tuple[PlanGain, ...]:
-    """Any odd point goes to what they named first."""
-    share, odd = divmod(lost.left_of(EXPOSURE_QUALITY), len(activity.subjects))
-    each_gets = (share + (at < odd) for at in range(len(activity.subjects)))
-    shared = zip(activity.subjects, each_gets, strict=True)
-    return tuple(PlanGain(subject=each, xp=xp) for each, xp in shared if xp)
+    """Two subjects share the Source Quality, and each has an Advancement Total of
+    its own, "based on a Source Quality of one" (DE p. 376)."""
+    quality = Line(
+        source_id="exposure",
+        label="Exposure",
+        amount=EXPOSURE_QUALITY,
+        citation=EXPOSURE_CITATION,
+    )
+    study = Study(source="exposure", quality=(quality,))
+    shares = evenly(source_quality(context, study).total, len(activity.subjects))
+    return tuple(
+        PlanGain(subject=each, xp=gain.xp)
+        for each, share in zip(activity.subjects, shares, strict=True)
+        if (gain := study_gain(context, study, each, share, lost=lost)).xp
+    )
 
 
 ACTIVITIES: Mapping[ActivityName, _Doing] = {
@@ -122,12 +133,7 @@ def season_gains(
 
 def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
     for gain in gains:
-        subject = gain.subject
-        if subject.art is not None:
-            character = with_art_xp(character, subject.art, gain.xp)
-        elif subject.ability_id is not None:
-            held = ability_held(character, subject.ability_id, subject.detail)
-            character = with_ability(character, replace(held, xp=held.xp + gain.xp))
+        character = add_experience(character, gain.subject, gain.xp)
     return character
 
 

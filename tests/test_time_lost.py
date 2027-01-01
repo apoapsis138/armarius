@@ -49,7 +49,8 @@ from armarius.remote.protocol import (
     decode_client_message,
 )
 from armarius.rules import NO_TIME_LOST, TimeLost, seasons, time_lost
-from armarius.rules.time_lost import Effort, kept_from
+from armarius.rules.breakdown import Breakdown, Line
+from armarius.rules.time_lost import WOUNDS_CITATION, Effort, kept_from
 from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader, SagaReads, SagaStore
 
@@ -222,8 +223,11 @@ def test_days_hurt_are_told_only_to_whoever_reads_of_them(
     ],
 )
 def test_each_month_lost_takes_a_third(total: int, halved: bool, left: list[int]):
+    line = Line(source_id="base", label="Base", amount=total, citation=WOUNDS_CITATION)
+    whole_total = Breakdown(total_kind="advancement_total", lines=(line,))
     lost = [TimeLost(months=months, halved=halved) for months in range(4)]
-    assert [each.left_of(total) for each in lost] == left
+    made = [replace(whole_total, ratios=each.ratios).total for each in lost]
+    assert made == left
 
 
 @pytest.mark.parametrize(
@@ -267,28 +271,45 @@ def test_a_month_hurt_bars_labor_and_only_a_whole_season_lost_bars_study():
 
 
 @pytest.mark.parametrize(
-    ("levels", "gained", "told"),
+    ("levels", "doing", "gained", "told"),
     [
         (
             ("Medium",),
+            WATCH,
             {"ab_awareness": 1},
             "They gained 1 experience in Awareness. Their wounds halved what they "
             "could learn.",
         ),
-        (("Heavy", "Light"), {}, "They gained nothing. They lost 3 months of it."),
+        # Half of each one's own total of 1 (DE p. 376) is nothing.
+        (
+            ("Medium",),
+            WATCH_AND_READ,
+            {},
+            "They gained nothing. Their wounds halved what they could learn.",
+        ),
+        (
+            ("Heavy", "Light"),
+            WATCH_AND_READ,
+            {},
+            "They gained nothing. They lost 3 months of it.",
+        ),
     ],
 )
 def test_a_season_hurt_gives_less_and_one_lost_to_wounds_waits_for_nobody(
-    tmp_path: Path, levels: tuple[WoundLevel, ...], gained: dict[str, int], told: str
+    tmp_path: Path,
+    levels: tuple[WoundLevel, ...],
+    doing: Activity,
+    gained: dict[str, int],
+    told: str,
 ):
     """The player of somebody hurt all season need plan nothing for them, as
     there is nothing left of it to plan."""
     who = replace(hurt(*levels), owner="ana", type="companion", storyguide_id="")
-    who = replace(who, default_plan=WATCH_AND_READ)
+    who = replace(who, default_plan=doing)
     path = new_saga(tmp_path, who, info=SagaInfo(name="Durenmar", date=BEGINS))
     with writer_on(path) as writer:
-        if gained:
-            planned = planning(path, Desk(), activity=WATCH_AND_READ, who="ann")
+        if levels == ("Medium",):
+            planned = planning(path, Desk(), activity=doing, who="ann")
             done(writer, planned)
         done(writer, AdvanceSeason(actor=Desk(), read=whole(path), sources=()))
     assert {each.id: each.xp for each in ann(path).abilities} == gained
