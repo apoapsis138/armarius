@@ -21,6 +21,7 @@ from typing import Annotated, Any, Final, Literal, Self, TypedDict, cast
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     PlainValidator,
@@ -118,6 +119,7 @@ from ..commands import (
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
+    SetPortrait,
     SetSagaDefault,
     SetTaintedVisUsed,
     SpendConfidence,
@@ -250,6 +252,11 @@ ErrorCode = Literal[
 #: that would leave either misunderstanding the other.
 PROTOCOL_VERSION = 5
 
+#: The bytes of a picture one message carries, in base64, all but the last.
+PIECE: Final = 11 * 1024
+#: The pieces of a picture sent before the first of them is answered.
+PIECES_AT_ONCE = 8
+
 #: The two apps of a connection.
 Side = Literal["host", "seat"]
 
@@ -276,6 +283,15 @@ Hex32 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 #: A passcode's salt, likewise.
 Hex16 = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Credential = Annotated[str, Field(min_length=1, max_length=256)]
+
+
+def _from_base64(said: object) -> bytes:
+    if not isinstance(said, str):
+        raise ValueError("A piece of a picture is base64.")
+    return base64.b64decode(said, validate=True)
+
+
+PictureBytes = Annotated[bytes, BeforeValidator(_from_base64), Field(max_length=PIECE)]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
 
@@ -1048,6 +1064,35 @@ class RemoveWoundMsg(_CharacterMsg):
     wound_id: PlainId
 
 
+class SetPortraitMsg(_CharacterMsg):
+    """A portrait of `size` bytes and the first piece of it, or their portrait
+    taken away with a `size` of 0. The rest follows once the host wants it."""
+
+    type: Literal["set_portrait"]
+    size: int = Field(ge=0)
+    piece: PictureBytes
+
+    @model_validator(mode="after")
+    def _begins(self) -> Self:
+        if len(self.piece) != min(self.size, PIECE):
+            raise ValueError("A picture begins with a whole piece.")
+        if self.read.keys() != {self.character_id}:
+            raise ValueError("A portrait reads its own character and nobody else.")
+        return self
+
+
+class PortraitPartMsg(_WireModel):
+    """The piece at byte `at` of the picture whose `SetPortraitMsg` had the
+    request id `upload`."""
+
+    type: Literal["portrait_part"]
+    request_id: PlainId
+    upload: PlainId
+    at: int = Field(ge=0)
+    piece: PictureBytes
+    as_role: Role
+
+
 class SetMedicsMsg(_CharacterMsg):
     """A medic it leaves out stays, and one the seat can't read was shown to it as
     nobody. `specialization_fits` names every wound the ones it can read, or
@@ -1580,6 +1625,7 @@ CommandMessage = (
     | TakeBackDeathMsg
     | SetDeathProphecyMetMsg
     | SetEpitaphMsg
+    | SetPortraitMsg
     | SetMedicsMsg
     | SetMagicalAidMsg
     | ForgetNameMsg
@@ -1609,6 +1655,7 @@ ClientMessage = Annotated[
     | QuestionMessage
     | GetViewMsg
     | GetPictureMsg
+    | PortraitPartMsg
     | PageMsg,
     Field(discriminator="type"),
 ]
@@ -2502,6 +2549,15 @@ def _set_conditions(message: SetConditionsMsg, actor: Seat) -> SetConditions:
     )
 
 
+def build_portrait(message: SetPortraitMsg, seat_id: str) -> SetPortrait:
+    return SetPortrait(
+        actor=Seat(seat_id),
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        picture=message.piece if message.size else None,
+    )
+
+
 def _record_command(
     message: CreateRecordMsg | PutRecordMsg | DeleteRecordMsg, actor: Seat
 ) -> Create | Put | Delete:
@@ -2553,6 +2609,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | SetMagicalAidMsg()
         ):
             return _wound_command(message, actor)
+        case SetPortraitMsg():
+            return build_portrait(message, seat_id)
         case ForgetNameMsg():
             return _forget_command(message, actor)
         case GetLatestRollMsg():
@@ -2784,6 +2842,13 @@ class PictureErrorMsg(_WireModel):
     type: Literal["picture_error"] = "picture_error"
     request_id: str
     message: str
+
+
+class PortraitWantedMsg(_WireModel):
+    """The piece the host was just sent is here, and the next is wanted."""
+
+    type: Literal["portrait_wanted"] = "portrait_wanted"
+    request_id: str
 
 
 class PageAnswerMsg(_WireModel):
@@ -3035,6 +3100,7 @@ ServerMessage = (
     | PasscodeChangedMsg
     | PictureMsg
     | PictureErrorMsg
+    | PortraitWantedMsg
     | PageAnswerMsg
     | BotchDiceMsg
     | BotchDiceRefusedMsg

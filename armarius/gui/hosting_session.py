@@ -35,6 +35,7 @@ from ..remote.desk import SeatsDesk
 from ..store import StoreError
 from .add_player import AddPlayerWindow
 from .form_window import FormWindow
+from .fresh_copies import fresh_copy
 from .hosting import HostingWindow, InviteDialog
 from .notice import Notice
 from .themes import Palette
@@ -61,7 +62,12 @@ def host_session(window: MainWindow) -> HostSession:
 class HostSession:
     def __init__(self, window: MainWindow, saga: OpenSaga) -> None:
         self.window, self.saga = window, saga
-        self.desk = SeatsDesk(saga.writer, saga.reader.path, saga.reader.saga_id)
+        self.desk = SeatsDesk(
+            saga.writer,
+            saga.reader.path,
+            saga.reader.saga_id,
+            fresh_copy=fresh_copy,
+        )
         #: The Host for Players window, once opened.
         self.shown: HostingWindow | None = None
         self._closed = False

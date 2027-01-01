@@ -69,7 +69,7 @@ from armarius.records import (
     Record,
     Secret,
 )
-from armarius.seats import Viewer, seat_view
+from armarius.seats import TABLE, Viewer, seat_view
 from armarius.store import SagaReader
 from armarius.store.pictures import folder_of
 
@@ -536,7 +536,7 @@ def _frame(window: MainWindow) -> Frame:
 
 
 @pytest.mark.shows("page/character | Header: portrait: choose, change and remove")
-def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
+def test_a_portrait_is_chosen_changed_and_removed_at_the_desk(
     window: MainWindow, sagas: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     path = saga(sagas, records=(PIA, replace(TOM, storyguide_id="bo")))
@@ -599,7 +599,7 @@ def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
     with monkeypatch.context() as patched:
         patched.setattr("armarius.store.pictures.write", full)
         assert "is the disk full?" in click(blue)
-    _a_seat_changes_no_portrait(window, path, monkeypatch)
+    _no_one_else_changes_a_portrait(window, path)
     folders.clear()
     assert _frame(window).toolTip() == "" and click(blue) == "" and not folders
 
@@ -622,26 +622,23 @@ def _same_bytes(one: Path, other: Path) -> bool:
     return one.read_bytes() == other.read_bytes()
 
 
-def _a_seat_changes_no_portrait(
-    window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """No seat may, nor the desk for one another storyguide runs or it hasn't
-    read. Pia is on show at their player's seat from here on."""
+def _no_one_else_changes_a_portrait(window: MainWindow, path: Path) -> None:
+    """Not another player, nor the desk for one another storyguide runs or it
+    hasn't read. Pia is shown as the players see them from here on."""
     assert window.saga is not None
     writer = window.saga.writer
     writer.admit("ana", "player")
-    writer.admit("bo", "storyguide")
     with SagaReader.open(path) as reader:
         read = RecordsRead(
             {id: reader.get(Character, id).version for id in (PIA.id, TOM.id)}
         )
     unread = RecordsRead({})
-    for actor, id in ((Seat("ana"), PIA.id), (Seat("bo"), TOM.id), (Desk(), TOM.id)):
+    for actor, id in ((Seat("ana"), TOM.id), (Desk(), TOM.id)):
         sent = SetPortrait(actor=actor, read=read, character_id=id, picture=None)
         assert_refused_unchanged(writer, path, sent, reason="not permitted")
     sent = SetPortrait(actor=Desk(), read=unread, character_id=PIA.id, picture=None)
     assert_refused_unchanged(writer, path, sent, reason="invalid")
-    monkeypatch.setattr(window, "viewer", Viewer("ana", "player"))
+    window.viewer = TABLE
     window.redraw()
 
 

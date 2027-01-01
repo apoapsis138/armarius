@@ -1,0 +1,1 @@
+**Portraits from a Remote seat.** A player in a hosted saga can choose, change or remove their character's portrait from their own computer. The picture goes to the storyguide's computer, which checks it and keeps it with the saga.
