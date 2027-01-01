@@ -6,6 +6,7 @@ up, or whose connection ends, leaves nothing behind.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TypeIs
 
 from .protocol import (
@@ -16,6 +17,10 @@ from .protocol import (
     SetPortraitMsg,
     WireProtocolError,
 )
+
+#: A new picture drawn from the bytes of one and its kind, png or jpg. ValueError,
+#: in words, if it can't be drawn.
+FreshCopy = Callable[[bytes, str], bytes]
 
 
 class Upload:

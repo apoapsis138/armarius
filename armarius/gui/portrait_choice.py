@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QFileDialog
 from .. import port
 from ..port import Act, Told
 from .form_window import FormWindow
+from .fresh_copies import to_send
 from .pictures import why_not_drawn
 
 if TYPE_CHECKING:
@@ -53,4 +54,4 @@ def change_portrait(
     elif why := why_not_drawn(picture):
         window.tell("Choose a portrait", f"{edits.keeps} {why}".strip())
     else:
-        ask_act(edits.act(picture))
+        ask_act(edits.act(to_send(picture) if window.in_joined else picture))

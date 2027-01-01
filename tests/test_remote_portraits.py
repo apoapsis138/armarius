@@ -41,7 +41,16 @@ from armarius.store.pictures import KINDS, folder_of
 #: One of several pieces, and another whose last piece is a whole one.
 LARGE = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 120
 EVEN = b"\xff\xd8\xff" + b"\x07" * (2 * PIECE - 3)
-SMALL = b"RIFF\x00\x00\x00\x00WEBP" + b"small"
+SMALL = b"\xff\xd8\xff" + b"small"
+TORN = b"\xff\xd8\xff" + b"torn"
+
+
+def _copy(data: bytes, kind: str) -> bytes:
+    """Stands in for the desktop's, which draws the picture."""
+    assert kind == ("png" if data.startswith(b"\x89PNG") else "jpg")
+    if data == TORN:
+        raise ValueError("The picture is damaged or unreadable.")
+    return data
 
 
 @pytest.fixture
@@ -62,7 +71,11 @@ def host(
 ) -> Iterator[RemoteHost]:
     limits = replace(Limits(), **getattr(request, "param", {}))
     remote = RemoteHost(
-        writer=writer, saga_path=saga_path, identity=identity, limits=limits
+        writer=writer,
+        saga_path=saga_path,
+        identity=identity,
+        limits=limits,
+        fresh_copy=_copy,
     )
     yield remote
     remote.stop()
@@ -168,6 +181,8 @@ async def test_what_may_not_be_sent_is_refused_before_any_more_of_it_is_taken(
     for sent, why in (
         (_head(LARGE, "big", size=cap + 1), "larger than 5 MB"),
         (_head(b"GIF89a" * 9000, "gif"), "PNG, JPEG or WebP"),
+        (_head(b"RIFF\0\0\0\0WEBP" * 2000, "webp"), "only a PNG or JPEG"),
+        (_head(TORN, "torn"), "damaged or unreadable"),
     ):
         refused = await _ask(channel, sent)
         assert refused["status"] == "refused" and why in refused["words"]

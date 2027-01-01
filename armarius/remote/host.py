@@ -67,12 +67,12 @@ from ..store import (
     SavedPlayer,
     StoreError,
 )
-from ..store.pictures import suffix_for
+from ..store.pictures import KINDS, MB, suffix_for
 from . import page_asks
 from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
-from .picture_up import Upload
+from .picture_up import FreshCopy, Upload
 from .protocol import (
     AddBookMsg,
     AddCalendarEntryMsg,
@@ -175,6 +175,12 @@ _CREATES = (
 )
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
+_NOT_COPIED = Refused("invalid", "The host takes only a PNG or JPEG from a seat.")
+_COPY_TOO_LARGE = Refused(
+    "invalid",
+    "The copy the host made of that picture is larger than "
+    f"{KINDS['portraits'].cap // MB} MB. Choose a smaller one.",
+)
 _SENT_ENOUGH = Refused(
     "invalid",
     "You have sent as many pictures as the host takes from one player until it "
@@ -292,7 +298,9 @@ class RemoteHost:
         wall_clock: Callable[[], float] = time.time,
         max_in_flight: int = 8,
         audit_path: Path | None = None,
+        fresh_copy: FreshCopy | None = None,
     ) -> None:
+        """Without a `fresh_copy`, it takes no picture from a seat."""
         limits = Limits() if limits is None else limits
         self._writer = writer
         self._saga_path = saga_path.resolve()
@@ -319,6 +327,10 @@ class RemoteHost:
         self._conn_ids = itertools.count(1)
         self._chunk_ids = itertools.count(1)
         self._worker = ThreadPoolExecutor(1, "remote-host-worker")
+        self._fresh_copy = fresh_copy
+        #: Draws the pictures seats send, one at a time, so that a slow one
+        #: keeps only other pictures waiting.
+        self._copier = ThreadPoolExecutor(1, "remote-host-copier")
         #: The worker's alone, as the reader is.
         self._view_cache: dict[tuple[str, Role, int], _ReadView] = {}
         self._reader: SagaReader | None = None
@@ -396,6 +408,7 @@ class RemoteHost:
 
     def _end_worker(self) -> None:
         """Close the reader once all asked of the worker is done, and end it."""
+        self._copier.shutdown(cancel_futures=True)
         closed = self._worker.submit(self._close_reader)
         self._worker.shutdown()
         closed.result()
@@ -1363,9 +1376,37 @@ class RemoteHost:
             await self._say_role_changed(session, name)
         elif (whole := upload.whole(name)) is not None:
             session.upload = None
-            await self._start_command(session, whole, admission)
+            copied = await self._copied(session, whole) if whole.size else whole
+            if isinstance(copied, Refused):
+                await self._answer_piece(session, _result_message(name, copied), msg)
+            else:
+                await self._start_command(session, copied, admission)
         else:
             await self._answer_piece(session, PortraitWantedMsg(request_id=name), msg)
+
+    async def _copied(
+        self, session: _Session, whole: SetPortraitMsg
+    ) -> SetPortraitMsg | Refused:
+        """`whole` with the host's own copy of its picture, so that nothing else a
+        seat's file holds is kept or reaches another player."""
+        assert self._fresh_copy is not None
+        kind = suffix_for("portraits", whole.piece, whole.size).removeprefix(".")
+        drawing = self._copier.submit(self._fresh_copy, whole.piece, kind)
+        try:
+            copy = await asyncio.wrap_future(drawing)
+        except ValueError as error:
+            refused = Refused("invalid", str(error))
+        else:
+            if len(copy) <= KINDS["portraits"].cap:
+                return whole.model_copy(update={"size": len(copy), "piece": copy})
+            refused = _COPY_TOO_LARGE
+        await self._audit_off_loop(
+            whole.type,
+            session.seat_id,
+            refused.reason,
+            computer_id=session.computer_id,
+        )
+        return refused
 
     async def _answer_piece(
         self,
@@ -1412,9 +1453,11 @@ class RemoteHost:
         if refused is not None or not head.size:
             return refused
         try:
-            suffix_for("portraits", head.piece, head.size)
+            suffix = suffix_for("portraits", head.piece, head.size)
         except InvalidRecord as error:
             return Refused("invalid", str(error))
+        if self._fresh_copy is None or suffix not in (".png", ".jpg"):
+            return _NOT_COPIED
         sent = self._pictures_sent[seat_id] + head.size
         return _SENT_ENOUGH if sent > self._limits.max_pictures_sent else None
 

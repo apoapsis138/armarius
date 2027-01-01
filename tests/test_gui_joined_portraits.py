@@ -19,7 +19,7 @@ from gui_kit import (
 )
 from joined_kit import Line, joined
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QColorSpace, QImage
 from PySide6.QtWidgets import QFileDialog
 from seat_kit import (
     edit_ana,
@@ -33,6 +33,7 @@ from test_gui_sheet_edits import _picture as picture
 from test_gui_sheet_edits import _unusable as unusable
 
 from armarius.commands import SingleWriter
+from armarius.gui.fresh_copies import fresh_copy
 from armarius.gui.note import NoteStrip
 from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
@@ -50,7 +51,9 @@ type Choose = Callable[..., list[str]]
 def host(
     writer: SingleWriter, saga_path: Path, identity: HostIdentity
 ) -> Iterator[RemoteHost]:
-    remote = RemoteHost(writer=writer, saga_path=saga_path, identity=identity)
+    remote = RemoteHost(
+        writer=writer, saga_path=saga_path, identity=identity, fresh_copy=fresh_copy
+    )
     yield remote
     remote.stop()
 
@@ -110,6 +113,15 @@ def _portrait(path: Path) -> bytes | None:
         return saga.picture(name) if name else None
 
 
+def _shows(path: Path, chosen: Path) -> bool:
+    """Whether the portrait kept has the pixels of the picture chosen."""
+    kept = QImage.fromData(_portrait(path) or b"")
+    was = QImage(str(chosen)).convertToFormat(kept.format())
+    return kept.size() == was.size() and bytes(kept.constBits()) == bytes(
+        was.constBits()
+    )
+
+
 def _version(path: Path) -> int:
     with SagaReader.open(path) as saga:
         return saga.get(Character, "ch-ana").version
@@ -139,7 +151,7 @@ def test_a_player_chooses_changes_and_removes_their_portrait(
     red = picture(tmp_path / "red.jpg", Qt.GlobalColor.red)
     assert frame(window).toolTip() == "Choose a portrait"
     assert choose(None) == [] and notes == []
-    assert choose(first) == [] and _portrait(saga_path) == first.read_bytes()
+    assert choose(first) == [] and _shows(saga_path, first)
     assert notes == ["Sending the picture to the host…"]
     note = window.findChild(NoteStrip)
     assert note is not None and not note.isVisible()
@@ -147,7 +159,7 @@ def test_a_player_chooses_changes_and_removes_their_portrait(
 
     assert frame(window).toolTip() == "Change the portrait"
     assert choose(red, take="Choose Another") == []
-    assert _portrait(saga_path) == red.read_bytes() and len(notes) == 2
+    assert _shows(saga_path, red) and len(notes) == 2
     assert wait_until(lambda: _middle(window).red() > 200)
     assert choose(None, take="Remove") == [] and _portrait(saga_path) is None
     assert len(notes) == 2, "nothing is sent of one taken away"
@@ -184,6 +196,37 @@ def test_a_picture_that_wont_do_is_refused_and_the_portrait_stays(
     assert _portrait(saga_path) is None
 
 
+def test_the_host_keeps_only_what_a_picture_shows(
+    window: MainWindow, choose: Choose, saga_path: Path, tmp_path: Path
+) -> None:
+    chosen = tmp_path / "said.png"
+    drawn = QImage(40, 50, QImage.Format.Format_ARGB32)
+    drawn.fill(QColor(10, 20, 30, 128))
+    drawn.setText("Place", "Where it was taken")
+    drawn.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.AdobeRgb))
+    assert drawn.save(str(chosen))
+    sent = chosen.read_bytes()
+    assert b"Where it was taken" in sent and b"iCCP" in sent
+    assert choose(chosen) == []
+    kept = _portrait(saga_path)
+    assert kept is not None and _shows(saga_path, chosen)
+    assert b"Where it was taken" not in kept and b"iCCP" not in kept
+
+    assert wait_until(lambda: frame(window).has_picture())
+
+    # A WebP is sent as a kind the host takes, clear where it was.
+    webp = tmp_path / "clear.webp"
+    assert drawn.save(str(webp), "WEBP", 100)  # pyright: ignore[reportCallIssue, reportArgumentType]
+    assert choose(webp, take="Choose Another") == []
+    kept = QImage.fromData(_portrait(saga_path) or b"")
+    assert kept.pixelColor(20, 20).alpha() == 128
+
+    # A kind it says it isn't is never given to another kind's reader.
+    for data, kind in ((sent, "jpg"), (webp.read_bytes(), "png"), (sent[:60], "png")):
+        with pytest.raises(ValueError, match="picture"):
+            fresh_copy(data, kind)
+
+
 def test_a_picture_lost_on_its_way_is_said_and_never_sent_again(
     window: MainWindow,
     choose: Choose,
@@ -205,7 +248,7 @@ def test_a_picture_lost_on_its_way_is_said_and_never_sent_again(
     title, *said = choose(small, meanwhile=line.lose_next_answer, later=True)
     assert title == "Connection Lost"
     assert "It may or may not have applied; nothing will be sent again." in str(said)
-    assert _portrait(saga_path) == small.read_bytes()
+    assert _shows(saga_path, small)
     kept = _version(saga_path)
     line.mend()
     assert wait_until(lambda: client.signed_in)
