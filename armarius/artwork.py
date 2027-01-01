@@ -31,6 +31,10 @@ HOUSE_SYMBOLS = _house_svgs(SYMBOLS / "houses")
 HOUSE_SIGNS = _house_svgs(SYMBOLS / "signs")
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
+#: The desktop's sounds (credited in NOTICE.md), by cue.
+SOUNDS: dict[str, Path] = {
+    path.stem: path for path in (ASSETS / "sounds").glob("*.wav")
+}
 #: Pre-rendered illuminated "A" app icon sizes.
 APP_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 APP_ICONS: dict[int, Path] = {

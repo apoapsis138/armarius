@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from contextlib import suppress
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -25,7 +26,8 @@ from ..port import PageView, SagaView, SheetView, WorksheetView
 from ..port.saga_content import SagaContentView
 from ..rules.dice import SystemDice
 from ..seats import DESKTOP
-from ..store import SagaReader
+from ..store import SagaReader, StoreError
+from .season_turn import SeasonWatch
 from .waiting import waited
 
 if TYPE_CHECKING:
@@ -64,6 +66,11 @@ class OpenSaga(QObject):
         try:
             # After the writer, which brings an older saga up to date.
             self.reader = SagaReader.open(path)
+            try:
+                self.seasons = SeasonWatch(self.reader.info(), self)
+            except BaseException:
+                self.reader.close()
+                raise
         except BaseException:
             self.writer.close()
             raise
@@ -86,6 +93,10 @@ class OpenSaga(QObject):
     def _pass_on(self, event: ChangeEvent) -> None:
         if not self._closed:
             self.changed.emit(event)
+        # The pages hear first, and may close a saga they can no longer read.
+        if event.saga and not self._closed:
+            with suppress(StoreError):  # the next page drawn says why
+                self.seasons.see(self.reader.info())
 
     def close(self) -> None:
         """Stop attached listeners, finish queued changes, then let the file go."""

@@ -8,7 +8,7 @@ import math
 from collections.abc import Callable
 from typing import Literal
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt
+from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import (
     QColor,
     QKeyEvent,
@@ -20,11 +20,11 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
-from ..models import Saga, Season
-from ..models.common import SEASONS
-from ..models.seasons import next_season
+from ..calendarium import next_season
+from ..records import SEASONS, Season, SeasonYear
 from . import motion, season_weather, sounds
-from .medallions import ROOM, paint_season
+from .medallions import ROOM, paint
+from .season_turn import SeasonTurn
 from .season_weather import sound, weather
 from .style import gilding
 from .style.paper import shade
@@ -62,20 +62,17 @@ def through(step: Step, ms: float) -> float:
     return _EASE.valueForProgress(part)
 
 
-def seasons_from(season: Season, year: int) -> list[tuple[Season, int]]:
-    """The four seasons from (season, year) on, in order."""
-    out: list[tuple[Season, int]] = [(season, year)]
+def seasons_from(first: SeasonYear) -> list[SeasonYear]:
+    """The four seasons from `first` on, in order."""
+    out = [first]
     while len(out) < len(SEASONS):
-        out.append(next_season(*out[-1]))
+        out.append(next_season(out[-1]))
     return out
 
 
-def season_before(season: Season, year: int) -> tuple[Season, int]:
-    """The season before (season, year): the one just ended."""
-    index = SEASONS.index(season)
-    if index == 0:
-        return "Winter", year - 1
-    return SEASONS[index - 1], year
+def season_before(now: SeasonYear) -> SeasonYear:
+    back, at = divmod(SEASONS.index(now.season) - 1, len(SEASONS))
+    return SeasonYear(SEASONS[at], now.year + back)
 
 
 def wheel_place(index: int, turned: float) -> tuple[float, float]:
@@ -89,11 +86,11 @@ def wheel_place(index: int, turned: float) -> tuple[float, float]:
 
 
 class SeasonDial(QWidget):
-    """The season's wheel laid over `host` (the window's pages), dimming
-    them: it turns on from `saga`'s previous season to its present one
-    (or, turning `back` after Undo Season, from the season undone), then
-    shows the present one large, and fades. `done` is called once it has
-    gone, or at once when motion is off (no dial is shown then)."""
+    """The season's wheel laid over `area` of `host` (its pages), dimming
+    them: it turns on from the season before to the present one (or, turning
+    `back`, from the season after), then shows the present one large, and
+    fades. A click, a key or Reduce motion ends it at once. `done` is called
+    once, with the dial, as it goes."""
 
     WHEEL = 104
     SMALL = 26
@@ -103,54 +100,52 @@ class SeasonDial(QWidget):
     def __init__(
         self,
         host: QWidget,
-        saga: Saga,
+        area: QRect,
+        turn: SeasonTurn,
         p: Palette,
-        done: Callable[[], None],
-        back: bool = False,
+        done: Callable[[SeasonDial], None],
     ) -> None:
         super().__init__(host)
-        self.saga, self.p, self._done = saga, p, done
-        self.season, self.year = saga.current_season, saga.current_year
-        self.way = -1 if back else 1
-        start = (next_season if back else season_before)(self.season, self.year)
-        self.wheel = seasons_from(*start)
+        self.now, self.p, self._done = turn.now, p, done
+        self._medallions = turn.medallions
+        self.way = -1 if turn.back else 1
+        start = (next_season if turn.back else season_before)(turn.now)
+        self.wheel = seasons_from(start)
         self.ms = 0.0
         self.turned = 0.0
         self.revealed = 0.0
         self.shown = 1.0
         self._ended = False
-        self.setGeometry(host.rect())
+        self.setGeometry(area)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         scale = max(1.0, host.devicePixelRatioF())
         self._small = {
-            season: self._render(season, year, self.LARGE, scale, now=False)
-            for season, year in self.wheel
+            each.season: self._render(each, self.LARGE, scale, now=False)
+            for each in self.wheel
         }
-        self._featured = self._render(
-            self.season, self.year, self.FEATURED, scale, now=True
-        )
+        self._featured = self._render(turn.now, self.FEATURED, scale, now=True)
         dark = QColor(p["surface"]).lightnessF() < 0.5
         on = season_weather.shown()
         self._weather = (
-            weather(self.wheel[0][0], dark, scale, on=on),
-            weather(self.season, dark, scale, on=on),
+            weather(start.season, dark, scale, on=on),
+            weather(turn.now.season, dark, scale, on=on),
         )
 
     def _render(
-        self, season: Season, year: int, radius: float, scale: float, *, now: bool
+        self, each: SeasonYear, radius: float, scale: float, *, now: bool
     ) -> QPixmap:
         side = math.ceil(radius * ROOM)
         art = QPixmap(math.ceil(side * scale), math.ceil(side * scale))
         art.setDevicePixelRatio(scale)
         art.fill(Qt.GlobalColor.transparent)
         g = QPainter(art)
-        paint_season(
+        paint(
             g,
-            self.saga,
+            self._medallions,
             QPointF(side / 2, side / 2),
             radius,
-            season,
-            year,
+            each.season,
+            each.year,
             self.p,
             now=now,
         )
@@ -158,20 +153,16 @@ class SeasonDial(QWidget):
         return art
 
     def play(self) -> None:
-        if not motion.moving():
-            self._finish()
-            return
         self.show()
         self.raise_()
         self.setFocus()
-        sound_the_season(self.saga.current_season)
         self._walk(0)
 
     def _walk(self, index: int) -> None:
         if self._ended:
             return
         if index == len(STEPS):
-            self._finish()
+            self.finish()
             return
         step, ms = STEPS[index]
         start = STARTS[step]
@@ -187,25 +178,35 @@ class SeasonDial(QWidget):
         )
 
     def draw_at(self, ms: float) -> None:
+        if not motion.moving():
+            self.finish()
+            return
         self.ms = ms
         self.turned = through("turn", ms)
         self.revealed = through("reveal", ms)
         self.shown = 1.0 - through("fade", ms)
         self.update()
 
-    def _finish(self) -> None:
+    def finish(self) -> None:
         if self._ended:
             return
         self._ended = True
+        self._done(self)
         self.hide()
         self.deleteLater()
-        self._done()
+
+    def event(self, event: QEvent) -> bool:
+        # Accepted here, a key ends the dial and is no shortcut of the window's.
+        if event.type() == QEvent.Type.ShortcutOverride:
+            event.accept()
+            return True
+        return super().event(event)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self._finish()
+        self.finish()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        self._finish()
+        self.finish()
 
     def card(self) -> QRectF:
         width = min(440.0, self.width() - 32.0)
@@ -242,8 +243,8 @@ class SeasonDial(QWidget):
 
     def places(self) -> list[tuple[float, float, Season]]:
         return [
-            (*wheel_place(i, self.way * self.turned), season)
-            for i, (season, _year) in enumerate(self.wheel)
+            (*wheel_place(i, self.way * self.turned), each.season)
+            for i, each in enumerate(self.wheel)
         ]
 
     def _paint_wheel(self, painter: QPainter, centre: QPointF) -> None:
@@ -295,7 +296,7 @@ class SeasonDial(QWidget):
         painter.drawText(
             QRectF(box.left(), box.top(), box.width(), 40),
             Qt.AlignmentFlag.AlignCenter,
-            f"{self.season} {self.year}",
+            str(self.now),
         )
         painter.setPen(QColor(self.p["label"]))
         painter.setFont(serif(12.5, italic=True))
@@ -318,11 +319,16 @@ def sound_the_season(season: Season) -> None:
 
 def turn_the_dial(
     host: QWidget,
-    saga: Saga,
+    area: QRect,
+    turn: SeasonTurn,
     p: Palette,
-    done: Callable[[], None],
-    back: bool = False,
-) -> SeasonDial:
-    dial = SeasonDial(host, saga, p, done, back)
+    done: Callable[[SeasonDial], None],
+) -> SeasonDial | None:
+    """Sound the season `turn` came to, and turn the dial to it over `area` of
+    `host`. With no motion there is only the sound."""
+    sound_the_season(turn.now.season)
+    if not motion.moving():
+        return None
+    dial = SeasonDial(host, area, turn, p, done)
     dial.play()
     return dial

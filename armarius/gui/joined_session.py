@@ -23,6 +23,7 @@ from ..seats import Role
 from ..settings import JoinedSaga
 from . import joined
 from .note import NoteStrip
+from .season_turn import SeasonWatch
 from .seat_source import SeatSource
 from .waiting import later, when_free
 
@@ -64,6 +65,8 @@ class JoinedSession(QObject):
         self.held_end: Callable[[], None] | None = None
         #: What its pages are read from and its changes sent to.
         self.source = SeatSource(self, window)
+        self.seasons = SeasonWatch(self.view.info, self)
+        self.seasons.turned.connect(window.changes.season_show.play)
         #: The host is out of reach, and is being tried again.
         self._lost = False
         self.note = NoteStrip(window.body)
@@ -79,6 +82,7 @@ class JoinedSession(QObject):
         if isinstance(view, RemoteView):
             self.view, self.role = view, cast("Role", role)
             self.source.refresh()
+            self.seasons.see(view.info)
 
     @Slot()
     def _on_lost(self) -> None:

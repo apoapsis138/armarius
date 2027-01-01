@@ -22,6 +22,7 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
+from contextlib import suppress
 from ctypes import wintypes
 from pathlib import Path
 from typing import Protocol
@@ -159,13 +160,14 @@ class Windows:
         if sys.platform == "win32":
             import winsound
 
-            winsound.PlaySound(
-                str(path),
-                winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT,
-            )
+            with suppress(RuntimeError):  # a computer with nothing to play through
+                winsound.PlaySound(
+                    str(path),
+                    winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT,
+                )
 
 
-_player: Player | None = None
+_speaker: Player | None = None
 
 
 def enabled() -> bool:
@@ -175,11 +177,11 @@ def enabled() -> bool:
 
 def set_enabled(on: bool) -> None:
     """Turn the sounds on or off, and remember it."""
-    global _player
+    global _speaker
     settings.update_settings(sounds=on)
-    if isinstance(_player, Windows):
-        _player.close()
-    _player = None
+    if isinstance(_speaker, Windows):
+        _speaker.close()
+    _speaker = None
 
 
 def _chosen() -> Player:
@@ -191,8 +193,8 @@ def _chosen() -> Player:
 def play(cue: str) -> None:
     """Play the sound for `cue` (artwork.SOUNDS); KeyError for one the
     registry lacks."""
-    global _player
+    global _speaker
     path = artwork.SOUNDS[cue]
-    if _player is None:
-        _player = _chosen()
-    _player.play(path)
+    if _speaker is None:
+        _speaker = _chosen()
+    _speaker.play(path)
