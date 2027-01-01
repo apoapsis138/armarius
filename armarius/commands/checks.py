@@ -8,6 +8,7 @@ import logging
 from ..seats import DESKTOP, Viewer, seen
 from ..store import (
     DamagedSaga,
+    MissingRecord,
     ReadOnlySaga,
     SagaReads,
     StoreError,
@@ -59,6 +60,7 @@ def _seen_version(saga: SagaReads, record_id: str, viewer: Viewer) -> int:
 def store_error_refusal(error: StoreError, asker: Viewer) -> Refused:
     """The refusal for `error`, naming no file. What is damaged in the saga is
     said to the host's own app alone: the record may be one `asker` can't read.
+    So is a record missing where another links to it.
 
     Pattern: Protection Proxy, which here is a plain function."""
     if isinstance(error, ReadOnlySaga):
@@ -66,7 +68,7 @@ def store_error_refusal(error: StoreError, asker: Viewer) -> Refused:
     if isinstance(error, UnreadableSaga):
         log.exception("Failed to access saga.")
         return Refused("invalid", "The saga could not be accessed.")
-    if isinstance(error, DamagedSaga) and asker != DESKTOP:
+    if isinstance(error, DamagedSaga | MissingRecord) and asker != DESKTOP:
         log.warning("A seat met damage in the saga: %s", error)
         return Refused("invalid", _DAMAGED_SAGA)
     return Refused("invalid", str(error))

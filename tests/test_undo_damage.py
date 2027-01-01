@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from conftest import (
     assert_refused_unchanged,
-    damage_record,
+    damage_saga,
     damaged_saga_snapshot,
     new_saga,
     writer_on,
@@ -113,7 +113,17 @@ def test_a_seat_hears_the_same_of_any_damaged_snapshot_and_the_host_what_is_wron
         )
 
 
-def test_a_seats_undo_never_names_a_record_damaged_since_the_move(tmp_path: Path):
+@pytest.mark.parametrize(
+    "damage",
+    [
+        """UPDATE covenant SET body = '{"name": 7}'""",
+        "UPDATE diary SET records = 'cov-1'",
+        "INSERT INTO player VALUES ('sg9', 'Nine', 'wizard', NULL, NULL)",
+    ],
+)
+def test_a_seats_undo_never_names_what_was_damaged_since_the_move(
+    tmp_path: Path, damage: str
+):
     path = new_saga(tmp_path, Covenant(id="cov-1", name="Durenmar"))
     with writer_on(path) as writer:
         _advanced(writer, path)
@@ -124,7 +134,7 @@ def test_a_seats_undo_never_names_a_record_damaged_since_the_move(tmp_path: Path
             words="Edited.",
         )
         assert isinstance(writer.submit(edit).result(10), Applied)
-        damage_record(path, "covenant", "cov-1")
+        damage_saga(path, damage)
 
         by_seat = assert_refused_unchanged(
             writer,

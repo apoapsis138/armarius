@@ -157,6 +157,15 @@ def kept[K: Kept](kind: Kind[K], text: str, known: Mapping[str, object]) -> K:
         raise DamagedSaga(str(error)) from None
 
 
+def kept_json(text: str, what: str) -> object:
+    """The value the saga's own file holds as `text`. DamagedSaga, saying `what`
+    it is, if it isn't JSON."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise DamagedSaga(f"{what} in the saga is damaged, it isn't JSON.") from None
+
+
 def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:
     """The first key appearing more than once, formatted for an error, or None."""
     for key, count in Counter(keys).items():

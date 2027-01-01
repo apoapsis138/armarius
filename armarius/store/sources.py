@@ -41,33 +41,28 @@ def load(rows: Rows) -> tuple[SagaSource, ...]:
         )
     }
     return tuple(
-        boundary.validate(
+        boundary.kept(
             SOURCE,
-            {
-                "id": source_id,
-                "prefix": prefix,
-                "title": title,
-                "abbreviation": abbreviation,
-                "in_play": bool(in_play),
-                "entries": kept.get(source_id, []),
-                "deleted_ids": _ids_in(deleted_ids),
-            },
-            found_in="saga",
+            json.dumps(
+                {
+                    "id": source_id,
+                    "prefix": prefix,
+                    "title": title,
+                    "abbreviation": abbreviation,
+                    "in_play": bool(in_play),
+                    "entries": kept.get(source_id, []),
+                    "deleted_ids": boundary.kept_json(
+                        deleted_ids, f"What {SOURCE.name} {source_id!r} has deleted"
+                    ),
+                }
+            ),
+            {"id": source_id},
         )
         for source_id, prefix, title, abbreviation, in_play, deleted_ids in rows(
             "SELECT id, prefix, title, abbreviation, in_play, deleted_ids "
             "FROM saga_source ORDER BY rowid"
         )
     )
-
-
-def _ids_in(text: str) -> object:
-    try:
-        return json.loads(text)
-    except ValueError:
-        raise InvalidRecord(
-            f"A {SOURCE.name} in the saga is damaged, its deleted ids can't be read."
-        ) from None
 
 
 def keep(connection: Connection, source: SagaSource) -> str:

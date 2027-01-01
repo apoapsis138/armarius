@@ -1,0 +1,1 @@
+**An undo that can't be done from a Remote seat is left to the host.** When the season snapshot can't be restored, a storyguide who chooses **Undo Advance** from their own computer is told so, and that nothing was changed. The host's own app still says what is wrong with it.

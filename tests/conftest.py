@@ -95,14 +95,18 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
     return path
 
 
+def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
+    """Change the saga at `path` by `sql`, to hold what only a damaged file could."""
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute("PRAGMA ignore_check_constraints = ON")
+        raw.execute(sql, values)
+
+
 def damage_record(
     path: Path, kind: str, record_id: str, body: str = '{"name": 7}'
 ) -> None:
-    """Spoil the body of that record of the saga at `path`, as a damaged file
-    could hold it."""
-    with closing(sqlite3.connect(path)) as raw, raw:
-        raw.execute("PRAGMA ignore_check_constraints = ON")
-        raw.execute(f"UPDATE {kind} SET body = ? WHERE id = ?", (body, record_id))
+    """Spoil the body of that record of the saga at `path`."""
+    damage_saga(path, f"UPDATE {kind} SET body = ? WHERE id = ?", (body, record_id))
 
 
 def watching(who: str) -> SeasonPlan:

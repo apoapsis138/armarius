@@ -15,6 +15,7 @@ import pytest
 from conftest import (
     assert_refused_unchanged,
     damage_record,
+    damage_saga,
     damaged_saga_snapshot,
     made_up_pack,
     new_saga,
@@ -394,6 +395,28 @@ def test_a_seat_is_never_told_which_record_is_damaged(tmp_path: Path):
             assert_refused_unchanged(
                 seated, path, asked, match=named, snapshot=damaged_saga_snapshot
             )
+
+
+@pytest.mark.parametrize("gone_from", [("place",), ("place", "record")])
+def test_a_seat_is_never_told_of_a_hidden_record_the_saga_has_lost(
+    tmp_path: Path, gone_from: tuple[str, ...]
+):
+    cellar = Place(id="cellar", name="Cellar", parent_id="hidden", known=True)
+    otto = Character(id="otto", name="Otto", storyguide_id="other")
+    path = new_saga(tmp_path, HIDDEN, cellar, otto)
+    for table in gone_from:
+        damage_saga(path, f"DELETE FROM {table} WHERE id = 'hidden'")
+    roll = RollAbility(
+        actor=OTHER_SEAT,
+        read=RecordsRead({"otto": 1}),
+        character_id="otto",
+        characteristic="perception",
+        place=AtPlace("cellar"),
+        mode="stress",
+    )
+    with _seated(path) as seated:
+        refused = assert_refused_unchanged(seated, path, roll, reason="invalid")
+    assert refused.words.startswith("Nothing was changed or lost.")
 
 
 def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
