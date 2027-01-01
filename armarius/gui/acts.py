@@ -24,7 +24,7 @@ from .cards import edit_button
 from .picks import Picks
 from .places import at, typing_in_a_field
 from .plain_text import set_plain_tooltip
-from .sections import section
+from .sections import advice_line, section
 from .themes import Palette
 from .widgets.ledgers import KEY, mark_key
 from .widgets.switches import StateSwitch
@@ -110,7 +110,8 @@ def table_section(
     said, with the buttons for what may be done there, over what is `shown`
     of it."""
     buttons = list_buttons(listed, p, picks, ask, listed.entry_acts)
-    return section(title or listed.title, p, *shown, buttons=buttons)
+    advice = (advice_line(words, p) for words in listed.advice)
+    return section(title or listed.title, p, *advice, *shown, buttons=buttons)
 
 
 def act_buttons(
@@ -432,7 +433,8 @@ def adds_of(
     acts: Sequence[Act], ask: Callable[[Act], object]
 ) -> list[tuple[str, Callable[[], object]]]:
     """Those of `acts` a row's menu ends with: the ones that can be done now."""
-    return [(act.label, partial(ask, act)) for act in acts if not act.why_not]
+    can = (act for act in acts if not act.why_not)
+    return [(act.in_menu or act.label, partial(ask, act)) for act in can]
 
 
 def wire_listed_view(

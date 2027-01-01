@@ -127,6 +127,7 @@ from .personal_gear import (
 )
 from .planning import PLANNING, planning_added
 from .portrait import portrait_edits
+from .raw_vis import NO_VIS, VIS_COLUMNS, VIS_FIGURES, raw_vis, with_raw_vis
 from .recovery_forms import stays_well_waits
 from .season_plans import read_plans
 from .secret_forms import with_secret_acts
@@ -731,6 +732,14 @@ SECTIONS: dict[str, Section] = {
         reads=_GEAR,
         entries=other_items,
     ),
+    "raw_vis": Section(
+        title="Raw Vis",
+        columns=VIS_COLUMNS,
+        numeric_columns=VIS_FIGURES,
+        reads=("raw_vis", "vis_hungers", *_MODIFIED),
+        entries=raw_vis,
+        empty=NO_VIS,
+    ),
     # Filled from the saga, as `with_books` is given them.
     "books": Section(
         title="Books",
@@ -781,6 +790,7 @@ _ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "weapons": with_gear_acts,
     "armor": with_gear_acts,
     "other_items": with_gear_acts,
+    "raw_vis": with_raw_vis,
     "secrets": with_secret_acts,
 }
 

@@ -32,6 +32,7 @@ from ..markup import escape
 from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
 from .markup_html import marked, to_html
+from .plain_text import set_plain_tooltip
 from .style.ornaments import FleuronRule
 from .style.pieces import heading, heading_ink, serif, set_ink, text
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
@@ -315,6 +316,9 @@ def make_row(question: Question, field: Field, p: Palette) -> FormRow:
     of.setBuddy(field.widget)
     if question.of:  # its headings are each over several fields
         field.widget.setAccessibleName(question.named)
+    if question.fixed:  # for as long as it is asked by that key
+        field.widget.setEnabled(False)
+        set_plain_tooltip(field.widget, question.fixed)
     return FormRow(label, field, note, beside, cell, of)
 
 

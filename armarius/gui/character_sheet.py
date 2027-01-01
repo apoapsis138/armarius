@@ -221,7 +221,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "spells": Shown(manner=Manner(bold=True), symbol=art),
         "personal_gear": plain,
         **dict.fromkeys(LISTS, plain),
-        "books": plain,
+        **dict.fromkeys(("raw_vis", "books"), plain),
         **dict.fromkeys(HEALTH, plain),
         **dict.fromkeys(("seasons_ahead", "seasons"), plain),
         "secrets": Shown(shows=False),
@@ -376,7 +376,9 @@ CHAPTERS: dict[str, Chapter] = {
     ),
     TRADITION: Chapter(icon="tradition", sections=("tradition",), parts=_tradition),
     "Inventory": Chapter(
-        icon="inventory", sections=("personal_gear", *LISTS, "books"), parts=_inventory
+        icon="inventory",
+        sections=("personal_gear", *LISTS, "raw_vis", "books"),
+        parts=_inventory,
     ),
     "Planning": Chapter(icon="hourglass", sections=PLANNING, parts=_planning),
     "Secrets": Chapter(icon="secrets", sections=("secrets",), parts=_secrets),

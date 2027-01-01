@@ -223,6 +223,8 @@ class Entry:
     alone: str = ""
     #: What is said of it in place of the cells it lacks.
     note: str = ""
+    #: The words its last cell ends in that are said apart from the rest of it.
+    ends_apart: str = ""
     #: Extra words search matches alongside `cells`, such as a spell's text.
     search_text: str = ""
     #: The `key` of the group it is listed in; empty for none.
@@ -342,6 +344,8 @@ class SectionView:
     entry_acts: tuple[str, ...] = ()
     #: As `acts`, but shown after what may be done with one entry.
     then: tuple[Act, ...] = ()
+    #: What the rules say of what it lists, each on a line of its own before it.
+    advice: tuple[str, ...] = ()
     #: What to know of what it lists, each on a line of its own after it.
     notes: tuple[str, ...] = ()
     #: The filters it has while it lists anything. Its entries' other facets

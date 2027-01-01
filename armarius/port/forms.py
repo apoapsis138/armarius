@@ -494,6 +494,8 @@ class Act:
     #: The label for someone who can't see what it is beside; empty if the
     #: label says it all.
     in_full: str = ""
+    #: What a row's menu calls it among the row's own acts; empty for the label.
+    in_menu: str = ""
     intent: ActIntent = "change"
     #: Whether it moves the Saga date.
     moves_date: bool = False

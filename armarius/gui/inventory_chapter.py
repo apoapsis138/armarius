@@ -1,5 +1,5 @@
 """The Character sheet's Inventory chapter: what they have with them, how much
-it weighs them down, and their books."""
+it weighs them down, their raw vis and their books."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from functools import partial
 
 from PySide6.QtWidgets import QWidget
 
+from ..port import SectionView
 from .acts import act_button, acts_called, names_of, table_section, waiting_button
 from .description_chapter import On, Sections, facts_of
 from .row_tables import row_table
@@ -19,19 +20,16 @@ LISTS = ("weapons", "armor", "other_items")
 
 def inventory_parts(sections: Sections, on: On) -> list[QWidget]:
     """The chapter's sections, in the order they are drawn."""
-    return [_gear(sections, on), _books(sections, on)]
+    vis, books = (_counted(sections[key], on) for key in ("raw_vis", "books"))
+    return [_gear(sections, on), vis, books]
 
 
-def _books(sections: Sections, on: On) -> QWidget:
-    books = sections["books"]
-    return table_section(
-        books,
-        on.p,
-        on.picks,
-        on.ask,
-        row_table(books, on.p, on.picks, on.ask),
-        title=f"{books.title} ({len(books.entries)})",
-    )
+def _counted(listed: SectionView, on: On) -> QWidget:
+    """A table of its own, with how many rows it has in its title."""
+    p, picks, ask = on.p, on.picks, on.ask
+    table = row_table(listed, p, picks, ask)
+    title = f"{listed.title} ({len(listed.entries)})"
+    return table_section(listed, p, picks, ask, table, title=title)
 
 
 def _gear(sections: Sections, on: On) -> QWidget:
