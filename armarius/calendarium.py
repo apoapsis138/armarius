@@ -82,26 +82,26 @@ _WHICH: Final[dict[Which, str]] = {
 def recurrence_in_words(recurrence: Recurrence) -> str:
     """Such as "every month on the third Thursday, from 1220 to 1240", to
     follow "It falls"."""
-    of = recurrence
+    years = _years_words(recurrence.first_year, recurrence.last_year)
+    return _way_words(recurrence) + years
+
+
+def _way_words(of: Recurrence) -> str:
     month = "" if of.month is None else _MONTHS[of.month - 1]
     on = "" if of.weekday is None else of.weekday.capitalize()
     if of.which is not None:
         on = f"{_WHICH[of.which]} {on}"
-    match of.recurs:
-        case "once":
-            words = f"once, on {of.day} {month} {of.year}"
-        case "yearly":
-            words = f"every year on {of.day} {month}"
-        case "easter":
-            assert of.easter_offset is not None
-            words = f"every year {_from_easter_words(of.easter_offset)}"
-        case "yearly_weekday":
-            words = f"every year on the {on} of {month}"
-        case "monthly_weekday":
-            words = f"every month on the {on}"
-        case _:  # weekday_from
-            words = f"every year on the first {on} on or after {of.day} {month}"
-    return words + _years_words(of.first_year, of.last_year)
+    if of.recurs == "once":
+        return f"once, on {of.day} {month} {of.year}"
+    if of.recurs == "yearly":
+        return f"every year on {of.day} {month}"
+    if of.easter_offset is not None:
+        return f"every year {_from_easter_words(of.easter_offset)}"
+    if of.recurs == "yearly_weekday":
+        return f"every year on the {on} of {month}"
+    if of.recurs == "monthly_weekday":
+        return f"every month on the {on}"
+    return f"every year on the first {on} on or after {of.day} {month}"
 
 
 def _from_easter_words(offset: int) -> str:
