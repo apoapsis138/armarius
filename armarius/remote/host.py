@@ -1352,7 +1352,7 @@ class RemoteHost:
             await self._answer_piece(session, gone, msg)
             return
         if not upload.is_open:
-            await self._send_safe(session, _result_message(name, _ROLE_CHANGED))
+            await self._say_role_changed(session, name)
         elif (whole := upload.whole(name)) is not None:
             session.upload = None
             await self._start_command(session, whole, admission)
@@ -1365,12 +1365,16 @@ class RemoteHost:
         answer: ServerMessage,
         msg: SetPortraitMsg | PortraitPartMsg,
     ) -> None:
-        """Send `answer` to a seat still in the role it asked in. Any other is
-        told only that its role changed, and its picture is given up."""
+        """Send `answer` to a seat still in the role it asked in. For any other,
+        give up its picture."""
         if not await self._send_safe(session, answer, require_role=msg.as_role):
             session.drop_upload()
-            changed = _result_message(msg.request_id, _ROLE_CHANGED)
-            await self._send_safe(session, changed)
+            await self._say_role_changed(session, msg.request_id)
+
+    async def _say_role_changed(self, session: _Session, request_id: str) -> None:
+        """Nothing to a closed seat, which is told that it is closed."""
+        if self._live_state(session) is not None:
+            await self._send_safe(session, _result_message(request_id, _ROLE_CHANGED))
 
     def _let_in(self, session: _Session, head: SetPortraitMsg) -> Refused | None:
         """Why the picture `head` begins may not be kept, which goes in the audit

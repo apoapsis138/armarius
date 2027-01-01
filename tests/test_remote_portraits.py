@@ -33,7 +33,7 @@ from armarius.remote.host import RemoteHost
 from armarius.remote.identity import MemoryStore
 from armarius.remote.limits import Limits
 from armarius.remote.page_asks import Made, TurnedDown
-from armarius.remote.protocol import PIECE
+from armarius.remote.protocol import PIECE, PIECES_AT_ONCE
 from armarius.remote.secure import SecureChannel
 from armarius.store import SagaReader, SagaStore
 from armarius.store.pictures import KINDS, folder_of
@@ -271,6 +271,27 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
     pipe.close_peer()
 
 
+async def test_a_seat_closed_as_its_portrait_is_checked_is_told_only_that(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    writer: SingleWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    check = writer.would_refuse
+
+    def closed_meanwhile(*asked: Any, **more: Any) -> Any:
+        host.registry.revoke("ana")
+        return check(*asked, **more)
+
+    monkeypatch.setattr(writer, "would_refuse", closed_meanwhile)
+    await send_json(channel, _head(LARGE))
+    # The next message is answered after the portrait.
+    await send_json(channel, _part(LARGE, PIECE))
+    assert (await recv_answer(channel))["code"] == "revoked"
+    pipe.close_peer()
+
+
 @pytest.mark.parametrize(
     "host",
     [{"messages_per_window": 6, "reads_per_window": 8, "max_pictures_sent": 145_000}],
@@ -286,7 +307,7 @@ async def test_pieces_are_outside_the_pace_and_all_a_seat_sends_is_bounded(
     assert (await _ask(channel, _head(long[:30_000], "a")))["type"] == "portrait_wanted"
     host.set_role("ana", "storyguide")
     await _told(channel, "storyguide")
-    for _ in range(7):
+    for _ in range(PIECES_AT_ONCE):
         late = await _ask(channel, _part(LARGE, PIECE, "a"))
         assert late["status"] == "refused"
     host.set_role("ana", "player")

@@ -26,7 +26,7 @@ class Upload:
         self._held = bytearray(head.piece)
         self.is_open = True
         #: Its pieces that may already be on their way when it is given up.
-        self._late = PIECES_AT_ONCE - 1
+        self._late = PIECES_AT_ONCE
 
     def close(self) -> None:
         """Give it up, and what is held of it."""
