@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 from conftest import MAY_CAST, new_saga, writer_on
+from rules_kit import wound
 from sources_kit import (
     FEN_LORE,
     MARSH_BORN,
@@ -31,6 +32,7 @@ from armarius.commands import (
     Advance,
     Applied,
     Desk,
+    FatigueLost,
     RecordsRead,
     RollPersonality,
     SaveHouseRule,
@@ -75,6 +77,7 @@ from armarius.records import (
     Place,
     Recurrence,
     Reputation,
+    SagaDate,
     Secret,
     SourceEntry,
     TakenEntry,
@@ -279,6 +282,7 @@ STUDIES = replace(
         TakenEntry(id="vf_major_magical_focus", copy_id="c-focus"),
     ),
 )
+LONG_AGO = SagaDate(year=1220, month=2, day=1)
 NIGHT = DayRating(rating=5, day_kind="night")
 DELL = Place(
     id="dell",
@@ -296,6 +300,16 @@ MARKET = CalendarEntry(
     day_kind="neither",
 )
 VIGIL = replace(MARKET, id="vigil", name="Vigil", known=False)
+#: Hurt, tired and sure to sleep badly, with a wound to roll for.
+HURT = replace(
+    FLAMMA,
+    id="ch-hurt",
+    wounds=(
+        replace(wound("Incapacitating"), day_taken=LONG_AGO, interval_from=LONG_AGO),
+    ),
+    short_term_fatigue=1,
+    virtues_and_flaws=(TakenEntry(id="vf_night_terrors"),),
+)
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 
 
@@ -351,7 +365,14 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
         ("PP", "Practice Pack", marsh),
         ("VA", "Vale", pack(tmp_path, {**FEN_LORE, "id": "vale:lore"}, name="vale")),
     )
-    with writer_on(path) as writer, SagaReader.open(path) as saga:
+    (tmp_path / "hurt").mkdir()
+    # One whose date hasn't moved, so that a roll still waits in it.
+    still = new_saga(tmp_path / "hurt", HURT)
+    with (
+        writer_on(path) as writer,
+        SagaReader.open(path) as saga,
+        SagaReader.open(still) as hurt,
+    ):
         assert isinstance(
             writer.submit(
                 SetWhoRolls(actor=Desk(), instead_of="app", who_rolls="allowed")
@@ -375,11 +396,14 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "day": (None, tonight),
             "ends": (season_of(tonight),),
             "moved_at": (saga.undoable_at,),
+            "wound_id": ("w-1",),
+            "level": (None, "Medium"),
+            "to": ("all", FatigueLost(1, 0)),
             "EditEntryForm.entry_id": (MARKET.id,),
             "DeleteEntryForm.entry_id": (MARKET.id,),
             "RevealEntryForm.entry_id": (VIGIL.id,),
             "HideEntryForm.entry_id": (MARKET.id,),
-            "character_id": tuple(who.id for who in CAST),
+            "character_id": tuple(who.id for who in (*CAST, HURT)),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
@@ -470,7 +494,9 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             name = f"{form.__module__}.{form.__name__}"
             unopened.add(name)
             for made in _made(form, values):
-                asks = made.request(saga, DESKTOP, catalog)
+                asks = made.request(saga, DESKTOP, catalog) or made.request(
+                    hurt, DESKTOP, catalog
+                )
                 if asks is not None:
                     unopened.discard(name)
                     _assert_json_roundtrip(asks.asked(), name)

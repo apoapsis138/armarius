@@ -285,18 +285,22 @@ def _told(
 
 
 def date_question(
-    label: str, given: Given, starts: SagaDate, calendar: SmallCalendar
+    label: str,
+    given: Given,
+    starts: SagaDate,
+    calendar: SmallCalendar,
+    key: str = "date",
 ) -> tuple[Question, SagaDate | None]:
-    """A day to be typed or chosen on a small month, under the key "date", and
-    the day answered; None while the words name no day."""
-    said = given.get("date", full_date(starts))
+    """A day to be typed or chosen on a small month, and the day answered; None
+    while the words name no day."""
+    said = given.get(key, full_date(starts))
     words = said if isinstance(said, str) else full_date(starts)
     date = typed_date(words)
     beside = (
         f"{weekday(date).capitalize()}, in {season_of(date).season}" if date else ""
     )
     question = Question(
-        key="date",
+        key=key,
         label=label,
         kind="date",
         now=words,

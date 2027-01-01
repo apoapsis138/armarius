@@ -9,9 +9,9 @@ writer, never touching the saga while the window is open.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Final, Literal
+from typing import Final, Literal, Protocol
 
 from ..catalog import Catalog
 from ..commands import (
@@ -26,7 +26,7 @@ from ..rules import MOST_ENTERED_FACES, DieNeed, EnteredFaces, Roll
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 from .entry_choices import Asking
-from .forms import Answer, Asked, FormRequest, Question, Told
+from .forms import ActForm, Answer, Asked, FormRequest, Question, Told
 from .rolls import dice_line
 
 DiceChoice = Literal["roll", "enter"]
@@ -53,6 +53,24 @@ def ask_dice_choice(asking: Asking, viewer: Viewer) -> DiceChoice:
     return DICE_ENTER if picked == DICE_ENTER else DICE_ROLL
 
 
+class Telling(Protocol):
+    """How a roll fell, in plain words, for whoever made it."""
+
+    def tell(self, applied: Applied) -> Told: ...
+
+
+def tell_of(
+    applied: Applied, title: str, added: str, means: Callable[[Roll], str]
+) -> Told:
+    """Each throw `applied` made on a line, and under it what it `means`."""
+    return Told(
+        title=title,
+        words="\n\n".join(
+            f"{dice_line(roll, added)}.\n\n{means(roll)}" for roll in applied.rolls
+        ),
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RollOutcome:
     """Plain words for reporting how a roll fell once applied."""
@@ -64,13 +82,11 @@ class RollOutcome:
     botched: str
 
     def tell(self, applied: Applied) -> Told:
-        roll = applied.rolls[0]
+        return tell_of(applied, self.title, self.added, self._means)
+
+    def _means(self, roll: Roll) -> str:
         met = roll.outcome is not None and roll.outcome.met
-        means = self.botched if roll.botched else self.held if met else self.failed
-        return Told(
-            title=self.title,
-            words=f"{dice_line(roll, self.added)}.\n\n{means}",
-        )
+        return self.botched if roll.botched else self.held if met else self.failed
 
 
 def _parse_face(raw: str) -> int | None:
@@ -164,7 +180,11 @@ class EnteredDiceForm:
 
     title: str
     command: RollCommand
-    outcome: RollOutcome
+    outcome: Telling
+    #: What the roll is for and what each total would do.
+    says: str = ""
+    #: What to ask once it is made.
+    then: ActForm | None = None
 
     def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -176,7 +196,7 @@ class EnteredDiceForm:
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             questions, _, problem = _evaluate(probe, self.title, given)
-            return Asked(questions=questions, problem=problem)
+            return Asked(questions=questions, about=self.says, problem=problem)
 
         def build(answers: Mapping[str, Answer]) -> Command:
             _, faces, problem = _evaluate(probe, self.title, answers)
@@ -193,6 +213,7 @@ class EnteredDiceForm:
             asks=asks,
             build=build,
             done=lambda _answers, applied: self.outcome.tell(applied),
+            then=lambda _applied: self.then,
         )
 
     def request(

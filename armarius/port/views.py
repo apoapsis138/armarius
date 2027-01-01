@@ -92,6 +92,7 @@ from .description import (
 )
 from .entry_choices import given_by_copy
 from .forms import Act, actor_for
+from .health import HEALTH, health_added
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
@@ -105,6 +106,7 @@ from .learned import (
     with_art_acts,
     with_spell_acts,
 )
+from .medics import medics_of
 from .move_forms import date_panel
 from .personal_gear import (
     ARMOR_COLUMNS,
@@ -628,6 +630,7 @@ SECTIONS: dict[str, Section] = {
         reads=(*CHARACTERISTICS, "year_of_birth", *_MODIFIED),
         entries=characteristics,
     ),
+    **HEALTH,
     **DESCRIPTION,
     "abilities": Section(
         title="Abilities",
@@ -787,6 +790,9 @@ def character_sheet(
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen, catalog)
+        medics = medics_of(
+            saga, viewer, viewed.character, catalog, for_players=for_players
+        )
         panel = date_panel(saga, viewer)
         remark = season_remark(saga, viewer, viewed.seen, catalog)
     character, standing = viewed.character, viewed.standing
@@ -797,7 +803,11 @@ def character_sheet(
         actor=actor_for(viewer),
     )
 
-    added = {**_ADDED, "hermetic_background": partial(with_sigil, holder=holder)}
+    added = {
+        **_ADDED,
+        **health_added(medics),
+        "hermetic_background": partial(with_sigil, holder=holder),
+    }
 
     def listed(key: str, section: Section) -> SectionView:
         view = SectionView(

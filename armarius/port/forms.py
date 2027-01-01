@@ -275,6 +275,10 @@ def _made(_answers: Mapping[str, Answer], _: Applied) -> Told | None:
     return None
 
 
+def _nothing_next(_: Applied) -> ActForm | None:
+    return None
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FormRequest[Built = Command]:
     """A change waiting on its answers. They become a Command for the single
@@ -315,6 +319,9 @@ class FormRequest[Built = Command]:
     #: What to say once a Command built from the answers is applied, such as
     #: how a roll fell; None to say nothing.
     done: Callable[[Mapping[str, Answer], Applied], Told | None] = _made
+    #: What to ask next once it is applied, if that leads to anything. It reads
+    #: the saga as the change left it, so it may find nothing to ask.
+    then: Callable[[Applied], ActForm | None] = _nothing_next
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
@@ -467,6 +474,9 @@ class Act:
     intent: ActIntent = "change"
     #: Whether it moves the Saga date.
     moves_date: bool = False
+    #: Why it can't be done as things stand, in a few words: its control keeps
+    #: its place, greyed out, and says so. Empty if it can.
+    why_not: str = ""
 
 
 def actor_for(viewer: Viewer) -> Actor:

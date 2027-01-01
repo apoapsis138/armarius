@@ -614,6 +614,11 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     # No magus's section, and Secrets only before the storyguide.
     assert [section.key for section in theirs.sections] == [
         "characteristics",
+        "wounds",
+        "wound_track",
+        "fatigue",
+        "harm",
+        "care",
         "personality_traits",
         "reputations",
         "notes",
@@ -690,6 +695,11 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
         assert note.cells == ("Fears fire.",)
     assert [section.key for section in theirs.sections] == [
         "characteristics",
+        "wounds",
+        "wound_track",
+        "fatigue",
+        "harm",
+        "care",
         "personality_traits",
         "reputations",
         "biographical_detail",
