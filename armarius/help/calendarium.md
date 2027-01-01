@@ -26,7 +26,7 @@ Only the storyguide moves the date, and only forward. None of these passes the l
 
 **Do not ask this again** turns that question off for **Advance Here** and **Advance Until…** together, once you press **Advance**. It is kept on your own computer, not in the saga. **Reset Cautions**, in Settings, brings it back.
 
-A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, and Conditions that end. The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
+A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, Conditions that end, and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
 
 The date stops short of where you sent it when something needs you:
 
@@ -35,6 +35,29 @@ The date stops short of where you sent it when something needs you:
 - a roll waits for dice you enter yourself (see [Who rolls the dice](help:entered-dice)).
 
 Once that is settled, move the date again.
+
+### Bound to (Realm)
+<!-- help: bound-to-realm -->
+
+Someone with this Flaw "must live in a supernatural aura of 5 or greater to remain healthy" (DE p. 120), of the realm they are bound to. If they spend most of a season outside one, they make a Stamina roll against 9 less their Size:
+
+- **Made:** they stay well.
+- **Failed:** they take a Heavy Wound.
+- **Failed in the season just before too:** they take an Incapacitating Wound instead, and the date stops.
+
+The roll falls due on the season's last night, and stops the date wherever a Recovery roll would.
+
+The book leaves some of this open, and Armarius reads it like this:
+
+- **Where they are** is the Place their [Season plan](help:planning-a-season) names, or else where their covenant stands. That one Place counts for the whole season. With neither, nothing is rolled.
+- **Outside** means that no aura of their realm, at 5 or more, [holds sway](help:places-sway) there. A stronger aura of another realm puts them outside even where theirs is 5 or more.
+- **The usual aura counts**, and not what it is on a holy day or at night.
+- **A season in the right aura starts the count again**, and so does a roll that is made or a season that **Set Date** passes over.
+- **Someone bound to two realms** makes one roll a season, if either isn't met.
+
+Their sheet says so, marked ☞, while the season as it stands won't keep them well, or while there is no Place to go by. A player's sheet goes by the Places and auras they know of, so it can differ from what the storyguide reads.
+
+Switching off **Realm Interaction** in [Saga Settings](help:saga-settings) stops these rolls.
 
 ### Undo Advance
 <!-- help: undo-advance -->

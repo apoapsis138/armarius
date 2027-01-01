@@ -160,6 +160,7 @@
 {"screen": "page/character", "part": "Header: Warping dial", "kind": "control", "moment": 4},
 {"screen": "page/character", "part": "Header: Decrepitude dial", "kind": "control", "moment": 6},
 {"screen": "page/character", "part": "Header: condition label for wounds and Fatigue", "kind": "control", "moment": 3},
+{"screen": "page/character", "part": "Bound to (Realm) line under the header", "kind": "control", "on_screen": true, "test": "tests/test_gui_bound_to_realm.py::test_the_sheet_says_when_a_season_wont_keep_them_well"},
 {"screen": "page/character", "part": "Header: New Sanctum / Sanctum", "kind": "control", "moment": 5},
 {"screen": "page/character", "part": "Header: bookmark ribbon", "kind": "control", "moment": 9},
 {"screen": "page/character", "part": "Characteristic card: edit the score in place", "kind": "control", "on_screen": true, "test": "tests/test_gui_sheet_edits.py::test_a_characteristic_is_typed_over_on_its_card"},

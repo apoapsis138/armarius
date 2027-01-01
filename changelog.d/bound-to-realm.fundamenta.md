@@ -1,0 +1,1 @@
+**Bound to (Realm) is worked out each season.** Their sheet says when the season's Place won't keep them well. A Stamina roll then falls due on the season's last night: failing it costs a Heavy Wound, or an Incapacitating one the second season running (DE pp. 120-121).
