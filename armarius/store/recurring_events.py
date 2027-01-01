@@ -83,8 +83,9 @@ def _event_text(text: str) -> str:
 
 
 def name_events(document: dict[str, object]) -> None:
-    """Bring every event in an export or a season snapshot at format version 4
-    up to date."""
+    """Give the events in an export or a season snapshot at format version 4 the
+    recurrence each now has, in place: its Calendar entries, its Places' rated
+    events, and both copies of its sources' events."""
     records = document.get("records")
     if isinstance(records, dict):
         kinds = cast("dict[str, object]", records)
