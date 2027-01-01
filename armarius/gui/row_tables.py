@@ -11,7 +11,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QTableView, QWidget
 
 from ..port import Act, CellPick, Entry, SectionView
-from .acts import wire_row_actions
+from .acts import adds_of, wire_row_actions
 from .choices import BoxedPick
 from .picks import Picks
 from .places import at
@@ -33,10 +33,12 @@ def row_table(
     ask: Callable[[Act], object],
     adds: tuple[Act, ...] | None = None,
     depths: Sequence[int] = (),
+    spaced: int = 0,
 ) -> QWidget:
     """Its entries as rows, or what it says of having none. A row's menu ends
     with `adds`, which are the section's own acts unless given. `depths` is how
-    many of the rows over it each is inside."""
+    many of the rows over it each is inside, and `spaced` the room to add
+    after each column but the first."""
     if not listed.entries and listed.empty:
         return dim_line(listed.empty, p)
     columns, choose = listed.columns, picks.chooser(listed.key)
@@ -54,6 +56,8 @@ def row_table(
             name.setForeground(QColor(p["text-error"]))
             name.setFont(serif(VALUE, symbols=True))
     view = rows_view(model, p, choose, stretch=0)
+    for column in range(1, len(columns)):
+        view.setColumnWidth(column, view.columnWidth(column) + spaced)
     view.setAccessibleName(listed.title)
     picks.listed(listed.key, partial(mark_key, view))
     boxes = {
@@ -64,10 +68,7 @@ def row_table(
     wire_row_actions(
         view,
         {entry.key: entry.acts for entry in listed.entries},
-        [
-            (act.label, partial(ask, act))
-            for act in (listed.acts if adds is None else adds)
-        ],
+        adds_of(listed.acts if adds is None else adds, ask),
         ask,
         choose,
         boxes=boxes,

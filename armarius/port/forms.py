@@ -494,6 +494,8 @@ class Act:
     #: Why it can't be done as things stand, in a few words: its control keeps
     #: its place, greyed out, and says so. Empty if it can.
     why_not: str = ""
+    #: Whether it may be done only so often, and has been.
+    is_spent: bool = False
 
 
 def actor_for(viewer: Viewer) -> Actor:

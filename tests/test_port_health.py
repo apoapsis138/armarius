@@ -146,8 +146,8 @@ def test_a_sheet_says_how_they_fare(path: Path):
     ]
     total = _entry(sheet, "harm", "Total Penalty").breakdown
     assert total and [(each.label, each.amount) for each in total.lines] == [
-        ("Light Wound", -1),
         ("Medium Wound", -3),
+        ("Light Wound", -1),
         ("Fatigue (Weary)", -1),
     ]
 

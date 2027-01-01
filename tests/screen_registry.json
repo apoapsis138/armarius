@@ -314,7 +314,7 @@
 {"screen": "dialog/guest-stay", "help": "guest-stay", "moment": 3},
 {"screen": "dialog/grog-story-xp", "help": "grog-story-xp", "moment": 3},
 {"screen": "dialog/study-path", "help": "study-path", "moment": 3},
-{"screen": "dialog/take-harm", "help": "take-harm", "moment": 4},
+{"screen": "dialog/take-harm", "help": "take-harm", "on_screen": true, "test": "tests/test_gui_health.py::test_a_wound_is_recorded_by_its_button_or_its_box"},
 {"screen": "dialog/teaching-requests", "help": "teaching-requests", "moment": 3},
 {"screen": "dialog/great-elixir", "help": "great-elixir", "left": "supplement only, waits for The Mysteries"},
 {"screen": "dialog/gauntlet", "help": "gauntlet", "left": "supplement only, waits for Apprentices"},

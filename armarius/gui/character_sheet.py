@@ -38,6 +38,7 @@ from .description_chapter import (
     known_parts,
     secrets_parts,
 )
+from .health_chapter import HEALTH, health_parts
 from .inventory_chapter import LISTS, inventory_parts
 from .picks import Pick, Picks, Shown, mark_among
 from .pictures import PortraitSource, why_not_drawn
@@ -83,7 +84,9 @@ class CharacterSheet(QWidget):
         self.sheet, self.p, self.ask, self.exports = sheet, p, ask, exports
         self.sections = {section.key: section for section in sheet.sections}
         read = cache(read)
-        frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
+        frame = Frame.of_person(
+            p, sheet.portrait, sheet.house, read, mourned=sheet.is_dead
+        )
         if sheet.portraits is not None:
             frame.offer(partial(choose, sheet.portraits))
         self.codex = Codex(
@@ -123,6 +126,7 @@ class CharacterSheet(QWidget):
             sheet.subtitle,
             p,
             frame,
+            sheet.labels,
             confidence_box(sheet.confidence, p) if sheet.confidence else None,
             ModeToggle(sheet, p, move, make),
             header_buttons(sheet.acts, p, ask),
@@ -213,6 +217,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "spells": Shown(manner=Manner(bold=True), symbol=art),
         "personal_gear": plain,
         **dict.fromkeys(LISTS, plain),
+        **dict.fromkeys(HEALTH, plain),
         "secrets": Shown(shows=False),
     }
 
@@ -222,7 +227,11 @@ def _on(page: CharacterSheet) -> On:
 
 
 def _description(page: CharacterSheet) -> list[QWidget]:
-    return description_parts(page.sheet, page.sections, _on(page))
+    on = _on(page)
+    return [
+        *description_parts(page.sheet, page.sections, on),
+        *health_parts(page.sections, on),
+    ]
 
 
 def _abilities(page: CharacterSheet) -> list[QWidget]:
@@ -340,7 +349,9 @@ TRADITION = "Magical Tradition"
 #: The chapters by title, in the rail's order.
 CHAPTERS: dict[str, Chapter] = {
     "Description": Chapter(
-        icon="character", sections=("tradition_line", *PARTS), parts=_description
+        icon="character",
+        sections=("tradition_line", *PARTS, *HEALTH),
+        parts=_description,
     ),
     "Abilities": Chapter(icon="abilities", sections=("abilities",), parts=_abilities),
     "Virtues & Flaws": Chapter(

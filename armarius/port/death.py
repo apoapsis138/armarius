@@ -171,7 +171,8 @@ def with_death(
     who = found.character
     if events:
         fell = Entry(key="Event", cells=("Event", ", ".join(events)))
-        listed = replace(listed, entries=(*listed.entries, fell))
+        *before, cause = listed.entries
+        listed = replace(listed, entries=(*before, fell, cause))
     if found.standing == "anyone":
         return listed
     acts = [Act(label="Edit Epitaph", form=EpitaphForm(character_id=who.id))]

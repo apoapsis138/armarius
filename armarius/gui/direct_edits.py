@@ -1,5 +1,5 @@
 """The Health section's Direct edits on the desktop (ADR 0034). Each
-figure is drawn by gui/figures.py and only says what was clicked, by a Qt
+figure is drawn by gui/health_figures.py and only says what was clicked, by a Qt
 signal; here it is connected to the core's command (health_edits), which
 runs through the page's `run` as an Edit button's form does, so the page
 saves and redraws. Where the seat may not change the record, the figure
@@ -17,7 +17,7 @@ from ..models.checked import one_of
 from ..rules.body import SagaDate
 from ..sheets import character as cs
 from .editing import Run
-from .figures import FatigueLadder, WoundTrack
+from .health_figures import FatigueLadder, WoundTrack
 from .themes import Palette
 
 #: Each Fatigue level by the name its chip shows (sheets.character's

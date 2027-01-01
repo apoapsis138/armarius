@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
+    qGray,
 )
 from PySide6.QtSvg import QSvgRenderer
 
@@ -158,6 +159,18 @@ def why_not_drawn(data: bytes | None) -> str:
     if reader.error() == QImageReader.ImageReaderError.UnsupportedFormatError:
         return "The file isn't a supported picture."
     return f"The picture is damaged or unreadable. {reader.errorString()}".strip()
+
+
+def grey_of(colour: str) -> str:
+    """The grey as light as `colour`."""
+    shade = qGray(QColor(colour).rgb())
+    return QColor(shade, shade, shade).name()
+
+
+def in_greys(picture: QPixmap) -> QPixmap:
+    return QPixmap.fromImage(
+        picture.toImage().convertToFormat(QImage.Format.Format_Grayscale8)
+    )
 
 
 def person_symbol(house: str) -> Path:

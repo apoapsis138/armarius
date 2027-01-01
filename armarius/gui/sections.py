@@ -172,18 +172,20 @@ def link_line(
     links: Sequence[tuple[str, str]],
     colour: str,
     follow: Callable[[str], None],
+    *,
+    plain: bool = False,
 ) -> QLabel:
-    """`words`, then links in the same `colour`, each a key and what it says;
-    clicking one, or Enter on it, calls `follow` with its key."""
+    """`words`, if any, then links in the same `colour`, each a key and what it
+    says; clicking one, or Enter on it, calls `follow` with its key. In italics,
+    unless they are `plain`."""
+    opening = f"{html.escape(words)} " if words else ""
     said = "  ·  ".join(
         f'<a href="{html.escape(key)}" style="color:{colour}">{html.escape(link)}</a>'
         for key, link in links
     )
-    line = rich_label(
-        f'<span style="color:{colour}">{html.escape(words)} </span>{said}'
-    )
+    line = rich_label(f'<span style="color:{colour}">{opening}</span>{said}')
     line.setWordWrap(True)
-    line.setFont(serif(VALUE, italic=True))
+    line.setFont(serif(VALUE, italic=not plain))
     line.setTextInteractionFlags(
         Qt.TextInteractionFlag.LinksAccessibleByMouse
         | Qt.TextInteractionFlag.LinksAccessibleByKeyboard

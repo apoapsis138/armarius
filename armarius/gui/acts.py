@@ -48,6 +48,7 @@ _ICONS: Mapping[str, Concept] = {
     "Issue Invite": "players",
     "Move to Source": "open",
     "New": "add",
+    "Record": "add",
     "Remove": "delete",
     "Reset": "hourglass",
     "Reveal": "open",
@@ -66,12 +67,17 @@ def act_button(
     section: str,
     in_full: str = "",
     icon: Concept | None = None,
+    why_not: str = "",
 ) -> QPushButton:
-    """`in_full` is what a screen reader says in place of `label`."""
+    """`in_full` is what a screen reader says in place of `label`. With a
+    `why_not` the button is greyed out, and says it."""
     icon = icon or _ICONS.get(label) or _ICONS.get(label.split()[0], "edit")
     button = at(edit_button(label, p, on_click, icon), section, in_full or label)
     if in_full:
         button.setAccessibleName(in_full)
+    if why_not:
+        button.setEnabled(False)
+        set_plain_tooltip(button, why_not)
     return button
 
 
@@ -107,6 +113,23 @@ def table_section(
     return section(title or listed.title, p, *shown, buttons=buttons)
 
 
+def act_buttons(
+    listed: SectionView, p: Palette, ask: Callable[[Act], object]
+) -> list[QPushButton]:
+    """A button for each act of `listed`."""
+    return [
+        act_button(
+            act.label,
+            p,
+            partial(ask, act),
+            listed.key,
+            act.in_full,
+            why_not=act.why_not,
+        )
+        for act in listed.acts
+    ]
+
+
 def list_buttons(
     listed: SectionView,
     p: Palette,
@@ -120,10 +143,7 @@ def list_buttons(
     of its `then`. `within` is what the buttons are put in, if those that wait
     are to be hidden until then, and `labels` are those of buttons to have
     though no entry has such an act."""
-    buttons = [
-        act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
-        for act in listed.acts
-    ]
+    buttons = act_buttons(listed, p, ask)
     named = names_of(listed.entries)
     then = {act.label for act in listed.then}
     own = (act.label for entry in listed.entries for act in entry.acts)
@@ -416,10 +436,11 @@ class _WidgetActions(QObject):
         return super().eventFilter(watched, event)
 
 
-def _adds(
-    listed: SectionView, ask: Callable[[Act], object]
+def adds_of(
+    acts: Sequence[Act], ask: Callable[[Act], object]
 ) -> list[tuple[str, Callable[[], object]]]:
-    return [(act.label, partial(ask, act)) for act in listed.acts]
+    """Those of `acts` a row's menu ends with: the ones that can be done now."""
+    return [(act.label, partial(ask, act)) for act in acts if not act.why_not]
 
 
 def wire_listed_view(
@@ -432,7 +453,7 @@ def wire_listed_view(
     wire_row_actions(
         view,
         {entry.key: entry.acts for entry in listed.entries},
-        _adds(listed, ask),
+        adds_of(listed.acts, ask),
         ask,
         picks.chooser(listed.key),
     )
@@ -446,7 +467,7 @@ def wire_listed_widgets(
 ) -> None:
     """The row menu and `Delete` key on each of `widgets`, by the key of the
     entry of `listed` it shows."""
-    adds, choose = _adds(listed, ask), picks.chooser(listed.key)
+    adds, choose = adds_of(listed.acts, ask), picks.chooser(listed.key)
     for entry in listed.entries:
         widget = widgets[entry.key]
         _WidgetActions(widget, entry.acts, adds, ask, partial(choose, entry.key))

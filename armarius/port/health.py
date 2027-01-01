@@ -316,6 +316,7 @@ def _sleep_acts(found: Subject) -> tuple[Act, ...]:
             label="Roll Tonight's Sleep",
             form=SleepRollForm(character_id=context.character.id),
             why_not="Rolled for tonight" if rolled else "",
+            is_spent=rolled,
         ),
     )
 
@@ -324,9 +325,10 @@ def _sleep_acts(found: Subject) -> tuple[Act, ...]:
 
 
 def total_penalty(context: RuleContext) -> Breakdown:
-    """What wounds and Fatigue together take from a roll."""
+    """What wounds and Fatigue together take from a roll, the most first."""
     wounds, tired = wound_penalty(context), fatigue_penalty(context)
-    lines = tuple(each for each in (*wounds.lines, *tired.lines) if each.amount)
+    taken = (each for each in (*wounds.lines, *tired.lines) if each.amount)
+    lines = tuple(sorted(taken, key=lambda each: each.amount))
     unknown = tuple(dict.fromkeys((*wounds.unknown, *tired.unknown)))
     return replace(wounds, lines=lines, unknown=unknown)
 
@@ -425,6 +427,7 @@ HEALTH: Final[Mapping[str, Section]] = {
     "wounds": Section(
         title="Health",
         columns=WOUND_COLUMNS,
+        numeric_columns=("Bonus",),
         reads=(*_ALIVE, *_HURT, *_HELD, "magical_aid", "baneful_circumstances"),
         entries=_wounds,
         given=alive_in_play,
