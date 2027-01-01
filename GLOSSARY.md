@@ -1379,6 +1379,19 @@ _Avoid_: tablet spell, scroll
 Raw magical power held in a physical substance, attuned to one Art and
 spent when used; it is counted in pawns. (DE pp. 6, 212)
 
+**Lot**:
+Some pawns of raw vis of one Art that a character has, kept as a row of its
+own with what it is held in. Two lots never join, even if they are alike.
+(DE p. 212)
+_Avoid_: stack, batch, stock
+
+**Taint**:
+What the Faerie, Divine or Infernal aura that raw vis was found in leaves on
+it, or a taint a Content pack adds. Most vis has none. Only the character's
+storyguide says what a lot's is and whether the players know; until they do,
+the lot looks like any other. (DE p. 422)
+_Avoid_: realm of the vis, corruption
+
 **Vis source**:
 A place, creature or thing that yields vis again every year, unlike a
 one-off find. (DE pp. 180, 527)

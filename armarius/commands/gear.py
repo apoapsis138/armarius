@@ -11,6 +11,7 @@ from ..records import (
     UNNAMED,
     Character,
     GearItem,
+    is_whole_number,
 )
 from ..rules import gear_name, handed_over, with_gear_ids
 from ..seats import seen
@@ -79,7 +80,9 @@ class GiveGear(Command):
         piece = next((each for each in giver.gear if each.id == self.item_id), None)
         if piece is None or not self.item_id:
             raise Refusal(f"{giver.name or UNNAMED} doesn't have that.")
-        if not 1 <= self.quantity <= piece.quantity:
+        if not (
+            is_whole_number(self.quantity) and 1 <= self.quantity <= piece.quantity
+        ):
             raise Refusal(f"Give from 1 to {piece.quantity} of it.")
         if len(receiver.gear) >= MOST_GEAR_PIECES:
             raise Refusal(f"{receiver.name or UNNAMED} has no room for more gear.")

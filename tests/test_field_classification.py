@@ -269,9 +269,15 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         (CreationSpend, "budget", "spend"): f"{PREFIX}:stage_spend",
         (CreationSpend, "target", "spend"): f"{PREFIX}:ab_spend",
         (LabSeasons, "budget", "lab"): f"{PREFIX}:stage_lab",
+        (records.VisLot, "taint", "taint"): f"{PREFIX}:taint_x",
     }
     plain_id = f"{PREFIX}:vf_plain_only"
 
+    ability: dict[str, Any] = {
+        "kind": "ability",
+        "type": "general",
+        "needs_experience": False,
+    }
     source = _target_source(
         [
             _source_entry(probe_ids[(Character, "house", "house")], kind="house"),
@@ -292,12 +298,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 category="general",
             ),
             _source_entry(probe_ids[(Grant, "by", "vf")], kind="house"),
-            _source_entry(
-                probe_ids[(Chosen, "value", "ability")],
-                kind="ability",
-                type="general",
-                needs_experience=False,
-            ),
+            _source_entry(probe_ids[(Chosen, "value", "ability")], **ability),
             _source_entry(
                 probe_ids[(TakenEntry, "id", "spell")],
                 kind="spell",
@@ -306,12 +307,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 level=5,
             ),
             _source_entry(probe_ids[(Grant, "by", "spell")], kind="house"),
-            _source_entry(
-                probe_ids[(AbilityXp, "id", "ability")],
-                kind="ability",
-                type="general",
-                needs_experience=False,
-            ),
+            _source_entry(probe_ids[(AbilityXp, "id", "ability")], **ability),
             _source_entry(probe_ids[(Grant, "by", "ability")], kind="house"),
             _source_entry(
                 probe_ids[(GearItem, "entry", "gear")],
@@ -334,15 +330,11 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 kind="creation_stage",
                 xp=45,
             ),
-            _source_entry(
-                probe_ids[(CreationSpend, "target", "spend")],
-                kind="ability",
-                type="general",
-                needs_experience=False,
-            ),
+            _source_entry(probe_ids[(CreationSpend, "target", "spend")], **ability),
             _source_entry(
                 probe_ids[(LabSeasons, "budget", "lab")], kind="creation_stage", xp=30
             ),
+            _source_entry(probe_ids[(records.VisLot, "taint", "taint")], kind="taint"),
             _source_entry(plain_id, kind="virtue", size="minor", category="general"),
         ]
     )
@@ -397,8 +389,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 ),
             ),
             TakenEntry(
-                id="vf_dark_secret",
-                choices=(Chosen(blank="secret", value=plain_id),),
+                id="vf_dark_secret", choices=(Chosen(blank="secret", value=plain_id),)
             ),
         ),
         spells=(
@@ -417,6 +408,15 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         gear=(
             GearItem(entry=probe_ids[(GearItem, "entry", "gear")]),
             GearItem(name=plain_id, description=plain_id),
+        ),
+        raw_vis=(
+            records.VisLot(
+                id="lot-1",
+                art="ignem",
+                pawns=1,
+                words=plain_id,
+                taint=probe_ids[(records.VisLot, "taint", "taint")],
+            ),
         ),
         reputations=(
             Reputation(

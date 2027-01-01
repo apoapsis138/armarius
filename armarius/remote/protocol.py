@@ -37,6 +37,7 @@ from ..commands import (
     AddCalendarEntry,
     AddCondition,
     AddPlace,
+    AddRawVis,
     Advance,
     AdvanceSeason,
     AggravateLingeringInjury,
@@ -56,15 +57,18 @@ from ..commands import (
     DeleteCalendarEntry,
     DeleteCondition,
     DeletePlace,
+    DeleteRawVis,
     DrawOnReserves,
     DropVirtueOrFlaw,
     EditCalendarEntry,
     EditCondition,
     EditPlace,
+    EditRawVis,
     FatigueLost,
     FatigueRoll,
     FinishCreation,
     GiveGear,
+    GiveRawVis,
     HideCalendarEntry,
     HidePlace,
     LatestRoll,
@@ -101,6 +105,7 @@ from ..commands import (
     StopDrawingOnReserves,
     Stopped,
     SwitchRule,
+    TaintMark,
     Take,
     TakeBackDeath,
     TakeStartingSpell,
@@ -121,9 +126,12 @@ from ..records import (
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
+    MOST_PAWNS,
     MOST_PLACE_NAME,
     MOST_TENDED,
+    MOST_VIS_WORDS,
     SUPERNATURAL_REALMS,
+    Art,
     Aura,
     AuraChange,
     Characteristic,
@@ -877,6 +885,67 @@ class GiveGearMsg(_WireModel):
     as_role: Role
 
 
+class _SaidRawVisMsg(_CharacterMsg):
+    """What anyone may say of a lot of vis. None of it says anything of a Taint,
+    so that a player's message can't."""
+
+    art: Art
+    pawns: int = Field(ge=1, le=MOST_PAWNS)
+    words: str = Field(default="", max_length=MOST_VIS_WORDS)
+
+
+class _TaintedRawVisMsg(_SaidRawVisMsg):
+    """What a storyguide says of one, its Taint too, each time in full. The
+    permission rule refuses it to anyone else."""
+
+    taint: CatalogIdStr | None
+    taint_known: bool
+
+
+class AddRawVisMsg(_SaidRawVisMsg):
+    type: Literal["add_raw_vis"]
+
+
+class EditRawVisMsg(_SaidRawVisMsg):
+    """Carries all but the Taint, which stays as it is."""
+
+    type: Literal["edit_raw_vis"]
+    lot_id: PlainId
+
+
+class AddTaintedRawVisMsg(_TaintedRawVisMsg):
+    type: Literal["add_tainted_raw_vis"]
+
+
+class EditTaintedRawVisMsg(_TaintedRawVisMsg):
+    type: Literal["edit_tainted_raw_vis"]
+    lot_id: PlainId
+
+
+class DeleteRawVisMsg(_CharacterMsg):
+    type: Literal["delete_raw_vis"]
+    lot_id: PlainId
+
+
+class GiveRawVisMsg(_CharacterMsg):
+    """From `character_id`, whose lot it is."""
+
+    type: Literal["give_raw_vis"]
+    lot_id: PlainId
+    pawns: int = Field(ge=1, le=MOST_PAWNS)
+    receiver_id: PlainId
+
+
+AnyRawVisMsg = (
+    AddRawVisMsg
+    | EditRawVisMsg
+    | AddTaintedRawVisMsg
+    | EditTaintedRawVisMsg
+    | DeleteRawVisMsg
+    | GiveRawVisMsg
+)
+
+
 class BaseBotchDiceMsg(_WireModel):
     """Asks for the botch dice a roll would have before its adjustment."""
 
@@ -1248,6 +1317,7 @@ CommandMessage = (
     | EditConditionMsg
     | DeleteConditionMsg
     | GiveGearMsg
+    | AnyRawVisMsg
     | RecordWoundMsg
     | RemoveWoundMsg
     | TakeBackDeathMsg
@@ -1682,6 +1752,57 @@ def _condition_command(
     )
 
 
+def _gear_command(message: GiveGearMsg, actor: Seat) -> Request:
+    return GiveGear(
+        actor=actor,
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        item_id=message.item_id,
+        quantity=message.quantity,
+        receiver_id=message.receiver_id,
+    )
+
+
+def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
+    read, who = RecordsRead(message.read), message.character_id
+    if isinstance(message, DeleteRawVisMsg):
+        return DeleteRawVis(
+            actor=actor, read=read, character_id=who, lot_id=message.lot_id
+        )
+    if isinstance(message, GiveRawVisMsg):
+        return GiveRawVis(
+            actor=actor,
+            read=read,
+            character_id=who,
+            lot_id=message.lot_id,
+            pawns=message.pawns,
+            receiver_id=message.receiver_id,
+        )
+    mark = None
+    if isinstance(message, AddTaintedRawVisMsg | EditTaintedRawVisMsg):
+        mark = TaintMark(taint=message.taint, known=message.taint_known)
+    if isinstance(message, AddRawVisMsg | AddTaintedRawVisMsg):
+        return AddRawVis(
+            actor=actor,
+            read=read,
+            character_id=who,
+            art=message.art,
+            pawns=message.pawns,
+            words=message.words,
+            mark=mark,
+        )
+    return EditRawVis(
+        actor=actor,
+        read=read,
+        character_id=who,
+        lot_id=message.lot_id,
+        art=message.art,
+        pawns=message.pawns,
+        words=message.words,
+        mark=mark,
+    )
+
+
 def _calendar_command(
     message: AddCalendarEntryMsg
     | EditCalendarEntryMsg
@@ -2013,16 +2134,18 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
         case SpendConfidenceMsg() | AwardConfidenceMsg() | RaiseConfidenceScoreMsg():
             return _confidence_command(message, actor)
         case GiveGearMsg():
-            return GiveGear(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                item_id=message.item_id,
-                quantity=message.quantity,
-                receiver_id=message.receiver_id,
-            )
+            return _gear_command(message, actor)
         case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
             return _condition_command(message, actor)
+        case (
+            AddRawVisMsg()
+            | EditRawVisMsg()
+            | AddTaintedRawVisMsg()
+            | EditTaintedRawVisMsg()
+            | DeleteRawVisMsg()
+            | GiveRawVisMsg()
+        ):
+            return _raw_vis_command(message, actor)
         case (
             AddCalendarEntryMsg()
             | EditCalendarEntryMsg()

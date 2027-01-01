@@ -1284,6 +1284,55 @@ def _check_conditions(conditions: tuple[Condition, ...]) -> None:
         raise ValueError(f"A character has at most {MOST_CONDITIONS} Conditions.")
 
 
+#: The most pawns one lot of raw vis is, the most lots one character has, and the
+#: longest words on one. The book has no limit; these keep a hostile message
+#: small.
+MOST_PAWNS: Final = 1000
+MOST_VIS_LOTS: Final = 200
+MOST_VIS_WORDS: Final = 500
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VisLot(Kept):
+    """Some pawns of raw vis of one Art, kept apart from any other lot even if
+    they are alike (DE p. 212).
+
+    Pattern: Value Object."""
+
+    #: Tells it from another that is alike.
+    id: str
+    art: Art
+    pawns: int
+    #: What it is held in, or anything else said of it.
+    words: str = ""
+    #: The catalog's entry for what taints it (DE p. 422).
+    taint: str | None = None
+    #: Whether the players know of the taint.
+    taint_known: bool = False
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "A lot of vis's id")
+        if self.art not in ARTS:
+            raise ValueError("Vis is of one Technique or Form.")
+        _check_up_to(self.pawns, "A lot's pawns", 1, MOST_PAWNS)
+        _check_trimmed(self.words, "What is said of vis")
+        if len(self.words) > MOST_VIS_WORDS:
+            raise ValueError(
+                f"Vis is described in at most {MOST_VIS_WORDS} characters."
+            )
+        if self.taint is not None:
+            check_catalog_id(self.taint, "A Taint's id")
+        _check_flag(self.taint_known, "Whether the players know of the taint")
+        if self.taint_known and self.taint is None:
+            raise ValueError("Vis with no Taint has none for the players to know of.")
+
+
+def _check_raw_vis(lots: tuple[VisLot, ...]) -> None:
+    _check_distinct([lot.id for lot in lots], "raw_vis")
+    if len(lots) > MOST_VIS_LOTS:
+        raise ValueError(f"A character has at most {MOST_VIS_LOTS} lots of vis.")
+
+
 #: Where a piece of gear is. All but what is left behind counts for Load.
 GearPlace = Literal["in_hand", "worn", "carried", "left_behind"]
 #: How much of the body a suit of armor covers (DE p. 400).
@@ -1293,7 +1342,7 @@ ArmorCoverage = Literal["partial", "full"]
 MOST_GEAR_PIECES: Final = 200
 MOST_GEAR_QUANTITY: Final = 1000
 MOST_GEAR_LOAD: Final = 100
-MOST_GEAR_WORDS: Final = 500
+MOST_GEAR_WORDS: Final = MOST_VIS_WORDS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1576,6 +1625,7 @@ class Character(Record):
     states: tuple[str, ...] = ()
     #: Changed by Commands of their own, and by the date as it moves.
     conditions: tuple[Condition, ...] = ()
+    raw_vis: tuple[VisLot, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -1677,6 +1727,7 @@ class Character(Record):
         )
         _check_distinct([held.key for held in self.reputations], "reputations")
         _check_conditions(self.conditions)
+        _check_raw_vis(self.raw_vis)
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")

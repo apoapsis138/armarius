@@ -407,8 +407,8 @@
       "not_applied": [
         {
           "effect": "Vis drawn from a wound they accept",
-          "moment": "Play a season",
-          "rules": "Arts, the Gift, and vis"
+          "moment": "Roll at the table",
+          "rules": "Casting"
         },
         {
           "effect": "That vis in a spell, and the wound's penalty",

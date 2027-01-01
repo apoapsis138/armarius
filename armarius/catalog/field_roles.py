@@ -108,6 +108,7 @@ from .quick_starts import (
 from .requirements import Requirement
 from .shapes import Authored, CatalogEntry, Citation, EntryRef, NotApplied
 from .tables import CitedTable, TableRow
+from .taints import Taint
 from .templates import (
     CharacterTemplate,
     TemplateAbility,
@@ -213,10 +214,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
+            records.VisLot: _f("taint", plain="id art pawns words taint_known"),
             records.Character: _f(
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
-                "personality_traits reputations conditions secrets fatigue_counts_from "
+                "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on",
                 f"id name covenant_id owner portrait concept type play_state "
@@ -428,6 +430,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="citation partial full", plain=f"{_HEAD} cost text summary"
             ),
             Event: _f(nested="citation recurrence", plain=f"{_HEAD} day_kind"),
+            Taint: _f(nested="citation not_applied", plain=f"{_HEAD} text warning"),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),
             TemplateBlank: _f(plain="key label example"),

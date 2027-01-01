@@ -40,6 +40,7 @@ _WHAT: Final = MappingProxyType(
         "abilities": "Ability",
         "gear": "Weapon or armor",
         "reputations": "Reputation type",
+        "raw_vis": "Taint",
     }
 )
 
@@ -132,14 +133,23 @@ def has_what(holding: Holding) -> str:
 
 def told_of(
     held: Collection[Holding],
-    can_see: Callable[[Character], bool],
+    catalog: Catalog,
+    seen: Callable[[Character], Character | None],
     says: Callable[[Holding], str] = has_what,
 ) -> tuple[str, ...]:
-    """What `says` has of each of `held`, naming only characters `can_see`
-    permits and collapsing any others into one anonymous entry."""
-    known = [each for each in held if can_see(each[0])]
-    hidden = [HIDDEN_HOLDER] if len(known) < len(held) else []
-    return (*map(says, known), *hidden)
+    """What `says` has of each of `held`, going only by what is told of each
+    character: what `seen` makes of them, or None for one not to be known of.
+    Whatever else is held, by whoever, is one anonymous entry."""
+    known: list[Holding] = []
+    hidden = False
+    for who, entries in held:
+        told = seen(who)
+        shown = frozenset(_ids_on(told, catalog)) if told else frozenset[str]()
+        left = tuple(each for each in entries if each.id in shown)
+        hidden |= len(left) < len(entries)
+        if told is not None and left:
+            known.append((told, left))
+    return (*map(says, known), *([HIDDEN_HOLDER] if hidden else ()))
 
 
 def unfit_holdings(now: Replacement, held: Iterable[Holding]) -> list[Holding]:

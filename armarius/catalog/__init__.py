@@ -226,6 +226,7 @@ from .sources import (
     users_of,
 )
 from .tables import CitedTable, TableRow
+from .taints import Taint
 from .templates import (
     CharacterTemplate,
     TemplateAbility,
@@ -459,6 +460,7 @@ __all__ = [
     "TableMeasureSpec",
     "TableMultiplicity",
     "TableRow",
+    "Taint",
     "TargetSpec",
     "TemplateAbility",
     "TemplateArt",

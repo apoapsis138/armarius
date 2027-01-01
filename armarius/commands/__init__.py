@@ -123,6 +123,7 @@ from .questions import (
     ask,
     entered_roll_probe,
 )
+from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis, TaintMark
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
 from .seats import DeviceRevocation, SeatWriter
@@ -224,6 +225,7 @@ __all__ = [
     "AddEmptySource",
     "AddEventsSource",
     "AddPlace",
+    "AddRawVis",
     "AddSource",
     "Advance",
     "AdvanceSeason",
@@ -257,6 +259,7 @@ __all__ = [
     "DeleteCondition",
     "DeleteHouseRule",
     "DeletePlace",
+    "DeleteRawVis",
     "Desk",
     "DeviceRevocation",
     "Draft",
@@ -265,6 +268,7 @@ __all__ = [
     "EditCalendarEntry",
     "EditCondition",
     "EditPlace",
+    "EditRawVis",
     "EditSaga",
     "EditSource",
     "EnteredRollProbe",
@@ -274,6 +278,7 @@ __all__ = [
     "FinishEffect",
     "FinishSteps",
     "GiveGear",
+    "GiveRawVis",
     "GivenAbilityDraft",
     "GivenReputationDraft",
     "HermeticFact",
@@ -342,6 +347,7 @@ __all__ = [
     "SwitchRule",
     "SwitchSource",
     "SwitchTradition",
+    "TaintMark",
     "Take",
     "TakeBackDeath",
     "TakeStartingSpell",

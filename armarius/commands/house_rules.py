@@ -45,7 +45,7 @@ from ..rules import (
     choose_tradition,
     has_tradition_house,
 )
-from ..seats import can_read
+from ..seats import as_read_by
 from .character_command import as_player_sees, read_character
 from .command import Change, Command, RecordsRead, Refusal
 from .field_sides import CITATION, EVERY_ENTRY, FieldSides, Written, described
@@ -790,7 +790,8 @@ def _told(held: Collection[catalog_queries.Holding], change: Change) -> tuple[st
     """Those `held` is of, naming only those whoever asked may know of."""
     return catalog_queries.told_of(
         held,
-        lambda who: can_read(change.viewer, who),
+        change.catalog,
+        lambda who: as_read_by(change.viewer, who),
         catalog_queries.holder,
     )
 
