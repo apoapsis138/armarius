@@ -16,7 +16,7 @@ from typing import Final, Literal
 
 from pydantic import Field, TypeAdapter, ValidationError, field_validator
 
-from ..records import Character, Disclosure, Role, SagaDate
+from ..records import TROUPE, Character, Disclosure, Role, SagaDate
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .game_state import (
@@ -88,7 +88,7 @@ class SagaDocument(GameStateMemento[PictureEntry], _Envelope):
     #: Absent from an export made before sagas kept Players. Carries ids,
     #: names and roles only: never passcode hashes, credentials or requests.
     players: list[PlayerEntry] = Field(default_factory=list[PlayerEntry])
-    #: Absent from an export made before sagas kept them.
+    #: An export without them says that nobody was told of anyone.
     disclosures: list[DisclosureEntry] = Field(default_factory=list[DisclosureEntry])
 
 
@@ -181,6 +181,11 @@ def _disclosed(document: SagaDocument, state: GameState) -> list[Disclosure]:
     people = {each.id for each in state.records if isinstance(each, Character)}
     if any(each.record_id not in people for each in document.disclosures):
         raise InvalidRecord("The import says who was told of a character it lacks.")
+    told = {(each.record_id, each.player_id) for each in document.disclosures}
+    if not {to for _, to in told} <= {TROUPE, *(each.id for each in document.players)}:
+        raise InvalidRecord("The import says that a player it lacks was told.")
+    if any(to != TROUPE and (of, TROUPE) in told for of, to in told):
+        raise InvalidRecord("The import says twice that a player was told.")
     checker = TypeAdapter(Disclosure)
     try:
         return [checker.validate_python(dict(each)) for each in document.disclosures]

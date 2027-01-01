@@ -1,16 +1,22 @@
 """Who comes to know a hidden character's name by what is planned with them, and
-forgetting it again.
-
-One plain function says who is revealed to whom, and a lesson and a medic both
-ask it: what is warned of before a change is what the change then saves."""
+forgetting it again. What is warned of before a change is what the change then
+saves."""
 
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
-from ..records import TROUPE, UNNAMED, Character, Disclosure, Medic, SeasonPlan
-from ..rules import has_days
+from ..records import (
+    TROUPE,
+    UNNAMED,
+    Character,
+    Disclosure,
+    Medic,
+    SeasonPlan,
+    WoundCause,
+)
+from ..rules import has_days, medic_for
 from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
@@ -34,11 +40,11 @@ def revealed_by_lesson(
     saga: SagaReads, plan: SeasonPlan, teaches: SeasonPlan | None = None
 ) -> tuple[Reveal, ...]:
     """Whom saving `plan` would reveal to whom by the lesson it gives or joins;
-    `teaches` is its teacher's own plan, where the saga has none. Everyone in the
-    lesson comes to know everyone else in it. A plan of the lesson it is of in
-    the saga already reveals nobody, so that no name is told again to one made to
-    forget it. Whoever shows any of it leaves out who its reader may not know
-    of."""
+    `teaches` is its teacher's own plan, where the saga has none. Whoever it is for
+    and everyone else in the lesson come to know each other. Nobody is told again
+    of those they shared it with already, whom they may have been made to forget:
+    so a plan of the lesson it is of in the saga reveals nobody. Whoever shows any
+    of it leaves out who its reader may not know of."""
     if plan.activity.is_given:
         given = plan
     elif plan.activity.is_taken:
@@ -48,10 +54,13 @@ def revealed_by_lesson(
     if given is None or _is_of_same_lesson(saga, plan):
         return ()
     there = {each.character_id for each in students_of(saga, given)}
-    there |= {given.character_id, plan.character_id}
+    there = (there | {given.character_id}) - {plan.character_id}
     people = [saga.get(Character, each).record for each in sorted(there)]
-    present = [each for each in people if has_days(each)]
-    return _between(saga, present, present)
+    others = [each for each in people if has_days(each)]
+    comes = saga.get(Character, plan.character_id).record
+    if not has_days(comes):
+        return ()
+    return (*_between(saga, others, [comes]), *_between(saga, [comes], others))
 
 
 def _is_of_same_lesson(saga: SagaReads, plan: SeasonPlan) -> bool:
@@ -67,14 +76,14 @@ def _is_of_same_lesson(saga: SagaReads, plan: SeasonPlan) -> bool:
 
 
 def revealed_by_medic(
-    saga: SagaReads, patient: Character, medic: Medic | None
+    saga: SagaReads, patient: Character, medic: Medic | None, cause: WoundCause
 ) -> tuple[Reveal, ...]:
-    """Whom naming `medic` would reveal to the player of `patient`, as the saga
-    has them. One who tends them already reveals nobody."""
+    """Whom naming `medic` for what `cause` did would reveal to the player of
+    `patient`, as the saga has them. One who tends that already reveals nobody."""
     if medic is None or medic.character_id is None:
         return ()
-    tending = (patient.chirurgeon, patient.physician)
-    if medic.character_id in {each.character_id for each in tending if each}:
+    held = medic_for(patient, cause)
+    if held and held.character_id == medic.character_id:
         return ()
     who = saga.get(Character, medic.character_id).record
     return _between(saga, [who], [patient])
@@ -117,6 +126,8 @@ class ForgetName(Command):
     def apply(self, change: Change) -> str:
         refuse_others_read(self.character_id, self.read, "Forgetting a name")
         who = change.saga.get(Character, self.character_id).record
+        if can_read(TABLE, who):
+            raise Refusal("The players know more of them than their name.")
         known_to = {each.player_id for each in change.saga.disclosures(who.id)}
         if self.player_id not in known_to:
             raise Refusal("That player doesn't know them by name.")

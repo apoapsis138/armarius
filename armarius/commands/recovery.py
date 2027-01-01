@@ -213,8 +213,10 @@ class SetMedics(Command):
                 raise Refusal(str(error)) from error
             told.append(_aid_said(after, self.restart_interval))
         change.write.put(after)
-        for medic in (after.chirurgeon, after.physician):
-            reveal(change, revealed_by_medic(change.saga, character, medic))
+        causes: tuple[WoundCause, ...] = ("injury", "disease")
+        for cause in causes:
+            medic = medic_for(after, cause)
+            reveal(change, revealed_by_medic(change.saga, character, medic, cause))
         return " ".join(told)
 
     def _medic(

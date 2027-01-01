@@ -139,7 +139,8 @@ class EditCareForm:
                 return None
             medics = medics_of(saga, viewer, found.character, catalog)
             tending = _everyone_tending(saga, viewer, catalog)
-            reveals = _reveals(saga, self.character_id, tending)
+            as_chirurgeon = _reveals(saga, self.character_id, tending, "injury")
+            as_physician = _reveals(saga, self.character_id, tending, "disease")
             days = almanac(saga, viewer, catalog)
         who, calendar = found.character, days.calendar()
         chirurgeons = _tending(
@@ -163,9 +164,15 @@ class EditCareForm:
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             asking, tended = answered(given)
-            picked = (tended.chirurgeon, tended.physician)
-            ids = {x.character_id for x in picked if isinstance(x, Medic)}
-            told = [words for each, words in reveals.items() if each in ids]
+            picked = (
+                (tended.chirurgeon, as_chirurgeon),
+                (tended.physician, as_physician),
+            )
+            told = {
+                reveals[medic.character_id]: None
+                for medic, reveals in picked
+                if isinstance(medic, Medic) and medic.character_id in reveals
+            }
             asking.advice += told
             return replace(asking.asked(), confirm="Save and Reveal" if told else "")
 
@@ -208,15 +215,18 @@ def _everyone_tending(
 
 
 def _reveals(
-    saga: SagaReads, patient_id: str, everyone: tuple[RuleContext, ...]
+    saga: SagaReads,
+    patient_id: str,
+    everyone: tuple[RuleContext, ...],
+    cause: WoundCause,
 ) -> dict[str, str]:
-    """What naming each of them would tell the patient's player, in a sentence,
-    by id; only those whose name it would."""
+    """What naming each of them for what `cause` did would tell the patient's
+    player, in a sentence, by id; only those whose name it would."""
     patient = saga.get(Character, patient_id).record
     words: dict[str, str] = {}
     for each in everyone:
         medic = Medic(character_id=each.character.id)
-        for told in revealed_by_medic(saga, patient, medic):
+        for told in revealed_by_medic(saga, patient, medic, cause):
             name = told.hidden.name or UNNAMED
             whose = f"{patient.name or UNNAMED}'s player"
             if patient.owner == TROUPE:

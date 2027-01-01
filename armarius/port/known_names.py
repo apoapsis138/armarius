@@ -32,7 +32,9 @@ class ForgetNameForm:
         with saga.snapshot():
             found = run_by(saga, viewer, self.character_id, catalog)
             known_to = {each.player_id for each in saga.disclosures(self.character_id)}
-            if found is None or self.player_id not in known_to:
+            if found is None or can_read(TABLE, found.character):
+                return None
+            if self.player_id not in known_to:
                 return None
             whose = player_called(saga, self.player_id)
         says = (
@@ -60,15 +62,17 @@ def known_by_name_to(
     who = viewed.character
     if viewed.standing != "storyguide" or can_read(TABLE, who):
         return ()
-    told = saga.disclosures(who.id)
+    plays: dict[str, list[str]] = {}
+    with saga.snapshot():
+        told = [each.player_id for each in saga.disclosures(who.id)]
+        called_by = {each: player_called(saga, each) for each in told}
+        for each in readable(saga, Character, viewer) if told else ():
+            plays.setdefault(each.owner, []).append(each.name)
     if not told:
         return ()
-    plays: dict[str, list[str]] = {}
-    for each in readable(saga, Character, viewer):
-        plays.setdefault(each.owner, []).append(each.name)
 
     def row(player_id: str) -> Entry:
-        name = player_called(saga, player_id)
+        name = called_by[player_id]
         form = ForgetNameForm(character_id=who.id, player_id=player_id)
         forget = Act(label="Forget", form=form, in_full=f"Forget: {name}")
         played = ", ".join(sorted(filter(None, plays.get(player_id, ()))))
@@ -79,8 +83,6 @@ def known_by_name_to(
             key="known_by_name",
             title="Known by Name",
             columns=("Player", "Plays"),
-            entries=tuple(
-                sorted((row(each.player_id) for each in told), key=lambda x: x.cells)
-            ),
+            entries=tuple(sorted((row(each) for each in told), key=lambda x: x.cells)),
         ),
     )

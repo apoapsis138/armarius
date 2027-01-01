@@ -366,7 +366,7 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 
 The players who know a hidden character's name and nothing else of them, with the characters each of them plays. Only the character's storyguide sees it, and only while somebody knows the name. A player comes to know it by sharing [a lesson](help:lessons-hidden) with the character or being [tended by them](help:care).
 
-**Forget** has a player no longer know the name, for memory magic. Another lesson or another wound tended by the same character makes it known again. Nothing else takes the name back, **Undo Advance** included.
+**Forget** has a player no longer know the name, for memory magic. A new lesson with the character, or naming them as the medic anew, makes it known again. Nothing else takes the name back, **Undo Advance** included.
 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->

@@ -27,7 +27,7 @@ from ..records import (
 )
 from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
-from .viewer import Standing, Viewer
+from .viewer import TABLE, Standing, Viewer
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,21 +320,31 @@ def known_by_name(viewer: Viewer, saga: SagaReads, character_id: str | None) -> 
 
 
 def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
-    """All that a page may show `viewer` of who knows whom by name, which their
-    seat view says nothing of: a player's own names, and for a storyguide each
-    Player told of somebody they read. For telling when it changes, never to
-    send: it holds ids."""
+    """What pages show `viewer` of who knows whom by name, which their seat view
+    says nothing of: for a player, the names of those who teach or tend somebody
+    they read, and for a storyguide, each Player told of a hidden character they
+    run. For telling when it changes, never to send: it holds ids."""
     with saga.snapshot():
         told = saga.disclosures()
         if viewer.role == "storyguide":
+            hidden = {
+                each: who
+                for each in {each.record_id for each in told}
+                if not can_read(TABLE, who := _linked(saga, each))
+            }
             return frozenset(
                 (each.record_id, each.player_id)
                 for each in told
-                if reads(viewer, saga, _linked(saga, each.record_id))
+                if each.record_id in hidden and viewer.runs(hidden[each.record_id])
             )
-        names = {each.record_id: "" for each in told}
-        found = ((x, known_by_name(viewer, saga, x)) for x in names)
-        return frozenset(each for each in found if each[1])
+        mine = {each.record_id for each in told if viewer.was_told(each)}
+        if not mine:
+            return frozenset()
+        linked = {each.teacher_id for each in readable(saga, SeasonPlan, viewer)}
+        for who in readable(saga, Character, viewer):
+            linked |= {x.character_id for x in (who.chirurgeon, who.physician) if x}
+        named = ((each, known_by_name(viewer, saga, each)) for each in mine & linked)
+        return frozenset(each for each in named if each[1])
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:

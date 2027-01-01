@@ -14,7 +14,9 @@ from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
     buttons_of,
+    pick,
     press,
+    press_on,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -251,11 +253,25 @@ def test_a_hidden_characters_page_lists_who_knows_their_name_and_forgets_one(
     assert window.saga is not None
     writer = window.saga.writer
     assert "Known by Name" not in " ".join(_open(window, hidden.id, "Description"))
+
+    def think_again(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Chirurgeon", f"who {hidden.id}")
+        QApplication.processEvents()
+        assert box.confirm.text() == "Save and Reveal"
+        press(box, "Cancel")
+
     for name, plays in played.items():
         owner = writer.seats.create_player(name, "player").id
         who = replace(patients[plays], owner=owner)
         read = _read(path, who)
         _submit(window, Put(actor=Desk(), read=read, record=who, words="Changed."))
+        _open(window, who.id, "Description")
+        answers(window, think_again)
+        press_on(window, "Edit Care", "care")
+        with SagaReader.open(path) as reader:
+            assert reader.get(Character, who.id).record.chirurgeon is None
+            assert owner not in {each.player_id for each in reader.disclosures()}
         tended = SetMedics(
             actor=Desk(),
             read=_read(path, who),
