@@ -25,6 +25,7 @@ from PySide6.QtGui import QImage, QImageWriter
 from PySide6.QtWidgets import QApplication, QDialog, QLabel
 
 from armarius.commands import Applied, Command, Desk, Put, RecordsRead, SetMedics
+from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.form_window import FormWindow
 from armarius.gui.portrait_frame import Frame
@@ -93,11 +94,13 @@ def test_the_description_chapter_says_what_was_recorded_as_it_was_written(
     hb = said.index("Hermetic Background")
     assert said[hb : hb + 2] == ["Hermetic Background", "House"]
     assert "Criamon" in said[hb + 2] and "<a " in said[hb + 2]
-    assert tuple(said[hb + 3 : hb + 13]) == (
+    assert tuple(said[hb + 3 : hb + 15]) == (
         "Prima",
         "Muscaria",
         "Domus Magna",
         "Cave of Twisting Shadows",
+        "Parens",
+        "—",
         "Age of Apprenticeship",
         "10",
         "Voting Sigil held by",
@@ -296,3 +299,37 @@ def _submit(window: MainWindow, asked: Command) -> None:
     assert window.saga is not None
     done = window.saga.writer.submit(asked).result(5)
     assert isinstance(done, Applied), done
+
+
+@pytest.mark.shows(
+    "tab/character/Description | Description > Hermetic Background: Parens and Filii"
+)
+def test_a_parens_and_a_filius_each_open_the_others_sheet(
+    window: MainWindow, sagas: Path
+):
+    parens = Character(
+        id="ch-severinus", name="Severinus & Co", type="magus", known=True
+    )
+    window.open_saga(saga(sagas, records=(parens, replace(MAGUS, parens_id=parens.id))))
+
+    def link(character_id: str, said: str) -> QLabel:
+        _open(window, character_id, "Description")
+        shown = _codex(window).pages.currentWidget()
+        assert shown is not None
+        labels = [each for each in shown.findChildren(QLabel) if "<a " in each.text()]
+        (found,) = (each for each in labels if f">{said}</a>" in each.text())
+        return found
+
+    background = _open(window, parens.id, "Description")
+    at = background.index("Filii")
+    assert background[at + 1] == "House Criamon"
+    for who, said, then in (
+        (MAGUS.id, "Severinus &amp; Co", parens.id),
+        (parens.id, MAGUS.name, MAGUS.id),
+    ):
+        found = link(who, said)
+        href = found.text().split('href="')[1].split('"')[0]
+        found.linkActivated.emit(href)
+        QApplication.processEvents()
+        page = window.page()
+        assert isinstance(page, CharacterSheet) and page.sheet.id == then

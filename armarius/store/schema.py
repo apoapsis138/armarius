@@ -798,10 +798,16 @@ _V35 = (
     "CREATE INDEX season_plan_book ON season_plan (book_id)",
 )
 
+#: A magus may have a parens. One saved before this has none.
+_V36 = (
+    "ALTER TABLE character ADD COLUMN parens_id TEXT REFERENCES character (id)",
+    "CREATE INDEX character_parens ON character (parens_id)",
+)
+
 #: Who was told of what, apart from the records themselves: putting a season
 #: back replaces every record, and nobody forgets a name by it. So `record_id` is
 #: no foreign key, and a row outlives its record in case that is put back.
-_V36 = (
+_V37 = (
     """CREATE TABLE disclosure (
         record_id TEXT NOT NULL CHECK (record_id <> ''),
         player_id TEXT NOT NULL CHECK (player_id <> ''),
@@ -848,4 +854,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V34),
     _statements(_V35),
     _statements(_V36),
+    _statements(_V37),
 )

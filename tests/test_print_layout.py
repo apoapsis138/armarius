@@ -13,6 +13,7 @@ from conftest import INFO, new_saga, taken_as, worn
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
+from armarius.markdown_sheet import render
 from armarius.port.printing import (
     MarkdownForm,
     PrintForm,
@@ -199,6 +200,38 @@ def test_a_magus_full_record_follows_the_page_plan(tmp_path: Path):
     assert _of(doc, pl.Entry)[0].name == "Lost"
     assert pl.Heading("Wizard's Sigil", 2) in doc.blocks
     assert pl.Paragraph("A faint smell of woodsmoke.") in doc.blocks
+
+
+def test_a_printed_magus_has_a_parens_and_filii_as_far_as_its_copy_may_say(
+    tmp_path: Path,
+):
+    trained = [
+        replace(HOLDER, id=f"ch-{name}", name=name, parens_id=MAGUS.id, known=known)
+        for name, known in (("Marcus", True), ("Secundus", False))
+    ]
+    magus = replace(MAGUS, known=True, parens_id=HOLDER.id)
+    path = new_saga(tmp_path, HIDDEN, HOLDER, magus, *trained)
+    with SagaReader.open(path) as saga:
+        for copy, names in (
+            (pl.STORYGUIDE_COPY, ("Marcus", "Secundus")),
+            (pl.PLAYER_COPY, ("Marcus",)),
+        ):
+            options = replace(STORYGUIDE, copy=copy)
+            doc = printed_sheet(saga, DESKTOP, MAGUS.id, CATALOG, options)
+            assert doc is not None
+            at = doc.blocks.index(pl.Heading("Filii", 2))
+            said = tuple(("No House", name) for name in names)
+            assert doc.blocks[at + 1] == pl.Facts(said, 3)
+            written = render(doc).partition("### Filii\n")[2]
+            for name in ("Marcus", "Secundus"):
+                row = f"| **No House** | {name} |"
+                assert (row in written) == (name in names)
+            # The players don't know of Quintus, who trained them.
+            told = copy == pl.STORYGUIDE_COPY
+            facts = [pair for block in _of(doc, pl.Facts) for pair in block.facts]
+            assert (("Parens", "Quintus") in facts) == told
+            assert any(label == "Parens" for label, _ in facts) == told
+            assert ("| **Parens** | Quintus |" in render(doc)) == told
 
 
 def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):

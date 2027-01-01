@@ -88,6 +88,7 @@ from .command import (
 from .creation import FinishCreation
 from .dates import UndoAdvance
 from .edits import Create, Put
+from .hermetic_background import EditHermeticBackground
 from .permissions import PERMISSIONS, Rule, permits
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
@@ -840,6 +841,8 @@ def _found(command: Command) -> set[str]:
         return set()
     if isinstance(command, PlanSeason):
         return {command.character_id}
+    if isinstance(command, EditHermeticBackground):
+        return command.told_of
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}

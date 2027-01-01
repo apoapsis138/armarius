@@ -1148,6 +1148,14 @@ class Activity(Kept):
             self.subjects[0].key == taken.subjects[0].key
         )
 
+    def is_same_as(self, other: Activity) -> bool:
+        """Whether the two are spent alike. Subjects share a season evenly, so
+        their order is nothing."""
+        return self.name == other.name and (
+            {each.key for each in self.subjects}
+            == {each.key for each in other.subjects}
+        )
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlanGain(Kept):
@@ -1812,6 +1820,8 @@ class Disclosure:
     def __post_init__(self) -> None:
         check_plain_id(self.record_id, "disclosed record's id")
         check_plain_id(self.player_id, "id of who it is disclosed to")
+        if self.player_id in NOT_PLAYER_IDS - {TROUPE}:
+            raise ValueError("A record is disclosed to a Player, or to every one.")
         if self.degree not in get_args(Degree):
             raise ValueError(f"A degree must be {choices_text(Degree)}.")
 
@@ -1938,6 +1948,13 @@ class Character(Record):
     #: The distinctive mark left on a magus's spells (DE p. 224); empty while
     #: none has been recorded.
     wizard_sigil: str = ""
+    #: The magus in the saga who trained this one; None for one named in words,
+    #: or for nobody. Who a magus trained is read from these, never saved.
+    parens_id: str | None = None
+    #: A parens who isn't in the saga, and the catalog id of their House if it
+    #: is known. Empty while `parens_id` names one, whose own are read instead.
+    parens_name: str = ""
+    parens_house: str | None = None
     #: Confidence Points the storyguide has awarded and those spent since the
     #: character began, and how often their Score was raised (DE p. 29). The
     #: Score and the Points left are worked out from these.
@@ -2076,6 +2093,7 @@ class Character(Record):
         # to refuse.
         if self.id and self.sigil_holder_id == self.id:
             raise ValueError("A character can't be their own voting sigil's holder.")
+        self._check_parens()
         if self.house is not None:
             check_catalog_id(self.house, "House id")
         if self.tradition_id is not None:
@@ -2131,6 +2149,19 @@ class Character(Record):
         hungry = sum(hunger.levels_lost for hunger in self.vis_hungers)
         if hungry > self.long_term_fatigue:
             raise ValueError("A hunger takes only Long-Term levels that are lost.")
+
+    def _check_parens(self) -> None:
+        if self.id and self.parens_id == self.id:
+            raise ValueError("A magus can't be their own parens.")
+        _check_trimmed(self.parens_name, "parens_name")
+        if len(self.parens_name) > MAX_CHOICE_LENGTH:
+            raise ValueError("A parens's name is too long.")
+        if self.parens_id is not None and self.parens_name:
+            raise ValueError("A parens is a magus in the saga or a name, not both.")
+        if self.parens_house is not None:
+            check_catalog_id(self.parens_house, "The parens's House id")
+            if not self.parens_name:
+                raise ValueError("A parens's House goes with their name.")
 
     def _check_wounds_and_death(self) -> None:
         if len(self.wounds) > MOST_WOUNDS:

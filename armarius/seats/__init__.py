@@ -1,7 +1,7 @@
 """What each viewer may read and change (ADR 0015, ADR 0048): the seat view,
 and the table of fields that it and every edit are held to."""
 
-from .edits import put_back, seen
+from .edits import link_to_keep, put_back, seen
 from .fields import FIELDS, Field, Shape, can_read
 from .seat_view import (
     SeatView,
@@ -12,10 +12,13 @@ from .seat_view import (
     as_read_by,
     as_seen,
     known_by_name,
+    named_parens,
+    names_told,
     readable,
     reads,
     runs_all,
     seat_view,
+    with_parens_told,
 )
 from .viewer import (
     DESKTOP,
@@ -48,11 +51,15 @@ __all__ = [
     "as_seen",
     "can_read",
     "known_by_name",
+    "link_to_keep",
     "may_take",
+    "named_parens",
+    "names_told",
     "put_back",
     "readable",
     "reads",
     "runs_all",
     "seat_view",
     "seen",
+    "with_parens_told",
 ]

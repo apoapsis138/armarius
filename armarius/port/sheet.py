@@ -95,6 +95,8 @@ class Fact:
     runs_on: bool = False
     #: Whether it says that something is wrong.
     problem: bool = False
+    #: The character whose sheet opens when it is chosen; empty for none.
+    opens: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -252,6 +254,8 @@ class Entry:
     apart: tuple[str, ...] = ()
     #: None for anything but a season of a calendar.
     season: SeasonMark | None = None
+    #: The character whose sheet opens when it is chosen; empty for none.
+    opens: str = ""
 
     def __post_init__(self) -> None:
         if not self.cells:
@@ -295,6 +299,8 @@ class Group:
 
     key: str
     title: str
+    #: Whether its entries are short facts, set side by side.
+    short: bool = False
     #: What is said under it when it has no entries.
     empty: str = ""
     #: What the viewer may do there with none of its entries in particular.

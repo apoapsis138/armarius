@@ -113,6 +113,7 @@ from .learned import (
 )
 from .medics import medics_of
 from .move_forms import date_panel
+from .parens import filii, parens_fact, with_lineage
 from .personal_gear import (
     ARMOR_COLUMNS,
     ITEM_COLUMNS,
@@ -809,6 +810,8 @@ def character_sheet(
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen, catalog)
+        parens = parens_fact(saga, viewer, viewed.seen, catalog)
+        trained = filii(saga, viewer, viewed.character, catalog)
         medics = medics_of(saga, viewer, viewed.character, catalog)
         panel = date_panel(saga, viewer)
         remark = season_remark(saga, viewer, viewed.seen, catalog)
@@ -828,11 +831,14 @@ def character_sheet(
         actor=actor_for(viewer),
     )
 
+    def background(found: Subject, view: SectionView) -> SectionView:
+        return with_lineage(with_sigil(found, view, holder), parens, trained)
+
     added = {
         **_ADDED,
         **health_added(medics, events=events, stays_well_waits=waits),
         **planning_added(viewed, plans),
-        "hermetic_background": partial(with_sigil, holder=holder),
+        "hermetic_background": background,
         "books": partial(with_books, held=books, teaches=teaches),
     }
 

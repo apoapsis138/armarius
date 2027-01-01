@@ -233,6 +233,7 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
         ("House", "Criamon"),
         ("Prima", "Muscaria"),
         ("Domus Magna", "Cave of Twisting Shadows"),
+        ("Parens", ""),
         ("Age of Apprenticeship", "10"),
         ("Voting Sigil held by", "Self"),
         ("Wizard's Sigil", "A whisper of unseen wings."),

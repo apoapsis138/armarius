@@ -44,6 +44,8 @@ class On:
     picks: Picks
     #: Asks what an act of the page asks.
     ask: Callable[[Act], object]
+    #: Opens the sheet of the character with that id.
+    open: Callable[[str], None]
 
 
 def _part(title: str, p: Palette, *widgets: QWidget) -> QWidget:
@@ -61,8 +63,9 @@ def facts_of(
     p: Palette,
     columns: int,
     choose: Callable[[str], None] | None = None,
+    open: Callable[[str], None] | None = None,
 ) -> QWidget:
-    return fact_grid(_as_facts(entries), p, columns, choose=choose)
+    return fact_grid(_as_facts(entries), p, columns, choose=choose, open=open)
 
 
 def _as_facts(entries: Sequence[Entry]) -> list[Fact]:
@@ -72,6 +75,7 @@ def _as_facts(entries: Sequence[Entry]) -> list[Fact]:
             value=entry.cells[1],
             citation=entry.citation,
             details=entry.details,
+            opens=entry.opens,
         )
         for entry in entries
     ]
@@ -84,13 +88,15 @@ def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
 def _background(listed: SectionView, on: On) -> QWidget:
     p = on.p
     short = [each for each in listed.entries if not each.group]
-    parts: list[QWidget] = [facts_of(short, p, 3, on.picks.chooser(listed.key))]
+    choose = on.picks.chooser(listed.key)
+    parts: list[QWidget] = [facts_of(short, p, 3, choose, on.open)]
     for group in listed.groups:
-        for entry in listed.entries:
-            if entry.group == group.key:
-                parts.append(
-                    fact_grid((Fact(label=entry.cells[0], value=entry.cells[1]),), p, 1)
-                )
+        entries = [each for each in listed.entries if each.group == group.key]
+        if group.short:
+            parts.append(subheading(group.title, p))
+            parts.append(facts_of(entries, p, 3, open=on.open))
+        else:
+            parts += [facts_of((entry,), p, 1) for entry in entries]
     return _spaced(table_section(listed, p, on.picks, on.ask, *parts))
 
 

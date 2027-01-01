@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from ..catalog.holdings import HIDDEN_HOLDER
 from ..records import UNNAMED, Character, SeasonPlan
-from ..seats import Viewer, can_read
+from ..seats import Viewer, can_read, named_parens
 from ..store import SagaReads
 from .books import delete_book
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
@@ -16,8 +16,9 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 class Delete(Command):
     """Take a character out of the saga, with everything on their sheet,
     their Season plans and the books they hold. Another's plan they were to teach
-    in is left without a teacher, and a book of theirs that another holds keeps
-    its author's name alone. Anything else that links to them keeps them."""
+    in is left without a teacher, a book of theirs that another holds keeps its
+    author's name alone, and a magus they trained keeps their name and House as a
+    parens. Anything else that links to them keeps them."""
 
     read: RecordsRead
     character_id: str
@@ -31,11 +32,19 @@ class Delete(Command):
             change.write.put(replace(plan.record, teacher_id=None))
         for plan in change.saga.season_plans(character_id=who.id):
             change.write.delete(SeasonPlan, plan.record.id)
+        for filius in trained_by(change.saga, who):
+            change.write.put(replace(filius, **named_parens(who)))
         for book in change.saga.books(character_id=who.id):
             delete_book(change, book.record)
         change.write.forget_author(who.id)
         change.write.delete(Character, who.id)
         return f"{who.name or UNNAMED} was deleted."
+
+
+def trained_by(saga: SagaReads, who: Character) -> list[Character]:
+    """Everyone whose parens is `who`, whether or not anyone may know of them."""
+    everyone = (stored.record for stored in saga.find(Character))
+    return [each for each in everyone if each.parens_id == who.id]
 
 
 def sigils_held(saga: SagaReads, viewer: Viewer, who: Character) -> str:
