@@ -18,7 +18,7 @@ LISTS = ("weapons", "armor", "other_items")
 
 
 def inventory_parts(sections: Sections, on: On) -> list[QWidget]:
-    """Personal Gear, then Books."""
+    """The chapter's sections, in the order they are drawn."""
     return [_gear(sections, on), _books(sections, on)]
 
 

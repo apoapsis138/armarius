@@ -87,8 +87,8 @@ def mark_key(view: QAbstractItemView, key: str) -> None:
 
 def show_picked(view: QAbstractItemView, key: str) -> None:
     """Mark the row with that key, if any, in a table where none can be chosen."""
-    model = view.model()
-    for found in model.match(model.index(0, 0), KEY, key, 1) if key else ():
+    model, exact = view.model(), Qt.MatchFlag.MatchExactly
+    for found in model.match(model.index(0, 0), KEY, key, 1, exact) if key else ():
         how = QItemSelectionModel.SelectionFlag
         view.selectionModel().select(found, how.ClearAndSelect | how.Rows)
 

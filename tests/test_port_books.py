@@ -129,6 +129,14 @@ def test_a_book_being_written_is_listed_for_its_author_and_the_storyguide(path: 
     assert not theirs.acts and not any(each.acts for each in theirs.entries)
 
 
+def test_a_book_being_written_keeps_its_author_in_the_form(path: Path):
+    form = EditBookForm(character_id="anas", book_id="draft")
+    request = _asked(path, form, RUNS)
+    assert request.asked({}).problem == ""
+    assert "keeps its author" in request.asked({"author": "Another"}).problem
+    assert "written by points" in request.asked({"kind": "tractatus"}).problem
+
+
 def test_a_form_asks_a_level_of_a_summa_alone_and_says_what_is_missing(path: Path):
     request = _asked(path, AddBookForm(character_id="anas"))
     assert [each.label for each in request.asked().questions] == [

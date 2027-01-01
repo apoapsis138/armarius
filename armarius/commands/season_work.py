@@ -136,7 +136,7 @@ def season_problem(
     knows_source: bool = False,
 ) -> str:
     """Why they can't spend that season so, as they are now, for somebody who may
-    or may not read their teacher. Being Incapacitated says nothing of a later
+    or may not read their teacher or their book. Being Incapacitated says nothing of a later
     one, as they may be well again."""
     now = season_of(context.saga.date)
     if season == now and is_incapacitated(context.character):
@@ -329,7 +329,9 @@ def _next_to_spend(
     if not may_go_on_with(saga, context.character, spent.teacher_id):
         return None
     taken = {when(each) for each in plans}
-    again = replace(spent, id="", applied=False, gains=(), days_away=0)
+    again = replace(
+        spent, id="", applied=False, gains=(), days_away=0, book_shared=False
+    )
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
         others = spent_in(season.year, plans)

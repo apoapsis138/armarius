@@ -163,6 +163,35 @@ def test_a_taken_book_names_its_reader_only_to_who_may_know_them(
     assert _said(path)["Would give"] == "Awareness +7 xp"
 
 
+def test_two_copies_alike_are_told_apart(tmp_path: Path):
+    copy = replace(SUMMA, id="summa2")
+    path = new_saga(tmp_path, HALL, HOME, MARCUS, JULIA, SUMMA, copy, HERS)
+    asked = _asked(path)
+    assert [each.cells[4:] for each in asked.tables[0].entries] == [
+        ("Durenmar library, copy 1", "✘ Taken"),
+        ("Durenmar library, copy 2", "Yes"),
+    ]
+    assert [name.rsplit(", ", 1)[1] for name in _choices(asked, "book").values()] == [
+        "copy 1",
+        "copy 2",
+    ]
+
+
+def test_a_run_shared_in_a_later_season_opens_as_it_was_ruled(tmp_path: Path):
+    hers = replace(HERS, season="Summer")
+    run = [
+        replace(HERS, id=f"m{at}", character_id="marcus", run_id="run", **said)
+        for at, said in enumerate(
+            ({"season": "Spring"}, {"season": "Summer", "book_shared": True})
+        )
+    ]
+    path = new_saga(tmp_path, HALL, HOME, MARCUS, JULIA, SUMMA, hers, *run)
+    form = replace(PLAN, changes=("m0", "m1"))
+    asked = _request(path, form, RUNS).asked({})
+    assert asked.problem == ""
+    assert {each.key: each.now for each in asked.questions}["shared"] is True
+
+
 def test_a_book_the_asker_isnt_shown_is_kept_and_never_named(tmp_path: Path):
     closed = replace(HOME, known=False, storyguide_id="sg")
     book = replace(SUMMA, title="Ashes of Ignis")
@@ -188,7 +217,15 @@ def test_wisdom_from_ignorance_asks_what_the_book_teaches_them(tmp_path: Path):
     sufi = replace(
         MARCUS, abilities=scores(), virtues_and_flaws=held("vf_wisdom_from_ignorance")
     )
-    path = new_saga(tmp_path, HALL, HOME, sufi, SUMMA)
+    path = new_saga(tmp_path, HALL, HOME, sufi, SUMMA, OWN)
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, ANA, "marcus", CATALOG)
+    assert sheet is not None
+    (books,) = (each for each in sheet.sections if each.key == "books")
+    told = books.entries[0].details
+    assert told is not None
+    (gives,) = (each.value for each in told.facts if each.label == "Would give")
+    assert "7 experience in Theology: Islam" in gives and "Awareness" not in gives
     asked = _asked(path, book="summa")
     assert "Theology: Islam" in _choices(asked, "instead").values()
     picked = next(

@@ -131,7 +131,7 @@ class PlansRead:
     #: The character in the lesson each plan to come is of, or with the book it is
     #: to read, by the plan's id, if the viewer may plan for them. Others in it,
     #: and the book, may be unknown to the viewer.
-    lessons: Mapping[str, RuleContext]
+    around: Mapping[str, RuleContext]
     #: Where they spend a season nobody planned; empty as above.
     home: str
 
@@ -144,7 +144,7 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         at = {home, *(each.record.place_id for each in plans)}
         by = {each.record.teacher_id for each in plans}
         read = {each.record.book_id for each in plans}
-        lessons = {
+        around = {
             each.record.id: in_their_season(saga, context, each.record)
             for each in plans
             if viewed.standing != "anyone" and not each.record.applied
@@ -157,7 +157,7 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         places=places,
         teachers=teachers,
         books=books,
-        lessons=lessons,
+        around=around,
         home=places[home],
     )
 
@@ -171,7 +171,7 @@ def drawn(
     teacher = read.teachers.get(plan.teacher_id, "")
     book = read.books.get(plan.book_id, "")
     if not plan.applied and seen_context.standing != "anyone":
-        context = read.lessons.get(plan.id, context)
+        context = read.around.get(plan.id, context)
         lost = time_lost(context.character, season, plan.days_away)
         knows = bool(book if plan.activity.is_reading else teacher)
         problem = season_problem(

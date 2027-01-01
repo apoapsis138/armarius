@@ -19,6 +19,7 @@ from ..commands import (
     RecordsRead,
     opened,
 )
+from ..commands.books import KEEPS_AUTHOR
 from ..records import (
     ARTS,
     UNNAMED,
@@ -37,6 +38,7 @@ from ..rules import (
     season_gains,
     season_hindrance,
     subject_label,
+    unread_subjects,
 )
 from ..seats import Viewer, readable, reads, seen
 from ..store import SagaReads
@@ -74,9 +76,8 @@ type _Holder = Character | Covenant
 def books_of(
     saga: SagaReads, viewer: Viewer, character_id: str, *, for_players: bool = False
 ) -> tuple[Book, ...]:
-    """The books a character has that `viewer` may read, by title. One
-    `for_players` leaves out what is still being written, as that is for its
-    author's player alone."""
+    """The books a character has that `viewer` may read, by title. What is still
+    being written is left out `for_players`, since only some may read of it."""
     with saga.snapshot():
         held = [
             each.record
@@ -91,20 +92,24 @@ def would_teach(
     saga: SagaReads, context: RuleContext, books: tuple[Book, ...]
 ) -> dict[str, str]:
     """What a season with each would give the character as they are now, or why it
-    would give nothing, by the book's id. That another has it is left out."""
+    would give nothing, by the book's id. That another has it is left out. One
+    they can't read may teach them any of several things in its place."""
     if not has_days(context.character) or not books:
         return {}
     said: dict[str, str] = {}
     season = season_of(context.saga.date)
     for each in opened(saga, context, books):
         around = replace(context, reading=each.reading(season, shared=True))
-        activity = Activity(name="reading", subjects=(each.book.subject,))
-        stops = season_hindrance(around, activity)
-        said[each.book.id] = (
-            f"✘ {stops.words}"
-            if stops
-            else gains_label(around, season_gains(around, activity))
-        )
+        subjects = unread_subjects(around, each.book) or (each.book.subject,)
+        reads = [Activity(name="reading", subjects=(it,)) for it in subjects]
+        stops = [season_hindrance(around, it) for it in reads]
+        gives = [
+            gains_label(around, season_gains(around, it))
+            for it, stopped in zip(reads, stops, strict=True)
+            if stopped is None
+        ]
+        why = next((it.words for it in stops if it), "")
+        said[each.book.id] = ", or ".join(gives) or f"✘ {why}"
     return said
 
 
@@ -165,9 +170,6 @@ def with_books(
         acts=(Act(label="Add Book", form=AddBookForm(character_id=who)),),
         entry_acts=("Edit", "Delete"),
     )
-
-
-# --- The forms ---
 
 
 def _holders(saga: SagaReads, viewer: Viewer) -> dict[str, _Holder]:
@@ -249,6 +251,9 @@ def _asks(
         if what is None or asking.problem or asking.unmade:
             return None
         by_character = isinstance(holders[holder], Character)
+        if was and was.points is not None and one_line(author) != was.author:
+            asking.wrong(KEEPS_AUTHOR)
+            return None
         try:
             return Book(
                 id=was.id if was else "",
@@ -262,6 +267,7 @@ def _asks(
                 character_id=holder if by_character else None,
                 covenant_id=None if by_character else holder,
                 corrupted=corrupted,
+                points=was.points if was else None,
             )
         except ValueError as wrong:
             asking.wrong(str(wrong))

@@ -169,7 +169,7 @@ class PlanSeason(Command):
         taken_up = self.until or not changing or changing[0].teacher_id != teacher_id
         if teacher_id and taken_up and self._goal(changing):
             self._refuse_telling_run(change, who, first[0].plan)
-        new = self._whole(first, plans, placed)
+        new = self._whole(first, changing, plans, placed)
         said = season_label(context, self.activity)
         if self.later:
             return self._change_rest(change, name, new, changing[0], said)
@@ -212,7 +212,7 @@ class PlanSeason(Command):
                     self._checked(placed, self._changed(each, self.place_id), each)
                     for each in olds
                 ]
-                self._whole(first, by_season, placed)
+                self._whole(first, changing, by_season, placed)
         except Refusal as refusal:
             return refusal
         return None
@@ -240,17 +240,19 @@ class PlanSeason(Command):
     def _whole(
         self,
         first: list[_Placed],
+        changing: list[SeasonPlan],
         plans: dict[SeasonYear, SeasonPlan],
         placed: _Placing,
     ) -> list[SeasonPlan]:
-        """All it is for: `first`, and for a new run every season after it.
+        """All it is for: `first`, which `changing` becomes if there is any, and
+        for a new run every season after it.
         Refusal if it would give them nothing more or take them from work."""
         assert self.activity is not None
         context = first[0].context
         if self.until and has_reached(context, self.activity, self.until):
             raise Refusal("They have already come that far.")
         many = len(first) > 1 or self.times > 1 or self.until is not None
-        if many and (stops := rereading_hindrance(context, self.until)):
+        if many and (stops := rereading_hindrance(context, self._goal(changing))):
             raise Refusal(stops.told(knows_source=first[0].knows_source))
         new = [each.plan for each in first]
         if not self.later:
@@ -391,14 +393,16 @@ class PlanSeason(Command):
         """What they are to read, if anything."""
         return (self.book_id or old.book_id) if self._reads_book else None
 
-    def _shares_book(self, old: SeasonPlan) -> bool:
-        """Whether their storyguide lets them read it while another does."""
-        book_id = self._book(old)
-        if book_id is None:
+    def _shares_book(self, held: SeasonPlan | None) -> bool:
+        """Whether their storyguide lets them read, in a season that was planned
+        as `held`, what another reads then."""
+        if not self._reads_book:
             return False
         if self.ruling is not None and self.ruling.shares_book is not None:
             return self.ruling.shares_book
-        return old.book_shared and old.book_id == book_id
+        if held is None:
+            return False
+        return held.book_shared and held.book_id == self._book(held)
 
     def _may_read(
         self,
@@ -440,18 +444,26 @@ class PlanSeason(Command):
         """The plans after the first of a new run. One made "until done" stops
         before a season whose lesson they can't join, or in which somebody else has
         the book, and goes on from there once it can."""
-        again = replace(first, id="", days_away=0, work_excused=self._is_excused(None))
+        again = replace(
+            first,
+            id="",
+            days_away=0,
+            work_excused=self._is_excused(None),
+            book_shared=self._shares_book(None),
+        )
         rest: list[SeasonPlan] = []
         for season in self._seasons(context)[1:]:
             new = replace(again, year=season.year, season=season.season)
+            # They go on with the book of the first, which the asker may not read.
+            old = first if new.activity.is_reading else None
             if self.until and new.activity.turns_on_others:
-                found = placed(new, None)
+                found = placed(new, old)
                 if found is None or season_hindrance(found.context, new.activity):
                     break
             if season in plans:
                 name = context.character.name or UNNAMED
                 raise Refusal(f"{name} already has a plan for {season}.")
-            rest.append(self._checked(placed, new).plan)
+            rest.append(self._checked(placed, new, old).plan)
         return rest
 
     def _refuse_outright(self, context: RuleContext) -> None:

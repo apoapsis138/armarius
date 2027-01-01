@@ -31,7 +31,6 @@ class OpenBook:
     own: tuple[SeasonPlan, ...]
 
     def readers(self, season: SeasonYear) -> Iterator[SeasonPlan]:
-        """The plans of everyone else who has this copy then."""
         return (
             each for each in self.others if SeasonYear(each.season, each.year) == season
         )

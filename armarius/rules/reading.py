@@ -10,8 +10,8 @@ from __future__ import annotations
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation, PondersUnreadBooks
-from ..records import AbilityKey, Activity, Book, PlanGain, PlanSubject
-from .abilities import ability_held, ability_key
+from ..records import Activity, Book, PlanGain, PlanSubject
+from .abilities import ability_held
 from .breakdown import Line
 from .context import Reading, RuleContext
 from .counted_xp import ability_score
@@ -157,22 +157,16 @@ def _unreadable(
     """What keeps the book from teaching them `subject`, if it can't be read or is
     about something else."""
     instead = unread_subjects(context, book)
-    if any(_key(each) == _key(subject) for each in instead):
+    if any(each.key == subject.key for each in instead):
         return None
     if instead:
         return _about_book(
             "A book they can't read teaches them only something spiritual.",
             IGNORANCE_CITATION,
         )
-    if _key(book.subject) != _key(subject):
+    if book.subject.key != subject.key:
         return _about_book("The book is about something else.")
     return _illegible(context, book)
-
-
-def _key(subject: PlanSubject) -> str | AbilityKey:
-    if subject.ability_id is None:
-        return str(subject.art)
-    return ability_key(subject.ability_id, subject.detail)
 
 
 def _illegible(context: RuleContext, book: Book) -> Hindrance | None:

@@ -246,11 +246,11 @@ class _Reader:
 
     @cached_property
     def _lives_at(self) -> frozenset[str]:
-        """The covenants of the characters the viewer plays."""
+        """The covenants of the characters the viewer plays or runs."""
         return frozenset(
             each.covenant_id
             for each in self.characters()
-            if each.covenant_id and self.viewer.plays(each)
+            if each.covenant_id and (self.viewer.plays(each) or self.viewer.runs(each))
         )
 
 
@@ -263,7 +263,8 @@ def _linked(saga: SagaReads, record_id: str) -> Record:
 
 def reads(viewer: Viewer, saga: SagaReads, record: Record) -> bool:
     """Whether `viewer` may know that `record`, as `saga` holds it, exists."""
-    return _Reader.of(saga, viewer).reads(record)
+    with saga.snapshot():
+        return _Reader.of(saga, viewer).reads(record)
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:

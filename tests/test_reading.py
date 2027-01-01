@@ -19,11 +19,14 @@ from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
+    DeleteBook,
     PlanSeason,
     Put,
     RecordsRead,
     SeasonRuling,
+    Seat,
     SingleWriter,
+    UndoAdvance,
 )
 from armarius.port import PlannedSeason, missing_plans, planned_seasons
 from armarius.records import (
@@ -213,6 +216,7 @@ def test_what_a_season_with_a_book_gives(
     score: int,
     xp: int,
 ):
+    """Book Learner is on DE p. 72, Incomprehensible on DE p. 134."""
     wrote = reader(path, replace(HERMIT, virtues_and_flaws=author))
     who = replace(MARCUS, virtues_and_flaws=has, abilities=knowing(awareness=score))
     context = reader(path, who, author=wrote)
@@ -247,6 +251,7 @@ def test_a_book_is_read_and_its_season_worked_out(path: Path, writer: SingleWrit
     done(writer, reading(path, book="tract"))
     assert shown(path, PLAYER).gains == "7 experience in Awareness"
     done(writer, planning(path, BEN, who="julia", activity=WATCH))
+    before = plans(path)
     assert isinstance(advance(writer, path), Applied)
     (spent,) = plans(path)
     assert spent.applied and spent.book_id == "tract"
@@ -257,6 +262,67 @@ def test_a_book_is_read_and_its_season_worked_out(path: Path, writer: SingleWrit
     assert_refused_unchanged(
         writer, path, again, match="They read this tractatus in another season."
     )
+    result = writer.submit(UndoAdvance(actor=SG)).result(10)
+    assert isinstance(result, Applied), result
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "marcus").record == MARCUS
+    assert plans(path) == before
+
+
+def test_leave_to_share_a_copy_is_for_the_season_it_was_given_for(
+    path: Path, writer: SingleWriter
+):
+    for season in (SPRING, SUMMER):
+        done(writer, reading(path, BEN, who="julia", season=season))
+    done(writer, reading(path, SG, ruling=SeasonRuling(shares_book=True)))
+    assert_refused_unchanged(
+        writer, path, reading(path, book=None, times=2), match=TAKEN
+    )
+    done(writer, reading(path, book=None, until=2))
+    assert [each.book_shared for each in plans(path)] == [True]
+    assert isinstance(advance(writer, path), Applied)
+    _, then = plans(path)
+    assert (then.season, then.book_shared) == ("Autumn", False)
+
+
+def test_the_rest_of_a_run_goes_on_to_no_score_its_new_book_cant_teach(
+    tmp_path: Path,
+):
+    more = replace(SUMMA, id="more", title="Of Sentries", level=5)
+    saga = put_back(tmp_path, MARCUS, SUMMA, more)
+    with writer_on(saga) as writer:
+        admit(writer)
+        excused = SeasonRuling(work_excused=True)
+        done(writer, reading(saga, SG, book="more", until=5, ruling=excused))
+        assert_refused_unchanged(
+            writer,
+            saga,
+            reading(saga, later=True),
+            match="This book teaches no score above 3.",
+        )
+
+
+def test_a_form_opened_before_its_book_was_deleted_plans_nothing(
+    path: Path, writer: SingleWriter
+):
+    done(writer, reading(path))
+    for book in ("summa", None):
+        asked = reading(path, book=book)
+        if book:
+            gone = DeleteBook(actor=SG, read=RecordsRead({book: 1}), book_id=book)
+            assert isinstance(writer.submit(gone).result(10), Applied)
+        assert_refused_unchanged(writer, path, asked, match=NO_SUCH)
+
+
+def test_whoever_runs_a_character_plans_for_them_with_their_covenants_books(
+    tmp_path: Path,
+):
+    """Another storyguide runs the covenant."""
+    home = replace(HOME, storyguide_id="sg")
+    saga = new_saga(tmp_path, HALL, home, replace(MARCUS, storyguide_id="two"), SUMMA)
+    with writer_on(saga) as writer:
+        writer.admit("two", "storyguide")
+        done(writer, reading(saga, Seat("two")))
 
 
 @pytest.mark.parametrize("copied", [False, True])
@@ -286,7 +352,6 @@ def test_the_second_to_ask_for_a_copy_is_refused_and_told_nobodys_name(
 ):
     """One reader for each copy, unless the storyguide lets them share it."""
     if hidden:
-        # Nobody but the storyguide knows of this member.
         with SagaReader.open(path) as saga:
             stored = saga.get(Character, "julia")
         hide = Put(
@@ -309,7 +374,6 @@ def test_the_second_to_ask_for_a_copy_is_refused_and_told_nobodys_name(
     # Their own change of the plan keeps what was ruled of it.
     done(writer, reading(path, book=None))
     assert plans(path)[0].book_shared
-    # A season later nobody has said that they may.
     done(writer, reading(path, SG if hidden else BEN, who="julia", season=SUMMER))
     assert_refused_unchanged(writer, path, reading(path, season=SUMMER), match=TAKEN)
     assert isinstance(advance(writer, path), Applied)
@@ -347,6 +411,8 @@ def test_a_seat_is_told_nothing_of_a_book_it_cant_read(tmp_path: Path):
             writer, saga, reading(saga, book=None, until=2), match=UNTOLD
         )
         assert_refused_unchanged(writer, saga, reading(saga), match=NO_SUCH)
+        done(writer, reading(saga, book=None, times=2))
+        assert [each.book_id for each in plans(saga)] == ["summa", "summa"]
 
 
 def test_a_run_until_done_stops_where_somebody_else_has_the_book_and_goes_on(
@@ -380,7 +446,7 @@ def test_a_book_gone_by_the_seasons_end_holds_it_up(tmp_path: Path):
     assert waits.problem == UNTOLD == shown(saga, PLAYER).problem
 
 
-def test_a_seat_plans_and_shares_a_book_over_the_wire():
+def test_a_seat_plans_and_shares_a_book_over_the_wire(path: Path, writer: SingleWriter):
     said = {
         "request_id": "r1",
         "as_role": "player",
@@ -407,3 +473,9 @@ def test_a_seat_plans_and_shares_a_book_over_the_wire():
     command = build_command(asked, "sg")
     assert isinstance(command, PlanSeason) and command.ruling is not None
     assert command.ruling.shares_book is True
+    as_player = build_command(asked, "ana")
+    assert_refused_unchanged(writer, path, as_player, reason="not permitted")
+    # One that says nothing of it leaves what was ruled as it was.
+    unsaid = {"days_away": 0, "work_excused": False, "type": "plan_season_ruled"}
+    asked = decode_client_message(json.dumps(said | unsaid).encode())
+    assert isinstance(asked, PlanSeasonRuledMsg) and asked.shares_book is None

@@ -34,7 +34,7 @@ from armarius.commands import (
     SingleWriter,
 )
 from armarius.port import DeleteCharacterForm, character_sheet
-from armarius.records import Character
+from armarius.records import Book, Character, PlanSubject
 from armarius.seats import DESKTOP, Viewer, seat_view
 from armarius.store import SagaReader
 from armarius.store.kinds import KINDS
@@ -151,6 +151,34 @@ def test_only_whoever_runs_a_character_is_offered_their_delete(path: Path):
             assert sheet is not None and (sheet.delete is not None) is may
             form = DeleteCharacterForm(character_id=who).request(saga, viewer, catalog)
             assert (form is not None) is may
+
+
+@pytest.mark.parametrize(
+    ("held", "said"),
+    [(0, ""), (1, "Their book is deleted too."), (2, "Their 2 books are deleted too.")],
+)
+def test_the_books_that_go_with_a_character_are_said(
+    tmp_path: Path, held: int, said: str
+):
+    books = [
+        Book(
+            id=f"b{at}",
+            title="On Owls",
+            kind="tractatus",
+            subject=PlanSubject(art="creo"),
+            quality=6,
+            language="Latin",
+            character_id="leandro",
+        )
+        for at in range(held)
+    ]
+    path = new_saga(tmp_path, LEANDRO, *books)
+    with SagaReader.open(path) as saga:
+        form = DeleteCharacterForm(character_id="leandro")
+        request = form.request(saga, DESKTOP, load_definitive_edition())
+    assert request is not None
+    says = request.asked({}).says
+    assert said in says and ("book" in says) is bool(held)
 
 
 #: Every stored link to a record or a character, and what `Delete` does about it.

@@ -356,7 +356,8 @@ class _Planning:
         shares = excused = None
         if isinstance(refusal, BookTaken):
             book_id = doing.book.book.id if doing.book else None
-            before = bool(held and held.book_shared and held.book_id == book_id)
+            changes = self.run or ((held,) if held else ())
+            before = any(e.book_shared and e.book_id == book_id for e in changes)
             shares = asking.yes(
                 "shared", "Allow sharing the book", str(refusal), before
             )

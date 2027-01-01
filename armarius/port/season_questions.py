@@ -248,11 +248,20 @@ def _shelf(saga: SagaReads, viewer: Viewer, found: Subject) -> _Shelf:
         reader = seen(viewer, saga, each)
         if reader is not None and isinstance(reader.record, Character):
             readers[each] = reader.record.name or UNNAMED
-    return _Shelf(
-        books=books,
-        where={e.id: "Their own" if e.character_id else library for e in had},
-        readers=readers,
-    )
+    where = {e.id: "Their own" if e.character_id else library for e in had}
+    return _Shelf(books=books, where=_told_apart(had, where), readers=readers)
+
+
+def _told_apart(had: list[Book], where: dict[str, str]) -> dict[str, str]:
+    """`where` each book is, and which copy it is if more there are just like it."""
+    alike: dict[tuple[str, str], list[str]] = {}
+    for each in had:
+        alike.setdefault((_as_picked(each), where[each.id]), []).append(each.id)
+    return {
+        id: f"{at}, copy {nth}" if len(ids) > 1 else at
+        for (_, at), ids in alike.items()
+        for nth, id in enumerate(ids, 1)
+    }
 
 
 def _reading(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> Asks:

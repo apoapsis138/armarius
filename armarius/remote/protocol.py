@@ -801,14 +801,15 @@ class PlanSeasonMsg(_PlanSeasonMsg):
 
 
 class PlanSeasonRuledMsg(_PlanSeasonMsg):
-    """What a storyguide rules of the season too, each time in full. The
-    permission rule refuses it to anyone else."""
+    """What a storyguide rules of the season too. The permission rule refuses it
+    to anyone else."""
 
     type: Literal["plan_season_ruled"]
     activity: Activity
     days_away: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
     work_excused: bool
-    shares_book: bool = False
+    #: None leaves what was ruled of sharing as it was.
+    shares_book: bool | None = None
 
 
 AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg

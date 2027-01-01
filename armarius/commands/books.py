@@ -7,6 +7,7 @@ read, so nothing said here names them or tells that the book has one."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Final
 
 from ..catalog import Ability
 from ..records import (
@@ -24,10 +25,13 @@ from ..seats import readable
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
+KEEPS_AUTHOR: Final = "A book still being written keeps its author."
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class _SaidBook(Command):
-    """The whole of what is said of a book."""
+    """What a book is to be, in full. Who wrote it, as a character, and how far it
+    is written are never the asker's to say."""
 
     #: The character or covenant who is to have it.
     holder_id: str
@@ -50,7 +54,7 @@ class _SaidBook(Command):
             _refuse_too_many(change, holder)
         author = one_line(self.author)
         if old and old.points is not None and author != old.author:
-            raise Refusal("A book still being written keeps its author.")
+            raise Refusal(KEEPS_AUTHOR)
         try:
             return Book(
                 id=old.id if old else "",

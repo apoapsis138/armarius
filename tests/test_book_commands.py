@@ -166,9 +166,9 @@ def _diary(path: Path, viewer: Viewer) -> list[str]:
     [
         (HELD, {"sg", "other", "ana", "ben", "table"}),
         (TRACT, {"sg"}),
-        # A known covenant's, for its members alone.
-        (SHELVED, {"sg", "ana"}),
-        # Ben's magus lives there, and Ben isn't told where "there" is.
+        # A known covenant's, for who plays or runs a member.
+        (SHELVED, {"sg", "other", "ana"}),
+        # Ben's magus lives there, and only `sg` knows of the covenant.
         (LOCKED, {"sg"}),
         # Still being written: not for its holder's player.
         (DRAFT, {"sg", "other", "ben"}),
@@ -591,7 +591,6 @@ def test_an_older_saga_opens_with_no_books_and_its_plans_as_they_were(tmp_path: 
     path = new_saga(tmp_path, who, plan)
     with sqlite3.connect(path) as raw:
         drop_books(raw)
-        # No app before this could have named one.
         raw.execute("UPDATE season_plan SET book_id = 'nothing'")
         raw.execute("PRAGMA user_version = 34")
     raw.close()
