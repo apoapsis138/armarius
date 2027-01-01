@@ -30,8 +30,6 @@ def medics_of(
     viewer: Viewer,
     character: Character,
     catalog: Catalog,
-    *,
-    for_players: bool = False,
 ) -> Medics:
     """Whoever of the saga tends them, as `viewer` may read each. One they may
     not read is absent, as is one since deleted."""
@@ -40,9 +38,7 @@ def medics_of(
         for medic in (character.chirurgeon, character.physician):
             if medic is None or medic.character_id is None:
                 continue
-            who = character_read(
-                saga, viewer, medic.character_id, catalog, for_players=for_players
-            )
+            who = character_read(saga, viewer, medic.character_id, catalog)
             if who is not None:
                 found[medic.character_id] = who[0]
     return found

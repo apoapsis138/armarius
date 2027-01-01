@@ -795,9 +795,7 @@ def character_sheet(
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen, catalog)
-        medics = medics_of(
-            saga, viewer, viewed.character, catalog, for_players=for_players
-        )
+        medics = medics_of(saga, viewer, viewed.character, catalog)
         panel = date_panel(saga, viewer)
         remark = season_remark(saga, viewer, viewed.seen, catalog)
         waits = stays_well_waits(saga, viewer, character_id, catalog)

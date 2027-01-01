@@ -99,8 +99,9 @@ def _wounds(context: SeenContext) -> tuple[Entry, ...]:
 
     def listed(wound: Wound) -> Entry:
         dying = wound.level == "Incapacitating"
+        aggravated = wound == who.lingering_injury_aggravated
         cells = (
-            wound.level,
+            wound_named(who, wound) if aggravated else wound.level,
             wound.cause.capitalize(),
             full_date(wound.day_taken),
             _next_roll(who, wound),

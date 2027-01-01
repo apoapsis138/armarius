@@ -105,7 +105,8 @@ class EveryCondition:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetConditions(Command):
     """Leave every Condition of a character as said, all in one change. It can
-    begin drawing on Reserves of Strength, and not stop, which costs a roll."""
+    begin drawing on Reserves of Strength, and not stop, which costs two
+    rolls."""
 
     read: RecordsRead
     character_id: str

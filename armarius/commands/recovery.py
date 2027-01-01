@@ -197,13 +197,12 @@ class SetMedics(Command):
             physician=self._medic(change, character, self.physician, "disease"),
         )
         aid = character.magical_aid if self.aid == "keep" else self.aid
+        aids = aid != character.magical_aid or self.restart_interval
         told: list[str] = []
-        if (after.chirurgeon, after.physician) != (
-            character.chirurgeon,
-            character.physician,
-        ) or aid == character.magical_aid:
+        before = character.chirurgeon, character.physician
+        if (after.chirurgeon, after.physician) != before or not aids:
             told.append(f"Who tends {_name(after)}'s wounds was changed.")
-        if aid != character.magical_aid or self.restart_interval:
+        if aids:
             try:
                 after = _aided(
                     after, aid, change.saga.info().date, self.restart_interval
