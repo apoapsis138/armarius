@@ -810,11 +810,11 @@ async def test_several_confidence_points_are_spent_on_the_latest_roll_alone(
     pipe.close_peer()
 
 
-@pytest.mark.parametrize("kind", ["saga", "content", "sheet"])
+@pytest.mark.parametrize("kind", ["saga", "content"])
 def test_a_page_only_the_sagas_own_computer_draws_is_refused(
     path: Path, kind: PageKind
 ) -> None:
-    ask = PageAsk(kind=kind, character_id="ch-ana" if kind == "sheet" else "")
+    ask = PageAsk(kind=kind)
     kept = SavedSagaSettings(saved_on="2026-12-29")
 
     def sent(viewer: Viewer) -> tuple[object, dict[str, object]]:

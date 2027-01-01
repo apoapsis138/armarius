@@ -20,6 +20,7 @@ from seat_kit import (
     join,
     join_and_sign_in,
     recv_answer,
+    recv_json,
     saga_path_fixture,  # noqa: F401
     send_json,
 )
@@ -149,6 +150,9 @@ async def test_what_may_not_be_sent_is_refused_before_any_more_of_it_is_taken(
         assert refused["status"] == "refused", refused
         said[who] = refused["words"]
     assert said["ch-spy"] == said["ch-nobody"], "a hidden one reads as absent"
+    # Its Diary line is kept from whoever runs Ana's, if it says another was read.
+    for read in ({}, {"ch-ana": 1, "ch-bo": 1}):
+        assert (await _ask(channel, _head(LARGE, read=read)))["code"] == "malformed"
     cap = KINDS["portraits"].cap
     for sent, why in (
         (_head(LARGE, "big", size=cap + 1), "larger than 5 MB"),
@@ -169,6 +173,7 @@ async def test_what_may_not_be_sent_is_refused_before_any_more_of_it_is_taken(
     [
         {"at": 2 * PIECE},
         {"at": 0},
+        {"at": -1},
         {"piece": base64.b64encode(b"short").decode()},
         {"piece": "not base64!"},
     ],
@@ -183,9 +188,8 @@ async def test_a_piece_out_of_place_ends_its_upload(
     assert (await _ask(channel, _head(LARGE)))["type"] == "portrait_wanted"
     refused = await _ask(channel, {**_part(LARGE, PIECE), **wrong})
     assert (refused["type"], refused["code"]) == ("error", "malformed")
-    if "at" in wrong:
-        late = await _ask(channel, _part(LARGE, PIECE))
-        assert late["status"] == "refused"
+    late = await _ask(channel, _part(LARGE, PIECE))
+    assert late["status"] == "refused"
     assert _shown(saga_path) == (None, 1) and _files(saga_path) == 0
     pipe.close_peer()
 
@@ -205,7 +209,27 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
     late = await _ask(channel, _part(LARGE, PIECE, "a"))
     assert late["status"] == "refused"
 
+    # Nor once the seat has been told of its new role, in either.
+    assert (await _ask(channel, _head(LARGE, "r")))["type"] == "portrait_wanted"
+    for role in ("storyguide", "player"):
+        host.set_role("ana", role)
+        while (await recv_json(channel)).get("role") != role:
+            pass
+        late = await _ask(channel, _part(LARGE, PIECE, "r", as_role=role))
+        assert late["status"] == "refused"
+
+    # A piece of another leaves the one being sent alone.
     assert (await _ask(channel, _head(LARGE, "b")))["type"] == "portrait_wanted"
+    assert (await _ask(channel, _part(LARGE, PIECE, "a")))["status"] == "refused"
+    for at in range(PIECE, len(LARGE), PIECE):
+        done = await _ask(channel, _part(LARGE, at, "b"))
+    assert done["status"] == "applied"
+    _, version = _shown(saga_path)
+    done = await _ask(channel, _head(b"", "none", read={"ch-ana": version}))
+    assert done["status"] == "applied"
+    read = {"ch-ana": _shown(saga_path)[1]}
+    wanted = await _ask(channel, _head(LARGE, "b", read=read))
+    assert wanted["type"] == "portrait_wanted"
     edit_ana(writer, saga_path, concept="Changed meanwhile")
     for at in range(PIECE, len(LARGE), PIECE):
         refused = await _ask(channel, _part(LARGE, at, "b"))
@@ -225,7 +249,7 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
     assert opened["type"] == "portrait_wanted"
     host.revoke_seat("ana")
     assert (await recv_answer(again))["code"] == "revoked"
-    assert _shown(saga_path)[0] is None and _files(saga_path) == 0
+    assert _shown(saga_path)[0] is None and _files(saga_path) == 1
     pipe.close_peer()
 
 

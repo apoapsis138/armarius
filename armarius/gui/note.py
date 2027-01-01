@@ -1,5 +1,5 @@
 """A note over the window that asks for nothing: a joined saga's lost connection,
-which stays until it is back."""
+or a picture on its way to the host. It stays until that is over."""
 
 from __future__ import annotations
 

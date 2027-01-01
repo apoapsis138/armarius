@@ -827,6 +827,8 @@ class RemoteHost:
                     == read.view
                 ):
                     return
+                if not same_role:
+                    session.upload = None
                 told = None if same_role and not always else state.role
                 if await self._send_safe(
                     session,
@@ -959,6 +961,7 @@ class RemoteHost:
                     return
                 await self._dispatch(session, msg)
             except WireProtocolError as exc:
+                session.upload = None
                 await self._send_safe(session, ErrorServerMsg.of(exc))
                 if exc.code == "locked":
                     continue  # Waiting is penalty enough for a mistyped passcode.
@@ -1326,14 +1329,16 @@ class RemoteHost:
     ) -> None:
         """Take a picture a piece at a time, and hand the writer the whole. One
         that may not be kept is refused at its head, before the rest is sent."""
-        upload, session.upload = session.upload, None
+        upload = session.upload
         if isinstance(msg, SetPortraitMsg):
+            session.upload = None
             refused = await self._in_worker(partial(self._let_in, session, msg))
             if refused is not None:
                 await self._send_safe(session, _result_message(msg.request_id, refused))
                 return
             upload = Upload(msg)
         elif upload is not None and upload.takes(msg):
+            session.upload = None
             upload.add(msg)
         else:
             gone = _result_message(msg.request_id, _NOT_BEING_SENT)

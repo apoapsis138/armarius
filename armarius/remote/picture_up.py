@@ -23,7 +23,12 @@ class Upload:
         self._held = bytearray(head.piece)
 
     def takes(self, msg: ClientMessage) -> bool:
-        return isinstance(msg, PortraitPartMsg) and msg.upload == self._head.request_id
+        """Whether `msg` is a piece of this, asked in the role that began it."""
+        return (
+            isinstance(msg, PortraitPartMsg)
+            and msg.upload == self._head.request_id
+            and msg.as_role == self._head.as_role
+        )
 
     def add(self, part: PortraitPartMsg) -> None:
         """Hold the next piece. WireProtocolError for any other, so what comes

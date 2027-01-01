@@ -49,7 +49,14 @@ from ..rules import (
 )
 from ..seats import put_back
 from ..store import player_reference_problem
-from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .command import (
+    Change,
+    Command,
+    RecordsRead,
+    Refusal,
+    refuse_others_read,
+    refuse_unread,
+)
 from .gear import settle_gear
 
 #: The most letters of what was done that a `Create` or `Put` from another
@@ -407,7 +414,7 @@ class SetPortrait(Command):
     picture: bytes | None = field(repr=False)
 
     def apply(self, change: Change) -> str:
-        refuse_unread(self.character_id, self.read)
+        refuse_others_read(self.character_id, self.read, "A portrait's change")
         who = change.saga.get(Character, self.character_id).record
         name = who.name or UNNAMED
         if self.picture is None:

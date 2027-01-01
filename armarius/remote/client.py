@@ -829,6 +829,7 @@ class SeatClient:
         self._poll_assembler = ChunkAssembler()
         self._send_lock: asyncio.Lock | None = None
         self._pending: dict[str, asyncio.Future[ServerMessage]] = {}
+        self._sending_portrait = asyncio.Lock()
         self._keepalive_ids: set[str] = set()
         self._timed_out: deque[str] = deque(maxlen=64)
         self._listings: OrderedDict[str, object] = OrderedDict()
@@ -1752,6 +1753,14 @@ class SeatClient:
     async def _send_portrait_async(
         self, character_id: str, version: int, picture: bytes
     ) -> Made | TurnedDown:
+        """One at a time, as the host holds only one."""
+        async with self._sending_portrait:
+            return await self._send_pieces(character_id, version, picture)
+
+    async def _send_pieces(
+        self, character_id: str, version: int, picture: bytes
+    ) -> Made | TurnedDown:
+        channel = self._channel
         with self._state_lock:
             role = self._role
 
@@ -1760,6 +1769,8 @@ class SeatClient:
             return {"piece": encoded, "as_role": role}
 
         async def send(at: int) -> ServerMessage:
+            if self._channel is not channel:
+                raise HostUnreachableError("The connection it began on is gone.")
             part = {"type": "portrait_part", "upload": name, "at": at, **piece(at)}
             return await self._ask_signed_in(part, new_request_id())
 
@@ -1781,13 +1792,16 @@ class SeatClient:
             for at in range(0, len(rest) - 1, PIECES_AT_ONCE):
                 sent = map(send, rest[:-1][at : at + PIECES_AT_ONCE])
                 # Each is waited for, so none is left to fail on its own.
-                for reply in await asyncio.gather(*sent, return_exceptions=True):
-                    if isinstance(reply, BaseException):
-                        raise reply
-                    if not isinstance(reply, PortraitWantedMsg):
+                replies = await asyncio.gather(*sent, return_exceptions=True)
+                for failed in replies:
+                    if isinstance(failed, BaseException):
+                        raise failed
+                for reply in replies:
+                    if not isinstance(reply, PortraitWantedMsg | BaseException):
                         return await self._kept_or_not(reply)
         except HostUnreachableError as exc:
-            raise HostUnreachableError(str(exc)) from exc
+            # Without the last piece, the host keeps nothing.
+            raise type(exc)(str(exc)) from exc
         return await self._kept_or_not(await send(rest[-1]))
 
     async def _kept_or_not(self, reply: ServerMessage) -> Made | TurnedDown:

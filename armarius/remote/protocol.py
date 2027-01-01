@@ -986,6 +986,8 @@ class SetPortraitMsg(_CharacterMsg):
     def _begins(self) -> Self:
         if len(self.piece) != min(self.size, PIECE):
             raise ValueError("A picture begins with a whole piece.")
+        if self.read.keys() != {self.character_id}:
+            raise ValueError("A portrait reads its own character and nobody else.")
         return self
 
 

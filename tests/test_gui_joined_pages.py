@@ -45,7 +45,7 @@ from test_gui_shell import crumb
 from test_port_apprenticeship import MARCUS
 
 from armarius.commands import AdvanceSeason, Applied, Desk, SingleWriter, WholeSaga
-from armarius.gui import seat_source
+from armarius.gui import seat_pictures
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.join_dialogs import ChangePasscodeWindow, PasscodeWindow
@@ -704,7 +704,7 @@ def test_pictures_past_the_most_kept_are_let_go(
                     id=f"ch-{at}", name=f"ch-{at}", owner="ana", portrait=names[at]
                 )
             )
-    monkeypatch.setattr(seat_source, "MOST_PICTURES", 250)
+    monkeypatch.setattr(seat_pictures, "MOST_PICTURES", 250)
     with writer_on(path) as writer:
         host = RemoteHost(writer=writer, saga_path=path, identity=identity)
         try:
