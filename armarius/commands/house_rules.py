@@ -686,8 +686,8 @@ def _keep_moved(
     dest: SagaSource,
     change: Change,
 ) -> None:
-    """Keep the sources a move changes. Refusal if the saga can't be played by
-    them."""
+    """Keep the sources a move changes. Refusal if the destination can't be put
+    in play; the writer refuses what the saga can't be played by."""
     every = tuple(updated_by_id.get(s.id, s) for s in sources)
     new_dest = updated_by_id[dest.id]
     others = [s for s in every if s.id != dest.id]
@@ -695,24 +695,12 @@ def _keep_moved(
         why := catalog_queries.lacking(new_dest, others, change.catalog)
     ):
         raise Refusal(why)
-    books = change.catalog.without({each.prefix for each in every})
-    if (
-        not new_dest.in_play
-        and not catalog_queries.problem_of(dest, change.catalog)
-        and (why := catalog_queries.problem_if_played(new_dest, others, books))
-    ):
-        raise Refusal(why)
-    changed_ids = {
-        sid
-        for sid in updated_by_id
-        if not catalog_queries.problem_of(called(sources, sid), change.catalog)
-    }
+    if not new_dest.in_play and not catalog_queries.problem_of(dest, change.catalog):
+        books = change.catalog.without({each.prefix for each in every})
+        if why := catalog_queries.problem_if_played(new_dest, others, books):
+            raise Refusal(why)
     for source in updated_by_id.values():
         change.write.keep_source(source)
-    if why := catalog_queries.catalog_problem(
-        change.catalog_now(), change.catalog, every, changed_ids
-    ):
-        raise Refusal(why)
 
 
 def _found(

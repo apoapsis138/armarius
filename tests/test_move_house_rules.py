@@ -21,6 +21,7 @@ from sources_kit import (
     holding,
     pack,
     played,
+    put_magi,
 )
 
 from armarius import port
@@ -36,17 +37,21 @@ from armarius.commands import (
     AddEmptySource,
     AdvanceSeason,
     Applied,
+    Command,
     DeleteHouseRule,
     Desk,
     MoveHouseRules,
     MovingEntry,
     NeedsConfirmation,
+    RecordsRead,
     ReplaceSource,
     SaveHouseRule,
+    SaveTraditionAndJoin,
     Seat,
     SeenEntry,
     SourceSnapshot,
     SwitchSource,
+    TraditionDraft,
     UndoAdvance,
     WholeSaga,
     draft_of,
@@ -670,11 +675,12 @@ def test_each_house_rule_write_builds_the_catalog_once(
         built.append(None)
         return build(books, every)
 
-    def once(command: SaveHouseRule | MoveHouseRules | DeleteHouseRule) -> None:
+    def once(command: Command) -> None:
         built.clear()
         assert isinstance(answer(writer, command), Applied)
         assert len(built) == 1
 
+    put_magi(path)
     with writer_on(path) as writer:
         for title in ("Ours", "Theirs"):
             added = AddEmptySource(actor=Desk(), abbreviation=title, title=title)
@@ -682,7 +688,19 @@ def test_each_house_rule_write_builds_the_catalog_once(
         ours, theirs = _sources(path)["Ours"], _sources(path)["Theirs"]
         monkeypatch.setattr(sources, "saga_catalog", counted)
         monkeypatch.setattr(writing, "saga_catalog", counted)
+        # A catalog taken apart to be built again would be a second one.
+        monkeypatch.setattr(Catalog, "without", counted)
         once(SaveHouseRule(actor=Desk(), source_id=ours.id, draft=NIGHT_LORE))
+        (entry,) = _sources(path)["Ours"].entries
+        once(
+            SaveHouseRule(
+                actor=Desk(),
+                source_id=ours.id,
+                entry_id=entry.id,
+                instead_of=entry.entry,
+                draft=replace(NIGHT_LORE, text="Owls."),
+            )
+        )
         (entry,) = _sources(path)["Ours"].entries
         moving = MovingEntry(
             from_source_id=ours.id,
@@ -704,5 +722,18 @@ def test_each_house_rule_write_builds_the_catalog_once(
                 source_id=theirs.id,
                 entry_id=entry.id,
                 instead_of=SeenEntry.of(entry),
+            )
+        )
+        with SagaReader.open(path) as saga:
+            version = saga.get(Character, "ch-ana").version
+        once(
+            SaveTraditionAndJoin(
+                actor=Desk(),
+                read=RecordsRead({"ch-ana": version}),
+                character_id="ch-ana",
+                source_id=ours.id,
+                draft=TraditionDraft(
+                    name="Mist-Walkers", text="A hedge tradition.", founder="Unknown"
+                ),
             )
         )
