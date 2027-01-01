@@ -56,6 +56,16 @@ def as_created(context: RuleContext) -> RuleContext:
     return replace(context, character=replace(character, virtues_and_flaws=kept))
 
 
+def also_holding(context: RuleContext, entry_ids: Collection[str]) -> RuleContext:
+    """`context` as if they held those too, for what a rule asks of them alone."""
+    character = context.character
+    held = tuple(TakenEntry(id=each, copy_id=f"also-{each}") for each in entry_ids)
+    if not held:
+        return context
+    both = (*character.virtues_and_flaws, *held)
+    return replace(context, character=replace(character, virtues_and_flaws=both))
+
+
 def with_copy_ids(character: Character) -> Character:
     """The character, each Virtue and Flaw without a copy id given one."""
     held = tuple(

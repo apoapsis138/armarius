@@ -17,7 +17,7 @@ from ..records import (
     check_int,
     realm_named,
 )
-from .asking import Holds
+from .asking import Answer, Holds
 from .blank_checks import check_blanks, check_creation, check_realm_blank
 from .blanks import Blank, Option, folded_choice
 from .conditions import (
@@ -27,11 +27,7 @@ from .conditions import (
     check_facts,
 )
 from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend
-from .effects import (
-    Answer,
-    AnyModifier,
-    NumberChange,
-)
+from .effects import AnyModifier, NumberChange
 from .grants import GivenReputation, Grants, OpenSlot, TraitLimit, check_chosen
 from .named import answers_named
 from .requirements import Requirement

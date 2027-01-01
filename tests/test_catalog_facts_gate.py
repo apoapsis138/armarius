@@ -32,6 +32,7 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "created_as_another_house": "Guest of House Criamon alone says it (DE p. 84)",
     "attuned_to": "Faerie Magic alone attunes to a second realm (DE p. 236)",
     "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
+    "held_by_turns": "Fluctuating Fortune alone is rich and poor by turns (DE p. 130)",
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",

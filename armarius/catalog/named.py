@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from .asking import Holds, HoldsShare, IsOfHouse, WasAnswered
+from .asking import Answer, Holds, HoldsShare, IsOfHouse, WasAnswered
 from .conditions import Asked, Measured, leaves
-from .effects import Answer
 
 
 def entries_named(condition: Asked | Measured) -> tuple[str, ...]:

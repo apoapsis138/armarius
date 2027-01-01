@@ -10,6 +10,7 @@ from ..records import (
 )
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf, is_among
 from .asking import (
+    Answer,
     HasCharacteristic,
     HasScore,
     Holds,
@@ -42,6 +43,7 @@ from .conditions import (
     HalvedOutsideSpecialty,
     HasFact,
     HasTheGift,
+    HeldByTurns,
     IgnoresSpecialties,
     IgnoresTheGift,
     MayEnter,
@@ -54,6 +56,7 @@ from .conditions import (
     ReservesOfStrength,
     SickUnlessOnFoot,
     SleepsPoorly,
+    TeachesForWork,
     TerrorsAtNight,
     TrainedIn,
     UsesUntrained,
@@ -80,7 +83,6 @@ from .effects import (
     AIMED_BY,
     TARGETS,
     AmountModifier,
-    Answer,
     AnyModifier,
     Condition,
     HasState,
@@ -393,6 +395,7 @@ __all__ = [
     "HasState",
     "HasTheGift",
     "Held",
+    "HeldByTurns",
     "Holding",
     "Holds",
     "HoldsKindVirtue",
@@ -462,6 +465,7 @@ __all__ = [
     "TableRow",
     "Taint",
     "TargetSpec",
+    "TeachesForWork",
     "TemplateAbility",
     "TemplateArt",
     "TemplateBlank",

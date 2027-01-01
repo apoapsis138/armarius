@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Final
+from typing import Final, Literal
 
-from ..catalog import DE_BOOK, Ability, Citation
+from ..catalog import DE_BOOK, Ability, Citation, TeachesForWork
 from ..records import (
     UNNAMED,
     Activity,
@@ -25,7 +25,7 @@ from .context import RuleContext
 from .counted_xp import ability_score, art_score
 from .experience import with_ability, with_art_xp
 from .ledger import joined, label_of
-from .modifiers import has_the_gift
+from .modifiers import facts_in_force, has_the_gift
 from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
 
 #: The Source Quality of Exposure, which may be split evenly between two
@@ -34,9 +34,16 @@ EXPOSURE_QUALITY: Final = 2
 EXPOSURE_CITATION: Final = Citation(book=DE_BOOK, page=376, verified=True)
 
 
+#: What a season goes to: the work they owe, the worship they owe, or what they
+#: please.
+SeasonUse = Literal["work", "worship", "free"]
+
+
 @dataclass(frozen=True, slots=True)
 class _Doing:
     name: str
+    #: What a season of it counts as, for one who does it.
+    use: Callable[[RuleContext], SeasonUse]
     #: What stops them; None if nothing does.
     hindrance: Callable[[RuleContext, Activity], Hindrance | None]
     #: What a season of it gives one whom nothing stops.
@@ -54,7 +61,7 @@ def _exposure(_: RuleContext, activity: Activity) -> tuple[PlanGain, ...]:
 
 
 ACTIVITIES: Mapping[ActivityName, _Doing] = {
-    "exposure": _Doing("Exposure", _unexposed, _exposure),
+    "exposure": _Doing("Exposure", lambda _: "work", _unexposed, _exposure),
 }
 
 
@@ -77,6 +84,18 @@ def _closed(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
     if access.allowed:
         return None
     return Hindrance(words=access.words, citation=access.citation)
+
+
+def season_use(context: RuleContext, activity: Activity) -> SeasonUse:
+    """What a season of it counts as. "A normal character works for two seasons
+    of the year", which "generate Exposure experience" (DE p. 376)."""
+    return ACTIVITIES[activity.name].use(context)
+
+
+def teaching_use(context: RuleContext) -> SeasonUse:
+    """What a season spent teaching counts as: work, if they live by it."""
+    teaches = any(True for _ in facts_in_force(context, TeachesForWork))
+    return "work" if teaches else "free"
 
 
 def season_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:

@@ -17,6 +17,7 @@ from ..records import (
     check_plain_id,
 )
 from .asking import (
+    Answer,
     HasCharacteristic,
     HasScore,
     Holds,
@@ -27,8 +28,9 @@ from .asking import (
     IsOfType,
     JudgedAtTable,
     WasAnswered,
+    never_both,
 )
-from .effects import Answer, HasState, never_both
+from .effects import HasState
 from .fact_reading import ByName
 from .shapes import (
     BY_KIND,
@@ -76,6 +78,8 @@ FactName = Literal[
     "halved_outside_specialty",
     "cant_die_until_met",
     "may_start_with",
+    "held_by_turns",
+    "teaches_for_work",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -322,6 +326,30 @@ class MayStartWith(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class HeldByTurns(AnyFact):
+    """They count as holding one of `entries` each year, the next one the year
+    after."""
+
+    name: ClassVar[Literal["held_by_turns"]] = "held_by_turns"
+    entries: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        with naming("entries"):
+            if len(set(self.entries)) != len(self.entries) or len(self.entries) < 2:
+                raise ValueError("turns are taken by at least two entries")
+            for each in self.entries:
+                check_catalog_id(each, "entries")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TeachesForWork(AnyFact):
+    """A season they teach is one of their seasons of work."""
+
+    name: ClassVar[Literal["teaches_for_work"]] = "teaches_for_work"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MayEnter(AnyFact):
     """They may be in the state it names."""
 
@@ -471,6 +499,8 @@ Fact = (
     | AggravatedByBotch
     | CantDieUntilMet
     | MayStartWith
+    | HeldByTurns
+    | TeachesForWork
 )
 
 

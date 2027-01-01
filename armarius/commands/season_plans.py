@@ -6,6 +6,7 @@ here says anything of a Place, which some of them may not know of."""
 from __future__ import annotations
 
 import secrets
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
@@ -15,6 +16,7 @@ from ..records import (
     MOST_GOAL,
     MOST_SEASONS_IN_RUN,
     MOST_YEARS_AHEAD,
+    SEASONS,
     UNNAMED,
     Activity,
     Character,
@@ -29,11 +31,12 @@ from ..rules import (
     season_hindrance,
     season_label,
     seasons_until,
+    too_little_work,
 )
 from ..seats import seen
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
-from .season_work import order_of, when
+from .season_work import order_of, spent_in, when
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,11 +87,13 @@ class PlanSeason(Command):
         place_id = self._place(change, who)
         said = season_label(context, self.activity)
         if self.later:
+            self._refuse_too_little_work(context, plans, [when(e) for e in changing])
             return self._change_rest(change, name, changing, place_id, said)
         seasons = self._seasons(context)
         for season in seasons[1:]:
             if season in plans:
                 raise Refusal(f"{name} already has a plan for {season}.")
+        self._refuse_too_little_work(context, plans, seasons)
         run_id = _run_id(len(seasons), self.until)
         made = self._made(who, self.activity, place_id, run_id)
         for season in seasons:
@@ -132,6 +137,20 @@ class PlanSeason(Command):
             raise Refusal(
                 f"A season is planned at most {MOST_YEARS_AHEAD} years ahead."
             )
+
+    def _refuse_too_little_work(
+        self,
+        context: RuleContext,
+        plans: dict[SeasonYear, SeasonPlan],
+        seasons: list[SeasonYear],
+    ) -> None:
+        """Refuse what takes them from work they owe in any year of `seasons`."""
+        assert self.activity is not None
+        others = [each for season, each in plans.items() if season not in seasons]
+        for year, count in Counter(each.year for each in seasons).items():
+            spent = spent_in(year, others)
+            if words := too_little_work(context, year, self.activity, count, spent):
+                raise Refusal(words)
 
     def _changing(
         self, held: SeasonPlan | None, plans: dict[SeasonYear, SeasonPlan]
@@ -265,6 +284,11 @@ class SetDefaultPlan(CharacterCommand):
     def changed(self, context: RuleContext) -> Character:
         if self.activity and (stops := season_hindrance(context, self.activity)):
             raise ValueError(stops.words)
+        year = context.saga.date.year
+        if self.activity and (
+            words := too_little_work(context, year, self.activity, len(SEASONS))
+        ):
+            raise ValueError(words)
         return replace(context.character, default_plan=self.activity)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:

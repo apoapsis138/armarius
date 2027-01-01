@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Final
 
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
-from .asking import HasScore, Holds
+from .asking import Answer, HasScore, Holds
 from .conditions import (
     AbilityFact,
     Asked,
@@ -16,13 +16,14 @@ from .conditions import (
     CreatedAsAnotherHouse,
     Fact,
     HasFact,
+    HeldByTurns,
     Measured,
     Opens,
     ZeroAlwaysBotches,
     leaves,
 )
 from .creation import CreationStage
-from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
+from .effects import TARGETS, AmountModifier, OtherPersonIs
 from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .entry_reference import EntryReference
 from .gear import Armor, Weapon
@@ -257,6 +258,11 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             if fact.when
         )
         asked += (
+            (f"modifiers.{i}.when", mod.when)
+            for i, mod in enumerate(entry.modifiers)
+            if isinstance(mod.when, Holds)
+        )
+        asked += (
             (f"grants.reputations.{i}.when", given.when)
             for i, given in enumerate(entry.grants.reputations)
             if given.when
@@ -321,6 +327,14 @@ def _fact_references(
             expected_kind=House,
             may_await=may_await,
         )
+    if isinstance(fact, HeldByTurns):
+        for index, entry_id in enumerate(fact.entries):
+            yield EntryReference(
+                where=f"{where}.entries.{index}",
+                target_id=entry_id,
+                expected_kind=VirtueOrFlaw,
+                may_await=may_await,
+            )
     if not isinstance(fact, AbilityFact):
         return
     field, stage = (

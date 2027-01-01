@@ -17,15 +17,14 @@ from ..records import (
     choices_text,
 )
 from .abilities import Ability
+from .asking import Answer, Holds, IsOfType
 from .shapes import (
     BY_KIND,
     Authored,
     BadField,
     ByKind,
     CatalogEntry,
-    Held,
     check_counts,
-    check_non_blank,
     check_trimmed,
     naming,
 )
@@ -186,32 +185,7 @@ class UsesGear(Authored):
 
 
 #: When a `Modifier` counts.
-Condition = HasState | InCircumstance | OtherPersonIs | UsesGear
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Answer(Authored):
-    """One answer to one blank of the entry that has it."""
-
-    blank: str
-    value: str
-
-    def __post_init__(self) -> None:
-        check_non_blank(self.blank, "the blank an answer is to")
-        check_non_blank(self.value, "an answer")
-
-    @property
-    def key(self) -> tuple[str, str]:
-        return self.blank, self.value
-
-    def was_given(self, held: Held) -> bool:
-        """Whether that blank of `held` is filled with that value."""
-        return any((c.blank, c.value) == self.key for c in held.choices)
-
-
-def never_both(one: Answer | None, other: Answer | None) -> bool:
-    """Whether those are two answers to one blank, which no copy has both of."""
-    return bool(one and other and one.blank == other.blank and one != other)
+Condition = HasState | InCircumstance | OtherPersonIs | UsesGear | IsOfType | Holds
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

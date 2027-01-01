@@ -289,9 +289,12 @@ from .seasons import (
     season_gains,
     season_hindrance,
     season_label,
+    season_use,
     seasons_until,
+    teaching_use,
     with_gains,
 )
+from .seasons_of_work import YearsWork, seasons_of_work, too_little_work
 from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
@@ -427,6 +430,7 @@ __all__ = [
     "SystemDice",
     "TimeOfLife",
     "Today",
+    "YearsWork",
     "abilities_from",
     "ability_access",
     "ability_held",
@@ -640,6 +644,8 @@ __all__ = [
     "season_gains",
     "season_hindrance",
     "season_label",
+    "season_use",
+    "seasons_of_work",
     "seasons_until",
     "set_art_xp",
     "set_fatigue",
@@ -671,7 +677,9 @@ __all__ = [
     "take_starting_spell",
     "take_with_gifts",
     "takes_no_year",
+    "teaching_use",
     "times",
+    "too_little_work",
     "touches_abilities",
     "travel_loss",
     "virtue_points",

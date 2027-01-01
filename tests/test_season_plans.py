@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from conftest import MAY_CAST, assert_refused_unchanged, new_saga, writer_on
+from season_kit import SPRING, STUDY, THEORY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear, first_morning, last_night
 from armarius.catalog import load_definitive_edition
@@ -28,7 +29,6 @@ from armarius.commands import (
     PlanSeason,
     Put,
     RecordsRead,
-    Result,
     Seat,
     SetDate,
     SetDefaultPlan,
@@ -71,10 +71,8 @@ from armarius.store import KINDS, InvalidRecord, SagaReader, SagaStore
 from armarius.store.transfer import export_saga, import_saga
 
 ANA, BEN, SG, OTHER = Seat("ana"), Seat("ben"), Seat("sg"), Seat("other")
-SPRING, SUMMER = SeasonYear("Spring", 1220), SeasonYear("Summer", 1220)
-THEORY = PlanSubject(ability_id="ab_magic_theory")
+SUMMER = SeasonYear("Summer", 1220)
 AWARENESS = PlanSubject(ability_id="ab_awareness")
-STUDY = Activity(name="exposure", subjects=(THEORY,))
 WATCH = Activity(name="exposure", subjects=(AWARENESS,))
 BOTH = Activity(name="exposure", subjects=(THEORY, AWARENESS))
 LOST = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_nothing"),))
@@ -126,41 +124,10 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
         yield single
 
 
-def plans(path: Path, who: str = "marcus") -> list[SeasonPlan]:
-    with SagaReader.open(path) as saga:
-        return [stored.record for stored in saga.season_plans(character_id=who)]
-
-
-def planning(
-    path: Path,
-    actor: Actor,
-    season: SeasonYear = SPRING,
-    activity: Activity | None = STUDY,
-    who: str = "marcus",
-    **said: Any,
-) -> PlanSeason:
-    """The Command of somebody who has read the character and their plans."""
-    with SagaReader.open(path) as saga:
-        read = saga.versions([who]) | {
-            stored.record.id: stored.version
-            for stored in saga.season_plans(character_id=who)
-        }
-    asked: dict[str, Any] = {"read": RecordsRead({who: 0} | read)} | said
-    return PlanSeason(
-        actor=actor, character_id=who, season=season, activity=activity, **asked
-    )
-
-
 def plan(writer: SingleWriter, path: Path, actor: Actor = ANA, **said: Any) -> Applied:
     done = writer.submit(planning(path, actor, **said)).result(10)
     assert isinstance(done, Applied), done
     return done
-
-
-def advance(writer: SingleWriter, path: Path, actor: Actor | None = None) -> Result:
-    with SagaReader.open(path) as saga:
-        read = WholeSaga(saga.change_counter)
-    return writer.submit(AdvanceSeason(actor=actor or Desk(), read=read)).result(10)
 
 
 def character(path: Path, who: str = "marcus") -> Character:

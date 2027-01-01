@@ -5,9 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated
 
-from .asking import Holds, IsOfType, JudgedAtTable
+from .asking import Answer, Holds, IsOfType, JudgedAtTable
 from .conditions import Asked, Measured, Not, leaves, states_named
-from .effects import Answer
 from .shapes import BY_KIND, Authored, BadField, Citation, check_trimmed
 from .vocabulary import Strength
 

@@ -9,6 +9,7 @@ from typing import Final, Literal
 from .. import records
 from ..records import CHARACTERISTICS, Kept
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
+from .asking import Answer
 from .conditions import (
     AggravatedByBotch,
     AnyOf,
@@ -24,6 +25,7 @@ from .conditions import (
     HasFact,
     HasScore,
     HasTheGift,
+    HeldByTurns,
     Holds,
     HoldsKindVirtue,
     HoldsShare,
@@ -42,6 +44,7 @@ from .conditions import (
     ReservesOfStrength,
     SickUnlessOnFoot,
     SleepsPoorly,
+    TeachesForWork,
     TerrorsAtNight,
     TrainedIn,
     UsesUntrained,
@@ -64,7 +67,6 @@ from .creation import (
     XpIncrease,
 )
 from .effects import (
-    Answer,
     HasState,
     InCircumstance,
     Modifier,
@@ -311,6 +313,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     WeakenedByCircumstances,
                     TerrorsAtNight,
                     SleepsPoorly,
+                    TeachesForWork,
                 ),
                 _f(nested=_FACT),
             ),
@@ -320,6 +323,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
             MayStartWith: _f(nested=_FACT, plain="words"),
+            HeldByTurns: _f("entries", _FACT),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),

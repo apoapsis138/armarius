@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear, next_season, season_of
 from ..catalog import Catalog
 from ..records import (
     LAST_YEAR,
+    MOST_YEARS_AHEAD,
     SEASONS,
     UNNAMED,
     Activity,
@@ -28,6 +29,7 @@ from ..rules import (
     season_gains,
     season_hindrance,
     season_label,
+    too_little_work,
     with_gains,
 )
 from ..store import SagaReads
@@ -40,6 +42,12 @@ def when(plan: SeasonPlan) -> SeasonYear:
 
 def order_of(season: SeasonYear) -> tuple[int, int]:
     return season.year, SEASONS.index(season.season)
+
+
+def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
+    """What they do with each season of that year that is planned or worked out.
+    One in which they could do nothing was given to nothing of their own."""
+    return [each.activity for each in plans if each.year == year and not each.missed]
 
 
 @dataclass(frozen=True, slots=True)
@@ -244,14 +252,29 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
         return " That is as far as they meant to go."
     if left:
         return ""
-    taken = {when(each) for each in plans}
-    season = next_season(when(spent))
-    while season in taken:
-        season = next_season(season)
-    if season.year > LAST_YEAR:
-        return ""
+    season = _next_to_spend(context, spent, plans)
+    if season is None:
+        return " They have no season free to go on with it."
     more = replace(
         spent, id="", year=season.year, season=season.season, applied=False, gains=()
     )
     working.plan(more)
     return f" They are to go on with it in {season}."
+
+
+def _next_to_spend(
+    context: RuleContext, spent: SeasonPlan, plans: list[SeasonPlan]
+) -> SeasonYear | None:
+    """The first season after `spent` that isn't planned, and can go to the same
+    and leave them the work they owe. None if none can in all the years a season
+    may be planned for."""
+    taken = {when(each) for each in plans}
+    season = next_season(when(spent))
+    while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
+        others = spent_in(season.year, plans)
+        if season not in taken and not too_little_work(
+            context, season.year, spent.activity, others=others
+        ):
+            return season
+        season = next_season(season)
+    return None
