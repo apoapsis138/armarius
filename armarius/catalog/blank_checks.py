@@ -290,7 +290,11 @@ def _check_aims(entry: VirtueOrFlaw) -> None:
     for index, modifier in enumerate(entry.modifiers):
         if not modifier.chosen:
             continue
-        may_be = AIMED_BY["art" if isinstance(modifier, Ratio) else modifier.total]
+        may_be = (
+            modifier.may_be_chosen
+            if isinstance(modifier, Ratio)
+            else AIMED_BY[modifier.total]
+        )
         with naming("modifiers", index, "chosen"):
             blank = aims.get(modifier.chosen)
             if not blank or blank.if_chosen not in (None, modifier.if_chosen):

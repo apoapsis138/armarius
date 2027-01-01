@@ -23,7 +23,7 @@ from .conditions import (
     leaves,
 )
 from .creation import CreationStage
-from .effects import TARGETS, AmountModifier, OtherPersonIs
+from .effects import TARGETS, AmountModifier, OtherPersonIs, Ratio
 from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .entry_reference import EntryReference
 from .gear import Armor, Weapon
@@ -53,6 +53,15 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     expected_kind=House,
                 )
             )
+        if isinstance(mod, Ratio):
+            refs += [
+                EntryReference(
+                    where=f"modifiers.{index}.ability_groups.{at}",
+                    target_id=group,
+                    expected_kind=AbilityGroup,
+                )
+                for at, group in enumerate(mod.ability_groups)
+            ]
         if not isinstance(mod, AmountModifier):
             continue
         if mod.total in STAGE_TOTALS and mod.target is not None:

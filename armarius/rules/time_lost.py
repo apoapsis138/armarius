@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Final, Literal
 
 from ..calendarium import SeasonYear, days_in, nights_between, season_of
 from ..catalog import DE_BOOK, Citation
 from ..records import Character, DaysHurt, SagaDate
+from .breakdown import RatioLine
 from .condition import has_days, is_incapacitated
 from .context import RuleContext
 from .ledger import joined
@@ -41,11 +43,32 @@ class TimeLost:
     #: Whether wounds alone left them no month of it.
     all_to_wounds: bool = False
 
-    def left_of(self, total: int) -> int:
-        """What is left of an Advancement Total: half of it, if halved, and then a
-        third less for each month lost, rounded up (DE pp. 379, 405)."""
-        total = total // 2 if self.halved else total
-        return -(-total * (MONTHS_IN_SEASON - self.months) // MONTHS_IN_SEASON)
+    @property
+    def ratios(self) -> tuple[RatioLine, ...]:
+        """What each changes of an Advancement Total: half of it, if halved, and
+        then a third less for each month lost, rounded up (DE pp. 379, 405)."""
+        found: list[RatioLine] = []
+        if self.halved:
+            found.append(
+                RatioLine(
+                    source_id="wounds",
+                    label="Wounds",
+                    change="multiply",
+                    part=Fraction(1, 2),
+                    citation=WOUNDS_CITATION,
+                )
+            )
+        if self.months:
+            found.append(
+                RatioLine(
+                    source_id="months_lost",
+                    label="Months lost",
+                    change="left",
+                    part=Fraction(MONTHS_IN_SEASON - self.months, MONTHS_IN_SEASON),
+                    citation=DISTRACTION_CITATION,
+                )
+            )
+        return tuple(found)
 
     @property
     def words(self) -> str:

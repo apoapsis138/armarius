@@ -16,6 +16,7 @@ from ..catalog import (
     LONG_TEXT,
     RATIO_ONLY,
     STAGE_TOTALS,
+    STUDY_TOTALS,
     AbilityType,
     AnyModifier,
     BarredFrom,
@@ -72,6 +73,7 @@ HermeticFact = Literal["", "trained", "barred"]
 _UNOFFERED: Final[frozenset[TotalKind]] = (
     STAGE_TOTALS
     | RATIO_ONLY
+    | STUDY_TOTALS
     | frozenset[TotalKind](
         {
             "protection",

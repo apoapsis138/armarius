@@ -46,6 +46,7 @@ from armarius.catalog import (
     DE_BOOK,
     RATIO_ONLY,
     STAGE_TOTALS,
+    STUDY_TOTALS,
     Ability,
     ArtEntry,
     Catalog,
@@ -312,7 +313,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
             **({"target": targets[total]} if total in targets else {}),
         }
         for total in get_args(TotalKind)
-        if total not in RATIO_ONLY
+        if total not in RATIO_ONLY | STUDY_TOTALS
     ]
     write_entries(
         tmp_path / "pack.json",
@@ -351,7 +352,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     assert circumstances_no_roll_can_claim(pack) == [
         f"vf_everywhere: {total!r} on {total}"
         for total in get_args(TotalKind)
-        if total not in CLAIMABLE | AWAITING_A_ROLL | RATIO_ONLY
+        if total not in CLAIMABLE | AWAITING_A_ROLL | RATIO_ONLY | STUDY_TOTALS
     ]
 
 

@@ -410,9 +410,11 @@ Everyone who can open the sheet reads these.
 
 Every Ability the character has, by category, with its Specialty, its score and its experience. A score in brackets is the one in use, where something changes it. Choose an Ability to read about it in the Inspector. A long one has [More](help:read-in-full).
 
-- **Add** lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
-- **Edit** changes the experience and the Specialty. The window says the score it comes to, and what the next one takes.
-- **Delete** takes one off.
+Their storyguide can correct all of it here. Their player changes only the Specialty: experience is spent on the [Creation Worksheet](help:creation-worksheet) while a character is In Creation, and comes from their [seasons](help:ways-to-learn) once they are In Play.
+
+- **Add**, for their storyguide, lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
+- **Edit** changes the Specialty and, for their storyguide, the experience. The window says the score it comes to, and what the next one takes.
+- **Delete**, for their storyguide, takes one off.
 
 Experience a House, a Virtue or a Flaw gave for free can't be taken below what it gave, and such an Ability can't be deleted.
 
@@ -420,7 +422,7 @@ Right-clicking an Ability (or pressing `Menu` or `Shift+F10`) opens a menu of wh
 
 Parma Magica and Penetration are never rolled (DE p. 87), so a roll with either is refused.
 
-**While a character is In Creation**, their player buys Abilities on the [Worksheet](help:creation-worksheet-abilities), and changes only a Specialty here. Their storyguide can change everything here, but should take back what was bought on the Worksheet there.
+**While a character is In Creation**, their storyguide should take back what was bought on the [Worksheet](help:creation-worksheet-abilities) there, and not here.
 
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
@@ -489,7 +491,7 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 
 **Elemental Magic.** At character creation, "assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms" (DE p. 77): Aquam, Auram, Ignem and Terram. Armarius adds this for you, rounding up each Form's half as the book's example does, and the Inspector says how much came from each. The book doesn't say how it combines with Affinity with (Art). Armarius increases only the points you assigned, not the shared ones.
 
-**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their player and their storyguide. While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
+**Edit** changes the experience in all fifteen Arts in one window, which shows the score each would have and the experience its next score needs. It is there once a character who [can work Hermetic magic](help:section-who-may-cast) is In Play, for their storyguide, who can correct a score with it. A player's Arts improve through their [seasons](help:ways-to-learn). While they are In Creation, experience is spent on the [Creation Worksheet](help:creation-worksheet).
 
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 

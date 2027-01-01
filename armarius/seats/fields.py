@@ -168,21 +168,16 @@ def _counted_spells(character: Character, held: tuple[TakenEntry, ...]) -> objec
     )
 
 
-def _counted_arts(character: Character, held: tuple[ArtXp, ...]) -> object:
-    """In Creation all their experience, since a Command spends it."""
-    return Counter(held) if character.play_state == "In Creation" else None
+def _counted_arts(_: Character, held: tuple[ArtXp, ...]) -> object:
+    """All of them, since a Command spends experience In Creation and the end of
+    a season gives it In Play. Their order says nothing."""
+    return Counter(held)
 
 
-def _counted_xp(character: Character, held: tuple[AbilityXp, ...]) -> object:
-    """In Creation all but the specialties, since a Command spends the
-    experience; In Play only what was given. Their order says nothing."""
-    if character.play_state == "In Creation":
-        return Counter(replace(ability, specialty="") for ability in held)
-    return Counter(
-        (ability.id, ability.detail, ability.granted_xp, ability.grants)
-        for ability in held
-        if ability.grants
-    )
+def _counted_xp(_: Character, held: tuple[AbilityXp, ...]) -> object:
+    """The Abilities and their experience, in any order, but not their
+    specialties."""
+    return Counter(replace(ability, specialty="") for ability in held)
 
 
 def _open(*names: str) -> Shape:

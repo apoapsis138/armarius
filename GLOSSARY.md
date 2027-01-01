@@ -574,6 +574,11 @@ How a date is read as a season and a year. Seasons are whole months, Spring
 beginning in March, and a Winter keeps the year it began in.
 _Avoid_: Calendar system, season rules
 
+**Gain (of a season's study)**:
+The book's three steps (DE p. 376): the **Source Quality**, the **Advancement
+Total** it makes, and the **experience gained** of that, which a **Gain Limit**
+may hold to a score.
+
 **Season plan**:
 What one character is to do with one season. It may be changed until the season
 ends, which applies it, and it is then kept as what they did. Their storyguide

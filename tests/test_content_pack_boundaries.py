@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any, Self
 
 import pytest
-from conftest import JSON_VALUES, new_saga, writer_on
+from catalog_kit import HALVED
+from conftest import JSON_VALUES, made_up_pack, new_saga, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 from pack_kit import pack_entry, write_raw_pack, write_sample_pack
@@ -839,3 +840,86 @@ def test_a_pack_folder_changed_anyhow_is_read_or_refused_and_nothing_else(
             read_pack(folder).entries()
         except CatalogError as error:
             assert made not in str(error)
+
+
+LEARNING = {"kind": "studying"}
+GAINING = {**HALVED, "total": "experience_gained", "when": LEARNING}
+WRITING = {**LEARNING, "role": "teacher", "sources": ["teaching", "writing"]}
+LANGUAGES = {"ability_groups": ["abgroup_languages"]}
+
+
+@pytest.mark.parametrize(
+    ("written", "where", "words"),
+    [
+        ({**HALVED, "chosen": "x"}, "ratio.chosen", "adds no Art"),
+        ({**HALVED, **LANGUAGES}, "ratio.ability_groups", "no Ability studied"),
+        ({**HALVED, "when": LEARNING}, "ratio.when", "a studying condition"),
+        ({**GAINING, "when": None}, "ratio.when", "a studying condition"),
+        ({**GAINING, "all_but": True}, "ratio.all_but", "nothing studied"),
+        ({**GAINING, "chosen": "x"}, "chosen", "no such blank"),
+        ({**GAINING, "chosen": "words"}, "modifiers.0.chosen", "can't name"),
+        (
+            {"total": "source_quality", "kind": "unstacked", "amount": 1}
+            | {"when": LEARNING},
+            "unstacked.total",
+            "always adds up",
+        ),
+        (
+            {**GAINING, "chosen": "x", **LANGUAGES},
+            "ratio.ability_groups",
+            "not both",
+        ),
+        (
+            {**GAINING, "ability_groups": ["abgroup_naps"]},
+            "modifiers.0.ability_groups.0",
+            "abgroup_naps",
+        ),
+        (
+            {**GAINING, "total": "source_quality", **LANGUAGES},
+            "ratio.ability_groups",
+            "the whole season's",
+        ),
+        (
+            {**GAINING, "total": "source_quality", "chosen": "x"},
+            "ratio.chosen",
+            "the whole season's",
+        ),
+        ({**GAINING, "when": WRITING}, "ratio.when", "only a Source Quality"),
+        *(
+            ({**GAINING, "when": {**LEARNING, **said}}, f"ratio.when.{where}", words)
+            for said, where, words in (
+                ({"sources": ["naps"]}, "studying.sources.0", "'exposure'"),
+                ({"role": "parent"}, "studying.role", "'learner' or 'teacher'"),
+                ({"sources": ["vis", "vis"]}, "studying.sources", "named once"),
+                ({"sources": ["writing"]}, "studying.sources", "nobody learns"),
+                ({"role": "teacher"}, "studying.sources", "name what they teach"),
+                (
+                    {"sources": ["vis"], "role": "teacher"},
+                    "studying.sources",
+                    "nobody else",
+                ),
+            )
+        ),
+        (
+            {"total": "source_quality", "amount": -1, "floor": 1, "when": LEARNING},
+            "floor",
+            "has a floor",
+        ),
+    ],
+)
+def test_a_study_rule_no_season_could_follow_refuses_the_whole_pack(
+    tmp_path: Path, written: dict[str, Any], where: str, words: str
+):
+    entry = {
+        "id": "vf_bookish",
+        "kind": "virtue",
+        "name": "Bookish",
+        "size": "minor",
+        "category": "general",
+        "blanks": [{"name": "words", "kind": "words"}],
+        "modifiers": [written],
+    }
+    with pytest.raises(CatalogError) as raised:
+        made_up_pack(tmp_path, entry, base=load_definitive_edition())
+    assert where in str(raised.value)
+    assert words in str(raised.value)
