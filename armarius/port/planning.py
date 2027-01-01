@@ -178,6 +178,8 @@ def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> Section
             (gives, f"✘ {spent.problem}" if spent.problem else gained or _NOWHERE),
             ("Place", spent.place or _NOWHERE),
         ]
+        if spent.book:
+            facts.insert(2, ("Book", spent.book))
     if all_of.standing != "anyone":
         if season.default:
             own = found.character.default_plan == season.default.activity
@@ -300,6 +302,7 @@ def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
     gained = _gains(context, spent.gained, named=True)
     facts = (
         ("Subject", _subjects(context, spent.activity)),
+        ("Book", spent.book),
         ("Gave" if spent.applied else "Would give", gained),
         ("Place", spent.place),
         ("Until", f"a score of {spent.goal}" if spent.goal else ""),

@@ -347,6 +347,17 @@ class Catalog:
             None,
         )
 
+    def literacy(self) -> Ability | None:
+        """The Ability that lets its holder read, the first loaded if several do."""
+        return next(
+            (
+                e
+                for e in self.entries.values()
+                if isinstance(e, Ability) and e.is_literacy
+            ),
+            None,
+        )
+
     def grouped(self, *groups: str) -> frozenset[str]:
         """The id of every Ability in those `AbilityGroup`s, with those of each
         group that adds to one of them."""

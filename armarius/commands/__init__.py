@@ -2,6 +2,7 @@
 Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
+from .books import AddBook, DeleteBook, EditBook
 from .bound import BoundRoll, FallsShort, falls_short
 from .calendar_entries import (
     MOST_COVENANTS_TOLD,
@@ -137,6 +138,7 @@ from .raw_vis import (
     SetTaintedVisUsed,
     TaintMark,
 )
+from .reading import OpenBook, books_had, in_their_season, opened
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
@@ -237,6 +239,7 @@ __all__ = [
     "WHO_ROLLS_HOST_ONLY",
     "AbilityDraft",
     "Actor",
+    "AddBook",
     "AddCalendarEntry",
     "AddCondition",
     "AddEmptySource",
@@ -274,6 +277,7 @@ __all__ = [
     "CreationXpDraft",
     "DeclareLabSeasons",
     "Delete",
+    "DeleteBook",
     "DeleteCalendarEntry",
     "DeleteCondition",
     "DeleteHouseRule",
@@ -284,6 +288,7 @@ __all__ = [
     "Draft",
     "DrawOnReserves",
     "DropVirtueOrFlaw",
+    "EditBook",
     "EditCalendarEntry",
     "EditCondition",
     "EditPlace",
@@ -315,6 +320,7 @@ __all__ = [
     "MovingEntry",
     "NeedsConfirmation",
     "NoteDeed",
+    "OpenBook",
     "OpenableType",
     "OverdidIt",
     "OwnCondition",
@@ -394,6 +400,7 @@ __all__ = [
     "XpSpend",
     "ask",
     "auras_today",
+    "books_had",
     "clean_saga_line",
     "condition_clears_on",
     "current_saga_details",
@@ -403,9 +410,11 @@ __all__ = [
     "entered_roll_probe",
     "falls_short",
     "in_their_lesson",
+    "in_their_season",
     "kinds_on",
     "lacking_plans",
     "lesson_of",
+    "opened",
     "place_held",
     "saga_details_problem",
     "sigils_held",

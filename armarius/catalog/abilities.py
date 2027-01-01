@@ -68,6 +68,8 @@ class Ability(CatalogEntry):
     magus_default: bool = False
     #: Whether it is what teaching a class uses (DE p. 378).
     is_teaching: bool = False
+    #: Whether a score in it lets them read and write (DE p. 378).
+    is_literacy: bool = False
     #: Whether working at it is labor, which wounds stop (DE p. 405).
     is_craft: bool = False
     #: Whether using a Supernatural one may take getting through Magic
