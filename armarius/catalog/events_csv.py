@@ -122,7 +122,7 @@ def read_events(path: Path) -> tuple[ReadEvent, ...]:
             raise _refused(f"The file holds more than {MOST_EVENT_ROWS} events.")
         if any(cells[len(header[1]) :]):
             raise _refused(
-                "This row has more cells than the first row has columns.",
+                "This row has more cells than there are column names.",
                 todo="Put quotation marks around a name that holds a comma.",
                 row=row,
             )
@@ -189,14 +189,14 @@ def _columns(row: int, header: list[str]) -> dict[str, int]:
             continue
         if name in found:
             raise _refused(
-                "The first row names this column twice.", column=name, row=row
+                "The column names list this one twice.", column=name, row=row
             )
         found[name] = at
     for name in _NEEDED_COLUMNS:
         if name not in found:
             raise _refused(
-                "The first row has no column with this name.",
-                todo="Name the columns in the first row, separated by commas.",
+                "No column has this name.",
+                todo="Name the columns in the first row that isn't blank, separated by commas.",
                 column=name,
                 row=row,
             )

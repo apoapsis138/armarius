@@ -111,6 +111,11 @@ def test_blank_lines_may_come_before_the_column_names(tmp_path: Path) -> None:
     path.write_text(f"\n,,\n{HEADER}\n{GOOD}", encoding="utf-8")
 
     assert [each.name for each in read_events(path)] == ["Fair"]
+    path.write_text("\nname,recurs\nFair,yearly", encoding="utf-8")
+    with pytest.raises(EventsRefused) as refused:
+        read_events(path)
+    assert refused.value.problem.row == 2
+    assert "first row that isn't blank" in repr(refused.value.problem)
 
 
 def test_a_spreadsheets_file_is_read_with_every_way_of_recurring(
