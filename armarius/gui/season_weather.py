@@ -42,7 +42,7 @@ from PySide6.QtGui import (
 )
 
 from .. import settings
-from ..models import Season
+from ..records import Season
 from ..style.palettes import (
     HEAT_HAZE,
     MAPLE_LEAVES,
@@ -441,8 +441,7 @@ EVERYWHERE = 100_000.0
 def _scale(painter: QPainter) -> float:
     """The scale of the pixels `painter` draws to (a window's backing
     store, or the picture a window is rendered to), not the window's own."""
-    engine = painter.paintEngine()
-    target = engine.paintDevice() if engine is not None else None
+    target = painter.paintEngine().paintDevice()
     return (target or painter.device()).devicePixelRatioF()
 
 

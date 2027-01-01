@@ -9,10 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from .. import port
 from ..commands import Applied, NeedsConfirmation, Refused
@@ -33,10 +32,11 @@ from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from . import cautions, medallions, motion, quick_toggles
 from .form_window import FormWindow
 from .move_told import MoveTold
-from .open_saga import SAGA_CONTENT
-from .pictures import why_not_drawn
+from .open_saga import SAGA_CONTENT, OpenSaga
 from .places import Place
 from .player_view import switch_view
+from .portrait_choice import change_portrait
+from .season_turn import SeasonShow
 from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
@@ -63,6 +63,7 @@ class Changes:
         #: The month the Calendarium is turned to; None for the Saga date's.
         self._month: int | None = None
         self.move_told = MoveTold(self.ask_act)
+        self.season_show = SeasonShow(window)
 
     @property
     def source(self) -> Source | None:
@@ -86,12 +87,17 @@ class Changes:
         self._redraw_after_menu = False
         self._just_made = self._month = None
         self.move_told.forget()
+        self.season_show.stop()
         self._chosen_years.clear()
         clear_xp_memory()
         close_readings(self.window)
 
     def switch_view(self) -> None:
         switch_view(self.window)
+
+    def follow(self, saga: OpenSaga) -> None:
+        saga.changed.connect(self.on_saga_changed)
+        saga.seasons.turned.connect(self.season_show.play)
 
     def on_saga_changed(self) -> None:
         """Redraw the page, deferring while a context menu is open so it isn't
@@ -194,38 +200,7 @@ class Changes:
         return None
 
     def change_portrait(self, edits: port.PortraitEdits) -> None:
-        """Ask for a picture and have it kept as a portrait. For one who has a
-        portrait already, ask first, as they may want none."""
-        window, another = self.window, edits.another
-        if another is not None:
-            prompt = another.yes_request()
-            box = FormWindow[bool, bool](
-                prompt,
-                lambda: prompt,
-                lambda agreed: agreed,
-                window.palette_,
-                window,
-                window.ask,
-            )
-            box.offer("Remove", False)
-            window.ask(box)
-            if not box.outcome:
-                if box.outcome is not None:
-                    self.ask_act(edits.act(None))
-                return
-        folder = Path.home() / "Pictures"
-        start = folder if folder.is_dir() else folder.parent
-        kinds = "PNG files (*.png *.jpg *.jpeg *.webp)"
-        chosen = QFileDialog.getOpenFileName(window, edits.choosing, str(start), kinds)
-        if not chosen[0]:
-            return
-        picture = port.read_picture(Path(chosen[0]))
-        if isinstance(picture, Told):
-            self._tell(picture)
-        elif why := why_not_drawn(picture):
-            window.tell("Choose a portrait", f"{edits.keeps} {why}".strip())
-        else:
-            self.ask_act(edits.act(picture))
+        change_portrait(self.window, edits, self.ask_act, self._tell)
 
     def _ask_form(self, opening: Opening) -> Applied | None:
         request, answering = opening.request, opening.evaluator

@@ -268,7 +268,7 @@ class MainWindow(QMainWindow):
         try:
             self.saga = OpenSaga(path, self, catalog=self.catalog)
             joined.close_session(self)
-            self.saga.changed.connect(self.changes.on_saga_changed)
+            self.changes.follow(self.saga)
             self.redraw()
         except (StoreError, OSError) as error:
             self._give_up(error, path)
