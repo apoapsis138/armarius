@@ -42,7 +42,7 @@ from .forms import (
 #: can be taken for none.
 _NO_PARENT, _INSIDE = "none", "inside:"
 #: What a day pick's answers start with, by which of the three a rating names.
-_KIND, _ENTRY, _NAMED = "kind:", "entry:", "day:"
+_KIND, _ENTRY, _EVENT = "kind:", "entry:", "day:"
 _DAY_KINDS: Final[Mapping[DayKind, str]] = {
     "sunday": "Sunday",
     "holy_day": "Holy day",
@@ -203,7 +203,7 @@ def _offers(
         if each.storyguide_id in ("", runs)
     ]
     days = {f"{_KIND}{kind}": label for kind, label in _DAY_KINDS.items()}
-    days |= {f"{_NAMED}{each.id}": each.name for each in catalog.named_days}
+    days |= {f"{_EVENT}{each.id}": each.name for each in catalog.events}
     days |= {
         f"{_ENTRY}{each.id}": each.name
         for each in sorted(entries, key=lambda each: (each.name.casefold(), each.id))
@@ -464,7 +464,7 @@ def _day_value(rating: DayRating) -> str:
         return f"{_KIND}{rating.day_kind}"
     if rating.entry_id is not None:
         return f"{_ENTRY}{rating.entry_id}"
-    return f"{_NAMED}{rating.named_day}"
+    return f"{_EVENT}{rating.event}"
 
 
 def _unpicked(blocks: Iterable[Block]) -> str:
@@ -526,4 +526,4 @@ def _day_rating(block: Ticked) -> DayRating:
         )
     if day.startswith(_ENTRY):
         return DayRating(rating=rating, entry_id=day.removeprefix(_ENTRY))
-    return DayRating(rating=rating, named_day=day.removeprefix(_NAMED))
+    return DayRating(rating=rating, event=day.removeprefix(_EVENT))

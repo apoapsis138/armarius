@@ -60,7 +60,8 @@ BOG_LORE: dict[str, Any] = {
 }
 TURNIP_FAIR: dict[str, Any] = {
     "id": "practice:turnip_fair",
-    "kind": "named_day",
+    "kind": "event",
+    "recurs": "yearly",
     "name": "Turnip Fair",
     "month": 6,
     "day": 24,
@@ -745,7 +746,7 @@ def test_replace_refuses_stale_abbreviation_and_invalid_conflict_choices(
 def test_a_folder_brings_back_what_it_dropped_only_if_no_form_writes_its_kind(
     tmp_path: Path, path: Path
 ) -> None:
-    """A named day has no form to move or delete the saga's copy with, as an
+    """An event has no form to move or delete the saga's copy with, as an
     Ability has."""
     evil = {**TURNIP_FAIR, "day_kind": "evil_day"}
 
@@ -768,9 +769,7 @@ def test_a_folder_brings_back_what_it_dropped_only_if_no_form_writes_its_kind(
             gone = newer(f"gone{turn}", MARSH_BORN, FEN_LORE)
             assert isinstance(answer(writer, gone), Applied)
             assert fair() == replace(first, delivered=None)
-            assert [day.day_kind for day in played(writer, path).named_days] == [
-                "holy_day"
-            ]
+            assert [day.day_kind for day in played(writer, path).events] == ["holy_day"]
             restored = newer(f"back{turn}", MARSH_BORN, FEN_LORE, back)
             assert isinstance(answer(writer, restored), Applied)
             assert fair().delivered == fair().entry and _json(fair()) == back

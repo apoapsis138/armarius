@@ -76,7 +76,6 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
-from .days import NamedDay
 from .effects import (
     AIMED_BY,
     TARGETS,
@@ -109,6 +108,7 @@ from .entries import (
     TraditionGift,
     art_kind,
 )
+from .events import Event
 from .field_diffs import FieldDiff
 from .field_roles import FIELD_ROLES, FieldRole
 from .gear import MOST_GEAR_FIGURE, MOST_RANGE, Armor, Coverage, Weapon
@@ -358,6 +358,7 @@ __all__ = [
     "Culture",
     "EntryRef",
     "EntryReference",
+    "Event",
     "Fact",
     "FactName",
     "FactOfBlank",
@@ -401,7 +402,6 @@ __all__ = [
     "ModifierAim",
     "MustSpend",
     "MythicCompanionKind",
-    "NamedDay",
     "NeededSource",
     "NewerPack",
     "NoUntrainedUse",

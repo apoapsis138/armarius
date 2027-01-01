@@ -222,7 +222,8 @@ def test_a_seat_is_told_what_a_source_holds_and_not_what_its_pack_delivered(
         return json.dumps(
             {
                 "id": "practice:fair",
-                "kind": "named_day",
+                "kind": "event",
+                "recurs": "yearly",
                 "name": name,
                 "month": 6,
                 "day": 24,
@@ -251,7 +252,7 @@ def test_a_seat_is_told_what_a_source_holds_and_not_what_its_pack_delivered(
     with writer_on(path) as writer, SagaReader.open(path) as saga:
         for seat in (ANA, SG):
             sent = everything_sent(saga, writer, seat)
-            assert "Named Day: KEPT-FAIR" in sent
+            assert "Event: KEPT-FAIR" in sent
             assert "DELIVERED-FAIR" not in sent and "deleted_fair" not in sent
 
 

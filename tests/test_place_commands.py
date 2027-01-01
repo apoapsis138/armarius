@@ -58,6 +58,7 @@ from armarius.records import (
     DayRating,
     Place,
     Record,
+    Recurrence,
 )
 from armarius.remote import identity as ident
 from armarius.remote.client import parse_remote_view
@@ -84,7 +85,10 @@ OTHERS = replace(OPEN, id="others", name="OTHERS-PLACE", storyguide_id="other")
 GROUND = Place(id="ground", name="Durenmar", known=True)
 HOME = Covenant(id="cov", name="Durenmar", known=True, place_id="ground")
 FEAST = CalendarEntry(
-    id="feast", name="Feast", month=6, day=24, repeat="yearly", day_kind="holy_day"
+    id="feast",
+    name="Feast",
+    recurrence=Recurrence(recurs="yearly", month=6, day=24),
+    day_kind="holy_day",
 )
 SG_FEAST = replace(FEAST, id="sg-feast", storyguide_id="sg", known=True)
 
@@ -352,7 +356,7 @@ def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
         name="Old",
         auras=(
             rated(MAGIC, entry_id="deleted"),
-            rated(FAERIE, named_day="gone:feast"),
+            rated(FAERIE, event="gone:feast"),
         ),
     )
     closed = replace(FEAST, id="closed", storyguide_id="sg")
@@ -362,7 +366,8 @@ def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
         {
             "id": "fair",
             "name": "Fair",
-            "kind": "named_day",
+            "kind": "event",
+            "recurs": "yearly",
             "day_kind": "holy_day",
             "month": 6,
             "day": 24,
@@ -377,7 +382,7 @@ def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
             "text": "Fighting unarmed.",
         },
     )
-    entry, named = "There is no such Calendar entry.", "The catalog has no such named"
+    entry, named = "There is no such Calendar entry.", "The catalog has no such event"
     with writer_on(path, catalog=pack) as seated:
         seated.admit("sg", "storyguide")
         seated.admit("other", "storyguide")
@@ -389,9 +394,9 @@ def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
             (SG_SEAT, SHARED, {"entry_id": "absent"}, entry),
             (SG_SEAT, SHARED, {"entry_id": "hidden"}, entry),
             (OTHER_SEAT, SHARED, {"entry_id": "sg-feast"}, entry),
-            (SG_SEAT, SHARED, {"named_day": "gone:feast"}, named),
-            (SG_SEAT, SHARED, {"named_day": "gone"}, named),
-            (SG_SEAT, SHARED, {"named_day": "brawl"}, named),
+            (SG_SEAT, SHARED, {"event": "gone:feast"}, named),
+            (SG_SEAT, SHARED, {"event": "gone"}, named),
+            (SG_SEAT, SHARED, {"event": "brawl"}, named),
         ):
             asked = _edit(actor, place, auras=(rated(MAGIC, **day),))
             assert_refused_unchanged(seated, path, asked, reason="invalid", match=words)
@@ -401,7 +406,7 @@ def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
             (
                 (SHARED, {"day_kind": "night"}),
                 (SHARED, {"entry_id": "feast"}),
-                (SHARED, {"named_day": "fair"}),
+                (SHARED, {"event": "fair"}),
             ),
             1,
         ):
@@ -409,7 +414,7 @@ def test_an_aura_is_rated_only_for_a_day_there_is(tmp_path: Path):
         _apply(seated, _edit(SG_SEAT, HIDDEN, auras=(rated(MAGIC, entry_id="closed"),)))
         # A day that is gone stays on the aura that had it, and goes on no other.
         _apply(seated, _edit(SG_SEAT, gone, name="Older"))
-        for swapped in ({"named_day": "gone:feast"}, {"entry_id": "deleted"}):
+        for swapped in ({"event": "gone:feast"}, {"entry_id": "deleted"}):
             spread = (rated(DIVINE, **swapped), *gone.auras)
             asked = _edit(SG_SEAT, gone, 6, auras=spread)
             assert_refused_unchanged(seated, path, asked, reason="invalid")
@@ -664,6 +669,7 @@ def test_undo_advance_gives_back_what_was_deleted_changed_and_added(
 
 AURA: dict[str, Any] = {"realm": "magic", "rating": 3}
 NIGHTLY: dict[str, Any] = {"rating": 5, "day_kind": "night"}
+FAIR_DAY: dict[str, Any] = {"rating": 6, "event": "practice:fair"}
 ADDED: dict[str, Any] = {
     "type": "add_place",
     "name": "Dell",
@@ -678,6 +684,7 @@ EDITED: dict[str, Any] = {
     "place_id": "p",
     "read": {"p": 1},
 }
+RATED: dict[str, Any] = {**EDITED, "auras": [{**AURA, "day_ratings": [FAIR_DAY]}]}
 
 
 @pytest.mark.parametrize(
@@ -700,6 +707,12 @@ EDITED: dict[str, Any] = {
         (ADDED, {"auras": [AURA] * 5}),
         (ADDED, {"auras": [{**AURA, "day_ratings": [{"rating": 1}]}]}),
         (ADDED, {"auras": [{**AURA, "day_ratings": [{**NIGHTLY, "x": 1}]}]}),
+        (RATED, {"auras": [{**AURA, "day_ratings": [{**FAIR_DAY, "event": "../e"}]}]}),
+        (RATED, {"auras": [{**AURA, "day_ratings": [{**FAIR_DAY, **NIGHTLY}]}]}),
+        (
+            RATED,
+            {"auras": [{**AURA, "day_ratings": [{"rating": 5, "named_day": "e"}]}]},
+        ),
         (EDITED, {"storyguide_id": ""}),
         (EDITED, {"known": "yes"}),
         (EDITED, {"place_id": "../p"}),

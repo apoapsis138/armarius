@@ -18,7 +18,7 @@ from armarius.rules import Sway, Today, sway_over
 MAGIC, FAERIE = Aura(realm="magic", rating=3), Aura(realm="faerie", rating=5)
 DIVINE, INFERNAL = Aura(realm="divine", rating=4), Aura(realm="infernal", rating=4)
 PLAIN = Today()
-EVE = Today(named_days={"eve": "Midsummer Eve"})
+EVE = Today(events={"eve": "Midsummer Eve"})
 
 
 def _today(*kinds: DayKind, **more: Any) -> Today:
@@ -45,7 +45,7 @@ VILLAGE = _place(
     replace(
         FAERIE,
         rating=2,
-        day_ratings=(_on("night", 4), DayRating(rating=5, named_day="eve")),
+        day_ratings=(_on("night", 4), DayRating(rating=5, event="eve")),
     ),
 )
 #: "Some auras only appear at particular times" (DE p. 409).
@@ -59,7 +59,7 @@ TIED = _place(FAERIE, replace(MAGIC, rating=5))
         (VILLAGE, PLAIN, ("divine", 3, ())),
         (VILLAGE, _today("night"), ("faerie", 4, ("night",))),
         (VILLAGE, EVE, ("faerie", 5, ("Midsummer Eve",))),
-        # One named day comes before any kind of day.
+        # One event comes before any kind of day.
         (
             VILLAGE,
             replace(EVE, kinds=frozenset({"night"})),
@@ -102,7 +102,7 @@ TIED = _place(FAERIE, replace(MAGIC, rating=5))
         (_place(), PLAIN, None),
         # A day the catalog no longer has, or that isn't today, changes nothing.
         (
-            _place(_rated(FAERIE, DayRating(rating=9, named_day="gone:feast"))),
+            _place(_rated(FAERIE, DayRating(rating=9, event="gone:feast"))),
             EVE,
             ("faerie", 5, ()),
         ),

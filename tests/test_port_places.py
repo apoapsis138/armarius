@@ -36,6 +36,7 @@ from armarius.records import (
     DayRating,
     Place,
     Record,
+    Recurrence,
     SagaDate,
     SagaInfo,
 )
@@ -50,9 +51,7 @@ FEAST_DAY = SagaInfo(name="Matrix", date=SagaDate(year=1220, month=6, day=24))
 FEAST = CalendarEntry(
     id="feast",
     name="Old Feast Day",
-    month=6,
-    day=24,
-    repeat="yearly",
+    recurrence=Recurrence(recurs="yearly", month=6, day=24),
     day_kind="neither",
 )
 SG_FEAST = replace(FEAST, id="sg-feast", name="CLOSED-DAY", storyguide_id="sg")
@@ -436,7 +435,7 @@ def test_a_divine_aura_offers_the_books_usual_ratings(tmp_path: Path) -> None:
 
 
 def test_a_day_that_is_gone_can_still_be_kept(tmp_path: Path) -> None:
-    gone = DayRating(rating=5, named_day="pack:old_day")
+    gone = DayRating(rating=5, event="pack:old_day")
     place = replace(WOOD, auras=(replace(MAGIC, day_ratings=(gone,)),))
     path = _saga(tmp_path, place)
     asked = _ask(path, EditPlaceForm(place_id="wood"))

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 
-from ..catalog import NamedDay
+from ..catalog import Event
 from ..records import (
     UNNAMED,
     Aura,
@@ -238,10 +238,10 @@ def _refuse_unknown_day(change: Change, place: Place, rating: DayRating) -> None
             or stored.record.storyguide_id not in ("", place.storyguide_id)
         ):
             raise Refusal("There is no such Calendar entry.")
-    if rating.named_day is not None and not isinstance(
-        change.catalog.get(rating.named_day), NamedDay
+    if rating.event is not None and not isinstance(
+        change.catalog.get(rating.event), Event
     ):
-        raise Refusal("The catalog has no such named day.")
+        raise Refusal("The catalog has no such event.")
 
 
 def _aura_words(old: Place, new: Place) -> tuple[str, ...]:

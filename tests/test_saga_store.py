@@ -22,6 +22,7 @@ from armarius.records import (
     Covenant,
     Place,
     Record,
+    Recurrence,
     SagaDate,
     SagaInfo,
     owner_of,
@@ -647,9 +648,7 @@ def _sample_record_for_kind(
         return CalendarEntry(
             id=record_id,
             name="Midsummer",
-            month=6,
-            day=24,
-            repeat="yearly",
+            recurrence=Recurrence(recurs="yearly", month=6, day=24),
             day_kind="neither",
             storyguide_id=storyguide_id,
         )

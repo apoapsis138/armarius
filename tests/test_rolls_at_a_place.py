@@ -58,6 +58,7 @@ from armarius.records import (
     DayRating,
     Place,
     Record,
+    Recurrence,
     SagaDate,
 )
 from armarius.remote import identity as ident
@@ -263,7 +264,10 @@ def test_a_place_its_asker_cant_read_is_refused_as_one_that_isnt_there(
     tmp_path: Path, place_id: str
 ):
     feast = CalendarEntry(
-        id="feast", name="Feast", month=6, day=24, repeat="yearly", day_kind="holy_day"
+        id="feast",
+        name="Feast",
+        recurrence=Recurrence(recurs="yearly", month=6, day=24),
+        day_kind="holy_day",
     )
     path = tmp_path / f"{INFO.name}.armarius"
     dice = Falls(*[5] * 50)
@@ -315,32 +319,30 @@ def test_a_reason_rests_only_on_days_its_reader_may_know_of(
     own = CalendarEntry(
         id="own",
         name="OWN-DAY",
-        repeat="yearly",
+        recurrence=Recurrence(recurs="yearly", **marks),
         day_kind="holy_day",
         storyguide_id="sg",
-        **marks,
     )
     with _saga(tmp_path, mound, own, date=date) as (writer, saga):
         for seat, label in ((SG_SEAT, sgs), (OTHER_SEAT, others)):
             assert _told(writer, saga, _cast(seat))[0][0][0] == label
 
 
-def test_a_named_day_comes_first_and_is_named_only_to_who_may_know_of_it(
+def test_an_event_comes_first_and_is_named_only_to_who_may_know_of_it(
     tmp_path: Path,
 ):
     own = CalendarEntry(
         id="own",
         name="OWN-DAY",
-        month=3,
-        day=1,
-        repeat="yearly",
+        recurrence=Recurrence(recurs="yearly", month=3, day=1),
         day_kind="neither",
         storyguide_id="sg",
     )
     fair = {
         "id": "fair",
         "name": "Fair",
-        "kind": "named_day",
+        "kind": "event",
+        "recurs": "yearly",
         "day_kind": "neither",
         "month": 3,
         "day": 1,
@@ -348,7 +350,7 @@ def test_a_named_day_comes_first_and_is_named_only_to_who_may_know_of_it(
     pack = made_up_pack(tmp_path / "pack", fair, base=load_definitive_edition())
     on_sunday = DayRating(rating=7, day_kind="sunday")
     on_own = DayRating(rating=7, entry_id="own")
-    on_fair = DayRating(rating=8, named_day="fair")
+    on_fair = DayRating(rating=8, event="fair")
     for number, (days, options, sgs, others) in enumerate(
         (
             # The Sunday would give the same rating, and isn't what gave it.

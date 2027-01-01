@@ -23,8 +23,8 @@ from ..records import (
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .blanks import Blank, folded_choice
 from .creation import CreationStage, GivenStage
-from .days import NamedDay
 from .entries import ArtEntry, House
+from .events import Event
 from .shapes import (
     BOOK_CODES,
     NAME_BLANK,
@@ -128,8 +128,8 @@ class Catalog:
     creation_stages: tuple[CreationStage, ...] = field(
         init=False, repr=False, compare=False
     )
-    #: Every named day in play, in the order they are loaded.
-    named_days: tuple[NamedDay, ...] = field(init=False, repr=False, compare=False)
+    #: Every event in play, in the order they are loaded.
+    events: tuple[Event, ...] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -195,7 +195,7 @@ class Catalog:
         for name, shape in (
             ("_ability_groups", AbilityGroup),
             ("creation_stages", CreationStage),
-            ("named_days", NamedDay),
+            ("events", Event),
         ):
             of_shape = tuple(e for e in frozen.values() if isinstance(e, shape))
             object.__setattr__(self, name, of_shape)

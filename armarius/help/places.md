@@ -18,7 +18,7 @@ Click a Place to read about it in the Inspector: which aura holds sway today and
 - **Mundane**: no aura is felt there, whatever the Places around it have.
 - **Auras**: **Add Aura** adds one, to a most of one for each realm. Say its **Realm**, its **Usual** rating from 0 to 10, and whether the **Players know** of it. **Up** and **Down** change the order, and **Remove** takes one off.
 - **Usual ratings…**, for a Divine aura, lists how strong the Dominion usually is, from the fields around a village at 1 to a place of God's direct intervention at 10 (DE pp. 418-419). Picking one fills in the rating, which you can still change.
-- **On particular days**: **Add Day** gives one aura another rating on a kind of day, a named day or an entry in the saga's calendar.
+- **On particular days**: **Add Day** gives one aura another rating on a kind of day, an imported event or an entry in the saga's calendar.
 
 ### Which aura holds sway
 <!-- help: places-sway -->
@@ -47,4 +47,4 @@ A player sees the Places they know, and the auras there that they know, at today
 - **Two auras as strong as each other.** The book doesn't say which holds sway. Armarius takes the one listed first, so put them in the order you want.
 - **How much a day changes an aura.** The book says that the Dominion increases on Sundays and holy days and wanes at night and on evil days (DE p. 418), and that Infernal auras do much the reverse (p. 415). It gives no figures, so an aura keeps its usual rating unless you give it one of its own for the day, or set how much such a day changes its realm under **Auras by Day** in [Saga Settings](help:saga-settings). An aura's own rating for the day is used instead of those changes.
 - **The saga's changes on a day of several kinds.** On a Sunday night, say, the biggest rise and the biggest fall from **Auras by Day** both count. Those changes never take an aura below 1 or above 10.
-- **An aura's own ratings on a day of several kinds.** Where an aura has several ratings for the same day, one for a named day or a calendar entry comes before one for a kind of day. Between two alike, the one furthest from the usual rating counts, and the higher if they are as far.
+- **An aura's own ratings on a day of several kinds.** Where an aura has several ratings for the same day, one for an imported event or a calendar entry comes before one for a kind of day. Between two alike, the one furthest from the usual rating counts, and the higher if they are as far.

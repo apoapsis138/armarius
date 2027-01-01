@@ -63,7 +63,6 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
-from .days import NamedDay
 from .effects import (
     Answer,
     HasState,
@@ -86,6 +85,7 @@ from .entries import (
     Spell,
     TraditionGift,
 )
+from .events import Event
 from .gear import Armor, Coverage, Weapon
 from .grants import (
     GivenAbility,
@@ -173,7 +173,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="id prefix title abbreviation in_play deleted_ids",
             ),
             records.Secret: _f(nested="revealed", plain="id title text"),
-            records.DayRating: _f("named_day", plain="rating day_kind entry_id"),
+            records.DayRating: _f("event", plain="rating day_kind entry_id"),
             records.Aura: _f(nested="day_ratings", plain="realm rating known"),
             records.Place: _f(
                 nested="auras",
@@ -183,7 +183,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="secrets", plain="id name known storyguide_id place_id"
             ),
             records.CalendarEntry: _f(
-                plain="id name month day year repeat day_kind known storyguide_id"
+                nested="recurrence", plain="id name day_kind known storyguide_id"
             ),
             records.Grant: _f(
                 "by",
@@ -427,10 +427,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Armor: _f(
                 nested="citation partial full", plain=f"{_HEAD} cost text summary"
             ),
-            NamedDay: _f(
-                nested="citation",
-                plain=f"{_HEAD} month day easter_offset day_kind",
-            ),
+            Event: _f(nested="citation recurrence", plain=f"{_HEAD} day_kind"),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),
             TemplateBlank: _f(plain="key label example"),

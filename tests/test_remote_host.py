@@ -394,9 +394,7 @@ DAZED = {"condition_id": "none"}
 A_CLOSED_DAY = {
     "type": "add_calendar_entry",
     "name": "Midsummer",
-    "month": 6,
-    "day": 24,
-    "repeat": "yearly",
+    "recurrence": {"recurs": "yearly", "month": 6, "day": 24},
     "day_kind": "evil_day",
 }
 
