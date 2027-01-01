@@ -38,6 +38,7 @@ from seat_permissions_kit import (
 )
 
 from armarius.calendarium import last_night, season_of
+from armarius.catalog import Catalog
 from armarius.commands import (
     Actor,
     AddCondition,
@@ -344,7 +345,7 @@ def test_what_else_is_due_the_morning_they_clear_comes_first(
 ):
     """However long ago the last day was."""
 
-    def rises(saga: SagaReads, _: SagaDate) -> Due | None:
+    def rises(saga: SagaReads, _: SagaDate, __: Catalog) -> Due | None:
         bob = saga.get(Character, "bob").record
 
         def work(working: Working) -> Outcome:

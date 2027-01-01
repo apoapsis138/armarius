@@ -103,7 +103,13 @@ log = logging.getLogger(__name__)
 #: The rolls that change their character, so that something else may since have
 #: changed what they did.
 _CHANGED_BY: frozenset[BreakdownKind] = frozenset(
-    {"fatigue_roll", "recovery", "night_terrors", "sleep_disorder"}
+    {
+        "fatigue_roll",
+        "recovery",
+        "bound_to_realm",
+        "night_terrors",
+        "sleep_disorder",
+    }
 )
 
 
@@ -549,12 +555,14 @@ class SingleWriter:
         rolled = {
             made.character.id
             for made in rolls
-            if made.roll.breakdown.total_kind == "recovery"
+            if made.roll.breakdown.total_kind in ("recovery", "bound_to_realm")
         }
         slept = frozenset(before) if moved else _slept(before, after)
+        healed = frozenset(before) if moved else _harmed(before, after) | rolled
         since: dict[BreakdownKind, frozenset[str]] = {
             "fatigue_roll": _rested(before, after, () if moved else rolls),
-            "recovery": frozenset(before) if moved else _harmed(before, after) | rolled,
+            "recovery": healed,
+            "bound_to_realm": healed,
             "night_terrors": slept,
             "sleep_disorder": slept,
         }

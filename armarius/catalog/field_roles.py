@@ -15,6 +15,7 @@ from .conditions import (
     AttunedTo,
     BarredFrom,
     BarsPositiveReputation,
+    BoundToAura,
     CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
@@ -217,6 +218,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.Medic: _f(plain="character_id name score specialization_fits"),
             records.MagicalAid: _f(nested="first_day last_day", plain="name bonus"),
+            records.BoundCheck: _f(plain="season year failed"),
             records.PersonalityTrait: _f(plain="name score"),
             records.Reputation: _f(
                 "type replaces_type", plain="content bad xp reach replaces"
@@ -229,7 +231,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on "
-                "default_plan",
+                "last_bound_check default_plan",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
@@ -321,6 +323,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             MayStartWith: _f(nested=_FACT, plain="words"),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
+            BoundToAura: _f(nested=_FACT, plain="chosen"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),

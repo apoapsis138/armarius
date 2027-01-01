@@ -761,6 +761,10 @@ _V30 = (
     "CREATE INDEX season_plan_teacher ON season_plan (teacher_id)",
 )
 
+#: A character may keep the last season they rolled for living outside the aura
+#: they are bound to. As with `_V24`, nothing is rewritten.
+_V31: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -793,4 +797,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v28,
     _statements(_V29),
     _statements(_V30),
+    _statements(_V31),
 )

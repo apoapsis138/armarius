@@ -21,7 +21,7 @@ from ..calendarium import (
     weekday,
 )
 from ..catalog import Catalog, Event
-from ..commands import condition_clears_on
+from ..commands import condition_clears_on, falls_short
 from ..records import (
     FIRST_YEAR,
     LAST_YEAR,
@@ -224,12 +224,12 @@ def almanac(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> Almanac:
         now, counted = saga.info().date, saga.change_counter
         entries = tuple(readable(saga, CalendarEntry, viewer))
         characters = [*readable(saga, Character, viewer)] if runs else []
-    due = [
-        each
-        for character in characters
-        if viewer.runs(character) and has_days(character)
-        for each in _due_on(character, now)
-    ]
+        due = [
+            each
+            for character in characters
+            if viewer.runs(character) and has_days(character)
+            for each in _due_on(character, now, saga, viewer, catalog)
+        ]
     return Almanac(
         now=now,
         runs=runs,
@@ -240,9 +240,18 @@ def almanac(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> Almanac:
     )
 
 
-def _due_on(character: Character, now: SagaDate) -> Iterator[Happening]:
+def _due_on(
+    character: Character,
+    now: SagaDate,
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+) -> Iterator[Happening]:
     who = character.name or UNNAMED
     found = [(when, "Recovery roll") for when, _ in recoveries_due(character)]
+    short = falls_short(saga, catalog, character, viewer)
+    if short is not None and short.place is not None:
+        found.append((last_night(season_of(now)), "Stamina roll"))
     if (tires := next_hard_travel(character)) is not None:
         found.append((tires, "Hard travel"))
     found += [

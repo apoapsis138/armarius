@@ -15,6 +15,7 @@ from ..records import CalendarEntry, Character, Place, Record
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
 from ..store import SagaReads
 from .abilities import RollAbility
+from .bound import BoundRoll
 from .calendar_entries import (
     AddCalendarEntry,
     DeleteCalendarEntry,
@@ -224,6 +225,12 @@ def _may_change_vis(
     return _may_act_for(viewer, asked, saga)
 
 
+def _at_the_desk(viewer: Viewer, asked: BoundRoll, saga: SagaReads) -> bool:
+    """The host, for a character they run. A seat would learn from asking how a
+    hidden aura stands."""
+    return viewer == DESKTOP and _runs_the_character(viewer, asked, saga)
+
+
 def _runs_the_character(
     viewer: Viewer,
     asked: AddRawVis
@@ -352,6 +359,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollTonightsSleep: _may_roll_sleep,
     AggravateLingeringInjury: _may_act_for,
     RecoveryRoll: _may_roll,
+    BoundRoll: _at_the_desk,
     OverdidIt: _may_roll,
     SetMedics: _may_act_for,
     SetMagicalAid: _may_act_for,
@@ -396,6 +404,7 @@ WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."
 HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
     SetPortrait: "It reads the picture from the host's own disk.",
     SetWhoRolls: WHO_ROLLS_HOST_ONLY,
+    BoundRoll: "The app throws every die of a move a seat asks for.",
     ApplySagaSettings: "Saved saga settings live on the host's own computer.",
 }
 

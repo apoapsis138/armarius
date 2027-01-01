@@ -275,7 +275,7 @@ def pass_waiting_days(change: Change, character: Character) -> Character:
     return character
 
 
-def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
+def fatigue_due(saga: SagaReads, last: SagaDate, _: Catalog) -> Due | None:
     """The first night or day of hard travel to be counted for anyone by
     `last`."""
     found: list[tuple[SagaDate, str, Passing]] = [
@@ -286,7 +286,7 @@ def fatigue_due(saga: SagaReads, last: SagaDate) -> Due | None:
     return _passing_due(*min(found)) if found else None
 
 
-def short_term_due(saga: SagaReads, last: SagaDate) -> Due | None:
+def short_term_due(saga: SagaReads, last: SagaDate, _: Catalog) -> Due | None:
     """The first character whose Short-Term levels, or use of their Reserves of
     Strength, any passing of time ends, however short. That is due at once."""
     now = saga.info().date

@@ -7,6 +7,7 @@ import secrets
 from dataclasses import dataclass, replace
 
 from ..calendarium import days_later
+from ..catalog import Catalog
 from ..records import UNNAMED, Character, Condition, SagaDate
 from ..rules import has_days
 from ..store import SagaReads
@@ -115,7 +116,7 @@ def condition_clears_on(held: Condition) -> SagaDate | None:
         return None
 
 
-def conditions_due(saga: SagaReads, last: SagaDate) -> Due | None:
+def conditions_due(saga: SagaReads, last: SagaDate, _: Catalog) -> Due | None:
     """The first character with a Condition whose last day has passed by
     `last`. All of theirs that have clear together."""
     now = saga.info().date

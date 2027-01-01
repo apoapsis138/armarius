@@ -305,6 +305,11 @@ def _row(**fields: Any) -> dict[str, Any]:
                     "no such blank for a realm",
                 ),
                 (
+                    {"facts": [{"name": "bound_to_aura", "chosen": "thing"}]},
+                    "facts.0.chosen",
+                    "no such blank for a realm",
+                ),
+                (
                     {"requires": [{**NEED, "if_answered": "other"}]},
                     "requires.0.if_answered",
                     "no such blank",

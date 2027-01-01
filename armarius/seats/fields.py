@@ -19,6 +19,7 @@ from ..records import (
     ArtXp,
     Aura,
     AuraChange,
+    BoundCheck,
     CalendarEntry,
     Character,
     Chosen,
@@ -367,6 +368,7 @@ FIELDS: Table = {
     ),
     Medic: _open("character_id", "name", "score", "specialization_fits"),
     MagicalAid: _open("name", "bonus", "first_day", "last_day"),
+    BoundCheck: _open("season", "year", "failed"),
     PersonalityTrait: _open("name", "score"),
     Condition: _open("id", "name", "note", "last_day"),
     VisLot: Shape(
@@ -446,6 +448,8 @@ FIELDS: Table = {
             "physician": Field("anyone", change=None, link=True),
             # Whether they can now be killed is the storyguide's to let be seen.
             "death_prophecy_met": Field("storyguide", change=None),
+            # That they rolled says their Place fell short, its aura hidden or not.
+            "last_bound_check": Field("storyguide", change=None),
             "personality_traits": Field("anyone", change="player"),
             "reputations": Field("anyone", closed=_always),
             "states": Field("anyone", change="player"),

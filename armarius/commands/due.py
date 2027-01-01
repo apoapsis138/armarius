@@ -106,4 +106,4 @@ class Due:
 #: or earlier counts, since a move can stop before all of one moment is worked
 #: out, and a season begins with its first morning still to be. All of that is
 #: worked out at the saga's own date, so a source orders it as due then.
-DueSource = Callable[[SagaReads, SagaDate], Due | None]
+DueSource = Callable[[SagaReads, SagaDate, Catalog], Due | None]

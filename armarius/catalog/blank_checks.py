@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from ..records import SUPERNATURAL_REALMS
 from .conditions import (
+    BoundToAura,
     CreatedAsAnotherHouse,
     FactOfBlank,
     Opens,
@@ -97,6 +98,11 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
     _check_aims(entry)
     _check_other_houses(entry)
     for index, fact in enumerate(entry.facts):
+        if isinstance(fact, BoundToAura) and not (
+            fact.chosen in once and kinds[fact.chosen] == "realm"
+        ):
+            words = "the entry has no such blank for a realm"
+            raise BadField(words, "facts", index, "chosen")
         if not isinstance(fact, FactOfBlank) or not fact.chosen:
             continue
         if kinds.get(fact.chosen) != "ability":

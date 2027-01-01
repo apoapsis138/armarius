@@ -3,8 +3,7 @@ fact may wait on a condition, and a condition may ask for a fact."""
 
 from __future__ import annotations
 
-import itertools
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import MISSING, dataclass, fields
 from functools import partial
 from types import MappingProxyType
@@ -29,7 +28,7 @@ from .asking import (
     JudgedAtTable,
     WasAnswered,
 )
-from .effects import Answer, HasState, never_both
+from .effects import Answer, HasState
 from .shapes import (
     BY_KIND,
     Authored,
@@ -76,6 +75,7 @@ FactName = Literal[
     "halved_outside_specialty",
     "cant_die_until_met",
     "may_start_with",
+    "bound_to_aura",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -322,6 +322,15 @@ class MayStartWith(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BoundToAura(AnyFact):
+    """They sicken away from a strong aura of the realm they are bound to."""
+
+    name: ClassVar[Literal["bound_to_aura"]] = "bound_to_aura"
+    #: The blank that names the realm.
+    chosen: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MayEnter(AnyFact):
     """They may be in the state it names."""
 
@@ -471,6 +480,7 @@ Fact = (
     | AggravatedByBotch
     | CantDieUntilMet
     | MayStartWith
+    | BoundToAura
 )
 
 
@@ -607,7 +617,7 @@ class HasFact(Authored):
 
     def __post_init__(self) -> None:
         asked = self.fact
-        of_blank = isinstance(asked, FactOfBlank | CreatedAsAnotherHouse)
+        of_blank = isinstance(asked, FactOfBlank | CreatedAsAnotherHouse | BoundToAura)
         chosen = (of_blank and asked.chosen) or (
             isinstance(asked, Opens) and asked.detail_chosen
         )
@@ -677,20 +687,3 @@ def check_when(when: Asked | None) -> tuple[Part, ...]:
     if any(isinstance(leaf, HasScore | WasAnswered) for leaf in asked):
         raise BadField("only what an entry requires asks that", "when")
     return asked
-
-
-def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one copy of an entry could say the same thing twice,
-    whenever it is so, or if it gives The Gift and doesn't say what that adds."""
-    for one, other in itertools.combinations(facts, 2):
-        if one.says_as(other) and not never_both(one.if_chosen, other.if_chosen):
-            raise ValueError("the same fact is given twice")
-    felt = [
-        fact for fact in facts if isinstance(fact, FeltAs) and fact.manner == "the_gift"
-    ]
-    for gift in facts:
-        if isinstance(gift, HasTheGift) and not any(
-            fact.when in (None, gift.when) and fact.if_chosen in (None, gift.if_chosen)
-            for fact in felt
-        ):
-            raise ValueError("say how The Gift is felt, whenever they have it")
