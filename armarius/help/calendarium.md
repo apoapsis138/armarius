@@ -31,10 +31,10 @@ A move works out what falls due on the way, in order: Recovery rolls for wounds,
 The date stops short of where you sent it when something needs you:
 
 - a wound leaves someone Incapacitated or dead, or Fatigue leaves someone Unconscious;
-- a roll could have Confidence spent on it;
+- a roll could have Confidence spent on it: spend it or not, as you choose;
 - a roll waits for dice you enter yourself (see [Who rolls the dice](help:entered-dice)).
 
-Once that is settled, move the date again.
+Once that is settled, move the date again. [Wounds and recovery](help:wounds-and-recovery) and [Fatigue](help:fatigue) say what each roll and night does.
 
 ### Bound to (Realm)
 <!-- help: bound-to-realm -->

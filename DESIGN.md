@@ -446,6 +446,10 @@ checked by screenshots until their checks are ported with the pages.
 - **Plain text by default.** Ported desktop labels and tooltips go through
   `armarius/gui/plain_text.py`, so text with angle brackets renders literally
   (CONTRIBUTING.md, "Structure").
+- **What is used up keeps its place.** A control whose uses are spent, such
+  as one that works once a day, is greyed out where it stands, with the
+  reason in words on the screen ("Used today"). It never disappears, and the
+  reason is never only a tooltip. The port says it, in `Act.why_not`.
 - **Row menus follow the row's `Act`s.** On every list of rows (table, cards
   or score bars), right-clicking a row (or pressing `Menu` or `Shift+F10`)
   selects it and opens a `QMenu` built from that row's own `Act`s in port
