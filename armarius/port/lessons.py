@@ -124,7 +124,8 @@ def joinable_lessons(
         found = [
             (given.place_id, row)
             for stored in given_then
-            if (given := stored.record).activity.is_given
+            if (given := stored.record).activity
+            and given.activity.is_given
             and not given.applied
             and given.character_id != character_id
             and (subject is None or subject.key == given.activity.subjects[0].key)
@@ -208,10 +209,12 @@ def _joinable(
     if given.place_id and not isinstance(where, Place):
         return None
     lesson = lesson_of(saga, who.context, given)
-    activity = _taken(given.activity)
+    if lesson is None:
+        return None
+    activity = _taken(lesson.activity)
     if who.is_kept_from(lesson, activity) and not who.finds_full(lesson, activity):
         return None
-    left = places_in(lesson.teacher.context, given.activity) - len(lesson.students)
+    left = places_in(lesson.teacher.context, lesson.activity) - len(lesson.students)
     return JoinableLesson(
         teacher_id=given.character_id,
         teacher=teacher.record.name or UNNAMED,
@@ -239,7 +242,8 @@ def _able(
     nothing, or gives a lesson then already."""
     found = character_read(saga, viewer, teacher_id, who.context.catalog)
     plan = _plan_of(saga, teacher_id, season)
-    if found is None or (plan and (plan.applied or plan.activity.is_given)):
+    theirs = plan.activity if plan else None
+    if found is None or (plan and plan.applied) or (theirs and theirs.is_given):
         return None
     context = found[0].rules
     if is_incapacitated(context.character):
@@ -265,7 +269,7 @@ def _able(
         teacher_id=teacher_id,
         teacher=context.character.name or UNNAMED,
         activities=activities,
-        their_season=season_label(context, plan.activity) if plan else "",
+        their_season=season_label(context, theirs) if theirs else "",
     )
 
 

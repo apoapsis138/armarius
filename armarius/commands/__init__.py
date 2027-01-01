@@ -150,7 +150,7 @@ from .reading import OpenBook, books_had, in_their_season, opened
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
-from .season_plans import PlanSeason, SeasonRuling, SetDefaultPlan
+from .season_plans import DaysAway, PlanSeason, SeasonRuling, SetDefaultPlan, Went
 from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
@@ -176,6 +176,7 @@ from .switches import (
     SagaSettingsState,
     SetAuraChanges,
     SetMedallionStyle,
+    SetSagaDefault,
     SetWhoRolls,
     SwitchRule,
     clean_saga_line,
@@ -283,6 +284,7 @@ __all__ = [
     "CreateAndTake",
     "CreateFromTemplate",
     "CreationXpDraft",
+    "DaysAway",
     "DeclareLabSeasons",
     "Delete",
     "DeleteBook",
@@ -383,6 +385,7 @@ __all__ = [
     "SetMedallionStyle",
     "SetMedics",
     "SetPortrait",
+    "SetSagaDefault",
     "SetTaintedVisUsed",
     "SetWhoRolls",
     "SingleWriter",
@@ -406,6 +409,7 @@ __all__ = [
     "UsedSource",
     "VirtueFlawDraft",
     "WeaponDraft",
+    "Went",
     "WholeSaga",
     "WithCharacter",
     "WorkedOut",

@@ -165,6 +165,10 @@ def _page_rules(p: Palette, page: str = "") -> str:
         border: none;
         padding: 0;
     }}
+    QPushButton#fold-heading{page} {{
+        background: transparent; color: {heading_ink}; border: none; padding: 0; text-align: left;
+        font-size: {HEADING.size}pt;
+    }}
     QPushButton#fold-grip{page}:hover {{
         background: {translucent(p["accent"], 28)};
     }}
@@ -239,10 +243,10 @@ def _control_colours(p: Palette, *, draft: bool = False) -> str:
         background: {p["surface"]}; border: 1px solid {p["label"]};
     }}
     {scoped("QSplitter::handle")} {{ background: {p["rule-strong"]}; }}
-    {scoped("QCheckBox::indicator", 'QListWidget[lists="Spells"]::indicator:unchecked')} {{
+    {scoped("QCheckBox::indicator", 'QListWidget[lists="Spells"]::indicator:unchecked', "QTableView::indicator")} {{
         border: 1px solid {p["label"]}; background: {p["background"]};
     }}
-    {scoped("QCheckBox::indicator:checked")} {{
+    {scoped("QCheckBox::indicator:checked", "QTableView::indicator:checked")} {{
         background: {p["primary"]}; border-color: {p["primary"]};
     }}
     {scoped("QCheckBox:disabled", "QRadioButton:disabled", "QLineEdit:disabled", "QPlainTextEdit:disabled", "QAbstractSpinBox:disabled")} {{ color: {p["disabled"]}; }}

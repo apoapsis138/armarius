@@ -73,6 +73,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant.
+- **Seasons** lists what is waiting for you and how many seasons were played (see [The Seasons chapter](help:saga-seasons)).
 - **Calendarium** is the saga's calendar, where the storyguide moves the date (see [The Calendarium](help:calendarium)).
 - **Places** lists where things are and the auras felt there (see [Places and auras](help:places-and-auras)). A player has it once they know of a Place.
 - **Saga Management**, for the storyguide, keeps the saga's players and hosts it for them (see [Saga Management](help:saga-management)).
@@ -148,9 +149,10 @@ What the storyguide sets for the whole saga. Click any setting card to read abou
 
 - **Saga Details** shows the saga's name, storyguide and description. **Edit Saga** changes all three at once.
 - **Seasons** holds **Medallion Style**, which sets the look of every medallion drawn for the saga across the headpiece and the season panel. Click the style dropdown to choose among the six sets; the Inspector shows a sample of each set and marks the one in use.
+- **Default Plans** has one each for magi, companions and grogs without a player: what they do with a season that has nothing planned (see [A season nobody planned](help:planning-defaults)). Each starts **As the rules suggest**.
 - **Content in Play** holds **Saga Content**, which says how many of the saga's own sources are in play and opens [Saga Content](help:saga-content), and **Saved Saga Settings** on the host computer.
-  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting, optional rule choices and Auras by Day on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
-  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting, optional rules and Auras by Day onto this saga in one step. Rules that this version lacks are skipped, and settings saved without Auras by Day leave this saga's own as they are.
+  - **Save Current Settings** remembers this saga's medallion style, Who Rolls the Dice setting, optional rule choices, Auras by Day and default plans on this computer. **New Saga** starts with those settings, and replacing an earlier save asks first.
+  - **Load Saved Settings** asks first, then puts the saved medallion style, Who Rolls the Dice setting, optional rules, Auras by Day and default plans onto this saga in one step. Rules that this version lacks are skipped, and settings saved without Auras by Day or default plans leave this saga's own as they are.
   - **Clear Saved Settings** forgets the saved settings on this computer, so new sagas return to the Definitive Edition defaults.
 - **Optional Rules** lists **Who Rolls the Dice** (see [Who rolls the dice](help:entered-dice)) and the five Definitive Edition switches grouped under **Dice and Combat**, **Magi and Characters**, and **Realms and Auras**: **Stress dice** (DE p. 524), **Lump-sum years after apprenticeship** (DE p. 51), **Magical Focus** (DE p. 94), **Enforce creation rules strictly**, and **Realm Interaction** (DE p. 411). Each switch takes effect as soon as you click it, on its card or in the Inspector.
 - **Auras by Day**, under **Realms and Auras**, is how much each realm's auras change on a Sunday, a holy day, an evil day, Easter Saturday and at night. **Edit Auras by Day** opens a grid with a number from -9 to +9 for each. Only a storyguide sees it.

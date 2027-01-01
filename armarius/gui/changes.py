@@ -101,7 +101,9 @@ class Changes:
 
     def on_saga_changed(self) -> None:
         """Redraw the page, deferring while a context menu is open so it isn't
-        destroyed mid-interaction."""
+        destroyed mid-interaction, and what an open form waits for."""
+        for box in self.window.findChildren(FormWindow):
+            later(box, partial(self._look_again, box))
         popup = QApplication.activePopupWidget()
         if isinstance(popup, QMenu) and popup.isVisible():
             if not self._redraw_after_menu:
@@ -109,6 +111,11 @@ class Changes:
                 popup.aboutToHide.connect(self._after_menu_hide)
             return
         self.window.redraw_in_place()
+
+    def _look_again(self, box: FormWindow) -> None:
+        # One with a box over it looks again once that closes.
+        if QApplication.activeModalWidget() in (None, box):
+            box.look_again()
 
     def _after_menu_hide(self) -> None:
         if self._redraw_after_menu:

@@ -73,6 +73,7 @@ from .covenant_places import place_for
 from .errors import InvalidRecord
 from .recurring_events import event_text, name_rated_events, name_recurrence
 from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
+from .settled_days import settle_days
 from .typed_gear import drop_typed_gear
 
 Migration = Callable[[Connection], None]
@@ -804,10 +805,25 @@ _V36 = (
     "CREATE INDEX character_parens ON character (parens_id)",
 )
 
+
+def _migrate_v37(connection: Connection) -> None:
+    """A Season plan keeps how many of its days away were settled with it. A saga
+    may also have defaults of its own, and one without is read as having none."""
+    for plan_id, body in connection.execute(
+        "SELECT id, body FROM season_plan"
+    ).fetchall():
+        fields = _object_in(body)
+        if fields is not None and settle_days(fields):
+            connection.execute(
+                "UPDATE season_plan SET body = ? WHERE id = ?",
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True), plan_id),
+            )
+
+
 #: Who was told of what, apart from the records themselves: putting a season
 #: back replaces every record, and nobody forgets a name by it. So `record_id` is
 #: no foreign key, and a row outlives its record in case that is put back.
-_V37 = (
+_V38 = (
     """CREATE TABLE disclosure (
         record_id TEXT NOT NULL CHECK (record_id <> ''),
         player_id TEXT NOT NULL CHECK (player_id <> ''),
@@ -815,7 +831,6 @@ _V37 = (
         PRIMARY KEY (record_id, player_id)
     ) STRICT""",
 )
-
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -854,5 +869,6 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V34),
     _statements(_V35),
     _statements(_V36),
-    _statements(_V37),
+    _migrate_v37,
+    _statements(_V38),
 )

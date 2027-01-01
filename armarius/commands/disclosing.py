@@ -15,6 +15,7 @@ from ..records import (
     Medic,
     SeasonPlan,
     WoundCause,
+    is_same_activity,
 )
 from ..rules import has_days, medic_for
 from ..seats import TABLE, can_read
@@ -45,9 +46,10 @@ def revealed_by_lesson(
     of those they shared it with already, whom they may have been made to forget:
     so a plan of the lesson it is of in the saga reveals nobody. Whoever shows any
     of it leaves out who its reader may not know of."""
-    if plan.activity.is_given:
+    doing = plan.activity
+    if doing and doing.is_given:
         given = plan
-    elif plan.activity.is_taken:
+    elif doing and doing.is_taken:
         given = teaches or lesson_given(saga, plan)
     else:
         given = None
@@ -71,7 +73,7 @@ def _is_of_same_lesson(saga: SagaReads, plan: SeasonPlan) -> bool:
     return (
         (held.teacher_id, held.place_id) == (plan.teacher_id, plan.place_id)
         and (held.year, held.season) == (plan.year, plan.season)
-        and held.activity.is_same_as(plan.activity)
+        and is_same_activity(held.activity, plan.activity)
     )
 
 

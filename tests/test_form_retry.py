@@ -410,3 +410,17 @@ def test_non_stale_refusal_locks_confirming_box_and_keeps_valid_dependent_answer
     retried = reconcile(filled, STALE, cond1)
     assert retried.kept == frozenset({"has", "year"})
     assert retried.baseline.touched == {"has": True, "year": "1195"}
+
+
+def test_what_is_to_be_settled_first_isnt_offered_to_be_pressed_again():
+    listing = SectionView(
+        key="wait", title="Still to Plan", columns=("Name",), entries=()
+    )
+    first = _edit_form()
+    waits = FormRequest(
+        title="Advance Season",
+        asks=lambda _: Asked(questions=(), to_settle=listing),
+        build=dict,
+        confirm="Advance",
+    )
+    assert reconcile(FormBaseline(request=first), STALE, waits).words == OUT_OF_DATE

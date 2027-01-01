@@ -61,7 +61,8 @@ from armarius.commands import (
 )
 from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
-from armarius.gui.form_window import TALLEST, FormWindow
+from armarius.gui.form_answers import TALLEST
+from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.pack_files import PackActs
 from armarius.gui.saga_page import SagaPage
