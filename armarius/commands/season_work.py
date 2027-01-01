@@ -172,7 +172,7 @@ def _outcome(
             activity=doing,
             place_id=_known_home(working.saga, who),
         )
-    spent = replace(spent, applied=True, gains=gains)
+    spent = replace(spent, applied=True, missed=activity is None, gains=gains)
     words = _told(spending, activity, gains, now)
 
     def save() -> None:

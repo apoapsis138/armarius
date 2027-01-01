@@ -166,7 +166,7 @@ class PlanSeason(Command):
     ) -> str:
         assert self.activity is not None
         goal = self.until
-        if goal is None and plans[0].activity == self.activity:
+        if goal is None and _is_same(plans[0].activity, self.activity):
             goal = plans[0].goal
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
@@ -232,6 +232,12 @@ class PlanSeason(Command):
         if first == last:
             return str(first)
         return f"{len(seasons)} seasons from {first} to {last}"
+
+
+def _is_same(one: Activity, other: Activity) -> bool:
+    """Whether the two are spent alike. Subjects share a season evenly, so their
+    order is nothing."""
+    return one.name == other.name and set(one.subjects) == set(other.subjects)
 
 
 def _aim(goal: int | None) -> str:

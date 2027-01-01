@@ -1043,6 +1043,9 @@ class SeasonPlan(Record):
     goal: int | None = None
     #: Whether the season ended with it. It is never worked out again.
     applied: bool = False
+    #: Whether they could do neither this nor anything else, so that `activity` is
+    #: only what was planned.
+    missed: bool = False
     gains: tuple[PlanGain, ...] = ()
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
@@ -1057,8 +1060,11 @@ class SeasonPlan(Record):
         if self.run_id:
             check_plain_id(self.run_id, "run_id")
         _check_flag(self.applied, "applied")
+        _check_flag(self.missed, "missed")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
+        if self.missed and (self.gains or not self.applied):
+            raise ValueError("A missed season is over, and gave no experience.")
         _check_distinct([each.subject.key for each in self.gains], "gains")
         if self.known or self.storyguide_id:
             raise ValueError("A plan is read as its character is.")

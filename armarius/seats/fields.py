@@ -315,6 +315,7 @@ FIELDS: Table = {
                     "run_id",
                     "goal",
                     "applied",
+                    "missed",
                     "gains",
                 )
             },

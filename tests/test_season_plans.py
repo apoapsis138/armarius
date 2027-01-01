@@ -76,6 +76,7 @@ THEORY = PlanSubject(ability_id="ab_magic_theory")
 AWARENESS = PlanSubject(ability_id="ab_awareness")
 STUDY = Activity(name="exposure", subjects=(THEORY,))
 WATCH = Activity(name="exposure", subjects=(AWARENESS,))
+BOTH = Activity(name="exposure", subjects=(THEORY, AWARENESS))
 LOST = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_nothing"),))
 FELLED = Wound(
     id="w1",
@@ -390,7 +391,7 @@ def test_a_season_gives_exposure_and_undoing_it_restores_the_saga(
 ):
     """Exposure is 2, or 1 in each of two, and who has no plan and no player has
     it in Magic Theory or their best Ability that is no language (DE p. 376)."""
-    plan(writer, path, activity=Activity(name="exposure", subjects=(THEORY, AWARENESS)))
+    plan(writer, path, activity=BOTH)
     before = kept(path)
 
     moved = advance(writer, path)
@@ -434,17 +435,12 @@ def test_a_season_waits_for_a_players_magus_or_companion_and_for_nobody_else(
     tmp_path: Path,
 ):
     drusilla = Character(id="drusilla", name="Drusilla", owner=TROUPE)
+    died = {"dead_on": SagaDate(year=1219, month=5, day=1), "death_cause": "injury"}
     others = (
         replace(drusilla, id="guard", name="Guard", type="grog"),
         replace(drusilla, id="unmade", name="Unmade", play_state="In Creation"),
         replace(drusilla, id="npc", name="Npc", owner=""),
-        replace(
-            drusilla,
-            id="dead",
-            name="Dead",
-            dead_on=SagaDate(year=1219, month=5, day=1),
-            death_cause="injury",
-        ),
+        replace(drusilla, id="dead", name="Dead", **died),
         replace(drusilla, id="hurt", name="Hurt", wounds=(FELLED,)),
     )
     people = (MARCUS, drusilla, *others)
@@ -541,6 +537,11 @@ def test_a_run_is_made_at_once_and_changed_or_dropped_alone_or_with_the_rest(
 
 def test_a_run_until_done_goes_on_until_it_is(path: Path, writer: SingleWriter):
     """A score of 1 takes 5 experience (DE p. 49), so 3 seasons of Exposure."""
+    plan(writer, path, activity=BOTH, until=1)
+    turned = replace(BOTH, subjects=BOTH.subjects[::-1])
+    plan(writer, path, activity=turned, later=True)
+    assert {each.goal for each in plans(path)} == {1}
+    plan(writer, path, activity=None, later=True)
     plan(writer, path, until=1)
     assert len(plans(path)) == 3
     for _ in range(2):
@@ -927,11 +928,17 @@ def test_who_can_do_nothing_gains_nothing_and_their_plan_is_over(
     path = new_saga(tmp_path, HALL, who, planned, info=AT_ITS_END)
     with writer_on(path) as writer:
         assert isinstance(advance(writer, path), Applied)
-        over = replace(planned, place_id=None, run_id="", goal=None, applied=True)
+        over = replace(
+            planned, place_id=None, run_id="", goal=None, applied=True, missed=True
+        )
         assert plans(path, "grog") == [over]
+        sg = Viewer("sg", "storyguide")
+        with SagaReader.open(path) as saga:
+            shown = planned_seasons(saga, sg, "grog", load_definitive_edition())
+        assert shown and shown[0].problem == "They couldn't do it."
         assert character(path, "grog").abilities == who.abilities
         said = "Hugo couldn't do what was planned for Spring 1220, and gained nothing."
-        assert said in diary(path, Viewer("sg", "storyguide"))
+        assert said in diary(path, sg)
 
         to(writer, path, last_night(SPRING))
         assert isinstance(advance(writer, path), Applied)
@@ -943,9 +950,7 @@ def test_an_older_saga_has_no_plans_and_an_export_carries_those_it_gains(
 ):
     path = new_saga(tmp_path, CRYPT, HALL, ORDER, MARCUS, GROG)
     raw = sqlite3.connect(path)
-    raw.execute("DROP TABLE season_plan")
-    raw.execute("PRAGMA user_version = 29")
-    raw.commit()
+    raw.executescript("DROP TABLE season_plan; PRAGMA user_version = 29;")
     raw.close()
     with writer_on(path) as writer:
         assert plans(path) == []

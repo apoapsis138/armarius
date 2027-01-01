@@ -31,7 +31,7 @@ class PlannedSeason:
     version: int
     season: SeasonYear
     activity: Activity
-    #: What they do: "Exposure to Magic Theory".
+    #: What they do, or were to do: "Exposure to Magic Theory".
     doing: str
     #: Where; empty if nowhere is said, or nowhere the viewer may know of.
     place: str
@@ -41,8 +41,9 @@ class PlannedSeason:
     #: Empty for one to come if the viewer can't plan for them, and so may not
     #: know all it depends on.
     gains: str
-    #: What stops them doing it as they are now; empty if nothing does, or if the
-    #: viewer can't plan for them.
+    #: What stops them doing it as they are now, or that they couldn't once the
+    #: season is over; empty if nothing does, or if it is to come and the viewer
+    #: can't plan for them.
     problem: str
     #: The same for every season planned in one run; empty for one by itself.
     run_id: str
@@ -82,7 +83,7 @@ def planned_seasons(
     plans_for_them = found[0].standing != "anyone"
 
     def drawn(plan: SeasonPlan, version: int) -> PlannedSeason:
-        problem, gains = "", plan.gains
+        problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
         if not plan.applied and plans_for_them:
             stops = season_hindrance(context, plan.activity)
             problem = stops.words if stops else ""
