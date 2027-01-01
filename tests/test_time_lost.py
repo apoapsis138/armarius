@@ -157,7 +157,7 @@ def test_days_are_counted_by_the_wounds_of_each(writer: SingleWriter, path: Path
     """A wound that worsens on the way counts as it was until then."""
     worsens = replace(BEGINS, day=11)
 
-    def source(saga: SagaReads, last: SagaDate) -> Due | None:
+    def source(saga: SagaReads, last: SagaDate, _: object) -> Due | None:
         who = saga.get(Character, "ann").record
 
         def work(working: Working) -> Outcome:
