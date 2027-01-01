@@ -43,6 +43,7 @@ from .conditions import (
     Not,
     NoUntrainedUse,
     Opens,
+    PondersUnreadBooks,
     RemovesConfidence,
     ReservesOfStrength,
     SickUnlessOnFoot,
@@ -206,7 +207,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="activity gains",
                 plain="id character_id year season place_id teacher_id book_id "
                 "run_id goal applied missed days_away work_excused parma_covers_students "
-                "known storyguide_id",
+                "book_shared known storyguide_id",
             ),
             records.Grant: _f(
                 "by",
@@ -305,7 +306,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house",
                 "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
-                "realm is_language never_rolled protects_from_the_gift magus_default is_teaching is_craft "
+                "realm is_language never_rolled protects_from_the_gift magus_default is_teaching is_literacy is_craft "
                 "may_penetrate "
                 "opened_by_penetrating tends text summary",
             ),
@@ -351,6 +352,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             HungersForVis: _f(nested=_FACT, plain="chosen"),
             HeldByTurns: _f("entries", _FACT),
+            PondersUnreadBooks: _f(nested=f"{_FACT} subjects"),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
             BoundToAura: _f(nested=_FACT, plain="chosen"),

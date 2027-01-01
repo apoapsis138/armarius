@@ -19,10 +19,12 @@ from .conditions import (
     HeldByTurns,
     Measured,
     Opens,
+    PondersUnreadBooks,
     ZeroAlwaysBotches,
     leaves,
 )
 from .creation import CreationStage
+from .creation_references import creation_references, creation_xp_references
 from .effects import TARGETS, AmountModifier, OtherPersonIs, Ratio
 from .entries import Culture, House, MagicalTradition, MythicCompanionKind, Spell
 from .entry_reference import EntryReference
@@ -344,6 +346,15 @@ def _fact_references(
                 expected_kind=VirtueOrFlaw,
                 may_await=may_await,
             )
+    if isinstance(fact, PondersUnreadBooks):
+        for index, each in enumerate(fact.subjects):
+            yield EntryReference(
+                where=f"{where}.subjects.{index}",
+                target_id=each.id,
+                expected_kind=Ability,
+                detail=each.detail,
+                may_await=may_await,
+            )
     if not isinstance(fact, AbilityFact):
         return
     field, stage = (
@@ -406,65 +417,6 @@ def _same_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         yield EntryReference(
             where="same_as", target_id=entry.same_as, expected_kind=VirtueOrFlaw
         )
-
-
-def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    if not isinstance(entry, VirtueOrFlaw):
-        return
-    for field, spent in (
-        ("creation_xp", entry.creation_xp),
-        ("must_spend", entry.must_spend),
-    ):
-        for index, ref in enumerate(spent.abilities if spent else ()):
-            yield EntryReference(
-                where=f"{field}.abilities.{index}",
-                target_id=ref.id,
-                expected_kind=Ability,
-                detail=ref.detail,
-            )
-    for index, blank in enumerate(entry.blanks):
-        for at, left_out in enumerate(blank.leaves_out):
-            yield EntryReference(
-                where=f"blanks.{index}.leaves_out.{at}",
-                target_id=left_out,
-                expected_kind=House if blank.kind == "house" else Ability,
-            )
-    if entry.creation_xp is None:
-        return
-    for index, more in enumerate(entry.creation_xp.also):
-        for at, ref in enumerate(more.abilities):
-            yield EntryReference(
-                where=f"creation_xp.also.{index}.abilities.{at}",
-                target_id=ref.id,
-                expected_kind=Ability,
-                detail=ref.detail,
-            )
-    for index, group in enumerate(entry.creation_xp.ability_groups):
-        yield EntryReference(
-            where=f"creation_xp.ability_groups.{index}",
-            target_id=group,
-            expected_kind=AbilityGroup,
-        )
-
-
-def _creation_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    """What the rules of creation an entry changes are about."""
-    if not isinstance(entry, VirtueOrFlaw):
-        return
-    for name, index, change in entry.creation.changes:
-        where = f"creation.{name}.{index}"
-        for at, group in enumerate(change.ability_groups):
-            yield EntryReference(
-                where=f"{where}.ability_groups.{at}",
-                target_id=group,
-                expected_kind=AbilityGroup,
-            )
-        if change.apart_from:
-            yield EntryReference(
-                where=f"{where}.apart_from",
-                target_id=change.apart_from,
-                expected_kind=CreationStage,
-            )
 
 
 def _group_references(entry: CatalogEntry) -> Iterable[EntryReference]:
@@ -567,8 +519,8 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _house_references,
     _opening_references,
     _same_references,
-    _creation_xp_references,
-    _creation_references,
+    creation_xp_references,
+    creation_references,
     _group_references,
     _culture_references,
     _tradition_references,

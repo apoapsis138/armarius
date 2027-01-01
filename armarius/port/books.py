@@ -9,11 +9,20 @@ from functools import partial
 from types import MappingProxyType
 from typing import Final, cast
 
+from ..calendarium import season_of
 from ..catalog import Ability, Catalog
-from ..commands import AddBook, Command, DeleteBook, EditBook, RecordsRead
+from ..commands import (
+    AddBook,
+    Command,
+    DeleteBook,
+    EditBook,
+    RecordsRead,
+    opened,
+)
 from ..records import (
     ARTS,
     UNNAMED,
+    Activity,
     Book,
     BookKind,
     Character,
@@ -21,7 +30,14 @@ from ..records import (
     PlanSubject,
     one_line,
 )
-from ..rules import RuleContext, subject_label
+from ..rules import (
+    RuleContext,
+    gains_label,
+    has_days,
+    season_gains,
+    season_hindrance,
+    subject_label,
+)
 from ..seats import Viewer, readable, reads, seen
 from ..store import SagaReads
 from .entry_choices import Asking
@@ -71,8 +87,30 @@ def books_of(
     return tuple(sorted(held, key=lambda each: (each.title.casefold(), each.id)))
 
 
-def _entry(context: RuleContext, book: Book) -> Entry:
-    """Its row, and all that is said of it."""
+def would_teach(
+    saga: SagaReads, context: RuleContext, books: tuple[Book, ...]
+) -> dict[str, str]:
+    """What a season with each would give the character as they are now, or why it
+    would give nothing, by the book's id. That another has it is left out."""
+    if not has_days(context.character) or not books:
+        return {}
+    said: dict[str, str] = {}
+    season = season_of(context.saga.date)
+    for each in opened(saga, context, books):
+        around = replace(context, reading=each.reading(season, shared=True))
+        activity = Activity(name="reading", subjects=(each.book.subject,))
+        stops = season_hindrance(around, activity)
+        said[each.book.id] = (
+            f"✘ {stops.words}"
+            if stops
+            else gains_label(around, season_gains(around, activity))
+        )
+    return said
+
+
+def _entry(context: RuleContext, book: Book, gives: str) -> Entry:
+    """Its row, and all that is said of it, such as what a season with it
+    `gives`."""
     said = {
         "Kind": _KINDS[book.kind],
         "Subject": subject_label(context, book.subject),
@@ -81,6 +119,7 @@ def _entry(context: RuleContext, book: Book) -> Entry:
         "Language": book.language,
         "Author": book.author or NO_AUTHOR,
     }
+    all_said = {**said, "Would give": "" if book.corrupted else gives}
     useless = Remark(mark="✘", words="Corrupted, so nobody can learn from it.")
     return Entry(
         key=book.id,
@@ -88,7 +127,9 @@ def _entry(context: RuleContext, book: Book) -> Entry:
         details=Summary(
             title=book.title,
             facts=tuple(
-                Fact(label=label, value=value) for label, value in said.items() if value
+                Fact(label=label, value=value)
+                for label, value in all_said.items()
+                if value
             ),
             remarks=(useless,) if book.corrupted else (),
         ),
@@ -96,11 +137,17 @@ def _entry(context: RuleContext, book: Book) -> Entry:
 
 
 def with_books(
-    found: Subject, listed: SectionView, *, held: tuple[Book, ...]
+    found: Subject,
+    listed: SectionView,
+    *,
+    held: tuple[Book, ...],
+    teaches: Mapping[str, str],
 ) -> SectionView:
-    """The books they have, with what may be done there by whoever runs or plays
-    them."""
-    entries = tuple(_entry(found.context, each) for each in held)
+    """The books they have, with what each `teaches` them and what may be done
+    there by whoever runs or plays them."""
+    entries = tuple(
+        _entry(found.context, each, teaches.get(each.id, "")) for each in held
+    )
     if found.standing == "anyone":
         return replace(listed, entries=entries)
     who = found.character.id

@@ -26,6 +26,7 @@ from ..records import (
     REALMS,
     STRONGEST_AURA,
     Activity,
+    Book,
     Character,
     Realm,
     SagaInfo,
@@ -178,6 +179,20 @@ class Lesson:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Reading:
+    """A book somebody is to read in a season (DE p. 378), and what of others and
+    of their other seasons bears on it."""
+
+    book: Book
+    #: Who wrote it, if that is somebody in the saga.
+    author: RuleContext | None = None
+    #: Whether another of their seasons goes to the same work.
+    read_before: bool = False
+    #: Whether another reads this copy then, and nobody lets the two share it.
+    is_taken: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
 
@@ -201,6 +216,8 @@ class RuleContext:
     study: StudyPart | None = None
     #: The lesson they are to give or be a student in, if there is one.
     lesson: Lesson | None = None
+    #: The book they are to read, if there is one and they have it.
+    reading: Reading | None = None
 
     @property
     def year(self) -> int:

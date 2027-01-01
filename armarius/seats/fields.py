@@ -354,6 +354,7 @@ FIELDS: Table = {
                     "days_away",
                     "work_excused",
                     "parma_covers_students",
+                    "book_shared",
                 )
             },
             "place_id": Field("anyone", None, link=True),

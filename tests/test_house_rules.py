@@ -182,6 +182,7 @@ FULL_ABILITY: dict[str, Any] = {
     "protects_from_the_gift": True,
     "magus_default": True,
     "is_teaching": True,
+    "is_literacy": True,
     "is_craft": True,
     "may_penetrate": True,
     "opened_by_penetrating": True,

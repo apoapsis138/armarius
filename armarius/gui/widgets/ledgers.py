@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
 
-from PySide6.QtCore import QAbstractItemModel, QModelIndex, QSize, Qt
+from PySide6.QtCore import (
+    QAbstractItemModel,
+    QItemSelectionModel,
+    QModelIndex,
+    QSize,
+    Qt,
+)
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -77,6 +83,14 @@ def mark_key(view: QAbstractItemView, key: str) -> None:
                 view.setCurrentIndex(found)
             return
     view.clearSelection()
+
+
+def show_picked(view: QAbstractItemView, key: str) -> None:
+    """Mark the row with that key, if any, in a table where none can be chosen."""
+    model = view.model()
+    for found in model.match(model.index(0, 0), KEY, key, 1) if key else ():
+        how = QItemSelectionModel.SelectionFlag
+        view.selectionModel().select(found, how.ClearAndSelect | how.Rows)
 
 
 def _style_header(

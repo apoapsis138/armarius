@@ -324,6 +324,9 @@ def test_a_player_changes_only_their_own_gear(
 
 
 @pytest.mark.shows("tab/character/Inventory | Inventory > Books")
+@pytest.mark.shows(
+    "tab/character/Inventory | Inspector: books held and reading preview"
+)
 def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: Path):
     codex = Book(
         id="codex",
@@ -371,6 +374,8 @@ def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: P
     assert "Books (2)" in words(_shown(window))
     made = books()["Of Fire"]
     assert (made.level, made.quality, made.author) == (12, 9, "Bonisagus")
+    click_row(_shown(window), "Of Fire")
+    assert "Would give" in _inspected(window)
 
     click_row(_shown(window), "The Burnt Codex")
     assert "✘ Corrupted, so nobody can learn from it." in _inspected(window)

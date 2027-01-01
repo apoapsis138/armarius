@@ -40,7 +40,8 @@ from ..rules import (
 from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
-from .lessons import in_their_lesson, lesson_given
+from .lessons import lesson_given
+from .reading import in_their_season
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -117,7 +118,7 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
                 saga=info, character=who, aura=NO_AURA, catalog=catalog
             )
             if plan is not None:
-                context = in_their_lesson(saga, context, plan)
+                context = in_their_season(saga, context, plan)
             lost = time_lost(who, now, plan.days_away if plan else 0)
             hurt = days_hurt_after(context, last_night(now))
             gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
@@ -132,7 +133,7 @@ def season_problem(
     season: SeasonYear,
     lost: TimeLost,
     *,
-    knows_teacher: bool = False,
+    knows_source: bool = False,
 ) -> str:
     """Why they can't spend that season so, as they are now, for somebody who may
     or may not read their teacher. Being Incapacitated says nothing of a later
@@ -141,7 +142,7 @@ def season_problem(
     if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
     stops = season_hindrance(context, activity, lost) or unattended(context, activity)
-    return stops.told(knows_teacher=knows_teacher) if stops else ""
+    return stops.told(knows_source=knows_source) if stops else ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -309,6 +310,8 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
         # One line for every lesson, since why it ended may be a hidden teacher.
         if spent.activity.is_taken:
             return " No more of these lessons are planned for them."
+        if spent.activity.is_reading:
+            return " No more reading of it is planned for them."
         return " They have no season free to go on with it."
     working.plan(more)
     return f" They are to go on with it in {when(more)}."
@@ -320,7 +323,8 @@ def _next_to_spend(
     """A plan for the same in the first season after `spent` that isn't planned,
     and can go to it and leave them the work they owe. None if none can in all the
     years a season may be planned for. A student goes on only in a season their
-    teacher gives the lesson in, and only if the season told of says nothing of a
+    teacher gives the lesson in, a reader in one they have the book in, and a
+    student only if the season told of says nothing of a
     teacher to a player who can't read them."""
     if not may_go_on_with(saga, context.character, spent.teacher_id):
         return None
@@ -342,9 +346,9 @@ def _next_to_spend(
                 )
             )
             and not (
-                spent.activity.is_taken
+                spent.activity.turns_on_others
                 and season_hindrance(
-                    in_their_lesson(saga, context, more), spent.activity
+                    in_their_season(saga, context, more), spent.activity
                 )
             )
         ):

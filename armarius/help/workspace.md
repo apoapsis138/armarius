@@ -627,6 +627,11 @@ Most weapons and shields need a minimum Strength (DE pp. 400-401). **✘** after
 
 The character's player and their storyguide make these changes. Right-click a row, or press `Menu` or `Shift+F10`, for the same choices.
 
+### Reading a book
+<!-- help: reading-books -->
+
+A character who is In Play can [spend a season reading](help:ways-reading) any book they own, or one of their covenant's. Choose a book to see in the Inspector what a season with it **Would give** them, or **✘** and why it would give nothing. Plan the season in their **Planning** chapter.
+
 ### Summae and tractatus
 <!-- help: book-kinds -->
 

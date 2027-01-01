@@ -23,14 +23,17 @@ class Hindrance:
 
     words: str
     citation: Citation
-    #: Whether `words` tell of their teacher or another student, whom not
+    #: Whether `words` tell of their teacher, another student or a book, which not
     #: everyone who reads of the character may know of.
     about_another: bool = False
+    #: What is said to one who may not.
+    instead: str = "The lesson can't be given as planned."
 
-    def told(self, *, knows_teacher: bool) -> str:
-        """Its words for somebody who may, or may not, read their teacher."""
-        if self.about_another and not knows_teacher:
-            return "The lesson can't be given as planned."
+    def told(self, *, knows_source: bool) -> str:
+        """Its words for somebody who may, or may not, read their teacher or the
+        book they learn from."""
+        if self.about_another and not knows_source:
+            return self.instead
         return self.words
 
 

@@ -2843,11 +2843,16 @@
       "verified": true,
       "text": "One school of Sufis found in Egypt is particularly interested in calligraphy, and the aesthetics of the enigma. By this, they mean that pondering texts which have been structured as meaningful, but which the viewer cannot read, can be used as a form of meditation which brings enlightenment. They are able to use books as sources of training provided they are unable to read the language they are written in.\n\nThe sufis use this ability to gain understanding of spiritual matters, so players should create Ability books normally, and when sufis use this Virtue, switch the Ability learned from the book to Theology, Organisation Lore: Sufis or similarly uplifting subjects. A sufi using this Virtue may occasionally gain experience in materially practical Abilities, but this only occurs in the context of overcoming specific challenges on spiritual journeys. Directly applicable learning like this is considered a miracle by the sufi, and troupes should police this like any other miracle.",
       "summary": "One school of Egyptian Sufis holds that pondering a text that has meaning, but that the reader can't read, is a form of meditation that brings enlightenment. They can use books as sources of training, provided that they can't read the language they are written in. Players should create Ability books normally, and switch the Ability learned to Theology, Organization Lore: Sufis or a similarly uplifting subject. They may now and then gain experience in a materially practical Ability, but only in overcoming specific challenges on spiritual journeys. The Sufi thinks this a miracle, and the troupe should police it like any other miracle.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Study of a book they can't read, for experience in Theology or a similar Ability",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "name": "ponders_unread_books",
+          "subjects": [
+            { "id": "ab_theology_christian" },
+            { "id": "ab_theology_islam" },
+            { "id": "ab_theology_judaism" },
+            { "id": "ab_dominion_lore" },
+            { "id": "ab_organization_lore", "detail": "Sufis" }
+          ]
         }
       ]
     },

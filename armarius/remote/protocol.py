@@ -790,6 +790,7 @@ class _PlanSeasonMsg(_CharacterMsg):
     #: What their teacher is to give in the same seasons, from one who plans for
     #: both. The permission rule refuses it to anyone else.
     teaches: Activity | None = None
+    book_id: PlainId | None = None
 
 
 class PlanSeasonMsg(_PlanSeasonMsg):
@@ -807,6 +808,7 @@ class PlanSeasonRuledMsg(_PlanSeasonMsg):
     activity: Activity
     days_away: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
     work_excused: bool
+    shares_book: bool = False
 
 
 AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
@@ -1969,7 +1971,9 @@ def _plan_command(
     ruling = None
     if isinstance(message, PlanSeasonRuledMsg):
         ruling = SeasonRuling(
-            days_away=message.days_away, work_excused=message.work_excused
+            days_away=message.days_away,
+            work_excused=message.work_excused,
+            shares_book=message.shares_book,
         )
     return PlanSeason(
         actor=actor,
@@ -1984,6 +1988,7 @@ def _plan_command(
         teacher_id=message.teacher_id,
         parma_covers_students=message.parma_covers_students,
         teaches=message.teaches,
+        book_id=message.book_id,
         ruling=ruling,
     )
 

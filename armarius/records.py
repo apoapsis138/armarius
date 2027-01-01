@@ -968,7 +968,9 @@ class CalendarEntry(Record):
 
 
 #: What a character can spend a season at.
-ActivityName = Literal["exposure", "teaching", "taught", "training", "trained"]
+ActivityName = Literal[
+    "exposure", "teaching", "taught", "training", "trained", "reading"
+]
 
 #: Each way of giving a lesson, and what its students do (DE pp. 377-378).
 LESSONS: Mapping[ActivityName, ActivityName] = MappingProxyType(
@@ -1099,8 +1101,8 @@ class Activity(Kept):
         if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
             raise ValueError(f"A season is spent on 1 to {MOST_SUBJECTS} subjects.")
         _check_distinct([each.key for each in self.subjects], "subjects")
-        if (self.is_given or self.is_taken) and len(self.subjects) > 1:
-            raise ValueError("A lesson has one subject.")
+        if self.name != "exposure" and len(self.subjects) > 1:
+            raise ValueError("A lesson or a book has one subject.")
         is_training = self.name in ("training", "trained")
         if is_training and any(each.art for each in self.subjects):
             raise ValueError("Nobody is trained in an Art.")
@@ -1129,6 +1131,16 @@ class Activity(Kept):
     def is_taken(self) -> bool:
         """Whether it is being a student in another's lesson."""
         return self.name in LESSONS.values()
+
+    @property
+    def is_reading(self) -> bool:
+        return self.name == "reading"
+
+    @property
+    def turns_on_others(self) -> bool:
+        """Whether what others do with a season can keep them from it: nobody
+        gives the lesson then, or somebody else has the book."""
+        return self.is_taken or self.is_reading
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
@@ -1181,6 +1193,8 @@ class SeasonPlan(Record):
     #: Whether one who teaches protects as many students as they can with their
     #: Parma Magica.
     parma_covers_students: bool = True
+    #: Whether their storyguide lets them read a book another is reading too.
+    book_shared: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1198,6 +1212,7 @@ class SeasonPlan(Record):
         _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
+        _check_flag(self.book_shared, "book_shared")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):
