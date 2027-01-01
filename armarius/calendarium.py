@@ -99,8 +99,7 @@ def recurrence_in_words(recurrence: Recurrence) -> str:
             words = f"every year on the {on} of {month}"
         case "monthly_weekday":
             words = f"every month on the {on}"
-        case _:
-            assert of.recurs == "weekday_from"
+        case _:  # weekday_from
             words = f"every year on the first {on} on or after {of.day} {month}"
     return words + _years_words(of.first_year, of.last_year)
 
