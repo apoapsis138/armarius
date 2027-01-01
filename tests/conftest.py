@@ -105,7 +105,6 @@ def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
 def damage_record(
     path: Path, kind: str, record_id: str, body: str = '{"name": 7}'
 ) -> None:
-    """Spoil the body of that record of the saga at `path`."""
     damage_saga(path, f"UPDATE {kind} SET body = ? WHERE id = ?", (body, record_id))
 
 

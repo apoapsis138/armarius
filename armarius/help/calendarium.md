@@ -68,6 +68,8 @@ It undoes everything else done in the saga since that move too. If there is any,
 
 So a character, a Place or an entry that was there before the last move comes back with it if you have deleted it since. The question before you delete says "Only Undo Advance brings them back" where that is so, and "This cannot be undone." where it isn't, as for one made since that move.
 
+From a Remote seat, a storyguide's undo is left to the host where the season snapshot can't be restored, or where a change made since that move is another storyguide's. Nothing is changed.
+
 ### Set Date
 <!-- help: set-date -->
 
