@@ -482,8 +482,8 @@ class _Paginator:
     def splits(self, piece: Piece) -> bool:
         """Whether a piece may run on to the next page: columns side by
         side, a table long enough to leave the fewest rows on each, or any
-        rows longer than a page."""
-        if piece.rows and piece.height > self.height:
+        rows longer than a page with the room kept under them."""
+        if piece.rows and piece.height + piece.tail > self.height:
             return True
         if piece.whole:
             return False

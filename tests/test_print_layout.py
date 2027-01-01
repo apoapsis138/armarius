@@ -483,6 +483,11 @@ def test_long_tables_and_columns_run_on():
             pages = _pages(pl.Piece(above), lots, pl.Piece(18))
             assert [each.index for each in pages[-1]][-2:] == [1, 2], (above, n)
             assert pages[-1][-1].top + 18 <= 300
+    # So does a table that fills a page without them, however few its rows.
+    for above in range(0, 300, 10):
+        lots = pl.Piece(285, 8, header=20, rows=(90.0, 90.0, 85.0), tail=26)
+        pages = _pages(pl.Piece(above), lots, pl.Piece(18))
+        assert [each.index for each in pages[-1]][-2:] == [1, 2], above
     # Few rows, but more than a page of them.
     few = pl.Piece(840, rows=(280.0,) * 3)
     for piece in (few, replace(few, two_up=True)):

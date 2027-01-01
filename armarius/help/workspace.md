@@ -1007,7 +1007,7 @@ What the character starts with. The book sets no budget: they may have whatever 
 
 **Raw Vis** has its own list, where **Add**, **Edit** and **Delete** work as they do [in the Inventory](help:raw-vis). Any new character may start with vis they could reasonably have come by. The book gives no number, so agree on it with the troupe.
 
-**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88), or of their [vis](help:vis-readings). It is a reminder, and stays whatever they have. The step is **○** until they have something, and never holds a character back.
+**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88). It is a reminder, and stays whatever they have. Once they have vis, **☞** also repeats what a Virtue or Flaw says of [owning it](help:vis-readings). The step is **○** until they have something, and never holds a character back.
 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->
