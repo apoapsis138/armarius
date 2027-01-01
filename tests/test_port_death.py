@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, Falls, new_saga, taken_as, writer_on
+from conftest import INFO, Falls, KeepAsIs, new_saga, taken_as, writer_on
 from rules_kit import wound
 from seat_permissions_kit import ANAS, BENS, outcome
 from sources_kit import answer
@@ -25,10 +25,17 @@ from armarius.calendarium import last_night, season_of
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Desk, SetWhoRolls, SingleWriter
 from armarius.port import Entry, SectionView, SheetView, character_sheet
+from armarius.port.death import DeathWindow
 from armarius.port.forms import ActForm, Answer
 from armarius.port.health_forms import RecordWoundForm
 from armarius.port.move_forms import AdvanceForm, AdvanceSeasonForm
-from armarius.port.recovery_forms import BoundRollForm, RecoveryRollForm
+from armarius.port.recovery_forms import (
+    Aftermath,
+    BoundRollForm,
+    OverdidItForm,
+    RecoveryRollForm,
+    WaitingRoll,
+)
 from armarius.port.saga import saga_view
 from armarius.records import (
     Aura,
@@ -135,11 +142,7 @@ def test_a_death_is_marked_written_over_and_taken_back(
     request = _asked(path, window)
     assert request.title == "Gunnar Has Died"
     asked = request.asked()
-    assert asked.intro == (
-        "1 March 1220, The Keep Fair.\nInjury, 23 past Soak."
-        if _who(path).death_past_soak == 23
-        else asked.intro
-    )
+    assert asked.intro == "1 March 1220, The Keep Fair.\nInjury, 24 past Soak."
     assert asked.aside.label == "Take Back the Death"
     assert request.asked({"epitaph": "x" * 501}).problem
     _done(writer, request, {"epitaph": "He held the gate."})
@@ -154,7 +157,7 @@ def test_a_death_is_marked_written_over_and_taken_back(
     assert _facts(death.entries) == {
         "Epitaph": "He held the gate.",
         "Died": "1 March 1220, day",
-        "Cause": f"Injury, {_who(path).death_past_soak} past Soak",
+        "Cause": "Injury, 24 past Soak",
         "Event": "The Keep Fair",
     }
     track = _section(sheet, "wound_track")
@@ -208,8 +211,65 @@ def test_confidence_is_offered_before_a_death_is_marked_then_the_next_roll(
     assert spend.left == spend.then(None)
     following = _asked(path, spend.left)
     assert following.title == "Recovery: Ulf, Incapacitating Wound"
+    # Its faces are asked for at once.
+    assert [each.label for each in following.asked().questions] == ["Stress die"]
     # A seat is never asked for the host's dice.
     assert _asked(path, spend.left, ANA) is None
+
+
+@pytest.mark.parametrize(
+    ("form", "given"),
+    [
+        (RecoveryRollForm(character_id="anas", wound_id="w-dying"), {"dice": "roll"}),
+        (OverdidItForm(character_id="anas"), {"dice": "roll"}),
+        (OverdidItForm(character_id="anas"), {"dice": "enter"}),
+    ],
+)
+def test_no_other_roll_is_asked_for_after_one_that_leads_to_none(
+    path: Path, writer: SingleWriter, form: ActForm, given: dict[str, Answer]
+):
+    """Ulf's roll waits all the while."""
+    _rolls(writer, "allowed")
+    request = _asked(path, form)
+    if given["dice"] == "enter":
+        request = _asked(path, request.command(given))
+        given = {"stress_face_0": "3"}
+    _, after = _done(writer, request, given)
+    spend = _asked(path, after)
+    assert spend.title == "Spend Confidence?"
+    assert _asked(path, spend.left) is None
+
+
+def test_the_rolls_that_wait_come_worst_first_then_those_to_stay_well(tmp_path: Path):
+    light = replace(wound("Light", "w-light"), day_taken=LAST_MONTH)
+    light = replace(light, interval_from=LAST_MONTH)
+    ends = last_night(season_of(TODAY))
+    both = replace(BOUND, wounds=(light, DYING))
+    path = new_saga(tmp_path, KEEP, HOME, both, ULF, info=replace(INFO, date=ends))
+    titles = list[str]()
+    with writer_on(path) as writer:
+        _rolls(writer, "every")
+        while (request := _asked(path, WaitingRoll())) is not None:
+            titles.append(request.title)
+            _done(writer, request, {"stress_face_0": "9"})
+    assert titles[0] == "Recovery: Gunnar, Incapacitating Wound"
+    assert titles[-1] == "Staying Well: Gunnar"
+    assert titles.index("Recovery: Gunnar, Light Wound") < titles.index(
+        "Recovery: Ulf, Incapacitating Wound"
+    )
+
+
+def test_a_death_taken_back_leaves_what_follows_it_to_be_asked(
+    path: Path, writer: SingleWriter
+):
+    dead = replace(GUNNAR, dead_on=TODAY, death_cause="injury")
+    gone = replace(ULF, dead_on=TODAY, death_cause="injury", play_state="In Creation")
+    for who in (dead, gone):
+        assert isinstance(answer(writer, KeepAsIs(record=who)), Applied)
+    marks = Aftermath(alive=("ulf", "anas"))
+    assert _asked(path, marks).title == "Gunnar Has Died"
+    nobody = DeathWindow(character_id="ulf", then=marks)
+    assert _asked(path, nobody).title == "Gunnar Has Died"
 
 
 ONE: dict[str, Answer] = {"stress_face_1": "4"}
@@ -243,7 +303,10 @@ def test_the_host_may_throw_what_falls_due_on_a_move(
     (pick,) = _asked(path, form).asked().questions
     assert [each.label for each in pick.choices] == ["Roll for me", "I'll roll it"]
     _, after = _done(writer, _asked(path, form), {"dice": "enter"})
-    assert _asked(path, after).title.startswith("Recovery: ")
+    waiting = _asked(path, after)
+    assert waiting.title.startswith("Recovery: ")
+    # Who throws was asked once, for all of them.
+    assert [each.label for each in waiting.asked().questions] == ["Stress die"]
     # Only the host's own desktop throws dice by hand.
     seat = _asked(path, form, Viewer(id="sg", role="storyguide"))
     assert seat is None or not seat.asked().questions
@@ -285,6 +348,20 @@ def test_the_roll_to_stay_well_waits_on_a_seasons_last_night(tmp_path: Path):
         _, last = _done(writer, _asked(path, after))
     assert _asked(path, last) is None
     assert _asked(path, form) is None
+
+
+def test_a_player_who_made_the_roll_to_stay_well_isnt_offered_it_again(
+    tmp_path: Path,
+):
+    near = replace(KEEP, known=True, auras=(replace(KEEP.auras[0], known=True),))
+    ends = last_night(season_of(TODAY))
+    path = new_saga(tmp_path, near, HOME, BOUND, info=replace(INFO, date=ends))
+    form = BoundRollForm(character_id="anas")
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        _done(writer, _asked(path, form, ANA))
+    assert _asked(path, form, ANA) is None
+    assert "Stamina Roll" not in repr(_section(_sheet(path, ANA), "wounds"))
 
 
 def test_everyone_rests_at_once_for_a_storyguide_alone(

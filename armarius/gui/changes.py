@@ -258,8 +258,12 @@ class Changes:
         return self.show(box.outcome)
 
     def _ask_next(self, form: ActForm | None) -> None:
-        if form is not None:
-            self.show(self._send(form))
+        if form is None:
+            return
+        sent = self._send(form)
+        # Nobody asked for it, so nobody is told that it can't be asked now.
+        if not (isinstance(sent, Refused) and sent.reason == "stale"):
+            self.show(sent)
 
     def _tell(self, told: Told | None) -> None:
         """Say it in a notice, or in the Inspector if it is for that."""

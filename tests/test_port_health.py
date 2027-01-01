@@ -298,6 +298,12 @@ def test_only_the_storyguide_is_told_that_a_death_prophecy_holds(tmp_path: Path)
         assert unsure in _asked(path, form).asked().says
         told = _asked(path, form, RUNS).asked().says
         assert "die" not in told.partition("or less: ")[2] and sure in told
+    met = tmp_path / "met"
+    met.mkdir()
+    fated = new_saga(met, replace(who, death_prophecy_met=True))
+    for form in (waits, overdid):
+        assert unsure in _asked(fated, form).asked().says
+        assert unsure not in _asked(fated, form, RUNS).asked().says
 
 
 def test_a_specialization_answered_of_one_medic_says_nothing_of_another(

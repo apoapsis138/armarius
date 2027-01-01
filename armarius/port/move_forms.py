@@ -296,7 +296,9 @@ def _settling(saga: SagaReads, viewer: Viewer) -> Callable[[Applied], ActForm | 
     )
 
     def then(applied: Applied) -> ActForm | None:
-        move, after = applied.move, Aftermath(alive=alive)
+        move = applied.move
+        by_hand = move is not None and move.stopped == "dice due"
+        after = Aftermath(alive=alive, by_hand=by_hand)
         if move is None or move.rolled_for is None:
             return after
         return RecoveredRoll(

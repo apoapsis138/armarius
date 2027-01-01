@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import pytest
 from conftest import INFO, Falls, new_saga, taken_as, writer_on
 from rules_kit import wound
 from seat_permissions_kit import ANAS, BENS
@@ -40,6 +41,7 @@ from armarius.remote.page_asks import (
     write_answer,
 )
 from armarius.remote.seat_pages import Look, SeatPages, ToSend
+from armarius.rules import is_dead
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -127,13 +129,16 @@ def test_both_fatigue_rolls_come_back_one_after_the_other(tmp_path: Path):
         assert kept.title == second.title and kept.lines
 
 
-def test_a_roll_a_lost_move_made_is_found_for_whoever_it_was(tmp_path: Path):
+@pytest.mark.parametrize("fell", [0, 5])
+def test_a_roll_a_lost_move_made_is_found_for_whoever_it_was(tmp_path: Path, fell: int):
+    """One that killed them too, as Confidence may still undo it."""
     path = new_saga(tmp_path, replace(GUNNAR, reserves_on=False, wounds=(DYING,)), BENS)
-    with writer_on(path, dice=Falls(5)) as writer:
+    with writer_on(path, dice=Falls(fell, 5)) as writer:
         writer.admit("sg", "storyguide")
         writer.admit("ana", "player")
         lost = _Connected(path, writer, SG)
         lost.submit(lost.open(AdvanceForm(target=TONIGHT)))
+        assert is_dead(_who(path)) == (fell == 0)
         for shown in ("bens", None, "nobody"):
             mine = LostRoll(character_id=shown, roll_request_id="made-1")
             back = _Connected(path, writer, SG)(mine)

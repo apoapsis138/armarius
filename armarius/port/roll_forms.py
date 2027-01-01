@@ -34,6 +34,17 @@ class RollAsked:
     then: Callable[[Applied], ActForm | None] = nothing_next
 
 
+def entering(roll: RollAsked, command: RollCommand) -> EnteredDiceForm:
+    """The window that asks for each face of `roll`, made by `command`."""
+    return EnteredDiceForm(
+        title=roll.title,
+        command=command,
+        outcome=roll.outcome,
+        says=roll.says,
+        then=roll.then,
+    )
+
+
 def roll_request(
     found: Subject, viewer: Viewer, roll: RollAsked
 ) -> FormRequest[Command | ActForm]:
@@ -47,15 +58,8 @@ def roll_request(
     def build(answers: Mapping[str, Answer]) -> Command | ActForm:
         asking = Asking(found.context, answers)
         command = roll.makes(asking)
-        if ask_dice_choice(asking, viewer) != DICE_ENTER:
-            return command
-        return EnteredDiceForm(
-            title=roll.title,
-            command=command,
-            outcome=roll.outcome,
-            says=roll.says,
-            then=roll.then,
-        )
+        enters = ask_dice_choice(asking, viewer) == DICE_ENTER
+        return entering(roll, command) if enters else command
 
     def done(_: Mapping[str, Answer], applied: Applied) -> Told:
         return roll.outcome.tell(applied)

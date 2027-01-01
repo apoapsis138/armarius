@@ -23,7 +23,7 @@ from ..seats import Viewer, readable
 from ..store import SagaReads
 from .almanac import full_date, happenings_on
 from .creation import called, text
-from .forms import Act, ActForm, Answer, Asked, FormRequest, Question
+from .forms import Act, ActForm, ActRequest, Answer, Asked, FormRequest, Question
 from .sheet import Entry, Section, SectionView, SeenContext
 from .subject import Subject, run_by, subject
 
@@ -84,7 +84,8 @@ class EpitaphForm:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeathWindow:
-    """What marks a death once it has come."""
+    """What marks a death once it has come, or what follows it where there is
+    none to mark."""
 
     character_id: str
     #: What to ask once it is closed, either way.
@@ -92,11 +93,12 @@ class DeathWindow:
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
+    ) -> ActRequest | None:
         with saga.snapshot():
             found = _dead(saga, viewer, self.character_id, catalog)
             if found is None or (died := found.character.dead_on) is None:
-                return None
+                after = self.then
+                return after.request(saga, viewer, catalog) if after else None
             events = events_on(saga, viewer, died, catalog)
         when = ", ".join((full_date(died), *events))
         back = TakeBackDeathForm(character_id=self.character_id)

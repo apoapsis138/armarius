@@ -49,7 +49,6 @@ from ..port.pages import PageAsk, read_page
 from ..port.recovered_roll import RecoveredRoll
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from ..records import Character
-from ..rules import has_days
 from ..seats import Viewer, readable
 from ..store import SagaReads, StoreError
 from .page_asks import (
@@ -341,13 +340,13 @@ class SeatPages:
 
 
 def _rolled_for(look: Look, asking: LostRoll) -> tuple[str, ...]:
-    """Whoever a lost roll may have been for, the one the seat had on show
-    first."""
+    """Whoever a lost roll may have been for, dead of it or not, the one the
+    seat had on show first."""
     shown = (asking.character_id,) if asking.character_id else ()
     others = (
         each.id
         for each in readable(look.saga, Character, look.viewer)
-        if look.viewer.runs(each) and has_days(each)
+        if look.viewer.runs(each)
     )
     return tuple(dict.fromkeys((*shown, *others)))
 
