@@ -377,20 +377,20 @@ class GiveRawVisForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        with saga.snapshot():
-            made = self.prepare(saga, viewer, catalog)
+        made = self.prepare(saga, viewer, catalog)
         return None if isinstance(made, Refused) else made
 
     def prepare(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | Refused:
-        got = _found(saga, viewer, self.character_id, catalog, self.lot_id)
+        with saga.snapshot():
+            got = _found(saga, viewer, self.character_id, catalog, self.lot_id)
+            others = others_known(saga, viewer, self.character_id)
         if got is None or got[0].character.play_state == "In Creation":
             return Refused("stale", OUT_OF_DATE)
         found, lot = got
         if found.read.versions[self.character_id] != self.version:
             return Refused("stale", OUT_OF_DATE)
-        others = others_known(saga, viewer, self.character_id)
         named = {id: each.record.name or UNNAMED for id, each in others.items()}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
