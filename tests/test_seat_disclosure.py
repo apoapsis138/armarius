@@ -174,7 +174,7 @@ def test_a_field_that_can_hide_something_cant_be_closed(
     hides: dict[str, Any], closing: str
 ):
     """Refusing an edit of one would tell its sender that there is something."""
-    with pytest.raises(ValueError, match="reads whole"):
+    with pytest.raises(ValueError, match="every reader reads"):
         Field(**{"read": "anyone", closing: lambda *_: True, **hides})
 
 

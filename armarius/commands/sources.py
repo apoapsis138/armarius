@@ -24,7 +24,7 @@ from ..records import (
     SourceEntry,
 )
 from ..rules import switch_tradition
-from ..seats import can_read
+from ..seats import as_read_by
 from .command import Change, Command, RecordsRead, Refusal
 
 
@@ -337,7 +337,9 @@ class ReplaceSource(SourceCommand):
                 "each conflicting House rule."
             )
         unfit = catalog_queries.unfit_holdings(now, held)
-        lines = catalog_queries.told_of(unfit, lambda who: can_read(change.viewer, who))
+        lines = catalog_queries.told_of(
+            unfit, change.catalog, lambda who: as_read_by(change.viewer, who)
+        )
         if why := catalog_queries.unfit_message(lines):
             raise Refusal(why)
         others = [s for s in sources if s.id != source.id]
@@ -398,7 +400,7 @@ class RemoveSource(SourceCommand):
         held = held_from(source, change)
         if held:
             lines = catalog_queries.told_of(
-                held, lambda who: can_read(change.viewer, who)
+                held, change.catalog, lambda who: as_read_by(change.viewer, who)
             )
             who = catalog_queries.bulleted(lines)
             raise Refusal(

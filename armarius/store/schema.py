@@ -735,9 +735,14 @@ def _migrate_v28(connection: Connection) -> None:
             )
 
 
+#: A character may have raw vis. One kept without any reads as having none, so
+#: nothing is rewritten: the version alone keeps an older Armarius from a field
+#: it can't read.
+_V29: tuple[str, ...] = ()
+
 #: One plan for each season of a character's. `book_id` links to nothing until
 #: the saga keeps books.
-_V29 = (
+_V30 = (
     """CREATE TABLE season_plan (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL DEFAULT 'season_plan' CHECK (kind = 'season_plan'),
@@ -787,4 +792,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V27),
     _migrate_v28,
     _statements(_V29),
+    _statements(_V30),
 )

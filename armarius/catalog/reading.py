@@ -38,6 +38,7 @@ from .gear import Armor, Weapon
 from .quick_starts import QuickStart, SampleChildhood
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
 from .tables import CitedTable
+from .taints import Taint
 from .templates import CharacterTemplate
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 
@@ -192,6 +193,7 @@ _AnyEntry = Annotated[
     | Annotated[Weapon, _kept(Weapon), Tag("weapon")]
     | Annotated[Armor, _kept(Armor), Tag("armor")]
     | Annotated[Event, _kept(Event), Tag("event")]
+    | Annotated[Taint, _kept(Taint), Tag("taint")]
     | Annotated[CitedTable, _kept(CitedTable), Tag("table")]
     | Annotated[CharacterTemplate, _kept(CharacterTemplate), Tag("character_template")]
     | Annotated[QuickStart, _kept(QuickStart), Tag("quick_start")]

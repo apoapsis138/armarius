@@ -219,8 +219,8 @@
         },
         {
           "effect": "Their age ÷ 10 off each Advancement Total after a first Decrepitude Point",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
         },
         {
           "effect": "The deep sleep after a day without food, and what it costs them",
@@ -3286,8 +3286,8 @@
         },
         {
           "effect": "A pawn of Muto vis in their corpse",
-          "moment": "Play a season",
-          "rules": "Arts, the Gift, and vis"
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
         }
       ],
       "requires": [

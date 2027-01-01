@@ -234,6 +234,7 @@ from .personality import (
     held_traits,
     personality_roll,
 )
+from .raw_vis import vis_handed_over, vis_words
 from .recovery import (
     after_overdoing_it,
     after_recovery,
@@ -668,6 +669,8 @@ __all__ = [
     "touches_abilities",
     "travel_loss",
     "virtue_points",
+    "vis_handed_over",
+    "vis_words",
     "with_copy_ids",
     "with_every_roll",
     "with_gains",

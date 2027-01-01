@@ -75,7 +75,9 @@ class _Projection:
         return {
             name: value
             for name, value in shown.items()
-            if not (needed := shape.fields[name].told_with) or shown.get(needed)
+            if standing == "storyguide"
+            or not (needed := shape.fields[name].told_with)
+            or shown.get(needed)
         }
 
     def _field(self, field: Field, value: object, standing: Standing) -> object:
@@ -160,6 +162,15 @@ def as_seen[R: Record](
     projection = _Projection(FIELDS, knows, _record)
     redacted = _record(kept, projection.fields_of(kept, standing))
     return Seen(redacted, standing, _SEEN_TOKEN)
+
+
+def as_read_by[R: Record](viewer: Viewer, kept: R) -> R | None:
+    """`kept` holding only what `viewer` may read of it, every link in it read as
+    None, or None if they may not know it exists. For asking whether they may be
+    told something of it."""
+    if not can_read(viewer, kept):
+        return None
+    return as_seen(kept, viewer.standing(kept), lambda _: False).record
 
 
 def _reads_entry(

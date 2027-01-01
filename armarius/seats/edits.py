@@ -10,7 +10,7 @@ from dataclasses import MISSING, fields, replace
 from ..records import Record
 from ..store import InvalidRecord, SagaReads, Stored, id_taken
 from .fields import FIELDS, can_read, reaches
-from .seat_view import shows_picture, subject_of
+from .seat_view import as_seen, shows_picture, subject_of
 from .viewer import Viewer
 
 #: The id of no record and the name of no Picture, so a link to it is refused
@@ -69,7 +69,8 @@ def put_back[R: Record](
     at its default in a record the saga hasn't yet, but for what one may
     start with (`Field.starts`). `read` is the ids of the records the edit was
     based on. InvalidRecord if a record `viewer` can't read has the id of
-    `new`, if a field closed to them, or the fixed part of one, is altered, or
+    `new`, if a field closed to them, or the fixed part of one, is altered from
+    what they were shown of it, or
     if a new record's field with `starts` has any other value, its default
     included."""
     stored = seen(viewer, saga, new.id)
@@ -78,6 +79,9 @@ def put_back[R: Record](
     held = stored.record if stored and type(stored.record) is type(new) else None
     standing = viewer.standing(held or new)
     table = FIELDS[type(new)].fields
+    shown = held and as_seen(
+        held, standing, lambda linked: seen(viewer, saga, linked) is not None
+    )
     if held is None and standing != "storyguide":
         # First, as which other fields are closed may turn on these.
         for name, field in table.items():
@@ -116,6 +120,7 @@ def put_back[R: Record](
             kept[name] = each.default
         else:
             raise TypeError(f"{name!r} needs a default, or a rule letting them set it")
-        if closed and getattr(new, name) != kept[name]:
+        told = kept[name] if shown is None else getattr(shown.record, name)
+        if closed and getattr(new, name) != told:
             raise _closed(name)
     return replace(new, **kept)

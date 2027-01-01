@@ -30,6 +30,7 @@ from armarius.records import (
     SagaSource,
     Secret,
     SourceEntry,
+    VisLot,
 )
 from armarius.seats import (
     FIELDS,
@@ -69,6 +70,10 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "ANA-CONDITION": VIEWERS,
     "ANA-NOTE-OF-IT": VIEWERS,
     "UNKNOWN-CONDITION": (SG,),
+    "BEN-VIS": VIEWERS,
+    # Not even to a storyguide who doesn't run him.
+    "taint_unknown": (SG,),
+    "taint_told": VIEWERS,
     "UNKNOWN-BIOGRAPHY": (SG,),
     "ANA-BIOGRAPHY": VIEWERS,
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
@@ -194,6 +199,22 @@ def path_fixture(tmp_path: Path) -> Path:
                 covenant_id="durenmar",
                 storyguide_id="sg",
                 private_notes="BEN-NOTES",
+                raw_vis=(
+                    VisLot(
+                        id="v-1",
+                        art="ignem",
+                        pawns=3,
+                        words="BEN-VIS",
+                        taint="taint_unknown",
+                    ),
+                    VisLot(
+                        id="v-2",
+                        art="creo",
+                        pawns=1,
+                        taint="taint_told",
+                        taint_known=True,
+                    ),
+                ),
                 type="magus",
                 year_of_birth=1190,
                 abandoned_at=17,

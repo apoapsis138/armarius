@@ -64,7 +64,7 @@ from ..rules import (
     has_tradition_house,
     joined,
 )
-from ..seats import Viewer, can_read
+from ..seats import Viewer, as_read_by
 from ..store import SagaReads
 from .creation import called, text
 from .entry_choices import (
@@ -910,7 +910,7 @@ class EditTraditionForm:
             held = holders(everyone(saga), alone, catalog)
         _, name = titled(kept)
         entry = _read_tradition(kept)
-        names = told_of(held, lambda who: can_read(viewer, who), holder)
+        names = told_of(held, catalog, lambda who: as_read_by(viewer, who), holder)
 
         def saving(draft: TraditionDraft) -> SaveHouseRule:
             return SaveHouseRule(

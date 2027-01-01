@@ -278,6 +278,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         (CreationSpend, "target", "spend"): f"{PREFIX}:ab_spend",
         (LabSeasons, "budget", "lab"): f"{PREFIX}:stage_lab",
         (PlanSubject, "ability_id", "default"): f"{PREFIX}:ab_default",
+        (records.VisLot, "taint", "taint"): f"{PREFIX}:taint_x",
     }
     plain_id = f"{PREFIX}:vf_plain_only"
 
@@ -338,12 +339,15 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
             _source_entry(
                 probe_ids[(LabSeasons, "budget", "lab")], kind="creation_stage", xp=30
             ),
+            _source_entry(probe_ids[(records.VisLot, "taint", "taint")], kind="taint"),
             _source_entry(plain_id, kind="virtue", size="minor", category="general"),
         ]
     )
 
-    default_id = probe_ids[(PlanSubject, "ability_id", "default")]
-    learns = PlanSubject(ability_id=default_id, detail=plain_id)
+    learns = PlanSubject(ability_id=f"{PREFIX}:ab_default", detail=plain_id)
+    hidden = Chosen(blank="secret", value=plain_id)
+    taint = probe_ids[(records.VisLot, "taint", "taint")]
+    lot = records.VisLot(id="lot-1", art="ignem", pawns=1, words=plain_id, taint=taint)
     character = Character(
         id="ch-1",
         name=plain_id,
@@ -394,10 +398,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                     ),
                 ),
             ),
-            TakenEntry(
-                id="vf_dark_secret",
-                choices=(Chosen(blank="secret", value=plain_id),),
-            ),
+            TakenEntry(id="vf_dark_secret", choices=(hidden,)),
         ),
         spells=(
             TakenEntry(
@@ -416,6 +417,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
             GearItem(entry=probe_ids[(GearItem, "entry", "gear")]),
             GearItem(name=plain_id, description=plain_id),
         ),
+        raw_vis=(lot,),
         reputations=(
             Reputation(
                 content=plain_id,

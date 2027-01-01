@@ -47,6 +47,7 @@ from ..records import (
     Secret,
     SourceEntry,
     TakenEntry,
+    VisLot,
     Wound,
 )
 from .viewer import Standing, Viewer
@@ -72,8 +73,9 @@ class Field:
     picture: bool = False
     #: Whether, for the record as the saga has it, an edit that alters this is
     #: refused to all but its storyguide, `change` notwithstanding. For what a
-    #: Command of its own changes. The refusal says that the value differs, so
-    #: only a field every reader reads whole may have one.
+    #: Command of its own changes. The refusal says that the value differs from
+    #: the one its sender was shown, never from what was withheld inside it, so
+    #: only a field every reader reads may have one.
     closed: Callable[[Never], bool] | None = None
     #: The part of its value, for the record as the saga has it, that an edit
     #: by anyone but the record's storyguide may not alter, refused as an edit
@@ -86,13 +88,15 @@ class Field:
     starts: tuple[str, ...] = ()
     #: Another field of the same record that must hold something its viewer may
     #: read before they are told this one, which reads as its default until then.
-    #: For what would say that the other holds something hidden.
+    #: For what would say that the other holds something hidden. The record's own
+    #: storyguide, whom nothing in it is hidden from, is told it whatever the
+    #: other holds.
     told_with: str = ""
 
     def __post_init__(self) -> None:
         says_it_differs = self.closed or self.fixed
         if says_it_differs and (self.read != "anyone" or self.link or self.picture):
-            raise ValueError("Only a field every reader reads whole may be closed.")
+            raise ValueError("Only a field every reader reads may be closed.")
         if self.starts and self.change != "player":
             raise ValueError("Only a field its player sets may say how it starts.")
 
@@ -364,6 +368,16 @@ FIELDS: Table = {
     MagicalAid: _open("name", "bonus", "first_day", "last_day"),
     PersonalityTrait: _open("name", "score"),
     Condition: _open("id", "name", "note", "last_day"),
+    VisLot: Shape(
+        {
+            **{
+                name: Field("anyone", None)
+                for name in ("id", "art", "pawns", "words", "taint_known")
+            },
+            "taint": Field("anyone", None, told_with="taint_known"),
+        },
+        _always,
+    ),
     Reputation: _open(
         "content", "type", "bad", "xp", "reach", "replaces", "replaces_type"
     ),
@@ -438,6 +452,9 @@ FIELDS: Table = {
             # was added, or cleared by the date, since it was read.
             "conditions": Field("anyone", change=None, closed=_always),
             "default_plan": Field("anyone", change=None),
+            # As Conditions are. What a player isn't told of a lot they are shown
+            # as no Taint at all.
+            "raw_vis": Field("anyone", change=None, closed=_always),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

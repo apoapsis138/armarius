@@ -63,6 +63,7 @@ from .house_rules import (
 )
 from .personality import RollPersonality, RollReputation
 from .places import AddPlace, DeletePlace, EditPlace, HidePlace, RevealPlace
+from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, RollCommand
 from .season_plans import PlanSeason, SetDefaultPlan
@@ -158,13 +159,17 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 def _may_act_for(
     viewer: Viewer,
     asked: AddCondition
+    | AddRawVis
     | AggravateLingeringInjury
     | CreationCommand
     | DeleteCondition
+    | DeleteRawVis
     | DrawOnReserves
     | EditCondition
+    | EditRawVis
     | FinishCreation
     | GiveGear
+    | GiveRawVis
     | LatestRoll
     | PlanSeason
     | RecordWound
@@ -209,10 +214,22 @@ def _may_roll_sleep(viewer: Viewer, asked: RollTonightsSleep, saga: SagaReads) -
     return _may_roll(viewer, asked, saga)
 
 
+def _may_change_vis(
+    viewer: Viewer, asked: AddRawVis | EditRawVis, saga: SagaReads
+) -> bool:
+    """Whoever runs or plays the character, but their storyguide alone says
+    anything of a Taint, that there is none included."""
+    if asked.mark is not None and not _runs_the_character(viewer, asked, saga):
+        return False
+    return _may_act_for(viewer, asked, saga)
+
+
 def _runs_the_character(
     viewer: Viewer,
-    asked: AwardConfidence
+    asked: AddRawVis
+    | AwardConfidence
     | Delete
+    | EditRawVis
     | RaiseConfidenceScore
     | RemoveWound
     | RollCommand
@@ -353,6 +370,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AddCondition: _may_act_for,
     EditCondition: _may_act_for,
     DeleteCondition: _may_act_for,
+    AddRawVis: _may_change_vis,
+    EditRawVis: _may_change_vis,
+    DeleteRawVis: _may_act_for,
+    GiveRawVis: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
     PlanSeason: _may_act_for,
     SetDefaultPlan: _runs_the_character,

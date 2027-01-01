@@ -286,8 +286,8 @@
       "not_applied": [
         {
           "effect": "A bad Reputation that grows with each season in one place",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "moment": "Run the saga's world",
+          "rules": "The Region"
         }
       ]
     },
