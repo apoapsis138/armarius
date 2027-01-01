@@ -9,7 +9,7 @@ from typing import Literal
 
 from ..records import Art, CharacterType, NonBlankText, Purchase, check_catalog_id
 from .abilities import Ability, ScoreOf, check_abilities, is_among
-from .effects import Answer
+from .asking import Answer
 from .shapes import (
     Authored,
     BadField,

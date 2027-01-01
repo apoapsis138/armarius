@@ -236,7 +236,16 @@ from .personality import (
     held_traits,
     personality_roll,
 )
-from .raw_vis import vis_handed_over, vis_words
+from .raw_vis import (
+    has_warning,
+    names_of_taints,
+    pawns_in_words,
+    spend_vis,
+    vis_handed_over,
+    vis_in_order,
+    vis_words,
+    with_vis_used,
+)
 from .recovery import (
     after_overdoing_it,
     after_recovery,
@@ -290,9 +299,12 @@ from .seasons import (
     season_gains,
     season_hindrance,
     season_label,
+    season_use,
     seasons_until,
+    teaching_use,
     with_gains,
 )
+from .seasons_of_work import YearsWork, seasons_of_work, too_little_work
 from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
@@ -337,6 +349,14 @@ from .taking import (
 )
 from .templates import details_asked, made_from_template, with_least_abilities
 from .the_gift import gift_line, other_person
+from .time_lost import (
+    NO_TIME_LOST,
+    TimeLost,
+    days_hurt_after,
+    days_hurt_in,
+    days_hurt_words,
+    time_lost,
+)
 from .totals import soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
@@ -348,6 +368,15 @@ from .virtue_points import (
     minor_flaws,
     points_held,
     virtue_points,
+)
+from .vis_hunger import (
+    check_raw_vis,
+    fed,
+    forms_hungered_for,
+    gone_hungry,
+    unsettled_hungers,
+    vis_for_hunger,
+    without_ended_hungers,
 )
 from .wounds import (
     aggravated,
@@ -380,6 +409,7 @@ __all__ = [
     "MOST_ENTERED_FACES",
     "MOST_TERRIFIED",
     "NO_AURA",
+    "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
     "ROLL_CITATION",
@@ -426,8 +456,10 @@ __all__ = [
     "SpendRow",
     "Sway",
     "SystemDice",
+    "TimeLost",
     "TimeOfLife",
     "Today",
+    "YearsWork",
     "abilities_from",
     "ability_access",
     "ability_held",
@@ -487,6 +519,7 @@ __all__ = [
     "check_mythic_kind",
     "check_picked",
     "check_raised_scores",
+    "check_raw_vis",
     "check_requirements",
     "check_starting_gear",
     "check_supernatural_abilities",
@@ -508,6 +541,9 @@ __all__ = [
     "created_house",
     "creation_ability_cap",
     "creation_stages",
+    "days_hurt_after",
+    "days_hurt_in",
+    "days_hurt_words",
     "declare_lab_seasons",
     "declared_circumstances",
     "default_activity",
@@ -528,8 +564,10 @@ __all__ = [
     "fatigue_level",
     "fatigue_penalty",
     "fatigue_roll",
+    "fed",
     "fits_slot",
     "flaw_points",
+    "forms_hungered_for",
     "gain_notes",
     "gain_refusal",
     "gains_label",
@@ -538,6 +576,7 @@ __all__ = [
     "given_by_house",
     "given_by_kind",
     "gives_a_tradition",
+    "gone_hungry",
     "grant_ability",
     "halved_arts",
     "halvings",
@@ -550,6 +589,7 @@ __all__ = [
     "has_reached",
     "has_the_gift",
     "has_tradition_house",
+    "has_warning",
     "healing",
     "held_copy",
     "held_focus",
@@ -597,6 +637,7 @@ __all__ = [
     "minor_flaws",
     "mode_thrown",
     "moves_characteristics",
+    "names_of_taints",
     "never_botches",
     "next_ability_score_xp",
     "next_art_score_xp",
@@ -610,6 +651,7 @@ __all__ = [
     "other_house",
     "other_person",
     "passes_with_time",
+    "pawns_in_words",
     "personality_roll",
     "picks_apart",
     "points_held",
@@ -642,6 +684,8 @@ __all__ = [
     "season_gains",
     "season_hindrance",
     "season_label",
+    "season_use",
+    "seasons_of_work",
     "seasons_until",
     "set_art_xp",
     "set_fatigue",
@@ -658,6 +702,7 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "spend_row",
+    "spend_vis",
     "spend_xp",
     "spends_from",
     "spends_of",
@@ -673,11 +718,17 @@ __all__ = [
     "take_starting_spell",
     "take_with_gifts",
     "takes_no_year",
+    "teaching_use",
+    "time_lost",
     "times",
+    "too_little_work",
     "touches_abilities",
     "travel_loss",
+    "unsettled_hungers",
     "virtue_points",
+    "vis_for_hunger",
     "vis_handed_over",
+    "vis_in_order",
     "vis_words",
     "with_copy_ids",
     "with_every_roll",
@@ -687,7 +738,9 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "with_type_gifts",
+    "with_vis_used",
     "with_wounds",
+    "without_ended_hungers",
     "worn_armor",
     "worst",
     "worst_wound",

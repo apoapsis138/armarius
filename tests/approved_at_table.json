@@ -440,6 +440,10 @@
     "Travel between any two of those regiones in one Diameter"
   ],
   [
+    "vf_landed_noble",
+    "A fief's servants and its law"
+  ],
+  [
     "vf_lasiq",
     "A band of up to six fida'is"
   ],
@@ -822,6 +826,10 @@
   [
     "vf_monstrous_blood",
     "A deformity of their own instead"
+  ],
+  [
+    "vf_muqta",
+    "A fief's servants and its law"
   ],
   [
     "vf_natural_leader",

@@ -305,11 +305,6 @@ def _row(**fields: Any) -> dict[str, Any]:
                     "no such blank for a realm",
                 ),
                 (
-                    {"facts": [{"name": "bound_to_aura", "chosen": "thing"}]},
-                    "facts.0.chosen",
-                    "no such blank for a realm",
-                ),
-                (
                     {"requires": [{**NEED, "if_answered": "other"}]},
                     "requires.0.if_answered",
                     "no such blank",
@@ -562,6 +557,16 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("house", "grants"),
                 ("mythic_companion_kind", "required"),
             )
+        ),
+        *(
+            (
+                "virtue",
+                {"facts": [{"name": fact, "chosen": blank}]},
+                "facts.0.chosen",
+                f"no such blank for a {kind}",
+            )
+            for fact, kind in (("hungers_for_vis", "Form"), ("bound_to_aura", "realm"))
+            for blank in ("thing", "nothing")
         ),
         ("virtue", {"same_as": "C:/leak"}, "same_as", "a catalog id"),
         ("spell", {"level": 0}, "level", ""),

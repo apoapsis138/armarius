@@ -104,6 +104,7 @@ from .protocol import (
     PictureErrorMsg,
     PictureMsg,
     PlanSeasonMsg,
+    PlanSeasonRuledMsg,
     ProveMsg,
     QuestionMessage,
     RedeemInviteMsg,
@@ -1015,7 +1016,8 @@ class RemoteHost:
                     | CreateAndTakeMsg
                     | AddCalendarEntryMsg
                     | AddPlaceMsg
-                    | PlanSeasonMsg,
+                    | PlanSeasonMsg
+                    | PlanSeasonRuledMsg,
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",

@@ -21,9 +21,19 @@ from ..calendarium import (
     in_words,
     last_night,
     next_season,
+    nights_between,
     season_of,
 )
-from ..records import LAST_YEAR, Record, SagaDate, SeasonPlan
+from ..records import (
+    LAST_YEAR,
+    UNNAMED,
+    Character,
+    DaysHurt,
+    Record,
+    SagaDate,
+    SeasonPlan,
+)
+from ..rules import NO_AURA, RuleContext, days_hurt_after, days_hurt_words
 from ..seats import DESKTOP, runs_all
 from .bound import bound_due, waiting_to_stay_well
 from .command import (
@@ -44,6 +54,7 @@ from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
 from .season_work import spend_season, unready
+from .vis_hunger import vis_hunger_due
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record. What passes with time comes after all that can stop the move
@@ -54,6 +65,7 @@ DUE_SOURCES: tuple[DueSource, ...] = (
     bound_due,
     short_term_due,
     conditions_due,
+    vis_hunger_due,
 )
 
 
@@ -92,6 +104,9 @@ class _Mover:
         self._untold = False
         #: Each with the records it is about.
         self._worked: list[tuple[WorkedOut, frozenset[str]]] = []
+        #: By a character's id, the days hurt that are counted and not yet saved.
+        #: Saved on the way, the next entry would be about them too.
+        self._hurt: dict[str, DaysHurt] = {}
 
     @property
     def now(self) -> SagaDate:
@@ -110,6 +125,36 @@ class _Mover:
     def _drop(self, plan: SeasonPlan) -> None:
         self._change.write.delete(SeasonPlan, plan.id)
         self._untold = True
+
+    def _pass_to(self, date: SagaDate) -> None:
+        """Rest on `date`, having counted the nights on the way for whoever is
+        badly hurt as they begin."""
+        if nights_between(self.now, date):
+            info = self._change.saga.info()
+            for stored in self._change.saga.find(Character):
+                who = stored.record
+                so_far = self._hurt.get(who.id, who.days_hurt)
+                context = RuleContext(
+                    saga=info,
+                    character=replace(who, days_hurt=so_far),
+                    aura=NO_AURA,
+                    catalog=self._change.catalog,
+                )
+                counted = days_hurt_after(context, date)
+                if counted is not None and counted != so_far:
+                    self._hurt[who.id] = counted
+        self.rest_on(date)
+
+    def _save_days_hurt(self) -> None:
+        """Save what was counted, with an entry for each person, as one about
+        several would be kept from whoever may not read of them all. Only the
+        Diary tells of it, as nothing fell due."""
+        for character_id, counted in self._hurt.items():
+            who = self._change.saga.get(Character, character_id).record
+            self._put(replace(who, days_hurt=counted))
+            self._change.enter(f"{who.name or UNNAMED} {days_hurt_words(counted)}", ())
+            self._untold = False
+        self._hurt.clear()
 
     def rest_on(self, date: SagaDate) -> None:
         self._change.write.set_info(replace(self._change.saga.info(), date=date))
@@ -156,7 +201,9 @@ class _Mover:
         """Work out all that falls due by `last` in order of time, then rest
         there. Gives what stopped the move on the way, if anything did."""
         with self._change.saga.rereading():
-            return self._pass_until(last, sources)
+            stopped = self._pass_until(last, sources)
+            self._save_days_hurt()
+            return stopped
 
     def _pass_until(
         self, last: SagaDate, sources: tuple[DueSource, ...]
@@ -167,7 +214,7 @@ class _Mover:
             if (number, due.order) in done:
                 raise RuntimeError(f"{due.order} is still due once worked out.")
             done.add((number, due.order))
-            self.rest_on(max(self.now, due.when))
+            self._pass_to(max(self.now, due.when))
             if due.rolls and self._host_throws_for(due.record_id):
                 return "dice due"
             outcome = due.work(self._working)
@@ -176,7 +223,7 @@ class _Mover:
                 return "confidence"
             if outcome.stops:
                 return "something due"
-        self.rest_on(last)
+        self._pass_to(last)
         return None
 
     def _first_due(

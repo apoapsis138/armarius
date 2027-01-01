@@ -66,9 +66,8 @@ class FatigueRoll(StressRoll):
             return super().settle(change, character, made)
         after = lose_fatigue(character, change.saga.info().date, short_term=lost)
         change.write.put(after)
-        return (
-            f"{after.name} made a Fatigue roll and lost {_levels(lost)}. {_at(after)}"
-        )
+        rolled = f"{after.name} made a Fatigue roll and lost {_levels(lost)}."
+        return f"{rolled} {fatigue_words(after)}"
 
     def reconsidered(
         self, change: Change, character: Character, held: RollEvent, amended: Roll
@@ -191,7 +190,7 @@ class Rest(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
         change.write.put(after)
-        return f"{after.name}{done}. {_at(after)}"
+        return f"{after.name}{done}. {fatigue_words(after)}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -215,7 +214,7 @@ class RestEveryone(Command):
                 continue
             after = rested(character, now, all_of_it=True)
             change.write.put(after)
-            change.enter(f"{after.name} rested. {_at(after)}", ())
+            change.enter(f"{after.name} rested. {fatigue_words(after)}", ())
         return "Everyone rested."
 
 
@@ -354,12 +353,12 @@ def _passed(before: Character, after: Character, passing: Passing) -> str:
                 done.append(f"{after.name}'s Short-Term Fatigue passed.")
             if before.reserves_on:
                 done.append(f"{after.name} no longer draws on Reserves of Strength.")
-            return f"{' '.join(done)} {_at(after)}"
+            return f"{' '.join(done)} {fatigue_words(after)}"
         case "rest":
             said = _slept(before, after)
         case "travel":
             said = "travelled hard all day"
-    return f"{after.name} {said}. {_at(after)}"
+    return f"{after.name} {said}. {fatigue_words(after)}"
 
 
 def _slept(before: Character, after: Character) -> str:
@@ -376,7 +375,8 @@ def _levels(count: int) -> str:
     return f"{count} Fatigue level{'' if count == 1 else 's'}"
 
 
-def _at(character: Character) -> str:
+def fatigue_words(character: Character) -> str:
+    """Where they are on the six levels, for the Diary."""
     return f"They are {fatigue_level(character).name}."
 
 

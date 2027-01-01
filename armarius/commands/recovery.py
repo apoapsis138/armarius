@@ -267,7 +267,7 @@ class SetMagicalAid(CharacterCommand):
         )
 
 
-def recovery_due(saga: SagaReads, last: SagaDate, __: Catalog) -> Due | None:
+def recovery_due(saga: SagaReads, last: SagaDate, _catalog: Catalog) -> Due | None:
     """The first Recovery roll due by `last`: by character, then the more
     serious wound, then the one taken first."""
     now = saga.info().date

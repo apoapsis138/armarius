@@ -9,6 +9,7 @@ from typing import Final, Literal
 from .. import records
 from ..records import CHARACTERISTICS, Kept
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
+from .asking import Answer
 from .conditions import (
     AggravatedByBotch,
     AnyOf,
@@ -16,6 +17,7 @@ from .conditions import (
     BarredFrom,
     BarsPositiveReputation,
     BoundToAura,
+    CannotOwnVis,
     CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
@@ -25,9 +27,11 @@ from .conditions import (
     HasFact,
     HasScore,
     HasTheGift,
+    HeldByTurns,
     Holds,
     HoldsKindVirtue,
     HoldsShare,
+    HungersForVis,
     IgnoresSpecialties,
     IgnoresTheGift,
     IsAged,
@@ -43,6 +47,7 @@ from .conditions import (
     ReservesOfStrength,
     SickUnlessOnFoot,
     SleepsPoorly,
+    TeachesForWork,
     TerrorsAtNight,
     TrainedIn,
     UsesUntrained,
@@ -65,7 +70,6 @@ from .creation import (
     XpIncrease,
 )
 from .effects import (
-    Answer,
     HasState,
     InCircumstance,
     Modifier,
@@ -193,7 +197,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SeasonPlan: _f(
                 nested="activity gains",
                 plain="id character_id year season place_id teacher_id book_id "
-                "run_id goal applied missed known storyguide_id",
+                "run_id goal applied missed days_away work_excused known storyguide_id",
             ),
             records.Grant: _f(
                 "by",
@@ -224,14 +228,22 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "type replaces_type", plain="content bad xp reach replaces"
             ),
             records.Condition: _f(nested="last_day", plain="id name note"),
+            records.DaysHurt: _f(plain="moderate severe", nested="until"),
             records.VisLot: _f("taint", plain="id art pawns words taint_known"),
+            records.TaintedVisUsed: _f("taint", plain="pawns"),
+            records.SeasonYear: _f(plain="season year"),
+            records.VisHunger: _f(
+                nested="last_season_covered last_season_hungry",
+                plain="form levels_lost",
+            ),
             records.Character: _f(
                 "house tradition_id mythic_kind",
                 "arts abilities creation_ledger spells virtues_and_flaws gear "
-                "personality_traits reputations conditions raw_vis secrets fatigue_counts_from "
+                "personality_traits reputations conditions raw_vis tainted_vis_used "
+                "vis_hungers secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on "
-                "last_bound_check default_plan",
+                "last_bound_check default_plan days_hurt",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at {' '.join(CHARACTERISTICS)} "
@@ -275,7 +287,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain=f"{_HEAD} joins_a_house is_of_a_kind gift_is_hermetic "
                 "character_type flaw_points minor_flaws "
                 "virtue_points_per_flaw_point virtue_points tainted_flaw_points "
-                "tainted_virtue_points barred_sizes barred_categories",
+                "tainted_virtue_points barred_sizes barred_categories "
+                "seasons_of_work",
             ),
             Ability: _f(
                 "house",
@@ -312,6 +325,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     WeakenedByCircumstances,
                     TerrorsAtNight,
                     SleepsPoorly,
+                    TeachesForWork,
                 ),
                 _f(nested=_FACT),
             ),
@@ -320,7 +334,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
-            MayStartWith: _f(nested=_FACT, plain="words"),
+            **dict.fromkeys(
+                (MayStartWith, CannotOwnVis), _f(nested=_FACT, plain="words")
+            ),
+            HungersForVis: _f(nested=_FACT, plain="chosen"),
+            HeldByTurns: _f("entries", _FACT),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             AttunedTo: _f(nested=_FACT, plain="realm"),
             BoundToAura: _f(nested=_FACT, plain="chosen"),

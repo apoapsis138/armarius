@@ -124,10 +124,17 @@ from .questions import (
     ask,
     entered_roll_probe,
 )
-from .raw_vis import AddRawVis, DeleteRawVis, EditRawVis, GiveRawVis, TaintMark
+from .raw_vis import (
+    AddRawVis,
+    DeleteRawVis,
+    EditRawVis,
+    GiveRawVis,
+    SetTaintedVisUsed,
+    TaintMark,
+)
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
-from .season_plans import PlanSeason, SetDefaultPlan
+from .season_plans import PlanSeason, SeasonRuling, SetDefaultPlan
 from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
@@ -189,6 +196,7 @@ from .virtue_drafts import (
     VirtueFlawDraft,
     unexposed_virtue_parts,
 )
+from .vis_hunger import ConsumeVisPawn
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -252,6 +260,7 @@ __all__ = [
     "ChooseMythicKind",
     "ChooseTradition",
     "Command",
+    "ConsumeVisPawn",
     "CoverageDraft",
     "Create",
     "CreateAndTake",
@@ -330,6 +339,7 @@ __all__ = [
     "SagaSettingsState",
     "SaveHouseRule",
     "SaveTraditionAndJoin",
+    "SeasonRuling",
     "Seat",
     "SeatWriter",
     "SeenEntry",
@@ -344,6 +354,7 @@ __all__ = [
     "SetMedallionStyle",
     "SetMedics",
     "SetPortrait",
+    "SetTaintedVisUsed",
     "SetWhoRolls",
     "SingleWriter",
     "SourceSnapshot",

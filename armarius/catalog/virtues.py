@@ -3,7 +3,6 @@ each type of character may have of them."""
 
 from __future__ import annotations
 
-import itertools
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field, replace
 from typing import Annotated, ClassVar
@@ -18,23 +17,17 @@ from ..records import (
     check_int,
     realm_named,
 )
-from .asking import Holds
+from .asking import Answer, Holds
 from .blank_checks import check_blanks, check_creation, check_realm_blank
 from .blanks import Blank, Option, folded_choice
 from .conditions import (
     BY_NAME,
     Fact,
-    FeltAs,
-    HasTheGift,
     Opens,
+    check_facts,
 )
 from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend
-from .effects import (
-    Answer,
-    AnyModifier,
-    NumberChange,
-    never_both,
-)
+from .effects import AnyModifier, NumberChange
 from .grants import GivenReputation, Grants, OpenSlot, TraitLimit, check_chosen
 from .named import answers_named
 from .requirements import Requirement
@@ -138,6 +131,9 @@ class VirtueFlawAllowance(CatalogEntry):
     #: Whether Hermetic magic is the one Supernatural Ability that The Gift
     #: lets each have with no Virtue (DE p. 64).
     gift_is_hermetic: bool = False
+    #: How many seasons of a year each must work, before their Virtues and Flaws
+    #: (DE p. 376).
+    seasons_of_work: int = 2
     #: What to say of Confidence, for a type that has none.
     no_confidence: CitedWords | None = None
     gain_advice: tuple[GainAdvice, ...] = ()
@@ -166,6 +162,7 @@ class VirtueFlawAllowance(CatalogEntry):
             "virtue_points",
             "tainted_flaw_points",
             "tainted_virtue_points",
+            "seasons_of_work",
         )
 
 
@@ -182,23 +179,6 @@ def entry_ids_in(
 def ids_chosen(held: Held, entry: CatalogEntry | None) -> tuple[str, ...]:
     """As `Catalog.chosen_ids`, where `entry` is what `held` is one of."""
     return entry_ids_in(held.choices, entry)
-
-
-def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one copy of an entry could say the same thing twice,
-    whenever it is so, or if it gives The Gift and doesn't say what that adds."""
-    for one, other in itertools.combinations(facts, 2):
-        if one.says_as(other) and not never_both(one.if_chosen, other.if_chosen):
-            raise ValueError("the same fact is given twice")
-    felt = [
-        fact for fact in facts if isinstance(fact, FeltAs) and fact.manner == "the_gift"
-    ]
-    for gift in facts:
-        if isinstance(gift, HasTheGift) and not any(
-            fact.when in (None, gift.when) and fact.if_chosen in (None, gift.if_chosen)
-            for fact in felt
-        ):
-            raise ValueError("say how The Gift is felt, whenever they have it")
 
 
 def check_steps(names: Collection[str]) -> None:

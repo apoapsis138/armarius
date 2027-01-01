@@ -50,6 +50,7 @@ from ..commands import (
     ChooseHouse,
     ChooseMythicKind,
     ChooseTradition,
+    ConsumeVisPawn,
     Create,
     CreateAndTake,
     CreateFromTemplate,
@@ -93,6 +94,7 @@ from ..commands import (
     RollPersonality,
     RollReputation,
     RollTonightsSleep,
+    SeasonRuling,
     Seat,
     SetAuraChanges,
     SetCreationXp,
@@ -103,6 +105,7 @@ from ..commands import (
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
+    SetTaintedVisUsed,
     SpendConfidence,
     SpendCreationXp,
     StopDrawingOnReserves,
@@ -128,6 +131,7 @@ from ..records import (
     MOST_CONDITION_NOTE,
     MOST_DAMAGE,
     MOST_DAY_NAME,
+    MOST_DAYS_IN_SEASON,
     MOST_EPITAPH,
     MOST_FATIGUE,
     MOST_GEAR_QUANTITY,
@@ -136,6 +140,7 @@ from ..records import (
     MOST_PLACE_NAME,
     MOST_SEASONS_IN_RUN,
     MOST_TENDED,
+    MOST_VIS_USED,
     MOST_VIS_WORDS,
     SUPERNATURAL_REALMS,
     Activity,
@@ -698,17 +703,33 @@ class DeleteConditionMsg(_CharacterMsg):
     condition_id: PlainId
 
 
-class PlanSeasonMsg(_CharacterMsg):
-    """No activity drops what is planned."""
-
-    type: Literal["plan_season"]
+class _PlanSeasonMsg(_CharacterMsg):
     year: int = Field(ge=FIRST_YEAR - 1, le=LAST_YEAR)
     season: Season
-    activity: Activity | None
     place_id: PlainId | None = None
     times: int = Field(default=1, ge=1, le=MOST_SEASONS_IN_RUN)
     until: int | None = Field(default=None, ge=1, le=MOST_GOAL)
     later: bool = False
+
+
+class PlanSeasonMsg(_PlanSeasonMsg):
+    """No activity drops what is planned. What a storyguide ruled stays as it is."""
+
+    type: Literal["plan_season"]
+    activity: Activity | None
+
+
+class PlanSeasonRuledMsg(_PlanSeasonMsg):
+    """What a storyguide rules of the season too, each time in full. The
+    permission rule refuses it to anyone else."""
+
+    type: Literal["plan_season_ruled"]
+    activity: Activity
+    days_away: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
+    work_excused: bool
+
+
+AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
 
 
 class SetDefaultPlanMsg(_CharacterMsg):
@@ -963,6 +984,22 @@ class GiveRawVisMsg(_CharacterMsg):
     receiver_id: PlainId
 
 
+class SetTaintedVisUsedMsg(_CharacterMsg):
+    """The permission rule refuses it to anyone but the character's own
+    storyguide."""
+
+    type: Literal["set_tainted_vis_used"]
+    taint: CatalogIdStr
+    pawns: int = Field(ge=0, le=MOST_VIS_USED)
+
+
+class ConsumeVisPawnMsg(_CharacterMsg):
+    """A pawn for Hunger for (Form) Magic."""
+
+    type: Literal["consume_vis_pawn"]
+    lot_id: PlainId
+
+
 AnyRawVisMsg = (
     AddRawVisMsg
     | EditRawVisMsg
@@ -970,6 +1007,8 @@ AnyRawVisMsg = (
     | EditTaintedRawVisMsg
     | DeleteRawVisMsg
     | GiveRawVisMsg
+    | SetTaintedVisUsedMsg
+    | ConsumeVisPawnMsg
 )
 
 
@@ -1362,7 +1401,7 @@ CommandMessage = (
     | DeletePlaceMsg
     | RevealPlaceMsg
     | HidePlaceMsg
-    | PlanSeasonMsg
+    | AnyPlanSeasonMsg
     | SetDefaultPlanMsg
 )
 #: Asks about a Command, and sends none.
@@ -1782,7 +1821,7 @@ def _condition_command(
 
 
 def _plan_command(
-    message: PlanSeasonMsg | SetDefaultPlanMsg, actor: Seat
+    message: AnyPlanSeasonMsg | SetDefaultPlanMsg, actor: Seat
 ) -> PlanSeason | SetDefaultPlan:
     read = RecordsRead(message.read)
     if isinstance(message, SetDefaultPlanMsg):
@@ -1791,6 +1830,11 @@ def _plan_command(
             read=read,
             character_id=message.character_id,
             activity=message.activity,
+        )
+    ruling = None
+    if isinstance(message, PlanSeasonRuledMsg):
+        ruling = SeasonRuling(
+            days_away=message.days_away, work_excused=message.work_excused
         )
     return PlanSeason(
         actor=actor,
@@ -1802,6 +1846,7 @@ def _plan_command(
         times=message.times,
         until=message.until,
         later=message.later,
+        ruling=ruling,
     )
 
 
@@ -1822,6 +1867,10 @@ def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
         return DeleteRawVis(
             actor=actor, read=read, character_id=who, lot_id=message.lot_id
         )
+    if isinstance(message, ConsumeVisPawnMsg):
+        return ConsumeVisPawn(
+            actor=actor, read=read, character_id=who, lot_id=message.lot_id
+        )
     if isinstance(message, GiveRawVisMsg):
         return GiveRawVis(
             actor=actor,
@@ -1830,6 +1879,14 @@ def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
             lot_id=message.lot_id,
             pawns=message.pawns,
             receiver_id=message.receiver_id,
+        )
+    if isinstance(message, SetTaintedVisUsedMsg):
+        return SetTaintedVisUsed(
+            actor=actor,
+            read=read,
+            character_id=who,
+            taint=message.taint,
+            pawns=message.pawns,
         )
     mark = None
     if isinstance(message, AddTaintedRawVisMsg | EditTaintedRawVisMsg):
@@ -2097,6 +2154,18 @@ def _new_character_command(
     )
 
 
+def _house_rules_command(
+    message: SwitchRuleMsg | SetAuraChangesMsg, actor: Seat
+) -> SwitchRule | SetAuraChanges:
+    if isinstance(message, SwitchRuleMsg):
+        return SwitchRule(actor=actor, key=cast(RuleKey, message.key), on=message.on)
+    return SetAuraChanges(
+        actor=actor,
+        instead_of=tuple(message.instead_of),
+        changes=tuple(message.changes),
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -2123,16 +2192,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             )
         case AdvanceMsg() | SetDateMsg() | AdvanceSeasonMsg() | UndoAdvanceMsg():
             return _date_command(message, actor)
-        case SwitchRuleMsg():
-            return SwitchRule(
-                actor=actor, key=cast(RuleKey, message.key), on=message.on
-            )
-        case SetAuraChangesMsg():
-            return SetAuraChanges(
-                actor=actor,
-                instead_of=tuple(message.instead_of),
-                changes=tuple(message.changes),
-            )
+        case SwitchRuleMsg() | SetAuraChangesMsg():
+            return _house_rules_command(message, actor)
         case (
             CastSpellMsg()
             | RollAbilityMsg()
@@ -2197,6 +2258,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | EditTaintedRawVisMsg()
             | DeleteRawVisMsg()
             | GiveRawVisMsg()
+            | SetTaintedVisUsedMsg()
+            | ConsumeVisPawnMsg()
         ):
             return _raw_vis_command(message, actor)
         case (
@@ -2215,7 +2278,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | HidePlaceMsg()
         ):
             return _place_command(message, actor)
-        case PlanSeasonMsg() | SetDefaultPlanMsg():
+        case PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg():
             return _plan_command(message, actor)
 
 

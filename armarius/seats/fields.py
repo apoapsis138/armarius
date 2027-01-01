@@ -27,6 +27,7 @@ from ..records import (
     Covenant,
     CreationSpend,
     DayRating,
+    DaysHurt,
     GearItem,
     Grant,
     Kept,
@@ -45,9 +46,12 @@ from ..records import (
     SagaInfo,
     SagaSource,
     SeasonPlan,
+    SeasonYear,
     Secret,
     SourceEntry,
+    TaintedVisUsed,
     TakenEntry,
+    VisHunger,
     VisLot,
     Wound,
 )
@@ -301,6 +305,7 @@ FIELDS: Table = {
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open("name", "subjects"),
     PlanGain: _open("subject", "xp"),
+    DaysHurt: _open("until", "moderate", "severe"),
     # Who may read one is its character's to settle (`subject_of`), so a plan
     # alone is shown to nobody.
     SeasonPlan: Shape(
@@ -318,6 +323,8 @@ FIELDS: Table = {
                     "applied",
                     "missed",
                     "gains",
+                    "days_away",
+                    "work_excused",
                 )
             },
             "place_id": Field("anyone", None, link=True),
@@ -380,6 +387,17 @@ FIELDS: Table = {
             "taint": Field("anyone", None, told_with="taint_known"),
         },
         _always,
+    ),
+    TaintedVisUsed: Shape(
+        {
+            "taint": Field("storyguide", None),
+            "pawns": Field("storyguide", None),
+        },
+        shown=_never,
+    ),
+    SeasonYear: _open("season", "year"),
+    VisHunger: _open(
+        "form", "last_season_covered", "last_season_hungry", "levels_lost"
     ),
     Reputation: _open(
         "content", "type", "bad", "xp", "reach", "replaces", "replaces_type"
@@ -457,9 +475,13 @@ FIELDS: Table = {
             # was added, or cleared by the date, since it was read.
             "conditions": Field("anyone", change=None, closed=_always),
             "default_plan": Field("anyone", change=None),
+            "days_hurt": Field("anyone", change=None),
             # As Conditions are. What a player isn't told of a lot they are shown
             # as no Taint at all.
             "raw_vis": Field("anyone", change=None, closed=_always),
+            # That there is a count at all says that they used some.
+            "tainted_vis_used": Field("storyguide", change=None),
+            "vis_hungers": Field("anyone", change=None, closed=_always),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

@@ -16,7 +16,14 @@ from ..records import (
     VisLot,
     is_whole_number,
 )
-from ..rules import vis_handed_over, vis_words
+from ..rules import (
+    has_warning,
+    names_of_taints,
+    pawns_in_words,
+    vis_handed_over,
+    vis_words,
+    with_vis_used,
+)
 from ..seats import seen
 from .command import (
     Change,
@@ -87,7 +94,7 @@ class EditRawVis(Command):
 
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
-        old = _held(who, self.lot_id)
+        old = held_lot(who, self.lot_id)
         mark = self.mark or TaintMark(taint=old.taint, known=old.taint_known)
         _refuse_unknown_taint(mark, old, change.catalog)
         try:
@@ -122,7 +129,7 @@ class DeleteRawVis(Command):
 
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
-        old = _held(who, self.lot_id)
+        old = held_lot(who, self.lot_id)
         lots = tuple(each for each in who.raw_vis if each != old)
         change.write.put(replace(who, raw_vis=lots))
         return f"{who.name or UNNAMED} no longer has {vis_words(old)}."
@@ -153,7 +160,7 @@ class GiveRawVis(Command):
         found = seen(change.viewer, change.saga, self.receiver_id)
         if found is None or not isinstance(found.record, Character):
             raise Refusal("There is no such character to give it to.")
-        receiver, lot = found.record, _held(giver, self.lot_id)
+        receiver, lot = found.record, held_lot(giver, self.lot_id)
         if not (is_whole_number(self.pawns) and 1 <= self.pawns <= lot.pawns):
             raise Refusal(f"Give from 1 to {lot.pawns} of its pawns.")
         if len(receiver.raw_vis) >= MOST_VIS_LOTS:
@@ -164,12 +171,41 @@ class GiveRawVis(Command):
         return f"{giver.name or UNNAMED} gave {what} to {receiver.name or UNNAMED}."
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetTaintedVisUsed(Command):
+    """Say how many pawns with one Taint a character has used, whatever was
+    counted. Only for a Taint with a warning, as no other is counted, but a count
+    they have already may always be changed."""
+
+    read: RecordsRead
+    character_id: str
+    taint: str
+    pawns: int
+
+    def apply(self, change: Change) -> str:
+        who = _read_alone(change, self.read, self.character_id)
+        if all(used.taint != self.taint for used in who.tainted_vis_used):
+            if not isinstance(change.catalog.get(self.taint), Taint):
+                raise Refusal("The catalog has no such Taint.")
+            if not has_warning(self.taint, change.catalog):
+                raise Refusal("That Taint has no warning, so its use isn't counted.")
+        try:
+            change.write.put(with_vis_used(who, self.taint, self.pawns))
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        what = names_of_taints((self.taint,), change.catalog)
+        return (
+            f"{who.name or UNNAMED}'s count of {what} vis used was set to "
+            f"{pawns_in_words(self.pawns)}."
+        )
+
+
 def _read_alone(change: Change, read: RecordsRead, character_id: str) -> Character:
     refuse_others_read(character_id, read, "A change to vis")
     return change.saga.get(Character, character_id).record
 
 
-def _held(who: Character, lot_id: str) -> VisLot:
+def held_lot(who: Character, lot_id: str) -> VisLot:
     for lot in who.raw_vis:
         if lot.id == lot_id:
             return lot
@@ -190,7 +226,6 @@ def _taint_words(lot: VisLot, catalog: Catalog) -> str:
     """For a line that only the character's own storyguide may read."""
     if lot.taint is None:
         return "It has no Taint."
-    entry = catalog.known(lot.taint)
-    name = lot.taint if entry is None else entry.name
+    name = names_of_taints((lot.taint,), catalog)
     told = "know" if lot.taint_known else "don't know"
     return f"Its Taint is {name}, which the players {told}."

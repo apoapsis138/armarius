@@ -22,8 +22,8 @@ from ..records import (
     check_catalog_id,
     parse_catalog_id,
 )
+from .asking import Answer
 from .contents import Catalog, OutOfPlay, PackInfo
-from .effects import Answer
 from .entries import MagicalTradition
 from .field_roles import FIELD_ROLES
 from .loader import CatalogBuild

@@ -26,7 +26,7 @@ Only the storyguide moves the date, and only forward. None of these passes the l
 
 **Do not ask this again** turns that question off for **Advance Here** and **Advance Until…** together, once you press **Advance**. It is kept on your own computer, not in the saga. **Reset Cautions**, in Settings, brings it back.
 
-A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, Conditions that end, and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
+A move works out what falls due on the way, in order: Recovery rolls for wounds, nights of rest and days of hard travel for Fatigue, Conditions that end and, on the season's last night, hunger for vis and the Stamina roll of someone [Bound to (Realm)](help:bound-to-realm). The Inspector then lists it day by day, and the Diary keeps it. The calendar marks the next of each, but not a night's rest, nor that Short-Term Fatigue passes with any move.
 
 The date stops short of where you sent it when something needs you:
 
@@ -105,7 +105,7 @@ To bring in a whole list of events, or the app's own list of holy and evil days,
 ### What players see
 <!-- help: calendarium-players -->
 
-A player sees the Saga date, the calendar, imported events and the entries you have Revealed. They see nothing that falls due, nothing that says an entry is hidden, and no way to move the date. A storyguide who has joined from another computer can do all of it.
+A player sees the Saga date, the calendar, imported events and the entries you have Revealed. Of what falls due, they see only their own character's hunger for vis, on the season's last day until the season has had its pawn. The other players don't see it. They see nothing that says an entry is hidden, and no way to move the date. A storyguide who has joined from another computer can do all of it.
 
 ### How the calendar is counted
 <!-- help: calendar-counted -->

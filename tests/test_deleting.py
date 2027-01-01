@@ -180,13 +180,14 @@ SAID = {
     "storyguide_id creation_ledger intelligence perception presence "
     "communication strength stamina dexterity quickness "
     "confidence_gained confidence_spent confidence_raises "
-    "personality_traits reputations gear raw_vis sigil_holder_id wizard_sigil "
+    "personality_traits reputations gear raw_vis tainted_vis_used vis_hungers "
+    "sigil_holder_id wizard_sigil "
     "short_term_fatigue long_term_fatigue not_resting travelling_hard "
     "travelling_on_foot baneful_circumstances fatigue_counts_from "
     "tonights_sleep night_terrors_sleeping_until reserves_on reserves_used_on "
     "lingering_injury_aggravated "
     "last_bound_check "
-    "wounds chirurgeon physician magical_aid incapacitated_penalty dead_on death_cause death_past_soak epitaph death_prophecy_met",
+    "wounds days_hurt chirurgeon physician magical_aid incapacitated_penalty dead_on death_cause death_past_soak epitaph death_prophecy_met",
     "description": "concept house tradition_id tradition_name mythic_kind "
     "year_of_birth apprenticed_at abandoned_at player_name birth_name "
     "race_nationality place_of_origin religion title_profession height weight "

@@ -488,6 +488,17 @@ class SagaDate(Kept):
         _check_flag(self.night, "night")
 
 
+@dataclass(frozen=True, slots=True)
+class SeasonYear(Kept):
+    """A season and the year it belongs to, such as Winter 1220."""
+
+    season: Season
+    year: int
+
+    def __str__(self) -> str:
+        return f"{self.season} {self.year}"
+
+
 Weekday = Literal[
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
 ]
@@ -1047,6 +1058,11 @@ class SeasonPlan(Record):
     #: only what was planned.
     missed: bool = False
     gains: tuple[PlanGain, ...] = ()
+    #: How many days of it their storyguide says they are away, such as on an
+    #: adventure, apart from any they are badly hurt for.
+    days_away: int = 0
+    #: Whether their storyguide lets it count as a season of work they owe.
+    work_excused: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1061,6 +1077,8 @@ class SeasonPlan(Record):
             check_plain_id(self.run_id, "run_id")
         _check_flag(self.applied, "applied")
         _check_flag(self.missed, "missed")
+        _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        _check_flag(self.work_excused, "work_excused")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):
@@ -1402,8 +1420,35 @@ def _check_conditions(conditions: tuple[Condition, ...]) -> None:
 #: longest words on one. The book has no limit; these keep a hostile message
 #: small.
 MOST_PAWNS: Final = 1000
+#: Spring and Summer have as many.
+MOST_DAYS_IN_SEASON: Final = 92
 MOST_VIS_LOTS: Final = 200
 MOST_VIS_WORDS: Final = 500
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DaysHurt(Kept):
+    """How many days of one season somebody was badly hurt, which costs them
+    some or all of it (DE p. 405).
+
+    Pattern: Value Object."""
+
+    #: How far they are counted, whose season they are of. Nights before it are
+    #: not counted again if the date is set back within that season. To be hurt in
+    #: any other season starts anew, as only one is kept.
+    until: SagaDate
+    #: At a Wound Penalty of -3 to -5.
+    moderate: int = 0
+    #: At one of -6 or worse, or Incapacitated.
+    severe: int = 0
+
+    def __post_init__(self) -> None:
+        for name in ("moderate", "severe"):
+            check_int(getattr(self, name), name, minimum=0)
+        if not 1 <= self.moderate + self.severe <= MOST_DAYS_IN_SEASON:
+            raise ValueError(
+                f"From 1 to {MOST_DAYS_IN_SEASON} days of a season are spent hurt."
+            )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1441,10 +1486,51 @@ class VisLot(Kept):
             raise ValueError("Vis with no Taint has none for the players to know of.")
 
 
-def _check_raw_vis(lots: tuple[VisLot, ...]) -> None:
-    _check_distinct([lot.id for lot in lots], "raw_vis")
-    if len(lots) > MOST_VIS_LOTS:
-        raise ValueError(f"A character has at most {MOST_VIS_LOTS} lots of vis.")
+#: The most pawns tainted by one thing that a character is counted as having used.
+MOST_VIS_USED: Final = 1_000_000
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaintedVisUsed(Kept):
+    """How many pawns of vis with one Taint a character has ever used.
+
+    Pattern: Value Object."""
+
+    #: The catalog's entry for it.
+    taint: str
+    pawns: int
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.taint, "A Taint's id")
+        _check_up_to(self.pawns, "The pawns used", 1, MOST_VIS_USED)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VisHunger(Kept):
+    """How a character's hunger for vis of one Form stands (DE p. 133). It is
+    kept after they lose the Flaw, as they may have it again in a season that a
+    pawn has covered.
+
+    Pattern: Value Object."""
+
+    form: Form
+    #: The last season they consumed a pawn of it in.
+    last_season_covered: SeasonYear | None = None
+    #: The last season that ended without one, and took a level if they had one
+    #: to lose.
+    last_season_hungry: SeasonYear | None = None
+    #: How many of their Long-Term levels only such a pawn gives back.
+    levels_lost: int = 0
+
+    def __post_init__(self) -> None:
+        if self.form not in FORMS:
+            raise ValueError("A hunger for vis is for one Form.")
+        for season in (self.last_season_covered, self.last_season_hungry):
+            if season is not None:
+                # January and February are of the Winter before.
+                first = FIRST_YEAR - (season.season == "Winter")
+                _check_up_to(season.year, "A season's year", first, LAST_YEAR)
+        _check_up_to(self.levels_lost, "The levels a hunger took", 0, MOST_FATIGUE)
 
 
 #: Where a piece of gear is. All but what is left behind counts for Load.
@@ -1759,6 +1845,13 @@ class Character(Record):
     #: Changed by Commands of their own, and by the date as it moves.
     conditions: tuple[Condition, ...] = ()
     raw_vis: tuple[VisLot, ...] = ()
+    #: Of the last season any day was; None if none ever was. Those of another
+    #: season than the one asked about count for nothing.
+    days_hurt: DaysHurt | None = None
+    #: For their storyguide alone: what they used of each Taint that has a
+    #: warning, whether or not the players knew of it.
+    tainted_vis_used: tuple[TaintedVisUsed, ...] = ()
+    vis_hungers: tuple[VisHunger, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -1863,10 +1956,20 @@ class Character(Record):
         )
         _check_distinct([held.key for held in self.reputations], "reputations")
         _check_conditions(self.conditions)
-        _check_raw_vis(self.raw_vis)
+        self._check_vis()
         _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
+
+    def _check_vis(self) -> None:
+        _check_distinct([lot.id for lot in self.raw_vis], "raw_vis")
+        if len(self.raw_vis) > MOST_VIS_LOTS:
+            raise ValueError(f"A character has at most {MOST_VIS_LOTS} lots of vis.")
+        _check_distinct([used.taint for used in self.tainted_vis_used], "taints used")
+        _check_distinct([hunger.form for hunger in self.vis_hungers], "vis_hungers")
+        hungry = sum(hunger.levels_lost for hunger in self.vis_hungers)
+        if hungry > self.long_term_fatigue:
+            raise ValueError("A hunger takes only Long-Term levels that are lost.")
 
     def _check_wounds_and_death(self) -> None:
         if len(self.wounds) > MOST_WOUNDS:

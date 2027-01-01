@@ -916,17 +916,19 @@ async def test_a_seat_makes_only_so_many_plans_in_a_while(
         read = dict(saga.versions(["ch-ana"]))
         year = saga.info().date.year + 1
 
-    async def planned(season: str) -> dict[str, Any]:
+    async def planned(season: str, **said: Any) -> dict[str, Any]:
         subjects = [{"ability_id": "ab_awareness"}]
         asked = {"type": "plan_season", "request_id": "r", "as_role": "player"}
         asked |= {"character_id": "ch-ana", "read": read, "year": year}
         asked |= {"season": season}
         asked |= {"activity": {"name": "exposure", "subjects": subjects}}
-        await _send_json(channel, asked)
+        await _send_json(channel, asked | said)
         return await recv_answer(channel)
 
     assert (await planned("Spring"))["status"] == "applied"
     assert (await planned("Summer"))["code"] == "rate_limited"
+    ruled = {"type": "plan_season_ruled", "days_away": 1, "work_excused": False}
+    assert (await planned("Summer", **ruled))["code"] == "rate_limited"
     with SagaReader.open(saga_path) as saga:
         made = [
             stored.record

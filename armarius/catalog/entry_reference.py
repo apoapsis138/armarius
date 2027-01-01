@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..records import GearItem
-from .effects import Answer
+from .asking import Answer
 from .shapes import CatalogEntry
 from .vocabulary import VirtueCategory, VirtueKind
 
