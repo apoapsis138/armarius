@@ -14,6 +14,7 @@ from ..records import CalendarEntry, Place
 from ..rules import (
     ActingAura,
     AuraToday,
+    Sway,
     Today,
     aura_changes_of,
     aura_today,
@@ -48,14 +49,7 @@ def aura_at(
     places = tuple(
         _outward(found.record, lambda parent: saga.get(Place, parent).record)
     )
-    shown = tuple(
-        as_seen(
-            each,
-            viewer.standing(each),
-            lambda linked: seen(viewer, saga, linked) is not None,
-        ).record
-        for each in takewhile(lambda each: can_read(viewer, each), places)
-    )
+    shown = _shown(places, saga, viewer)
     changes = aura_changes_of(saga.info())
     whole = sway_over(places, _today(saga, catalog), changes)
     read = sway_over(
@@ -82,6 +76,30 @@ def aura_at(
             for each in shown
         ),
         regio_told=any(each.relation == "regio" for each in shown),
+    )
+
+
+def usual_sway(place: Place, saga: SagaReads, viewer: Viewer | None = None) -> Sway:
+    """What holds sway there whatever the day; as the saga has it, or as far as
+    what `viewer`, who can read the Place, may read says."""
+    places = tuple(_outward(place, lambda parent: saga.get(Place, parent).record))
+    if viewer is not None:
+        places = _shown(places, saga, viewer)
+    return sway_over(places, Today(), {})
+
+
+def _shown(
+    places: tuple[Place, ...], saga: SagaReads, viewer: Viewer
+) -> tuple[Place, ...]:
+    """`places`, each inside the next, as `viewer` may have them, up to the
+    first they can't read."""
+    return tuple(
+        as_seen(
+            each,
+            viewer.standing(each),
+            lambda linked: seen(viewer, saga, linked) is not None,
+        ).record
+        for each in takewhile(lambda each: can_read(viewer, each), places)
     )
 
 

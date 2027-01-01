@@ -287,6 +287,7 @@ class Falls:
 
 #: The one blank of each shipped or made-up entry that isn't a `thing`.
 BLANKS = {
+    "vf_bound_to_realm": "realm",
     "vf_cautious_with_ability": "ability",
     "vf_custos": "abilities",
     "vf_deficient_form": "form",

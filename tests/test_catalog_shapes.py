@@ -561,10 +561,11 @@ def _row(**fields: Any) -> dict[str, Any]:
         *(
             (
                 "virtue",
-                {"facts": [{"name": "hungers_for_vis", "chosen": blank}]},
+                {"facts": [{"name": fact, "chosen": blank}]},
                 "facts.0.chosen",
-                "no such blank for a Form",
+                f"no such blank for a {kind}",
             )
+            for fact, kind in (("hungers_for_vis", "Form"), ("bound_to_aura", "realm"))
             for blank in ("thing", "nothing")
         ),
         ("virtue", {"same_as": "C:/leak"}, "same_as", "a catalog id"),
