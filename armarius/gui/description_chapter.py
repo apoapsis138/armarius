@@ -9,7 +9,7 @@ page without one, so a viewer sees no sign of what they may not read.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 
 from PySide6.QtCore import Qt
@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
 from .acts import (
+    act_buttons,
     list_buttons,
     table_section,
     wire_listed_view,
@@ -210,6 +211,18 @@ def _written_out(listed: SectionView, p: Palette) -> TextBlock:
         )
     ]
     return TextBlock("\n\n".join(said), p)
+
+
+def count_parts(listed: SectionView, on: On) -> list[QWidget]:
+    """Each count as a heading of its own, with what may be done with it."""
+    return [
+        section(
+            ": ".join(entry.cells),
+            on.p,
+            buttons=act_buttons(replace(listed, acts=entry.acts), on.p, on.ask),
+        )
+        for entry in listed.entries
+    ]
 
 
 def secrets_parts(listed: SectionView, on: On) -> list[QWidget]:

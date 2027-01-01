@@ -36,7 +36,7 @@ from ..rules import (
     worn_armor,
 )
 from ..seats import Viewer, can_read
-from ..store import SagaReads
+from ..store import SagaReads, Stored
 from .creation import called, deleting, saving, signed
 from .description import OUT_OF_PLAY, UNKNOWN
 from .entry_choices import Asking
@@ -532,7 +532,7 @@ def _weapon(asking: Asking) -> _What | None:
         return f"{weapon.name} ({used.name})"
 
     named = {each.id: told(each) for each in offered}
-    picked = asking.pick("weapon", "Weapon", _by_name(named))
+    picked = asking.pick("weapon", "Weapon", in_name_order(named))
     return (picked, None) if picked else None
 
 
@@ -545,11 +545,12 @@ def _suit(asking: Asking, suits: Iterable[Armor], now: str = "") -> _What | None
             if suit.is_made_as(GearItem(entry=suit.id, coverage=way)):
                 ways[f"{suit.id} {way}"] = (suit.id, way)
                 named[f"{suit.id} {way}"] = f"{suit.name}, {way}"
-    picked = asking.pick("armor", "Armor", _by_name(named), now)
+    picked = asking.pick("armor", "Armor", in_name_order(named), now)
     return ways[picked] if picked else None
 
 
-def _by_name(named: Mapping[str, str]) -> dict[str, str]:
+def in_name_order(named: Mapping[str, str]) -> dict[str, str]:
+    """What may be picked, by the value of each, in the order of the names."""
     return dict(sorted(named.items(), key=lambda each: (each[1].casefold(), each[0])))
 
 
@@ -712,6 +713,17 @@ class MoveGearForm:
         )
 
 
+def others_known(
+    saga: SagaReads, viewer: Viewer, character_id: str
+) -> dict[str, Stored[Character]]:
+    """Everyone else `viewer` knows of, for something to be given to, by id."""
+    return {
+        each.record.id: each
+        for each in saga.find(Character)
+        if each.record.id != character_id and can_read(viewer, each.record)
+    }
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GiveGearForm:
     """Whom to give a piece of their gear to, of everyone the viewer knows of,
@@ -725,11 +737,7 @@ class GiveGearForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             got = _found(saga, viewer, self.character_id, catalog, self.item_id)
-            others = {
-                each.record.id: each
-                for each in saga.find(Character)
-                if each.record.id != self.character_id and can_read(viewer, each.record)
-            }
+            others = others_known(saga, viewer, self.character_id)
         if got is None:
             return None
         found, held = got
@@ -739,7 +747,7 @@ class GiveGearForm:
             asking = Asking(found.context, given)
             named = {id: each.record.name or UNNAMED for id, each in others.items()}
             note = "Both sides' Diaries record the gift."
-            to = asking.pick("to", "To", _by_name(named), note=note)
+            to = asking.pick("to", "To", in_name_order(named), note=note)
             if not named:
                 asking.wrong("There is nobody to give it to.")
             many = most

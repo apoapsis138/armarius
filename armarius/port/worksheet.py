@@ -62,6 +62,7 @@ from .identity import concept_step_acts
 from .move_forms import date_panel
 from .parens import ChooseParensForm, may_edit_lineage, parens_fact
 from .personal_gear import starting_gear, weights
+from .raw_vis import starting_vis
 from .sheet import (
     Entry,
     Fact,
@@ -263,9 +264,9 @@ def _steps(
         key="equipment",
         title="Equipment",
         checks=checks_of(context, "equipment"),
-        begun=bool(character.gear),
+        begun=bool(character.gear or character.raw_vis),
         facts=weights(context),
-        sections=(starting_gear(found),),
+        sections=(starting_gear(found), starting_vis(found)),
     )
 
 

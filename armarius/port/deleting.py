@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..catalog import Catalog
 from ..commands import Delete, sigils_held, trained_by, undo_brings_back
 from ..records import UNNAMED, Character
-from ..rules import joined
+from ..rules import joined, pawns_in_words
 from ..seats import SeenCharacter, Viewer, can_read
 from ..store import SagaReads
 from .creation import called
@@ -54,6 +54,7 @@ class DeleteCharacterForm:
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes and portrait.\n"
+            f"{_vis(sum(lot.pawns for lot in who.raw_vis))}"
             f"{_keeping_their_parens(filii, who)}"
             f"{books}"
             "The Diary keeps a line saying they were deleted.\n"
@@ -78,6 +79,12 @@ def _keeping_their_parens(filii: list[Character], who: Character) -> str:
     keep = "keeps" if len(filii) == 1 else "keep"
     what = "name and House" if who.house else "name"
     return f"{names} {keep} {who.name or UNNAMED}'s {what} as their Parens.\n"
+
+
+def _vis(pawns: int) -> str:
+    if not pawns:
+        return ""
+    return f"{pawns_in_words(pawns)} of raw vis {'goes' if pawns == 1 else 'go'} too.\n"
 
 
 def _books(held: int) -> str:

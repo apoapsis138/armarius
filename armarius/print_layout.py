@@ -394,6 +394,9 @@ class Piece:
     #: Kept whole, from a new page if need be (a Grimoire's spell), and
     #: split between its rows only when it is longer than a page.
     whole: bool = False
+    #: Room kept under its last row for what follows, which is never alone at
+    #: the top of a page (not for a `two_up` table).
+    tail: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -479,8 +482,8 @@ class _Paginator:
     def splits(self, piece: Piece) -> bool:
         """Whether a piece may run on to the next page: columns side by
         side, a table long enough to leave the fewest rows on each, or any
-        rows longer than a page."""
-        if piece.rows and piece.height > self.height:
+        rows longer than a page with the room kept under them."""
+        if piece.rows and piece.height + piece.tail > self.height:
             return True
         if piece.whole:
             return False
@@ -493,7 +496,7 @@ class _Paginator:
             return min(piece.height, start)
         if self.splits(piece):
             return min(piece.height, piece.header + sum(piece.rows[:MIN_ROWS]))
-        return piece.height
+        return piece.height + piece.tail
 
     def run_from(self, i: int) -> list[int]:
         """The piece at `i` with any it is kept with: a heading and the
@@ -528,6 +531,8 @@ class _Paginator:
                     self.new_page()
                     continue
                 last = first + 1  # a row taller than a page
+            if last == len(piece.rows) and room < piece.tail and last - first > 1:
+                last -= 1
             left = len(piece.rows) - last
             if 0 < left < MIN_ROWS and last - first - (MIN_ROWS - left) >= MIN_ROWS:
                 # Never leave a row or two alone at the top of a page.
@@ -634,7 +639,8 @@ class _Paginator:
                 self.new_page()
             for k in run:
                 piece = self.pieces[k]
-                if not self.splits(piece) or self.y + piece.height <= self.height:
+                tall = piece.height + piece.tail
+                if not self.splits(piece) or self.y + tall <= self.height:
                     self.place(k)
                 elif piece.runs:
                     self.place_runs(k)
@@ -894,6 +900,21 @@ def _casting_scores(section: SectionView) -> list[Block]:
     ]
 
 
+def _raw_vis(section: SectionView) -> list[Block]:
+    """Each lot, then a line to pencil another in on."""
+    shares = (0.2, 0.1, 0.42, 0.28)
+    columns = tuple(
+        Column(title, share, "r" if title in section.numeric_columns else "l")
+        for title, share in zip(section.columns, shares, strict=True)
+    )
+    rows = tuple(
+        (Cell(art, symbol=Symbol("art", art)), *map(Cell, rest))
+        for art, *rest in (entry.cells for entry in section.entries)
+    )
+    table = [Table(columns, rows)] if rows else []
+    return [Heading(section.title, 2), *table, Blanks(1)]
+
+
 def _by_form(spells: Sequence[KnownSpell]) -> list[KnownSpell]:
     """The Grimoire's order: by Form, highest level first, then by name."""
 
@@ -1010,6 +1031,7 @@ _FULL: dict[str, Callable[[SectionView], list[Block]]] = {
     "hermetic_background": _hermetic_background,
     "arts": _arts,
     "casting_scores": _casting_scores,
+    "raw_vis": _raw_vis,
     "biographical_detail": _biography,
     "notes": _notes,
     "secrets": _secrets,
@@ -1039,27 +1061,30 @@ def character_document(
         found = {section.key: section for section in sheet.sections}
         return [b for key in keys if key in found for b in writers[key](found[key])]
 
-    # One pencil line, so that it isn't alone on the next page.
-    vis: list[Block] = [Heading("Raw Vis", 2), Blanks(1)]
     magic = parts("arts", "casting_scores")
+    # A magus has the heading even with none, to pencil in what they gather.
+    magic += parts("raw_vis") if magic else []
+    held = any(s.key == "raw_vis" and s.entries for s in sheet.sections)
+    alone = held and not magic
+    vis = [Heading("Raw Vis"), *parts("raw_vis")[1:]] if alone else []
     blocks = [Title(sheet.name, sheet.subtitle), *parts("characteristics")]
     if play:
         blocks += parts(
             "virtues_and_flaws", "personality_traits", "reputations", "abilities"
         )
-        blocks += _combat(character, play=True)
+        blocks += [*_combat(character, play=True), *vis]
         if magic:
-            blocks += [NewPage(soft=True), *magic, *vis]
+            blocks += [NewPage(soft=True), *magic]
             blocks += _spell_lines(character.spells, character.marked)
         return Document(sheet.name, sheet.subtitle, blocks, sheet.house)
     blocks.append(_at_a_glance(sheet))
     blocks += parts("personality_traits", "reputations", "abilities")
-    blocks += _combat(character)
+    blocks += [*_combat(character), *vis]
     blocks += parts("virtues_and_flaws")
     background = parts("hermetic_background")
     if background or magic:
         # Soft: the Virtues and Flaws running on from page 2 share its page.
-        blocks += [NewPage(soft=True), *background, *magic, *(vis if magic else ())]
+        blocks += [NewPage(soft=True), *background, *magic]
     if story := parts("biographical_detail", "notes", "secrets", "known_secrets"):
         blocks += [NewPage(), *story]
     blocks += _grimoire(sheet.name, character.spells, character.marked)

@@ -2218,7 +2218,7 @@
       "facts": [
         {
           "name": "cannot_own_vis",
-          "words": "They can't own vis."
+          "words": "You cannot own vis."
         }
       ],
       "not_applied": [

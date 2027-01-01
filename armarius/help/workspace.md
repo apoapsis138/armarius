@@ -630,7 +630,56 @@ Most weapons and shields need a minimum Strength (DE pp. 400-401). **✘** after
 
 **Give to…** hands the item you have chosen to another character. **To** lists everyone you know of, and **How many** asks for part of several alike. It arrives Carried, and both characters' Diaries record the gift. While a character is In Creation, there is nobody to give to on their Worksheet.
 
+It works for [Raw Vis](help:raw-vis) too, and asks how many **Pawns**.
+
 **See also:** [Equipment on the Worksheet](help:creation-worksheet-equipment), [Books](help:books)
+
+# Raw Vis
+<!-- help: raw-vis -->
+
+Raw vis is magic power held in some physical thing, always of one Technique or Form (DE p. 212). **Raw Vis**, in the Inventory chapter of a character's sheet, lists what they have, whoever they are. Each row is a **lot**: some vis of one Art, and what holds it. Two lots stay apart even if they are alike. Everyone who can open the sheet sees them.
+
+- **Add** asks for the **Art**, how many **Pawns** and **What it's in**, such as three golden acorns. The storyguide is also asked about its [Taint](help:vis-taint).
+- **Edit** changes any of it.
+- **Delete** takes off the whole lot, once you agree.
+- **Give to…** hands a lot, or some of its pawns, to another character, as a lot of its own. Both characters' Diaries record the gift.
+
+The character's player and their storyguide make these changes. Right-click a row, or press `Menu` or `Shift+F10`, for the same choices.
+
+**Pawns** are what vis is counted in. Ten make a rook, and ten rooks make a queen, "a legendary quantity" (DE p. 212). Armarius counts in pawns alone.
+
+**☞** repeats what a Virtue or Flaw says of the vis they have, such as [Monastic Vows](help:vis-readings). It is a reminder, and stops nothing.
+
+### Taint and what players see
+<!-- help: vis-taint -->
+
+Vis found in an aura that isn't Magic "may be tainted by its aura of origin" (DE p. 422): **Faerie**, **Divine** or **Infernal**. Most vis has no Taint. Only the character's storyguide says what a lot has.
+
+**Unknown** keeps a Taint from the players. The storyguide then reads it as "Infernal (unknown)". For everyone else the lot looks like any other, on the sheet and in a Player copy. Untick it once they learn of the Taint.
+
+Everyone who can open the sheet reads **What it's in**, so keep a hidden Taint out of those words.
+
+**Infernal vis used** counts the pawns of Infernal vis a character has ever used, known or not. The storyguide finds it in the character's [Secrets](help:section-secrets), once there are any. **Edit** sets it, for vis used before Armarius counted it. Giving a lot away or deleting it adds nothing.
+
+### Consume a Pawn
+<!-- help: consume-vis -->
+
+Someone with the Flaw **Hunger for (Form) Magic** must consume a pawn of that Form's vis each season, or lose a Long-Term Fatigue level (DE p. 133). Only they have this button.
+
+- The first pawn in a season is enough for that season. Every pawn also gives back one level lost to the hunger.
+- If several lots would do, you are asked which.
+- If the vis is known to have a Taint with a warning, the warning is shown first, and nothing is used unless you agree. Of the book's Taints, only Infernal has one. A Content pack's may too.
+
+With no pawn consumed by the season's last night, Armarius takes one of theirs. It never takes vis known to have such a Taint: **☞** says when they have nothing else, and it is for you to consume that or go hungry.
+
+### How Armarius reads this
+<!-- help: vis-readings -->
+
+- **Monastic Vows (Hermetic)** says "you cannot own vis" (DE p. 138). Armarius takes it that such a magus may still hold vis that isn't theirs, so nothing is refused.
+- **One pawn gives back one level at once.** The book says it takes an hour (DE p. 133).
+- **The storyguide says when a Taint becomes known.** The Definitive Edition doesn't say how a magus would learn of it.
+
+**See also:** [Give to…](help:give-gear), [Equipment on the Worksheet](help:creation-worksheet-equipment), [Nights and travel](help:fatigue-nights)
 
 # Books
 <!-- help: books -->
@@ -687,6 +736,8 @@ Every Secret by its title, or by its first words if it has none, and whether it 
 
 Right-clicking a Secret (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to delete it.
 
+**Infernal vis used** counts the pawns of it they have used, once there are any. [Taint and what players see](help:vis-taint) has more.
+
 ### Known
 <!-- help: section-known-secrets -->
 
@@ -725,6 +776,8 @@ Writes a character's sheet to a file, and sets how the page shows their Characte
 
 The button named **Delete** and the character's name takes them out of the saga, after saying what goes with them. Only the storyguide who runs the character has it.
 
+Their raw vis goes with them, and the question says how many pawns. To keep it, [give it](help:raw-vis) to someone first.
+
 The books they hold are deleted too. Books they wrote that somebody else holds are kept, with their name as the author.
 
 A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
@@ -750,7 +803,7 @@ The question says whether they can come back. If they were there before the saga
 
 **The full record** adds the text of each Virtue and Flaw, the Hermetic Background, Biographical Detail, Notes and Secrets, then the Grimoire with each spell's full text.
 
-**Combat & Condition** has a box for each Fatigue Level and Wound, and blank lines for weapons, armor and equipment. A magus's **Raw Vis** has blank lines too. They are for a pencil at the table. Any other part the character has nothing in is left off.
+**Combat & Condition** has a box for each Fatigue Level and Wound, and blank lines for weapons, armor and equipment. They are for a pencil at the table. **Raw Vis** lists each lot and has one blank line more. A magus has it even with no vis, and anyone else only if they have some. A Player copy leaves out a [Taint](help:vis-taint) the players don't know of. Any other part the character has nothing in is left off.
 
 **See also:** [Export as Markdown](help:export-markdown), [Secrets and Known](help:tab-secrets)
 
@@ -952,7 +1005,9 @@ For an **Abandoned Apprentice**, **Edit Age of Apprenticeship** and **Edit Age A
 
 What the character starts with. The book sets no budget: they may have whatever they could reasonably have come by (DE p. 52), so the app counts no cost. **Add**, **Edit**, **Delete** and **Where** work as they do in [Personal Gear](help:gear-and-encumbrance), and the Load, Burden and Encumbrance it comes to are worked out as you go.
 
-**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88). It is a reminder, and stays whatever they have. The step is **○** until they have something, and never holds a character back.
+**Raw Vis** has its own list, where **Add**, **Edit** and **Delete** work as they do [in the Inventory](help:raw-vis). Any new character may start with vis they could reasonably have come by. The book gives no number, so agree on it with the troupe.
+
+**☞** repeats what a Virtue or Flaw says of their gear, such as a Knight's weapons, armor and horse (DE p. 88). It is a reminder, and stays whatever they have. Once they have vis, **☞** also repeats what a Virtue or Flaw says of [owning it](help:vis-readings). The step is **○** until they have something, and never holds a character back.
 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->

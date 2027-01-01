@@ -1043,7 +1043,10 @@ class Sheet:
             else:
                 keep = pl.keeps_with_next(block)
                 gap = 3.0 if isinstance(block, pl.Heading) else GAP
-                pieces.append(pl.Piece(self.measure(block, self.width), gap, keep))
+                tall = self.measure(block, self.width)
+                if isinstance(block, pl.Blanks) and pieces and pieces[-1].rows:
+                    pieces[-1] = replace(pieces[-1], tail=GAP + tall)
+                pieces.append(pl.Piece(tall, gap, keep))
         return pieces
 
     def draw(self, painter: QPainter, *, new_page: bool = False) -> int:

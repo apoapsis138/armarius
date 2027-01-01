@@ -548,14 +548,14 @@ def test_what_is_said_of_the_vis_they_hold():
         return [(check.words, check.citation.page) for check in found]
 
     vowed = replace(HUNGRY, virtues_and_flaws=(vows,), raw_vis=(lot("v"),))
-    they_cant = [("They can't own vis.", 138)]
-    assert said(vowed) == said(replace(vowed, play_state="In Creation")) == they_cant
+    cannot = [("You cannot own vis.", 138)]
+    assert said(vowed) == said(replace(vowed, play_state="In Creation")) == cannot
     assert said(replace(vowed, raw_vis=())) == []
 
     bad = lot("bad", INFERNAL, known=True)
     hungry = replace(HUNGRY, raw_vis=(bad,))
-    [(words, page)] = said(hungry)
-    assert "Infernal" in words and page == 133
+    only = "Only Infernal Ignem vis is left. Consume it, or go hungry."
+    assert said(hungry) == [(only, 133)]
     covered = VisHunger(form="ignem", last_season_covered=SPRING)
     assert said(replace(hungry, vis_hungers=(covered,))) == []
     assert said(replace(hungry, vis_hungers=(covered,)), 6) != []

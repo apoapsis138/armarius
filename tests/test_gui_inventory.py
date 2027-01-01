@@ -412,7 +412,7 @@ def test_the_equipment_step_lists_what_someone_starts_with(
     click_rail(_codex(window), "Equipment")
     said = words(_shown(window))
     assert "Gear (5)" in said and any("Knight: " in each for each in said)
-    assert list(buttons_of(_shown(window))) == ["Add", "Edit", "Delete"]
+    assert list(buttons_of(_shown(window), "gear")) == ["Add", "Edit", "Delete"]
 
     def add(box: QDialog) -> None:
         form = _form(box)
@@ -425,19 +425,19 @@ def test_the_equipment_step_lists_what_someone_starts_with(
         press(_form(box), "Save")
 
     titles = answers(window, add, twice, lambda box: press(_form(box), "Delete"))
-    press_on(_shown(window), "Add")
+    press_on(_shown(window), "Add", "gear")
     _move(window, "Warhorse", "Left behind")
     [horse] = [e for e in _gear(path, KNIGHT.id).values() if e.name == "Warhorse"]
     assert horse.place == "left_behind"
 
     click_row(_shown(window), "Knife")
     assert "Where: In hand" in _inspected(window)
-    press_on(_shown(window), "Edit")
+    press_on(_shown(window), "Edit", "gear")
     assert _gear(path, KNIGHT.id)["knife"].quantity == 2
     menu = _menu_at(_table_of(window, "Gear (6)"), "Knife")
     assert _items(menu) == ["Edit", "Delete", "---", "Add"]
     menu.close()
-    press_on(_shown(window), "Delete")
+    press_on(_shown(window), "Delete", "gear")
     assert "knife" not in _gear(path, KNIGHT.id)
     assert titles[:2] == ["Add to Personal Gear", "Edit Knife"]
 

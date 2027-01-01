@@ -40,7 +40,7 @@ from armarius.gui.form_window import FormWindow
 from armarius.gui.print_sheet import Sheet, print_documents
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import TROUPE, Character, Secret
+from armarius.records import TROUPE, Character, Secret, VisLot
 
 
 def _printed(folder: Path, options: pl.PrintOptions = STORYGUIDE) -> pl.Document:
@@ -142,11 +142,15 @@ def test_a_spell_that_just_fits_a_page_is_not_broken(app: QApplication):
 
 
 SECRET = Secret(id="s-1", title="Lineage", text="Her true master was Tytalus")
+AMBER = VisLot(
+    id="v-1", art="vim", pawns=5, words="a knot of amber", taint="taint_infernal"
+)
 
 
 def _manage(window: MainWindow, sagas: Path) -> Codex:
-    """Flamma's Manage chapter, their one Secret not revealed."""
-    magus = replace(FLAMMA, secrets=(SECRET,))
+    """Flamma's Manage chapter, their one Secret not revealed, nor what taints
+    their vis."""
+    magus = replace(FLAMMA, secrets=(SECRET,), raw_vis=(AMBER,))
     window.open_saga(saga(sagas, records=(*RECORDS, magus)))
     window.open_character(magus.id)
     codex = window.findChildren(Codex)[-1]
@@ -299,8 +303,10 @@ def test_manage_writes_the_sheet_as_markdown_or_says_why_not(
     assert f"Exported Flamma as Markdown to {wanted}." in said
     copy = wanted.read_text(encoding="utf-8")
     assert copy.startswith("# Flamma") and SECRET.text not in copy
+    assert AMBER.words in copy and "Infernal" not in copy
     export(pl.STORYGUIDE_COPY, "Flamma", "Flamma.md exists: it will be replaced.")
     assert SECRET.text in (whole := wanted.read_text(encoding="utf-8"))
+    assert "Infernal (unknown)" in whole
 
     # One that can't be put in place leaves the file there was, and no other.
     def refused(*_: object) -> None:

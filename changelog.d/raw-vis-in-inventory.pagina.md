@@ -1,0 +1,1 @@
+**Raw Vis in the Inventory, lot by lot.** Each lot has its Art, its pawns and what it's in, and can be given away in part. A new character's goes on the Worksheet. The storyguide can say what taints a lot and keep that from the players, whose sheet and printed copy then say nothing of it (DE p. 422).

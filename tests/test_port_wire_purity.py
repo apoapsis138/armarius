@@ -25,6 +25,7 @@ from sources_kit import (
     played,
     with_sources,
 )
+from test_vis_hunger import hunger_for
 
 import armarius.port
 from armarius.calendarium import SeasonYear, days_later, last_night, season_of
@@ -86,7 +87,9 @@ from armarius.records import (
     SeasonPlan,
     Secret,
     SourceEntry,
+    TaintedVisUsed,
     TakenEntry,
+    VisLot,
 )
 from armarius.remote.view_codec import HeldForm, decode, encode
 from armarius.rules import Breakdown, Die, Roll
@@ -238,6 +241,9 @@ BLOCK = TakenEntry(
 )
 PLAYED = replace(
     FLAMMA,
+    virtues_and_flaws=(*FLAMMA.virtues_and_flaws, hunger_for("ignem")),
+    raw_vis=(VisLot(id="lot-1", art="ignem", pawns=2),),
+    tainted_vis_used=(TaintedVisUsed(taint="taint_infernal", pawns=7),),
     secrets=(Secret(id="s-1", title="Diabolist", text="One.\n\nTwo."),),
     personality_traits=(BRAVE,),
     reputations=(FAMED,),
@@ -471,6 +477,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),
             "item_id": (FLAMMA.gear[0].id,),
+            "lot_id": (PLAYED.raw_vis[0].id,),
+            "taint": (PLAYED.tainted_vis_used[0].taint,),
             "book_id": (ON_FIRE.id,),
             "place": ("in_hand",),
             "place_id": (DELL.id,),
