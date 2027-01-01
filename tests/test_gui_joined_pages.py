@@ -4,6 +4,7 @@ host, and what a lost connection leaves (docs/threat-model-remote-seats.md,
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import replace
@@ -56,7 +57,11 @@ from armarius.gui.window import MainWindow
 from armarius.port import OUT_OF_DATE
 from armarius.records import Character, SagaDate, Secret
 from armarius.remote import page_asks
-from armarius.remote.client import HostSilentError, HostUnreachableError
+from armarius.remote.client import (
+    HostSilentError,
+    HostUnreachableError,
+    UnreadableReply,
+)
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.remote.page_asks import (
@@ -583,44 +588,67 @@ def test_a_page_a_seat_may_no_longer_have_gives_the_one_before_it(
     assert window.crumb_names() == ["Sagas"] and window.joined is None
 
 
-def test_a_seat_ended_while_signing_in_again_is_told_of_once_cancelled(
-    window: MainWindow, line: Line, host: RemoteHost
+@pytest.mark.parametrize("how", ["ended", "ended, not yet heard", "failed"])
+def test_an_end_met_while_signing_in_again_is_told_of_once_cancelled(
+    window: MainWindow, line: Line, host: RemoteHost, how: str
 ) -> None:
-    assert window.joined is not None
-    client = window.joined.client
+    session = window.joined
+    assert session is not None
+    client = session.client
     crumb(window, "Sagas").click()
     line.cut()
     assert wait_until(lambda: not client.signed_in)
 
-    def cancel_once_ended(box: QDialog) -> None:
-        host.revoke_seat("ana")
-        line.mend()
-        assert wait_until(lambda: not client.has_derived_key)
-        assert not wait_until(lambda: len(asked) > 1, 200), asked
+    # Set on the client's own thread, before the window's thread is told.
+    heard = threading.Event()
+    session.seat_ended.connect(heard.set, Qt.ConnectionType.DirectConnection)
+
+    def cancel(box: QDialog) -> None:
+        if how == "failed":
+            session.failed.emit(UnreadableReply("Nonsense."))
+        else:
+            host.revoke_seat("ana")
+            line.mend()
+        if how == "ended":
+            assert wait_until(lambda: not client.has_derived_key)
+            assert not wait_until(lambda: len(asked) > 1, 200), asked
+        elif how == "ended, not yet heard":
+            # Cancelled before Qt has handed on what the client says.
+            assert heard.wait(5)
         box.reject()
 
-    asked = answers(window, cancel_once_ended, lambda _: None)
+    asked = answers(window, cancel, lambda _: None)
     QTest.mouseClick(
         window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
     )
-    assert asked == ["Rejoin Durenmar", "Seat Ended"], asked
-    assert window.joined is None
+    told = "Connection Ended" if how == "failed" else "Seat Ended"
+    assert wait_until(lambda: len(asked) == 2), asked
+    assert asked == ["Rejoin Durenmar", told] and window.joined is None
 
 
+@pytest.mark.parametrize("line_down", [False, True])
 def test_a_passcode_reset_closes_change_passcode_before_asking_for_the_new_one(
-    window: MainWindow, line: Line, host: RemoteHost
+    window: MainWindow, line: Line, host: RemoteHost, line_down: bool
 ) -> None:
+    assert window.joined is not None
+    client = window.joined.client
     crumb(window, "Sagas").click()
+    if line_down:
+        line.cut()
+        assert wait_until(lambda: not client.signed_in)
     boxes: list[QDialog] = []
 
     def change(box: QDialog) -> None:
         assert isinstance(box, ChangePasscodeWindow)
         boxes.append(box)
         host.set_passcode("ana", "tytalus-tests-every-door")
-        box.current.setText(PASSCODE)
-        box.new.setText("grey-owl-over-the-mill")
-        box.again.setText("grey-owl-over-the-mill")
-        QTest.mouseClick(box.save, Qt.MouseButton.LeftButton)
+        if line_down:
+            line.mend()
+        else:
+            box.current.setText(PASSCODE)
+            box.new.setText("grey-owl-over-the-mill")
+            box.again.setText("grey-owl-over-the-mill")
+            QTest.mouseClick(box.save, Qt.MouseButton.LeftButton)
         assert wait_until(lambda: len(asked) == 2), asked
 
     def sign_in_again(box: QDialog) -> None:

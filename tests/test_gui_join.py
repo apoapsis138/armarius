@@ -867,7 +867,6 @@ def _assert_local_saga_and_hosted_one_are_never_both_open(
     assert window.joined is not None and window.joined.client.signed_in
     window.open_saga(local_path)
     assert window.joined is None
-    # Rejoining lets go of the saga open here, and opening one here signs out.
     gui_joined.rejoin_saga(window, listed_joined_sagas()[0])
     assert window.saga is None and window.joined is not None
     window.open_saga(local_path)

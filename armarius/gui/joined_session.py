@@ -60,8 +60,8 @@ class JoinedSession(QObject):
         self.role: Role = initial.role
         self.seat_id = initial.seat_id
         self.rejoining = False
-        #: An end of the seat or connection kept while signing in again.
-        self.ended: Callable[[], None] | None = None
+        #: What an end met while signing in again comes to, if that is cancelled.
+        self.held_end: Callable[[], None] | None = None
         #: What its pages are read from and its changes sent to.
         self.source = SeatSource(self, window)
         #: The host is out of reach, and is being tried again.
@@ -133,7 +133,7 @@ class JoinedSession(QObject):
         """Close this if still current, with any step open over its page;
         return `(was_current, was_showing)`."""
         window = self._window
-        if window.joined is not self or self.rejoining:
+        if window.joined is not self:
             return False, False
         was_showing = window.in_joined
         joined.close_session(window)
@@ -145,13 +145,16 @@ class JoinedSession(QObject):
 
     def _end(self) -> None:
         if self.rejoining:
-            self.ended = self._end
+            self.held_end = self._end
             return
         current, _ = self._detach_if_current()
         if current:
             joined.forget_ended_seat(self._window, self.saga)
 
     def _sign_in_again(self) -> None:
+        if self.rejoining:
+            self.held_end = partial(joined.close_session, self._window)
+            return
         current, was_showing = self._detach_if_current()
         if current:
             joined.rejoin_saga(
@@ -163,7 +166,7 @@ class JoinedSession(QObject):
 
     def _fail(self, error: SeatClientError) -> None:
         if self.rejoining:
-            self.ended = partial(self._fail, error)
+            self.held_end = partial(self._fail, error)
             return
         current, _ = self._detach_if_current()
         if current:
