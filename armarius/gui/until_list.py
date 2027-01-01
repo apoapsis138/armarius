@@ -16,7 +16,6 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QFontMetrics, QKeyEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QApplication,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -29,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from .. import artwork
 from ..port import Act, SagaView, UntilView
+from ..port.filters import Narrowing, nothing_matches
 from . import medallions, pictures
 from .month_squares import mark_picture
 from .season_panel import GiltPanel
@@ -41,6 +41,13 @@ from .themes import Palette
 _WIDTH, _ROW, _ROWS = 487, 29, 12
 #: The room for a row's mark, and for its days from now at the other end.
 _MARK, _AWAY = 32, 66
+#: How many rows each key goes along the list.
+_STEPS: dict[int, int] = {
+    Qt.Key.Key_Up: -1,
+    Qt.Key.Key_Down: 1,
+    Qt.Key.Key_PageUp: -_ROWS,
+    Qt.Key.Key_PageDown: _ROWS,
+}
 _VIEW, _RULED = Qt.ItemDataRole.UserRole, Qt.ItemDataRole.UserRole + 1
 
 
@@ -63,18 +70,21 @@ class UntilList(GiltPanel):
         self.field.returnPressed.connect(self._take)
         column.addWidget(self.field)
         self.rows = QListWidget()
+        self.rows.setObjectName("untilRows")
         self.rows.setAccessibleName("Advance until")
-        self.rows.setFrameShape(QListWidget.Shape.NoFrame)
         self.rows.viewport().setAutoFillBackground(False)
         self.rows.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.rows.setItemDelegate(_UntilRow(self))
         self.rows.itemClicked.connect(self._take)
         column.addWidget(self.rows)
-        self.none = text("No day matches.", p["dim"], serif(VALUE, italic=True))
+        self.none = text(
+            nothing_matches(Narrowing()), p["dim"], serif(VALUE, italic=True)
+        )
         column.addWidget(self.none)
         self._fill("")
 
     def _fill(self, words: str) -> None:
+        self.field.setFont(serif(VALUE, italic=not words))
         self.rows.clear()
         sought, group = words.casefold().split(), ""
         for each in self.view.calendarium.until:
@@ -102,11 +112,12 @@ class UntilList(GiltPanel):
             self.ask(chosen.act)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        """What the line typed in has no use for goes to the list."""
+        """The keys that go up and down the list do so from its field."""
         if event.key() == Qt.Key.Key_Escape:
             self.close()
-        else:
-            QApplication.sendEvent(self.rows, event)
+        elif step := _STEPS.get(event.key()):
+            last = self.rows.count() - 1
+            self.rows.setCurrentRow(min(max(self.rows.currentRow() + step, 0), last))
 
     def picture(self, each: UntilView) -> QPixmap:
         """What goes before its name: its mark, the night or morning it is, or

@@ -685,6 +685,23 @@ class SingleWriter:
         return Applied(event)
 
 
+def undo_brings_back(saga: SagaReads, record_id: str) -> bool:
+    """Whether Undo Advance would bring that record back were it deleted: it was
+    there before the last move of the date, which can still be undone."""
+    if not (moved_at := saga.undoable_at):
+        return False
+    try:
+        kept = season_snapshot.load_snapshot(saga.path)
+    except StoreError:
+        return False
+    records = kept.state.records
+    return (
+        kept.advance_change_counter == moved_at
+        and any(each.id == record_id for each in records)
+        and not _snapshot_names_removed_or_demoted_player(records, saga)
+    )
+
+
 def _stage_snapshot(
     store: SagaStore,
     captured: GameStateMemento[PictureListing],

@@ -225,9 +225,10 @@ def _covenants(page: SagaPage) -> list[QWidget]:
     ]
 
 
-def _calendarium(page: SagaPage) -> list[QWidget]:
+def _calendarium(page: SagaPage) -> QWidget:
     turn = page.turn_month
-    return [MonthPage(page.view, page.p, page.picks, page.ask_change, turn)]
+    month = MonthPage(page.view, page.p, page.picks, page.ask_change, turn)
+    return scrolling_page(page.p, month, fills=True)
 
 
 def _places(page: SagaPage) -> list[QWidget]:
@@ -249,7 +250,7 @@ def _settings(page: SagaPage) -> QWidget:
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
-    CALENDARIUM: Chapter("calendar", _calendarium),
+    CALENDARIUM: Chapter("calendar", build=_calendarium),
     "Places": Chapter("saga", _places, lambda view: view.places is not None),
     "Saga Settings": Chapter(
         "edit", shown=lambda view: view.settings is not None, build=_settings

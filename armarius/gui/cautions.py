@@ -20,7 +20,7 @@ from .style.tokens import HEADING, VALUE, L, S
 from .themes import Palette
 
 ASK_NO_MORE = "Do not ask this again"
-_CAUTIONS: frozenset[str] = frozenset(get_args(Caution))
+_CAUTIONS: frozenset[Caution] = frozenset(get_args(Caution))
 
 
 def is_off(caution: Caution | None) -> bool:
@@ -49,6 +49,7 @@ def tick_over(column: QVBoxLayout, caution: Caution | None) -> QCheckBox | None:
     if caution is None:
         return None
     tick = QCheckBox(ASK_NO_MORE)
+    tick.setFont(serif(VALUE))
     column.addWidget(tick)
     return tick
 

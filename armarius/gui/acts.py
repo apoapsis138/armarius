@@ -6,11 +6,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
-from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt, QTimer
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QApplication,
     QComboBox,
     QHBoxLayout,
     QMenu,
@@ -32,6 +31,8 @@ from .style.tokens import S
 from .themes import Palette
 from .widgets.ledgers import KEY, mark_key
 from .widgets.switches import StateSwitch
+
+type Ask = Callable[[Act], object]
 
 #: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
@@ -475,35 +476,3 @@ def wire_row_actions(
     on `view`, plus right-click row menu on any `boxes` in its
     rows, by the row's key."""
     _RowActions(view, row_acts, add_acts, ask, choose, boxes or {})
-
-
-class ReleaseWatcher(QObject):
-    """Fires a callback once the active mouse press releases, so a `FocusOut`
-    mid-click never replaces the pressed control before click delivery."""
-
-    def __init__(self, parent: QObject, on_release: Callable[[], None]) -> None:
-        super().__init__(parent)
-        self._on_release = on_release
-        self._installed = False
-
-    def arm(self) -> None:
-        if self._installed:
-            return
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            app.installEventFilter(self)
-            self._installed = True
-
-    def disarm(self) -> None:
-        if not self._installed:
-            return
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            app.removeEventFilter(self)
-        self._installed = False
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.MouseButtonRelease:
-            self.disarm()
-            QTimer.singleShot(0, self._on_release)
-        return False

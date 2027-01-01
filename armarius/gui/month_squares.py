@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QPolygonF,
+    QResizeEvent,
     QTextLayout,
 )
 from PySide6.QtWidgets import (
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QHeaderView,
+    QLabel,
     QPushButton,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -59,10 +61,11 @@ from .style.tokens import HEADING, HINT, LABEL, XS, Role
 from .themes import Palette
 
 _WEEK = 7
-_DAYS = (WEEKDAYS[-1], *WEEKDAYS[:-1])
+_SUNDAY = WEEKDAYS.index("sunday")
+_DAYS = WEEKDAYS[_SUNDAY:] + WEEKDAYS[:_SUNDAY]
 #: The least height of a large square, the size of a small one, and the most
 #: lines of names in a large one.
-_TALL, _SMALL, _LINES = 66, QSize(40, 34), 2
+_TALL, _SMALL, _LINES = 71, QSize(40, 34), 2
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -248,14 +251,15 @@ def _large(
         painter.setFont(serif(HINT, italic=True))
         painter.drawText(said, Qt.AlignmentFlag.AlignRight, "today")
     top = inside.top() + QFontMetricsF(number).height() - 2
+    left, room = inside.left() - 1, rect.width() - 13
     for words, holy in _names(square):
         font = serif(HINT, italic=not holy)
         height = QFontMetricsF(font).height() - 2
         most = 1 if len(square.names) > 1 else _LINES
-        for line in _in_lines(words, font, inside.width(), most):
+        for line in _in_lines(words, font, room, most):
             if top + height > rect.bottom() + 1:
                 return
-            spot = QRectF(inside.left() - 1, top, inside.width() + 2, height + 2)
+            spot = QRectF(left, top, room + 2, height + 2)
             _write(painter, spot, line, font, p["heading" if holy else "foreground"])
             top += height
 
@@ -335,6 +339,10 @@ def _tailpiece(painter: QPainter, rect: QRectF, p: Palette) -> None:
             painter.setPen(fading(p["accent"], start, end, 1.1))
             painter.drawLine(QPointF(start, middle.y()), QPointF(end, middle.y()))
     spot = QRectF(middle.x() - side / 2, middle.y() - side / 2, side, side)
+    # The rules of the days over it and before it, which end at its edge.
+    painter.setPen(QPen(QColor(p["rule-strong"]), 1))
+    edge = rect.adjusted(0.5, 0.5, 0, 0)
+    painter.drawPolyline([edge.bottomLeft(), edge.topLeft(), edge.topRight()])
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
     painter.drawPixmap(spot, sign, QRectF(sign.rect()))
 
@@ -382,23 +390,40 @@ def mark_picture(kind: DayMarkKind, p: Palette, side: int = 14) -> QPixmap:
     return picture
 
 
-def weekday_row(p: Palette, size: Role, letters: int | None = None) -> QWidget:
-    """The names of the days over a month's columns, or that many letters of
-    each."""
-    row = QWidget()
-    along = QHBoxLayout(row)
-    along.setContentsMargins(0, 0, 0, 0)
-    along.setSpacing(0)
-    for name in _DAYS:
-        first = name == _DAYS[0]
-        face = serif(size, caps=True, bold=first)
-        day = text(
-            name.capitalize()[:letters], p["heading" if first else "label"], face
-        )
-        day.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        day.setMinimumWidth(1)
-        along.addWidget(day, 1)
-    return row
+class WeekdayRow(QWidget):
+    """The names of the days over a month's columns, or that many `letters` of
+    each; three where the names have no room."""
+
+    def __init__(self, p: Palette, size: Role, letters: int | None = None) -> None:
+        super().__init__()
+        self._letters, self._days = letters, list[QLabel]()
+        along = QHBoxLayout(self)
+        along.setContentsMargins(0, 0, 0, 0)
+        along.setSpacing(0)
+        for name in _DAYS:
+            first = name == _DAYS[0]
+            face = serif(size, caps=True, bold=first)
+            day = text(
+                name.capitalize()[:letters], p["heading" if first else "label"], face
+            )
+            day.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            day.setMinimumWidth(1)
+            day.setAccessibleName(name.capitalize())
+            self._days.append(day)
+            along.addWidget(day, 1)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if self._letters is None:
+            names = [name.capitalize() for name in _DAYS]
+            room = self.width() / _WEEK - XS
+            named = zip(self._days, names, strict=True)
+            fits = all(
+                QFontMetricsF(day.font()).horizontalAdvance(name) <= room
+                for day, name in named
+            )
+            for day, name in zip(self._days, names, strict=True):
+                day.setText(name if fits else name[:3])
 
 
 def month_turner(
@@ -408,7 +433,7 @@ def month_turner(
     words = "Next Month" if later else "Previous Month"
     icon: QIcon = pictures.icon("after" if later else "before", p["mark"], 18)
     button = QPushButton(icon, "")
-    button.setFlat(True)
+    button.setObjectName("turner")
     button.setAutoDefault(False)
     button.setFixedSize(24, 24 + XS)
     button.setCursor(Qt.CursorShape.PointingHandCursor)

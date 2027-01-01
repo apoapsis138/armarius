@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -145,10 +146,16 @@ def summary_markup(
 
 
 def _named(passage: Passage, line: str) -> str:
-    """A line of it, with the name it opens with in bold."""
-    opens = (name for name in passage.names if line.startswith(name))
-    name = max(opens, key=len, default="")
-    return f"[b]{escape(name)}[/]{escape(line[len(name) :])}" if name else escape(line)
+    """A line of it, with each name in it in bold."""
+    if not passage.names:
+        return escape(line)
+    # The longest first, so a name is never taken for part of another.
+    names = sorted(passage.names, key=len, reverse=True)
+    told = re.split(rf"(?<!\w)({'|'.join(map(re.escape, names))})(?!\w)", line)
+    return "".join(
+        f"[b]{escape(part)}[/]" if n % 2 else escape(part)
+        for n, part in enumerate(told)
+    )
 
 
 def _opening(passage: Passage) -> str:
@@ -311,6 +318,7 @@ class Inspector(QFrame):
         self.subtitle.setText(subtitle)
         self.subtitle.setVisible(bool(subtitle))
         self.body.setText(to_html(markup, self.p))
+        self.body.setVisible(bool(markup))
         if symbol is None:
             self.symbol.hide()
         else:

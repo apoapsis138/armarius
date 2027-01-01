@@ -15,7 +15,9 @@ from armarius.calendarium import next_after
 from armarius.catalog import Catalog, load_definitive_edition
 from armarius.commands import (
     AddCalendarEntry,
+    AddPlace,
     Applied,
+    Desk,
     Result,
     RevealCalendarEntry,
     UndoAdvance,
@@ -28,7 +30,9 @@ from armarius.port import (
     Answer,
     DatePanel,
     DayView,
+    DeleteCharacterForm,
     DeleteEntryForm,
+    DeletePlaceForm,
     EditEntryForm,
     FormRequest,
     HideEntryForm,
@@ -340,8 +344,8 @@ def test_a_night_passes_the_day_before_it_and_one_name_keeps_both_kinds(
     path = new_saga(tmp_path, ends, info=INFO)
     last = form(path, twice, grid(path, twice).until[-1].act.form)
     assert last is not None
-    way = last.asked().passages[0].lines
-    assert way == ("24 June, Nativity of Saint John", "31 August, Council at Fengheld")
+    way = last.asked().says.partition("On the way:\n")[2]
+    assert way == "24 June, Nativity of Saint John\n31 August, Council at Fengheld"
     (feast,) = on(grid(path, twice), 24).events
     assert (feast.mark, feast.also) == ("holy_day", "evil_day")
     assert feast.kind == "Holy day, evil day"
@@ -374,3 +378,33 @@ def test_a_press_on_an_old_page_moves_nothing(path: Path, catalog: Catalog) -> N
         undone = cast("UndoAdvance", opened.command({}))
         assert_refused_unchanged(writer, saga.path, undone, reason="stale")
         assert saga.info().date.night
+
+
+def test_a_delete_says_whether_undo_advance_would_bring_it_back(
+    path: Path, catalog: Catalog
+) -> None:
+    def ends(asks: ActForm) -> str:
+        request = form(path, catalog, asks)
+        assert request is not None
+        return request.asked().says.splitlines()[-1]
+
+    for_good = "This cannot be undone."
+    brought_back = (
+        "Only Undo Advance brings them back, and it undoes everything else done "
+        "since the date was last moved (see Help)."
+    )
+    gunnar = DeleteCharacterForm(character_id=GUNNAR.id)
+    council = DeleteEntryForm(entry_id=COUNCIL.id)
+    assert ends(gunnar) == ends(council) == for_good
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        turn = saga_view(saga, DESKTOP, catalog).panel.turn
+        assert turn is not None
+        tonight = turn.form.request(saga, DESKTOP, catalog)
+        assert tonight is not None
+        move = cast("Request", tonight.command({}))
+        assert isinstance(writer.submit(move).result(10), Applied)
+        made = writer.submit(AddPlace(actor=Desk(), name="The ford")).result(10)
+        assert isinstance(made, Applied)
+    assert ends(gunnar) == ends(council) == brought_back
+    assert made.created_id is not None
+    assert ends(DeletePlaceForm(place_id=made.created_id)) == for_good

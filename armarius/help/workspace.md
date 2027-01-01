@@ -60,6 +60,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant.
+- **Calendarium** is the saga's calendar, where the storyguide moves the date (see [The Calendarium](help:calendarium)).
 - **Places** lists where things are and the auras felt there (see [Places and auras](help:places-and-auras)). A player has it once they know of a Place.
 - **Saga Management**, for the storyguide, keeps the saga's players and hosts it for them (see [Saga Management](help:saga-management)).
 - **Saga Settings**, for the storyguide, holds the saga's details, its medallion style, [Saga Content](help:saga-content), saved default settings for new sagas and the Definitive Edition's optional rules (see [Saga Settings](help:saga-settings)). A player finds [Saga Content](help:saga-content) on the **Compendium** in its place.
@@ -652,6 +653,8 @@ The button named **Delete** and the character's name takes them out of the saga,
 A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
 
 The Diary keeps a line saying they were deleted. No page shows a line about someone who is gone.
+
+The question says whether they can come back. If they were there before the saga's date last moved, and that move can still be undone, only [Undo Advance](help:undo-advance) brings them back, and it undoes everything else done since then. Otherwise, deleting them can't be undone.
 
 ### Print to PDF
 <!-- help: print-record -->

@@ -72,11 +72,9 @@ class AdvanceForm:
         asked = Asked(questions=())
         if self.asks:
             way = in_lines(days.on_the_way(target))
-            asked = Asked(
-                questions=(),
-                says=_passing(now, target),
-                passages=(Passage(title="On the way:", lines=way),) if way else (),
-            )
+            listed = ("", "On the way:", *way) if way else ()
+            says = "\n".join((_passing(now, target), *listed))
+            asked = Asked(questions=(), says=says)
         when = (
             f"the night of {full_date(target)}" if target.night else full_date(target)
         )

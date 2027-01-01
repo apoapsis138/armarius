@@ -7,22 +7,21 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QHBoxLayout, QMenu, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QMenu, QVBoxLayout, QWidget
 
 from ..markup import escape
 from ..port import Act, DayEventView, DayView, Entry, Summary
-from .acts import act_button, build_row_menu, wire_widget
+from .acts import Ask, act_button, build_row_menu, wire_widget
 from .markup_html import to_html
 from .picks import Pick, Shown
 from .plain_text import rich_label
 from .style.pieces import serif
 from .style.tokens import VALUE, M, S
 from .themes import Palette
+from .widgets.layouts import FlowBlock
 
 #: The chapter's name, and its section's among what may be chosen.
 CALENDARIUM = "Calendarium"
-
-type Ask = Callable[[Act], object]
 
 
 def day_entries(days: Sequence[DayView]) -> dict[Pick, Entry]:
@@ -124,13 +123,9 @@ def _said(lines: Sequence[str], p: Palette) -> QWidget:
 
 
 def _buttons(event: DayEventView, p: Palette, ask: Ask) -> QWidget:
-    box = QWidget()
-    along = QHBoxLayout(box)
-    along.setContentsMargins(0, 0, 0, 0)
-    along.setSpacing(S)
+    box = FlowBlock()
     for act in event.acts:
-        along.addWidget(_button(act, p, ask))
-    along.addStretch(1)
+        box.flow.addWidget(_button(act, p, ask))
     return box
 
 

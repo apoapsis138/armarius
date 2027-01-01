@@ -7,7 +7,7 @@ Click a Place to read about it in the Inspector: which aura holds sway today and
 
 - **New Place** makes one.
 - **Edit Place**, in the Inspector or the row's right-click menu, changes one.
-- **Delete** asks first. A Place that a covenant stands on, or that another Place is inside, can't be deleted.
+- **Delete** asks first. A Place that a covenant stands on, or that another Place is inside, can't be deleted. The question says whether [Undo Advance](help:undo-advance) could bring it back.
 
 ### What a Place is asked
 <!-- help: places-form -->

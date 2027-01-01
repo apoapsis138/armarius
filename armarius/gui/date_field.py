@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout, 
 from ..port import Question, SmallCalendar
 from ..port.almanac import month_number, typed_date
 from . import pictures
-from .month_squares import MonthSquares, Square, month_turner, weekday_row
+from .month_squares import MonthSquares, Square, WeekdayRow, month_turner
 from .plain_text import set_plain_tooltip
 from .season_panel import GiltPanel
 from .style.paper import lift
@@ -81,7 +81,7 @@ class SmallMonthPanel(GiltPanel):
         self._head.addWidget(self.title, 1)
         self._turners: list[QPushButton] = []
         column.addLayout(self._head)
-        column.addWidget(weekday_row(field.p, HINT, letters=2))
+        column.addWidget(WeekdayRow(field.p, HINT, letters=2))
         self.squares = MonthSquares(field.p, self._take, large=False)
         column.addWidget(self.squares)
         typed = typed_date(field.line.text())

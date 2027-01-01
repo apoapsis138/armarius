@@ -20,14 +20,14 @@ from ..port import Act, DayMarkKind, DayView, SagaView
 from .acts import act_button, asks_for_menu, delete_asked
 from .day_inspector import CALENDARIUM, day_menu, deleted_by_key
 from .medallions import Medallion
-from .month_squares import MonthSquares, Square, mark_picture, month_turner, weekday_row
+from .month_squares import MonthSquares, Square, WeekdayRow, mark_picture, month_turner
 from .picks import Picks
 from .places import at
 from .plain_text import plain_label, set_plain_tooltip
 from .season_panel import GiltPanel
 from .style.pieces import serif, text
-from .style.titles import INITIAL_SCALE, GiltName
-from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, XL, L, M, S
+from .style.titles import GiltName
+from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, XL, XS, L, M, S
 from .themes import Palette
 
 _KEY: tuple[tuple[DayMarkKind, str], ...] = (
@@ -57,10 +57,10 @@ class MonthPage(QWidget):
             column.addLayout(self._buttons())
         page = GiltPanel(p, flourish=26)
         inside = QVBoxLayout(page)
-        inside.setContentsMargins(XL, L, XL, L)
-        inside.setSpacing(S)
+        inside.setContentsMargins(XL, 0, XL, M)
+        inside.setSpacing(0)
         inside.addLayout(self._head(turn))
-        inside.addWidget(weekday_row(p, LABEL))
+        inside.addWidget(WeekdayRow(p, LABEL))
         self.squares = at(MonthSquares(p, self._choose, large=True), CALENDARIUM)
         self.squares.setAccessibleName(self.month.title)
         days = self.month.days
@@ -94,7 +94,7 @@ class MonthPage(QWidget):
         # Over the middle of the month whatever is beside it.
         head.setColumnStretch(0, 1)
         head.setColumnStretch(2, 1)
-        name = GiltName(month.title, p, PAGE_TITLE.size * INITIAL_SCALE)
+        name = GiltName(month.title, p, PAGE_TITLE.size, even=True)
         middle = Qt.AlignmentFlag.AlignVCenter
         head.addWidget(name, 0, 0, middle | Qt.AlignmentFlag.AlignLeft)
         medallion = Medallion(
@@ -116,7 +116,7 @@ class MonthPage(QWidget):
     def _key(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(S)
-        row.setContentsMargins(L, 0, L, 0)
+        row.setContentsMargins(L, XS, L, 0)
         for mark, words in _KEY:
             picture = plain_label()
             picture.setPixmap(mark_picture(mark, self.p))

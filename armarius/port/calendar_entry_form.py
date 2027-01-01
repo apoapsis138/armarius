@@ -51,6 +51,7 @@ from ..records import (
 from ..seats import Viewer, readable, seen
 from ..store import SagaReads
 from .almanac import SmallCalendar, almanac, typed_date
+from .deleting import for_good
 from .forms import Answer, Asked, Choice, FormRequest, Given, Question, actor_for
 from .move_forms import NO_SUCH_DAY, date_question
 
@@ -171,17 +172,18 @@ class DeleteEntryForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         del catalog
-        found = _run_by(saga, viewer, self.entry_id)
-        if found is None:
-            return None
-        entry, read = found
+        with saga.snapshot():
+            found = _run_by(saga, viewer, self.entry_id)
+            if found is None:
+                return None
+            entry, read = found
+            ends = for_good(saga, viewer, entry.id)
         command = DeleteCalendarEntry(
             actor=actor_for(viewer), read=read, entry_id=entry.id
         )
         asked = Asked(
             questions=(),
-            says="Every day it falls on goes, with each aura's rating for it.\n"
-            "This cannot be undone.",
+            says=f"Every day it falls on goes, with each aura's rating for it.\n{ends}",
         )
         return FormRequest(
             title=f"Delete {entry.name}?",

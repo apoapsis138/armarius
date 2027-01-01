@@ -193,7 +193,7 @@ from .wounds import (
     SetEpitaph,
     TakeBackDeath,
 )
-from .writer import SingleWriter
+from .writer import SingleWriter, undo_brings_back
 
 __all__ = [
     "ABILITY_FIELDS",
@@ -370,6 +370,7 @@ __all__ = [
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",
+    "undo_brings_back",
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
     "untaken",
