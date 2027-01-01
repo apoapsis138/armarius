@@ -14,7 +14,6 @@ from typing import Final, cast
 
 from ..records import Recurrence
 from . import boundary
-from .errors import InvalidRecord
 
 #: What an event may say that a `named_day` was refused for saying. One that
 #: does stays refused, as its source would otherwise come into play.
@@ -83,13 +82,10 @@ def _event_text(text: str) -> str:
     return json.dumps({**entry, "kind": "event", "recurs": recurs}, ensure_ascii=False)
 
 
-def with_events(text: str, *, found_in: str) -> str:
-    """The JSON in `text`, an export or a season snapshot at format version 4,
-    as version 5."""
-    try:
-        document = cast("dict[str, object]", json.loads(text))
-    except ValueError as error:
-        raise InvalidRecord(f"The {found_in} is damaged: {error}") from None
+def name_events(document: dict[str, object]) -> None:
+    """Give the events in an export or a season snapshot at format version 4 the
+    recurrence each now has, in place: its Calendar entries, its Places' rated
+    events, and both copies of its sources' events."""
     records = document.get("records")
     if isinstance(records, dict):
         kinds = cast("dict[str, object]", records)
@@ -102,7 +98,6 @@ def with_events(text: str, *, found_in: str) -> str:
             for copy in ("entry", "delivered"):
                 if isinstance(said := entry.get(copy), str):
                     entry[copy] = event_text(said)
-    return json.dumps({**document, "format_version": 5})
 
 
 def _objects(held: object) -> Iterator[dict[str, object]]:
