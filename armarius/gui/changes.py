@@ -222,6 +222,8 @@ class Changes:
             initial=asked,
         )
         win.ask(box)
+        # Read now, as Qt may delete the box while a window after it is open.
+        ticks = quick_toggles.ticked(box)
         if box.outcome is None:
             opening.close()
         if isinstance(box.outcome, Applied):
@@ -231,7 +233,7 @@ class Changes:
         elif box.outcome is None and not (answering and answering.why_over()):
             self._ask_next(request.left)
         made = self.show(box.outcome)
-        if made is not None and quick_toggles.keep_ticked(box, win.tell):
+        if made is not None and quick_toggles.keep_ticked(ticks, win.tell):
             win.redraw_in_place()
         return made
 

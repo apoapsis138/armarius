@@ -7,7 +7,7 @@ Which are ticked is kept with this computer's own settings, never in a saga.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QWidget
@@ -116,10 +116,14 @@ def tick_chosen(ticks: Sequence[QuickTick]) -> None:
     limit()
 
 
-def keep_ticked(box: QWidget, tell: Callable[[str, str], None]) -> bool:
-    """Keep what is ticked in `box`, and what is chosen that it doesn't offer;
-    whether that changes anything. `tell` is told if it can't be kept."""
-    ticks = {each.names: each.isChecked() for each in box.findChildren(QuickTick)}
+def ticked(box: QWidget) -> dict[str, bool]:
+    """Whether each one `box` offers is ticked, by what it names."""
+    return {each.names: each.isChecked() for each in box.findChildren(QuickTick)}
+
+
+def keep_ticked(ticks: Mapping[str, bool], tell: Callable[[str, str], None]) -> bool:
+    """Keep those ticked, and what is chosen that `ticks` doesn't offer; whether
+    that changes anything. `tell` is told if it can't be kept."""
     before = settings.quick_toggles()
     stays = [each for each in before if ticks.get(each, True)]
     chosen = [*stays, *(each for each, on in ticks.items() if on and each not in stays)]

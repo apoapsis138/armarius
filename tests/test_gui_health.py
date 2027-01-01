@@ -33,7 +33,7 @@ from gui_kit import (
     words,
 )
 from joined_kit import joined
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -517,14 +517,26 @@ def test_reserves_switched_off_cost_two_rolls_and_are_used_up_for_the_day(
     press_on(_shown(window), "Edit Conditions", "conditions")
     assert settings.quick_toggles() == ("reserves",) and _saved(path).reserves_on
 
-    titles = answers(
-        window, leave, lambda box: press(box, "Roll"), lambda box: box.accept()
-    )
-    for _ in range(2):
-        QTest.mouseClick(_switch(_shown(window), name), LEFT)
-        QApplication.processEvents()
-    assert titles == [f"{name}: Gunnar"] * 3
+    forms: list[QDialog] = []
+
+    def save(box: QDialog) -> None:
+        forms.append(box)
+        end_it(box)
+
+    def roll(box: QDialog) -> None:
+        # Qt may delete a closed window while the one after it is open.
+        forms[0].deleteLater()
+        QApplication.sendPostedEvents(forms[0], QEvent.Type.DeferredDelete)
+        press(box, "Roll")
+
+    titles = answers(window, leave, save, roll, lambda box: box.accept())
+    QTest.mouseClick(_switch(_shown(window), name), LEFT)
+    QApplication.processEvents()
+    press_on(_shown(window), "Edit Conditions", "conditions")
+    ending = f"{name}: Gunnar"
+    assert titles == [ending, "Conditions: Gunnar", ending, ending]
     assert not _saved(path).reserves_on
+    assert settings.quick_toggles() == ("reserves", "travelling_hard")
     used = _switch(_shown(window), name)
     assert (used.state, used.isEnabled()) == ("Off", False)
     assert "Used today" in words(_shown(window))
