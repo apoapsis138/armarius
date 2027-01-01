@@ -77,6 +77,7 @@ from ..commands import (
     FatigueMarks,
     FatigueRoll,
     FinishCreation,
+    ForgetName,
     GiveGear,
     GiveRawVis,
     HideCalendarEntry,
@@ -1069,6 +1070,11 @@ class SetMagicalAidMsg(_CharacterMsg):
     restart_interval: bool = False
 
 
+class ForgetNameMsg(_CharacterMsg):
+    type: Literal["forget_name"]
+    player_id: PlainId
+
+
 class TakeBackDeathMsg(_CharacterMsg):
     type: Literal["take_back_death"]
 
@@ -1576,6 +1582,7 @@ CommandMessage = (
     | SetEpitaphMsg
     | SetMedicsMsg
     | SetMagicalAidMsg
+    | ForgetNameMsg
     | AddCalendarEntryMsg
     | EditCalendarEntryMsg
     | DeleteCalendarEntryMsg
@@ -2336,6 +2343,15 @@ def _wound_command(
     return command
 
 
+def _forget_command(message: ForgetNameMsg, actor: Seat) -> Request:
+    return ForgetName(
+        actor=actor,
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        player_id=message.player_id,
+    )
+
+
 def _confidence_command(
     message: SpendConfidenceMsg | AwardConfidenceMsg | RaiseConfidenceScoreMsg,
     actor: Seat,
@@ -2537,6 +2553,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | SetMagicalAidMsg()
         ):
             return _wound_command(message, actor)
+        case ForgetNameMsg():
+            return _forget_command(message, actor)
         case GetLatestRollMsg():
             return LatestRoll(
                 actor=actor,

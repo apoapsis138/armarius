@@ -49,6 +49,7 @@ from .command import (
     WorkedOut,
 )
 from .conditions import conditions_due
+from .disclosing import reveal, revealed_by_lesson
 from .due import Due, DueSource, Offered, SeasonStep, SeasonWorking
 from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
@@ -120,7 +121,10 @@ class _Mover:
 
     def _plan(self, plan: SeasonPlan) -> str:
         self._untold = True
-        return self._change.write.create(plan)
+        reveals = revealed_by_lesson(self._change.saga, plan)
+        plan_id = self._change.write.create(plan)
+        reveal(self._change, reveals)
+        return plan_id
 
     def _drop(self, plan: SeasonPlan) -> None:
         self._change.write.delete(SeasonPlan, plan.id)

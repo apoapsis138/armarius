@@ -32,7 +32,7 @@ from ..rules import (
     seasons_until,
     time_lost,
 )
-from ..seats import Viewer, seen
+from ..seats import Viewer, known_by_name, seen
 from ..store import SagaReads, Stored
 from .sheet import SeenContext
 from .subject import character_read
@@ -51,7 +51,8 @@ class PlannedSeason:
     doing: str
     #: Where; empty if nowhere is said, or nowhere the viewer may know of.
     place: str
-    #: Who teaches them; empty if nobody does, or nobody the viewer may know of.
+    #: Who teaches them, whom the viewer may know by name alone; empty if nobody
+    #: does, or nobody they may know of.
     teacher: str
     #: What they read; empty if nothing, or nothing the viewer may know of.
     book: str
@@ -124,8 +125,10 @@ class PlansRead:
     plans: tuple[Stored[SeasonPlan], ...]
     #: What each Place is called, by its id; empty for one they may not know of.
     places: Mapping[str | None, str]
-    #: The same for whoever teaches them.
+    #: The same for whoever teaches them, one known by name alone included.
     teachers: Mapping[str | None, str]
+    #: Those teachers known by name alone: why one can't teach isn't said.
+    by_name: frozenset[str | None]
     #: The same for what they read.
     books: Mapping[str | None, str]
     #: The character in the lesson each plan to come is of, or with the book it is
@@ -151,11 +154,13 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         }
         places = {each: _name_of(saga, viewer, each, Place) for each in at}
         teachers = {each: _name_of(saga, viewer, each, Character) for each in by}
+        names = {each: known_by_name(viewer, saga, each) for each in by}
         books = {each: _name_of(saga, viewer, each, Book) for each in read}
     return PlansRead(
         plans=plans,
         places=places,
-        teachers=teachers,
+        teachers={each: teachers[each] or names[each] for each in by},
+        by_name=frozenset(each for each in by if names[each]),
         books=books,
         around=around,
         home=places[home],
@@ -185,7 +190,8 @@ def drawn(
     if not plan.applied and seen_context.standing != "anyone":
         context = read.around.get(plan.id, context)
         lost = time_lost(context.character, season, plan.days_away)
-        knows = bool(book if activity.is_reading else teacher)
+        reads_teacher = bool(teacher) and plan.teacher_id not in read.by_name
+        knows = bool(book) if activity.is_reading else reads_teacher
         problem = season_problem(context, activity, season, lost, knows_source=knows)
         gains = () if problem else season_gains(context, activity, lost)
     return PlannedSeason(

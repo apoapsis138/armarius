@@ -177,20 +177,22 @@ def waited_for(path: Path) -> dict[str, str]:
 
 
 def everything_told(path: Path, viewer: Viewer) -> str:
-    """All that a seat is sent, and every list made for it."""
+    """All that a seat is sent, and every list made for it, but for who teaches a
+    lesson planned."""
     with SagaReader.open(path) as saga:
         lists = [
             ask(saga, viewer, "marcus", CATALOG, season)
             for ask in (joinable_lessons, could_teach)
             for season in (SPRING, SUMMER)
         ]
-        mine = planned_seasons(saga, viewer, "marcus", CATALOG)
+        mine = planned_seasons(saga, viewer, "marcus", CATALOG) or ()
+        mine = [replace(each, teacher="") for each in mine]
         return repr(
             (seat_view(saga, viewer), lists, mine, missing_plans(saga, CATALOG))
         )
 
 
-def test_a_seat_is_never_told_of_a_teacher_it_cant_read(
+def test_a_seat_is_told_only_the_name_of_a_teacher_it_cant_read(
     path: Path, writer: SingleWriter
 ):
     give(writer, path, "veiled", place_id="crypt")
@@ -201,13 +203,14 @@ def test_a_seat_is_never_told_of_a_teacher_it_cant_read(
     assert able is not None
     assert [each.teacher for each in able] == ["Otto"]
 
-    # Their storyguide puts Marcus in it, so his player has a plan with a blank
-    # where a teacher and a Place are, and may save it again.
+    # Their storyguide puts Marcus in it, so his player has a plan with their
+    # teacher's name and a blank where its Place is, and may save it again.
     join(writer, path, actor=SG, teacher_id="veiled")
     join(writer, path, teacher_id=None)
     told += everything_told(path, PLAYER)
     (mine,) = planned(path)
-    assert (mine.teacher, mine.place, mine.problem) == ("", "", "")
+    assert (mine.teacher, mine.place, mine.problem) == ("Tytalus", "", "")
+    assert [each.teacher for each in planned(path, viewer=OTHERS)] == [""]
     # How long a run it made would tell her how long they teach.
     asked = planning(path, ANA, activity=taught(), until=3)
     assert_refused_unchanged(writer, path, asked, match="Only their storyguide")
@@ -226,11 +229,12 @@ def test_a_seat_is_never_told_of_a_teacher_it_cant_read(
     assert theirs.teacher == "Tytalus"
     assert theirs.problem.startswith("Tytalus can't teach it: ")
 
-    # Nor is any seat told that the teacher is gone.
+    # Nor is any seat told that the teacher is gone, whose name goes with them.
     with SagaReader.open(path) as saga:
         read = RecordsRead(saga.versions(["veiled"]))
     done(writer, Delete(actor=SG, read=read, character_id="veiled"))
     (mine,) = planned(path)
+    assert mine.teacher == ""
     assert mine.problem == waited_for(path)["Marcus"] == UNTOLD
     told += everything_told(path, PLAYER)
     for secret in ("Tytalus", "veiled", "crypt", "Crypt"):
@@ -796,15 +800,26 @@ def test_what_a_form_asks_first_is_what_planning_refuses(
         assert str(said) == refused.words
 
 
-def test_a_sheet_never_tells_of_a_teacher_its_reader_cant_read(
+def test_a_sheet_names_a_teacher_its_reader_cant_read_and_says_no_more(
     path: Path, writer: SingleWriter
 ):
     give(writer, path, "veiled", place_id="crypt")
     join(writer, path, actor=SG, teacher_id="veiled")
     change(writer, path, "veiled", abilities=())
-    said = repr(chapter(path, "marcus", PLAYER))
+    sections = chapter(path, "marcus", PLAYER)
+    facts = [each.cells for each in sections["this_season"].entries]
+    assert [label for label, _ in facts[:5]] == [
+        "Activity",
+        "Subject",
+        "Teacher",
+        "Would give",
+        "Place",
+    ]
+    assert facts[2] == ("Teacher", "Tytalus")
+    said = repr(sections)
     assert UNTOLD in said
-    assert "Tytalus" not in said and "The Crypt" not in said
+    # Once under This Season and once in the Inspector's details of the plan.
+    assert said.count("Tytalus") == 2 and "The Crypt" not in said
     assert "veiled" not in said and "crypt" not in said
 
 

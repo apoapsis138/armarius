@@ -23,6 +23,7 @@ from ..records import (
     Covenant,
     Place,
     SeasonPlan,
+    is_same_activity,
     is_whole_number,
 )
 from ..rules import (
@@ -42,6 +43,7 @@ from ..rules import (
 from ..seats import seen
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
+from .disclosing import reveal, revealed_by_lesson
 from .lessons import lesson_given
 from .reading import books_had, in_their_season
 from .season_work import may_go_on_with, order_of, spent_in, when
@@ -174,14 +176,16 @@ class PlanSeason(Command):
         new = self._whole(first, changing, plans, placed)
         said = season_label(context, self.activity)
         if self.later:
-            return self._change_rest(change, name, new, changing[0], said)
+            return self._change_rest(change, name, new, changing, said)
         run_id = _run_id(len(new), self.until)
         for each in new:
             made = replace(each, run_id=run_id, goal=self.until)
+            reveals = revealed_by_lesson(change.saga, made)
             if made.id:
                 change.write.put(made)
             else:
                 change.write.create(made)
+            reveal(change, reveals)
         span = self._span([when(each) for each in new])
         return f"{name} is to spend {span} in {said}{_aim(self.until)}.{self._ruled()}"
 
@@ -271,7 +275,7 @@ class PlanSeason(Command):
         the run that is `old` its own, if it is still of the same activity."""
         if self.until is not None or not self.later or self.activity is None:
             return self.until
-        return old[0].goal if _is_same(old[0].activity, self.activity) else None
+        return old[0].goal if is_same_activity(old[0].activity, self.activity) else None
 
     def _refuse_telling_run(
         self, change: Change, who: Character, plan: SeasonPlan
@@ -368,7 +372,7 @@ class PlanSeason(Command):
         stays = (
             self.teacher_id is None
             and old is not None
-            and _is_same(old.activity, new.activity)
+            and is_same_activity(old.activity, new.activity)
         )
         if stays and old:
             new = replace(new, teacher_id=old.teacher_id)
@@ -529,7 +533,7 @@ class PlanSeason(Command):
             return self.ruling.work_excused
         if held is None or self.activity is None:
             return False
-        return held.work_excused and _is_same(held.activity, self.activity)
+        return held.work_excused and is_same_activity(held.activity, self.activity)
 
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
@@ -601,16 +605,18 @@ class PlanSeason(Command):
         change: Change,
         name: str,
         plans: list[SeasonPlan],
-        first: SeasonPlan,
+        changing: list[SeasonPlan],
         said: str,
     ) -> str:
         """Save what is left of a run. It keeps its goal if they go on doing the
-        same, which `first` says they were."""
-        goal = self._goal([first])
+        same as in `changing`, which these were."""
+        goal = self._goal(changing)
         # A new id, as a run that gets to its goal drops all that is left of it.
         run_id = _run_id(len(plans), goal)
         for each in plans:
+            reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
+            reveal(change, reveals)
         span = self._span([when(each) for each in plans])
         return f"{name} is now to spend {span} in {said}{_aim(goal)}.{self._ruled()}"
 
@@ -686,16 +692,6 @@ def _refuse_days(season: SeasonYear, days: int) -> None:
 
 def _days_of(season: SeasonYear, days: int) -> str:
     return f"{days} day{'s' * (days != 1)} of {season}"
-
-
-def _is_same(one: Activity | None, other: Activity | None) -> bool:
-    """Whether the two are spent alike. Subjects share a season evenly, so their
-    order is nothing."""
-    if one is None or other is None:
-        return False
-    return one.name == other.name and (
-        {each.key for each in one.subjects} == {each.key for each in other.subjects}
-    )
 
 
 def _aim(goal: int | None) -> str:

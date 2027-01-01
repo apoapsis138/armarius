@@ -51,6 +51,25 @@ def in_their_lesson(
     return replace(context, lesson=lesson_of(saga, context, given))
 
 
+def students_of(saga: SagaReads, given: SeasonPlan) -> list[SeasonPlan]:
+    """The plan of everyone who is a student in the lesson that `given`, saved or
+    not, gives where it is."""
+    lesson = given.activity
+    if lesson is None:
+        return []
+    found = saga.season_plans(
+        teacher_id=given.character_id, in_season=(given.year, given.season)
+    )
+    return [
+        each.record
+        for each in found
+        if not each.record.applied
+        and each.record.activity
+        and lesson.is_lesson_of(each.record.activity)
+        and each.record.place_id == given.place_id
+    ]
+
+
 def lesson_of(
     saga: SagaReads, context: RuleContext, given: SeasonPlan
 ) -> Lesson | None:
@@ -59,18 +78,11 @@ def lesson_of(
     lesson = given.activity
     if lesson is None:
         return None
-    found = saga.season_plans(
-        teacher_id=given.character_id, in_season=(given.year, given.season)
-    )
     left_out = (given.character_id, context.character.id)
     students = (
-        _in_lesson(saga, context, each.record)
-        for each in found
-        if not each.record.applied
-        and each.record.activity
-        and lesson.is_lesson_of(each.record.activity)
-        and each.record.place_id == given.place_id
-        and each.record.character_id not in left_out
+        _in_lesson(saga, context, each)
+        for each in students_of(saga, given)
+        if each.character_id not in left_out
     )
     return Lesson(
         season=SeasonYear(given.season, given.year),
