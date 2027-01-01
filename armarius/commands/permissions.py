@@ -130,7 +130,7 @@ def _may_make_their_own(
 ) -> bool:
     """Whoever may make a character of their own, since neither has a say in
     who plays the one it makes."""
-    return viewer.role == "storyguide" or viewer.id != ""
+    return viewer.role == "storyguide" or viewer.is_named_player
 
 
 def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
