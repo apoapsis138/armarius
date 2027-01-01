@@ -1058,6 +1058,11 @@ class SeasonPlan(Record):
     #: only what was planned.
     missed: bool = False
     gains: tuple[PlanGain, ...] = ()
+    #: How many days of it their storyguide says they are away, such as on an
+    #: adventure, apart from any they are badly hurt for.
+    days_away: int = 0
+    #: Whether their storyguide lets it count as a season of work they owe.
+    work_excused: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1072,6 +1077,8 @@ class SeasonPlan(Record):
             check_plain_id(self.run_id, "run_id")
         _check_flag(self.applied, "applied")
         _check_flag(self.missed, "missed")
+        _check_up_to(self.days_away, "A plan's days away", 0, MOST_DAYS_IN_SEASON)
+        _check_flag(self.work_excused, "work_excused")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):
@@ -1413,8 +1420,35 @@ def _check_conditions(conditions: tuple[Condition, ...]) -> None:
 #: longest words on one. The book has no limit; these keep a hostile message
 #: small.
 MOST_PAWNS: Final = 1000
+#: Spring and Summer have as many.
+MOST_DAYS_IN_SEASON: Final = 92
 MOST_VIS_LOTS: Final = 200
 MOST_VIS_WORDS: Final = 500
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DaysHurt(Kept):
+    """How many days of one season somebody was badly hurt, which costs them
+    some or all of it (DE p. 405).
+
+    Pattern: Value Object."""
+
+    #: How far they are counted, whose season they are of. Nights before it are
+    #: not counted again if the date is set back within that season. To be hurt in
+    #: any other season starts anew, as only one is kept.
+    until: SagaDate
+    #: At a Wound Penalty of -3 to -5.
+    moderate: int = 0
+    #: At one of -6 or worse, or Incapacitated.
+    severe: int = 0
+
+    def __post_init__(self) -> None:
+        for name in ("moderate", "severe"):
+            check_int(getattr(self, name), name, minimum=0)
+        if not 1 <= self.moderate + self.severe <= MOST_DAYS_IN_SEASON:
+            raise ValueError(
+                f"From 1 to {MOST_DAYS_IN_SEASON} days of a season are spent hurt."
+            )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1792,6 +1826,9 @@ class Character(Record):
     #: Changed by Commands of their own, and by the date as it moves.
     conditions: tuple[Condition, ...] = ()
     raw_vis: tuple[VisLot, ...] = ()
+    #: Of the last season any day was; None if none ever was. Those of another
+    #: season than the one asked about count for nothing.
+    days_hurt: DaysHurt | None = None
     #: For their storyguide alone: what they used of each Taint that has a
     #: warning, whether or not the players knew of it.
     tainted_vis_used: tuple[TaintedVisUsed, ...] = ()

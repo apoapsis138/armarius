@@ -133,7 +133,7 @@ from .raw_vis import (
 )
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .rolling import LatestRoll, WithCharacter
-from .season_plans import PlanSeason, SetDefaultPlan
+from .season_plans import PlanSeason, SeasonRuling, SetDefaultPlan
 from .season_work import LacksPlan, lacking_plans
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
@@ -336,6 +336,7 @@ __all__ = [
     "SagaSettingsState",
     "SaveHouseRule",
     "SaveTraditionAndJoin",
+    "SeasonRuling",
     "Seat",
     "SeatWriter",
     "SeenEntry",

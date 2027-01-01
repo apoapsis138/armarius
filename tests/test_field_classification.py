@@ -286,6 +286,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "abilities": [{"id": target_id, "score": 1, "specialty": "any"}]
         },
     }
+    of_awareness = {"target": "ab_awareness"}
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
         **quick_start_cases(
             head, stage_id, vf_id, target_id, group_id, f"{PREFIX}:kind_target"
@@ -382,25 +383,19 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (shapes.Opens, "target", "opens"): {
-            **virtue,
-            "id": "use:vf_fact_target",
-            "name": "Fact Target",
-            "facts": [{"name": "opens", "target": target_id}],
-        },
-        (shapes.Opens, "stage", "opens_stage"): {
-            **virtue,
-            "id": "use:vf_fact_stage",
-            "name": "Fact Stage",
-            "facts": [{"name": "opens", "target": "ab_awareness", "stage": stage_id}],
-        },
-        (shapes.Closes, "apart_from", "closes_apart_from"): {
-            **virtue,
-            "id": "use:vf_fact_apart_from",
-            "name": "Fact Apart From",
-            "facts": [
-                {"name": "closes", "target": "ab_awareness", "apart_from": stage_id}
-            ],
+        **{
+            (shape, field, f"{shape.name}_{field}"): {
+                **virtue,
+                "id": f"use:vf_{shape.name}_{field}",
+                "name": "Makes It So",
+                "facts": [{"name": shape.name, **said}],
+            }
+            for shape, field, said in (
+                (shapes.Opens, "target", {"target": target_id}),
+                (shapes.Opens, "stage", {**of_awareness, "stage": stage_id}),
+                (shapes.Closes, "apart_from", {**of_awareness, "apart_from": stage_id}),
+                (shapes.HeldByTurns, "entries", {"entries": ["vf_poor", vf_id]}),
+            )
         },
         **{
             (shape, "target", name): {

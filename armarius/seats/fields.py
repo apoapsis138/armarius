@@ -26,6 +26,7 @@ from ..records import (
     Covenant,
     CreationSpend,
     DayRating,
+    DaysHurt,
     GearItem,
     Grant,
     Kept,
@@ -303,6 +304,7 @@ FIELDS: Table = {
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open("name", "subjects"),
     PlanGain: _open("subject", "xp"),
+    DaysHurt: _open("until", "moderate", "severe"),
     # Who may read one is its character's to settle (`subject_of`), so a plan
     # alone is shown to nobody.
     SeasonPlan: Shape(
@@ -320,6 +322,8 @@ FIELDS: Table = {
                     "applied",
                     "missed",
                     "gains",
+                    "days_away",
+                    "work_excused",
                 )
             },
             "place_id": Field("anyone", None, link=True),
@@ -467,6 +471,7 @@ FIELDS: Table = {
             # was added, or cleared by the date, since it was read.
             "conditions": Field("anyone", change=None, closed=_always),
             "default_plan": Field("anyone", change=None),
+            "days_hurt": Field("anyone", change=None),
             # As Conditions are. What a player isn't told of a lot they are shown
             # as no Taint at all.
             "raw_vis": Field("anyone", change=None, closed=_always),

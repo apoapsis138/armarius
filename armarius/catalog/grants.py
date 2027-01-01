@@ -15,8 +15,8 @@ from ..records import (
     check_plain_id,
     check_trait_score,
 )
+from .asking import Answer, never_both
 from .conditions import Asked, HasFact, check_when
-from .effects import Answer, never_both
 from .shapes import (
     BY_KIND,
     NAME_BLANK,

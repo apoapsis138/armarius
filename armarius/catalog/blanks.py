@@ -7,7 +7,7 @@ from typing import Final
 
 from ..records import BLANK_NAME, MAX_CHOICE_LENGTH, Chosen, check_plain_id
 from .abilities import Ability
-from .effects import Answer
+from .asking import Answer
 from .entries import House
 from .shapes import (
     Authored,

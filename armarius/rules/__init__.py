@@ -298,9 +298,12 @@ from .seasons import (
     season_gains,
     season_hindrance,
     season_label,
+    season_use,
     seasons_until,
+    teaching_use,
     with_gains,
 )
+from .seasons_of_work import YearsWork, seasons_of_work, too_little_work
 from .sleep import MOST_TERRIFIED, sleep_roll
 from .stage_years import (
     SharedApprenticeship,
@@ -345,6 +348,14 @@ from .taking import (
 )
 from .templates import details_asked, made_from_template, with_least_abilities
 from .the_gift import gift_line, other_person
+from .time_lost import (
+    NO_TIME_LOST,
+    TimeLost,
+    days_hurt_after,
+    days_hurt_in,
+    days_hurt_words,
+    time_lost,
+)
 from .totals import soak_total
 from .traditions import Hindrance, arts_hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
@@ -397,6 +408,7 @@ __all__ = [
     "MOST_ENTERED_FACES",
     "MOST_TERRIFIED",
     "NO_AURA",
+    "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
     "ROLL_CITATION",
@@ -442,8 +454,10 @@ __all__ = [
     "SpendRow",
     "Sway",
     "SystemDice",
+    "TimeLost",
     "TimeOfLife",
     "Today",
+    "YearsWork",
     "abilities_from",
     "ability_access",
     "ability_held",
@@ -522,6 +536,9 @@ __all__ = [
     "created_house",
     "creation_ability_cap",
     "creation_stages",
+    "days_hurt_after",
+    "days_hurt_in",
+    "days_hurt_words",
     "declare_lab_seasons",
     "declared_circumstances",
     "default_activity",
@@ -661,6 +678,8 @@ __all__ = [
     "season_gains",
     "season_hindrance",
     "season_label",
+    "season_use",
+    "seasons_of_work",
     "seasons_until",
     "set_art_xp",
     "set_fatigue",
@@ -693,7 +712,10 @@ __all__ = [
     "take_starting_spell",
     "take_with_gifts",
     "takes_no_year",
+    "teaching_use",
+    "time_lost",
     "times",
+    "too_little_work",
     "touches_abilities",
     "travel_loss",
     "unsettled_hungers",

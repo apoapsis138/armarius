@@ -122,9 +122,11 @@ from .saga_traditions import SwitchTraditionForm, TraditionView
 from .season_plans import (
     PlannedSeason,
     SeasonEstimate,
+    SeasonsOwed,
     missing_plans,
     planned_seasons,
     season_estimate,
+    seasons_owed,
 )
 from .sheet import (
     CellPick,
@@ -287,6 +289,7 @@ __all__ = [
     "SavedSettingsView",
     "ScoreEdits",
     "SeasonEstimate",
+    "SeasonsOwed",
     "Section",
     "SectionSlot",
     "SectionView",
@@ -343,6 +346,7 @@ __all__ = [
     "saga_view",
     "save_settings_form",
     "season_estimate",
+    "seasons_owed",
     "suggest_events",
     "xp_row_command",
     "xp_table_add",
