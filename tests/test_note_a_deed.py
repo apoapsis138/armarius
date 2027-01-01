@@ -244,7 +244,7 @@ def test_a_new_reputation_starts_at_1_and_a_third_only_when_asked(tmp_path: Path
         (replace(ONE, content=" "), "x", "Darius has no such Reputation."),
         (replace(ONE, general=True), "x", "isn't replacing another"),
         (replace(ONE, lowers_old=True), "x", "isn't replacing another"),
-        (LOWERS, "x", "must rise"),
+        (LOWERS, "x", "and rise, for"),
         (
             StartsReputation(content="WISE", type=LOCAL, bad=True),
             "x",
@@ -305,6 +305,7 @@ def test_a_deed_over_the_wire_is_the_command_it_says():
         {**gains, "xp": 10_001},
         {**gains, "score": 3},
         {**starts, "xp": 5},
+        {**starts, "content": "x" * 501},
         {**named, "type": "raises"},
     ):
         with pytest.raises(ValidationError):
@@ -335,7 +336,9 @@ def test_a_deed_for_one_an_entry_gives_starts_their_own_in_its_place():
         context = RuleContext(
             saga=INFO, character=character, aura=NO_AURA, catalog=catalog
         )
-        made = replace(context, character=note_deed(context, deed).character)
+        noted_deed = note_deed(context, deed)
+        assert not noted_deed.gone
+        made = replace(context, character=noted_deed.character)
         return [
             (each.content, each.line.amount, each.given_by is None)
             for each in held_reputations(made)
@@ -350,6 +353,8 @@ def test_a_deed_for_one_an_entry_gives_starts_their_own_in_its_place():
     assert after(lowers, sober) == [("Sober", 3, True), (drunkard, 1, True)]
     worn = Reputation(content=drunkard, type=LOCAL, bad=True, xp=5)
     assert after(lowers, sober, worn) == [("Sober", 3, True), (drunkard, 0, True)]
+    with pytest.raises(ValueError, match="at 0 already"):
+        after(lowers, sober, replace(worn, xp=0))
     good_of_that_name = replace(worn, bad=False)
     with pytest.raises(ValueError, match="a good and a bad"):
         after(bad, good_of_that_name)

@@ -209,8 +209,10 @@ class NotedDeed:
     now: Reputation
     #: The one that could be lowered in place of a rise; None if none could.
     old: Reputation | None = None
-    #: That one once lowered, at 0 if nothing is left of it; None if it wasn't.
+    #: That one once lowered; None if it wasn't.
     lowered: Reputation | None = None
+    #: Whether that took it off them, as one at 0 is unless an entry gives it.
+    gone: bool = False
 
 
 def note_deed(context: RuleContext, deed: DeedFor | StartsReputation) -> NotedDeed:
@@ -233,14 +235,25 @@ def note_deed(context: RuleContext, deed: DeedFor | StartsReputation) -> NotedDe
         old = None
     if not deed.lowers_old:
         return NotedDeed(character=_with_own(context, now), was=was, now=now, old=old)
+    if older is not None and not reputation_score(older):
+        raise ValueError("The old Reputation is at 0 already.")
     if old is None:
-        raise ValueError("The new Reputation must rise for the old one to be lowered.")
+        raise ValueError(
+            "The new Reputation must be the higher, and rise, for the old one to be "
+            "lowered."
+        )
     # The experience that would have bought the rise is spent on lowering it.
     now = replace(now, xp=now.xp - next_reputation_xp(was) + _reached(was))
     lowered = replace(old, xp=xp_for_score(reputation_score(old) - 1, REPUTATION_STEP))
     after = replace(context, character=_with_own(context, now))
+    left = _with_own(after, lowered)
     return NotedDeed(
-        character=_with_own(after, lowered), was=was, now=now, old=old, lowered=lowered
+        character=left,
+        was=was,
+        now=now,
+        old=old,
+        lowered=lowered,
+        gone=lowered not in left.reputations,
     )
 
 
@@ -261,8 +274,10 @@ def _started(context: RuleContext, deed: StartsReputation) -> NotedDeed:
 
 def past_most_reputations(context: RuleContext) -> int:
     """How many Reputations they have, if one more is more than most characters
-    should have (DE p. 387), and otherwise 0. One lowered to 0 isn't counted."""
-    count = sum(each.line.amount > 0 for each in held_reputations(context))
+    should have (DE p. 387), and otherwise 0. One lowered to 0 isn't counted,
+    and several just alike that Virtues and Flaws give are one."""
+    held = held_reputations(context)
+    count = len({(each.key, each.bad) for each in held if each.line.amount > 0})
     return count if count >= MOST_REPUTATIONS else 0
 
 

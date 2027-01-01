@@ -681,7 +681,7 @@ class _DeedForMsg(_WireModel):
 
 class _StartsReputationMsg(_WireModel):
     type: Literal["starts_reputation"]
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=MOST_NOTE)
     reputation_type: CatalogIdStr
     bad: bool
     beyond_most: bool = False

@@ -38,8 +38,8 @@ class NoteDeed(CharacterCommand):
         rose = f" and rose to {score}" if score > reputation_score(noted.was) else ""
         if noted.lowered is not None:
             left = reputation_score(noted.lowered)
-            fell = f"fell to {left}" if left else "is gone"
-            also = f", and {noted.now.content}{rose.removeprefix(' and')}"
+            fell = "is gone" if noted.gone else f"fell to {left}"
+            also = f", and {in_a_line(noted.now.content)}{rose.removeprefix(' and')}"
             return (
                 f"{who}'s {_called(noted.lowered)} {fell}{also if rose else ''}: {deed}"
             )
@@ -48,4 +48,4 @@ class NoteDeed(CharacterCommand):
 
 
 def _called(held: Reputation) -> str:
-    return f"{'bad ' if held.bad else ''}Reputation {held.content}"
+    return f"{'bad ' if held.bad else ''}Reputation {in_a_line(held.content)}"

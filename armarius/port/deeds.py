@@ -219,7 +219,7 @@ def _told(context: RuleContext, noted: NotedDeed) -> str:
     before, after = reputation_score(was), reputation_score(now)
     if noted.lowered is not None:
         left = reputation_score(noted.lowered)
-        fall = f"falls to {left}" if left else "is gone"
+        fall = "is gone" if noted.gone else f"falls to {left}"
         stays = f"{'rises to' if after > before else 'stays at'} {after}"
         return f"{noted.lowered.content} {fall}, and {was.content} {stays}."
     if noted.old is not None:
