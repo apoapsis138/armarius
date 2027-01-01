@@ -239,6 +239,8 @@ PROTOCOL_VERSION = 3
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
+#: The pieces of a picture sent before the first of them is answered.
+PIECES_AT_ONCE = 8
 
 #: The two apps of a connection.
 Side = Literal["host", "seat"]

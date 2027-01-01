@@ -100,6 +100,12 @@ async def _ask(channel: SecureChannel, message: dict[str, Any]) -> dict[str, Any
     return answer
 
 
+async def _told(channel: SecureChannel, role: str) -> None:
+    """Wait until the seat is told that its role is `role`."""
+    while (await recv_json(channel)).get("role") != role:
+        pass
+
+
 async def _send(
     channel: SecureChannel, picture: bytes, name: str = "up", **more: Any
 ) -> dict[str, Any]:
@@ -117,6 +123,11 @@ def _shown(path: Path, who: str = "ch-ana") -> tuple[bytes | None, int]:
         held = saga.get(Character, who)
         name = held.record.portrait
         return saga.picture(name) if name else None, held.version
+
+
+def _counter(path: Path) -> int:
+    with SagaReader.open(path) as saga:
+        return saga.change_counter
 
 
 def _files(path: Path) -> int:
@@ -150,7 +161,7 @@ async def test_what_may_not_be_sent_is_refused_before_any_more_of_it_is_taken(
         assert refused["status"] == "refused", refused
         said[who] = refused["words"]
     assert said["ch-spy"] == said["ch-nobody"], "a hidden one reads as absent"
-    # Its Diary line is kept from whoever runs Ana's, if it says another was read.
+    # It reads Ana's alone, so that whoever runs Ana's may read its Diary line.
     for read in ({}, {"ch-ana": 1, "ch-bo": 1}):
         assert (await _ask(channel, _head(LARGE, read=read)))["code"] == "malformed"
     cap = KINDS["portraits"].cap
@@ -160,7 +171,6 @@ async def test_what_may_not_be_sent_is_refused_before_any_more_of_it_is_taken(
     ):
         refused = await _ask(channel, sent)
         assert refused["status"] == "refused" and why in refused["words"]
-        # Nothing was opened for the rest of it.
         late = await _ask(channel, _part(LARGE, PIECE, sent["request_id"]))
         assert late["status"] == "refused"
     assert _shown(saga_path) == (None, 1) and _files(saga_path) == 0
@@ -213,12 +223,19 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
     assert (await _ask(channel, _head(LARGE, "r")))["type"] == "portrait_wanted"
     for role in ("storyguide", "player"):
         host.set_role("ana", role)
-        while (await recv_json(channel)).get("role") != role:
-            pass
+        await _told(channel, role)
         late = await _ask(channel, _part(LARGE, PIECE, "r", as_role=role))
         assert late["status"] == "refused"
 
-    # A piece of another leaves the one being sent alone.
+    # Nor after a role given and taken back before the seat is told of either.
+    assert (await _ask(channel, _head(LARGE, "f")))["type"] == "portrait_wanted"
+    host.set_role("ana", "storyguide")
+    host.set_role("ana", "player")
+    late = await _ask(channel, _part(LARGE, PIECE, "f"))
+    assert late["status"] == "refused"
+
+    # A new one takes the place of the last, whose pieces leave it alone.
+    assert (await _ask(channel, _head(LARGE, "a")))["type"] == "portrait_wanted"
     assert (await _ask(channel, _head(LARGE, "b")))["type"] == "portrait_wanted"
     assert (await _ask(channel, _part(LARGE, PIECE, "a")))["status"] == "refused"
     for at in range(PIECE, len(LARGE), PIECE):
@@ -228,12 +245,13 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
     done = await _ask(channel, _head(b"", "none", read={"ch-ana": version}))
     assert done["status"] == "applied"
     read = {"ch-ana": _shown(saga_path)[1]}
-    wanted = await _ask(channel, _head(LARGE, "b", read=read))
+    wanted = await _ask(channel, _head(EVEN, "b", read=read))
     assert wanted["type"] == "portrait_wanted"
     edit_ana(writer, saga_path, concept="Changed meanwhile")
-    for at in range(PIECE, len(LARGE), PIECE):
-        refused = await _ask(channel, _part(LARGE, at, "b"))
-    assert refused["reason"] == "stale"
+    before = _counter(saga_path)
+    refused = await _ask(channel, _part(EVEN, PIECE, "b"))
+    assert refused["reason"] == "stale" and _counter(saga_path) == before
+    assert _files(saga_path) == 1
 
     # The rest of one can't follow on another connection.
     read = {"ch-ana": _shown(saga_path)[1]}
@@ -255,24 +273,37 @@ async def test_an_upload_ends_with_the_role_the_record_or_the_line_it_began_with
 
 @pytest.mark.parametrize(
     "host",
-    [{"messages_per_window": 6, "reads_per_window": 8, "max_pictures_sent": 100_000}],
+    [{"messages_per_window": 6, "reads_per_window": 8, "max_pictures_sent": 145_000}],
     indirect=True,
 )
 async def test_pieces_are_outside_the_pace_and_all_a_seat_sends_is_bounded(
     host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
 ) -> None:
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    # Those on their way when it is given up are free, and its size still counts.
     long = LARGE + b"\x01" * 60_000
     assert len(range(PIECE, len(long), PIECE)) > 6
+    assert (await _ask(channel, _head(long[:30_000], "a")))["type"] == "portrait_wanted"
+    host.set_role("ana", "storyguide")
+    await _told(channel, "storyguide")
+    for _ in range(7):
+        late = await _ask(channel, _part(LARGE, PIECE, "a"))
+        assert late["status"] == "refused"
+    host.set_role("ana", "player")
+    await _told(channel, "player")
     assert (await _send(channel, long))["status"] == "applied"
     # A player can't have more taken by signing in again.
     pipe.close_peer()
     again, pipe = await connect(host, identity.pin, peer="10.0.0.9")
     computer = await join(host, identity.pin, "ana", again)
     assert (await computer.sign_in(again))["type"] == "welcome"
-    refused = await _ask(again, _head(LARGE, read={"ch-ana": 2}))
-    assert refused["status"] == "refused" and _files(saga_path) == 1
-    # Nor does a piece of nothing get past the pace.
+    read = {"ch-ana": _shown(saga_path)[1]}
+    refused = await _ask(again, _head(LARGE, read=read))
+    assert refused["status"] == "refused" and "as many pictures" in refused["words"]
+    assert _files(saga_path) == 1
+    # Nor does a piece of nothing get past the pace while one is on its way.
+    opened = await _ask(again, _head(EVEN, "b", read=read))
+    assert opened["type"] == "portrait_wanted"
     for _ in range(8):
         await send_json(again, _part(LARGE, PIECE, "none"))
     while (answer := await recv_answer(again))["type"] != "error":

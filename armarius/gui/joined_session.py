@@ -121,7 +121,6 @@ class JoinedSession(QObject):
             when_free(partial(self._fail, err))
 
     def say_sending(self, sending: bool) -> None:
-        """Whether a picture is on its way to the host."""
         self._sending = sending
         self.say_note()
 

@@ -61,6 +61,7 @@ from .page_asks import (
 )
 from .protocol import (
     PIECE,
+    PIECES_AT_ONCE,
     PROTOCOL_VERSION,
     ChallengeMsg,
     ChunkMsg,
@@ -100,8 +101,6 @@ MAX_CHUNKS = 300
 MAX_OPEN_CHUNKS = 4
 #: The long lists kept from forms, the newest, so none is sent twice.
 MOST_LISTINGS = 8
-#: The pieces of a picture sent before the first of them is answered.
-PIECES_AT_ONCE = 8
 #: The longest question about a page or a form, with room for its envelope in
 #: what the host reads.
 MOST_ASKED = Limits().max_message - 512
@@ -1753,14 +1752,19 @@ class SeatClient:
     async def _send_portrait_async(
         self, character_id: str, version: int, picture: bytes
     ) -> Made | TurnedDown:
-        """One at a time, as the host holds only one."""
+        """One at a time, as the host holds only one. One whose turn comes on
+        another connection isn't sent."""
+        channel = self._channel
         async with self._sending_portrait:
-            return await self._send_pieces(character_id, version, picture)
+            return await self._send_pieces(channel, character_id, version, picture)
 
     async def _send_pieces(
-        self, character_id: str, version: int, picture: bytes
+        self,
+        channel: SecureChannel | None,
+        character_id: str,
+        version: int,
+        picture: bytes,
     ) -> Made | TurnedDown:
-        channel = self._channel
         with self._state_lock:
             role = self._role
 
@@ -1768,11 +1772,14 @@ class SeatClient:
             encoded = base64.b64encode(picture[at : at + PIECE]).decode("ascii")
             return {"piece": encoded, "as_role": role}
 
-        async def send(at: int) -> ServerMessage:
+        async def ask(payload: dict[str, object], request_id: str) -> ServerMessage:
             if self._channel is not channel:
                 raise HostUnreachableError("The connection it began on is gone.")
+            return await self._ask_signed_in(payload, request_id)
+
+        async def send(at: int) -> ServerMessage:
             part = {"type": "portrait_part", "upload": name, "at": at, **piece(at)}
-            return await self._ask_signed_in(part, new_request_id())
+            return await ask(part, new_request_id())
 
         name = new_request_id()
         head: dict[str, object] = {
@@ -1784,13 +1791,13 @@ class SeatClient:
         }
         rest = range(PIECE, len(picture), PIECE)
         if not rest:
-            return await self._kept_or_not(await self._ask_signed_in(head, name))
+            return await self._kept_or_not(await ask(head, name))
         try:
-            reply = await self._ask_signed_in(head, name)
+            reply = await ask(head, name)
             if not isinstance(reply, PortraitWantedMsg):
                 return await self._kept_or_not(reply)
-            for at in range(0, len(rest) - 1, PIECES_AT_ONCE):
-                sent = map(send, rest[:-1][at : at + PIECES_AT_ONCE])
+            for first in range(0, len(rest) - 1, PIECES_AT_ONCE):
+                sent = map(send, rest[:-1][first : first + PIECES_AT_ONCE])
                 # Each is waited for, so none is left to fail on its own.
                 replies = await asyncio.gather(*sent, return_exceptions=True)
                 for failed in replies:

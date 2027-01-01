@@ -66,7 +66,8 @@ def named_by(page: Page) -> set[str]:
 def portrait_outcome(
     answer: Made | TurnedDown | SeatClientError, *, sending: bool
 ) -> Sent:
-    """What to show for the host's `answer` to a portrait, sent or taken away."""
+    """What to show for the host's `answer` to a portrait. Nothing for one lost
+    that may have been kept, which is said once its box is closed."""
     match answer:
         case Made():
             return Applied(event=None)

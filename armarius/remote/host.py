@@ -243,6 +243,10 @@ class _Session:
     view_owed: bool = False
     closed: bool = False
 
+    def drop_upload(self) -> None:
+        if self.upload is not None:
+            self.upload.close()
+
 
 @dataclass(frozen=True, slots=True)
 class ResetAsk:
@@ -585,8 +589,14 @@ class RemoteHost:
             self.registry.set_role(seat_id, role)
             if admission is not None:
                 self.registry.bind_admission(seat_id, admission)
+        self._soon(partial(self._drop_uploads, seat_id))
         self._soon(partial(self._owe_views, seat_id))
         self._log_made("set_role", seat_id, role)
+
+    def _drop_uploads(self, seat_id: str) -> None:
+        for session in self._sessions:
+            if session.seat_id == seat_id:
+                session.drop_upload()
 
     def revoke_computer(self, computer_id: str) -> None:
         """Revoke one computer of a Player. Revokes the seat at the writer and
@@ -827,8 +837,6 @@ class RemoteHost:
                     == read.view
                 ):
                     return
-                if not same_role:
-                    session.upload = None
                 told = None if same_role and not always else state.role
                 if await self._send_safe(
                     session,
@@ -936,14 +944,14 @@ class RemoteHost:
             signed_in = session.seat_id is not None
             door = self._read_limiter if signed_in else self._message_limiter
             upload = session.upload
-            # While a picture is on its way, only its next piece is free, which
-            # no message is until it is read.
+            # A piece of a picture can be free, which no message is until it is
+            # read.
             if upload is None and not door.allow(session.conn_key):
                 await self._send_error(session, "rate_limited", "Too many messages.")
                 return
             try:
                 msg = decode_client_message(raw, max_bytes=self._limits.max_message)
-                if upload is not None and upload.takes(msg):
+                if upload is not None and upload.lets_by(msg):
                     within = True
                 else:
                     within = upload is None or door.allow(session.conn_key)
@@ -961,7 +969,7 @@ class RemoteHost:
                     return
                 await self._dispatch(session, msg)
             except WireProtocolError as exc:
-                session.upload = None
+                session.drop_upload()
                 await self._send_safe(session, ErrorServerMsg.of(exc))
                 if exc.code == "locked":
                     continue  # Waiting is penalty enough for a mistyped passcode.
@@ -1021,7 +1029,7 @@ class RemoteHost:
                 )
             case _:
                 if msg.as_role != live_role or session.role != live_role:
-                    session.upload = None
+                    session.drop_upload()
                     if isinstance(msg, PageMsg):
                         answer = _page_message(msg, _turned_down(_ROLE_CHANGED))
                     elif isinstance(msg, QuestionMessage):
@@ -1329,26 +1337,40 @@ class RemoteHost:
     ) -> None:
         """Take a picture a piece at a time, and hand the writer the whole. One
         that may not be kept is refused at its head, before the rest is sent."""
-        upload = session.upload
+        name = msg.request_id
         if isinstance(msg, SetPortraitMsg):
-            session.upload = None
+            upload = session.upload = Upload(msg)
             refused = await self._in_worker(partial(self._let_in, session, msg))
             if refused is not None:
-                await self._send_safe(session, _result_message(msg.request_id, refused))
+                session.upload = None
+                await self._answer_piece(session, _result_message(name, refused), msg)
                 return
-            upload = Upload(msg)
-        elif upload is not None and upload.takes(msg):
-            session.upload = None
+        elif (upload := session.upload) is not None and upload.takes(msg):
             upload.add(msg)
         else:
-            gone = _result_message(msg.request_id, _NOT_BEING_SENT)
-            await self._send_safe(session, gone)
+            gone = _result_message(name, _NOT_BEING_SENT)
+            await self._answer_piece(session, gone, msg)
             return
-        if (whole := upload.whole(msg.request_id)) is not None:
+        if not upload.is_open:
+            await self._send_safe(session, _result_message(name, _ROLE_CHANGED))
+        elif (whole := upload.whole(name)) is not None:
+            session.upload = None
             await self._start_command(session, whole, admission)
         else:
-            session.upload = upload
-            await self._send_safe(session, PortraitWantedMsg(request_id=msg.request_id))
+            await self._answer_piece(session, PortraitWantedMsg(request_id=name), msg)
+
+    async def _answer_piece(
+        self,
+        session: _Session,
+        answer: ServerMessage,
+        msg: SetPortraitMsg | PortraitPartMsg,
+    ) -> None:
+        """Send `answer` to a seat still in the role it asked in. Any other is
+        told only that its role changed, and its picture is given up."""
+        if not await self._send_safe(session, answer, require_role=msg.as_role):
+            session.drop_upload()
+            changed = _result_message(msg.request_id, _ROLE_CHANGED)
+            await self._send_safe(session, changed)
 
     def _let_in(self, session: _Session, head: SetPortraitMsg) -> Refused | None:
         """Why the picture `head` begins may not be kept, which goes in the audit

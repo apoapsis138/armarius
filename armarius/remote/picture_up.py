@@ -6,8 +6,11 @@ up, or whose connection ends, leaves nothing behind.
 
 from __future__ import annotations
 
+from typing import TypeIs
+
 from .protocol import (
     PIECE,
+    PIECES_AT_ONCE,
     ClientMessage,
     PortraitPartMsg,
     SetPortraitMsg,
@@ -21,8 +24,30 @@ class Upload:
     def __init__(self, head: SetPortraitMsg) -> None:
         self._head = head
         self._held = bytearray(head.piece)
+        self.is_open = True
+        #: Its pieces that may already be on their way when it is given up.
+        self._late = PIECES_AT_ONCE - 1
+
+    def close(self) -> None:
+        """Give it up, and what is held of it."""
+        self.is_open = False
+        self._held.clear()
 
     def takes(self, msg: ClientMessage) -> bool:
+        """Whether `msg` is a piece of this while it is open."""
+        return self.is_open and self._has(msg)
+
+    def lets_by(self, msg: ClientMessage) -> bool:
+        """Whether `msg` is outside the limit on messages: the next piece, or
+        one of the few that follow once this is given up."""
+        if not self._has(msg):
+            return False
+        if self.is_open:
+            return self._is_next(msg)
+        self._late -= 1
+        return self._late >= 0
+
+    def _has(self, msg: ClientMessage) -> TypeIs[PortraitPartMsg]:
         """Whether `msg` is a piece of this, asked in the role that began it."""
         return (
             isinstance(msg, PortraitPartMsg)
@@ -30,11 +55,14 @@ class Upload:
             and msg.as_role == self._head.as_role
         )
 
+    def _is_next(self, part: PortraitPartMsg) -> bool:
+        at = len(self._held)
+        return part.at == at and len(part.piece) == min(PIECE, self._head.size - at)
+
     def add(self, part: PortraitPartMsg) -> None:
         """Hold the next piece. WireProtocolError for any other, so what comes
         of one upload is never more than the size it was let in at."""
-        at = len(self._held)
-        if part.at != at or len(part.piece) != min(PIECE, self._head.size - at):
+        if not self._is_next(part):
             raise WireProtocolError("malformed", "That isn't the next piece.")
         self._held += part.piece
 

@@ -56,6 +56,25 @@ def test_wire_decoder_fuzz_never_raises_outside_protocol_error(
         assert exc.code in ("oversized", "malformed")
 
 
+_PORTRAIT = {
+    "type": "set_portrait",
+    "request_id": "up",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "size": 3,
+    "piece": "QUJD",
+    "as_role": "player",
+}
+_PIECE = {
+    "type": "portrait_part",
+    "request_id": "up-1",
+    "upload": "up",
+    "at": 1,
+    "piece": "QUJD",
+    "as_role": "player",
+}
+
+
 def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
     for bad in (
         {
@@ -102,7 +121,13 @@ def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
             "fields": {"name": "A"},
             "words": "W.",
         },
+        {**_PORTRAIT, "character_id": "../ch-ana", "read": {"../ch-ana": 1}},
+        {**_PORTRAIT, "request_id": "../up"},
+        {**_PIECE, "upload": "..\\up"},
+        {**_PIECE, "request_id": "a/b"},
     ):
         with pytest.raises(WireProtocolError) as caught:
             decode_client_message(json.dumps(bad).encode("utf-8"))
         assert caught.value.code == "malformed"
+    for good in (_PORTRAIT, _PIECE):
+        decode_client_message(json.dumps(good).encode("utf-8"))
