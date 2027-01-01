@@ -368,8 +368,8 @@ The House of anyone who belongs to the Order, its Prima or Primus and domus magn
 
 **Parens** is "the magus who trained another magus" (DE p. 6). The magus's player or storyguide sets it with **Edit**: a name, and the House if it is known. A storyguide can instead pick a magus of the saga, and then the name opens that magus's sheet.
 
-- **A Parens the player doesn't know of** is shown to them by name and House alone, with nothing to open. It looks the same as a name typed in.
-- **Other players** see a Parens only when it is a magus of the saga they know of. They don't see a name typed in, nor one kept from a magus who has been deleted.
+- **A Parens the player doesn't know of** is shown to them by name and House alone, with nothing to open. It looks the same as a name entered by hand.
+- **Other players** see a Parens only when it is a magus of the saga they know of. They don't see a name entered by hand, nor one kept from a magus who has been deleted.
 
 **Filii** are the magi this one trained, each a filius or filia, with their House. Click a name to open that sheet. The list is made from the Parens chosen on their own sheets, so there is nothing to edit here. It holds only those you know of, and doesn't say whether there are others.
 
