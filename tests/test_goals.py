@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, new_saga
+from conftest import INFO, assert_refused_unchanged, new_saga, saga_snapshot
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
@@ -40,10 +40,12 @@ from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     AddGoal,
+    AdvanceSeason,
     Applied,
     Create,
     Desk,
     EditGoal,
+    NeedsConfirmation,
     Put,
     RecordsRead,
     RefusedFor,
@@ -51,16 +53,20 @@ from armarius.commands import (
     RemoveSource,
     Seat,
     SingleWriter,
+    UndoAdvance,
+    WholeSaga,
 )
 from armarius.records import (
     LAST_YEAR,
     MOST_GOAL_SCORE,
     MOST_GOAL_WORDS,
     MOST_GOALS,
+    Activity,
     ArtXp,
     Character,
     Goal,
     PlanSubject,
+    SeasonPlan,
 )
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
@@ -327,9 +333,38 @@ def test_an_edit_of_the_character_never_changes_their_goals_or_tells_of_one(
         assert_refused_unchanged(writer, path, new, match="'goals' can't be")
         for guess in (goals, (MASTER,)):
             other = replace(asked, actor=ANA, record=replace(sent, goals=guess))
-            assert outcome(writer.submit(other).result(10)) == "not permitted"
+            assert_refused_unchanged(writer, path, other, reason="not permitted")
         applied(writer, path, asked)
         assert of(path, "bens").goals == goals
+
+
+def test_undo_advance_gives_back_the_goals_there_were(tmp_path: Path):
+    goals = (SISTER, MASTER)
+    studying = SeasonPlan(
+        id="studying",
+        character_id="bens",
+        year=1220,
+        season="Spring",
+        activity=Activity(name="exposure", subjects=(CREO,)),
+    )
+    path = new_saga(tmp_path, KNOWN, HIDDEN, replace(BENS, goals=goals), studying)
+    with seated(path) as writer:
+        with SagaReader.open(path) as saga:
+            read = WholeSaga(saga.change_counter)
+        done = writer.submit(AdvanceSeason(actor=Desk(), read=read)).result(10)
+        assert isinstance(done, Applied)
+        applied(writer, path, remove(BEN))
+        applied(writer, path, add(BEN))
+        assert_refused_unchanged(writer, path, remove(BEN), reason="stale")
+        [_, again] = of(path, "bens").goals
+        assert (again.words, again.id == SISTER.id) == (SISTER.words, False)
+        warned = writer.submit(UndoAdvance(actor=Desk())).result(10)
+        assert isinstance(warned, NeedsConfirmation)
+        sure = UndoAdvance(actor=Desk(), confirm_at=warned.change_counter)
+        assert isinstance(writer.submit(sure).result(10), Applied)
+    assert of(path, "bens").goals == goals
+    with SagaReader.open(path) as saga:
+        assert saga.get(SeasonPlan, "studying").record == studying
 
 
 def test_a_goal_outlasts_the_pack_its_ability_is_from_and_never_keeps_it(
@@ -429,7 +464,9 @@ async def test_a_players_messages_say_a_goal_in_full(
         {**edited, "goal_id": "../g"},
         {name: value for name, value in edited.items() if name != "shared"},
     ):
+        before = saga_snapshot(saga_path)
         assert (await ask(bad))["code"] == "malformed"
+        assert saga_snapshot(saga_path) == before
     gone = {"type": "remove_goal", "goal_id": goal.id}
     assert (await ask(gone))["status"] == "applied"
     assert of(saga_path, "ch-ana").goals == ()

@@ -31,7 +31,14 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QDialog,
+    QMenu,
+    QPushButton,
+    QWidget,
+)
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import codex_of
@@ -142,21 +149,39 @@ def test_goals_are_added_edited_and_removed_from_the_description_chapter(
     assert _goals(path) == () and "Goals (0)" in words(_shown(window))
 
 
+#: Words that are not to be read as markup.
+LITERAL = "Keep [b]this[/] whole"
+
+
 def test_the_delete_key_asks_before_it_removes_a_goal(window: MainWindow, sagas: Path):
-    path = saga(sagas, records=(replace(FLAMMA, goals=(SISTER,)),))
+    path = saga(
+        sagas, records=(replace(FLAMMA, goals=(replace(SISTER, words=LITERAL),)),)
+    )
     window.open_saga(path)
     window.open_character(FLAMMA.id)
     open_chapter(window, "Description")
-    click_row(_shown(window), "Find my sister")
-    menu = row_menu(_shown(window), "Find my sister")
+    click_row(_shown(window), LITERAL)
+    menu = row_menu(_shown(window), LITERAL)
     assert menu is not None
     menu.close()
     table = menu.parentWidget()
     assert table is not None
     table.setFocus()
-    asked = answers(window, lambda box: press(cast(FormWindow, box), "Remove"))
+    QTest.keyClick(table, Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier)
+    by_key = QApplication.activePopupWidget()
+    assert isinstance(by_key, QMenu)
+    assert [each.text() for each in by_key.actions()][:2] == ["Edit", "Remove"]
+    by_key.close()
+    said: list[str] = []
+
+    def removes(box: QDialog) -> None:
+        said.extend(words(box))
+        press(cast(FormWindow, box), "Remove")
+
+    asked = answers(window, removes)
     QTest.keyClick(table, Qt.Key.Key_Delete)
     assert asked == ["Are you sure?"]
+    assert any(LITERAL in each for each in said)
     QApplication.processEvents()
     assert _goals(path) == () and "Goals (0)" in words(_shown(window))
 

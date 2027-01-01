@@ -855,7 +855,8 @@ class Asking:
 def asks_through(
     context: RuleContext, ask: Callable[[Asking], object]
 ) -> Callable[[Mapping[str, Answer]], Asked]:
-    """A form's `asks`, whose questions are those `ask` puts."""
+    """A form's `asks` from `ask`, which puts the questions. What `ask` gives back
+    is left to the form's `build`."""
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         asking = Asking(context, given)

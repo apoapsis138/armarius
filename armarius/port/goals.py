@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import Final
 
 from ..catalog import Catalog
@@ -19,7 +20,6 @@ from .season_questions import learnable, subject_key, subjects_listed, which_sub
 from .sheet import Entry, SectionView
 from .subject import Subject, subject
 
-#: The value of no Art or Ability, and how it is listed.
 _NO_SUBJECT: Final = Entry(key="none", cells=("(none)",))
 
 
@@ -97,8 +97,6 @@ def _asks(found: Subject, was: Goal | None) -> Callable[[Asking], Goal | None]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GoalForm:
-    """A Goal of theirs, changed or new."""
-
     character_id: str
     #: The one to change; empty for a new one.
     goal_id: str = ""
@@ -111,12 +109,13 @@ class GoalForm:
         if found is None or (self.goal_id and was is None):
             return None
         asks_for = _asks(found, was)
+        saves = partial(EditGoal, goal_id=was.id) if was else AddGoal
 
         def build(answers: Mapping[str, Answer]) -> AddGoal | EditGoal:
             asking = Asking(found.context, answers)
             if (made := asks_for(asking)) is None:
                 raise ValueError(asking.problem or "Say what the Goal is.")
-            new = AddGoal(
+            return saves(
                 actor=found.actor,
                 read=found.read,
                 character_id=self.character_id,
@@ -125,19 +124,6 @@ class GoalForm:
                 subject=made.subject,
                 target_score=made.target_score,
                 target_year=made.target_year,
-            )
-            if was is None:
-                return new
-            return EditGoal(
-                actor=new.actor,
-                read=new.read,
-                character_id=new.character_id,
-                goal_id=was.id,
-                words=new.words,
-                shared=new.shared,
-                subject=new.subject,
-                target_score=new.target_score,
-                target_year=new.target_year,
             )
 
         return FormRequest(

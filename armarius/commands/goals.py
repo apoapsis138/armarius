@@ -19,7 +19,6 @@ class _SayGoal(Command):
     read: RecordsRead
     character_id: str
     words: str
-    #: Whether everyone who reads the character may read it.
     shared: bool = False
     subject: PlanSubject | None = None
     target_score: int | None = None
@@ -41,8 +40,6 @@ class _SayGoal(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddGoal(_SayGoal):
-    """Give a character a Goal."""
-
     def apply(self, change: Change) -> str:
         who = _read_alone(change, self.read, self.character_id)
         new = self.said(secrets.token_hex(16))
@@ -56,8 +53,6 @@ class AddGoal(_SayGoal):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditGoal(_SayGoal):
-    """Say again what one of a character's Goals is."""
-
     goal_id: str
 
     def apply(self, change: Change) -> str:
