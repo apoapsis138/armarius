@@ -21,7 +21,7 @@ from pydantic import (
 
 from ..records import Recurrence, check_int, check_plain_id, is_whole_number
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
-from .conditions import FACT_TAG, FACTS
+from .conditions import FACTS
 from .creation import CreationStage
 from .effects import Modifier
 from .entries import (
@@ -34,6 +34,7 @@ from .entries import (
     Spell,
 )
 from .events import Event
+from .fact_reading import FACT_TAG
 from .gear import Armor, Weapon
 from .quick_starts import QuickStart, SampleChildhood
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
