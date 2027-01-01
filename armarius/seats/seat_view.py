@@ -25,6 +25,7 @@ from ..records import (
     SeasonPlan,
     one_line,
 )
+from ..rules import has_days
 from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import TABLE, Standing, Viewer
@@ -341,7 +342,7 @@ def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
         if not mine:
             return frozenset()
         linked = {each.teacher_id for each in readable(saga, SeasonPlan, viewer)}
-        for who in readable(saga, Character, viewer):
+        for who in filter(has_days, readable(saga, Character, viewer)):
             linked |= {x.character_id for x in (who.chirurgeon, who.physician) if x}
         named = ((each, known_by_name(viewer, saga, each)) for each in mine & linked)
         return frozenset(each for each in named if each[1])

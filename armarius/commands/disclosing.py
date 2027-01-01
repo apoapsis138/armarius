@@ -41,11 +41,12 @@ def revealed_by_lesson(
     saga: SagaReads, plan: SeasonPlan, teaches: SeasonPlan | None = None
 ) -> tuple[Reveal, ...]:
     """Whom saving `plan` would reveal to whom by the lesson it gives or joins;
-    `teaches` is its teacher's own plan, where the saga has none. Whoever it is for
-    and everyone else in the lesson come to know each other. Nobody is told again
-    of those they shared it with already, whom they may have been made to forget:
-    so a plan of the lesson it is of in the saga reveals nobody. Whoever shows any
-    of it leaves out who its reader may not know of."""
+    `teaches` is its teacher's own plan, where the saga has none. Whoever joins and
+    everyone else in the lesson come to know each other, and so does everyone in a
+    lesson its teacher didn't give before. Nobody is told again of those they
+    shared it with already, whom they may have been made to forget: so a plan of
+    the lesson it is of in the saga reveals nobody. Whoever shows any of it leaves
+    out who its reader may not know of."""
     doing = plan.activity
     if doing and doing.is_given:
         given = plan
@@ -62,6 +63,9 @@ def revealed_by_lesson(
     comes = saga.get(Character, plan.character_id).record
     if not has_days(comes):
         return ()
+    if teaches or given is plan:
+        everyone = [comes, *others]
+        return _between(saga, everyone, everyone)
     return (*_between(saga, others, [comes]), *_between(saga, [comes], others))
 
 
@@ -105,7 +109,7 @@ def _between(
             found += (
                 Reveal(hidden, each)
                 for each in others
-                if each.owner and each.owner not in knows
+                if each.owner and each.owner not in knows and each.id != hidden.id
             )
     return tuple(found)
 

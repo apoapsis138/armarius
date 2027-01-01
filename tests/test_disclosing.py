@@ -487,6 +487,27 @@ def test_a_hidden_medic_is_read_as_a_bare_name_and_left_be_by_the_form(
     assert request.command(left | {"chirurgeon": "nobody"}).chirurgeon is None
 
 
+def test_a_lesson_given_anew_is_newly_shared_by_all_who_waited_for_it(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "otto")
+    join(writer, path, teacher_id="otto")
+    join(writer, path, "isolde", teacher_id="otto")
+    done(writer, forget(path))
+    give(writer, path, "otto", parma_covers_students=False)
+    assert told(path) == set()
+    with SagaReader.open(path) as saga:
+        (held,) = (each.record for each in saga.season_plans(character_id="otto"))
+        anew = revealed_by_lesson(saga, replace(held, id=""))
+    assert [(each.hidden.id, each.shared_with.id) for each in anew] == [
+        ("isolde", "marcus")
+    ]
+    done(writer, planning(path, SG, who="otto", activity=STUDY))
+    assert told(path) == set()
+    give(writer, path, "otto")
+    assert told(path) == {("isolde", "ana")}
+
+
 def test_edit_care_warns_of_each_name_it_would_give_away(
     path: Path, writer: SingleWriter
 ):
@@ -550,6 +571,14 @@ def test_a_seat_is_told_to_draw_again_only_for_a_name_its_pages_show(
     assert shown(PLAYER) == {("isolde", "Isolde")}
     assert shown(STORYGUIDE) == {("isolde", "ana")}
     assert shown(OTHERS) == shown(ANOTHER) == shown(TABLE) == frozenset()
+    with SagaReader.open(path) as saga:
+        marcus = saga.get(Character, "marcus").record
+        dead = replace(marcus, dead_on=saga.info().date, death_cause="injury")
+    # Care is no part of the sheet of the dead.
+    assert isinstance(writer.submit(KeepAsIs(record=dead)).result(10), Applied)
+    assert shown(PLAYER) == frozenset()
+    assert isinstance(writer.submit(KeepAsIs(record=marcus)).result(10), Applied)
+    assert shown(PLAYER) == {("isolde", "Isolde")}
     tend(writer, path, chirurgeon=None)
     assert (name(path), shown(PLAYER)) == ("Isolde", frozenset())
     give(writer, path)
