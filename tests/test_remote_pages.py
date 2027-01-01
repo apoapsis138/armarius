@@ -15,7 +15,8 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from conftest import KeepAsIs, saga_snapshot, writer_on
+from conftest import KeepAsIs, saga_snapshot, watching, writer_on
+from season_kit import planning
 from seat_kit import (
     connect,
     edit_ana,
@@ -42,7 +43,7 @@ from test_seat_view import (
     path_fixture,  # noqa: F401
 )
 
-from armarius.commands import Applied, ChangeEvent, SingleWriter
+from armarius.commands import Applied, ChangeEvent, Desk, SingleWriter
 from armarius.port import (
     Act,
     Asked,
@@ -72,7 +73,7 @@ from armarius.records import (
 from armarius.remote import identity as ident
 from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
-from armarius.remote.limits import Limits
+from armarius.remote.limits import Limits, RateLimiter
 from armarius.remote.page_asks import (
     Answering,
     AskForm,
@@ -411,6 +412,55 @@ async def test_a_storyguides_seat_moves_the_date_and_takes_the_move_back(
     for odd in (True, "3", 10**9):
         refused = await seat.raw({"": "PageAsk", "month": odd}, "player")
         assert refused["code"] == "malformed"
+    pipe.close_peer()
+
+
+async def test_a_seats_advance_season_lists_who_is_still_without_a_plan_afresh(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    writer: SingleWriter,
+) -> None:
+    """Each is settled by an act of the host's own, over the open form."""
+    dropped = planning(saga_path, Desk(), activity=None, who="ch-ana")
+    assert isinstance(answer(writer, dropped), Applied)
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+    page = await seat(PageAsk())
+    advance = await seat.open(act_named(page, "Advance Season"))
+    waits = advance.asked.to_settle
+    assert waits is not None
+    (first,) = waits.entries
+    early = await seat(SubmitForm(form_id=advance.form_id, given={}))
+    assert isinstance(early, TurnedDown)
+    assert (await seat.open(first.acts[0])).title == "Plan Season: Tytalus"
+    watch = watching("ch-ana").activity
+    for activity in (watch, None, watch):
+        changed = planning(saga_path, Desk(), activity=activity, who="ch-ana")
+        assert isinstance(answer(writer, changed), Applied)
+        again = await seat(AskForm(form_id=advance.form_id, given={}))
+        assert isinstance(again, Asked)
+        assert (again.to_settle is None) == (activity is watch)
+    made = await seat(SubmitForm(form_id=advance.form_id, given={}))
+    assert isinstance(made, Made)
+    pipe.close_peer()
+
+
+async def test_a_seats_days_away_form_is_held_to_the_limit_on_new_records(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(host, "_create_limiter", RateLimiter(1, 60))
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana", "storyguide")
+    seat = Seat(channel, "storyguide")
+    form = await seat.open(act_named(await seat(PageAsk()), "Days Away"))
+    given: dict[str, Any] = {"days": 40, "who": (Ticked(value="ch-ana"),)}
+    assert isinstance(await seat(SubmitForm(form_id=form.form_id, given=given)), Made)
+    form = await seat.open(act_named(await seat(PageAsk()), "Days Away"))
+    again = await seat(SubmitForm(form_id=form.form_id, given=given | {"days": 7}))
+    assert isinstance(again, TurnedDown)
+    assert again.words == "Too many new records."
     pipe.close_peer()
 
 

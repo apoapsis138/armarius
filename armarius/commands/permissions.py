@@ -77,7 +77,7 @@ from .raw_vis import (
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, RollCommand
-from .season_plans import PlanSeason, SetDefaultPlan
+from .season_plans import DaysAway, PlanSeason, SetDefaultPlan
 from .sleep import RollTonightsSleep
 from .sources import (
     AddEmptySource,
@@ -94,6 +94,7 @@ from .switches import (
     EditSaga,
     SetAuraChanges,
     SetMedallionStyle,
+    SetSagaDefault,
     SetWhoRolls,
     SwitchRule,
 )
@@ -289,6 +290,18 @@ def _runs_the_character(
     return viewer.runs(stored.record)
 
 
+def _runs_everyone_away(viewer: Viewer, asked: DaysAway, saga: SagaReads) -> bool:
+    """Only who runs every one of them, and in the same words when one isn't
+    there as when another storyguide runs them."""
+    found = [seen(viewer, saga, each.character_id) for each in asked.who]
+    return viewer.role == "storyguide" and all(
+        each is not None
+        and isinstance(each.record, Character)
+        and viewer.runs(each.record)
+        for each in found
+    )
+
+
 def _may_add_for_storyguides(
     viewer: Viewer, asked: AddCalendarEntry | AddPlace, _: SagaReads
 ) -> bool:
@@ -382,6 +395,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     EditSaga: _a_storyguide,
     SetAuraChanges: _a_storyguide,
+    SetSagaDefault: _a_storyguide,
+    DaysAway: _runs_everyone_away,
     SetMedallionStyle: _a_storyguide,
     SetWhoRolls: _host_only,
     ApplySagaSettings: _host_only,

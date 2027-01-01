@@ -444,7 +444,7 @@ def test_a_season_waits_for_a_plan_that_cant_be_carried_out(tmp_path: Path):
     why = "The catalog has no such Ability."
     with SagaReader.open(path) as saga:
         assert missing_plans(saga, load_definitive_edition()) == (
-            LacksPlan("marcus", "Marcus", why),
+            LacksPlan("marcus", "Marcus", why, "Exposure"),
         )
         asked = AdvanceSeason(actor=Desk(), read=WholeSaga(saga.change_counter))
     with writer_on(path) as writer:

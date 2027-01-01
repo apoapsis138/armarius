@@ -55,9 +55,6 @@ from .style.tokens import (
 from .style.window_frame import Window
 from .themes import Palette
 
-#: How high a box may be before its questions scroll, in pixels.
-TALLEST = 820
-
 
 class FormWindow[Built = Command, Done = Applied](Window):
     """One `FormRequest` as a window. It accepts once the change is made."""
@@ -91,6 +88,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.aside_done = False
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
         self._evaluator, self._asked = ev, asked
+        self._settles = asked.to_settle is not None
         self._eval_failed = self._closed = self._waits = False
         self._draft: dict[str, Answer] = {}
         self._eval = ev.coalescer(self, self._on_eval) if ev else None
@@ -114,7 +112,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         #: its own is only a blank here, unless this is that box.
         self._listing = (
             not confirming
-            and questions[0].listing is not None
+            and form_fields.is_listed(questions[0])
             and (len(questions) == 1 or not questions[0].opens)
         )
         self._listing_key: str | None = questions[0].key if self._listing else None
@@ -123,6 +121,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             *(self.column, self.grid, face, self.p),
             listing=self._listing,
             confirming=confirming,
+            settle=self._settle,
         )
         self._add_buttons(confirming=confirming)
         self._draw_asked(asked)
@@ -130,8 +129,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.resize(PICKER_WIDTH, PICKER_HEIGHT)
             next(iter(self._rows.values())).field.widget.setFocus()
             return
-        width = form_lines.width_of(questions)
-        self.resize(width, self._height(width))
+        width = form_lines.width_of(asked)
+        self.resize(width, form_answers.height_of(self, self._scrolls, width))
 
     def _add_buttons(self, *, confirming: bool) -> None:
         self._buttons, self.aside, self.cancel, self.confirm = form_fields.button_bar(
@@ -151,6 +150,28 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if self._run_aside_act(self._aside_act) is not None:
             self.aside_done = True
             self.reject()
+
+    def _settle(self, act: Act) -> None:
+        if self._run_aside_act is not None:
+            self._run_aside_act(act)
+            self.look_again()
+
+    def look_again(self) -> None:
+        """Ask afresh what is to be settled first, where the form opened on
+        that. All of it may be settled by now, and some of it not again."""
+        if self._closed or not self._settles:
+            return
+        self.error.hide()
+        self._ask_afresh(newer) if (newer := self.again()) else self.reject()
+
+    def _ask_afresh(self, newer: FormRequest[Built]) -> None:
+        given, self._baseline = self.given, FormBaseline(request=newer)
+        for key, answer in given.items():
+            self._baseline = self._baseline.answer(key, answer)
+        if self._eval:
+            self._eval.request(dict(self._draft))
+        else:
+            self._draw()
 
     def offer(self, label: str, outcome: Done) -> None:
         """Let the box be answered with `outcome` too, by a button before the
@@ -267,34 +288,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         comes_to_any = self._foot.comes_to(asked)
         self._foot.setVisible(comes_to_any or any(q.also for q in shown))
         self.confirm.setText(asked.confirm or self.request.confirm)
-        self._waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
+        self._waits = asked.to_settle is not None or (
+            self._listing and (bool(problem) or any(q.unmade for q in shown))
+        )
         self._sync_confirm()
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
-            self.resize(self.width(), self._height(self.width()))
-
-    def _height(self, width: int) -> int:
-        """How high it is at `width`, its questions scrolling past `TALLEST`.
-        Qt says so only while a line on it wraps."""
-
-        def now() -> int:
-            # A layout measures by what it was last told, which a row shown or a
-            # list made less high since only posts.
-            QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
-            self.column.invalidate()
-            wraps = self.hasHeightForWidth()
-            return self.heightForWidth(width) if wraps else self.sizeHint().height()
-
-        if self._scrolls is None or self._scrolls.isHidden():
-            return now()
-        sides = self.column.contentsMargins()
-        inside = width - sides.left() - sides.right()
-        self._scrolls.fit(inside)
-        most = min(TALLEST, self.screen().availableGeometry().height())
-        if (over := now() - most) > 0:
-            self._scrolls.fit(inside, over)
-        return now()
+            width = self.width()
+            self.resize(width, form_answers.height_of(self, self._scrolls, width))
 
     def _row(self, question: Question) -> FormRow:
         key = question.key
@@ -302,7 +304,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         def said(answer: Answer) -> None:
             self._answered(key, answer)
 
-        if question.listing is None:
+        if not form_fields.is_listed(question):
             field = field_for(question, said, self.p, self._ask_part)
         elif self._listing:
             asks = Asks(
@@ -311,6 +313,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 tick=partial(self._tick, key),
                 agree=self._agree,
             )
+            assert question.listing is not None
             listed = ListedField(question, question.listing, asks, self.p)
             if isinstance(self._foot, form_answers.Foot):
                 self._foot.put_over(listed.also)
@@ -456,9 +459,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._baseline = replace(self._baseline, over=True)
             self.confirm.setEnabled(False)
             return
-        self._baseline = FormBaseline(request=newer)
-        if self._eval:
-            self._eval.request(dict(self._draft))
+        self._ask_afresh(newer)
 
     def _agree(self) -> None:
         if eval_seam.is_over(self._evaluator):

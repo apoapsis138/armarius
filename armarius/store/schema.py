@@ -73,6 +73,7 @@ from .covenant_places import place_for
 from .errors import InvalidRecord
 from .recurring_events import event_text, name_rated_events, name_recurrence
 from .season_stamps import FIRST_MONTHS, date_secrets, refuse_dated
+from .settled_days import settle_days
 from .typed_gear import drop_typed_gear
 
 Migration = Callable[[Connection], None]
@@ -805,6 +806,20 @@ _V36 = (
 )
 
 
+def _migrate_v37(connection: Connection) -> None:
+    """A Season plan keeps how many of its days away were settled with it. A saga
+    may also have defaults of its own, and one without is read as having none."""
+    for plan_id, body in connection.execute(
+        "SELECT id, body FROM season_plan"
+    ).fetchall():
+        fields = _object_in(body)
+        if fields is not None and settle_days(fields):
+            connection.execute(
+                "UPDATE season_plan SET body = ? WHERE id = ?",
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True), plan_id),
+            )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -842,4 +857,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V34),
     _statements(_V35),
     _statements(_V36),
+    _migrate_v37,
 )

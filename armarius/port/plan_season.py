@@ -73,9 +73,11 @@ from .subject import Subject, subject
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
-#: The value of a Place nobody has said, which no record has for an id, and of a
-#: default the rules give.
-_UNSAID, _BY_RULE = "(unsaid)", "by_rule"
+#: The value of a Place nobody has said, which no record has for an id.
+_UNSAID: Final = "(unsaid)"
+#: The value of what the rule says, and how it is listed.
+BY_RULE: Final = "by_rule"
+BY_RULE_ENTRY: Final = Entry(key=BY_RULE, cells=("As the rules suggest",))
 #: How many of the activities someone last spent a season at are listed first.
 _MOST_RECENT: Final = 3
 
@@ -98,8 +100,17 @@ def planner(
 def last_before(season: SeasonYear, plans: tuple[SeasonPlan, ...]) -> SeasonPlan | None:
     """What they did last, or are to do, before that season, if Plan Season can
     ask for the same again."""
-    before = [each for each in plans if order_of(when(each)) < order_of(season)]
-    return before[-1] if before and before[-1].activity.name in OFFERED else None
+    before = [
+        (each, each.activity.name)
+        for each in plans
+        if each.activity and order_of(when(each)) < order_of(season)
+    ]
+    return before[-1][0] if before and before[-1][1] in OFFERED else None
+
+
+def _has_no_place(plan: SeasonPlan) -> bool:
+    """Whether what is planned says nothing of where anything else would be."""
+    return plan.activity is None or plan.activity.is_taken
 
 
 def rest_of_run(
@@ -151,7 +162,8 @@ class PlanSeasonForm:
             now = season_of(found.context.saga.date)
             planned = {when(each): each for each in plans}
             held = planned.get(self.season) if self.season else None
-            free = [each for each in _from(now) if each not in planned]
+            busy = {when(each) for each in plans if each.activity}
+            free = [each for each in _from(now) if each not in busy]
             season = self.season or next(iter(free), None)
             open_to_it = season in free if held is None else not held.applied
             if season is None or not open_to_it:
@@ -172,7 +184,7 @@ class PlanSeasonForm:
                 keeps=starts is held,
             )
             # A lesson was where its teacher was, which anything else isn't.
-            stays = None if held and held.activity.is_taken else held
+            stays = None if held and _has_no_place(held) else held
             starts = stays if starts is held else starts
             places, place = _places(saga, viewer, catalog, found, starts, stays)
             asks = _asks(saga, viewer, found, began)
@@ -380,9 +392,7 @@ class _Planning:
 
     def _is_kept(self, place: str) -> bool:
         held = self.held
-        return (
-            held is not None and not held.activity.is_taken and held.place_id == place
-        )
+        return held is not None and not _has_no_place(held) and held.place_id == place
 
     def _length(
         self, asking: Asking, doing: Doing, season: SeasonYear
@@ -424,7 +434,7 @@ class _Planning:
 
     def _days_away(self, asking: Asking, season: SeasonYear | None) -> int:
         """How many days of it they are away, which only their storyguide says."""
-        held = self.held.days_away if self.held and season == self.season else 0
+        held = next((p.days_away for p in self.plans if when(p) == season), 0)
         if not self._rules:
             return held
         days = asking.number("days_away", "Days away", held)
@@ -480,9 +490,11 @@ def pick_activity(
     only what may be done `by_default`, the ones they last did first. It starts
     from `now`, or else from the first of all."""
     offered: list[ActivityName] = [
-        name for name, each in OFFERED.items() if each.by_default or not by_default
+        name for name, each in OFFERED.items() if each.usual or not by_default
     ]
-    last = dict.fromkeys(str(each.activity.name) for each in reversed(plans))
+    last = dict.fromkeys(
+        str(each.activity.name) for each in reversed(plans) if each.activity
+    )
     recent = [*last][:_MOST_RECENT]
     listed = SectionView(
         key="Activities",
@@ -629,7 +641,7 @@ class DropSeasonForm:
     ) -> FormRequest | None:
         read = planner(saga, viewer, self.character_id, catalog)
         run = rest_of_run(self.season, read[1]) if read else ()
-        if read is None or not run:
+        if read is None or not run or run[0].activity is None:
             return None
         found, last = read[0], when(run[-1])
         doing = season_label(found.context, run[0].activity)
@@ -678,12 +690,11 @@ class DefaultPlanForm:
         context = found.context
         now_on = season_of(context.saga.date)
         unset = replace(context, character=replace(found.character, default_plan=None))
-        by_rule = Entry(key=_BY_RULE, cells=("As the rules suggest",))
 
         def worked_out(given: Mapping[str, Answer]) -> tuple[Asked, Activity | None]:
             asking = Asking(context, given)
-            now = own.name if own else _BY_RULE
-            name = pick_activity(asking, plans, now, by_rule, by_default=True)
+            now = own.name if own else BY_RULE
+            name = pick_activity(asking, plans, now, BY_RULE_ENTRY, by_default=True)
             activity = asks[name](asking, now_on).activity if name else None
             shown = activity if name else default_activity(unset)
             if activity and (stops := season_hindrance(context, activity)):

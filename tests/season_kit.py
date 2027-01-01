@@ -22,6 +22,8 @@ from armarius.store import SagaReader
 SPRING = SeasonYear("Spring", 1220)
 THEORY = PlanSubject(ability_id="ab_magic_theory")
 STUDY = Activity(name="exposure", subjects=(THEORY,))
+#: Of an Ability no book has, so nobody can.
+LOST = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_nothing"),))
 
 
 def plans(path: Path, who: str = "marcus") -> list[SeasonPlan]:

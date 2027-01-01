@@ -89,8 +89,13 @@ def short_date(date: SagaDate) -> str:
 
 def days_in_words(days: int) -> str:
     """Such as "Eight days", to open a sentence."""
-    number = _NUMBERS[days] if days < len(_NUMBERS) else str(days)
-    return f"{number} day{'' if days == 1 else 's'}"
+    return so_many(days, "day")
+
+
+def so_many(count: int, what: str) -> str:
+    """Such as "Eight plans", to open a sentence."""
+    number = _NUMBERS[count] if count < len(_NUMBERS) else str(count)
+    return f"{number} {what}{'' if count == 1 else 's'}"
 
 
 def recurs_in_brief(of: Recurrence) -> str:

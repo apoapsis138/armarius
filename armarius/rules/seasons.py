@@ -15,6 +15,7 @@ from ..records import (
     Activity,
     ActivityName,
     Character,
+    DefaultPlans,
     PlanGain,
     PlanSubject,
 )
@@ -38,6 +39,8 @@ from .traditions import Hindrance
 #: What a season goes to: the work they owe, the worship they owe, or what they
 #: please.
 SeasonUse = Literal["work", "worship", "free"]
+#: Whom each of a saga's default plans is for.
+DefaultGroup = Literal["magi", "companions", "grogs"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,14 +153,43 @@ def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
     return character
 
 
+def default_group(character: Character) -> DefaultGroup:
+    """Which of a saga's default plans is for somebody like them."""
+    if character.type == "magus":
+        return "magi"
+    return "grogs" if character.type == "grog" else "companions"
+
+
+def group_default(plans: DefaultPlans, group: DefaultGroup) -> Activity | None:
+    each = {"magi": plans.magi, "companions": plans.companions, "grogs": plans.grogs}
+    return each[group]
+
+
+def chosen_default(context: RuleContext) -> Activity | None:
+    """What a storyguide set for a season nobody planned, if they could spend one
+    so: for them, or for everyone like them who has no player and has the Ability."""
+    who = context.character
+    saga_s = group_default(context.saga.default_plans, default_group(who))
+    held = {each.key for each in who.abilities if each.xp}
+    if who.owner or any(
+        each.ability_id and each.key not in held
+        for each in (saga_s.subjects if saga_s else ())
+    ):
+        saga_s = None
+    for chosen in (who.default_plan, saga_s):
+        if chosen and season_hindrance(context, chosen) is None:
+            return chosen
+    return None
+
+
 def default_activity(context: RuleContext) -> Activity | None:
-    """What they do with a season nobody planned: what the storyguide set, or
+    """What they do with a season nobody planned: what a storyguide set, or
     Exposure to Magic Theory for a magus and to their best Ability that is no
     language for anyone else, the first by name of several as good. None if
     they have nothing they could learn so."""
     character = context.character
-    if (own := character.default_plan) and season_hindrance(context, own) is None:
-        return own
+    if chosen := chosen_default(context):
+        return chosen
     if character.type == "magus":
         theory = context.catalog.magus_default()
         likely = [PlanSubject(ability_id=theory.id)] if theory else []
