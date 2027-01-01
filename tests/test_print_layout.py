@@ -476,6 +476,13 @@ def test_long_tables_and_columns_run_on():
     assert all(a.last == b.first and b.header for a, b in pairwise(parts))
     tall = [p.top + table.header + sum(rows[p.first : p.last]) for p in parts]
     assert max(tall) <= 300
+    # Lines to pencil in under a table go on with the last of its rows.
+    for above in range(0, 300, 10):
+        for n in (1, 5, 6, 13, 30):
+            lots = pl.Piece(20 + 20 * n, 8, header=20, rows=(20.0,) * n, tail=26)
+            pages = _pages(pl.Piece(above), lots, pl.Piece(18))
+            assert [each.index for each in pages[-1]][-2:] == [1, 2], (above, n)
+            assert pages[-1][-1].top + 18 <= 300
     # Few rows, but more than a page of them.
     few = pl.Piece(840, rows=(280.0,) * 3)
     for piece in (few, replace(few, two_up=True)):

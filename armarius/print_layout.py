@@ -394,6 +394,9 @@ class Piece:
     #: Kept whole, from a new page if need be (a Grimoire's spell), and
     #: split between its rows only when it is longer than a page.
     whole: bool = False
+    #: Room kept under its last row for what follows, which is never alone at
+    #: the top of a page (not for a `two_up` table).
+    tail: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -493,7 +496,7 @@ class _Paginator:
             return min(piece.height, start)
         if self.splits(piece):
             return min(piece.height, piece.header + sum(piece.rows[:MIN_ROWS]))
-        return piece.height
+        return piece.height + piece.tail
 
     def run_from(self, i: int) -> list[int]:
         """The piece at `i` with any it is kept with: a heading and the
@@ -528,6 +531,8 @@ class _Paginator:
                     self.new_page()
                     continue
                 last = first + 1  # a row taller than a page
+            if last == len(piece.rows) and room < piece.tail and last - first > 1:
+                last -= 1
             left = len(piece.rows) - last
             if 0 < left < MIN_ROWS and last - first - (MIN_ROWS - left) >= MIN_ROWS:
                 # Never leave a row or two alone at the top of a page.
@@ -634,7 +639,8 @@ class _Paginator:
                 self.new_page()
             for k in run:
                 piece = self.pieces[k]
-                if not self.splits(piece) or self.y + piece.height <= self.height:
+                tall = piece.height + piece.tail
+                if not self.splits(piece) or self.y + tall <= self.height:
                     self.place(k)
                 elif piece.runs:
                     self.place_runs(k)
@@ -895,8 +901,7 @@ def _casting_scores(section: SectionView) -> list[Block]:
 
 
 def _raw_vis(section: SectionView) -> list[Block]:
-    """Each lot, then one pencil line, so that it isn't alone on the next
-    page."""
+    """Each lot, then a line to pencil another in on."""
     shares = (0.2, 0.1, 0.42, 0.28)
     columns = tuple(
         Column(title, share, "r" if title in section.numeric_columns else "l")
