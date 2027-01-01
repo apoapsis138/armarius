@@ -39,6 +39,7 @@ _ICONS: Mapping[str, Concept] = {
     "Delete": "delete",
     "Export Pack": "export",
     "Give": "give",
+    "Import Events": "import",
     "Import Folder": "import",
     "Import Pack": "import",
     "Issue Invite": "players",

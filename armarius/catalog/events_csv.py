@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+import stat
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -148,8 +149,8 @@ def _refused(
 
 def _text(path: Path) -> str:
     try:
-        if not path.is_file():
-            raise _refused("This isn't a file.")
+        if not stat.S_ISREG(path.stat(follow_symlinks=False).st_mode):
+            raise _refused("This isn't an ordinary file.")
         with path.open("rb") as handle:
             raw = handle.read(MOST_EVENT_BYTES + 1)
     except OSError:

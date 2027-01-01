@@ -5,14 +5,19 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from conftest import assert_refused_unchanged, new_saga, writer_on
 
 from armarius.catalog import (
     MOST_EVENT_BYTES,
     MOST_EVENT_ROWS,
     SUGGESTED_EVENTS,
     EventsRefused,
+    ReadEvent,
     read_events,
 )
+from armarius.commands import AddEventsSource, Applied, Desk, Seat
+from armarius.records import Recurrence
+from armarius.store import SagaReader
 
 HEADER = (
     "name,day_kind,recurs,year,month,day,weekday,which,easter_offset,"
@@ -126,3 +131,24 @@ def test_the_suggested_list_passes_its_own_import() -> None:
     kinds = [each.day_kind for each in events]
     assert (len(events), kinds.count("evil_day")) == (75, 24)
     assert sum(each.name == "Egyptian Day" for each in events) == 24
+
+
+def test_the_writer_adds_a_list_once_and_only_for_a_storyguide(tmp_path: Path) -> None:
+    yearly = Recurrence(recurs="yearly", month=6, day=24)
+    fair = ReadEvent(name="Fair", day_kind="neither", recurrence=yearly)
+    path = new_saga(tmp_path)
+
+    def add(actor: Desk | Seat) -> AddEventsSource:
+        return AddEventsSource(
+            actor=actor, abbreviation="Ev", title="Ours", events=(fair, fair)
+        )
+
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        assert_refused_unchanged(writer, path, add(Seat("ana")))
+        assert isinstance(writer.submit(add(Desk())).result(5), Applied)
+        assert_refused_unchanged(writer, path, add(Desk()))
+        with SagaReader.open(path) as saga:
+            [source] = saga.saga_sources()
+
+    assert [each.id for each in source.entries] == ["ours:fair", "ours:fair_2"]

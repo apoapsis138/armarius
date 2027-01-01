@@ -21,13 +21,18 @@ if TYPE_CHECKING:
 
 EXPORT = "Export Pack"
 _KINDS = "Content packs (*.json)"
+_EVENT_KINDS = "CSV files (*.csv)"
 
 
 class PackActs(NamedTuple):
-    """What the page's buttons for Content packs do."""
+    """What the page's buttons for bringing in and sharing sources do."""
 
     import_file: Callable[[], object]
     import_folder: Callable[[], object]
+    #: Brings events in from a CSV file.
+    import_events: Callable[[], object]
+    #: Brings in the events that come with the app.
+    suggest_events: Callable[[], object]
     #: Shares the source with that id.
     export: Callable[[str], object]
 
@@ -36,6 +41,8 @@ def pack_acts(window: MainWindow) -> PackActs:
     return PackActs(
         partial(import_file, window),
         partial(import_folder, window),
+        partial(import_events, window),
+        partial(suggest_events, window),
         partial(export_pack, window),
     )
 
@@ -67,10 +74,57 @@ def _bring_in(
     found = window.reading(
         lambda: port.bring_in(Path(chosen), saga, viewer, played_by, read)
     )
+    if found is not None:
+        _act_or_tell(window, found)
+
+
+def import_events(window: MainWindow) -> None:
+    """Ask which file lists the events, and show what it would add."""
+    title = "Choose the Events File"
+    chosen, _ = QFileDialog.getOpenFileName(window, title, "", _EVENT_KINDS)
+    if not chosen or window.saga is None:
+        return
+    viewer = window.viewer
+    read = window.reading(lambda: port.import_events(Path(chosen), viewer))
+    if read is not None:
+        _act_or_tell(window, read)
+
+
+def suggest_events(window: MainWindow) -> None:
+    """Show what the events that come with the app would add."""
+    if window.saga is None:
+        return
+    viewer = window.viewer
+    read = window.reading(lambda: port.suggest_events(viewer))
+    if read is not None:
+        _act_or_tell(window, read)
+
+
+def _act_or_tell(window: MainWindow, found: Act | Told) -> None:
     if isinstance(found, Act):
         window.changes.ask_act(found)
-    elif found is not None:
-        window.tell(found.title, found.words)
+    else:
+        _refuse(window, found)
+
+
+def _refuse(window: MainWindow, told: Told) -> None:
+    """Say why the file was refused, and open Help if they ask for it there."""
+    # start-up: load Notice dialog only when showing a notice.
+    from .notice import Notice
+
+    notice = Notice(
+        told.title,
+        told.words,
+        window.palette_,
+        window,
+        passages=told.passages,
+        helps=bool(told.help),
+    )
+    window.ask(notice)
+    if notice.wants_help:
+        window.help.open()
+        if (page := window.help.page) is not None:
+            page.show_topic(told.help)
 
 
 def export_pack(window: MainWindow, source_id: str) -> None:

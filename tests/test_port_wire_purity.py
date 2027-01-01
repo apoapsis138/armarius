@@ -25,7 +25,7 @@ from sources_kit import (
 )
 
 import armarius.port
-from armarius.catalog import Catalog, load_definitive_edition
+from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
@@ -69,6 +69,7 @@ from armarius.records import (
     LabSeasons,
     PersonalityTrait,
     Place,
+    Recurrence,
     Reputation,
     Secret,
     SourceEntry,
@@ -423,6 +424,17 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                     held="It holds.",
                     failed="It fails.",
                     botched="A botch.",
+                ),
+            ),
+            "heading": ("Import Events",),
+            "source_title": ("our events",),
+            "events": (
+                (
+                    ReadEvent(
+                        name="Michaelmas",
+                        day_kind="holy_day",
+                        recurrence=Recurrence(recurs="yearly", month=9, day=29),
+                    ),
                 ),
             ),
             "roll_id": ("r-1",),

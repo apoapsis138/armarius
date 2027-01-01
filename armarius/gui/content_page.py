@@ -125,6 +125,8 @@ class SagaContentPage(QWidget):
             imports = {
                 "Import Pack": self.packs.import_file,
                 "Import Folder": self.packs.import_folder,
+                "Import Events": self.packs.import_events,
+                "Suggest Events": self.packs.suggest_events,
             }
             after = len(listed.acts)
             buttons[after:after] = [

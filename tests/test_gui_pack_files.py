@@ -138,6 +138,7 @@ def test_a_source_goes_to_another_saga_as_one_file(
     )
     content(window, mine)
     offered = ["New Source", "Import Pack", "Import Folder"]
+    offered += ["Import Events", "Suggest Events"]
     offered += ["Edit", "Export Pack", "Remove"]
     assert [*buttons_of(page(window), "saga_sources")] == offered
     assert not button_of(page(window), "Export Pack", "saga_sources").isEnabled()

@@ -194,6 +194,34 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong. You can also delete the House rule it can't read, on [House Rules](help:tab-content-house-rules).
 
+### Importing events
+<!-- help: importing-events -->
+
+Events are the dated days a saga marks. A new saga has none. **Import Events** reads them from a CSV file of your own, as a spreadsheet saves one, and **Suggest Events** offers the list that comes with the app: holy days of the year and the Egyptian Days, dated for 1220. Both list every event, and how it recurs, before anything is added. **Import** then keeps them as a Saga source of their own, and you give it its **Abbreviation** and **Title** as for any source.
+
+The file starts with a line that names its columns. `name`, `day_kind` and `recurs` are required, the others are needed only by some ways of recurring, and a column with any other name is ignored.
+
+- `name`: what the day is called.
+- `day_kind`: `holy_day`, `evil_day` or `neither`. Every row states its kind.
+- `recurs`: `once`, `yearly`, `easter` (so many days from Easter Sunday), `yearly_weekday` (such as a month's last Friday), `monthly_weekday` or `weekday_from` (the first such weekday on or after a date).
+- `year`, `month` (1 to 12) and `day`: numbers.
+- `weekday`: `monday` to `sunday`.
+- `which`: `1` to `4`, or `last`.
+- `easter_offset`: days after Easter Sunday, less than 0 for days before it.
+- `first_year` and `last_year`: the first and last years it recurs, if it doesn't recur every year.
+
+A short file:
+
+- `name,day_kind,recurs,year,month,day,weekday,which,easter_offset`
+- `Saint Michael and All Angels,holy_day,yearly,,9,29,,,`
+- `Good Friday,holy_day,easter,,,,,,-2`
+- `Market at the ford,neither,monthly_weekday,,,,monday,1,`
+- `A council at Fengheld,neither,once,1221,6,10,,,`
+
+A file is taken whole or not at all. A refusal names the row, counted as a spreadsheet numbers it with the column names in row 1, and the column, and says what to type there. Mend that cell and import the file again.
+
+A holy day changes an aura only once you set a change in **Auras by Day** on [Saga Settings](help:saga-settings).
+
 ## Traditions
 <!-- help: tab-content-traditions -->
 

@@ -1511,6 +1511,8 @@
 {"screen": "tab/content/Books", "part": "Books > Saga Sources: New Source", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_makes_a_source_and_removes_it"},
 {"screen": "tab/content/Books", "part": "Books > Saga Sources: Import Pack", "kind": "control", "on_screen": true, "test": "tests/test_gui_pack_files.py::test_a_source_goes_to_another_saga_as_one_file"},
 {"screen": "tab/content/Books", "part": "Books > Saga Sources: Import Folder", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_brings_a_pack_in_from_the_sagas_page"},
+{"screen": "tab/content/Books", "part": "Books > Saga Sources: Import Events", "kind": "control", "on_screen": true, "test": "tests/test_gui_events_import.py::test_a_file_of_events_is_listed_and_added_once_confirmed"},
+{"screen": "tab/content/Books", "part": "Books > Saga Sources: Suggest Events", "kind": "control", "on_screen": true, "test": "tests/test_gui_events_import.py::test_the_suggested_list_passes_the_import_and_may_be_added"},
 {"screen": "tab/content/Books", "part": "Books > Saga Sources: Edit", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_edits_what_a_source_is_called"},
 {"screen": "tab/content/Books", "part": "Books > Saga Sources: Export Pack", "kind": "control", "on_screen": true, "test": "tests/test_gui_pack_files.py::test_a_source_goes_to_another_saga_as_one_file"},
 {"screen": "tab/content/Books", "part": "Books > Book > Rules", "kind": "section", "id": "section-book-rules", "moment": 5},

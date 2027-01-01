@@ -28,7 +28,7 @@ from .style.tokens import LABEL, XS, M, S
 from .themes import Palette
 
 
-def _fixed_font() -> QFont:
+def fixed_font() -> QFont:
     font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
     font.setFamilies(["Cascadia Mono", "Consolas", font.family()])
     return font
@@ -44,7 +44,7 @@ class TextBlock(RichLabel):
         for the core's tables padded into columns."""
         super().__init__(to_html(words, palette, pre=pre or mono))
         if mono:
-            self.setFont(_fixed_font())
+            self.setFont(fixed_font())
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)

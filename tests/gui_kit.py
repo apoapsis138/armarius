@@ -53,7 +53,9 @@ RECORDS = (
     Character(id="char-2", name="Brigit"),
 )
 #: For a Saga Content page whose pack buttons go nowhere.
-NO_PACKS = PackActs(lambda: None, lambda: None, lambda _source: None)
+NO_PACKS = PackActs(
+    lambda: None, lambda: None, lambda: None, lambda: None, lambda _source: None
+)
 #: How long a test waits for the single writer (s).
 WAIT = 5
 #: Creo 5, Ignem 10 and Stamina 1: a Casting Score of 16 (DE p. 213).

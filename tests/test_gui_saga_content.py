@@ -218,6 +218,7 @@ def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
     assert "Saga Sources (0)" in words(page(window))
     assert "No Saga sources yet." in words(page(window))
     offered = ["New Source", "Import Pack", "Import Folder"]
+    offered += ["Import Events", "Suggest Events"]
     assert [*buttons_of(page(window), "saga_sources")] == offered
 
     def fill(box: QDialog) -> None:
@@ -469,7 +470,7 @@ def as_ana(window: MainWindow, path: Path) -> tuple[SagaContentPage, list[object
     tried = list[object]()
     with SagaReader.open(path) as saga:
         view = saga_content_view(saga, ANA, window.loaded_catalog())
-    packs = PackActs(*[partial(tried.append, "a pack")] * 2, tried.append)
+    packs = PackActs(*[partial(tried.append, "a pack")] * 4, tried.append)
     return SagaContentPage(view, window.palette_, tried.append, packs), tried
 
 
