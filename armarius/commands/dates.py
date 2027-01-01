@@ -202,8 +202,7 @@ class _Mover:
 
     def unready(self) -> str:
         """Why the season can't end as things stand; empty if it can."""
-        change = self._change
-        return unready(change.saga, change.catalog, change.viewer)
+        return unready(self._change.saga, self._change.catalog)
 
     def _enter(self, words: str, about: Collection[str]) -> None:
         kept_about = self._change.enter(words, about)

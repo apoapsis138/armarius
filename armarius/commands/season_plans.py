@@ -24,6 +24,7 @@ from ..records import (
 )
 from ..rules import (
     RuleContext,
+    has_reached,
     is_dead,
     season_hindrance,
     season_label,
@@ -50,7 +51,8 @@ class PlanSeason(Command):
     #: the Place.
     place_id: str | None = None
     times: int = 1
-    #: The score, in every subject, that a run made "until done" goes on to.
+    #: The score, in every subject, that a run made "until done" goes on to. None
+    #: leaves the rest of a run its own, if it is still of the same activity.
     until: int | None = None
     #: Whether what is planned for the rest of the season's run changes too.
     later: bool = False
@@ -68,17 +70,22 @@ class PlanSeason(Command):
         changing = self._changing(held, plans)
         for each in changing:
             if each.id not in self.read.versions:
-                raise Refusal(f"A plan was made for {when(each)} since this was read.")
+                raise Refusal(
+                    f"A plan was made for {when(each)} since this was read.",
+                    reason="stale",
+                )
         name = who.name or UNNAMED
         if self.activity is None:
             return self._drop(change, name, changing)
         if stops := season_hindrance(context, self.activity):
             raise Refusal(stops.words)
+        if self.until and has_reached(context, self.activity, self.until):
+            raise Refusal("They have already come that far.")
         place_id = self._place(change, who)
         said = season_label(context, self.activity)
         if self.later:
             return self._change_rest(change, name, changing, place_id, said)
-        seasons = self._seasons(change, context)
+        seasons = self._seasons(context)
         for season in seasons[1:]:
             if season in plans:
                 raise Refusal(f"{name} already has a plan for {season}.")
@@ -91,7 +98,7 @@ class PlanSeason(Command):
                 change.write.put(replace(new, id=held.id, place_id=at))
             else:
                 change.write.create(new)
-        return f"{name} is to spend {self._span(seasons)} in {said}{self._aim()}."
+        return f"{name} is to spend {self._span(seasons)} in {said}{_aim(self.until)}."
 
     def _context(self, change: Change) -> RuleContext:
         """Refusal if the season can't be planned for the character."""
@@ -158,8 +165,11 @@ class PlanSeason(Command):
         said: str,
     ) -> str:
         assert self.activity is not None
-        # What is left of the run before this goes on by itself.
-        run_id = _run_id(len(plans), self.until)
+        goal = self.until
+        if goal is None and plans[0].activity == self.activity:
+            goal = plans[0].goal
+        # A new id, as a run that gets to its goal drops all that is left of it.
+        run_id = _run_id(len(plans), goal)
         for each in plans:
             at = place_id if self.place_id else each.place_id
             change.write.put(
@@ -168,11 +178,11 @@ class PlanSeason(Command):
                     activity=self.activity,
                     place_id=at,
                     run_id=run_id,
-                    goal=self.until,
+                    goal=goal,
                 )
             )
         span = self._span([when(each) for each in plans])
-        return f"{name} is now to spend {span} in {said}{self._aim()}."
+        return f"{name} is now to spend {span} in {said}{_aim(goal)}."
 
     def _place(self, change: Change, who: Character) -> str | None:
         """Refuse a Place the asker can't read, one that isn't there and any other
@@ -190,7 +200,7 @@ class PlanSeason(Command):
             return None
         return home.record.place_id
 
-    def _seasons(self, change: Change, context: RuleContext) -> list[SeasonYear]:
+    def _seasons(self, context: RuleContext) -> list[SeasonYear]:
         """The seasons it is for, the first first."""
         assert self.activity is not None
         now = season_of(context.saga.date)
@@ -199,8 +209,6 @@ class PlanSeason(Command):
             self._refuse_too_far(seasons[-1], now)
             return seasons
         takes = seasons_until(context, self.activity, self.until, MOST_SEASONS_IN_RUN)
-        if takes == 0:
-            raise Refusal("They have already come that far.")
         seasons = _from(self.season, takes or MOST_SEASONS_IN_RUN)
         last = min(now.year + MOST_YEARS_AHEAD, LAST_YEAR)
         return [each for each in seasons if each.year <= last]
@@ -225,8 +233,9 @@ class PlanSeason(Command):
             return str(first)
         return f"{len(seasons)} seasons from {first} to {last}"
 
-    def _aim(self) -> str:
-        return f", until they have a score of {self.until}" if self.until else ""
+
+def _aim(goal: int | None) -> str:
+    return f", until they have a score of {goal}" if goal else ""
 
 
 def _run_id(seasons: int, until: int | None) -> str:

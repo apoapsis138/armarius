@@ -35,7 +35,8 @@ from .typed_gear import drop_all_typed_gear
 #: snapshot undoes by year and season. Version 2 held a typed armor Protection
 #: and Encumbrance, version 3 had covenants that stood on no Place, and version
 #: 4 had a Calendar entry's `repeat` and date, and an imported event's
-#: `named_day`, for a recurrence. Version 5 had no Season plans.
+#: `named_day`, for a recurrence. A file of version 5 or before is read as having no Season
+#: plans.
 FORMAT_VERSION: Final = 6
 
 

@@ -145,12 +145,7 @@ def season_estimate(
     return SeasonEstimate(gains=gains, seasons=seasons, words=words)
 
 
-def missing_plans(
-    saga: SagaReads, viewer: Viewer, catalog: Catalog
-) -> tuple[LacksPlan, ...]:
-    """Each the season now ending waits for, by name. A player is told only of
-    those they may know of, so that one they may not stays unknown."""
-    lacking = lacking_plans(saga, catalog, viewer)
-    if viewer.role == "storyguide":
-        return lacking
-    return tuple(each for each in lacking if each.character_id is not None)
+def missing_plans(saga: SagaReads, catalog: Catalog) -> tuple[LacksPlan, ...]:
+    """Each the season now ending waits for, by name. All of them have a player,
+    so every seat may know of them."""
+    return lacking_plans(saga, catalog)

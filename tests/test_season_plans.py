@@ -4,6 +4,7 @@ it, and what a season's end makes of them (DE p. 376)."""
 from __future__ import annotations
 
 import json
+import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -52,8 +53,10 @@ from armarius.records import (
     PlanGain,
     PlanSubject,
     Record,
+    SagaDate,
     SagaInfo,
     SeasonPlan,
+    Wound,
 )
 from armarius.remote.protocol import (
     PlanSeasonMsg,
@@ -63,7 +66,9 @@ from armarius.remote.protocol import (
     decode_client_message,
 )
 from armarius.seats import Viewer, seat_view
+from armarius.seats.fields import FIELDS
 from armarius.store import KINDS, InvalidRecord, SagaReader, SagaStore
+from armarius.store.transfer import export_saga, import_saga
 
 ANA, BEN, SG, OTHER = Seat("ana"), Seat("ben"), Seat("sg"), Seat("other")
 SPRING, SUMMER = SeasonYear("Spring", 1220), SeasonYear("Summer", 1220)
@@ -71,6 +76,17 @@ THEORY = PlanSubject(ability_id="ab_magic_theory")
 AWARENESS = PlanSubject(ability_id="ab_awareness")
 STUDY = Activity(name="exposure", subjects=(THEORY,))
 WATCH = Activity(name="exposure", subjects=(AWARENESS,))
+LOST = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_nothing"),))
+FELLED = Wound(
+    id="w1",
+    level="Incapacitating",
+    cause="injury",
+    day_taken=last_night(SPRING),
+    interval_from=last_night(SPRING),
+)
+#: The last night of Spring, before an Incapacitating wound taken on it is rolled
+#: for again.
+AT_ITS_END = SagaInfo(name="Durenmar", date=last_night(SPRING))
 
 CRYPT = Place(id="crypt", name="The Crypt", storyguide_id="other")
 HALL = Place(id="hall", name="The Hall", known=True)
@@ -177,9 +193,9 @@ def test_only_whoever_plays_or_runs_a_character_plans_for_them(
     # One Ana can't read, one that isn't there and a Place are all alike to her.
     for who in ("hidden", "nobody", "hall"):
         refused(planning(path, ANA, who=who), player)
-    refused(
-        planning(path, OTHER, who="hidden"), "A storyguide may not make that change."
-    )
+    storyguide = "A storyguide may not make that change."
+    for who in ("hidden", "nobody", "hall"):
+        refused(planning(path, OTHER, who=who), storyguide)
     for actor in (ANA, BEN):
         refused(
             SetDefaultPlan(
@@ -263,6 +279,14 @@ def test_no_edit_of_a_record_makes_or_changes_a_plan(path: Path, writer: SingleW
             reason="not permitted",
             match="may not make that change",
         )
+        new = replace(made, id="", season="Summer")
+        assert_refused_unchanged(
+            writer,
+            path,
+            Create(actor=actor, record=new, words="Made."),
+            reason="not permitted",
+            match="may not make that change",
+        )
 
 
 def test_a_seat_plans_over_the_wire_within_its_limits(path: Path, writer: SingleWriter):
@@ -342,7 +366,23 @@ def test_what_isnt_to_come_or_is_past_the_most_is_refused(
     art = Activity(name="exposure", subjects=(PlanSubject(art="ignem"),))
     refused("Without The Gift, Hugo can't learn an Art.", activity=art, who="grog")
     plan(writer, path, activity=art)
-    refused("A plan was made for Spring 1220 since", read=RecordsRead({"marcus": 1}))
+    nameless = Create(actor=Desk(), record=Character(id="", name=""), words="Made.")
+    made = writer.submit(nameless).result(10)
+    assert isinstance(made, Applied) and made.created_id
+    nobody = "Without The Gift, (unnamed) can't learn an Art."
+    refused(nobody, activity=art, who=made.created_id)
+
+
+def test_a_plan_made_or_changed_since_it_was_read_is_not_written_over(
+    path: Path, writer: SingleWriter
+):
+    unread = planning(path, ANA, activity=WATCH)
+    plan(writer, path, SG)
+    made = "A plan was made for Spring 1220 since"
+    assert_refused_unchanged(writer, path, unread, reason="stale", match=made)
+    older = planning(path, ANA, activity=WATCH)
+    plan(writer, path, SG, until=1)
+    assert_refused_unchanged(writer, path, older, reason="stale", match="Changed since")
 
 
 def test_a_season_gives_exposure_and_undoing_it_restores_the_saga(
@@ -398,8 +438,17 @@ def test_a_season_waits_for_a_players_magus_or_companion_and_for_nobody_else(
         replace(drusilla, id="guard", name="Guard", type="grog"),
         replace(drusilla, id="unmade", name="Unmade", play_state="In Creation"),
         replace(drusilla, id="npc", name="Npc", owner=""),
+        replace(
+            drusilla,
+            id="dead",
+            name="Dead",
+            dead_on=SagaDate(year=1219, month=5, day=1),
+            death_cause="injury",
+        ),
+        replace(drusilla, id="hurt", name="Hurt", wounds=(FELLED,)),
     )
-    path = new_saga(tmp_path, CRYPT, ORDER, MARCUS, drusilla, *others)
+    people = (MARCUS, drusilla, *others)
+    path = new_saga(tmp_path, CRYPT, ORDER, *people, info=AT_ITS_END)
     with writer_on(path) as writer:
         with SagaReader.open(path) as saga:
             asked = AdvanceSeason(actor=Desk(), read=WholeSaga(saga.change_counter))
@@ -414,6 +463,28 @@ def test_a_season_waits_for_a_players_magus_or_companion_and_for_nobody_else(
         plan(writer, path, Desk())
         plan(writer, path, Desk(), who="drusilla", activity=WATCH)
         assert isinstance(advance(writer, path), Applied)
+        assert character(path, "hurt").abilities == ()
+
+
+def test_a_season_waits_for_a_plan_that_cant_be_carried_out(tmp_path: Path):
+    planned = SeasonPlan(
+        id="p1", character_id="marcus", year=1220, season="Spring", activity=LOST
+    )
+    path = new_saga(tmp_path, CRYPT, ORDER, MARCUS, planned)
+    why = "The catalog has no such Ability."
+    with SagaReader.open(path) as saga:
+        assert missing_plans(saga, load_definitive_edition()) == (
+            LacksPlan("marcus", "Marcus", why),
+        )
+        asked = AdvanceSeason(actor=Desk(), read=WholeSaga(saga.change_counter))
+    with writer_on(path) as writer:
+        assert_refused_unchanged(
+            writer,
+            path,
+            asked,
+            reason="invalid",
+            match=f"Marcus can't do what is planned for it: {why}",
+        )
 
 
 def seasons(path: Path, *, applied: bool = False) -> list[str]:
@@ -469,11 +540,14 @@ def test_a_run_is_made_at_once_and_changed_or_dropped_alone_or_with_the_rest(
 
 
 def test_a_run_until_done_goes_on_until_it_is(path: Path, writer: SingleWriter):
-    """A score of 1 takes 5 experience (DE p. 62), so 3 seasons of Exposure."""
+    """A score of 1 takes 5 experience (DE p. 49), so 3 seasons of Exposure."""
     plan(writer, path, until=1)
     assert len(plans(path)) == 3
     for _ in range(2):
         assert isinstance(advance(writer, path), Applied)
+    # Somewhere else, it still goes on to the same score.
+    plan(writer, path, season=SeasonYear("Autumn", 1220), later=True, place_id="hall")
+    assert (plans(path)[2].goal, plans(path)[2].place_id) == (1, "hall")
     # Aiming further in the last season planned leaves the run not done.
     autumn = SeasonYear("Autumn", 1220)
     plan(writer, path, season=autumn, activity=STUDY, later=True, until=2)
@@ -503,6 +577,17 @@ def test_a_run_until_done_goes_on_until_it_is(path: Path, writer: SingleWriter):
     told = [words for words in diary(path, storyguide) if "as far" in words]
     assert len(told) == 2
 
+    spring = SeasonYear("Spring", 1223)
+    plan(writer, path, season=spring, times=2)
+    for said in ({}, {"later": True}):
+        assert_refused_unchanged(
+            writer,
+            path,
+            planning(path, ANA, season=spring, until=2, **said),
+            reason="invalid",
+            match="They have already come that far.",
+        )
+
 
 def test_the_season_as_it_ends_uses_the_plan_as_it_then_is(
     path: Path, writer: SingleWriter
@@ -525,13 +610,7 @@ def test_the_season_as_it_ends_uses_the_plan_as_it_then_is(
     assert isinstance(advance(writer, path), Applied)
     assert character(path).abilities == (AbilityXp(id="ab_awareness", xp=2),)
 
-    with SagaReader.open(path) as saga:
-        back = SetDate(
-            actor=Desk(),
-            read=WholeSaga(saga.change_counter),
-            target=first_morning(SPRING),
-        )
-    assert isinstance(writer.submit(back).result(10), Applied)
+    to(writer, path, first_morning(SPRING))
     assert_refused_unchanged(
         writer,
         path,
@@ -552,6 +631,22 @@ def test_who_has_no_plan_does_what_they_do_by_default(path: Path, writer: Single
     made = Create(actor=Desk(), record=replace(tongue, id=""), words="Made.")
     created = writer.submit(made).result(10)
     assert isinstance(created, Applied) and created.created_id
+    # Of two Abilities as high as each other, the first by name is used, and a
+    # lower one never is, whatever its experience.
+    skilled = replace(
+        GROG,
+        id="",
+        name="Odo",
+        covenant_id="order",
+        abilities=(
+            AbilityXp(id="ab_swim", xp=18),
+            AbilityXp(id="ab_awareness", xp=15),
+            AbilityXp(id="ab_athletics", xp=5),
+        ),
+    )
+    other = Create(actor=Desk(), record=skilled, words="Made.")
+    odo = writer.submit(other).result(10)
+    assert isinstance(odo, Applied) and odo.created_id
     with SagaReader.open(path) as saga:
         read = RecordsRead(saga.versions(["grog"]))
     swim = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_swim"),))
@@ -568,6 +663,17 @@ def test_who_has_no_plan_does_what_they_do_by_default(path: Path, writer: Single
     # A language is nothing to fall back on, so they gain nothing.
     assert character(path, created.created_id).abilities == tongue.abilities
     assert plans(path, created.created_id) == []
+    (spent,) = plans(path, odo.created_id)
+    assert spent.gains == (PlanGain(subject=AWARENESS, xp=2),)
+    assert spent.place_id == ORDER.place_id
+
+    with SagaReader.open(path) as saga:
+        read = RecordsRead(saga.versions(["grog"]))
+    cleared = SetDefaultPlan(
+        actor=Desk(), read=read, character_id="grog", activity=None
+    )
+    assert isinstance(writer.submit(cleared).result(10), Applied)
+    assert character(path, "grog").default_plan is None
 
 
 def test_deleting_what_a_plan_names_leaves_no_trace_of_it(tmp_path: Path):
@@ -605,12 +711,12 @@ def test_a_viewer_reads_plans_estimates_and_who_has_none_as_they_may(
     ana, ben = Viewer("ana", "player"), Viewer("ben", "player")
     other = Viewer("other", "storyguide")
     with SagaReader.open(path) as saga:
-        assert missing_plans(saga, ana, catalog) == (LacksPlan("marcus", "Marcus", ""),)
+        assert missing_plans(saga, catalog) == (LacksPlan("marcus", "Marcus", ""),)
     plan(writer, path)
     assert isinstance(advance(writer, path), Applied)
     plan(writer, path, season=SUMMER, activity=WATCH, until=2)
     with SagaReader.open(path) as saga:
-        assert missing_plans(saga, ana, catalog) == ()
+        assert missing_plans(saga, catalog) == ()
         seen_by_other = planned_seasons(saga, other, "marcus", catalog)
         seen_by_ana = planned_seasons(saga, ana, "marcus", catalog)
         assert seen_by_other and seen_by_ana
@@ -628,7 +734,7 @@ def test_a_viewer_reads_plans_estimates_and_who_has_none_as_they_may(
             "2 experience in Awareness",
             2,
         )
-        # A score of 2 takes 15 experience (DE p. 62).
+        # A score of 2 takes 15 experience (DE p. 49).
         assert len(rest) == 7
         for who in ("hidden", "nobody"):
             assert planned_seasons(saga, ana, who, catalog) is None
@@ -668,10 +774,10 @@ def test_no_saga_holds_two_plans_for_one_season_of_a_character(path: Path):
     assert plans(path, "grog") == []
 
 
-def to(writer: SingleWriter, path: Path, season: SeasonYear) -> None:
+def to(writer: SingleWriter, path: Path, date: SagaDate) -> None:
     with SagaReader.open(path) as saga:
         read = WholeSaga(saga.change_counter)
-    dated = SetDate(actor=Desk(), read=read, target=first_morning(season))
+    dated = SetDate(actor=Desk(), read=read, target=date)
     assert isinstance(writer.submit(dated).result(10), Applied)
 
 
@@ -680,11 +786,11 @@ def test_a_run_goes_round_a_season_worked_out_ahead_of_it(
 ):
     """The date was set on past Spring, and back again once Summer had ended."""
     plan(writer, path, until=1)
-    to(writer, path, SUMMER)
+    to(writer, path, first_morning(SUMMER))
     assert isinstance(advance(writer, path), Applied)
     worked_out = plans(path)[1]
     assert worked_out.applied
-    to(writer, path, SPRING)
+    to(writer, path, first_morning(SPRING))
 
     plan(writer, path, activity=WATCH, later=True)
     assert plans(path)[1] == worked_out
@@ -696,7 +802,7 @@ def test_a_run_goes_on_past_a_season_that_was_passed_over(
     path: Path, writer: SingleWriter
 ):
     plan(writer, path, until=1)
-    to(writer, path, SeasonYear("Autumn", 1220))
+    to(writer, path, first_morning(SeasonYear("Autumn", 1220)))
     assert isinstance(advance(writer, path), Applied)
     assert seasons(path) == ["Spring 1220", "Summer 1220", "Winter 1220"]
 
@@ -744,16 +850,35 @@ def test_a_plan_says_nothing_of_a_covenant_its_maker_isnt_shown(tmp_path: Path):
         plan(writer, path, ANA, season=SUMMER, place_id="hall")
         plan(writer, path, ANA, season=SUMMER, activity=WATCH)
         assert [each.place_id for each in plans(path)] == [None, "hall"]
+        assert isinstance(advance(writer, path), Applied)
+
+    # Nor does a season nobody planned, as everyone may read of the Hall.
+    grog = replace(GROG, covenant_id="order")
+    hers = replace(secret, id="", name="Crintera")
+    (tmp_path / "other").mkdir()
+    other = new_saga(tmp_path / "other", HALL, replace(hers, id="order"), grog)
+    with writer_on(other) as writer:
+        assert isinstance(advance(writer, other), Applied)
+    assert [each.place_id for each in plans(other, "grog")] == [None]
+
+
+def test_a_plan_at_no_place_stays_at_none_when_it_changes(tmp_path: Path):
+    nowhere = SeasonPlan(
+        id="p1", character_id="marcus", year=1220, season="Spring", activity=STUDY
+    )
+    path = new_saga(tmp_path, CRYPT, ORDER, MARCUS, nowhere)
+    with writer_on(path) as writer:
+        plan(writer, path, Desk(), activity=WATCH)
+    assert plans(path) == [replace(nowhere, activity=WATCH)]
 
 
 def test_who_cant_do_as_planned_is_recorded_as_doing_what_they_did(tmp_path: Path):
-    lost = Activity(name="exposure", subjects=(PlanSubject(ability_id="ab_nothing"),))
     planned = SeasonPlan(
         id="p1",
         character_id="grog",
         year=1220,
         season="Spring",
-        activity=lost,
+        activity=LOST,
         place_id="hall",
         run_id="run",
         goal=5,
@@ -771,3 +896,99 @@ def test_who_cant_do_as_planned_is_recorded_as_doing_what_they_did(tmp_path: Pat
         applied=True,
         gains=(PlanGain(subject=AWARENESS, xp=2),),
     )
+
+
+@pytest.mark.parametrize(
+    ("changed", "activity"),
+    [
+        (
+            {"abilities": (AbilityXp(id="ab_dead_language", detail="Latin", xp=50),)},
+            LOST,
+        ),
+        ({"wounds": (FELLED,)}, WATCH),
+    ],
+    ids=["nothing to learn", "Incapacitated"],
+)
+def test_who_can_do_nothing_gains_nothing_and_their_plan_is_over(
+    tmp_path: Path, changed: dict[str, Any], activity: Activity
+):
+    """Someone Incapacitated can do nothing (DE p. 404)."""
+    who = replace(GROG, **changed)
+    planned = SeasonPlan(
+        id="p1",
+        character_id="grog",
+        year=1220,
+        season="Spring",
+        activity=activity,
+        place_id="hall",
+        run_id="run",
+        goal=5,
+    )
+    path = new_saga(tmp_path, HALL, who, planned, info=AT_ITS_END)
+    with writer_on(path) as writer:
+        assert isinstance(advance(writer, path), Applied)
+        over = replace(planned, place_id=None, run_id="", goal=None, applied=True)
+        assert plans(path, "grog") == [over]
+        assert character(path, "grog").abilities == who.abilities
+        said = "Hugo couldn't do what was planned for Spring 1220, and gained nothing."
+        assert said in diary(path, Viewer("sg", "storyguide"))
+
+        to(writer, path, last_night(SPRING))
+        assert isinstance(advance(writer, path), Applied)
+        assert plans(path, "grog") == [over]
+
+
+def test_an_older_saga_has_no_plans_and_an_export_carries_those_it_gains(
+    tmp_path: Path,
+):
+    path = new_saga(tmp_path, CRYPT, HALL, ORDER, MARCUS, GROG)
+    raw = sqlite3.connect(path)
+    raw.execute("DROP TABLE season_plan")
+    raw.execute("PRAGMA user_version = 29")
+    raw.commit()
+    raw.close()
+    with writer_on(path) as writer:
+        assert plans(path) == []
+        assert character(path).default_plan is None
+        chosen = SetDefaultPlan(
+            actor=Desk(),
+            read=RecordsRead({"marcus": 1}),
+            character_id="marcus",
+            activity=WATCH,
+        )
+        assert isinstance(writer.submit(chosen).result(10), Applied)
+        plan(writer, path, Desk(), until=1)
+        assert isinstance(advance(writer, path), Applied)
+
+    with SagaReader.open(path) as saga:
+        text = export_saga(saga)
+    copy = tmp_path / "Copy.armarius"
+    import_saga(text, copy).close()
+    assert kept(copy) == kept(path)
+    assert [each.applied for each in plans(copy)] == [True, False, False]
+
+
+def test_a_viewer_told_of_no_teacher_is_shown_none(tmp_path: Path):
+    taught = SeasonPlan(
+        id="p1",
+        character_id="grog",
+        year=1220,
+        season="Spring",
+        activity=WATCH,
+        teacher_id="hidden",
+    )
+    hers = replace(HIDDEN, default_plan=STUDY)
+    path = new_saga(tmp_path, hers, GROG, taught)
+    with SagaReader.open(path) as saga:
+        for viewer, teacher in (
+            (Viewer("ana", "player"), None),
+            (Viewer("sg", "storyguide"), "hidden"),
+        ):
+            shown = seat_view(saga, viewer).records
+            (fields,) = [each.fields for each in shown if each.kind == "season_plan"]
+            assert fields["teacher_id"] == teacher
+            people = {e.fields["id"] for e in shown if e.kind == "character"}
+            assert ("hidden" in people) == (teacher is not None)
+        undeclared = {k: v for k, v in FIELDS.items() if k is not SeasonPlan}
+        seen = seat_view(saga, Viewer("sg", "storyguide"), undeclared)
+        assert "season_plan" not in {each.kind for each in seen.records}

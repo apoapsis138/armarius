@@ -49,7 +49,7 @@ from armarius.records import Character, Covenant, Secret
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost, client_peer_key
 from armarius.remote.invites import MIN_PASSCODE_LENGTH, pin_words
-from armarius.remote.limits import Limits
+from armarius.remote.limits import Limits, RateLimiter
 from armarius.remote.protocol import (
     PROTOCOL_VERSION,
 )
@@ -902,3 +902,35 @@ async def test_connection_gate_message_rate_limit_and_open_saga_close(
         open_saga.close()
 
     assert not remote._thread.is_alive()
+
+
+async def test_a_seat_makes_only_so_many_plans_in_a_while(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(host, "_create_limiter", RateLimiter(1, 60))
+    channel, _, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    with SagaReader.open(saga_path) as saga:
+        read = dict(saga.versions(["ch-ana"]))
+        year = saga.info().date.year + 1
+
+    async def planned(season: str) -> dict[str, Any]:
+        subjects = [{"ability_id": "ab_awareness"}]
+        asked = {"type": "plan_season", "request_id": "r", "as_role": "player"}
+        asked |= {"character_id": "ch-ana", "read": read, "year": year}
+        asked |= {"season": season}
+        asked |= {"activity": {"name": "exposure", "subjects": subjects}}
+        await _send_json(channel, asked)
+        return await recv_answer(channel)
+
+    assert (await planned("Spring"))["status"] == "applied"
+    assert (await planned("Summer"))["code"] == "rate_limited"
+    with SagaReader.open(saga_path) as saga:
+        made = [
+            stored.record
+            for stored in saga.season_plans()
+            if stored.record.year == year
+        ]
+    assert [each.season for each in made] == ["Spring"]

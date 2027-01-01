@@ -260,12 +260,16 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
     people = {s.record.id: s.record for _, s in kept if isinstance(s.record, Character)}
 
     def subject(record: Record) -> Record:
-        """As `subject_of`, from what was read already."""
+        """A Season plan is read by whoever reads its character (`subject_of`)."""
         if isinstance(record, SeasonPlan):
             return people[record.character_id]
         return record
 
-    mine = [(k, s) for k, s in kept if can_read(viewer, subject(s.record), table)]
+    mine = [
+        (k, s)
+        for k, s in kept
+        if type(s.record) in table and can_read(viewer, subject(s.record), table)
+    ]
     ids = frozenset(stored.record.id for _, stored in mine)
     run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
     played = frozenset(s.record.id for _, s in mine if viewer.plays(s.record))

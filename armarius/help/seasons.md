@@ -14,7 +14,7 @@ A plan says what the character is to do and where. Unless it says where, they ar
 
 One plan can be made for up to 40 seasons together. It is refused if the character already has a plan for any of the seasons after the first.
 
-A plan can also go on **until done**, which means until every Ability or Art it teaches has the score you name. Armarius plans as many seasons as it should take. If the last of them ends and the score isn't there, it plans another. If the score comes early, it drops the seasons left over.
+A plan can also go on **until done**, which means until every Ability or Art it teaches has the score you name. Armarius plans as many seasons as it should take. If the last of them ends and the score isn't there, it plans another. If the score comes early, it drops the seasons left over. Moving the rest of the seasons to another Place keeps the score they go on to.
 
 Changing or dropping one of several seasons changes that one alone, or that one and all the later ones together.
 
@@ -23,7 +23,7 @@ Changing or dropping one of several seasons changes that one alone, or that one 
 
 Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
 
-A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. A grog, a character no player has, one In Creation, one who has died and one who is Incapacitated never hold a season up.
+A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. Each of them is named, with what is wrong. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died and one who is Incapacitated never hold a season up.
 
 ### A season nobody planned
 <!-- help: planning-defaults -->

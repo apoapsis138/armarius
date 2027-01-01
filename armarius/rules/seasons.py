@@ -12,6 +12,7 @@ from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import (
+    UNNAMED,
     Activity,
     ActivityName,
     Character,
@@ -61,7 +62,8 @@ def _closed(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
     """What keeps them from learning the subject in play; None if nothing does."""
     if subject.ability_id is None:
         if not has_the_gift(context):
-            words = f"Without The Gift, {context.character.name} can't learn an Art."
+            who = context.character.name or UNNAMED
+            words = f"Without The Gift, {who} can't learn an Art."
             return Hindrance(words=words, citation=TAUGHT_CITATION)
         return arts_hindrance(context)
     ability = context.catalog.get(subject.ability_id)

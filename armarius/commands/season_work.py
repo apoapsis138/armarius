@@ -13,6 +13,7 @@ from ..records import (
     UNNAMED,
     Activity,
     Character,
+    Covenant,
     PlanGain,
     SeasonPlan,
 )
@@ -29,7 +30,6 @@ from ..rules import (
     season_label,
     with_gains,
 )
-from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 
@@ -83,20 +83,27 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
         if not has_days(who) or (plan and plan.applied):
             continue
         context = RuleContext(saga=info, character=who, aura=NO_AURA, catalog=catalog)
-        stops = season_hindrance(context, plan.activity) if plan else None
-        found.append(_Spending(context, plan, stops.words if stops else ""))
+        found.append(_Spending(context, plan, _problem(context, plan)))
     return found
+
+
+def _problem(context: RuleContext, plan: SeasonPlan | None) -> str:
+    """Why the plan can't be carried out in the season now ending."""
+    if plan is None:
+        return ""
+    if is_incapacitated(context.character):
+        return "They are Incapacitated."
+    stops = season_hindrance(context, plan.activity)
+    return stops.words if stops else ""
 
 
 @dataclass(frozen=True, slots=True)
 class LacksPlan:
-    """Somebody a season can't end for yet, as one viewer may be told of them."""
+    """Somebody a season can't end for yet."""
 
-    #: None, with "Someone" for a name, for one the viewer may not know of.
-    character_id: str | None
+    character_id: str
     name: str
-    #: What stops them doing as planned; empty if nothing is planned, or for one
-    #: the viewer may not know of.
+    #: What stops them doing as planned; empty if nothing is planned.
     problem: str
 
     @property
@@ -106,26 +113,20 @@ class LacksPlan:
         return f"{self.name} has no plan for it."
 
 
-def lacking_plans(
-    saga: SagaReads, catalog: Catalog, viewer: Viewer
-) -> tuple[LacksPlan, ...]:
-    """Each the season that is now ending waits for, by name."""
-    lacking: list[LacksPlan] = []
-    for each in _spending(saga, catalog):
-        if not each.is_waited_for or (each.plan and not each.problem):
-            continue
-        if can_read(viewer, each.who):
-            name = each.who.name or UNNAMED
-            lacking.append(LacksPlan(each.who.id, name, each.problem))
-        else:
-            lacking.append(LacksPlan(None, "Someone", ""))
+def lacking_plans(saga: SagaReads, catalog: Catalog) -> tuple[LacksPlan, ...]:
+    """Each the season that is now ending waits for, by name. All of them have a
+    player, so every seat may know of them."""
+    lacking = [
+        LacksPlan(each.who.id, each.who.name or UNNAMED, each.problem)
+        for each in _spending(saga, catalog)
+        if each.is_waited_for and (each.plan is None or each.problem)
+    ]
     return tuple(sorted(lacking, key=lambda each: each.name.casefold()))
 
 
-def unready(saga: SagaReads, catalog: Catalog, viewer: Viewer) -> str:
-    """Why the season can't end, in words that name only who `viewer` may know
-    of. Empty if it can."""
-    if not (lacking := lacking_plans(saga, catalog, viewer)):
+def unready(saga: SagaReads, catalog: Catalog) -> str:
+    """Why the season can't end. Empty if it can."""
+    if not (lacking := lacking_plans(saga, catalog)):
         return ""
     ending = season_of(saga.info().date)
     return " ".join((f"{ending} can't end yet.", *(each.words for each in lacking)))
@@ -135,7 +136,7 @@ def spend_season(working: SeasonWorking) -> None:
     """Give everyone what their season gave them. What each did is worked out
     from the saga as it stood before any of it is saved, so their order changes
     nothing. Whoever has no plan they can carry out does as they do by default,
-    unless they can do nothing."""
+    unless they can do nothing. Any plan for the season is over either way."""
     done: list[Callable[[], None]] = []
     for each in _spending(working.saga, working.catalog):
         plan, activity = each.plan, None
@@ -143,38 +144,40 @@ def spend_season(working: SeasonWorking) -> None:
             activity = plan.activity
         elif not is_incapacitated(each.who):
             activity = default_activity(each.context)
-        if activity is not None:
+        if activity is not None or plan is not None:
             done.append(_outcome(working, each, activity))
     for save in done:
         save()
 
 
 def _outcome(
-    working: SeasonWorking, spending: _Spending, activity: Activity
+    working: SeasonWorking, spending: _Spending, activity: Activity | None
 ) -> Callable[[], None]:
-    """What saves the season and tells of it, all of it worked out."""
+    """What saves the season and tells of it, all of it worked out. `activity` is
+    None for one who did nothing of what was planned, nor anything else."""
     context, who = spending.context, spending.who
     now = season_of(context.saga.date)
-    gains = season_gains(context, activity)
+    gains = season_gains(context, activity) if activity else ()
     after = with_gains(who, gains)
-    plan = None if spending.problem else spending.plan
-    # Nothing else of a plan they couldn't carry out is true of what they did.
-    spent = replace(
-        plan
-        or SeasonPlan(
-            id=spending.plan.id if spending.plan else "",
+    spent = spending.plan
+    if spent is None or spending.problem:
+        doing = activity or (spent.activity if spent else None)
+        assert doing is not None
+        # Nothing else of a plan they couldn't carry out is true of what they did.
+        spent = SeasonPlan(
+            id=spent.id if spent else "",
             character_id=who.id,
             year=now.year,
             season=now.season,
-            activity=activity,
-        ),
-        applied=True,
-        gains=gains,
-    )
+            activity=doing,
+            place_id=_known_home(working.saga, who),
+        )
+    spent = replace(spent, applied=True, gains=gains)
     words = _told(spending, activity, gains, now)
 
     def save() -> None:
-        working.put(after)
+        if after != who:
+            working.put(after)
         if spending.plan is None:
             working.plan(spent)
         else:
@@ -188,15 +191,27 @@ def _outcome(
     return save
 
 
+def _known_home(saga: SagaReads, who: Character) -> str | None:
+    """Where they are if nobody said: where their covenant stands. None for a
+    covenant not every seat knows of, as whoever knows the Place would learn of
+    it."""
+    home = saga.look_up(who.covenant_id) if who.covenant_id else None
+    if home is None or not isinstance(home.record, Covenant) or not home.record.known:
+        return None
+    return home.record.place_id
+
+
 def _told(
     spending: _Spending,
-    activity: Activity,
+    activity: Activity | None,
     gains: tuple[PlanGain, ...],
     now: SeasonYear,
 ) -> str:
     """The Diary's line. It is for whoever reads their lines, who may not know of
     the Place they were at or who was with them, so it names neither."""
     context, name = spending.context, spending.who.name or UNNAMED
+    if activity is None:
+        return f"{name} couldn't do what was planned for {now}, and gained nothing."
     did = season_label(context, activity)
     if spending.plan and not spending.problem:
         begins = f"{name} spent {now} in {did}"
