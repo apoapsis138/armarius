@@ -216,20 +216,24 @@ def rows_view(
     header = view.horizontalHeader()
     view.resizeColumnsToContents()
     header.setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
-    rows = max(model.rowCount(), 1)
-    if shown is None or rows <= shown:
-        view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     around = header.sizeHint().height() + 2 * view.frameWidth() + 2
 
     def make_room() -> None:
         # Wider than its page, it scrolls sideways: the scroll bar takes room
         # of its own instead of hiding the last row.
+        rows = max(model.rowCount(), 1)
+        scrolls = shown is not None and rows > shown
+        policy = Qt.ScrollBarPolicy
+        view.setVerticalScrollBarPolicy(
+            policy.ScrollBarAsNeeded if scrolls else policy.ScrollBarAlwaysOff
+        )
         bar = view.horizontalScrollBar()
         sideways = bar.sizeHint().height() if bar.maximum() else 0
         tall = min(rows, shown) * high if shown else view.verticalHeader().length()
         view.setFixedHeight(max(tall, high) + around + sideways)
 
     make_room()
+    model.rowsInserted.connect(make_room)
     view.horizontalScrollBar().rangeChanged.connect(make_room)
     # Queued, as the header's length is the old one until it is done.
     view.verticalHeader().sectionResized.connect(

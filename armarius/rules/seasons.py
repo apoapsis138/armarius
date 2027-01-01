@@ -170,7 +170,7 @@ def chosen_default(context: RuleContext) -> Activity | None:
     so: for them, or for everyone like them who has no player and has the Ability."""
     who = context.character
     saga_s = group_default(context.saga.default_plans, default_group(who))
-    held = {each.key for each in who.abilities}
+    held = {each.key for each in who.abilities if each.xp}
     if who.owner or any(
         each.ability_id and each.key not in held
         for each in (saga_s.subjects if saga_s else ())

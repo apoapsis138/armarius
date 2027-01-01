@@ -333,7 +333,6 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
                     season=each.season,
                     activity=None,
                     days_away=each.days_away,
-                    days_away_settled=each.days_away_settled,
                 )
                 working.put(days_only)
             else:

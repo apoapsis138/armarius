@@ -449,6 +449,7 @@ def test_days_away_outlast_the_run_they_are_in(
         goal=1,
     )
     away = replace(first, id="p2", season="Summer", days_away=92)
+    away = replace(away, days_away_settled=92)
     path = new_saga(
         tmp_path, who, first, away, replace(first, id="p3", season="Autumn")
     )
@@ -464,8 +465,10 @@ def test_days_away_outlast_the_run_they_are_in(
     with writer_on(path) as writer:
         done(writer, AdvanceSeason(actor=Desk(), read=whole(path), sources=()))
     assert rulings(path) == [("Spring", 0, False), ("Summer", 92, False)]
-    # It says only that they are away, and nothing of what they no longer do.
-    assert plans(path, "ann")[1] == replace(away, activity=None, run_id="", goal=None)
+    # It says only that they are away, which nobody has settled with no plan.
+    assert plans(path, "ann")[1] == replace(
+        away, activity=None, run_id="", goal=None, days_away_settled=0
+    )
 
 
 def test_a_run_until_done_goes_round_a_season_they_are_away_for_the_whole_of(

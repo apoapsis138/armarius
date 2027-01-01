@@ -36,6 +36,7 @@ from armarius import settings
 from armarius.commands import (
     Applied,
     Command,
+    Create,
     DaysAway,
     Desk,
     Put,
@@ -242,8 +243,16 @@ def test_days_away_ticks_who_went_by_a_click_or_the_space_bar(
         # Other days are entered for them meanwhile, and the list shows those.
         gone = (Went("jocosa", 0),)
         submitted(window, DaysAway(actor=Desk(), season=SPRING, days=7, who=gone))
+        # So many more come in that the list scrolls.
+        for n in range(8):
+            newcomer = Character(id="", name=f"Newcomer {n}", type="grog")
+            submitted(window, Create(actor=Desk(), record=newcomer, words="Joined."))
+        few = table.height()
         press(box, "Save")
         assert box.isVisible()
+        assert table.height() > few
+        assert table.verticalScrollBar().maximum() > 0
+        assert table.verticalScrollBarPolicy() == (Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         assert row_of("Jocosa").siblingAtColumn(4).data() == "7"
         assert spoken("Jocosa") == "Jocosa, ticked"
         press(box, "Save")

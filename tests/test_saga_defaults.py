@@ -77,6 +77,10 @@ GROG = Character(
 )
 #: With the Ability that `BRAWL` is for, and a better one.
 FIGHTER = replace(GROG, abilities=(*GROG.abilities, AbilityXp(id="ab_brawl", xp=1)))
+NAMED_ONLY = replace(
+    GROG,
+    abilities=(*GROG.abilities, AbilityXp(id="ab_brawl", xp=0, specialty="Dodging")),
+)
 MSG: dict[str, Any] = {
     "type": "set_saga_default",
     "request_id": "r",
@@ -130,6 +134,7 @@ def test_only_a_storyguide_sets_one_and_a_stale_or_impossible_one_is_refused(
         # A grog has no Arts to learn.
         (FIGHTER, CREO, False),
         (GROG, BRAWL, False),
+        (NAMED_ONLY, BRAWL, False),
         (replace(FIGHTER, owner="ana"), BRAWL, False),
         (replace(FIGHTER, owner=TROUPE), BRAWL, False),
     ],
@@ -139,6 +144,7 @@ def test_only_a_storyguide_sets_one_and_a_stale_or_impossible_one_is_refused(
         "own default",
         "can't",
         "without the Ability",
+        "a specialty and no score",
         "a player's",
         "the troupe's",
     ],
