@@ -28,6 +28,7 @@ import socket
 import sys
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Coroutine
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -64,10 +65,12 @@ from ..store import (
     SavedPlayer,
     StoreError,
 )
+from ..store.pictures import suffix_for
 from . import page_asks
 from .identity import HostIdentity
 from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
+from .picture_up import Upload
 from .protocol import (
     AddCalendarEntryMsg,
     AddPlaceMsg,
@@ -105,6 +108,8 @@ from .protocol import (
     PictureMsg,
     PlanSeasonMsg,
     PlanSeasonRuledMsg,
+    PortraitPartMsg,
+    PortraitWantedMsg,
     ProveMsg,
     QuestionMessage,
     RedeemInviteMsg,
@@ -112,6 +117,7 @@ from .protocol import (
     ResetRequestedMsg,
     RollSummary,
     ServerMessage,
+    SetPortraitMsg,
     StartPasscodeChangeMsg,
     ViewMsg,
     ViewUpdateMsg,
@@ -120,6 +126,7 @@ from .protocol import (
     WireSeatView,
     build_command,
     build_finish,
+    build_portrait,
     build_roll,
     chunk_server_message,
     decode_client_message,
@@ -161,6 +168,12 @@ _CREATES = (
     PlanSeason,
 )
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
+_NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
+_SENT_ENOUGH = Refused(
+    "invalid",
+    "You have sent as many pictures as the host takes from one player until it "
+    "is opened again.",
+)
 _NO_SENSE = Refused("invalid", "The host could make nothing of that.")
 
 
@@ -222,6 +235,8 @@ class _Session:
     last_catalog: Catalog | None = None
     #: The pages and forms it has open in its present role.
     pages: SeatPages | None = None
+    #: The picture it is part way through sending.
+    upload: Upload | None = None
     #: Held from reading a view until it is sent, so views go out in order.
     view_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     #: Whether a push is waiting to read a view, which will be the latest.
@@ -297,6 +312,8 @@ class RemoteHost:
         #: The worker's alone, as the reader is.
         self._view_cache: dict[tuple[str, Role, int], _ReadView] = {}
         self._reader: SagaReader | None = None
+        #: The bytes of Pictures let in from each seat. The worker's too.
+        self._pictures_sent: Counter[str] = Counter()
         self._runner: web.AppRunner | None = None
         self._stopping = False
 
@@ -916,19 +933,26 @@ class RemoteHost:
             raw = await asyncio.wait_for(session.channel.receive(), timeout=timeout)
             signed_in = session.seat_id is not None
             door = self._read_limiter if signed_in else self._message_limiter
-            if not door.allow(session.conn_key):
+            upload = session.upload
+            # While a picture is on its way, only its next piece is free, which
+            # no message is until it is read.
+            if upload is None and not door.allow(session.conn_key):
                 await self._send_error(session, "rate_limited", "Too many messages.")
                 return
             try:
                 msg = decode_client_message(raw, max_bytes=self._limits.max_message)
-                if (
-                    signed_in
-                    and not (
-                        isinstance(msg, PageMsg)
-                        and not isinstance(msg.asking, page_asks.CHANGES)
+                if upload is not None and upload.takes(msg):
+                    within = True
+                else:
+                    within = upload is None or door.allow(session.conn_key)
+                    reads = isinstance(msg, PageMsg) and not isinstance(
+                        msg.asking, page_asks.CHANGES
                     )
-                    and not self._message_limiter.allow(session.conn_key)
-                ):
+                    if signed_in and not reads:
+                        within = within and self._message_limiter.allow(
+                            session.conn_key
+                        )
+                if not within:
                     await self._send_error(
                         session, "rate_limited", "Too many messages."
                     )
@@ -994,6 +1018,7 @@ class RemoteHost:
                 )
             case _:
                 if msg.as_role != live_role or session.role != live_role:
+                    session.upload = None
                     if isinstance(msg, PageMsg):
                         answer = _page_message(msg, _turned_down(_ROLE_CHANGED))
                     elif isinstance(msg, QuestionMessage):
@@ -1008,6 +1033,9 @@ class RemoteHost:
                     return
                 if isinstance(msg, QuestionMessage):
                     await self._answer_question(session, msg)
+                    return
+                if isinstance(msg, SetPortraitMsg | PortraitPartMsg):
+                    await self._take_picture(session, msg, state.admission)
                     return
                 if isinstance(
                     msg,
@@ -1292,6 +1320,64 @@ class RemoteHost:
         assert self._reader is not None
         data = self._reader.picture(name)
         return None if data is None else base64.b64encode(data).decode("ascii")
+
+    async def _take_picture(
+        self, session: _Session, msg: SetPortraitMsg | PortraitPartMsg, admission: int
+    ) -> None:
+        """Take a picture a piece at a time, and hand the writer the whole. One
+        that may not be kept is refused at its head, before the rest is sent."""
+        upload, session.upload = session.upload, None
+        if isinstance(msg, SetPortraitMsg):
+            refused = await self._in_worker(partial(self._let_in, session, msg))
+            if refused is not None:
+                await self._send_safe(session, _result_message(msg.request_id, refused))
+                return
+            upload = Upload(msg)
+        elif upload is not None and upload.takes(msg):
+            upload.add(msg)
+        else:
+            gone = _result_message(msg.request_id, _NOT_BEING_SENT)
+            await self._send_safe(session, gone)
+            return
+        if (whole := upload.whole(msg.request_id)) is not None:
+            await self._start_command(session, whole, admission)
+        else:
+            session.upload = upload
+            await self._send_safe(session, PortraitWantedMsg(request_id=msg.request_id))
+
+    def _let_in(self, session: _Session, head: SetPortraitMsg) -> Refused | None:
+        """Why the picture `head` begins may not be kept, which goes in the audit
+        log; else its size is counted against its seat's. For the worker alone."""
+        assert session.seat_id is not None
+        refused = self._why_not_kept(session, session.seat_id, head)
+        if refused is None:
+            self._pictures_sent[session.seat_id] += head.size
+        else:
+            self._audit(
+                head.type,
+                session.seat_id,
+                refused.reason,
+                computer_id=session.computer_id,
+            )
+        return refused
+
+    def _why_not_kept(
+        self, session: _Session, seat_id: str, head: SetPortraitMsg
+    ) -> Refused | None:
+        assert self._reader is not None
+        if self._live_state(session) is None:
+            return Refused("revoked", "That seat has been closed.")
+        refused = self._writer.would_refuse(
+            build_portrait(head, seat_id), self._reader, expected_role=head.as_role
+        )
+        if refused is not None or not head.size:
+            return refused
+        try:
+            suffix_for("portraits", head.piece, head.size)
+        except InvalidRecord as error:
+            return Refused("invalid", str(error))
+        sent = self._pictures_sent[seat_id] + head.size
+        return _SENT_ENOUGH if sent > self._limits.max_pictures_sent else None
 
     async def _answer_question(self, session: _Session, msg: QuestionMessage) -> None:
         answer, book_codes = await self._in_worker(

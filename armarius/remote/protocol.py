@@ -16,11 +16,12 @@ import base64
 import json
 from collections.abc import Mapping
 from dataclasses import asdict, replace
-from typing import Annotated, Any, Literal, Self, TypedDict, cast
+from typing import Annotated, Any, Final, Literal, Self, TypedDict, cast
 
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     PlainValidator,
@@ -111,6 +112,7 @@ from ..commands import (
     SetFatigueMarks,
     SetMagicalAid,
     SetMedics,
+    SetPortrait,
     SetTaintedVisUsed,
     SpendConfidence,
     SpendCreationXp,
@@ -233,7 +235,10 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 2
+PROTOCOL_VERSION = 3
+
+#: The bytes of a picture one message carries, in base64, all but the last.
+PIECE: Final = 11 * 1024
 
 #: The two apps of a connection.
 Side = Literal["host", "seat"]
@@ -261,6 +266,15 @@ Hex32 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 #: A passcode's salt, likewise.
 Hex16 = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Credential = Annotated[str, Field(min_length=1, max_length=256)]
+
+
+def _from_base64(said: object) -> bytes:
+    if not isinstance(said, str):
+        raise ValueError("A piece of a picture is base64.")
+    return base64.b64decode(said, validate=True)
+
+
+PictureBytes = Annotated[bytes, BeforeValidator(_from_base64), Field(max_length=PIECE)]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
 
@@ -960,6 +974,33 @@ class RemoveWoundMsg(_CharacterMsg):
     wound_id: PlainId
 
 
+class SetPortraitMsg(_CharacterMsg):
+    """A portrait of `size` bytes and the first piece of it, or their portrait
+    taken away with a `size` of 0. The rest follows once the host wants it."""
+
+    type: Literal["set_portrait"]
+    size: int = Field(ge=0)
+    piece: PictureBytes
+
+    @model_validator(mode="after")
+    def _begins(self) -> Self:
+        if len(self.piece) != min(self.size, PIECE):
+            raise ValueError("A picture begins with a whole piece.")
+        return self
+
+
+class PortraitPartMsg(_WireModel):
+    """The piece at byte `at` of the picture whose `SetPortraitMsg` had the
+    request id `upload`."""
+
+    type: Literal["portrait_part"]
+    request_id: PlainId
+    upload: PlainId
+    at: int = Field(ge=0)
+    piece: PictureBytes
+    as_role: Role
+
+
 class SetMedicsMsg(_CharacterMsg):
     """A medic it leaves out stays, and one the seat can't read was shown to it as
     nobody. `specialization_fits` names every wound the ones it can read, or
@@ -1467,6 +1508,7 @@ CommandMessage = (
     | TakeBackDeathMsg
     | SetDeathProphecyMetMsg
     | SetEpitaphMsg
+    | SetPortraitMsg
     | SetMedicsMsg
     | SetMagicalAidMsg
     | AddCalendarEntryMsg
@@ -1491,6 +1533,7 @@ ClientMessage = Annotated[
     | QuestionMessage
     | GetViewMsg
     | GetPictureMsg
+    | PortraitPartMsg
     | PageMsg,
     Field(discriminator="type"),
 ]
@@ -2302,26 +2345,31 @@ def _set_conditions(message: SetConditionsMsg, actor: Seat) -> SetConditions:
     )
 
 
+def _record_command(message: CreateRecordMsg | PutRecordMsg, actor: Seat) -> Request:
+    read, words = RecordsRead(message.read), message.words
+    if isinstance(message, PutRecordMsg):
+        record = _record(message, message.id)
+        return Put(actor=actor, read=read, record=record, words=words)
+    return Create(actor=actor, read=read, record=_record(message, ""), words=words)
+
+
+def build_portrait(message: SetPortraitMsg, seat_id: str) -> SetPortrait:
+    return SetPortrait(
+        actor=Seat(seat_id),
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+        picture=message.piece if message.size else None,
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
     match message:
-        case CreateRecordMsg():
-            return Create(
-                actor=actor,
-                read=RecordsRead(message.read),
-                record=_record(message, ""),
-                words=message.words,
-            )
+        case CreateRecordMsg() | PutRecordMsg():
+            return _record_command(message, actor)
         case CreateFromTemplateMsg() | CreateAndTakeMsg():
             return _new_character_command(message, actor)
-        case PutRecordMsg():
-            return Put(
-                actor=actor,
-                read=RecordsRead(message.read),
-                record=_record(message, message.id),
-                words=message.words,
-            )
         case DeleteRecordMsg():
             return Delete(
                 actor=actor, read=RecordsRead(message.read), character_id=message.id
@@ -2356,6 +2404,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | SetMagicalAidMsg()
         ):
             return _wound_command(message, actor)
+        case SetPortraitMsg():
+            return build_portrait(message, seat_id)
         case GetLatestRollMsg():
             return LatestRoll(
                 actor=actor,
@@ -2586,6 +2636,13 @@ class PictureErrorMsg(_WireModel):
     type: Literal["picture_error"] = "picture_error"
     request_id: str
     message: str
+
+
+class PortraitWantedMsg(_WireModel):
+    """The piece the host was just sent is here, and the next is wanted."""
+
+    type: Literal["portrait_wanted"] = "portrait_wanted"
+    request_id: str
 
 
 class PageAnswerMsg(_WireModel):
@@ -2837,6 +2894,7 @@ ServerMessage = (
     | PasscodeChangedMsg
     | PictureMsg
     | PictureErrorMsg
+    | PortraitWantedMsg
     | PageAnswerMsg
     | BotchDiceMsg
     | BotchDiceRefusedMsg

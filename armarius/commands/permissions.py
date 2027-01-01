@@ -202,11 +202,6 @@ def _may_act_for(
     return viewer.standing(stored.record) != "anyone"
 
 
-def _may_set_portrait(viewer: Viewer, asked: SetPortrait, saga: SagaReads) -> bool:
-    """Only the host's own desktop, which reads the picture from its disk."""
-    return viewer == DESKTOP and _may_act_for(viewer, asked, saga)
-
-
 def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, and only their storyguide where the
     amount is the storyguide's to pick (DE p. 92, Luck). Entered dice faces are
@@ -333,7 +328,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     CreateAndTake: _may_make_their_own,
     Put: _may_put,
     Delete: _runs_the_character,
-    SetPortrait: _may_set_portrait,
+    SetPortrait: _may_act_for,
     Advance: _a_storyguide,
     AdvanceSeason: _a_storyguide,
     SetDate: _a_storyguide,
@@ -427,7 +422,6 @@ WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."
 #: The Commands only the host's own app may ever ask for, and why. No seat's
 #: message carries one.
 HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
-    SetPortrait: "It reads the picture from the host's own disk.",
     SetWhoRolls: WHO_ROLLS_HOST_ONLY,
     ApplySagaSettings: "Saved saga settings live on the host's own computer.",
 }
