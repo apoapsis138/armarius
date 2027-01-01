@@ -1820,9 +1820,10 @@ class SeatClient:
             case ErrorServerMsg():
                 return TurnedDown(reason="invalid", words=reply.message)
             case _:
-                error = UnreadableReply("Host sent something else for a picture.")
-                await self._stop_with_error(error)
-                raise error
+                pass
+        error = UnreadableReply("Host sent something else for a picture.")
+        await self._stop_with_error(error)
+        raise error
 
     async def _ask_signed_in(
         self, payload: Mapping[str, object], request_id: str

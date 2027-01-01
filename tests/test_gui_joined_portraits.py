@@ -287,7 +287,9 @@ def test_a_picture_lost_on_its_way_is_said_and_never_sent_again(
     assert choose(None) == [] and _portrait(saga_path) is None
 
     small = picture(tmp_path / "small.png", Qt.GlobalColor.blue)
-    title, *said = choose(small, meanwhile=line.lose_next_answer, later=True)
+    before = _version(saga_path)
+    once_kept = lambda: line.lose_next_answer(lambda: _version(saga_path) > before)
+    title, *said = choose(small, meanwhile=once_kept, later=True)
     assert title == "Connection Lost"
     assert "It may or may not have applied; nothing will be sent again." in str(said)
     assert _shows(saga_path, small)

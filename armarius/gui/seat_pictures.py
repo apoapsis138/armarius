@@ -78,4 +78,5 @@ def portrait_outcome(
             words = _PICTURE_NOT_SENT if sending else NOTHING_SENT
             return Told(title=CONNECTION_LOST, words=words)
         case _:
-            return None
+            pass
+    return None
