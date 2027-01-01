@@ -13,7 +13,7 @@ from ..records import Goal, PlanSubject
 from ..seats import Viewer
 from ..store import SagaReads
 from .biography import whole_number
-from .entry_choices import Asking
+from .entry_choices import Asking, asks_through
 from .forms import Act, Answer, Asked, FormRequest, Question
 from .season_questions import learnable, subject_key, subjects_listed, which_subject
 from .sheet import Entry, SectionView
@@ -112,11 +112,6 @@ class GoalForm:
             return None
         asks_for = _asks(found, was)
 
-        def asks(given: Mapping[str, Answer]) -> Asked:
-            asking = Asking(found.context, given)
-            asks_for(asking)
-            return asking.asked()
-
         def build(answers: Mapping[str, Answer]) -> AddGoal | EditGoal:
             asking = Asking(found.context, answers)
             if (made := asks_for(asking)) is None:
@@ -147,7 +142,7 @@ class GoalForm:
 
         return FormRequest(
             title="Edit Goal" if was else "Add Goal",
-            asks=asks,
+            asks=asks_through(found.context, asks_for),
             build=build,
             confirm="Save",
         )

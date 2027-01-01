@@ -28,6 +28,7 @@ from armarius.records import (
     ArtXp,
     Character,
     Covenant,
+    Goal,
     PersonalityTrait,
     Reputation,
     Secret,
@@ -275,6 +276,12 @@ def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
     assert "Owes the redcap" in repr(
         printed(tmp_path, pl.PrintOptions(), played, Viewer("ana", "player"))
     )
+    goals = (Goal(id="a", words="Find Quill"), Goal(id="b", words="Rest", shared=True))
+    aims = replace(played, goals=goals)
+    own = printed(tmp_path, pl.PrintOptions(), aims, Viewer("ana", "player"))
+    assert "Find Quill" in repr(own)
+    copy = repr(printed(tmp_path, pl.PrintOptions(), aims))
+    assert "Rest" in copy and "Find Quill" not in copy
     # Asking for a Storyguide copy gives nobody else more than they may read.
     other, known = Viewer("someone-else", "player"), replace(MAGUS, known=True)
     assert printed(tmp_path, viewer=other) is None

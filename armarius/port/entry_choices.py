@@ -852,6 +852,19 @@ class Asking:
         self.problem = self.problem or words
 
 
+def asks_through(
+    context: RuleContext, ask: Callable[[Asking], object]
+) -> Callable[[Mapping[str, Answer]], Asked]:
+    """A form's `asks`, whose questions are those `ask` puts."""
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        asking = Asking(context, given)
+        ask(asking)
+        return asking.asked()
+
+    return asks
+
+
 def tick_from(
     asking: Asking, key: str, value: str, others: tuple[Ticked, ...]
 ) -> FormRequest[Ticked]:

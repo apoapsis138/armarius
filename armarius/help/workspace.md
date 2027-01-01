@@ -363,6 +363,13 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 - **In Creation**, their player can do this and so can their storyguide. A line says how many points the scores cost and how many there are. **Characteristics** asks all eight at once.
 - **In Play**, only their storyguide can, and the app asks first. Characteristics are fixed for most characters by then (DE p. 27).
 
+### Known by Name
+<!-- help: known-by-name -->
+
+The players who know a hidden character's name and nothing else of them, with the characters each of them plays. Only the character's storyguide sees it, and only while somebody knows the name. A player comes to know it by sharing [a lesson](help:lessons-hidden) with the character or being [tended by them](help:care).
+
+**Forget** has a player no longer know the name, for memory magic. A new lesson with the character, or naming them as the medic anew, makes it known again. Nothing else takes the name back, **Undo Advance** included.
+
 ### Goals
 <!-- help: section-char-goals -->
 

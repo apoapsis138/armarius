@@ -1150,6 +1150,16 @@ class Activity(Kept):
         )
 
 
+def is_same_activity(one: Activity | None, other: Activity | None) -> bool:
+    """Whether the two are spent alike. Subjects share a season evenly, so their
+    order is nothing."""
+    if one is None or other is None:
+        return False
+    return one.name == other.name and (
+        {each.key for each in one.subjects} == {each.key for each in other.subjects}
+    )
+
+
 def _check_default(activity: Activity | None) -> None:
     if activity and (activity.is_given or activity.turns_on_others):
         raise ValueError("A lesson or a book is planned for one season or run.")
@@ -1880,6 +1890,29 @@ def _check_short_name(value: str, what: str) -> None:
         raise ValueError(f"{what} needs a name.")
     if len(value) > MAX_CHOICE_LENGTH:
         raise ValueError(f"{what}'s name is too long.")
+
+
+#: How much of a record somebody has been told of. "aware" is its name alone.
+Degree = Literal["aware"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Disclosure:
+    """What a Player has been told of a record they can't read. It is no part of
+    that record, and lasts whatever becomes of it until it is forgotten."""
+
+    record_id: str
+    #: A Player's id, or TROUPE for every Player there is or will be.
+    player_id: str
+    degree: Degree = "aware"
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.record_id, "disclosed record's id")
+        check_plain_id(self.player_id, "id of who it is disclosed to")
+        if self.player_id in NOT_PLAYER_IDS - {TROUPE}:
+            raise ValueError("A record is disclosed to a Player, or to every one.")
+        if self.degree not in get_args(Degree):
+            raise ValueError(f"A degree must be {choices_text(Degree)}.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

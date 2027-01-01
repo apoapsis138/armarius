@@ -40,6 +40,7 @@ from .creation import (
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
 from .deeds import NoteDeed
 from .deleting import Delete
+from .disclosing import ForgetName
 from .edits import Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -275,6 +276,7 @@ def _runs_the_character(
     | Delete
     | EditHermeticBackground
     | EditRawVis
+    | ForgetName
     | NoteDeed
     | PlanSeason
     | RaiseConfidenceScore
@@ -472,6 +474,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     ConsumeVisPawn: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
     NoteDeed: _runs_the_character,
+    ForgetName: _runs_the_character,
     PlanSeason: _may_plan_season,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,

@@ -43,7 +43,7 @@ from ..rules import (
     with_every_roll,
     worst_wound,
 )
-from ..seats import seen
+from ..seats import known_by_name, seen
 from ..store import SagaReads
 from .character_command import CharacterCommand
 from .command import (
@@ -55,6 +55,7 @@ from .command import (
     RollEvent,
     refuse_others_read,
 )
+from .disclosing import reveal, revealed_by_medic
 from .due import Due, Offered, Outcome, Working
 from .fatigue import pass_waiting_days
 from .rolling import StressRoll
@@ -165,7 +166,8 @@ class SetMedics(Command):
     specialization fits, and what magic helps, all in one change. `"keep"` leaves
     a medic, or the magic, as the saga has them. One that
     whoever asks can't read was shown to them as nobody, so nothing they send
-    changes it but to name another in their place. A form sends `"keep"` for one
+    changes it but to name another in their place, unless they know that medic by
+    name. A form sends `"keep"` for one
     nobody touched, as the medic may have been shown to them since."""
 
     read: RecordsRead
@@ -211,6 +213,10 @@ class SetMedics(Command):
                 raise Refusal(str(error)) from error
             told.append(_aid_said(after, self.restart_interval))
         change.write.put(after)
+        causes: tuple[WoundCause, ...] = ("injury", "disease")
+        for cause in causes:
+            medic = medic_for(after, cause)
+            reveal(change, revealed_by_medic(change.saga, character, medic, cause))
         return " ".join(told)
 
     def _medic(
@@ -225,7 +231,9 @@ class SetMedics(Command):
         there."""
         held = medic_for(patient, cause)
         if asked is None:
-            return held if held and _is_hidden(change, held) else None
+            if held and _is_hidden(change, held) and not _is_named(change, held):
+                return held
+            return None
         if asked == "keep":
             if held is None or not _knows(change, held):
                 return held
@@ -411,6 +419,11 @@ def _is_hidden(change: Change, medic: Medic) -> bool:
         return False
     found = change.saga.look_up(medic.character_id)
     return found is not None and isinstance(found.record, Character)
+
+
+def _is_named(change: Change, medic: Medic) -> bool:
+    """Whether whoever asks reads the medic's name, though nothing else of them."""
+    return bool(known_by_name(change.viewer, change.saga, medic.character_id))
 
 
 def _medic(saga: SagaReads, character: Character, wound: Wound) -> Character | None:

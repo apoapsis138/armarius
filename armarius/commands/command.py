@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import SHIPPED_CODES, BookCodes, Catalog
-from ..records import Character, Record, SagaDate, SagaInfo, SagaSource
+from ..records import Character, Disclosure, Record, SagaDate, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
@@ -155,6 +155,10 @@ class Writes(Protocol):
     def forget_author(self, character_id: str) -> None: ...
 
     def forget_book(self, book_id: str) -> None: ...
+
+    def disclose(self, told: Disclosure) -> None: ...
+
+    def forget_disclosure(self, record_id: str, player_id: str) -> None: ...
 
     def set_info(self, info: SagaInfo) -> None: ...
 

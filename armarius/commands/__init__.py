@@ -60,6 +60,13 @@ from .creation import (
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
+from .disclosing import (
+    ForgetName,
+    Reveal,
+    player_called,
+    revealed_by_lesson,
+    revealed_by_medic,
+)
 from .edits import MOST_WORDS, Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
@@ -311,6 +318,7 @@ __all__ = [
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
+    "ForgetName",
     "GiveGear",
     "GiveRawVis",
     "GivenAbilityDraft",
@@ -351,6 +359,7 @@ __all__ = [
     "Rest",
     "RestEveryone",
     "Result",
+    "Reveal",
     "RevealCalendarEntry",
     "RevealPlace",
     "RollAbility",
@@ -427,6 +436,9 @@ __all__ = [
     "lesson_of",
     "opened",
     "place_held",
+    "player_called",
+    "revealed_by_lesson",
+    "revealed_by_medic",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",

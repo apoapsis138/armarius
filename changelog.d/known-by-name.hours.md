@@ -1,0 +1,1 @@
+**Known by Name.** A hidden character who shares a lesson with others, or tends someone, becomes known to their players by name and nothing else. Edit Care says who will know before you save. Their storyguide sees who knows the name on the Description page, and can have a player forget it.

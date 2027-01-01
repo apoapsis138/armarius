@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QWidget
 
 from ...style import palettes as pal
+from ...style.fonts import SYMBOL
 from ...style.palettes import Palette, for_mode, wash_style
 from . import liveries
 from .tokens import (
@@ -364,6 +365,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         border: 1px solid transparent; border-radius: 4px; padding: 2px 8px; outline: none;
     }}
     QDialog QPushButton {{ padding: 3px 14px; }}
+    QPushButton#marked {{ font-family: "{serif}", "{SYMBOL}"; }}
     QPushButton#picker {{ border-radius: 3px; }}
     QPushButton#picker[setting="true"] {{ text-align: left; padding: 3px {L + XS}px 3px {S}px; }}
     QScrollArea {{ border: none; }}

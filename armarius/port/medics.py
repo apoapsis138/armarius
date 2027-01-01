@@ -4,7 +4,7 @@ with the score they tend with."""
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from ..catalog import Catalog
 from ..records import AbilityKey, Character, Medic, Wound, WoundCause
@@ -16,13 +16,20 @@ from ..rules import (
     medic_for,
     specialty_in_use,
 )
-from ..seats import Viewer
+from ..seats import Viewer, known_by_name
 from ..store import SagaReads
 from .sheet import SeenContext
 from .subject import character_read
 
-#: The characters who tend someone, by id, each as the viewer may read them.
-type Medics = Mapping[str, SeenContext]
+
+@dataclass(frozen=True, slots=True)
+class Medics:
+    """The characters who tend someone."""
+
+    #: Each as the viewer may read them, by id.
+    read: Mapping[str, SeenContext]
+    #: What one the viewer knows by name alone is called, by what they tend.
+    named: Mapping[WoundCause, str]
 
 
 def medics_of(
@@ -32,27 +39,36 @@ def medics_of(
     catalog: Catalog,
 ) -> Medics:
     """Whoever of the saga tends them, as `viewer` may read each. One they may
-    not read is absent, as is one since deleted."""
-    found: dict[str, SeenContext] = {}
+    know nothing of is absent, as is one since deleted."""
+    found, named = dict[str, SeenContext](), dict[WoundCause, str]()
     with saga.snapshot():
-        for medic in (character.chirurgeon, character.physician):
+        # What the viewer reads of the character has no link to a hidden medic.
+        whole = saga.get(Character, character.id).record
+        tending: tuple[tuple[WoundCause, Medic | None], ...] = (
+            ("injury", whole.chirurgeon),
+            ("disease", whole.physician),
+        )
+        for cause, medic in tending:
             if medic is None or medic.character_id is None:
                 continue
             who = character_read(saga, viewer, medic.character_id, catalog)
             if who is not None:
                 found[medic.character_id] = who[0]
-    return found
+            elif name := known_by_name(viewer, saga, medic.character_id):
+                named[cause] = name
+    return Medics(found, named)
 
 
 def medic_named(
     medic: Medic | None, cause: WoundCause, medics: Medics, catalog: Catalog
 ) -> str:
-    """Such as "Alys (Chirurgy 3)"; empty for nobody the viewer may know of."""
+    """Such as "Alys (Chirurgy 3)", or "Alys" where the viewer knows no more than
+    the name; empty for nobody they may know of."""
     if medic is None:
-        return ""
+        return medics.named.get(cause, "")
     if medic.character_id is None:
         return tending_as(medic.name, medic.score, cause, catalog)
-    who = medics.get(medic.character_id)
+    who = medics.read.get(medic.character_id)
     if who is None:
         return ""
     return tending_as(who.character.name, tends_with(who.rules, cause), cause, catalog)
@@ -86,5 +102,5 @@ def tending_as(name: str, score: int, cause: WoundCause, catalog: Catalog) -> st
 def with_medic(context: RuleContext, wound: Wound, medics: Medics) -> RuleContext:
     """`context` for a roll to recover from `wound`, with who tends it."""
     medic = medic_for(context.character, wound.cause)
-    who = medics.get(medic.character_id or "") if medic else None
+    who = medics.read.get(medic.character_id or "") if medic else None
     return replace(context, medic=who.character if who else None)
