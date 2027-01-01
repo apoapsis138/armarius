@@ -108,7 +108,7 @@ _KNOWN, _ARTS, _MORE = "known", "arts", "more"
 
 
 def _key(subject: PlanSubject) -> str:
-    return subject.art or f"{subject.ability_id} {subject.detail}".rstrip()
+    return subject.art or f"{subject.ability_id} {subject.detail.casefold()}".rstrip()
 
 
 def _which(asking: Asking, key: str, picked: PlanSubject | None) -> PlanSubject | None:

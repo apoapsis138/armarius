@@ -75,6 +75,7 @@ def _ensure_tables() -> tuple[
                     "Hermetic Magic": "tab-hermetic",
                     TRADITION: "tradition-chapter",
                     "Inventory": "gear-and-encumbrance",
+                    "Planning": "tab-planning",
                     "Secrets": "tab-secrets",
                     "Known": "section-known-secrets",
                     "Manage": "tab-manage",

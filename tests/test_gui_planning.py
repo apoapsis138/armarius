@@ -1,0 +1,328 @@
+"""The Planning chapter on a character's sheet, and every control of it clicked:
+Plan Season, Edit, Drop, Same as Last Season and Default Plan (DE p. 376)."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+from html import unescape
+from pathlib import Path
+
+import pytest
+from conftest import MAY_CAST, KeepAsIs
+from gui_kit import (
+    answers,
+    app_fixture,  # noqa: F401
+    button_of,
+    buttons_of,
+    click_row,
+    listed_in,
+    menu_of,
+    open_chapter,
+    pick,
+    pick_in_menu,
+    picks_in_a_list,
+    press,
+    press_on,
+    row_menu,
+    rows,
+    saga,
+    sagas_fixture,  # noqa: F401
+    wait_until,
+    window_fixture,  # noqa: F401
+    words,
+)
+from joined_kit import joined
+from PySide6.QtCore import QItemSelectionModel, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QListWidget, QTableView, QWidget
+from season_kit import STUDY, THEORY, plans
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    saga_path_fixture,  # noqa: F401
+    writer_fixture,  # noqa: F401
+)
+
+from armarius.commands import Applied, SingleWriter
+from armarius.gui.form_window import FormWindow
+from armarius.gui.medallions import Medallion
+from armarius.gui.widgets import Codex
+from armarius.gui.window import MainWindow
+from armarius.records import (
+    SEASONS,
+    AbilityXp,
+    Character,
+    PlanGain,
+    Season,
+    SeasonPlan,
+)
+from armarius.remote.host import RemoteHost
+from armarius.remote.identity import HostIdentity
+from armarius.store import SagaReader
+
+MARCUS = Character(
+    id="marcus",
+    name="Marcus",
+    type="magus",
+    play_state="In Play",
+    known=True,
+    virtues_and_flaws=MAY_CAST,
+    abilities=(
+        AbilityXp(id="ab_awareness", xp=5),
+        AbilityXp(id="ab_magic_theory", xp=32),
+    ),
+)
+HUGO = replace(MARCUS, id="hugo", name="Hugo", type="grog", virtues_and_flaws=())
+
+
+def _done(year: int, season: Season, who: str = "marcus") -> SeasonPlan:
+    return SeasonPlan(
+        id=f"{season}-{year}",
+        character_id=who,
+        year=year,
+        season=season,
+        activity=STUDY,
+        applied=True,
+        gains=(PlanGain(subject=THEORY, xp=2),),
+    )
+
+
+def _opened(
+    window: MainWindow, sagas: Path, *done: SeasonPlan, who: Character = MARCUS
+) -> Path:
+    path = saga(sagas, records=(who, *done))
+    window.open_saga(path)
+    window.open_character(who.id)
+    open_chapter(window, "Planning")
+    return path
+
+
+def _codex(window: MainWindow) -> Codex:
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    return codex
+
+
+def _shown(window: MainWindow) -> QWidget:
+    shown = _codex(window).pages.currentWidget()
+    assert shown is not None
+    return shown
+
+
+def _inspected(window: MainWindow) -> str:
+    said = "\n".join(words(_codex(window).inspector))
+    return unescape(re.sub(r"<[^>]+>", "", said))
+
+
+def _save(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    press(box, "Save")
+
+
+def _drop(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    press(box, "Drop")
+
+
+def _leave(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    press(box, "Cancel")
+
+
+def _planned(path: Path, who: str = "marcus") -> list[tuple[str, int]]:
+    return [(each.season, each.year) for each in plans(path, who) if not each.applied]
+
+
+@pytest.mark.shows("tab/character/Planning")
+@pytest.mark.shows("tab/character/Planning | Planning > This Season")
+@pytest.mark.shows("tab/character/Planning | This Season: season emblem")
+@pytest.mark.shows("dialog/plan-season")
+@pytest.mark.shows("dialog/plan-season-activity")
+def test_this_season_is_planned_changed_and_dropped(window: MainWindow, sagas: Path):
+    path = _opened(window, sagas)
+    assert not _shown(window).findChildren(Medallion)
+    # Two clicks plan a season: the button, and Save.
+    titles = answers(window, _save)
+    press_on(_shown(window), "Plan", "this_season")
+    assert titles == ["Plan Season: Marcus"]
+    assert _planned(path) == [("Spring", 1220)]
+    assert "Magic Theory +2 xp" in words(_shown(window))
+    assert _shown(window).findChildren(Medallion)
+
+    def change(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Exposure")
+        picks_in_a_list(window, box, "…and in", "Awareness")
+        said = words(box)
+        assert {"This Season Would Give", "Storyguide's Ruling"} <= set(said)
+        assert said.count("+1 xp") == 2
+        assert "None: four seasons free" in said
+        press(box, "Save")
+
+    answers(window, change)
+    press_on(_shown(window), "Edit", "this_season")
+    (made,) = plans(path)
+    assert len(made.activity.subjects) == 2
+
+    answers(window, _leave, _drop)
+    press_on(_shown(window), "Drop", "this_season")
+    assert _planned(path)
+    press_on(_shown(window), "Drop", "this_season")
+    assert not _planned(path)
+    assert "Drop" not in buttons_of(_shown(window), "this_season")
+
+
+@pytest.mark.shows("tab/character/Planning | Planning > Seasons Ahead")
+def test_a_season_ahead_is_planned_from_its_row(window: MainWindow, sagas: Path):
+    path = _opened(window, sagas, _done(1219, "Winter"))
+    for label in ("Edit", "Drop"):
+        assert not button_of(_shown(window), label, "seasons_ahead").isEnabled()
+
+    def several(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "For", "several")
+        press(box, "Save")
+
+    answers(window, several)
+    pick_in_menu(_shown(window), "Autumn 1220", "Plan")
+    first, *later = _planned(path)
+    assert first == ("Autumn", 1220) and later
+
+    # Edit asks which of the run first, and leaving it there changes nothing.
+    titles = answers(window, _leave)
+    click_row(_shown(window), "Autumn 1220")
+    press_on(_shown(window), "Edit", "seasons_ahead")
+    assert titles == ["Edit Autumn 1220"]
+    assert _planned(path) == [first, *later]
+
+    # A row's menu leaves out what only a season with nothing planned has.
+    assert menu_of(_shown(window), "Autumn 1220")[:2] == ["Edit", "Drop"]
+    menu = row_menu(_shown(window), "Autumn 1220")
+    assert menu is not None
+    owner = menu.parentWidget()
+    menu.close()
+    assert owner is not None
+    owner.setFocus()
+    answers(window, _drop)
+    QTest.keyClick(owner, Qt.Key.Key_Delete)
+    QApplication.processEvents()  # the page is drawn again once it is saved
+    assert _planned(path) == later
+
+
+@pytest.mark.shows("tab/character/Planning | Planning > Calendar")
+@pytest.mark.shows(
+    "tab/character/Planning | Inspector: season history and season records"
+)
+def test_a_season_chosen_in_the_calendar_is_explained(window: MainWindow, sagas: Path):
+    _opened(window, sagas, _done(1218, "Summer"), _done(1219, "Winter"))
+    (table,) = [
+        each
+        for each in _shown(window).findChildren(QTableView)
+        if each.property("calendar")
+    ]
+    model, down = table.model(), Qt.Orientation.Vertical
+    years = [model.headerData(row, down) for row in range(model.rowCount())]
+    assert years == ["1220", "1219", "1218"]
+    done = model.index(2, SEASONS.index("Summer"))
+    said = done.data(Qt.ItemDataRole.AccessibleTextRole)
+    assert said == "Summer 1218: Exposure · +2 xp. Done"
+    empty = model.index(0, SEASONS.index("Spring"))
+    assert not empty.flags() & Qt.ItemFlag.ItemIsSelectable
+    table.selectionModel().setCurrentIndex(
+        done, QItemSelectionModel.SelectionFlag.ClearAndSelect
+    )
+    found = _inspected(window)
+    for each in ("Summer 1218", "Gave: Magic Theory +2 xp", "DE p. 376: Exposure."):
+        assert each in found, each
+    # The key names each kind, so that none is told by its colour alone.
+    assert {"Laboratory", "Teaching & Writing", "Planned"} <= set(words(_shown(window)))
+
+
+def test_the_same_again_and_a_default_are_saved_from_their_forms(
+    window: MainWindow, sagas: Path
+):
+    path = _opened(window, sagas, _done(1219, "Winter", "hugo"), who=HUGO)
+    answers(window, _leave, _save)
+    press_on(_shown(window), "Same as Last Season", "this_season")
+    assert not _planned(path, "hugo")
+    press_on(_shown(window), "Same as Last Season", "this_season")
+    assert _planned(path, "hugo") == [("Spring", 1220)]
+
+    def exposed(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        listed = box.findChild(QListWidget)
+        assert listed is not None
+        listed.setCurrentItem(listed_in(box)["Exposure"])
+        press(box, "Save")
+
+    # What they are exposed to is asked next, in a box of its own.
+    titles = answers(window, exposed, _save)
+    press_on(_shown(window), "Default Plan", "this_season")
+    assert titles == ["Default Plan: Hugo", "Exposure"]
+    with SagaReader.open(path) as read:
+        kept = read.get(Character, "hugo").record.default_plan
+    assert kept is not None and kept.name == "exposure"
+
+
+def test_a_player_plans_their_own_with_no_ruling(
+    window: MainWindow,
+    saga_path: Path,
+    writer: SingleWriter,
+    host: RemoteHost,
+    identity: HostIdentity,
+):
+    for who in (MARCUS, replace(MARCUS, id="own", name="Una", owner="ana")):
+        assert isinstance(writer.submit(KeepAsIs(record=who)).result(5), Applied)
+    joined(window, host, identity)
+    window.open_character("marcus")
+    assert wait_until(lambda: "Marcus" in " ".join(words(window.page())))
+    open_chapter(window, "Planning")
+    assert not buttons_of(_shown(window), "this_season")
+
+    window.open_character("own")
+    assert wait_until(lambda: "Una" in " ".join(words(window.page())))
+    open_chapter(window, "Planning")
+    offered = buttons_of(_shown(window), "this_season")
+    assert set(offered) == {"Plan", "Same as Last Season"}
+
+    def plan(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert wait_until(lambda: "+2 xp" in words(box))
+        assert "Days away" not in rows(box)
+        assert "Storyguide's Ruling" not in words(box)
+        assert wait_until(box.confirm.isEnabled)
+        press(box, "Save")
+
+    answers(window, plan)
+    press_on(_shown(window), "Plan", "this_season")
+    assert wait_until(lambda: _planned(saga_path, "own") == [("Spring", 1220)])
+
+
+def test_four_hundred_past_seasons_cost_no_more_reads_or_widgets(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    asked: list[str] = []
+
+    def count(name: str) -> None:
+        reads = getattr(SagaReader, name)
+
+        def counted(*given: object, **said: object) -> object:
+            asked.append(name)
+            return reads(*given, **said)
+
+        monkeypatch.setattr(SagaReader, name, counted)
+
+    for name in ("get", "find", "season_plans"):
+        count(name)
+    found: list[tuple[int, int]] = []
+    for name, years in (("few", 1), ("many", 100)):
+        folder = sagas / name
+        folder.mkdir()
+        past = [_done(1219 - ago, each) for ago in range(years) for each in SEASONS]
+        _opened(window, folder, *past)
+        asked.clear()
+        window.redraw()
+        found.append((len(asked), len(_shown(window).findChildren(QWidget))))
+    few, many = found
+    assert few == many and few[0]

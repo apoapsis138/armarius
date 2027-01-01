@@ -1,0 +1,1 @@
+**Every character's seasons are on one Planning chapter.** Plan this season or any ahead, one or several together, and see what it would give before you save. The calendar of past and planned seasons is there too, with an icon and a colour for each kind. **Same as Last Season** fills the form in for you, and a storyguide can set a character's **Default Plan**.

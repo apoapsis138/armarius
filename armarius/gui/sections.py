@@ -25,6 +25,8 @@ DROP_CAP_LENGTH = 120
 #: How wide the buttons beside a heading may be, and each line of them under
 #: it: a chapter beside the Inspector in a window 1280 wide is about 720.
 SIDE_WIDTH, LINE_WIDTH = 440, 680
+#: How wide the labels of facts a line each are, in pixels.
+FACT_LABEL = 162
 
 
 def section(
@@ -164,6 +166,27 @@ def fact_grid(
         grid.addLayout(cell, *divmod(place, columns))
     for column in range(columns):
         grid.setColumnStretch(column, 1)
+    return box
+
+
+def fact_rows(facts: Sequence[Fact], p: Palette) -> QWidget:
+    """Facts a line each, the value beside its small-caps label. One that says
+    something is wrong is in the colour of that."""
+    box = QWidget()
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(0)
+    grid.setVerticalSpacing(XS)
+    grid.setColumnMinimumWidth(0, FACT_LABEL)
+    grid.setColumnStretch(1, 1)
+    top = Qt.AlignmentFlag.AlignTop
+    for row, fact in enumerate(facts):
+        ink = p["text-error" if fact.problem else "foreground"]
+        value = text(fact.value, ink, serif(VALUE, symbols=True), wrap=True)
+        grid.addWidget(
+            text(fact.label, p["label"], serif(LABEL, caps=True)), row, 0, top
+        )
+        grid.addWidget(value, row, 1)
     return box
 
 

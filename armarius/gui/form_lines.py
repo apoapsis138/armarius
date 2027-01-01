@@ -5,12 +5,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout
+from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QWidget
 
 from ..port import Question
 from .form_fields import FormRow
 from .style.pieces import serif
+from .style.titles import chapter_title
 from .style.tokens import BROAD, NARROW, VALUE, WIDE, L
+from .themes import Palette
 
 type Rows = Sequence[tuple[Question, FormRow]]
 
@@ -23,36 +25,47 @@ def width_of(questions: Sequence[Question]) -> int:
     return BROAD if wide else WIDE
 
 
-def place(grid: QGridLayout, rows: Rows, *, listing: bool) -> None:
-    """Lay `rows` out in `grid` anew. A long list has no label."""
-    for _, row in rows:
-        for widget in row.widgets():
-            grid.removeWidget(widget)
+def clear(grid: QGridLayout, held: set[QWidget]) -> None:
+    """Empty `grid`, and be rid of what is in it but `held`."""
+    while (item := grid.takeAt(0)) is not None:
+        widget = item.widget()
+        if widget is not None and widget not in held:
+            widget.hide()
+            widget.deleteLater()
+
+
+def place(grid: QGridLayout, rows: Rows, p: Palette, *, listing: bool) -> None:
+    """Lay `rows` out in `grid` anew, under the headings they have. A long list
+    has no label."""
     # The widgets of a line stay in the box, and are laid out again.
-    for at in reversed(range(grid.count())):
-        item = grid.itemAt(at)
-        if item is not None and item.layout() is not None:
-            grid.takeAt(at)
+    clear(grid, {widget for _, row in rows for widget in row.widgets()})
     lines: list[list[tuple[Question, FormRow]]] = []
     for question, row in rows:
         if question.runs_on and lines:
             lines[-1].append((question, row))
         else:
             lines.append([(question, row)])
-    for at, line in enumerate(lines):
+    at = -2
+    for line in lines:
         (question, row), *more = line
+        at += 2
+        if question.heading:
+            over = chapter_title(question.heading, p)
+            grid.addWidget(over, at, 0, 1, 2)
+            over.show()
+            at += 1
         if question.kind == "blocks":
-            grid.addWidget(row.label, 2 * at, 0, 1, 2)
-            grid.addWidget(row.cell, 2 * at + 1, 0, 1, 2)
+            grid.addWidget(row.label, at, 0, 1, 2)
+            grid.addWidget(row.cell, at + 1, 0, 1, 2)
         else:
             if not listing:
-                grid.addWidget(row.label, 2 * at, 0)
+                grid.addWidget(row.label, at, 0)
             if more:
-                grid.addLayout(_along(line), 2 * at, 1)
+                grid.addLayout(_along(line), at, 1)
             else:
                 beside = 0 if listing else 1
-                grid.addWidget(row.cell, 2 * at, beside, 1, 2 - beside)
-            grid.addWidget(row.note, 2 * at + 1, 1)
+                grid.addWidget(row.cell, at, beside, 1, 2 - beside)
+            grid.addWidget(row.note, at + 1, 1)
         # A layout shows a new widget only at the next event.
         row.label.setVisible(not listing and not (more and _is_tick(row)))
         for _, each in line:

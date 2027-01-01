@@ -11,7 +11,7 @@ from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..commands import LacksPlan, lacking_plans
 from ..commands.season_work import known_home, when
-from ..records import UNNAMED, Activity, Character, Place, PlanGain, SeasonPlan
+from ..records import UNNAMED, Activity, Place, PlanGain, SeasonPlan
 from ..rules import (
     NO_TIME_LOST,
     Breakdown,
@@ -24,7 +24,7 @@ from ..rules import (
     seasons_until,
     time_lost,
 )
-from ..seats import Viewer, seen
+from ..seats import SeenCharacter, Viewer, seen
 from ..store import SagaReads, Stored
 from .sheet import SeenContext
 from .subject import character_read
@@ -100,7 +100,7 @@ def planned_seasons(
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
-        read = read_plans(saga, viewer, found[0].character)
+        read = read_plans(saga, viewer, found[0].seen)
     return tuple(drawn(found[0], read, each) for each in read.plans)
 
 
@@ -115,8 +115,8 @@ class PlansRead:
     home: str
 
 
-def read_plans(saga: SagaReads, viewer: Viewer, character: Character) -> PlansRead:
-    """`character` is as `viewer` may read them."""
+def read_plans(saga: SagaReads, viewer: Viewer, read: SeenCharacter) -> PlansRead:
+    character = read.character
     with saga.snapshot():
         plans = tuple(saga.season_plans(character_id=character.id))
         home = known_home(saga, character)

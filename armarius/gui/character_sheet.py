@@ -275,7 +275,7 @@ def _inventory(page: CharacterSheet) -> list[QWidget]:
 
 
 def _planning(page: CharacterSheet) -> list[QWidget]:
-    return planning_parts(page.sections, _on(page))
+    return planning_parts(page.sections, page.sheet, _on(page))
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:

@@ -32,10 +32,11 @@ from ..port import (
     Summary,
     WorksheetView,
 )
-from .acts import list_buttons, under_table, wire_row_actions
+from .acts import list_buttons, wire_row_actions
 from .picks import Picks
 from .places import at
 from .release_watcher import ReleaseWatcher
+from .row_tables import under_table
 from .sections import dim_line, section
 from .sheet_parts import TextBlock
 from .step_edits import SaveOutcome, TableActions

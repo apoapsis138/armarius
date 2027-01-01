@@ -178,10 +178,13 @@ def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> Section
             facts.append(("Set by", by))
         else:
             facts.append((WORK_OWED, work_owed(context, season.at.year, whose=True)))
+    first, *rest = (Entry(key=each[0], cells=each) for each in facts)
+    if season.plan:
+        first = replace(first, season=_mark(season.plan))
     return replace(
         view,
         title=f"This Season ({season.at})",
-        entries=tuple(Entry(key=each[0], cells=each) for each in facts),
+        entries=(first, *rest),
         acts=(*_acts(all_of, season), *_default_act(all_of)),
     )
 
@@ -326,12 +329,16 @@ def _marked(context: RuleContext, plan: PlannedSeason) -> Entry:
             else "",
         ),
         details=_details(context, _Season(plan.season, plan=plan)),
-        season=SeasonMark(
-            season=plan.season.season,
-            year=plan.season.year,
-            kind=OFFERED[plan.activity.name].kind,
-            planned=not plan.applied,
-        ),
+        season=_mark(plan),
+    )
+
+
+def _mark(plan: PlannedSeason) -> SeasonMark:
+    return SeasonMark(
+        season=plan.season.season,
+        year=plan.season.year,
+        kind=OFFERED[plan.activity.name].kind,
+        planned=not plan.applied,
     )
 
 

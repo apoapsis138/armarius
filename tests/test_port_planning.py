@@ -142,6 +142,10 @@ def _plan(season: SeasonYear | None = None, who: str = "marcus") -> PlanSeasonFo
     return PlanSeasonForm(character_id=who, season=season)
 
 
+def _run_from(season: SeasonYear, who: str = "marcus") -> PlanSeasonForm:
+    return PlanSeasonForm(character_id=who, season=season, changes="run")
+
+
 def _sheet(path: Path, viewer: Viewer = DESKTOP, who: str = "marcus") -> SheetView:
     with SagaReader.open(path) as saga:
         sheet = character_sheet(saga, viewer, who, CATALOG)
@@ -286,7 +290,7 @@ def test_a_place_the_player_does_not_know_of_reads_as_none(
     """A plan at a hidden Place, and one at no Place, ask the same and show the
     same; saving either leaves it where it is."""
     who = [each.id for each in HERMITS]
-    for each, place in zip(who, ("crypt", "unsaid"), strict=True):
+    for each, place in zip(who, ("crypt", "(unsaid)"), strict=True):
         _save(writer, path, _plan(SUMMER, each), place=place)
     asked = [_asked(path, _plan(SUMMER, each), ANA).asked({}) for each in who]
     assert asked[0] == asked[1]
@@ -304,6 +308,9 @@ def test_only_a_storyguide_is_asked_for_a_ruling(writer: SingleWriter, path: Pat
     assert "Days away" not in _named(asked)
     ruling = next(q for q in _asked(path, _plan()).asked({}).questions if q.heading)
     assert (ruling.heading, ruling.label) == ("Storyguide's Ruling", "Days away")
+    wrong = _asked(path, _plan()).asked({"days_away": -30})
+    assert wrong.problem
+    assert not wrong.tables
     _save(writer, path, _plan(), days_away=40)
     (made,) = plans(path)
     assert made.days_away == 40
@@ -357,8 +364,28 @@ def test_a_run_is_planned_and_then_changed_from_one_season_on(
     rest = which.command({"which": "rest"})
     _save(writer, path, rest, second="ab_awareness")
     assert [each.activity for each in plans(path)] == [STUDY, STUDY, BOTH, BOTH]
-    _save(writer, path, DropSeasonForm(character_id="marcus", season=AUTUMN))
+    drop = DropSeasonForm(character_id="marcus", season=AUTUMN)
+    said = [_asked(path, drop).asked({"which": each}).says for each in ("once", "rest")]
+    assert ["Winter 1220" in each for each in said] == [False, True]
+    _save(writer, path, drop)
     assert [each.season for each in plans(path)] == ["Spring", "Summer", "Winter"]
+    # Neither answer to a question asked before the drop plans the season anew.
+    for which_ones in ("once", "rest"):
+        assert _asked(path, which.command({"which": which_ones})) is None
+
+
+def test_the_rest_of_a_run_stays_as_long_as_it_is(writer: SingleWriter, path: Path):
+    given: dict[str, Any] = {"for": "until", "until": 4}
+    _save(writer, path, _plan(), **given)
+    asked = _asked(path, _run_from(SUMMER)).asked({})
+    assert _named(asked)["For"] == "Until done"
+    until = next(each for each in asked.questions if each.key == "until")
+    assert until.note == "9 seasons to a score of 4. 8 are planned."
+    given = {"for": "several", "times": 2}
+    _save(writer, path, _plan(SPRING_AFTER, "elder"), **given)
+    fixed = _asked(path, _run_from(SPRING_AFTER, "elder")).asked({})
+    (length,) = (each.choices for each in fixed.questions if each.key == "for")
+    assert [each.label for each in length] == ["This season and 1 after it"]
 
 
 def test_until_done_says_how_far_off_it_is(writer: SingleWriter, path: Path):
@@ -418,6 +445,9 @@ def test_a_default_is_set_and_taken_back(writer: SingleWriter, path: Path):
     _save(writer, path, form, activity="by_rule")
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "grog").record.default_plan is None
+    # One who has plans has a default as well.
+    form = DefaultPlanForm(character_id="elder")
+    _save(writer, path, form, activity="exposure", first="ab_brawl")
 
 
 def test_nobody_plans_for_the_dead_or_for_one_being_made(tmp_path: Path):

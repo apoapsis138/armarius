@@ -13,9 +13,10 @@ from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from ..markup import escape
 from ..port import Act, SectionView
-from .acts import table_section, under_table, wire_row_actions
+from .acts import table_section, wire_row_actions
 from .picks import Picks
 from .places import at
+from .row_tables import under_table
 from .sections import dim_line
 from .sheet_parts import TextBlock
 from .style.pieces import serif

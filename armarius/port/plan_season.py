@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import Final
+from typing import Final, Literal
 
-from ..calendarium import SeasonYear, next_season, season_of
+from ..calendarium import SeasonYear, days_in, next_season, season_of
 from ..catalog import Catalog
 from ..commands import (
     PlanSeason,
@@ -63,8 +63,9 @@ from .subject import Subject, subject
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
-#: The value of a Place nobody has said, and of a default the rules give.
-_UNSAID, _BY_RULE = "unsaid", "by_rule"
+#: The value of a Place nobody has said, which no record has for an id, and of a
+#: default the rules give.
+_UNSAID, _BY_RULE = "(unsaid)", "by_rule"
 #: How many of the activities someone last spent a season at are listed first.
 _MOST_RECENT: Final = 3
 
@@ -115,8 +116,9 @@ class PlanSeasonForm:
     character_id: str
     #: None for the first one nobody planned.
     season: SeasonYear | None = None
-    #: Whether what is planned for the rest of its run changes too.
-    later: bool = False
+    #: What it must find planned already, to change: that season's plan, or the
+    #: rest of its run too. Empty for a season that may have none.
+    changes: Literal["", "one", "run"] = ""
     #: Whether it starts from what they did last before it.
     repeats: bool = False
 
@@ -136,13 +138,15 @@ class PlanSeasonForm:
             open_to_it = season in free if held is None else not held.applied
             if season is None or not open_to_it:
                 return None
+            run = rest_of_run(season, plans) if self.changes == "run" else ()
+            if self.changes and held is None or len(run) == 1:
+                return None
             starts = last_before(season, plans) if self.repeats else held
             if self.repeats and starts is None:
                 return None
             was = starts.activity if starts else None
             places, place = _places(saga, viewer, catalog, found, starts)
             asks = _asks(saga, viewer, found, was)
-        run = rest_of_run(season, plans) if self.later else ()
         planning = _Planning(
             found=found,
             plans=plans,
@@ -151,7 +155,7 @@ class PlanSeasonForm:
             season=season,
             held=held,
             was=was,
-            run=run if len(run) > 1 else (),
+            run=run,
             places=places,
             place=place,
             asks=asks,
@@ -277,12 +281,15 @@ class _Planning:
                 refusal = command.why_not(self.found.context, self.plans)
         if refusal is not None:
             asking.wrong(str(refusal))
-        lost = time_lost(self.found.character, season, days)
+        tables: tuple[SectionView, ...] = ()
+        if 0 <= days <= days_in(season):
+            lost = time_lost(self.found.character, season, days)
+            tables = would_give(self.found.context, activity, lost)
         return (
             replace(
                 asking.asked(),
                 says="",
-                tables=would_give(self.found.context, activity, lost),
+                tables=tables,
                 facts=(self._owed(season.year, refusal),),
             ),
             command,
@@ -300,12 +307,15 @@ class _Planning:
     ) -> tuple[int, int | None]:
         """How many seasons it is for, or the score it goes on to."""
         goal = self.held.goal if self.held and self.run else None
-        offered = {_ONCE: "This season only", _SEVERAL: "Several seasons"}
+        offered = {
+            _ONCE: "This season only",
+            _SEVERAL: "Several seasons",
+            _UNTIL: "Until done",
+        }
         if self.run:
-            # A run that goes on to a score keeps one.
+            # It changes the seasons there are, and adds and drops none.
             many = f"This season and {len(self.run) - 1} after it"
-            offered = {} if goal else {_REST: many}
-        offered[_UNTIL] = "Until done"
+            offered = {_UNTIL: offered[_UNTIL]} if goal else {_REST: many}
         picked = asking.pick("for", "For", offered, next(iter(offered)))
         if picked == _SEVERAL:
             return asking.number("times", "Seasons", 2), None
@@ -321,6 +331,8 @@ class _Planning:
         if activity and season_hindrance(context, activity) is None:
             last = asking.questions[-1]
             said = how_far(context, activity, until)[1]
+            if self.run:
+                said += f" {len(self.run)} are planned."
             asking.questions[-1] = replace(last, note=said)
         return 1, until
 
@@ -470,7 +482,9 @@ class EditSeasonForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> ActRequest | None:
-        alone = PlanSeasonForm(character_id=self.character_id, season=self.season)
+        alone = PlanSeasonForm(
+            character_id=self.character_id, season=self.season, changes="one"
+        )
         with saga.snapshot():
             read = planner(saga, viewer, self.character_id, catalog)
             run = rest_of_run(self.season, read[1]) if read else ()
@@ -480,20 +494,20 @@ class EditSeasonForm:
             return None
 
         def build(answers: Mapping[str, Answer]) -> ActForm:
-            return replace(alone, later=_changes_later(answers))
+            return replace(alone, changes="run") if _has_later(answers) else alone
 
         return FormRequest[ActForm](
             title=f"Edit {self.season}",
-            asks=lambda _: Asked(questions=(_which_of(run),)),
+            asks=lambda _: Asked(questions=(_which_of(run, "Change"),)),
             build=build,
             confirm="Continue",
         )
 
 
-def _which_of(run: tuple[SeasonPlan, ...]) -> Question:
+def _which_of(run: tuple[SeasonPlan, ...], label: str) -> Question:
     return Question(
         key="which",
-        label="Change",
+        label=label,
         kind="pick",
         now=_ONCE,
         choices=(
@@ -504,7 +518,7 @@ def _which_of(run: tuple[SeasonPlan, ...]) -> Question:
     )
 
 
-def _changes_later(answers: Mapping[str, Answer]) -> bool:
+def _has_later(answers: Mapping[str, Answer]) -> bool:
     return text(answers, "which") == _REST
 
 
@@ -523,22 +537,27 @@ class DropSeasonForm:
         run = rest_of_run(self.season, read[1]) if read else ()
         if read is None or not run:
             return None
-        found, _ = read
+        found, last = read[0], when(run[-1])
         doing = season_label(found.context, run[0].activity)
-        question = (_which_of(run),) if len(run) > 1 else ()
+        question = (_which_of(run, "Drop"),) if len(run) > 1 else ()
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            dropped = str(self.season)
+            if _has_later(given):
+                dropped += f" to {last}"
+            says = f"{doing} won't be planned for {dropped} any more."
+            return Asked(questions=question, says=says)
+
         return FormRequest(
             title=f"Drop {self.season}?",
-            asks=lambda _: Asked(
-                questions=question,
-                says=f"{doing} won't be planned for {self.season} any more.",
-            ),
+            asks=asks,
             build=lambda answers: PlanSeason(
                 actor=found.actor,
                 read=found.read,
                 character_id=self.character_id,
                 season=self.season,
                 activity=None,
-                later=_changes_later(answers),
+                later=_has_later(answers),
             ),
             confirm="Drop",
         )
@@ -559,7 +578,8 @@ class DefaultPlanForm:
             if read is None or read[0].standing != "storyguide":
                 return None
             found, plans = read
-            own = found.character.default_plan
+            own, who = found.character.default_plan, self.character_id
+            read_of_them = RecordsRead({who: found.read.versions[who]})
             asks = _asks(saga, viewer, found, own)
         context = found.context
         unset = replace(context, character=replace(found.character, default_plan=None))
@@ -581,8 +601,8 @@ class DefaultPlanForm:
             asks=lambda given: worked_out(given)[0],
             build=lambda answers: SetDefaultPlan(
                 actor=found.actor,
-                read=found.read,
-                character_id=self.character_id,
+                read=read_of_them,
+                character_id=who,
                 activity=worked_out(answers)[1],
             ),
             confirm="Save",

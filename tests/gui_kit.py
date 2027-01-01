@@ -333,5 +333,6 @@ def picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) -> 
     )
     titles: list[str] = []
     field.click()
-    assert field.text() == name and window.ask is before
+    # A field may say more of it than its list does: "Awareness (score 1)".
+    assert field.text().startswith(name) and window.ask is before
     return titles[0]

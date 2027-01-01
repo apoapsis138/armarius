@@ -49,7 +49,7 @@ def place_rows(
         _place_table(grid, questions, rows)
         return
     lines = [(question, rows[question.key]) for question in questions]
-    form_lines.place(grid, lines, listing=listing)
+    form_lines.place(grid, lines, p, listing=listing)
 
 
 def _place_table(
@@ -100,7 +100,7 @@ def _place_switches(
         row.label.hide()
         if isinstance(field := row.field.widget, ToggleSwitch) and field.quick:
             ticks.append(field.quick)
-    _clear(grid, held.union(ticks))
+    form_lines.clear(grid, held.union(ticks))
     lines: list[tuple[QWidget, ...]] = []
     group, middle = "", Qt.AlignmentFlag.AlignHCenter
     for question in questions:
@@ -132,12 +132,3 @@ def _place_switches(
     for column, stretch in enumerate((1, 0, 0)):
         grid.setColumnStretch(column, stretch)
     tick_chosen(ticks)
-
-
-def _clear(grid: QGridLayout, held: set[QWidget]) -> None:
-    """Empty `grid`, and be rid of what is in it but `held`."""
-    while (item := grid.takeAt(0)) is not None:
-        widget = item.widget()
-        if widget is not None and widget not in held:
-            widget.hide()
-            widget.deleteLater()
