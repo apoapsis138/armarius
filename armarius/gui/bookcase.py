@@ -202,7 +202,7 @@ class Bookcase(QWidget):
         volumes = list(self.volumes.values())
         on = [place for place, each in enumerate(volumes) if each.hasFocus()]
         key = Qt.Key(event.key())
-        if key in (Qt.Key.Key_Home, Qt.Key.Key_End):
+        if volumes and key in (Qt.Key.Key_Home, Qt.Key.Key_End):
             to = 0 if key == Qt.Key.Key_Home else len(volumes) - 1
         elif on and key in _STEPS:
             to = max(0, min(on[0] + _STEPS[key], len(volumes) - 1))

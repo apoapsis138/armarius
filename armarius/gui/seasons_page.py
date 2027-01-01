@@ -14,7 +14,6 @@ from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton, QTableView, QVBoxLayout, QWidget
-from shiboken6 import isValid
 
 from ..port import Act, SectionView
 from ..port.seasons_page import PlayedPart, PlayedSeason, SeasonsView, YearsChapter
@@ -133,6 +132,8 @@ class SeasonsPage(QWidget):
 
         def open_volume(key: str) -> None:
             self._let_go(in_volume)
+            for listed in in_volume:
+                self.picks.clear_listed(listed)
             view = self._read(int(key))
             self.volumes[chapter.title] = int(key)
             in_volume.clear()
@@ -217,20 +218,16 @@ class SeasonsPage(QWidget):
             view.resizeRowsToContents, Qt.ConnectionType.QueuedConnection
         )
 
-        def mark(key: str) -> None:
-            # It goes with its volume, and the page stays.
-            if isValid(view):
-                mark_key(view, key)
-
         def open_character() -> None:
             if self.picks.chosen is not None:
                 self._open_character(self.picks.chosen.key)
 
-        self.picks.listed(listed.key, mark)
+        self.picks.listed(listed.key, partial(mark_key, view))
         opens = [("Open Character", open_character)]
         wire_row_actions(view, {}, opens, self.ask, chosen)
         if self._chosen is not None and self._chosen in keyed:
             self.picks.choose(*self._chosen, quietly=True)
+            self._chosen = None
         return at(view, listed.key)
 
     def _folding(self, title: str, listed: SectionView) -> QWidget:

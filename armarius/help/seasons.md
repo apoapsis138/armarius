@@ -143,7 +143,7 @@ What everyone did with each season the saga has played. Open it from the **Seaso
 
 Each year has a chapter, the last one first, and in it the last season comes first. The years are counted from the first season anyone you know of did something in.
 
-Every ten finished years fold into one chapter with a bookcase, a volume for each year. Click a volume to read its year under the bookcase. From the keyboard, the arrow keys, `Home` and `End` move along the shelf, and `Enter` opens a volume. **Undo Advance** takes its season off the page, and unfolds the ten years if the last of them is no longer finished.
+Every ten finished years fold into one chapter with a bookcase, a volume for each year. Click a volume to read its year. From the keyboard, the arrow keys, `Home` and `End` move along the shelf, and `Enter` opens a volume. **Undo Advance** takes its season off the page, and unfolds the ten years again if it was the only season played after them.
 
 ### A season
 <!-- help: seasons-page-season -->
@@ -157,7 +157,7 @@ Click a row to read it in the Inspector. Right-click it for **Open Character**.
 ### What you can see
 <!-- help: seasons-page-who-sees -->
 
-The page has only characters you know of. What a season gave someone is shown to their player, and to a storyguide who runs them. A book still being written is named to its author and the storyguide, and everyone else reads only "Writing". A book, teacher or Place you don't know of is left out.
+The page has only characters you know of. What a season gave someone is shown to their player, and to a storyguide who runs them. A book that isn't finished is named only to the player of its author and to the storyguide who runs whoever has it. Everyone else reads only what kind of season it was. A book, teacher or Place you don't know of is left out.
 
 # Lessons
 <!-- help: lessons -->

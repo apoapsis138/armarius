@@ -353,13 +353,14 @@ def chapters_of(years: Collection[int]) -> tuple[YearsChapter, ...]:
     than ten have a chapter each."""
     if not years:
         return ()
-    first, last = min(years), max(years)
+    played = sorted(set(years))
+    first, last = played[0], played[-1]
     unfolded = first + (last - first) // DECADE * DECADE
-    single = [each for each in sorted(years, reverse=True) if each >= unfolded]
+    single = [each for each in reversed(played) if each >= unfolded]
     found = [YearsChapter(title=str(each), years=(each,)) for each in single]
     for start in range(unfolded - DECADE, first - 1, -DECADE):
         span = range(start, start + DECADE)
-        if within := tuple(each for each in sorted(years) if each in span):
+        if within := tuple(each for each in played if each in span):
             title = f"{start}\u2013{span[-1]}"
             found.append(YearsChapter(title=title, years=within, is_decade=True))
     return tuple(found)

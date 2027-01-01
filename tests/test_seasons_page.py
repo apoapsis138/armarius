@@ -30,6 +30,7 @@ from armarius.records import (
     Book,
     Character,
     Covenant,
+    Disclosure,
     Grant,
     Place,
     PlanGain,
@@ -38,7 +39,7 @@ from armarius.records import (
     SeasonPlan,
 )
 from armarius.seats import DESKTOP, Viewer
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaStore
 
 CATALOG = load_definitive_edition()
 ANA, BEN = Viewer("ana", "player"), Viewer("ben", "player")
@@ -147,18 +148,21 @@ def test_a_hidden_character_changes_nothing_a_player_is_shown(tmp_path: Path):
 def test_what_they_did_names_no_book_teacher_or_place_its_reader_cant_know(
     tmp_path: Path, viewer: Viewer
 ):
-    """A book still being written or copied is its author's and its holder's
-    storyguide's alone."""
+    """A book still being written or copied is for the player of the character
+    it says wrote it, and whichever storyguide runs its holder."""
     written = book("UNFINISHED-SUMMA", JOCOSA, points=3, author_id="jocosa")
+    copied = book("UNFINISHED-COPY", JOCOSA, points=3, author="Bonisagus")
     hidden = book("SECRET-BOOK", HIDDEN)
     path = new_saga(
         tmp_path,
-        *(MARCUS, JOCOSA, GUNTER, HIDDEN, MASTER, TOWER, written, hidden),
+        *(MARCUS, JOCOSA, GUNTER, HIDDEN, MASTER, TOWER, written, copied, hidden),
         played(MARCUS, book_id=hidden.id, activity=READS, place_id="tower"),
         played(JOCOSA, book_id=written.id, activity=READS),
+        played(JOCOSA, season="Autumn", book_id=copied.id, activity=READS),
         played(GUNTER, teacher_id="master", activity=TAUGHT, place_id="tower"),
     )
     said = repr(page(path, viewer))
+    assert ("UNFINISHED-COPY" in said) == (viewer not in (ANA, BEN))
     assert ("UNFINISHED-SUMMA" in said) == (viewer != ANA)
     assert ("SECRET-BOOK" in said) == (viewer == OTHER)
     assert ("SECRET-MASTER" in said) == (viewer == OTHER)
@@ -167,6 +171,15 @@ def test_what_they_did_names_no_book_teacher_or_place_its_reader_cant_know(
     did = {row[0]: row[1] for row in cells(parts(page(path, viewer))["table"])}
     if viewer == ANA:
         assert did == {"Gunter": "Taught", "Jocosa": "Reading", "Marcus": "Reading"}
+
+
+def test_a_player_told_a_hidden_teachers_name_has_it_here_too(tmp_path: Path):
+    lesson = played(MARCUS, teacher_id="master", activity=TAUGHT)
+    path = new_saga(tmp_path, MARCUS, MASTER, lesson)
+    with SagaStore.open(path) as store, store.write() as tx:
+        tx.disclose(Disclosure(record_id="master", player_id=ANA.id))
+    for viewer, did in ((ANA, "Taught by SECRET-MASTER"), (BEN, "Taught")):
+        assert cells(parts(page(path, viewer))["table"])[0][1] == did
 
 
 def test_a_player_reads_what_a_season_gave_of_their_own_characters_alone(

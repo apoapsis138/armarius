@@ -189,6 +189,14 @@ def test_a_volume_opens_its_year_by_mouse_and_by_keyboard(
     window.redraw_in_place()
     assert open_years(window) == ["1216"]
     assert "Magic Theory +16 xp" in words(page(window))
+    # A choice made before that is made again once, not each time.
+    (volume,) = [each for each in tables(page(window)) if each.isVisible()]
+    click_row(volume.parentWidget(), "Marcus")
+    window.redraw_in_place()
+    assert "Winter 1216" in words(codex(window).inspector)
+    for year in ("1211", "1216"):
+        QTest.mouseClick(case(window)[year], Qt.MouseButton.LeftButton)
+        assert "Winter 1216" not in words(codex(window).inspector)
 
 
 def test_only_the_year_on_show_is_read_and_one_unread_is_asked_for_again(
