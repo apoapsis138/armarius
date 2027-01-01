@@ -249,7 +249,7 @@ class Changes:
         if box.outcome is None:
             opening.close()
         if isinstance(box.outcome, Applied):
-            cautions.turn_off(request.caution, box.tick, win.tell)
+            cautions.turn_off(request.caution, box.tick, win, win.tell)
             self._tell(box.request.done(box.answers, box.outcome))
         return self.show(box.outcome)
 

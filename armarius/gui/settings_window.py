@@ -466,7 +466,6 @@ def open_settings_window(
     """Bring `current` forward if still open, or open a new SettingsWindow,
     which takes the keyboard only if `activate`."""
     if current is not None and shiboken6.isValid(current) and current.isVisible():
-        current.cautions.refresh()
         current.raise_()
         current.activateWindow()
         return current

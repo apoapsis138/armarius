@@ -28,10 +28,13 @@ def is_off(caution: Caution | None) -> bool:
 
 
 def turn_off(
-    caution: Caution | None, tick: QCheckBox | None, tell: Callable[[str, str], None]
+    caution: Caution | None,
+    tick: QCheckBox | None,
+    window: QWidget,
+    tell: Callable[[str, str], None],
 ) -> None:
-    """Ask `caution` no more if `tick` says so; `tell` is told if that can't be
-    kept."""
+    """Ask `caution` no more if `tick` says so, and say it in any Settings that
+    `window` has open; `tell` is told if that can't be kept."""
     if caution is None or tick is None or not tick.isChecked():
         return
     try:
@@ -41,6 +44,8 @@ def turn_off(
         from .notice import reason
 
         tell("This Choice Wasn't Saved", reason(error, paths.settings_file()))
+    for part in window.findChildren(CautionsPart):
+        part.refresh()
 
 
 def tick_over(column: QVBoxLayout, caution: Caution | None) -> QCheckBox | None:

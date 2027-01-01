@@ -233,7 +233,7 @@ def test_a_question_is_turned_off_by_its_own_tick_and_reset_in_settings(
     click_row(window.page(), "18")
     press_on(inspector(window), "Advance Here")
     assert titles == [TO_THE_COUNCIL]
-    window.open_settings()
+    # Settings, open beside the page all along, says so at once.
     assert part.isVisible()
     settings.close()
     # The one tick is for Advance Until too.
