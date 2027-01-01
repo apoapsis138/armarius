@@ -65,6 +65,7 @@ from armarius.port import (
     saga_content_view,
     saga_view,
 )
+from armarius.port.diary import DiaryAsk
 from armarius.port.identity import SetScoreForm
 from armarius.port.month_grid import MonthGridView
 from armarius.port.pages import Page, PageAsk, PageKind, read_page
@@ -194,7 +195,8 @@ def everything_sent(saga: SagaReader, writer: SingleWriter, viewer: Viewer) -> s
         return read_answer(json.loads(json.dumps(said)), listings)
 
     who = [each.record.id for each in saga.find(Character)]
-    asks = [PageAsk(kind="saga"), PageAsk(kind="content")]
+    asks: list[Asking] = [PageAsk(kind="saga"), PageAsk(kind="content")]
+    asks += [DiaryAsk(character_id=each) for each in who]
     asks += [PageAsk(kind="sheet", character_id=each) for each in who]
     asks += [PageAsk(kind="worksheet", character_id=each) for each in who]
     sent = [ask(each) for each in asks]
@@ -291,6 +293,12 @@ def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:
     [
         {"": "PageAsk", "kind": "sheet", "character_id": "../saga"},
         {"": "PageAsk", "kind": "diary"},
+        {"": "DiaryAsk", "character_id": "ch-ana", "search": "x" * 101},
+        {"": "DiaryAsk", "character_id": "ch-ana", "older": -1},
+        {"": "DiaryAsk", "character_id": "ch-ana", "older": 10**9},
+        {"": "DiaryAsk", "character_id": "ch-ana", "activity": "Gaming"},
+        {"": "DiaryAsk", "character_id": "../saga"},
+        {"": "DiaryAsk"},
         {"": "SetPortrait", "picture": "x"},
         {"": "SubmitForm", "form_id": "f-1", "given": {"trait": 1.5}},
         {"": "SubmitForm", "form_id": "f-1", "given": {"trait": "\ud800"}},

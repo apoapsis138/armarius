@@ -13,6 +13,7 @@ import pytest
 from conftest import (
     Falls,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     saga_snapshot,
     writer_on,
@@ -60,7 +61,7 @@ from armarius.records import Character, TakenEntry
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
-from armarius.seats import Viewer, seat_view
+from armarius.seats import Viewer
 from armarius.store import SagaReader
 
 Answer = Literal["applied"] | RefusedFor
@@ -164,7 +165,7 @@ def test_an_injury_a_botch_aggravates_is_told_as_the_roll_is(tmp_path: Path) -> 
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "bens").record.lingering_injury_aggravated
         told = {
-            viewer.id: [entry.words for entry in seat_view(saga, viewer).diary]
+            viewer.id: [entry.words for entry in diary_read(saga, viewer)]
             for viewer in (
                 Viewer("ben", "player"),
                 Viewer("sg", "storyguide"),

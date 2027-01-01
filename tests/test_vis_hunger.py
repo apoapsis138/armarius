@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, KeepAsIs, assert_refused_unchanged
+from conftest import INFO, KeepAsIs, assert_refused_unchanged, diary_read
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from seat_permissions_kit import ANA, ANAS, BEN, BENS, OTHER_SG, SEEDED, SG
@@ -56,7 +56,7 @@ from armarius.rules import (
     check_raw_vis,
     fatigue_level,
 )
-from armarius.seats import Viewer, seat_view
+from armarius.seats import Viewer
 from armarius.store import SagaReader
 
 THIRST = {
@@ -125,7 +125,7 @@ def set_to(writer: SingleWriter, path: Path, to: SagaDate) -> None:
 
 def diary(path: Path, viewer: Viewer) -> list[str]:
     with SagaReader.open(path) as saga:
-        return [entry.words for entry in seat_view(saga, viewer).diary]
+        return [entry.words for entry in diary_read(saga, viewer)]
 
 
 def test_a_year_without_vis_leaves_them_dazed_and_one_pawn_makes_them_tired(

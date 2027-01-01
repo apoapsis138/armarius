@@ -9,7 +9,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, saga_snapshot
+from conftest import INFO, assert_refused_unchanged, diary_read, saga_snapshot
 from creation_kit import TAUGHT
 from gui_kit import (
     FLAMMA,
@@ -69,7 +69,7 @@ from armarius.records import (
     Record,
     Secret,
 )
-from armarius.seats import TABLE, Viewer, seat_view
+from armarius.seats import TABLE, Viewer
 from armarius.store import SagaReader
 from armarius.store.pictures import folder_of
 
@@ -724,7 +724,7 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     with SagaReader.open(path) as reader:
         diary = " ".join(entry.words for entry in reader.diary())
         assert reader.get(Character, PIA.id).record.secrets
-        assert "Secret" not in repr(seat_view(reader, Viewer("ana", "player")).diary)
+        assert "Secret" not in repr(diary_read(reader, Viewer("ana", "player")))
     assert "A Secret of Pia's was deleted." in diary
     assert not any(each in diary for each in ("Lineage", "Debt", "sea", "wolves"))
 

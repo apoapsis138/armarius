@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Mapping
-from dataclasses import asdict, replace
+from dataclasses import replace
 from typing import Annotated, Any, Final, Literal, Self, TypedDict, cast
 
 from pydantic import (
@@ -250,7 +250,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 3
+PROTOCOL_VERSION = 4
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -2695,12 +2695,6 @@ class WireRecord(TypedDict):
     fields: dict[str, object]
 
 
-class WireDiaryEntry(TypedDict):
-    date: dict[str, object]
-    actor: str | None
-    words: str
-
-
 class WireSeatView(TypedDict):
     """A `SeatView` as a message carries it. The host builds this shape; a
     seat's app takes nothing about it on trust until `parse_remote_view` has
@@ -2710,7 +2704,6 @@ class WireSeatView(TypedDict):
     info: dict[str, object]
     records: list[WireRecord]
     pictures: list[str]
-    diary: list[WireDiaryEntry]
 
 
 def _json_object(values: Mapping[str, object]) -> dict[str, object]:
@@ -2731,14 +2724,6 @@ def serialize_seat_view(view: SeatView) -> WireSeatView:
             for rec in view.records
         ],
         "pictures": sorted(view.pictures),
-        "diary": [
-            {
-                "date": asdict(entry.date),
-                "actor": entry.actor,
-                "words": entry.words,
-            }
-            for entry in view.diary
-        ],
     }
 
 

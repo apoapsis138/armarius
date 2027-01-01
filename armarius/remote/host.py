@@ -58,7 +58,7 @@ from ..commands import (
 )
 from ..commands.writer import Request
 from ..rules import Check
-from ..seats import Role, SeatView, Viewer, names_told, seat_view
+from ..seats import Role, SeatView, Viewer, diary_grew, names_told, seat_view
 from ..store import (
     InvalidRecord,
     MissingRecord,
@@ -834,10 +834,24 @@ class RemoteHost:
         self._view_cache[key] = read
         return read
 
+    def _read_news(
+        self, seat_id: str, role: Role, last: SeatView | None
+    ) -> tuple[_ReadView, bool]:
+        """The seat's view, and whether its Diary has grown since `last`. For
+        the worker alone."""
+        assert self._reader is not None
+        with self._reader.snapshot():
+            read = self._read_view(seat_id, role)
+            grew = last is not None and diary_grew(
+                self._reader, Viewer(seat_id, role), last.change_counter
+            )
+        return read, grew
+
     async def _push_view(self, session: _Session, *, always: bool = False) -> None:
         """Send a connection its seat's view as it is now, with the role if
         that has changed; if neither has since the last, nor the entries the
-        saga is played by, nor whom its pages may name, only `always`."""
+        saga is played by, nor whom its pages may name, nor the Diary it may
+        read, only `always`."""
         async with session.view_lock:
             session.view_owed = False
             while not session.closed and session.seat_id and session.role:
@@ -846,8 +860,13 @@ class RemoteHost:
                     await self._end_session(session)
                     return
                 try:
-                    read = await self._in_worker(
-                        partial(self._read_view, session.seat_id, state.role)
+                    read, grew = await self._in_worker(
+                        partial(
+                            self._read_news,
+                            session.seat_id,
+                            state.role,
+                            session.last_view,
+                        )
                     )
                 except StoreError:
                     log.exception("Failed to build seat view for %s.", session.seat_id)
@@ -857,12 +876,14 @@ class RemoteHost:
                 if (
                     not always
                     and same_role
+                    and not grew
                     and prev is not None
                     and session.last_catalog is read.catalog
                     and session.last_names == read.names
                     and replace(prev, change_counter=read.view.change_counter)
                     == read.view
                 ):
+                    session.last_view = read.view
                     return
                 told = None if same_role and not always else state.role
                 if await self._send_safe(

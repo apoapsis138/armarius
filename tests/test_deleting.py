@@ -10,7 +10,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import assert_refused_unchanged, diary_read, new_saga, writer_on
 from seat_permissions_kit import (
     ANA,
     BEN,
@@ -35,7 +35,7 @@ from armarius.commands import (
 )
 from armarius.port import DeleteCharacterForm, character_sheet
 from armarius.records import Book, Character, PlanSubject, VisLot
-from armarius.seats import DESKTOP, Viewer, seat_view
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 from armarius.store.kinds import KINDS
 
@@ -91,7 +91,7 @@ def test_deleting_removes_the_record_for_good_and_keeps_a_line_nobody_reads(
         assert saga.look_up("bens") is None
         assert [entry.words for entry in saga.diary()] == ["Bonisagus was deleted."]
         for viewer in (DESKTOP, Viewer("sg", "storyguide"), Viewer("ben", "player")):
-            assert seat_view(saga, viewer).diary == ()
+            assert diary_read(saga, viewer) == ()
     # An edit already on its way finds nobody, whoever sent it.
     gone = [put(writer, actor, replace(BENS, name="Back")) for actor in (BEN, SG)]
     assert [outcome(each) for each in gone] == ["not permitted"] * 2

@@ -8,9 +8,9 @@ than hidden when it is drawn, and nothing says that something was left out.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import MISSING, InitVar, dataclass, fields, replace
-from functools import cached_property
+from functools import cache, cached_property
 from typing import cast, final
 
 from ..records import (
@@ -58,8 +58,6 @@ class SeatView:
     records: tuple[SeenRecord, ...]
     #: The Pictures the records show: the only ones the viewer may ask for.
     pictures: frozenset[str]
-    #: Oldest first.
-    diary: tuple[SeenEntry, ...]
 
 
 #: What a value the viewer may not read is projected to.
@@ -210,20 +208,18 @@ def as_read_by[R: Record](viewer: Viewer, kept: R) -> R | None:
     return as_seen(kept, viewer.standing(kept), lambda _: False).record
 
 
-def _reads_entry(
-    entry: DiaryEntry, viewer: Viewer, run: frozenset[str], played: frozenset[str]
-) -> bool:
+def _reads_entry(entry: DiaryEntry, viewer: Viewer, has: Callable[[str], bool]) -> bool:
     """Whether `viewer` may read `entry`: anyone, if it is marked for every
     seat; a storyguide, if they run every record it is about; or the player
-    who asked for the change as a player, if they play every one. Being able to
-    read a record isn't enough, since its entries are in its storyguide's words."""
+    who asked for the change as a player, if they play every one. `has` says
+    whether they run or play one. Being able to read a record isn't enough,
+    since its entries are in its storyguide's words."""
     if entry.read_by_all:
         return True
     if entry.about is None:
         return False
-    if viewer.role == "storyguide":
-        return entry.about <= run
-    return _asked_as_player(entry, viewer) and entry.about <= played
+    asked = viewer.role == "storyguide" or _asked_as_player(entry, viewer)
+    return asked and all(map(has, entry.about))
 
 
 def _asked_as_player(entry: DiaryEntry, viewer: Viewer) -> bool:
@@ -354,6 +350,36 @@ def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
         return frozenset(each for each in named if each[1])
 
 
+def seen_entries(
+    saga: SagaReads, viewer: Viewer, entries: Iterable[DiaryEntry]
+) -> Iterator[SeenEntry]:
+    """Those of the saga's Diary `entries` that `viewer` may read, in the order
+    given. Nothing says that one was left out. For use within a snapshot."""
+    reader = _Reader.of(saga, viewer)
+
+    @cache
+    def has(record_id: str) -> bool:
+        stored = saga.look_up(record_id)
+        return (
+            stored is not None
+            and (viewer.runs(stored.record) or viewer.plays(stored.record))
+            and reader.reads(stored.record)
+        )
+
+    return (
+        _seen_entry(entry, viewer)
+        for entry in entries
+        if _reads_entry(entry, viewer, has)
+    )
+
+
+def diary_grew(saga: SagaReads, viewer: Viewer, since: int) -> bool:
+    """Whether a Diary entry `viewer` may read was written after the change
+    counter `since`, which their seat view doesn't say."""
+    with saga.snapshot():
+        return any(seen_entries(saga, viewer, saga.diary_since(since)))
+
+
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
     """Whether `viewer` is a storyguide who may be told, outside the Diary, what
     an entry of it about these records says."""
@@ -402,7 +428,7 @@ def shows_picture(saga: SagaReads, viewer: Viewer, name: str) -> bool:
 def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatView:
     """The saga as `viewer` may have it, as one commit left it."""
     with saga.snapshot():
-        counter, info, diary = saga.change_counter, saga.info(), saga.diary()
+        counter, info = saga.change_counter, saga.info()
         kept: list[tuple[str, Stored[Record]]] = [
             (kind.name, stored) for kind in KINDS for stored in saga.find(kind.record)
         ]
@@ -411,8 +437,6 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
     reader = _Reader(viewer, every.__getitem__, lambda: people, table)
     mine = [(k, s) for k, s in kept if reader.reads(s.record)]
     ids = frozenset(stored.record.id for _, stored in mine)
-    run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
-    played = frozenset(s.record.id for _, s in mine if viewer.plays(s.record))
     project = _Projection(table, ids.__contains__, lambda _, read: read)
     records: list[SeenRecord] = []
     pictures: set[str] = set()
@@ -430,9 +454,4 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         ),
         records=tuple(records),
         pictures=frozenset(pictures),
-        diary=tuple(
-            _seen_entry(entry, viewer)
-            for entry in diary
-            if _reads_entry(entry, viewer, run, played)
-        ),
     )

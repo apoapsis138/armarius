@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import assert_refused_unchanged, diary_read, new_saga, writer_on
 from lesson_kit import (
     ANA,
     AWARENESS,
@@ -493,7 +493,7 @@ def test_one_who_plans_for_both_plans_both_at_once_or_neither(
     assert {each.place_id for each in theirs + hers} == {"library"}
     assert {each.teacher_id for each in hers} == {"otto"}
     with SagaReader.open(path) as saga:
-        told = [entry.words for entry in seat_view(saga, PLAYER).diary][-2:]
+        told = [entry.words for entry in diary_read(saga, PLAYER)][-2:]
     assert told == [
         "Otto is to spend 2 seasons from Spring 1220 to Summer 1220 in Teaching"
         " Awareness.",

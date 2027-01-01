@@ -49,7 +49,8 @@ from armarius.records import (
 )
 from armarius.rules.dice import SeededDice
 from armarius.rules.taking import with_copy_ids, with_realms
-from armarius.store import KINDS, SagaReader, SagaStore, SeatAuthReader
+from armarius.seats import SeenEntry, Viewer, seen_entries
+from armarius.store import KINDS, SagaReader, SagaReads, SagaStore, SeatAuthReader
 from armarius.store.snapshot import snapshot_path
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
@@ -156,6 +157,12 @@ def writer_on(path: Path, **options: Any) -> Iterator[SingleWriter]:
         yield single
     finally:
         single.close()
+
+
+def diary_read(saga: SagaReads, viewer: Viewer) -> tuple[SeenEntry, ...]:
+    """All of the saga's Diary that `viewer` may read, oldest first."""
+    with saga.snapshot():
+        return tuple(seen_entries(saga, viewer, saga.diary()))
 
 
 def saga_snapshot(path: Path) -> tuple[object, ...]:

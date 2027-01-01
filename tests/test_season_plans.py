@@ -14,6 +14,7 @@ import pytest
 from conftest import (
     MAY_CAST,
     assert_refused_unchanged,
+    diary_read,
     drop_books,
     new_saga,
     without_parens,
@@ -152,7 +153,7 @@ def kept(path: Path) -> tuple[SagaInfo, list[Record]]:
 
 def diary(path: Path, viewer: Viewer) -> list[str]:
     with SagaReader.open(path) as saga:
-        return [entry.words for entry in seat_view(saga, viewer).diary]
+        return [entry.words for entry in diary_read(saga, viewer)]
 
 
 def test_only_whoever_plays_or_runs_a_character_plans_for_them(
