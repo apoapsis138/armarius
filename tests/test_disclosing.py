@@ -27,6 +27,7 @@ from lesson_kit import (
 from season_kit import SPRING, STUDY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
     Command,
@@ -40,6 +41,9 @@ from armarius.commands import (
     UndoAdvance,
     revealed_by_lesson,
 )
+from armarius.port import SectionView, character_sheet
+from armarius.port.care_form import EditCareForm
+from armarius.port.known_names import ForgetNameForm
 from armarius.records import TROUPE, Character, Disclosure, Medic, SeasonPlan
 from armarius.remote.protocol import (
     ForgetNameMsg,
@@ -53,6 +57,7 @@ from armarius.store.transfer import export_saga, import_saga
 PLAYER, OTHERS = Viewer("ana", "player"), Viewer("ben", "player")
 STORYGUIDE, ANOTHER = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
 SUMMER = SeasonYear("Summer", 1220)
+CATALOG = load_definitive_edition()
 
 MARCUS = person("marcus", "Marcus", owner="ana")
 JULIA = person("julia", "Julia", owner="ben", known=True)
@@ -364,3 +369,98 @@ def test_telling_a_name_raises_no_version_of_who_it_is(
     assert read(path, "isolde") == before
     with pytest.raises(ValueError, match="degree"):
         Disclosure(record_id="isolde", player_id="ana", degree=cast(Any, "fully"))
+
+
+def sections(
+    path: Path, who: str, viewer: Viewer, *, for_players: bool = False
+) -> dict[str, SectionView]:
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, viewer, who, CATALOG, for_players=for_players)
+    assert sheet is not None
+    return {each.key: each for each in sheet.sections}
+
+
+def care(path: Path, viewer: Viewer) -> Any:
+    with SagaReader.open(path) as saga:
+        return EditCareForm(character_id="marcus").request(saga, viewer, CATALOG)
+
+
+def test_a_hidden_medic_is_read_as_a_bare_name_and_left_be_by_the_form(
+    path: Path, writer: SingleWriter
+):
+    change(writer, path, "marcus", play_state="In Play")
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+
+    def chirurgeon(viewer: Viewer) -> str:
+        return sections(path, "marcus", viewer)["care"].entries[0].cells[1]
+
+    assert chirurgeon(PLAYER) == "Isolde"
+    assert chirurgeon(STORYGUIDE) == "Isolde (Chirurgy 3)"
+    for viewer in (OTHERS, ANOTHER):
+        assert chirurgeon(viewer) == "—"
+
+    request = care(path, PLAYER)
+    asked = request.asked()
+    assert "isolde" not in repr(asked) and "Chirurgy 3" not in repr(asked)
+    assert repr(asked).count("Isolde") == 1
+    left = {each.key: each.now for each in asked.questions}
+    assert request.command(left).chirurgeon == "keep"
+    assert request.command(left | {"chirurgeon": "nobody"}).chirurgeon is None
+
+
+def test_edit_care_warns_of_each_name_it_would_give_away(
+    path: Path, writer: SingleWriter
+):
+    change(writer, path, "marcus", play_state="In Play")
+    line = (
+        "☞ Marcus's player will know Isolde by name. Nothing else of theirs is shown."
+    )
+
+    def said(viewer: Viewer = STORYGUIDE, **given: Any) -> tuple[str, str]:
+        asked = care(path, viewer).asked(given)
+        return asked.advice, asked.confirm
+
+    assert said() == ("", "")
+    assert said(chirurgeon="who isolde") == (line, "Save and Reveal")
+    assert said(chirurgeon="other") == ("", "")
+    change(writer, path, "marcus", owner=TROUPE)
+    every = line.replace("Marcus's player", "Every player")
+    assert said(chirurgeon="who isolde") == (every, "Save and Reveal")
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    # Known already, so neither keeping them nor naming them anew is news.
+    assert said() == said(chirurgeon="who isolde") == ("", "")
+
+
+def test_their_storyguide_alone_reads_who_knows_a_name_and_has_them_forget_it(
+    path: Path, writer: SingleWriter
+):
+    sam = writer.seats.create_player("Sam", "player").id
+    change(writer, path, "marcus", owner=sam)
+    assert "known_by_name" not in sections(path, "isolde", STORYGUIDE)
+    give(writer, path)
+    join(writer, path)
+    listed = sections(path, "isolde", STORYGUIDE)["known_by_name"]
+    assert [each.cells for each in listed.entries] == [("Sam", "Marcus")]
+    told = Viewer(sam, "player")
+    for viewer, who in ((told, "marcus"), (ANOTHER, "marcus"), (STORYGUIDE, "marcus")):
+        assert "known_by_name" not in sections(path, who, viewer)
+    shown = sections(path, "isolde", STORYGUIDE, for_players=True)
+    assert "known_by_name" not in shown
+
+    (act,) = listed.entries[0].acts
+    assert act.form == ForgetNameForm(character_id="isolde", player_id=sam)
+    with SagaReader.open(path) as saga:
+        for viewer in (told, ANOTHER):
+            assert act.form.request(saga, viewer, CATALOG) is None
+        request: Any = act.form.request(saga, STORYGUIDE, CATALOG)
+    assert request.asked().says == (
+        "Sam will no longer know Isolde by name. This is for memory magic."
+    )
+    done(writer, request.command({}))
+    assert name(path, told) == ""
+    assert "known_by_name" not in sections(path, "isolde", STORYGUIDE)
+    # Once the players know of them, there is nothing to forget by hand.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    assert "known_by_name" in sections(path, "isolde", STORYGUIDE)
+    change(writer, path, "isolde", known=True)
+    assert "known_by_name" not in sections(path, "isolde", STORYGUIDE)

@@ -178,8 +178,9 @@ def _this_season(all_of: _Seasons, found: Subject, view: SectionView) -> Section
             (gives, f"✘ {spent.problem}" if spent.problem else gained or _NOWHERE),
             ("Place", spent.place or _NOWHERE),
         ]
-        if spent.book:
-            facts.insert(2, ("Book", spent.book))
+        for label, of in (("Book", spent.book), ("Teacher", spent.teacher)):
+            if of:
+                facts.insert(2, (label, of))
     if all_of.standing != "anyone":
         if season.default:
             own = found.character.default_plan == season.default.activity

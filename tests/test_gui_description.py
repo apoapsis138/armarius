@@ -11,7 +11,10 @@ from pathlib import Path
 import fixture_saga
 import pytest
 from gui_kit import (
+    answers,
     app_fixture,  # noqa: F401
+    buttons_of,
+    press,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -19,16 +22,18 @@ from gui_kit import (
 )
 from PySide6.QtCore import QBuffer, QIODevice, QPoint, QSize, Qt
 from PySide6.QtGui import QImage, QImageWriter
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QDialog, QLabel
 
+from armarius.commands import Applied, Command, Desk, Put, RecordsRead, SetMedics
 from armarius.gui.characteristic_cards import CharacterHeader
+from armarius.gui.form_window import FormWindow
 from armarius.gui.portrait_frame import Frame
 from armarius.gui.score_bars import Pips, ScoreBar
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character, PersonalityTrait, Secret
+from armarius.records import AbilityXp, Character, Medic, PersonalityTrait, Secret
 from armarius.seats import Viewer
-from armarius.store import SagaStore
+from armarius.store import SagaReader, SagaStore
 
 #: Words that would draw a picture or a link if they were taken for markup.
 SLY = '<img src="file:///c:/x.png"><a href="x">Sly</a> [b]bold[/b]'
@@ -221,3 +226,73 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
         assert header.rect().contains(header.frame.geometry())
         name = header.title.mapTo(header, QPoint(0, 0))
         assert header.frame.geometry().right() < name.x()
+
+
+def test_a_hidden_characters_page_lists_who_knows_their_name_and_forgets_one(
+    window: MainWindow, sagas: Path
+):
+    """The page is drawn again after it, though no record changed."""
+    hidden = Character(
+        id="ch-isolde",
+        name="Isolde",
+        play_state="In Play",
+        abilities=(AbilityXp(id="ab_chirurgy", xp=30),),
+    )
+    played = {"Sam": "Leandro", "Robin": "Alys"}
+    patients = {
+        name: Character(id=f"ch-{name.lower()}", name=name, play_state="In Play")
+        for name in played.values()
+    }
+    path = saga(sagas, records=(hidden, *patients.values()))
+    window.open_saga(path)
+    assert window.saga is not None
+    writer = window.saga.writer
+    assert "Known by Name" not in " ".join(_open(window, hidden.id, "Description"))
+    for name, plays in played.items():
+        owner = writer.seats.create_player(name, "player").id
+        who = replace(patients[plays], owner=owner)
+        read = _read(path, who)
+        _submit(window, Put(actor=Desk(), read=read, record=who, words="Changed."))
+        tended = SetMedics(
+            actor=Desk(),
+            read=_read(path, who),
+            character_id=who.id,
+            chirurgeon=Medic(character_id=hidden.id),
+        )
+        _submit(window, tended)
+
+    said = _open(window, hidden.id, "Description")
+    first = said.index("Known by Name (2)")
+    assert said.index("At a Glance") < first < said.index("Personality Traits (0)")
+    page = _codex(window).pages.currentWidget()
+    assert page is not None
+    assert {"Sam", "Leandro", "Robin", "Alys"} <= set(words(page))
+    forget = buttons_of(page, "known_by_name")["✘ Forget"]
+    assert {each.accessibleName() for each in forget} == {
+        "Forget: Sam",
+        "Forget: Robin",
+    }
+
+    def agree(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Sam will no longer know Isolde by name." in unescape(box.says.text())
+        assert box.cancel.isDefault()
+        press(box, "Forget")
+
+    titles = answers(window, agree)
+    next(x for x in forget if x.accessibleName() == "Forget: Sam").click()
+    QApplication.processEvents()
+    assert titles == ["Forget a Name"]
+    said = words(_codex(window).pages.currentWidget())
+    assert "Known by Name (1)" in said and "Sam" not in said
+
+
+def _read(path: Path, who: Character) -> RecordsRead:
+    with SagaReader.open(path) as reader:
+        return RecordsRead(reader.versions([who.id]))
+
+
+def _submit(window: MainWindow, asked: Command) -> None:
+    assert window.saga is not None
+    done = window.saga.writer.submit(asked).result(5)
+    assert isinstance(done, Applied), done

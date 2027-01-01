@@ -206,6 +206,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
     plain = Shown(manner=Manner(bold=True))
     return {
         "tradition_line": Shown(),
+        "known_by_name": Shown(shows=False),
         "tradition": Shown(manner=bought, symbol=ability),
         "hermetic_background": Shown(),
         "personality_traits": plain,
@@ -357,7 +358,7 @@ TRADITION = "Magical Tradition"
 CHAPTERS: dict[str, Chapter] = {
     "Description": Chapter(
         icon="character",
-        sections=("tradition_line", *PARTS, *HEALTH),
+        sections=("tradition_line", "known_by_name", *PARTS, *HEALTH),
         parts=_description,
     ),
     "Abilities": Chapter(icon="abilities", sections=("abilities",), parts=_abilities),
