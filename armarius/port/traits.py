@@ -26,6 +26,7 @@ from ..rules import (
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import called, deleting, number, saving, signed
+from .deeds import NoteDeedForm
 from .description import keyed_reputations, told_apart, type_name
 from .entered_dice import (
     DICE_ENTER,
@@ -594,10 +595,11 @@ def with_reputation_acts(found: Subject, listed: SectionView) -> SectionView:
         form=ReputationForm(character_id=id),
         in_full="Add a Reputation",
     )
+    note = Act(label="Note a Deed", form=NoteDeedForm(character_id=id))
     return replace(
         listed,
         entries=entries,
-        acts=(add,) if runs else (),
+        acts=(add, note) if runs else (),
         entry_acts=("Edit", "Delete") if runs else (),
         then=(rolls,) if entries else (),
     )

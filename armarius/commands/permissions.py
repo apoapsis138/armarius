@@ -36,6 +36,7 @@ from .creation import (
     FinishCreation,
 )
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .deeds import NoteDeed
 from .deleting import Delete
 from .edits import Create, Put, SetPortrait
 from .experience import (
@@ -247,6 +248,7 @@ def _runs_the_character(
     | AwardConfidence
     | Delete
     | EditRawVis
+    | NoteDeed
     | PlanSeason
     | RaiseConfidenceScore
     | RemoveWound
@@ -397,6 +399,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SetTaintedVisUsed: _runs_the_character,
     ConsumeVisPawn: _may_act_for,
     RaiseConfidenceScore: _runs_the_character,
+    NoteDeed: _runs_the_character,
     PlanSeason: _may_plan_season,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,

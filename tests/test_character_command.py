@@ -32,6 +32,7 @@ from armarius.commands import (
     Desk,
     DrawOnReserves,
     DropVirtueOrFlaw,
+    NoteDeed,
     RaiseConfidenceScore,
     RecordsRead,
     RefundCreationXp,
@@ -60,7 +61,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import NO_AURA, Check, RuleContext
+from armarius.rules import NO_AURA, Check, DeedFor, RuleContext
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -142,6 +143,14 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
         AwardConfidence,
         {"points": 1, "bonus": 2},
         "An award has at most one bonus point.",
+    ),
+    (
+        NoteDeed,
+        {
+            "deed": "Slew a dragon",
+            "to": DeedFor(content="Brave", type="table_reputation_local", bad=False),
+        },
+        "Darius has no such Reputation.",
     ),
     (DrawOnReserves, {}, "Darius is still In Creation and can't tire."),
     (

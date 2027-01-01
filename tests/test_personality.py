@@ -372,10 +372,10 @@ def pack(tmp_path: Path) -> Catalog:
 
 
 def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: Catalog):
-    """DE p. 52: they come from the entry, so they are never saved, and one
-    stands beside the character's own of the same content and type. A roll
+    """DE p. 52: they come from the entry, so they are never saved, and the
+    character's own of the same content and type stands in place of one. A roll
     names the entry alone, whether or not it was given for free."""
-    bath, york = (ref("vf_house_outcast", d) for d in ("Bath", "York"))
+    york = ref("vf_house_outcast", "York")
     free = Grant(reason="A gift", book="House Rules", page=9)
     entries = (
         taken_as("vf_house_outcast", "Bath"),
@@ -396,7 +396,6 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     known = held_reputations(context)
     assert [(k.content, k.bad) for k in known if k.given_by == york] == [
         ("Exile from York", True),
-        (DRAGONS, False),
     ]
     assert {k.type for k in known if k.given_by is None and k.bad} == {CHURCH}
     # Nobody is an exile from a place that isn't chosen yet.
@@ -415,8 +414,6 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     for roll in (
         exile,
         replace(exile, step=4),
-        asked,
-        replace(asked, given_by=bath),
         replace(asked, given_by=None),
     ):
         result = ask(path, roll, 5, catalog=pack)
@@ -428,12 +425,10 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     assert found == [
         ("Outcast from York: Exile from York", 9, 9, "Ease Factor (Every guild)"),
         ("Outcast from York: Exile from York", 9, 9, "Ease Factor (Same guild)"),
-        (f"Outcast from York: {DRAGONS}", 7, 9, "Ease Factor (Same town)"),
-        (f"Outcast from Bath: {DRAGONS}", 7, 9, "Ease Factor (Same town)"),
         (f"Reputation: {DRAGONS}", 8, 28, "Ease Factor (Same town)"),
     ]
 
-    gone = replace(asked, read=RecordsRead({"ch": 3}))
+    gone = replace(exile, read=RecordsRead({"ch": 3}))
     dropped = Put(
         actor=Desk(), read=RecordsRead({"ch": 2}), record=DARIUS, words="Forgiven."
     )
