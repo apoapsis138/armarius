@@ -313,6 +313,50 @@ A master shows one apprentice how to do their work (DE pp. 377-378). An Art can'
 - **The master gains** Exposure to the Ability, and the season counts as work.
 - **The apprentice** can't earn a living, so the season isn't work for them.
 
+### Writing
+<!-- help: ways-writing -->
+
+A character writes a [summa or a tractatus](help:book-kinds) about an Art or an Ability (DE pp. 379-380).
+
+- **To write at all** they need a score of 5 in the Art or 2 in the Ability, 5 in the language they write in, and 1 in Artes Liberales.
+- **Quality:** Communication + 6, and 3 more for a Good Teacher.
+- **They gain** Exposure to one or two Abilities or Arts they use in the work.
+- **Language:** the book is in Latin if they can write in it. If not, it is in the language they know best, and Armarius says so on the form.
+
+**A tractatus** takes one season. On one subject a character can write as many as half their score in an Ability, or a fifth of their score in an Art, rounded up.
+
+**A summa** has a Level you choose as it is begun, up to half the author's score. It can't be changed later.
+
+- **A lower Level** makes a better book. Each Level under half their score adds 1 to the Quality for an Art, or 3 for an Ability. That can't more than double the Quality.
+- **Each season** puts points toward it equal to Communication + the author's score in the language. It is finished when they come to its Level for an Art, or five times its Level for an Ability.
+
+For example, Quintus has a score of 24 in Ignem, a Communication of -1 and a Language of 5. A summa of Level 12 takes three seasons at 4 points each, and has a Quality of 5. One of Level 6 takes two seasons, and has a Quality of 10 (DE p. 380).
+
+### Copying
+<!-- help: ways-copying -->
+
+A character copies a book that they or their covenant own (DE pp. 380-381). They gain Exposure as a writer does.
+
+- **Carefully:** one tractatus in a season, or 6 + Profession: Scribe points toward a summa. The copy is as good as the original.
+- **Quickly:** three times as fast. That is three tractatus in a season, the same one or different ones, or 18 + 3 times Profession: Scribe points toward a summa. Each copy's Quality is 1 lower.
+
+To copy several tractatus in one season, choose **Quickly**, and then pick the others. Pick a book again for another copy of it.
+
+A summa needs as many points to copy as to write.
+
+Anyone can copy a book, but a scribe without the right skills [corrupts the copy](help:corrupted-books). Armarius says what they lack before you save the plan. They need:
+
+- a score of 3 in the book's language and 1 in Artes Liberales;
+- for an Art or Parma Magica, 1 in Magic Theory;
+- for a Supernatural Ability, 1 in it or in the Lore of its realm.
+
+### Books not finished
+<!-- help: ways-unfinished-books -->
+
+A book that takes more than one season is kept with the points it has so far. Nobody can read it or copy it until it is finished. Its maker can leave it and go on with it in any later season, or never. To go on with one, pick it under **Book** on [Plan Season](help:plan-season). Under **For**, choose **Until done** to plan every season it still needs. Until it is finished it stays with them, and its author, kind, subject, Level and language can't be changed.
+
+Only the player of whoever is at work on it and the storyguide can see it. Anyone else who can see the character sees that they are writing or copying, and not what.
+
 ### Supernatural Abilities
 <!-- help: ways-supernatural -->
 
@@ -339,6 +383,9 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 <!-- help: ways-readings -->
 
 - **One reader for each copy.** The book doesn't say how many can read a copy in one season. Armarius takes one, and their storyguide can let others share it. Another copy of the same book is free for someone else.
+- **Able to read and write.** The book asks a scribe to "be able to read and write the language" (DE p. 381). Armarius takes that as a score of 1 in Artes Liberales, for an author as well.
+- **A season cut short.** Each month lost takes a third off the points toward a summa, rounded up, as it does off what they learn. Of three quick copies, each takes a month. A tractatus written or copied on its own is finished in whatever is left of the season.
+- **Carefully, then quickly.** A copy begun carefully and gone on with quickly has the lower Quality.
 - **Unable to read.** Wisdom from Ignorance needs a book they are "unable to read". Armarius takes that as a score under 4 in its language, or none in Artes Liberales.
 - **The same tractatus.** A copy counts as the same one if its title, author and subject are the same.
 - **One language for a class.** The book asks for a common language, and doesn't say how well each must know it. Armarius asks for a score of 1, and for the same language throughout. If the teacher is exposed to a language, that is the one they teach in. It doesn't count a language close to another.

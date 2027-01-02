@@ -149,9 +149,9 @@ def test_what_they_did_names_no_book_teacher_or_place_its_reader_cant_know(
     tmp_path: Path, viewer: Viewer
 ):
     """A book still being written or copied is for the player of the character
-    it says wrote it, and whichever storyguide runs its holder."""
-    written = book("UNFINISHED-SUMMA", JOCOSA, points=3, author_id="jocosa")
-    copied = book("UNFINISHED-COPY", JOCOSA, points=3, author="Bonisagus")
+    at work on it, whoever wrote it, and whichever storyguide runs its holder."""
+    written = book("UNFINISHED-SUMMA", JOCOSA, points=3, maker_id="jocosa")
+    copied = book("UNFINISHED-COPY", JOCOSA, points=3, author_id="jocosa")
     hidden = book("SECRET-BOOK", HIDDEN)
     path = new_saga(
         tmp_path,

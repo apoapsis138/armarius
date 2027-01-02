@@ -134,6 +134,7 @@ from .lessons import (
     lesson_of,
     students_by_teacher,
 )
+from .making import copied_for, in_their_season, made_of
 from .permissions import (
     HOST_ONLY_COMMANDS,
     PENDING_REMOTE_WIRE,
@@ -165,7 +166,7 @@ from .raw_vis import (
     SetTaintedVisUsed,
     TaintMark,
 )
-from .reading import OpenBook, books_had, in_their_season, opened
+from .reading import OpenBook, books_had, opened
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
@@ -460,6 +461,7 @@ __all__ = [
     "books_had",
     "clean_saga_line",
     "condition_clears_on",
+    "copied_for",
     "current_saga_details",
     "current_settings_state",
     "draft_of",
@@ -475,6 +477,7 @@ __all__ = [
     "lesson_among",
     "lesson_given",
     "lesson_of",
+    "made_of",
     "may_fall_short",
     "opened",
     "place_held",

@@ -97,6 +97,9 @@ class _Projection:
             named = value.character_id if isinstance(value, Medic) else value
             if isinstance(named, str) and not self.knows(named):
                 return None
+            if isinstance(named, tuple):
+                ids = cast(tuple[str, ...], named)
+                return tuple(each for each in ids if self.knows(each))
         return self._value(value, standing)
 
     def _value(self, value: object, standing: Standing) -> object:
@@ -282,9 +285,9 @@ class _Reader:
         if not isinstance(record, Book) or self.viewer.runs(subject):
             return True
         if record.points is not None:
-            # Still being written, it is its author's and its holder's storyguide's.
-            return record.author_id is not None and self.viewer.plays(
-                self.find(record.author_id)
+            # Unfinished, it is its writer's or copier's and its holder's storyguide's.
+            return record.maker_id is not None and self.viewer.plays(
+                self.find(record.maker_id)
             )
         return record.covenant_id is None or record.covenant_id in self._lives_at
 

@@ -202,7 +202,8 @@ def could_give(context: RuleContext, subject: PlanSubject | None) -> Iterator[Ac
 
 def asks_whose_subject(context: RuleContext, subject: PlanSubject) -> bool:
     """Whether something they hold makes them better at one part of the Ability
-    and worse at the rest, so that training another asks which it is."""
+    and worse at the rest, so that training another in it, or writing about it,
+    asks which it is."""
     if subject.ability_id is None:
         return False
     asked = frozenset((_THEIR_SUBJECT, _ANOTHER_SUBJECT))
@@ -375,14 +376,20 @@ def _mastery(master: RuleContext, activity: Activity) -> Iterator[Line]:
     """Their score in what they train another in. Only whose subject it is
     changes it, since the Ability is passed on and not used (DE pp. 69, 105)."""
     subject = activity.subjects[0]
-    assert subject.ability_id is not None
     score = subject_score(master, subject)
     yield _line("mastery", "Master's score", score, TRAINING_CITATION)
-    if activity.in_their_subject is None:
+    yield from concentration(master, subject, activity.in_their_subject)
+
+
+def concentration(
+    context: RuleContext, subject: PlanSubject, in_their_subject: bool | None
+) -> Iterator[Line]:
+    """What `asks_whose_subject` changes of their score, once that is said."""
+    if in_their_subject is None or subject.ability_id is None:
         return
-    said = _THEIR_SUBJECT if activity.in_their_subject else _ANOTHER_SUBJECT
+    said = _THEIR_SUBJECT if in_their_subject else _ANOTHER_SUBJECT
     lines, _ = collect_modifiers(
-        replace(master, claimed_circumstances=frozenset((said,))),
+        replace(context, claimed_circumstances=frozenset((said,))),
         "ability",
         subject.ability_id,
         detail=subject.detail,

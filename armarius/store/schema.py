@@ -883,8 +883,17 @@ _V40 = (
     """,
 )
 
-#: The saga keeps requests to be taught. None from before this has any.
+#: A book still being written or copied keeps who is at it, and a Season plan the
+#: book it makes. Neither has any in a saga that is brought up to this.
 _V41 = (
+    "ALTER TABLE book ADD COLUMN maker_id TEXT REFERENCES character (id)",
+    "CREATE INDEX book_maker ON book (maker_id)",
+    "ALTER TABLE season_plan ADD COLUMN making_id TEXT REFERENCES book (id)",
+    "CREATE INDEX season_plan_making ON season_plan (making_id)",
+)
+
+#: The saga keeps requests to be taught. None from before this has any.
+_V42 = (
     """CREATE TABLE teaching_request (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL DEFAULT 'teaching_request'
@@ -943,4 +952,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V39),
     _statements(_V40),
     _statements(_V41),
+    _statements(_V42),
 )

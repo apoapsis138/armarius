@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from conftest import drop_books, drop_requests, without_parens
+from conftest import drop_books, drop_requests, without_making, without_parens
 
 from armarius.store.schema import MIGRATIONS
 
@@ -21,6 +21,9 @@ def set_user_version(path: Path, version: int) -> None:
     if 0 < version < 35:
         drop_books(raw)
     elif 0 < version < 41:
+        drop_requests(raw)
+        without_making(raw)
+    elif version == 41:
         drop_requests(raw)
     raw.execute("DROP TABLE IF EXISTS disclosure")
     if 0 < version < 30:

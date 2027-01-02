@@ -887,24 +887,28 @@ class Transaction:
         return version
 
     def forget_author(self, character_id: str) -> None:
-        """Link every book that character wrote to nobody. No reader is ever told
-        of the link, so each book keeps its version: a new one with nothing else
-        new would tell them that somebody hidden wrote it."""
+        """Link every book that character wrote, or is at work on, to nobody. No
+        reader is ever told of the link, so each book keeps its version: a new one
+        with nothing else new would tell them that somebody hidden wrote it."""
         with self._all_or_nothing():
             self._change()
             self._connection.execute(
-                "UPDATE book SET author_id = NULL WHERE author_id = ?", (character_id,)
+                "UPDATE book SET author_id = nullif(author_id, ?1), "
+                "maker_id = nullif(maker_id, ?1) WHERE ?1 IN (author_id, maker_id)",
+                (character_id,),
             )
 
     def forget_book(self, book_id: str) -> None:
-        """Leave every plan to read that book with none. Who reads a plan may be
-        shown no book in it, so each keeps its version: a new one with nothing
-        else new would tell them that there was one. A change to a plan that
-        still names the book is refused, as it links to nothing."""
+        """Leave every plan to read that book, or to go on making it, with none.
+        Who reads a plan may be shown no book in it, so each keeps its version: a
+        new one with nothing else new would tell them that there was one. A change
+        to a plan that still names the book is refused, as it links to nothing."""
         with self._all_or_nothing():
             self._change()
             self._connection.execute(
-                "UPDATE season_plan SET book_id = NULL WHERE book_id = ?", (book_id,)
+                "UPDATE season_plan SET book_id = nullif(book_id, ?1), "
+                "making_id = nullif(making_id, ?1) WHERE ?1 IN (book_id, making_id)",
+                (book_id,),
             )
 
     def forget_teacher(self, character_id: str) -> None:
