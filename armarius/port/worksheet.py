@@ -312,7 +312,7 @@ def _experience(
         ids = {stage.id for stage in step.stages}
         if step == steps[-1]:
             ids |= stepless
-        budget, beside = budget_of(context, step), step.beside
+        budget = budget_of(context, step)
         touched = any(is_begun(character, stage.id) for stage in step.stages)
         mine = [check for check in checks if check.stage in ids]
         if touched:
@@ -321,48 +321,8 @@ def _experience(
                 replace(each, mark="☞") if each.unspent and each.mark == "○" else each
                 for each in mine
             ]
-        acts: list[Act] = []
         settled = (parens,) if parens and step.stage == trained else ()
-        if settled and may_edit_lineage(found):
-            choose = ChooseParensForm(character_id=character.id)
-            acts.append(Act(label="Choose Parens", form=choose))
-        if beside:
-            acts.append(
-                Act(
-                    label=beside.label(),
-                    form=OneAbilityForm(
-                        character_id=found.character.id, stage=beside.id
-                    ),
-                )
-            )
-        if any(
-            isinstance(each, SampleChildhood) and each.stage == step.stage.id
-            for each in context.catalog.entries.values()
-        ):
-            acts.append(
-                Act(
-                    label="Use a sample childhood",
-                    form=SampleChildhoodForm(
-                        character_id=found.character.id, stage=step.stage.id
-                    ),
-                )
-            )
-        shared = shared_apprenticeship(context, step.stage)
-        if shared is not None and shared.share == "abandoned":
-            if may_write(found, "apprenticed_at"):
-                acts.append(
-                    Act(
-                        label="Edit Age of Apprenticeship",
-                        form=ApprenticeshipAgeForm(character_id=found.character.id),
-                    )
-                )
-            if may_write(found, "abandoned_at"):
-                acts.append(
-                    Act(
-                        label="Edit Age Abandoned At",
-                        form=AbandonedAgeForm(character_id=found.character.id),
-                    )
-                )
+        acts = _experience_acts(found, step, has_parens=bool(settled))
         seasons = step_seasons(found, spent, step.stage, [s.stage.id for s in steps])
         planned = is_by_seasons(context, step.stage)
         if step.stage.follows and not planned:
@@ -398,6 +358,51 @@ def _experience(
             table=xp_table_view(found, step) if spends and step.is_typed else None,
             acts=tuple(acts),
         )
+
+
+def _experience_acts(found: Subject, step: XpStep, *, has_parens: bool) -> list[Act]:
+    """What may be done on a step of experience, but for spending its points."""
+    context, beside = found.context, step.beside
+    acts: list[Act] = []
+    if has_parens and may_edit_lineage(found):
+        choose = ChooseParensForm(character_id=found.character.id)
+        acts.append(Act(label="Choose Parens", form=choose))
+    if beside:
+        acts.append(
+            Act(
+                label=beside.label(),
+                form=OneAbilityForm(character_id=found.character.id, stage=beside.id),
+            )
+        )
+    if any(
+        isinstance(each, SampleChildhood) and each.stage == step.stage.id
+        for each in context.catalog.entries.values()
+    ):
+        acts.append(
+            Act(
+                label="Use a sample childhood",
+                form=SampleChildhoodForm(
+                    character_id=found.character.id, stage=step.stage.id
+                ),
+            )
+        )
+    shared = shared_apprenticeship(context, step.stage)
+    if shared is not None and shared.share == "abandoned":
+        if may_write(found, "apprenticed_at"):
+            acts.append(
+                Act(
+                    label="Edit Age of Apprenticeship",
+                    form=ApprenticeshipAgeForm(character_id=found.character.id),
+                )
+            )
+        if may_write(found, "abandoned_at"):
+            acts.append(
+                Act(
+                    label="Edit Age Abandoned At",
+                    form=AbandonedAgeForm(character_id=found.character.id),
+                )
+            )
+    return acts
 
 
 def _follows_step(

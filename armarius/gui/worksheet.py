@@ -32,7 +32,6 @@ from ..port import (
     Budget,
     Edit,
     Entry,
-    Fact,
     Passage,
     Picked,
     SectionView,
@@ -45,13 +44,14 @@ from ..port import (
 from ..rules import Check, Mark, as_art
 from .acts import list_buttons, table_section
 from .arts_grid import arts_key
+from .budget_view import BudgetView, book_text
 from .cards import PageHeader, edit_button
 from .image_cache import cached_image
 from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
 from .places import Place, at
 from .plain_text import set_plain_tooltip
-from .points_strip import MeterBar, PointsStrip, fit_bars
+from .points_strip import PointsStrip
 from .row_tables import row_table
 from .sections import fact_grid, link_line, section
 from .sheet_parts import TextBlock
@@ -428,14 +428,6 @@ def step_mark(mark: Mark, p: Palette) -> QIcon:
     return QIcon(_step_mark_pixmap(mark, p[MARK_COLOURS[mark]]))
 
 
-def book_text(words: str, p: Palette) -> TextBlock:
-    """Markup in the book face at the value size, as a sheet's running text
-    is; a mark, which the book face hasn't, from the symbol face."""
-    block = TextBlock(words, p)
-    block.setFont(serif(VALUE, symbols=True))
-    return block
-
-
 def _lines(passage: Passage, p: Palette) -> TextBlock:
     """A passage's lines, indented and in a fixed-pitch font."""
     return TextBlock("\n".join(f"  {escape(it)}" for it in passage.lines), p, mono=True)
@@ -466,43 +458,3 @@ def checks_view(checks: Sequence[Check], p: Palette, book_codes: BookCodes) -> Q
         grid.addWidget(said, row, 0)
         grid.addWidget(page, row, 1, corner)
     return box
-
-
-class BudgetView(QWidget):
-    """How a step's points stand: its bars, its facts and its lines of words,
-    shown again as they are typed in the step's table."""
-
-    def __init__(self, p: Palette, choose: Callable[[str], None] | None = None) -> None:
-        super().__init__()
-        self.p, self._choose = p, choose
-        self.budget = Budget(meters=())
-        self.bars: list[MeterBar] = []
-        self._under: QWidget | None = None
-        self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(0, 0, 0, 0)
-        self.column.setSpacing(S)
-
-    def show_budget(self, budget: Budget) -> None:
-        added = fit_bars(self.bars, budget.meters, partial(MeterBar, p=self.p))
-        start = len(self.bars) - len(added)
-        for offset, bar in enumerate(added):
-            self.column.insertWidget(start + offset, bar)
-        said = budget.facts, budget.phrases
-        if said != (self.budget.facts, self.budget.phrases):
-            self._say(*said)
-        self.budget = budget
-
-    def _say(self, facts: Sequence[Fact], phrases: Sequence[str]) -> None:
-        if self._under is not None:
-            self.column.removeWidget(self._under)
-            self._under.hide()
-            self._under.deleteLater()
-        self._under = QWidget()
-        column = QVBoxLayout(self._under)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(XS)
-        if facts:
-            column.addWidget(fact_grid(facts, self.p, choose=self._choose))
-        if phrases:
-            column.addWidget(book_text(escape("\n".join(phrases)), self.p))
-        self.column.addWidget(self._under)
