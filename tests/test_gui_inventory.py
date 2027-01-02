@@ -382,8 +382,9 @@ def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: P
     assert "✘ Corrupted, so nobody can learn from it." in _inspected(window)
     menu = _menu_at(_table_of(window, "Books"), "The Burnt Codex")
     assert _items(menu) == [*OWN_ACTS, "---", "Add Book"]
-    menu.actions()[0].trigger()
+    chosen = menu.actions()[0]
     menu.close()
+    chosen.trigger()
     QApplication.processEvents()
     mended = books()["The Burnt Codex"]
     assert (mended.kind, mended.level, mended.corrupted) == ("tractatus", None, False)

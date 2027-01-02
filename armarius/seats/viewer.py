@@ -4,8 +4,9 @@ them by, and the role they hold now."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, NamedTuple
 
+from ..diary_lines import Removal
 from ..records import (
     HOST,
     TROUPE,
@@ -43,6 +44,15 @@ class Viewer:
     def is_player(self, actor: str) -> bool:
         """Whether `actor` names this viewer, in the player role."""
         return self.is_named_player and actor == self.id
+
+    def is_actor(self, actor: str, *, as_player: bool) -> bool:
+        """Whether that is how the Diary names this viewer, in the role they have:
+        the host by no name at all, as `TABLE` is never named."""
+        if as_player:
+            return self.is_player(actor)
+        return self.role == "storyguide" and actor == (
+            "" if self.id == HOST else self.id
+        )
 
     def was_told(self, told: Disclosure) -> bool:
         """Whether it was to this viewer, in the player role, or to every player."""
@@ -87,6 +97,34 @@ class Viewer:
         if self.runs(record):
             return "storyguide"
         return "player" if self.plays(record) else "anyone"
+
+
+class TypedActs(NamedTuple):
+    """What a viewer who plays or runs a character may do with an entry typed in
+    their Diary, whether or not it is Removed."""
+
+    edit: bool = False
+    remove: bool = False
+    put_back: bool = False
+
+
+def typed_acts(
+    viewer: Viewer, writer: str, removal: Removal | None, *, by_player: bool
+) -> TypedActs:
+    """Its writer, in the role they wrote it in, edits it. They Remove it, and a
+    storyguide a player's. Whoever Removed it puts it back, and any storyguide, so
+    that no player brings back what a storyguide took out. Until it is Removed,
+    putting it back is for whoever may Remove it: to ask tells nobody else of it."""
+    runs = viewer.role == "storyguide"
+    own = viewer.is_actor(writer, as_player=by_player)
+    remove = own or (runs and by_player)
+    return TypedActs(
+        edit=own,
+        remove=remove,
+        put_back=runs or viewer.is_actor(removal.by, as_player=removal.as_player)
+        if removal
+        else remove,
+    )
 
 
 def may_take(standing: Standing, play_state: PlayState) -> bool:

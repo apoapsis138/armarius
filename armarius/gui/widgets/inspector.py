@@ -64,6 +64,8 @@ class Manner:
     #: Whether a passage is a bold title over dotted lines, or plain lines with
     #: its names in bold wherever they stand.
     listed: Literal["dotted", "plain"] = "dotted"
+    #: Whether the facts' names have no colon, and the note is in their ink.
+    quiet: bool = False
 
 
 class Inspect(Protocol):
@@ -96,9 +98,10 @@ def summary_markup(
     """Format a port `Summary` (with optional `Breakdown` and `Citation`) into
     the app's markup for the Inspector, `manner` saying how it is set out.
     `problem` is something wrong with its page, said under its facts."""
-    label = "b" if manner.bold else "$label"
+    label, colon = "b" if manner.bold else "$label", "" if manner.quiet else ":"
     facts = [
-        f"[{label}]{escape(fact.label)}:[/] {escape(fact.value) if fact.value else '—'}"
+        f"[{label}]{escape(fact.label)}{colon}[/] "
+        f"{escape(fact.value) if fact.value else '—'}"
         for fact in summary.facts
     ]
     if manner.total_last:
@@ -108,7 +111,11 @@ def summary_markup(
     facts[: manner.together] = [" ".join(facts[: manner.together])] if facts else []
     if problem:
         facts.append(marked(f"✘ {problem}"))
-    facts += [marked(f"{each.mark} {each.words}") for each in summary.remarks]
+    facts += [
+        f"{marked(each.mark)} {f'[b]{escape(each.opens)}[/]' if each.opens else ''}"
+        f"{escape(each.words)}"
+        for each in summary.remarks
+    ]
     terms: list[str] = []
     if breakdown is not None:
         for term in breakdown.terms:
@@ -117,7 +124,7 @@ def summary_markup(
                 f"[$label]{escape(term.label)}:[/] {term.amount:+d} [dim]({where})[/]"
             )
         terms += [f"[dim]{escape(note)}[/]" for note in breakdown.notes]
-    description = [markdown_text(summary.description)] if summary.description else []
+    description = [_described(summary)] if summary.description else []
     if citation is not None and manner.source == "aside":
         description.append(f"[dim]({escape(citation.printed_with(book_codes))})[/]")
     named = f"[b]{escape(summary.title)}[/] [dim]{escape(summary.subtitle)}[/]"
@@ -132,17 +139,31 @@ def summary_markup(
         ]
         for each in summary.passages
     ]
+    note = escape(summary.note)
     parts = [
         *passages,
         *((terms, facts) if manner.total_last else (facts, terms)),
         description,
-        [escape(summary.note)] if summary.note else [],
+        [f"[$label]{note}[/]" if manner.quiet else note] if note else [],
     ]
     if citation is not None and manner.source == "line":
         parts.append([f"[$label]Source:[/] [i]{escape(citation.in_full)}[/i]"])
     if idle:
         parts.append([f"[dim]{IDLE_HINT}[/]"])
     return "\n\n".join("\n".join(part) for part in parts if part)
+
+
+def _described(summary: Summary) -> str:
+    """Its description, with the titles of books in italic."""
+    if summary.titles is None:
+        return markdown_text(summary.description)
+    told, rest = "", summary.description
+    for title in summary.titles:
+        before, found, after = rest.partition(title)
+        if found:
+            told += f"{escape(before)}[i]{escape(title)}[/i]"
+            rest = after
+    return told + escape(rest)
 
 
 def _named(passage: Passage, line: str) -> str:

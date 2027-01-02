@@ -3,6 +3,7 @@ it gave, each in words its reader may have."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
@@ -40,7 +41,8 @@ from armarius.commands import (
 from armarius.port.diary import DiaryAsk, diary_page
 from armarius.records import Activity, BookWork, Character, PlanSubject, Record
 from armarius.seats import HOST, SeenEntry, Viewer
-from armarius.store import SagaReader, SagaStore
+from armarius.store import InvalidRecord, SagaReader, SagaStore
+from armarius.store.transfer import export_saga, import_saga
 
 PLAYER, BEN = Viewer("ana", "player"), Viewer("ben", "player")
 THEIRS, ANOTHER = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
@@ -53,6 +55,7 @@ ISOLDE = person(
     abilities=scores(awareness=5, teaching=1, brawl=5),
 )
 HIDDEN_HOME = replace(HOME, known=False, storyguide_id="sg")
+TITLE = ("On Watching",)
 GAINED = "They gained 7 xp: 7 in Awareness."
 NAMED = f"Marcus spent Spring 1220 reading On Watching. {GAINED}"
 UNNAMED_BOOK = f"Marcus spent Spring 1220 reading a book. {GAINED}"
@@ -114,6 +117,14 @@ def _seasons(path: Path, viewer: Viewer, who: str = "marcus") -> list[SeenEntry]
     return [each for each in page.entries if each.activity]
 
 
+def _briefs(
+    path: Path, viewer: Viewer, who: str = "marcus"
+) -> list[tuple[str, str, tuple[str, ...]]]:
+    """Each season in short."""
+    briefs = [each.brief for each in _seasons(path, viewer, who)]
+    return [(each.did, each.gained, each.titles) for each in briefs if each]
+
+
 def _words(path: Path, viewer: Viewer) -> list[str]:
     return [each.words for each in _seasons(path, viewer)]
 
@@ -126,12 +137,14 @@ def test_a_book_read_is_named_to_whoever_knows_it_and_after_it_is_gone(tmp_path:
         _applied(advance(writer, path))
     (line,) = _seasons(path, PLAYER)
     assert (line.words, line.activity, line.bookkeeping) == (NAMED, "Study", False)
+    assert _briefs(path, PLAYER) == [("Read On Watching", "7 xp in Awareness", TITLE)]
     # The host who looks as a player does plays nobody here.
     assert _words(path, Viewer(HOST, "player")) == _words(path, BEN) == []
 
     _put(path, HIDDEN_HOME)
     told = {viewer: _words(path, viewer) for viewer in (PLAYER, THEIRS, ANOTHER)}
     assert told == {PLAYER: [UNNAMED_BOOK], THEIRS: [NAMED], ANOTHER: [UNNAMED_BOOK]}
+    assert _briefs(path, PLAYER) == [("Read a book", "7 xp in Awareness", ())]
 
     # Whoever it was hidden from as it went stays untold, and so does whoever
     # becomes a storyguide or the character's player later.
@@ -278,6 +291,25 @@ def test_a_book_made_is_named_to_whoever_knows_it_and_once_undone(tmp_path: Path
     with SagaReader.open(path) as saga:
         assert not saga.versions([copy.id])
     assert named() == [False, True, False]
+
+
+def test_an_export_keeps_a_season_in_short(tmp_path: Path):
+    path = new_saga(tmp_path, HALL, HOME, SCRIBE, OWLS)
+    with _seated(path) as writer:
+        _copy(writer, path, "owls")
+        _applied(advance(writer, path))
+    (short,) = _briefs(path, PLAYER, "scribe")
+    assert short == ("Copying", "2 xp in Dead Language: Latin", ("On Owls",))
+    with SagaReader.open(path) as saga:
+        document = json.loads(export_saga(saga))
+    copy = tmp_path / "copy.armarius"
+    with import_saga(json.dumps(document), copy):
+        pass
+    assert _briefs(copy, PLAYER, "scribe") == [short]
+    (line,) = [each for each in document["diary"] if each["brief"]]
+    line["brief"]["titles"] = ["On Crows"]
+    with pytest.raises(InvalidRecord):
+        import_saga(json.dumps(document), tmp_path / "other.armarius")
 
 
 def test_a_season_not_spent_as_planned_names_no_book(tmp_path: Path):

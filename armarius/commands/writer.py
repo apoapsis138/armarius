@@ -88,6 +88,7 @@ from .command import (
 )
 from .creation import FinishCreation
 from .dates import UndoAdvance
+from .diary_entries import DiaryEntryCommand
 from .edits import Create, Put
 from .hermetic_background import EditHermeticBackground
 from .permissions import PERMISSIONS, Rule, permits
@@ -616,7 +617,7 @@ class SingleWriter:
         rule: Rule | None,
     ) -> Result:
         """Restore the game state from before the last move of the date in one transaction.
-        Returns `NeedsConfirmation` if changes landed after the move and
+        Returns `NeedsConfirmation` if changes it would discard landed after the move and
         `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
         for a Remote seat when another storyguide made changes after it, one of
         the changed records is one the seat can't read or the snapshot can't be
@@ -653,6 +654,13 @@ class SingleWriter:
                 changed, saga_changed = store.changes_since(
                     loaded.advance_change_counter
                 )
+                # What somebody typed in a Diary since, which undo leaves as it is,
+                # takes back nobody's confirmation.
+                confirmed = (
+                    command.confirm_at is not None
+                    and command.confirm_at <= current_counter
+                    and not any(store.changes_since(command.confirm_at))
+                )
                 blocked_for_seat = isinstance(command.actor, Seat) and (
                     store.other_storyguide_changed_since(
                         loaded.advance_change_counter, command.actor.id
@@ -667,7 +675,7 @@ class SingleWriter:
                     LEFT_TO_HOST,
                     "Changes made after the date was moved leave this undo to the host.",
                 )
-            if command.confirm_at != current_counter:
+            if (changed or saga_changed) and not confirmed:
                 return NeedsConfirmation(
                     change_counter=current_counter,
                     changed_records=changed,
@@ -954,7 +962,7 @@ def _keep_account(
         about = _enter(tx, command, viewer, told, read_by_all=command.read_by_all)
         for aside in change.for_storyguide:
             tx.write_diary(actor_name(command.actor), aside, about, kind="aside")
-    elif viewer.role == "storyguide":
+    elif viewer.role == "storyguide" and not isinstance(command, DiaryEntryCommand):
         tx.record_storyguide_change(actor_name(command.actor))
     keep_who_knew(change.saga, tx, tx.removed)
 
@@ -1003,5 +1011,6 @@ def _enter(
         named=line.named,
         source=line.source,
         activity=line.activity,
+        brief=line.brief,
     )
     return about

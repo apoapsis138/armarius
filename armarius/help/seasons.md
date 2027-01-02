@@ -70,7 +70,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 ### When the season ends
 <!-- help: planning-seasons-end -->
 
-Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. The Diary says what the season gave them in all, and in each subject. Undoing the move to the next season puts back every character and every plan.
+Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. The Diary says what the season gave them in all, and in each subject. Undoing the move to the next season puts back every character and every plan. Diary entries about it stay, marked **Undone**, and what someone [wrote by hand](help:diary-write) stays as it is.
 
 Each character's Diary says what they did, the book they read or who taught them, and the experience they gained, in all and in each Ability or Art. Someone who doesn't know of the book or the teacher reads "a book" or "a teacher" instead.
 

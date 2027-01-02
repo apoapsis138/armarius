@@ -62,6 +62,12 @@ def row_table(
     for place, entry in enumerate(listed.entries):
         if entry.ends_apart:
             model.item(place, len(columns) - 1).setData(entry.ends_apart, ENDS_APART)
+        if entry.is_over:
+            for column in range(len(columns)):
+                cell = model.item(place, column)
+                font = cell.font()
+                font.setItalic(True)
+                cell.setFont(font)
         if entry.is_broken:
             name = model.item(place, 0)
             name.setForeground(QColor(p["text-error"]))

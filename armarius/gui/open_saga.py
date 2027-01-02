@@ -29,10 +29,12 @@ from ..rules.dice import SystemDice
 from ..seats import DESKTOP
 from ..store import SagaReader, StoreError
 from .season_turn import SeasonWatch
-from .waiting import waited, when_free
+from .waiting import Deliver, later, waited, when_free
 
 if TYPE_CHECKING:
+    from ..port.diary import DiaryAsk, DiaryPage
     from ..port.pages import Page
+    from .character_sheet import ReadDiary
     from .hosting_session import HostSession
     from .saga_page import SagaPage
     from .source import Source
@@ -208,7 +210,34 @@ def _sheet(
         exports(window) if window.saga is not None else {},
         before,
         open=window.open_character,
+        read_diary=_reads_diary(window),
     )
+
+
+def _reads_diary(window: MainWindow) -> ReadDiary:
+    """Reads it from where the page on show in `window` is read."""
+
+    def read(ask: DiaryAsk, deliver: Deliver[DiaryPage | None]) -> None:
+        source = window.changes.source
+        if source is None:
+            deliver(None)
+            return
+
+        def give_up(error: StoreError) -> None:
+            def fail() -> None:
+                raise error
+
+            if window.changes.source == source:
+                window.reading(fail)
+
+        try:
+            source.diary(ask, deliver)
+        except StoreError as error:
+            deliver(None)
+            # Not at once: the page that asks may still be being drawn.
+            later(window, partial(give_up, error))
+
+    return read
 
 
 def _front(
