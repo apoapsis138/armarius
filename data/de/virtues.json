@@ -1559,6 +1559,9 @@
           "types": [
             "arcane",
             "supernatural"
+          ],
+          "leaves_out": [
+            "ab_true_names"
           ]
         },
         {
@@ -1567,6 +1570,9 @@
           "types": [
             "arcane",
             "supernatural"
+          ],
+          "leaves_out": [
+            "ab_true_names"
           ]
         },
         {
@@ -1575,6 +1581,9 @@
           "types": [
             "arcane",
             "supernatural"
+          ],
+          "leaves_out": [
+            "ab_true_names"
           ]
         }
       ],
@@ -1617,11 +1626,6 @@
           "effect": "+3 against disease",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "None of the three Abilities may be True Names",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -2540,6 +2544,22 @@
             "blank": "abilities",
             "value": "martial"
           }
+        },
+        {
+          "name": "barred_from",
+          "target": "reading_latin",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "arcane"
+          }
+        },
+        {
+          "name": "barred_from",
+          "target": "reading_latin",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
         }
       ],
       "requires": [
@@ -2564,13 +2584,6 @@
             }
           },
           "words": "A Custos can't take the Poor Flaw."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "Latin is spoken only, not read or written, with Arcane or Martial Abilities",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },

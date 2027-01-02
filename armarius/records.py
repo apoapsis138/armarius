@@ -1100,6 +1100,9 @@ class Activity(Kept):
     #: The Arts of the other kind that Secondary Insight gives them one experience
     #: in each of, beside the Art they study (DE pp. 106-107).
     secondary_insight_arts: tuple[Art, ...] = ()
+    #: Whether they read of an Art where it is present (DE p. 110), as a fire is
+    #: for Ignem.
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
         if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
@@ -1126,6 +1129,9 @@ class Activity(Kept):
                     "Only one who trains another says whose subject it is."
                 )
         self._check_insight()
+        _check_flag(self.in_presence_of_art, "in_presence_of_art")
+        if self.in_presence_of_art and not (self.is_reading and self.studies_art):
+            raise ValueError("Only one who reads of an Art is in its presence.")
 
     def _check_insight(self) -> None:
         picks = self.secondary_insight_arts
@@ -1251,6 +1257,9 @@ class SeasonPlan(Record):
     parma_covers_students: bool = True
     #: Whether their storyguide lets them read a book another is reading too.
     book_shared: bool = False
+    #: Whether their storyguide lets it take them past a score that something
+    #: they hold stops them at.
+    limit_lifted: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1276,6 +1285,7 @@ class SeasonPlan(Record):
             or self.book_id
             or self.book_shared
             or self.work_excused
+            or self.limit_lifted
         ):
             raise ValueError(
                 "Only a season to come that they are away for has no activity."
@@ -1283,6 +1293,7 @@ class SeasonPlan(Record):
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
+        _check_flag(self.limit_lifted, "limit_lifted")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):

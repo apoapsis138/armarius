@@ -11,14 +11,14 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Citation, StudyRole, StudySource, TotalKind
+from ..catalog import DE_BOOK, Citation, StopsAt, StudyRole, StudySource, TotalKind
 from ..records import AbilityKey, Character, PlanSubject
 from .abilities import ABILITY_STEP, ability_held, ability_key
 from .breakdown import Breakdown, Line, RatioLine
 from .context import RuleContext, StudyPart
 from .counted_xp import counted_art_xp, counted_xp
 from .experience import with_ability, with_art_xp
-from .modifiers import collect_modifiers, collect_ratios
+from .modifiers import collect_modifiers, collect_ratios, facts_in_force
 from .scores import ART_STEP, xp_for_score
 from .time_lost import NO_TIME_LOST, TimeLost
 
@@ -36,6 +36,8 @@ class Study:
     #: Who teaches them, or wrote what they read. A line of theirs names what
     #: they hold, which not everyone who reads the gain may know.
     teacher: RuleContext | None = None
+    #: Whether they study an Art where it is present.
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
         if self.source == "writing" and self.teacher is not None:
@@ -99,12 +101,34 @@ def study_gain(
         "experience_gained",
         (_line("advancement_total", "Advancement Total", advancement.total),),
     )
+    limits = [stops] if (stops := stopped_at(context, subject)) else []
     if gain_limit is not None:
-        room = _room(context, subject, max(0, gained.total), gain_limit)
+        limits.append(_line("gain_limit", f"Gain Limit of {gain_limit}", gain_limit))
+    if limits:
+        least = min(limits, key=lambda each: each.amount)
+        room = room_to(context, subject, max(0, gained.total), least.amount)
         if room < gained.total:
-            held = _line("gain_limit", f"Gain Limit of {gain_limit}", room)
-            gained = replace(gained, most=held)
+            gained = replace(gained, most=replace(least, amount=room))
     return StudyGain(advancement_total=advancement, experience_gained=gained)
+
+
+def stopped_at(context: RuleContext, subject: PlanSubject) -> Line | None:
+    """The score that something they hold lets study take them no further than in
+    it, as a line; None if nothing does, or their storyguide allows more."""
+    if subject.ability_id is None or context.limit_lifted:
+        return None
+    ability = ability_key(subject.ability_id, subject.detail)
+    found = [
+        Line(
+            source_id=entry.id,
+            label=f"Stopped at {fact.most} by {context.catalog.label(taken)}",
+            amount=fact.most,
+            citation=entry.citation,
+        )
+        for entry, taken, fact in facts_in_force(context, StopsAt)
+        if fact.names(ability)
+    ]
+    return min(found, key=lambda each: each.amount, default=None)
 
 
 def add_experience(character: Character, subject: PlanSubject, xp: int) -> Character:
@@ -148,7 +172,8 @@ def _step(
         parts.append((study.teacher, "teacher"))
     unknown: tuple[str, ...] = ()
     for whose, role in parts:
-        whose = replace(whose, study=StudyPart(study.source, role))
+        part = StudyPart(study.source, role, study.in_presence_of_art)
+        whose = replace(whose, study=part)
         added, missing = collect_modifiers(whose, total_kind)
         lines += added
         if role == own:
@@ -184,7 +209,7 @@ def _held_up(step: Breakdown) -> Breakdown:
     return of(kept)
 
 
-def _room(context: RuleContext, subject: PlanSubject, xp: int, limit: int) -> int:
+def room_to(context: RuleContext, subject: PlanSubject, xp: int, limit: int) -> int:
     """How much of `xp` takes what they have in it to a score of `limit`, and no
     further towards the next (DE p. 376)."""
 

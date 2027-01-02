@@ -149,6 +149,8 @@ class StudyPart:
 
     source: StudySource
     role: StudyRole
+    #: Whether they study an Art where it is present.
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
         if self.role == "learner" and self.source == "writing":
@@ -223,6 +225,9 @@ class RuleContext:
     #: What study improved earlier in the season's year, for one whom something
     #: they hold allows that once a year.
     improved_this_year: frozenset[Art | AbilityKey] = frozenset()
+    #: Whether their storyguide lets the season take them past a score that
+    #: something they hold stops them at.
+    limit_lifted: bool = False
 
     @property
     def year(self) -> int:

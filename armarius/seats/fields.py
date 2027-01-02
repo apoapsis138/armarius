@@ -318,6 +318,7 @@ FIELDS: Table = {
         "with_specialty",
         "in_their_subject",
         "secondary_insight_arts",
+        "in_presence_of_art",
     ),
     DefaultPlans: _open("magi", "companions", "grogs"),
     PlanGain: _open("subject", "xp"),
@@ -373,6 +374,7 @@ FIELDS: Table = {
                     "work_excused",
                     "parma_covers_students",
                     "book_shared",
+                    "limit_lifted",
                 )
             },
             "place_id": Field("anyone", None, link=True),

@@ -194,6 +194,12 @@ class Change:
     #: Every throw of the latest roll `viewer` asked for of each character, by
     #: the character's id, as the last Command left it.
     latest_rolls: Mapping[str, tuple[RollEvent, ...]]
+    #: The throw of that id in the latest roll anyone asked for of that character,
+    #: whoever asked; None if there is none. Whoever asks may not be told of it.
+    roll_of: Callable[[str, str], RollEvent | None]
+    #: The ids of rolls `apply` has settled for good, for it to add to. Nobody
+    #: can spend Confidence on one or settle it again.
+    settled_rolls: list[str]
     #: Writes a Diary entry, dated by the saga as it stands, for what `apply`
     #: has changed since its last one. It is about those records and any whose
     #: ids are given with its words; gives the ids of them all. The entry for

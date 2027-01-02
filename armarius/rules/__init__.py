@@ -92,6 +92,7 @@ from .creation_limits import (
     creation_ability_cap,
     halvings,
 )
+from .decided_rolls import decided_xp, with_decided_xp
 from .dice import (
     MOST_ENTERED_FACES,
     DieMode,
@@ -629,6 +630,7 @@ __all__ = [
     "days_hurt_after",
     "days_hurt_in",
     "days_hurt_words",
+    "decided_xp",
     "declare_lab_seasons",
     "declared_circumstances",
     "default_activity",
@@ -843,6 +845,7 @@ __all__ = [
     "vis_in_order",
     "vis_words",
     "with_copy_ids",
+    "with_decided_xp",
     "with_every_roll",
     "with_gains",
     "with_gear_ids",

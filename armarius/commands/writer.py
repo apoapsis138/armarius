@@ -434,6 +434,8 @@ class SingleWriter:
                         for (character_id, asked_by), made in self._latest_rolls.items()
                         if asked_by == viewer
                     },
+                    self._roll_of,
+                    [],
                     partial(_enter, tx, command, viewer),
                     moves,
                     [],
@@ -477,7 +479,9 @@ class SingleWriter:
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
         move = moves[0] if moves else None
-        self._drop_settled(stood, stands, rolls, moved=move is not None)
+        self._drop_settled(
+            stood, stands, rolls, change.settled_rolls, moved=move is not None
+        )
         return _applied(event, rolls, checks, catalog.codes, created_id, move)
 
     def _catalog_of(self, store: SagaStore) -> Callable[[], Catalog]:
@@ -533,6 +537,14 @@ class SingleWriter:
             if not dropped(*held)
         }
 
+    def _roll_of(self, character_id: str, roll_id: str) -> RollEvent | None:
+        every = chain.from_iterable(
+            made
+            for (rolled_for, _), made in self._latest_rolls.items()
+            if rolled_for == character_id
+        )
+        return next((each for each in every if each.id == roll_id), None)
+
     def _as_rolls_left(self, store: SagaStore) -> dict[str, _Standing]:
         """How each character out of creation stands, whose held roll changed
         them."""
@@ -558,6 +570,7 @@ class SingleWriter:
         before: Mapping[str, _Standing],
         after: Mapping[str, _Standing],
         rolls: Collection[RollEvent],
+        settled: Collection[str],
         *,
         moved: bool,
     ) -> None:
@@ -584,7 +597,8 @@ class SingleWriter:
             holder: tuple(
                 made
                 for made in held
-                if holder[0] not in since.get(made.roll.breakdown.total_kind, ())
+                if made.id not in settled
+                and holder[0] not in since.get(made.roll.breakdown.total_kind, ())
             )
             for holder, held in self._latest_rolls.items()
         }

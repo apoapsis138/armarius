@@ -392,6 +392,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             }
             for shape, field, said in (
                 (shapes.Opens, "target", {"target": target_id}),
+                (shapes.StopsAt, "target", {"target": target_id, "most": 4}),
                 (shapes.Opens, "stage", {**of_awareness, "stage": stage_id}),
                 (shapes.Closes, "apart_from", {**of_awareness, "apart_from": stage_id}),
                 (shapes.HeldByTurns, "entries", {"entries": ["vf_poor", vf_id]}),
@@ -402,7 +403,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 **virtue,
                 "id": f"use:vf_{name}",
                 "name": "Shuts",
-                "facts": [{"name": name, "target": target_id}],
+                "facts": [
+                    {"name": name, "target": target_id}
+                    | ({"amount": 5} if shape is shapes.DecidedRollTeaches else {})
+                ],
             }
             for name, shape in shapes.FACTS.items()
             if issubclass(shape, shapes.FactOfBlank)

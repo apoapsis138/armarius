@@ -848,6 +848,8 @@ class PlanSeasonRuledMsg(_PlanSeasonMsg):
     work_excused: bool
     #: None leaves what was ruled of sharing as it was.
     shares_book: bool | None = None
+    #: None leaves what was ruled of a score they stop at as it was.
+    lifts_limit: bool | None = None
 
 
 AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
@@ -2147,6 +2149,7 @@ def _plan_command(
             days_away=message.days_away,
             work_excused=message.work_excused,
             shares_book=message.shares_book,
+            lifts_limit=message.lifts_limit,
         )
     return PlanSeason(
         actor=actor,

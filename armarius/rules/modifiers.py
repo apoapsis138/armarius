@@ -89,9 +89,11 @@ def standing(condition: Condition | Asked | Part, context: RuleContext) -> Stand
         case OtherPersonIs():
             other = context.other
             return "met" if other and _is_for(condition, other) else "lacking"
-        case Studying(sources=sources, role=role):
+        case Studying(sources=sources, role=role, in_presence_of_art=present):
             study = context.study
             if study is None or study.role != role:
+                return "lacking"
+            if present and not study.in_presence_of_art:
                 return "lacking"
             return "met" if not sources or study.source in sources else "lacking"
         case UsesGear():

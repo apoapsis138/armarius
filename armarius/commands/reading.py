@@ -134,6 +134,7 @@ def in_their_season(
     they study earlier in its year, and the lesson they give or are in or the book
     they read."""
     context = in_their_year(saga, context, SeasonYear(plan.season, plan.year))
+    context = replace(context, limit_lifted=plan.limit_lifted)
     if plan.activity and plan.activity.is_reading:
         return with_their_book(saga, context, plan)
     return in_their_lesson(saga, context, plan)

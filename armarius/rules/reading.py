@@ -21,7 +21,7 @@ from .season_study import studied
 from .study import Study
 from .subjects import closed, is_language, subject_score
 from .time_lost import TimeLost
-from .traditions import Hindrance
+from .traditions import Hindrance, barred
 
 READING_CITATION: Final = Citation(book=DE_BOOK, page=378, verified=True)
 CORRUPTED_CITATION: Final = Citation(book=DE_BOOK, page=380, verified=True)
@@ -31,6 +31,8 @@ IGNORANCE_CITATION: Final = Citation(book=DE_BOOK, page=116, verified=True)
 #: them read at all.
 FLUENT: Final = 4
 LITERATE: Final = 1
+#: What a language's Ability is called that some who speak it can't read.
+LATIN: Final = "latin"
 #: The least score in a Supernatural Ability that a book can add to.
 LEAST_SUPERNATURAL: Final = 1
 
@@ -53,7 +55,11 @@ def reader_hindrance(context: RuleContext, activity: Activity) -> Hindrance | No
     """What stops them learning from the book. That another has it comes last, so
     where that is all, sharing it would do."""
     reading, subject = context.reading, activity.subjects[0]
-    if stops := closed(context, subject) or _unstarted(context, subject):
+    if stops := (
+        closed(context, subject)
+        or _unstarted(context, subject)
+        or _away_from_art(context, activity)
+    ):
         return stops
     if reading is None:
         return NO_BOOK
@@ -79,7 +85,12 @@ def reader_gains(
         amount=reading.book.quality,
         citation=READING_CITATION,
     )
-    study = Study(source="reading", quality=(quality,), teacher=reading.author)
+    study = Study(
+        source="reading",
+        quality=(quality,),
+        teacher=reading.author,
+        in_presence_of_art=activity.in_presence_of_art,
+    )
     return studied(
         context,
         study,
@@ -141,6 +152,15 @@ def _unstarted(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
     return Hindrance(words=words, citation=READING_CITATION)
 
 
+def _away_from_art(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """What keeps them from reading of an Art that isn't present (DE p. 145)."""
+    if not activity.studies_art or activity.in_presence_of_art:
+        return None
+    return barred(
+        context, "studying_arts_alone", "reading of an Art away from its presence"
+    )
+
+
 def _useless(book: Book) -> Hindrance | None:
     if book.corrupted:
         return _about_book(
@@ -182,6 +202,10 @@ def _illegible(context: RuleContext, book: Book) -> Hindrance | None:
             label_of(context, "abilities", held.id, held.detail).casefold(),
         )
     ]
+    if LATIN in book.language.casefold().split() and (
+        stops := barred(context, "reading_latin", "reading Latin")
+    ):
+        return _about_book(f"{stops.words}.", stops.citation)
     if max(spoken, default=0) < FLUENT:
         return _about_book(
             f"They need a score of {FLUENT} in {book.language} to read it."

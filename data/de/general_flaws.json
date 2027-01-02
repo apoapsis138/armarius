@@ -3467,15 +3467,11 @@
           "name": "closes",
           "chosen": "five abilities",
           "creation_only": true,
-          "all_but_chosen": true
+          "all_but_chosen": true,
+          "taught_in_play": true
         }
       ],
       "not_applied": [
-        {
-          "effect": "Experience for any other Ability only from Teaching or Training, but for Supernatural Abilities from their Virtues",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
         {
           "effect": "All mundane animals must take it",
           "moment": "Familiars and creatures",

@@ -28,7 +28,7 @@ from ..records import (
 from .context import RuleContext
 from .ledger import joined
 from .modifiers import facts_in_force
-from .study import Study, source_quality, study_gain
+from .study import Study, room_to, source_quality, stopped_at, study_gain
 from .subjects import closed, is_first_learned, subject_label
 from .time_lost import TimeLost
 from .traditions import Hindrance
@@ -60,8 +60,12 @@ def studied(
         return ()
     gains = {subject.key: PlanGain(subject=subject, xp=gain.xp)}
     for each in _linked(context, subject):
-        if quality > 0 and _can_take(context, each):
-            gains.setdefault(each.key, PlanGain(subject=each, xp=(quality + 1) // 2))
+        if quality > 0 and _can_take(context, each, study):
+            xp = (quality + 1) // 2
+            if stops := stopped_at(context, each):
+                xp = room_to(context, each, xp, stops.amount)
+            if xp:
+                gains.setdefault(each.key, PlanGain(subject=each, xp=xp))
     for art in insight[: insight_picks(context, subject)]:
         gains.setdefault(art, PlanGain(subject=PlanSubject(art=art), xp=1))
     return tuple(gains.values())
@@ -173,6 +177,9 @@ def _linked(context: RuleContext, subject: PlanSubject) -> Iterator[PlanSubject]
     yield from found.values()
 
 
-def _can_take(context: RuleContext, subject: PlanSubject) -> bool:
-    """Whether experience in it isn't lost on them (DE p. 92)."""
-    return closed(context, subject) is None and not is_first_learned(context, subject)
+def _can_take(context: RuleContext, subject: PlanSubject, study: Study) -> bool:
+    """Whether experience in it from that study isn't lost on them (DE p. 92)."""
+    taught = study.source in ("teaching", "training")
+    return closed(context, subject, taught=taught) is None and not is_first_learned(
+        context, subject
+    )

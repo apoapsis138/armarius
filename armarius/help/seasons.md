@@ -297,6 +297,26 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **Magian Lineage.** A season spent on one of its three Abilities gives half the Source Quality, rounded up, in each of the other two. What would go into a Supernatural Ability they don't have is lost (DE p. 92).
 - **Secondary Insight.** Studying a Technique from a book or a teacher gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them on the plan. They can be different ones each season (DE pp. 106-107).
 - **Master of None.** A season's study can't improve an Ability or Art that one has improved already that year (DE pp. 136-137). A plan that would is refused. So is one made earlier in the year than another for the same thing.
+- **Study Bonus.** Reading about an Art where that Art is present adds 2 to the Quality of the book (DE p. 110). The higher their score in the Art, the more of it there has to be:
+
+| Art Score | The least that will do |
+| --- | --- |
+| 0 | A candle flame (Ignem), a magic aura (Vim), a dying insect (Perdo) |
+| 5 | A pond (Aquam), a painting (Imaginem), a caterpillar and butterfly (Muto) |
+| 10 | A breezy place in the open air (Auram), a live animal at least the size of a cat (Animal), half a dozen plants at different stages of growth (Creo) |
+| 15 | An area of bare natural rock, such as a mountainside (Terram), a human corpse to dissect (Corpus), at least one book on each of a dozen mundane subjects (Intellego) |
+| 20 | In a forest (Herbam), at a gathering of scholars (Mentem), at a law court (Rego) |
+| 25 | In a boat on a large body of water (Aquam), in a strong (6+) magic aura (Vim), in a hospital full of people dying of pestilence (Perdo) |
+| 30 | In the middle of a large fire (Ignem), in a building covered with elaborate figured decoration in many media, where music is constantly played (Imaginem), in the presence of a magical shapeshifter whose transformations you can control (Muto) |
+| 35 | Flying in the middle of a hurricane (Auram), while dissecting several magical animals (Animal), while surrounded by scrying devices showing every detail of the country for miles around (Intellego) |
+
+- **Study Requirement.** They can't read about an Art unless it is present in the same way (DE p. 145). Someone can have both this and Study Bonus.
+- **Suppressed Gift.** They can't learn or improve an Art (DE p. 146).
+- **Custos.** One who took Martial or Arcane Abilities may learn to speak Latin, and can't read a Latin book (DE p. 75).
+- **Restricted Learning.** They learn all but their five chosen Abilities, and the Supernatural Abilities their Virtues give, from a teacher or a master alone (DE p. 143).
+- **Gorgiastic.** Enigmatic Wisdom stops at 4, unless their storyguide allows more for help from Criamon magi or a magical breakthrough (DE p. 83).
+- **Corrupted Abilities.** A roll that succeeds only for its +3 gives 5 experience in the Ability at once, and one that fails only for its -3 takes 5 away (DE p. 123).
+- **Learn (Ability) from Mistakes.** The first time in a session that they botch a roll with it, or fail one by exactly 1, they gain 5 experience in it (DE pp. 89-90). Their storyguide adds it with **Edit**.
 
 ### How Armarius reads this
 <!-- help: ways-readings -->
@@ -308,9 +328,12 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **A specialty in Teaching.** The book adds 1 to a score whose specialty applies. Armarius adds it before counting the places in a class, and once for the whole lesson. A specialty in a kind of student should fit every one of them, and Armarius takes your word that it does.
 - **Academic Concentration.** It gives +3 to Artes Liberales in the chosen subject and -1 in the others, in "every total that Artes Liberales is used for" (DE p. 69). Armarius counts that in the Source Quality of Training, so a master who has it has to say which the lesson is in. Their score without it is the Gain Limit, and is what must be 2 or more and higher than the apprentice's. What a student concentrates on changes nothing.
 - **The master's work.** An apprentice may only be trained in what "the master is using to earn a living over the whole season" (DE p. 377). Armarius takes the word of whoever plans it.
-- **Linked Abilities and Arts.** What Elemental Magic, Magian Lineage and Secondary Insight add comes straight from the source, and "nothing modifies the number" then (DE p. 376). So no Affinity raises it, no Gain Limit holds it back and no time lost takes from it. If the season gives nothing in what they study, it adds nothing either.
+- **Linked Abilities and Arts.** What Elemental Magic, Magian Lineage and Secondary Insight add comes straight from the source, and "nothing modifies the number" then (DE p. 376). So no Affinity raises it, no Gain Limit holds it back but the one from Gorgiastic, and no time lost takes from it. If the season gives nothing in what they study, it adds nothing either.
 - **A source "dedicated to" one Art.** Armarius takes any season spent on one thing as dedicated to it, Exposure too. Exposure split between two is dedicated to neither.
 - **Once a year.** A year runs from Spring to Winter. What linked Abilities and Arts give neither counts toward Master of None nor is stopped by it. A teacher with that Flaw who is exposed to the same thing twice in a year can still teach, and gains nothing in it the second time.
+- **An Art's presence.** The book gives examples and leaves the rest to the troupe. Armarius takes the word of whoever makes the plan.
+- **Custos and Latin.** The book says that such a Custos can't read Latin, and names nothing that changes it. Armarius takes it as for good.
+- **Restricted Learning and Arts.** The Flaw speaks of Abilities, so Armarius limits no Art by it.
 - **An Affinity in play.** It counts for experience gained from a season. Experience that is already on the sheet stays as it is.
 - **What was used all season.** The book asks for Abilities or Arts "which were being used consistently". Armarius takes the word of whoever makes the plan, as the troupe would at the table.
 - **Experience in something new.** Exposure to an Ability the character doesn't have yet adds it to their sheet with the experience gained, and no score until there is enough for one.

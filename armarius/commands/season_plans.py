@@ -71,6 +71,9 @@ class SeasonRuling:
     #: Whether they may read a book somebody else is reading too. None leaves that
     #: as it was, unless they are to read another.
     shares_book: bool | None = None
+    #: Whether they may learn past a score that something they hold stops them at.
+    #: None leaves that as it was, unless they are to do something else.
+    lifts_limit: bool | None = None
 
 
 class TooLittleWork(Refusal):
@@ -361,6 +364,7 @@ class PlanSeason(Command):
             days_away=days,
             days_away_settled=settled,
             work_excused=self._is_excused(old if old.id else None),
+            limit_lifted=self._lifts_limit(old if old.id else None),
             # What it says for a student is their teacher's.
             parma_covers_students=covers or not self.activity.is_given,
         )
@@ -482,6 +486,7 @@ class PlanSeason(Command):
             days_away=0,
             days_away_settled=0,
             work_excused=self._is_excused(None),
+            limit_lifted=self._lifts_limit(None),
             book_shared=self._shares_book(None),
         )
         rest: list[SeasonPlan] = []
@@ -547,6 +552,15 @@ class PlanSeason(Command):
             return False
         return held.work_excused and is_same_activity(held.activity, self.activity)
 
+    def _lifts_limit(self, held: SeasonPlan | None) -> bool:
+        """Whether a season that was planned as `held` may take them past a score
+        they would stop at."""
+        if self.ruling is not None and self.ruling.lifts_limit is not None:
+            return self.ruling.lifts_limit
+        if held is None or self.activity is None:
+            return False
+        return held.limit_lifted and is_same_activity(held.activity, self.activity)
+
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
         if self.ruling is None:
@@ -555,10 +569,12 @@ class PlanSeason(Command):
         away = f" They are away for {_days_of(self.season, days)}."
         excused = " It counts as work they owe."
         shared = " They may read it while another does."
+        lifted = " They may pass a score they would stop at."
         return (
             away * (days > 0)
             + excused * bool(self.ruling.work_excused)
             + shared * bool(self.ruling.shares_book and self._reads_book)
+            + lifted * bool(self.ruling.lifts_limit)
         )
 
     @property

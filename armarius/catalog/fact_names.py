@@ -46,6 +46,8 @@ FactName = Literal[
     "studies_together",
     "gives_insight",
     "improves_once_a_year",
+    "stops_at",
+    "decided_roll_teaches",
 ]
 
 

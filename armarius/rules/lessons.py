@@ -100,7 +100,7 @@ def learner_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
     """What stops them learning from the lesson. That it is full comes last, so
     where that is all, they could have joined it."""
     lesson = context.lesson
-    if stops := closed(context, activity.subjects[0]):
+    if stops := closed(context, activity.subjects[0], taught=True):
         return stops
     if lesson is None:
         return NO_LESSON
@@ -261,7 +261,7 @@ def _class(lesson: Lesson, context: RuleContext) -> list[RuleContext]:
             each.context
             for each in lesson.students
             if _is_about(each)
-            and closed(each.context, subject) is None
+            and closed(each.context, subject, taught=True) is None
             and subject.key not in each.context.improved_this_year
             and _unsuited(lesson, each.context) is None
             and kept_from("study", _lost(lesson, each)) is None

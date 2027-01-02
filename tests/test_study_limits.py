@@ -9,7 +9,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import MAY_CAST, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    MAY_CAST,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    writer_on,
+)
 from lesson_kit import (
     AWARENESS,
     HALL,
@@ -19,12 +25,25 @@ from lesson_kit import (
     scores,
     taught,
     teaching,
+    training,
 )
 from season_kit import SPRING, THEORY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Command, Desk, SingleWriter, UndoAdvance
+from armarius.commands import (
+    Applied,
+    Command,
+    ConfirmDecidedRoll,
+    Desk,
+    RecordsRead,
+    RollAbility,
+    SeasonRuling,
+    Seat,
+    SingleWriter,
+    SpendConfidence,
+    UndoAdvance,
+)
 from armarius.port import planned_seasons
 from armarius.records import (
     AbilityXp,
@@ -40,6 +59,7 @@ from armarius.records import (
     SeasonPlan,
     TakenEntry,
 )
+from armarius.rules import NO_AURA
 from armarius.seats import Viewer
 from armarius.store import SagaReader, SagaStore
 
@@ -325,3 +345,265 @@ def test_one_who_cant_improve_it_again_isnt_counted_in_the_class(tmp_path: Path)
     assert found is not None
     # Communication 0 + Teaching 1 + 3, and 6 for an only student.
     assert found[0].gains == "10 experience in Awareness"
+
+
+STUDY_BONUS, STUDY_REQUIREMENT = taken("vf_study_bonus"), taken("vf_study_requirement")
+IGNEM, GUILE = art("ignem"), PlanSubject(ability_id="ab_guile")
+
+
+@pytest.mark.parametrize(
+    ("held", "present", "gave"),
+    [
+        ((STUDY_BONUS,), True, 15),
+        ((STUDY_BONUS,), False, 13),
+        ((), True, 13),
+        ((STUDY_REQUIREMENT,), True, 13),
+        ((STUDY_REQUIREMENT,), False, None),
+        # "You may take both Study Bonus and Study Requirement" (DE p. 145).
+        ((STUDY_BONUS, STUDY_REQUIREMENT), True, 15),
+        ((STUDY_BONUS, STUDY_REQUIREMENT), False, None),
+    ],
+)
+def test_what_an_arts_presence_gives_one_who_reads_of_it(
+    tmp_path: Path, held: tuple[TakenEntry, ...], present: bool, gave: int | None
+):
+    """DE pp. 110 and 145."""
+    who, asked = magus(*held), reads(IGNEM, in_presence_of_art=present)
+    if gave is not None:
+        assert spent(tmp_path, who, asked, about(IGNEM)) == {"ignem": gave}
+        return
+    path = new_saga(tmp_path, HALL, HOME, who, about(IGNEM))
+    with writer_on(path) as writer:
+        refused = planning(path, Desk(), **asked)
+        assert_refused_unchanged(writer, path, refused, match="Study Requirement")
+
+
+def test_only_one_who_reads_of_an_art_can_be_in_its_presence():
+    for name, subject in (("reading", AWARENESS), ("exposure", IGNEM)):
+        with pytest.raises(ValueError, match="presence"):
+            Activity(name=name, subjects=(subject,), in_presence_of_art=True)  # pyright: ignore[reportArgumentType]
+
+
+@pytest.mark.parametrize(
+    ("held", "subject", "language", "why"),
+    [
+        (taken("vf_custos", abilities="academic"), AWARENESS, "Latin", ""),
+        (taken("vf_custos", abilities="martial"), AWARENESS, "Latin", "Custos"),
+        (taken("vf_custos", abilities="arcane"), AWARENESS, "Latin", "Custos"),
+        (taken("vf_custos", abilities="arcane"), AWARENESS, "Occitan", ""),
+        (taken("vf_suppressed_gift"), IGNEM, "Latin", "Suppressed Gift"),
+        (taken("vf_suppressed_gift"), THEORY, "Latin", ""),
+    ],
+)
+def test_what_a_virtue_or_flaw_keeps_them_from_reading(
+    tmp_path: Path, held: TakenEntry, subject: PlanSubject, language: str, why: str
+):
+    """DE pp. 75 and 146."""
+    book = replace(about(subject), language=language)
+    path = new_saga(tmp_path, HALL, HOME, magus(held), book)
+    with writer_on(path) as writer:
+        asked = planning(path, Desk(), **reads(subject))
+        if why:
+            assert_refused_unchanged(writer, path, asked, match=why)
+        else:
+            done(writer, asked)
+
+
+FIVE = TakenEntry(
+    id="vf_restricted_learning",
+    copy_id="five",
+    choices=tuple(
+        Chosen(blank="five abilities", value=f"ab_{name}")
+        for name in ("awareness", "brawl", "charm", "stealth", "swim")
+    ),
+)
+
+
+@pytest.mark.parametrize("way", ["exposure", "reading", "taught", "trained"])
+def test_restricted_learning_leaves_all_but_five_to_a_teacher(tmp_path: Path, way: str):
+    """DE p. 143. It closes no Art."""
+    otto = person(
+        "otto", "Otto", known=True, abilities=scores(guile=5, awareness=5, teaching=1)
+    )
+    who = magus(FIVE, abilities=(*magus().abilities, AbilityXp(id="ab_teaching", xp=5)))
+    path = new_saga(tmp_path, HALL, HOME, otto, who, about(GUILE))
+    with writer_on(path) as writer:
+        if way == "exposure":
+            refused = planning(path, Desk(), **watches(GUILE))
+            assert_refused_unchanged(writer, path, refused, match="Restricted Learning")
+            done(writer, planning(path, Desk(), **watches(AWARENESS, IGNEM)))
+        elif way == "reading":
+            refused = planning(path, Desk(), **reads(GUILE))
+            assert_refused_unchanged(writer, path, refused, match="Restricted Learning")
+        else:
+            gives = teaching(GUILE) if way == "taught" else training(GUILE)
+            gives_it = planning(
+                path, Desk(), who="otto", activity=gives, place_id="hall"
+            )
+            done(writer, gives_it)
+            takes = Activity(name=way, subjects=(GUILE,))  # pyright: ignore[reportArgumentType]
+            done(writer, planning(path, Desk(), activity=takes, teacher_id="otto"))
+            assert isinstance(advance(writer, path), Applied)
+            assert gained(path)["ab_guile"] > 1
+
+
+GORGIASTIC = taken("vf_gorgiastic")
+WISDOM = PlanSubject(ability_id="ab_enigmatic_wisdom")
+
+
+def wise(xp: int, *held: TakenEntry) -> Character:
+    known = AbilityXp(id="ab_enigmatic_wisdom", xp=xp)
+    return magus(*held, abilities=(*magus().abilities, known))
+
+
+@pytest.mark.parametrize("allowed", [False, True])
+@pytest.mark.parametrize(
+    ("xp", "asked", "stopped", "gives"),
+    [
+        (45, reads(WISDOM), {"ab_enigmatic_wisdom": 5}, {"ab_enigmatic_wisdom": 13}),
+        (50, reads(WISDOM), {}, {"ab_enigmatic_wisdom": 13}),
+        (
+            50,
+            watches(WISDOM, THEORY),
+            {"ab_magic_theory": 1},
+            {"ab_enigmatic_wisdom": 1, "ab_magic_theory": 1},
+        ),
+        # What comes beside another study is stopped too.
+        (
+            48,
+            reads(THEORY),
+            {"ab_magic_theory": 13, "ab_enigmatic_wisdom": 2},
+            {"ab_magic_theory": 13, "ab_enigmatic_wisdom": 7},
+        ),
+    ],
+)
+def test_gorgiastic_stops_enigmatic_wisdom_at_four_unless_the_storyguide_allows_it(
+    tmp_path: Path,
+    allowed: bool,
+    xp: int,
+    asked: dict[str, Any],
+    stopped: dict[str, int],
+    gives: dict[str, int],
+):
+    """DE p. 83. A score of 4 takes 50 experience."""
+    lineage = taken(
+        "vf_major_magian_lineage",
+        first_ability="ab_magic_theory",
+        second_ability="ab_enigmatic_wisdom",
+        third_ability="ab_magic_lore",
+    )
+    held = (GORGIASTIC, lineage) if asked == reads(THEORY) else (GORGIASTIC,)
+    ruling = SeasonRuling(lifts_limit=True) if allowed else None
+    book = about(asked["activity"].subjects[0])
+    gave = spent(tmp_path, wise(xp, *held), asked | {"ruling": ruling}, book)
+    gave.pop("ab_magic_lore", None)
+    assert gave == (gives if allowed else stopped)
+
+
+def test_what_the_storyguide_allows_past_four_holds_until_they_do_something_else(
+    tmp_path: Path,
+):
+    path = new_saga(tmp_path, HALL, HOME, wise(50, GORGIASTIC))
+
+    def lifted() -> list[bool]:
+        return [each.limit_lifted for each in plans(path)]
+
+    with writer_on(path) as writer:
+        allows = SeasonRuling(lifts_limit=True)
+        asked = planning(path, Desk(), **watches(WISDOM), times=2, ruling=allows)
+        done(writer, asked)
+        assert lifted() == [True, True]
+        done(writer, planning(path, Desk(), **watches(WISDOM)))
+        assert lifted() == [True, True]
+        done(writer, planning(path, Desk(), **watches(THEORY)))
+        assert lifted() == [False, True]
+
+
+SIN, GOOD = "selfish_or_sinful_action", "neutral_or_selfless_action"
+CORRUPTED = taken("vf_corrupted_abilities", abilities="ab_guile")
+
+
+def uses(actor: Seat, claimed: str, target: int | None) -> RollAbility:
+    return RollAbility(
+        actor=actor,
+        read=RecordsRead({"marcus": 1}),
+        character_id="marcus",
+        place=NO_AURA,
+        mode="simple",
+        ability_id="ab_guile",
+        characteristic="communication",
+        ease_factor=target,
+        claimed_circumstances=(claimed,),
+    )
+
+
+@pytest.mark.parametrize(
+    ("claimed", "target", "xp", "left"),
+    [
+        # Guile 1 and a die of 5, with 3 more or less: a total of 9 or of 3.
+        (SIN, 9, 5, 10),
+        (SIN, 7, 5, 10),
+        (SIN, 6, 5, None),
+        (SIN, 10, 5, None),
+        (GOOD, 6, 5, 0),
+        (GOOD, 4, 7, 2),
+        (GOOD, 3, 5, None),
+        (GOOD, 7, 5, None),
+        (SIN, None, 5, None),
+    ],
+)
+def test_a_corrupted_ability_learns_or_forgets_by_a_roll_it_alone_decided(
+    tmp_path: Path, claimed: str, target: int | None, xp: int, left: int | None
+):
+    """DE p. 123: 5 experience at once if the roll succeeds for the +3, and 5 lost
+    if it fails for the -3."""
+    who = person(
+        "marcus",
+        "Marcus",
+        owner="ana",
+        storyguide_id="sg",
+        known=True,
+        virtues_and_flaws=(CORRUPTED,),
+        abilities=(AbilityXp(id="ab_guile", xp=xp),),
+    )
+    path = new_saga(tmp_path, who)
+    with writer_on(path, dice=Falls(5)) as writer:
+        writer.admit("ana", "player")
+        for storyguide in ("sg", "other"):
+            writer.admit(storyguide, "storyguide")
+        made = writer.submit(uses(Seat("ana"), claimed, target)).result(10)
+        assert isinstance(made, Applied)
+        (roll_id,) = made.roll_ids
+
+        def confirms(actor: str, which: str = roll_id) -> ConfirmDecidedRoll:
+            with SagaReader.open(path) as saga:
+                read = RecordsRead(saga.versions(["marcus"]))
+            return ConfirmDecidedRoll(
+                actor=Seat(actor), read=read, character_id="marcus", roll_id=which
+            )
+
+        for actor in ("ana", "other"):
+            asked = confirms(actor)
+            assert_refused_unchanged(writer, path, asked, reason="not permitted")
+        asked = confirms("sg", "no-such-roll")
+        assert_refused_unchanged(writer, path, asked, match="no such roll")
+        if left is None:
+            asked = confirms("sg")
+            assert_refused_unchanged(writer, path, asked, match="decided that roll")
+            return
+        settled = writer.submit(confirms("sg")).result(10)
+        # Whoever confirms it isn't handed a roll another made.
+        assert isinstance(settled, Applied) and not settled.rolls
+        with SagaReader.open(path) as saga:
+            held = saga.get(Character, "marcus").record.abilities
+        assert sum(each.xp for each in held) == left
+        asked = confirms("sg")
+        assert_refused_unchanged(writer, path, asked, match="no such roll")
+        spend = SpendConfidence(
+            actor=Seat("ana"),
+            read=asked.read,
+            character_id="marcus",
+            roll_id=roll_id,
+            points=1,
+        )
+        assert_refused_unchanged(writer, path, spend, match="no longer")

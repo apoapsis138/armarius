@@ -58,6 +58,7 @@ from .creation import (
     FinishSteps,
 )
 from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
@@ -280,6 +281,7 @@ __all__ = [
     "ChooseMythicKind",
     "ChooseTradition",
     "Command",
+    "ConfirmDecidedRoll",
     "ConsumeVisPawn",
     "CoverageDraft",
     "Create",
