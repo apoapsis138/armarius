@@ -360,6 +360,13 @@ BY_OTTO = replace(ASKED, id="request-1", teacher_id="otto", activity=taught())
             False,
             id="two in a year for one who improves each thing once",
         ),
+        pytest.param(
+            (TEACHER, ASKED, SUMMA, replace(READS, season="Summer")),
+            ONCE,
+            SeasonYear("Spring", 1221),
+            True,
+            id="what they planned, over a lesson it keeps them from",
+        ),
     ],
 )
 def test_a_later_study_counts_only_what_they_are_to_learn_by_then(

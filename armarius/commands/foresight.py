@@ -27,6 +27,7 @@ from ..rules import (
     pawns_to_study,
     season_gains,
     season_hindrance,
+    studied_twice,
     time_lost,
     with_gains,
     within_year,
@@ -131,7 +132,8 @@ def as_planned(
 
 def seasons_ahead(saga: SagaReads, viewer: Viewer, context: RuleContext) -> Ahead:
     """What they have planned from now on, and which lessons they wait to hear
-    about, as far as their teachers could still give those."""
+    about: those their teachers could still give, and that nothing else they have
+    planned for the same year rules out."""
     who, now = context.character, order_of(season_of(context.saga.date))
     with saga.snapshot():
         plans = tuple(each.record for each in saga.season_plans(character_id=who.id))
@@ -151,6 +153,8 @@ def seasons_ahead(saga: SagaReads, viewer: Viewer, context: RuleContext) -> Ahea
             if plan and plan.activity or status_now(saga, request) != "waiting":
                 continue
             joins = as_joined(request, plan.days_away if plan else 0)
+            if studied_twice(context, [joins], plans):
+                continue
             asked += _if_accepted(saga, context, request, joins)
     asked.sort(key=lambda each: order_of(each.season))
     return Ahead(who, plans, planned, tuple(asked))
