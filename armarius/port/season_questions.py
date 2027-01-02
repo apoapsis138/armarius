@@ -232,7 +232,7 @@ def _exposure(_: SagaReads, planner: Planner, began: Began) -> Asks:
     context = planner.found.context
     start = began.activity or default_activity(context)
     had = start.subjects if start else ()
-    subjects = _learnable(context, had)
+    subjects = learnable(context, had)
     return _exposure_to(had, subjects, subjects_listed(context, subjects))
 
 
@@ -501,7 +501,7 @@ def which_subject(
         return None
 
 
-def _learnable(
+def learnable(
     context: RuleContext, began: tuple[PlanSubject, ...]
 ) -> dict[str, PlanSubject]:
     """All they could put a season's experience into, by what it is picked by:

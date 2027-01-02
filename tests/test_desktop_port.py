@@ -621,6 +621,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
         "toggles",
         "harm",
         "care",
+        "goals",
         "personality_traits",
         "reputations",
         "notes",

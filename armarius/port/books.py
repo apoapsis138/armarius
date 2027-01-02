@@ -42,7 +42,7 @@ from ..rules import (
 )
 from ..seats import Viewer, readable, reads, seen
 from ..store import SagaReads
-from .entry_choices import Asking
+from .entry_choices import Asking, asks_through
 from .forms import Act, Answer, Asked, FormRequest, Question
 from .season_questions import subject_key, subjects_listed, which_subject
 from .sheet import Entry, Fact, Remark, SectionView, Summary
@@ -288,11 +288,6 @@ def _form(
     """A form for a book, which `saves` it: `AddBook`, or `EditBook` of one."""
     asks_for = _asks(found, holders, was)
 
-    def asks(given: Mapping[str, Answer]) -> Asked:
-        asking = Asking(found.context, given)
-        asks_for(asking)
-        return asking.asked()
-
     def build(answers: Mapping[str, Answer]) -> Command:
         asking = Asking(found.context, answers)
         if (book := asks_for(asking)) is None:
@@ -310,7 +305,12 @@ def _form(
             corrupted=book.corrupted,
         )
 
-    return FormRequest(title=title, asks=asks, build=build, confirm=confirm)
+    return FormRequest(
+        title=title,
+        asks=asks_through(found.context, asks_for),
+        build=build,
+        confirm=confirm,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
