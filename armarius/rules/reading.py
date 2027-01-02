@@ -7,18 +7,19 @@ who reads of the character may know of the book.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation, PondersUnreadBooks
 from ..records import Activity, Book, PlanGain, PlanSubject
 from .abilities import ability_held
-from .breakdown import Line
+from .breakdown import Breakdown, Line
 from .context import Reading, RuleContext
 from .counted_xp import ability_score
 from .ledger import label_of
 from .modifiers import facts_in_force
-from .season_study import away_from_art, studied
-from .study import Study
+from .season_study import away_from_art, own_gain, studied
+from .study import STUDY_CITATION, Study, StudyGain
 from .subjects import closed, is_language, subject_score
 from .time_lost import TimeLost
 from .traditions import Hindrance, barred
@@ -79,25 +80,82 @@ def reader_gains(
     reading, subject = context.reading, activity.subjects[0]
     if reading is None:
         return ()
+    return studied(
+        context,
+        _study(reading, activity),
+        subject,
+        lost,
+        gain_limit=reading.book.level,
+        insight=activity.secondary_insight_arts,
+    )
+
+
+def reader_breakdown(
+    context: RuleContext, activity: Activity, known_author: RuleContext | None
+) -> Breakdown | None:
+    """What a whole season with the book gives one whom nothing stops in what they
+    read it for, from its Quality to what holds it back, each step's lines after
+    the last's; None if it gives nothing. What they learn beside it is left out.
+    `known_author` is the author as whoever it is for may read them, None if they
+    may not: whatever else the author has is counted without being named."""
+    reading, subject = context.reading, activity.subjects[0]
+    if reading is None:
+        return None
+    most = reading.book.level
+    source, gain = own_gain(
+        context, _study(reading, activity), subject, gain_limit=most
+    )
+    if not gain.xp:
+        return None
+    lines = _steps(source, gain)
+    as_told = _study(replace(reading, author=known_author), activity)
+    told = _steps(*own_gain(context, as_told, subject, gain_limit=most))
+    known = {each.source_id for each in told if each.from_teacher}
+    lines = tuple(
+        _unnamed(each) if each.from_teacher and each.source_id not in known else each
+        for each in lines
+    )
+    held = gain.experience_gained.most
+    if held and (over := gain.xp - sum(each.amount for each in lines)):
+        by_level = held.source_id == "gain_limit"
+        cited = READING_CITATION if by_level else held.citation
+        lines = (*lines, replace(held, amount=over, citation=cited))
+    return Breakdown(total_kind="experience_gained", lines=lines)
+
+
+def _unnamed(line: Line) -> Line:
+    """`line` with nothing that says what its author has, its page included."""
+    return Line(
+        source_id="author",
+        label="Hard to learn from" if line.amount < 0 else "Easy to learn from",
+        amount=line.amount,
+        citation=STUDY_CITATION,
+    )
+
+
+def _steps(source: Breakdown, gain: StudyGain) -> tuple[Line, ...]:
+    """Every line of the three steps (DE p. 376). The first of the second and of
+    the third is the total of the step before it."""
+    return (
+        *source.terms,
+        *gain.advancement_total.terms[1:],
+        *gain.experience_gained.terms[1:],
+    )
+
+
+def _study(reading: Reading, activity: Activity) -> Study:
+    """A season with the book, whose author is its teacher."""
     quality = Line(
         source_id="book",
         label="Book's Quality",
         amount=reading.book.quality,
         citation=READING_CITATION,
     )
-    study = Study(
+    return Study(
         source="reading",
         quality=(quality,),
         teacher=reading.author,
         in_presence_of_art=activity.in_presence_of_art,
-    )
-    return studied(
-        context,
-        study,
-        subject,
-        lost,
-        gain_limit=reading.book.level,
-        insight=activity.secondary_insight_arts,
     )
 
 

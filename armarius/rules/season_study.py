@@ -25,19 +25,21 @@ from ..records import (
     PlanSubject,
     SeasonPlan,
 )
+from .breakdown import Breakdown
 from .context import RuleContext, StudyPart
 from .ledger import joined
 from .modifiers import collect_modifiers, facts_in_force
 from .study import (
     STUDY_CITATION,
     Study,
+    StudyGain,
     room_to,
     source_quality,
     stopped_at,
     study_gain,
 )
 from .subjects import closed, is_first_learned, subject_label
-from .time_lost import TimeLost
+from .time_lost import NO_TIME_LOST, TimeLost
 from .traditions import Hindrance, barred
 
 
@@ -56,6 +58,22 @@ class InsightPicks:
         return f"Pick {self.most} different {self.kind} for {self.label}."
 
 
+def own_gain(
+    context: RuleContext,
+    study: Study,
+    subject: PlanSubject,
+    lost: TimeLost = NO_TIME_LOST,
+    *,
+    gain_limit: int | None = None,
+) -> tuple[Breakdown, StudyGain]:
+    """The Source Quality of a season given to `subject` alone, and what comes of
+    it in that subject."""
+    source = source_quality(context, study)
+    return source, study_gain(
+        context, study, subject, source.total, gain_limit=gain_limit, lost=lost
+    )
+
+
 def studied(
     context: RuleContext,
     study: Study,
@@ -72,10 +90,8 @@ def studied(
     (DE p. 376)."""
     if subject.key in context.improved_this_year:
         return ()
-    quality = source_quality(context, study).total
-    gain = study_gain(
-        context, study, subject, quality, gain_limit=gain_limit, lost=lost
-    )
+    source, gain = own_gain(context, study, subject, lost, gain_limit=gain_limit)
+    quality = source.total
     if gain.xp < least:
         return ()
     gains = {subject.key: PlanGain(subject=subject, xp=gain.xp)}

@@ -84,6 +84,7 @@ from ..commands import (
     FatigueRoll,
     FinishCreation,
     ForgetName,
+    GiveBook,
     GiveGear,
     GiveRawVis,
     HideCalendarEntry,
@@ -262,7 +263,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 12
+PROTOCOL_VERSION = 13
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -1095,6 +1096,11 @@ class DeleteBookMsg(_BookMsg):
     type: Literal["delete_book"]
 
 
+class GiveBookMsg(_BookMsg):
+    type: Literal["give_book"]
+    receiver_id: PlainId
+
+
 class _FatigueLostMsg(_WireModel):
     short_term: int = Field(ge=0, le=MOST_FATIGUE)
     long_term: int = Field(ge=0, le=MOST_FATIGUE)
@@ -1758,6 +1764,7 @@ CommandMessage = (
     | AddBookMsg
     | EditBookMsg
     | DeleteBookMsg
+    | GiveBookMsg
     | AnyPlanSeasonMsg
     | SetDefaultPlanMsg
     | DaysAwayMsg
@@ -2437,7 +2444,7 @@ def _place_command(
 
 
 def _book_command(
-    message: AddBookMsg | EditBookMsg | DeleteBookMsg, actor: Seat
+    message: AddBookMsg | EditBookMsg | DeleteBookMsg | GiveBookMsg, actor: Seat
 ) -> Request:
     if isinstance(message, AddBookMsg):
         return AddBook(actor=actor, **_said_of_book(message))
@@ -2445,6 +2452,10 @@ def _book_command(
     if isinstance(message, EditBookMsg):
         return EditBook(
             actor=actor, read=read, book_id=book_id, **_said_of_book(message)
+        )
+    if isinstance(message, GiveBookMsg):
+        return GiveBook(
+            actor=actor, read=read, book_id=book_id, receiver_id=message.receiver_id
         )
     return DeleteBook(actor=actor, read=read, book_id=book_id)
 
@@ -2856,7 +2867,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _calendar_command(message, actor)
         case AddPlaceMsg() | _PlaceMsg():
             return _place_command(message, actor)
-        case AddBookMsg() | EditBookMsg() | DeleteBookMsg():
+        case AddBookMsg() | EditBookMsg() | DeleteBookMsg() | GiveBookMsg():
             return _book_command(message, actor)
         case (
             PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()

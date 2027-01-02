@@ -46,6 +46,8 @@ class Line:
     picked_from: range | None = None
     #: Whether it counts only for whom the roll is made with.
     for_other_person: bool = False
+    #: Whether a learner's teacher, or their book's author, is who has it.
+    from_teacher: bool = False
 
     def __post_init__(self) -> None:
         check_catalog_id(self.source_id, "source id")
@@ -85,6 +87,8 @@ class RatioLine:
     citation: Citation
     #: The circumstance the roller claimed for it, or "" if it always counts.
     circumstance: str = ""
+    #: As a `Line`'s.
+    from_teacher: bool = False
 
     def __post_init__(self) -> None:
         if self.part < 0 or (self.part == 0 and self.change != "left"):
@@ -105,6 +109,7 @@ class RatioLine:
             amount=_CHANGED[self.change](total, self.part) - total,
             citation=self.citation,
             circumstance=self.circumstance,
+            from_teacher=self.from_teacher,
         )
 
 

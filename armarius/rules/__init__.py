@@ -296,6 +296,7 @@ from .reading import (
     is_same_text,
     language_score,
     latin_hindrance,
+    reader_breakdown,
     rereading_hindrance,
     unread_subjects,
 )
@@ -817,6 +818,7 @@ __all__ = [
     "prorated_rate",
     "protection_total",
     "raise_confidence_score",
+    "reader_breakdown",
     "recoveries_due",
     "recovery_from",
     "recovery_result",
