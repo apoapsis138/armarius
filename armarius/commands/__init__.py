@@ -95,6 +95,7 @@ from .gear_drafts import (
     CoverageDraft,
     WeaponDraft,
 )
+from .goals import AddGoal, EditGoal, RemoveGoal
 from .hermetic_background import EditHermeticBackground, Parens
 from .house_rules import (
     ABILITY_FIELDS,
@@ -253,6 +254,7 @@ __all__ = [
     "AddCondition",
     "AddEmptySource",
     "AddEventsSource",
+    "AddGoal",
     "AddPlace",
     "AddRawVis",
     "AddSource",
@@ -301,6 +303,7 @@ __all__ = [
     "EditBook",
     "EditCalendarEntry",
     "EditCondition",
+    "EditGoal",
     "EditHermeticBackground",
     "EditPlace",
     "EditRawVis",
@@ -348,6 +351,7 @@ __all__ = [
     "Refusal",
     "Refused",
     "RefusedFor",
+    "RemoveGoal",
     "RemoveSource",
     "RemoveWound",
     "RenameAbility",

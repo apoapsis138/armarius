@@ -21,6 +21,7 @@ from armarius.records import (
     Covenant,
     CreationSpend,
     DayRating,
+    Goal,
     Kept,
     PersonalityTrait,
     Place,
@@ -87,6 +88,8 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "ANA-NOTES": (ANA, SG, OTHER_SG, DESK),
     "LEDGER-NOTE": VIEWERS,
     "BEN-NOTES": (BEN, SG),
+    "BEN-GOAL": (BEN, SG),
+    "BEN-SHARED-GOAL": VIEWERS,
     # Kept from a storyguide who plays the character, while they are one.
     "STORYGUIDE-NOTES": (SG, OTHER_PLAYING),
     # The troupe's, so every Player's.
@@ -210,6 +213,10 @@ def path_fixture(tmp_path: Path) -> Path:
                 covenant_id="durenmar",
                 storyguide_id="sg",
                 private_notes="BEN-NOTES",
+                goals=(
+                    Goal(id="g-1", words="BEN-GOAL"),
+                    Goal(id="g-2", words="BEN-SHARED-GOAL", shared=True),
+                ),
                 raw_vis=(
                     VisLot(
                         id="v-1",

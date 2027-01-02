@@ -370,6 +370,19 @@ The players who know a hidden character's name and nothing else of them, with th
 
 **Forget** has a player no longer know the name, for memory magic. A new lesson with the character, or naming them as the medic anew, makes it known again. Nothing else takes the name back, **Undo Advance** included.
 
+### Goals
+<!-- help: section-char-goals -->
+
+What the character is working toward, in their player's own words. A Goal gives no experience and changes no roll.
+
+**Add Goal** writes one. Choose a Goal for **Edit** and **Remove**. The character's player can do this, and so can their storyguide.
+
+- **Share with the troupe** lets everyone who can open the sheet read the Goal. Until it is ticked, only the character's player and the storyguide read it, and **Read by** says **Private**. Nobody else is told that there is one.
+- **Art or Ability** and **Score to reach** go together: give both, or neither. **✔ Met** shows once the character's score is that or higher. A Goal without a score has no mark.
+- **By the end of** is the year they hope to have done it by. Nothing happens when it passes.
+
+A Goal stays on the sheet until someone removes it, even once it is met. Removing one leaves the seasons planned as they are. Right-clicking a Goal (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, and the `Delete` key asks to remove it.
+
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
@@ -801,7 +814,7 @@ The question says whether they can come back. If they were there before the saga
 
 **The play sheet** has the Characteristics, the Virtues and Flaws by name, Personality Traits, Reputations, Abilities, and Combat & Condition. A magus's second page has their Arts, Casting Scores, Raw Vis and a line for each spell.
 
-**The full record** adds the text of each Virtue and Flaw, the Hermetic Background, Biographical Detail, Notes and Secrets, then the Grimoire with each spell's full text.
+**The full record** adds the text of each Virtue and Flaw, the Hermetic Background, Biographical Detail, Goals, Notes and Secrets, then the Grimoire with each spell's full text.
 
 **Combat & Condition** has a box for each Fatigue Level and Wound, and blank lines for weapons, armor and equipment. They are for a pencil at the table. **Raw Vis** lists each lot and has one blank line more. A magus has it even with no vis, and anyone else only if they have some. A Player copy leaves out a [Taint](help:vis-taint) the players don't know of. Any other part the character has nothing in is left off.
 

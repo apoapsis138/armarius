@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton, QWidget
+from PySide6.QtWidgets import QPushButton, QTableView, QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
@@ -119,6 +119,31 @@ def _scores(listed: SectionView, on: On) -> QWidget:
     )
 
 
+def _rows(listed: SectionView, on: On, stretch: int) -> QTableView:
+    """A table with a row for each entry, which takes its acts; `stretch` is the
+    column that has the spare room."""
+    p, picks = on.p, on.picks
+    rows = [(entry.key, entry.cells) for entry in listed.entries]
+    table = rows_view(
+        rows_model(listed.columns, rows, ()), p, picks.chooser(listed.key), stretch
+    )
+    picks.listed(listed.key, partial(mark_key, table))
+    wire_listed_view(table, listed, picks, on.ask)
+    return table
+
+
+def _goals(listed: SectionView, on: On) -> QWidget:
+    p = on.p
+    if listed.entries:
+        shown = _rows(listed, on, listed.columns.index("Goal"))
+    else:
+        shown = dim_line(listed.empty, p)
+    title = _counted(listed)
+    return _spaced(
+        table_section(listed, p, on.picks, on.ask, at(shown, listed.key), title=title)
+    )
+
+
 def _notes(listed: SectionView, on: On) -> QWidget:
     p = on.p
     parts = [prose(entry.cells[0], p, initial=False) for entry in listed.entries]
@@ -142,6 +167,7 @@ def _detail(listed: SectionView, on: On) -> QWidget:
 
 #: What draws each section of Description, in the order they are shown.
 PARTS: dict[str, Callable[[SectionView, On], QWidget]] = {
+    "goals": _goals,
     "hermetic_background": _background,
     "personality_traits": _scores,
     "reputations": _scores,
@@ -228,11 +254,7 @@ def count_parts(listed: SectionView, on: On) -> list[QWidget]:
 def secrets_parts(listed: SectionView, on: On) -> list[QWidget]:
     p, picks = on.p, on.picks
     if listed.entries:
-        rows = [(entry.key, entry.cells) for entry in listed.entries]
-        model = rows_model(listed.columns, rows, ())
-        table = rows_view(model, p, picks.chooser(listed.key), 0)
-        picks.listed(listed.key, partial(mark_key, table))
-        wire_listed_view(table, listed, picks, on.ask)
+        table = _rows(listed, on, 0)
         shown, written = at(table, listed.key), [_written_out(listed, p)]
     else:
         shown, written = dim_line(listed.empty, p), []
