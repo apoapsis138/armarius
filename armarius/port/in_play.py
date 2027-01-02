@@ -28,7 +28,7 @@ from ..rules import (
 )
 from ..seats import Viewer, may_take
 from ..store import SagaReads
-from .entry_choices import Asking, tick_from
+from .entry_choices import UNSAID, Asking, tick_from
 from .forms import Act, Answer, Asked, FormRequest
 from .sheet import SectionView
 from .subject import Subject
@@ -44,9 +44,6 @@ from .taking import (
     taker,
     with_room,
 )
-
-#: Picked for how it came about while nobody has said.
-_UNSAID: Final = "(unsaid)"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -133,12 +130,12 @@ class _InPlay:
         if not ways:
             return None
         # The line can't be edited after, so it says only a way somebody picked.
-        named = {_UNSAID: "Not said"} | {
+        named = {UNSAID: "Not said"} | {
             str(key): way.label for key, way in ways.items()
         }
         # Asked of each kind apart, so one's answer is never taken for another's.
         key = f"came_about:{kind}"
-        picked = self.asking.pick(key, "How it came about", named, _UNSAID)
+        picked = self.asking.pick(key, "How it came about", named, UNSAID)
         return cast("Cause", picked) if picked in ways else None
 
     def _readers(self) -> str:
