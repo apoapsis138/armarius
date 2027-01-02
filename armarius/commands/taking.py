@@ -142,10 +142,10 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
         """ValueError, in plain words, unless the Diary can keep how it came about
         and what happened. A form asks this alone as they are typed, since neither
         alters what the character becomes."""
-        if self.cause or self.story:
-            if context.character.play_state != "In Play":
-                raise ValueError("Only a change In Play says how it came about.")
-            check_longer_text(tidied_longer_text(self.story))
+        story = tidied_longer_text(self.story)
+        if (self.cause or story) and context.character.play_state != "In Play":
+            raise ValueError("Only a change In Play says how it came about.")
+        check_longer_text(story)
         if self.cause and self.cause not in self._ways(context):
             raise ValueError("That isn't a way this change comes about.")
 

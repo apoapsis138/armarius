@@ -42,7 +42,7 @@ from armarius.port.forms import FormRequest
 from armarius.port.in_play import GainOrLoseForm
 from armarius.records import Character, TakenEntry
 from armarius.rules import CAUSES
-from armarius.seats import SeenEntry, Viewer
+from armarius.seats import SeenEntry, Viewer, seen_entries
 from armarius.store import InvalidRecord, SagaReader, SagaStore
 from armarius.store.transfer import export_saga, import_saga
 
@@ -160,13 +160,21 @@ def test_a_change_to_one_a_player_doesnt_know_of_is_the_storyguides_alone(
 ):
     change = _change(path, UNSEEN.id, takes=(HAND,), cause="mishap", story=FORD)
     assert isinstance(writer.submit(change).result(10), Applied)
-    assert _told(path, STORYGUIDE, UNSEEN.id)[0].longer_text == FORD
     with SagaReader.open(path) as saga:
-        (line,) = (each for each in saga.diary() if each.longer_text)
-        assert line.about == {UNSEEN.id}
-    for who in (UNSEEN.id, "anas", "bens"):
-        for player in (PLAYER, Viewer("ben", "player")):
-            assert _told(path, player, who) == ()
+        read = {
+            viewer: [
+                each.longer_text for each in seen_entries(saga, viewer, saga.diary())
+            ]
+            for viewer in (STORYGUIDE, PLAYER, Viewer("ben", "player"))
+        }
+    assert list(read.values()) == [[FORD], [], []]
+
+
+def test_a_blank_account_is_none_even_in_creation(path: Path, writer: SingleWriter):
+    """As one from a seat is, which is tidied before it is a Command."""
+    change = _change(path, "making", takes=(TOUGH,), story=" \r\n")
+    assert isinstance(writer.submit(change).result(10), Applied)
+    assert _told(path, STORYGUIDE, "making")[0].longer_text == ""
 
 
 def test_undo_advance_marks_it_undone_and_keeps_what_it_says(
