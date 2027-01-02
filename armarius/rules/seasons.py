@@ -21,6 +21,7 @@ from ..records import (
     PlanGain,
     PlanSubject,
 )
+from .abilities import ability_held
 from .context import RuleContext
 from .counted_xp import ability_score
 from .exposure import exposure, unexposed
@@ -303,6 +304,18 @@ def stopped(
 def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
     for gain in gains:
         character = add_experience(character, gain.subject, gain.xp)
+    return character
+
+
+def without_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
+    """The character before those `gains`, as far as they still have what was
+    gained."""
+    for gain in gains:
+        lost, each = gain.xp, gain.subject
+        if each.ability_id is not None:
+            held = ability_held(character, each.ability_id, each.detail)
+            lost = min(lost, held.xp)
+        character = add_experience(character, each, -lost)
     return character
 
 

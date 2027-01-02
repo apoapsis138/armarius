@@ -491,7 +491,7 @@ def test_seasons_once_lived_are_planned_no_more(
     assert _held(path)[0].abilities == who.abilities
 
 
-def test_someone_made_a_magus_has_no_seasons_to_plan(
+def test_someone_made_a_magus_keeps_the_seasons_they_planned(
     writer: SingleWriter, path: Path
 ) -> None:
     _do(writer, _switch(path))
@@ -501,10 +501,10 @@ def test_someone_made_a_magus_has_no_seasons_to_plan(
         writer,
         Put(actor=BEA, read=read, record=replace(who, type="magus"), words="Gifted."),
     )
-    again = _before(path, TRAINED, typed_teacher=OLD_WAT)
-    assert_refused_unchanged(writer, path, again, match="magus's life")
-    _do(writer, _switch(path, None, replaces=True))
-    assert not _held(path)[1]
+    with SagaReader.open(path) as saga:
+        first = next(replay(saga, _context(_held(path)[0])))
+    # Less 3 for The Gift that a magus has (DE p. 146).
+    assert first.gains == (PlanGain(subject=BRAWL, xp=8 - 3),)
 
 
 def test_a_plan_made_since_they_were_read_makes_finishing_stale(

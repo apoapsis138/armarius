@@ -31,6 +31,7 @@ from ..rules import (
     has_tradition_house,
     is_abandoned_apprentice,
     is_begun,
+    is_by_seasons,
     minor_flaws,
     points_held,
     shared_apprenticeship,
@@ -172,7 +173,7 @@ def character_worksheet(
             return None
         panel = date_panel(saga, viewer)
         parens = parens_fact(saga, viewer, found.seen, catalog, in_full=True)
-        spent = seasons_read(saga, viewer, found)
+        spent = seasons_read(saga, viewer, found, catalog)
     before = (*_steps(found, chosen_years or {}, parens, spent),)
     steps = (*before, _finishing(found, before))
     done = sum(step.mark == "✔" for step in steps)
@@ -360,12 +361,16 @@ def _experience(
                     )
                 )
         seasons = step_seasons(found, spent, step.stage, [s.stage.id for s in steps])
-        if seasons is not None and seasons.is_on:
+        # The years before a season planned within the step still have its points.
+        if is_by_seasons(context, step.stage) or (
+            seasons is not None and seasons.is_on and not step.stage.follows
+        ):
             yield StepView(
                 key=step.stage.id,
                 title=step.stage.label(),
                 checks=tuple(mine),
-                settled=settled,
+                # The line over their seasons says who trained them.
+                settled=() if spent.parens and seasons and seasons.span else settled,
                 seasons=seasons,
                 acts=tuple(acts),
             )

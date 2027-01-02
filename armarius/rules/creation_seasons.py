@@ -51,7 +51,7 @@ from .seasons import (
     with_gains,
 )
 from .seasons_of_work import WorkShort, too_little_work
-from .stage_years import start_ages, step_at
+from .stage_years import may_start_at, step_at
 from .subjects import closed, is_language, subject_label
 from .time_lost import time_lost
 from .traditions import Hindrance
@@ -130,7 +130,7 @@ def check_seasons(context: RuleContext) -> tuple[Check, ...]:
     if born is None:
         return (_wrong("Their year of birth says which seasons they have."),)
     checks: list[Check] = []
-    if start not in start_ages(context):
+    if not may_start_at(context, start):
         checks.append(_wrong(f"No step of their life begins at age {start} now."))
     for each in context.broken_seasons[:MOST_TOLD]:
         when = f"{each.season.year} {each.season.season}"
@@ -163,8 +163,6 @@ def seasons_begin(context: RuleContext) -> SeasonYear | None:
 
 def uncountable_before(context: RuleContext) -> str:
     """Why their seasons can't be worked out one by one; empty if they can."""
-    if context.character.type == "magus":
-        return "A magus's life isn't planned season by season."
     first = seasons_begin(context)
     if first is None:
         return ""

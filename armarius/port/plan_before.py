@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..commands import (
+    Command,
     KnownSources,
     PlanSeasonBefore,
     RecordsRead,
@@ -27,21 +29,24 @@ from ..commands.creation_replay import reader_of
 from ..commands.creation_seasons import refuse_lived, refuse_start
 from ..commands.season_plans import BookTaken, TooLittleWork
 from ..commands.season_work import when
-from ..records import RULED_QUALITY, ActivityName, SeasonPlan
+from ..records import RULED_QUALITY, Activity, ActivityName, Character, SeasonPlan
 from ..rules import (
     RuleContext,
     SeasonBefore,
     count,
     joined,
+    lesson_quality,
     season_label,
     seasons_before,
+    subject_label,
 )
-from ..seats import Viewer, as_seen
+from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
 from .before_questions import BEFORE_OFFERED
 from .creation import called
 from .entry_choices import Asking
 from .forms import Answer, Asked, FormRequest
+from .parens import filii, parens_told
 from .plan_season import (
     RULING,
     answered,
@@ -54,7 +59,7 @@ from .plan_season import (
 from .season_questions import Asks, Doing, Planner
 from .shared_questions import CHURCH, QUALITY_NOTES, quality_key
 from .sheet import SeenContext
-from .subject import Subject, subject
+from .subject import Subject, character_read, subject
 
 
 def planner_before(
@@ -88,12 +93,19 @@ class PlanBeforeForm:
             read = planner_before(saga, viewer, self.character_id, catalog)
             if read is None:
                 return None
-            found, plans = read
+            found, _ = read
             sources = sources_for(saga, found.context, reader_of(found.character))
+            plans = tuple(sources.planned())
             spent = seasons_before(found.context, plans, sources.place)
             began = next((each for each in spent if each.season == self.season), None)
-            if began is None:
+            # A lesson they give an apprentice is planned for the apprentice.
+            if began is None or (began.plan and not began.plan.id):
                 return None
+            told = None
+            if began.plan and began.plan.teacher_id in hidden_parens(
+                saga, viewer, self.character_id
+            ):
+                told = parens_told(saga, viewer, found.character, catalog)
             # The seasons after it are worked out again on every answer.
             for each in plans:
                 sources.place(found.context, each)
@@ -122,6 +134,7 @@ class PlanBeforeForm:
             sources=sources.known(),
             places=places,
             asks=asks,
+            hidden_parens=told,
         )
 
         return FormRequest(
@@ -143,6 +156,32 @@ class _Before:
     sources: KnownSources
     places: Mapping[str, str]
     asks: Mapping[ActivityName, Asks]
+    #: What may be told of the parens who teaches them that season, if the asker
+    #: can't read them.
+    hidden_parens: str | None = None
+
+    def _kept(
+        self, asking: Asking, lesson: Activity
+    ) -> tuple[Asked, PlanSeasonBefore | None]:
+        """A lesson from a parens the asker can't read, which they may only keep or
+        do something else in place of."""
+        about = joined(
+            [subject_label(self.found.context, each) for each in lesson.subjects]
+        )
+        command = PlanSeasonBefore(
+            actor=self.found.actor,
+            read=self.found.read,
+            character_id=self.found.character.id,
+            season=self.began.season,
+            activity=lesson,
+        )
+        spent = self._spent(command)
+        if isinstance(spent, Refusal):
+            asking.wrong(str(spent))
+        else:
+            asking.says.append(_expected(spent[0]))
+        intro = f"{self.hidden_parens} teaches {about}."
+        return replace(asking.asked(), intro=intro), command
 
     def worked_out(
         self, given: Mapping[str, Answer]
@@ -150,9 +189,11 @@ class _Before:
         """What is asked after `given`, and what the answers come to; None while
         one is missing."""
         asking, season = Asking(self.began.context, given), self.began.season
-        held = self.began.plan
-        now = held.activity.name if held and held.activity else ""
+        held = self.began.plan.activity if self.began.plan else None
+        now = held.name if held else ""
         name = pick_activity(asking, self.plans, now, offered=BEFORE_OFFERED)
+        if self.hidden_parens is not None and held and name == now:
+            return self._kept(asking, held)
         doing = self.asks[name](asking, season) if name else Doing()
         place_id = None
         if doing.churches is not None:
@@ -186,6 +227,8 @@ class _Before:
                 command = self._ruled(asking, command, doing)
             if isinstance(stops := self._spent(command), Refusal):
                 asking.wrong(str(stops))
+            elif doing.activity.is_taken:
+                asking.says += [_quality(stops[0]), _expected(stops[0])]
         if len(asking.questions) > before:
             first = asking.questions[before]
             asking.questions[before] = replace(first, heading=RULING)
@@ -240,6 +283,29 @@ class _Before:
         return ruled()
 
 
+def hidden_parens(saga: SagaReads, viewer: Viewer, character_id: str) -> frozenset[str]:
+    """The id of their parens, if `viewer` can't read them: nobody or one. What the
+    viewer may read of the character has no such id, so it is never sent on."""
+    with saga.snapshot():
+        parens_id = saga.get(Character, character_id).record.parens_id
+        if parens_id is None or seen(viewer, saga, parens_id) is not None:
+            return frozenset()
+    return frozenset((parens_id,))
+
+
+def _quality(done: SeasonBefore) -> str:
+    """What makes up the Source Quality of a lesson, for whoever may read its
+    teacher."""
+    assert done.activity is not None
+    lines = lesson_quality(done.context, done.activity)
+    parts = " + ".join(f"{each.label} {each.amount}" for each in lines)
+    return f"Source Quality {sum(each.amount for each in lines)}: {parts}."
+
+
+def _expected(done: SeasonBefore) -> str:
+    return f"Expected gain: {sum(each.xp for each in done.gains)} experience."
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DropBeforeForm:
     """Whether to drop what is planned for a season before play."""
@@ -283,6 +349,9 @@ class SeasonBySeasonForm:
     character_id: str
     #: None to plan none of it so.
     start_age: int | None
+    #: Whether another age may be said, as for a magus made as they were when they
+    #: took an apprentice.
+    asks_age: bool = False
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -295,9 +364,40 @@ class SeasonBySeasonForm:
             undone = viewer.role == "storyguide" and undo_brings_back(
                 saga, self.character_id
             )
-        context = found.context
+            took = _took(saga, viewer, found, catalog) if self.asks_age else None
         if why_not_by_seasons(found, plans, self.start_age):
             return None
+        if not self.asks_age or self.start_age is None:
+            return self._switch(found, plans, undone=undone)
+        first, note, name = self.start_age, "", called(found.seen)
+        born = found.character.year_of_birth
+        if took is not None and born is not None:
+            first = max(first, took.year - born)
+            note = f"The year {took.name}'s apprenticeship began: {took.year}."
+
+        def asks(given: Mapping[str, Answer]) -> tuple[Asked, Command]:
+            asking = Asking(found.context, given)
+            label = f"{name}'s seasons start at age"
+            form = replace(
+                self, start_age=asking.number("start_age", label, first, note)
+            )
+            if wrong := why_not_by_seasons(found, plans, form.start_age):
+                asking.wrong(wrong)
+            switch = form._switch(found, plans, undone=undone)
+            asking.says += [says] if (says := switch.asked({}).says) else []
+            return asking.asked(), switch.command({})
+
+        return FormRequest(
+            title="Season by season",
+            asks=lambda given: asks(given)[0],
+            build=lambda given: asks(given)[1],
+            confirm="Start",
+        )
+
+    def _switch(
+        self, found: Subject, plans: list[SeasonPlan], *, undone: bool
+    ) -> FormRequest:
+        context = found.context
         command = SetSeasonsStartAge(
             actor=found.actor,
             read=found.read,
@@ -336,6 +436,30 @@ class SeasonBySeasonForm:
             build=lambda _: replace(command, replaces=True),
             confirm=confirm,
         )
+
+
+class _Took(NamedTuple):
+    """An apprentice, and the year their apprenticeship began."""
+
+    is_made: bool
+    year: int
+    name: str
+
+
+def _took(
+    saga: SagaReads, viewer: Viewer, found: Subject, catalog: Catalog
+) -> _Took | None:
+    """The last apprentice they took, as far as `viewer` may know of any. One still
+    being made comes before those whose creation is over."""
+    took: list[_Took] = []
+    for entry in filii(saga, viewer, found.character, catalog):
+        if read := character_read(saga, viewer, entry.key, catalog):
+            who = read[0].character
+            if who.year_of_birth is not None and who.apprenticed_at is not None:
+                year = who.year_of_birth + who.apprenticed_at
+                made = who.play_state == "In Creation"
+                took.append(_Took(made, year, called(read[0].seen)))
+    return max(took, default=None)
 
 
 def _spending_lost(context: RuleContext, name: str, start_age: int) -> tuple[str, ...]:

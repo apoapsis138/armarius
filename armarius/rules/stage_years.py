@@ -141,6 +141,22 @@ def start_ages(context: RuleContext) -> frozenset[int]:
     )
 
 
+def may_start_at(context: RuleContext, at_age: int) -> bool:
+    """Whether their seasons may begin to be planned at that age. Those of a magus
+    who is made as they were when they took an apprentice begin at any age past
+    their own apprenticeship."""
+    return at_age in start_ages(context) or (
+        context.character.type == "magus"
+        and any(
+            at_age >= begins
+            for stage in context.catalog.creation_stages
+            if stage.follows
+            and is_theirs(context, stage)
+            and (begins := begins_at(context, stage)) is not None
+        )
+    )
+
+
 def is_by_seasons(context: RuleContext, stage: CreationStage) -> bool:
     """Whether the whole of the stage is planned season by season, and so gives no
     points to spend. One whose years give their points together is, if any of them

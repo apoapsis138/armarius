@@ -14,8 +14,8 @@ from itertools import groupby
 from typing import Final
 
 from ..calendarium import SeasonYear, next_season
-from ..catalog import CreationStage
-from ..commands import plans_before, replay
+from ..catalog import Catalog, CreationStage
+from ..commands import plans_before, sources_for
 from ..commands.creation_replay import reader_of
 from ..records import UNNAMED, Book, Character, Place, SeasonPlan
 from ..rules import (
@@ -23,10 +23,12 @@ from ..rules import (
     RuleContext,
     SeasonBefore,
     activity_label,
+    apprenticeship_stage,
     begins_at,
     count,
     is_by_seasons,
     is_theirs,
+    seasons_before,
     step_at,
     step_planned,
     subject_label,
@@ -34,10 +36,12 @@ from ..rules import (
 from ..seats import Viewer, seen
 from ..store import SagaReads
 from .forms import Act
+from .parens import parens_told
 from .plan_before import (
     DropBeforeForm,
     PlanBeforeForm,
     SeasonBySeasonForm,
+    hidden_parens,
     why_not_by_seasons,
 )
 from .season_plans import typed_source
@@ -72,29 +76,40 @@ class SeasonsRead:
 
     plans: tuple[SeasonPlan, ...]
     spent: tuple[SeasonBefore, ...]
-    #: What each teacher, book and church that the viewer may read is called.
+    #: What each teacher, book and church that the viewer may know of is called.
     names: dict[str, str]
+    #: Who trained them, as far as the viewer may know.
+    parens: str = ""
+    #: Any of those named that the viewer can't read, and is told no more of.
+    hidden: frozenset[str] = frozenset()
 
 
-def seasons_read(saga: SagaReads, viewer: Viewer, found: Subject) -> SeasonsRead:
+def seasons_read(
+    saga: SagaReads, viewer: Viewer, found: Subject, catalog: Catalog
+) -> SeasonsRead:
     """There are none for a life planned by stages, whose lived seasons are all of
     play."""
     with saga.snapshot():
         plans = plans_before(saga, found.character.id)
         if found.character.seasons_start_age is None:
             return SeasonsRead(plans=tuple(plans), spent=(), names={})
-        reader = reader_of(found.character)
-        names: dict[str, str] = {}
-        sources = [(each.teacher_id, each.book_id, each.place_id) for each in plans]
-        for record_id in {each for of in sources for each in of if each}:
+        sources = sources_for(saga, found.context, reader_of(found.character))
+        plans = sources.planned()
+        parens = parens_told(saga, viewer, found.character, catalog)
+        hidden = hidden_parens(saga, viewer, found.character.id)
+        names = dict.fromkeys(hidden, parens)
+        used = [(each.teacher_id, each.book_id, each.place_id) for each in plans]
+        for record_id in {each for of in used for each in of if each}:
             known = seen(viewer, saga, record_id)
             match known and known.record:
                 case Character(name=name) | Place(name=name) | Book(title=name):
                     names[record_id] = name or UNNAMED
                 case _:
                     pass
-        spent = tuple(replay(saga, found.context, plans, reader))
-    return SeasonsRead(plans=tuple(plans), spent=spent, names=names)
+        spent = tuple(seasons_before(found.context, plans, sources.place))
+    return SeasonsRead(
+        plans=tuple(plans), spent=spent, names=names, parens=parens, hidden=hidden
+    )
 
 
 def step_seasons(
@@ -106,16 +121,17 @@ def step_seasons(
     is_on = _is_on(context, stage)
     begins = begins_at(context, stage)
     spent = _of_step(found, read, stage, [*shown])
-    if not is_on and (
-        begins is None
-        or context.character.type == "magus"
-        or not is_theirs(context, stage)
-    ):
+    if not is_on and (begins is None or not is_theirs(context, stage)):
         return None
     start = None if is_on else begins
+    asks_age = bool(
+        start is not None and stage.follows and context.character.type == "magus"
+    )
     switch = Act(
         label=BY_SEASONS,
-        form=SeasonBySeasonForm(character_id=found.character.id, start_age=start),
+        form=SeasonBySeasonForm(
+            character_id=found.character.id, start_age=start, asks_age=asks_age
+        ),
         in_full=f"{BY_SEASONS}: {stage.label()}",
         why_not=why_not_by_seasons(found, [*read.plans], start),
     )
@@ -129,9 +145,12 @@ def step_seasons(
         return made
     first, after = spent[0].season, next_season(spent[-1].season)
     span = f"Age {first.year - born} in {first} to {after}: "
+    span += f"{count(len(spent), 'season')}."
+    if read.parens and begins is not None and stage == apprenticeship_stage(context):
+        span = f"Apprentice to {read.parens} from Spring {born + begins}."
     return replace(
         made,
-        span=f"{span}{count(len(spent), 'season')}.",
+        span=span,
         listed=_listed(found, read, stage, spent, born),
     )
 
@@ -254,7 +273,8 @@ def _source(read: SeasonsRead, plan: SeasonPlan | None) -> tuple[str, bool]:
         return typed, True
     had = [each for each in (plan.teacher_id, plan.book_id, plan.place_id) if each]
     named = [read.names[each] for each in had if each in read.names]
-    return ", ".join(named), len(named) == len(had)
+    knows = len(named) == len(had) and read.hidden.isdisjoint(had)
+    return ", ".join(named), knows
 
 
 def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Summary:
@@ -277,9 +297,10 @@ def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Sum
 
 
 def _acts(found: Subject, done: SeasonBefore, at: SeasonYear) -> tuple[Act, ...]:
-    """Nothing is planned again once it is lived."""
+    """Nothing is planned again once it is lived, and a lesson they give an
+    apprentice is planned for the apprentice."""
     who, plan = found.character.id, done.plan
-    if plan and plan.applied:
+    if plan and (plan.applied or not plan.id):
         return ()
     edit = Act(
         label="Edit",

@@ -119,6 +119,18 @@ def learner_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
     return None if len(lesson.students) < places else NO_PLACE_LEFT
 
 
+def lesson_quality(context: RuleContext, activity: Activity) -> tuple[Line, ...]:
+    """What makes up the Source Quality of the lesson they are in."""
+    lesson = context.lesson
+    if lesson is None:
+        return ()
+    return (
+        *_given(lesson, context),
+        *_gifts(lesson, context),
+        *_first_learning(context, activity.subjects[0]),
+    )
+
+
 def learner_gains(
     context: RuleContext, activity: Activity, lost: TimeLost
 ) -> tuple[PlanGain, ...]:
@@ -131,11 +143,7 @@ def learner_gains(
     subject, teacher = activity.subjects[0], lesson.teacher.context
     study = Study(
         source="teaching" if lesson.activity.name == "teaching" else "training",
-        quality=(
-            *_given(lesson, context),
-            *_gifts(lesson, context),
-            *_first_learning(context, subject),
-        ),
+        quality=lesson_quality(context, activity),
         teacher=teacher,
     )
     return studied(

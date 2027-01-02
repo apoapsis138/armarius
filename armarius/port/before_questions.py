@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..calendarium import SeasonYear
+from ..calendarium import SeasonYear, season_of
 from ..commands import SourcesBefore
 from ..records import (
     UNNAMED,
@@ -162,9 +162,10 @@ def _teachers(
     name: ActivityName,
 ) -> dict[str, tuple[str, _Learns]]:
     """Everyone the saga has who could have taught them something, by id, and what.
-    Whoever asks has to know of them too. They teach as they are today."""
+    Whoever asks has to know of them too. They teach as they are today, but for a
+    parens."""
     found: dict[str, tuple[str, _Learns]] = {}
-    for each in sources.people():
+    for each in sources.people(season_of(context.saga.date)):
         if (
             not has_days(each)
             or is_incapacitated(each)
