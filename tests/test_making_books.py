@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 from lesson_kit import ANA, AWARENESS, BEN, HALL, HOME, SG, XP, person, scores
 from older_saga_kit import set_user_version
 from season_kit import SPRING, advance, planning, plans
@@ -154,11 +154,9 @@ def work(begins: NewBook | None = None, **said: Any) -> BookWork:
     return BookWork(**(asked | said))
 
 
-def maker(path: Path, who: Character, doing: BookWork, **making: Any) -> RuleContext:
-    with SagaReader.open(path) as saga:
-        info = saga.info()
+def maker(who: Character, doing: BookWork, **making: Any) -> RuleContext:
     return RuleContext(
-        saga=info,
+        saga=INFO,
         character=who,
         aura=NO_AURA,
         catalog=CATALOG,
@@ -244,21 +242,21 @@ def diary(path: Path) -> str:
     ("level", "seasons", "quality"), [(12, 3, 5), (6, 2, 10), (1, 1, 10)]
 )
 def test_a_summa_takes_as_long_and_is_as_good_as_the_books_own(
-    path: Path, level: int, seasons: int, quality: int
+    level: int, seasons: int, quality: int
 ):
     new = replace(FIRE, level=level)
-    context = maker(path, QUINTUS, work(new))
+    context = maker(QUINTUS, work(new))
     assert season_hindrance(context, WRITES) is None
     assert season_points(context).total == 4
     assert seasons_to_finish(context) == seasons
     assert written_quality(context, new).total == quality
 
 
-def test_each_level_under_half_their_score_in_an_ability_adds_3(path: Path):
+def test_each_level_under_half_their_score_in_an_ability_adds_3():
     who = replace(QUINTUS, communication=3, abilities=knowing(magic_theory=6))
     theory = PlanSubject(ability_id="ab_magic_theory")
     new = replace(FIRE, subject=theory, level=2)
-    context = maker(path, who, work(new))
+    context = maker(who, work(new))
     assert written_quality(context, new).total == 3 + 6 + 3
     # Ten points at eight a season.
     assert seasons_to_finish(context) == 2
@@ -283,31 +281,31 @@ def test_each_level_under_half_their_score_in_an_ability_adds_3(path: Path):
     ],
 )
 def test_who_cant_write_it_is_told_why(
-    path: Path, who: dict[str, Any], new: dict[str, Any], why: str
+    who: dict[str, Any], new: dict[str, Any], why: str
 ):
-    context = maker(path, replace(QUINTUS, **who), work(replace(FIRE, **new)))
+    context = maker(replace(QUINTUS, **who), work(replace(FIRE, **new)))
     stops = season_hindrance(context, WRITES)
     assert stops is not None and why in stops.words
     # Nobody who may not read the book learns anything of it.
     assert stops.told(knows_source=False) == "The book can't be written as planned."
 
 
-def test_a_score_lets_them_write_so_many_tractatus(path: Path):
+def test_a_score_lets_them_write_so_many_tractatus():
     """A fifth of a score of 24 in an Art, rounded up, and none of them twice."""
     titles = ["a", "b", "c", "d"]
-    context = maker(path, QUINTUS, work(TRACT), written=frozenset(titles))
+    context = maker(QUINTUS, work(TRACT), written=frozenset(titles))
     assert season_hindrance(context, WRITES) is None
-    full = maker(path, QUINTUS, work(TRACT), written=frozenset([*titles, "e"]))
+    full = maker(QUINTUS, work(TRACT), written=frozenset([*titles, "e"]))
     stops = season_hindrance(full, WRITES)
     assert stops is not None and "at most 5 tractatus" in stops.words
-    again = maker(path, QUINTUS, work(TRACT), written=frozenset(["on embers"]))
+    again = maker(QUINTUS, work(TRACT), written=frozenset(["on embers"]))
     stops = season_hindrance(again, WRITES)
     assert stops is not None and "this title already" in stops.words
     assert [most_tractatus(each, AWARENESS) for each in (2, 3, 4)] == [1, 2, 2]
     assert [most_level(each) for each in (9, 10, 11)] == [4, 5, 5]
 
 
-def test_academic_concentration_asks_whose_subject_the_book_is_on(path: Path):
+def test_academic_concentration_asks_whose_subject_the_book_is_on():
     logic = TakenEntry(
         id="vf_academic_concentration",
         copy_id="a",
@@ -317,11 +315,11 @@ def test_academic_concentration_asks_whose_subject_the_book_is_on(path: Path):
     who = replace(QUINTUS, virtues_and_flaws=(logic,), abilities=learned)
     artes = PlanSubject(ability_id="ab_artes_liberales")
     new = replace(FIRE, subject=artes, level=2)
-    unsaid = season_hindrance(maker(path, who, work(new)), WRITES)
+    unsaid = season_hindrance(maker(who, work(new)), WRITES)
     assert unsaid is not None and "concentrate on" in unsaid.words
-    own = maker(path, who, work(replace(new, in_their_subject=True)))
+    own = maker(who, work(replace(new, in_their_subject=True)))
     assert season_hindrance(own, WRITES) is None
-    other = maker(path, who, work(replace(new, in_their_subject=False)))
+    other = maker(who, work(replace(new, in_their_subject=False)))
     stops = season_hindrance(other, WRITES)
     assert stops is not None and "a score of 2 they" in stops.words
 
@@ -331,12 +329,12 @@ def test_academic_concentration_asks_whose_subject_the_book_is_on(path: Path):
     [(False, 0, 6, 9), (False, 4, 10, 9), (True, 0, 18, 8), (True, 2, 24, 8)],
 )
 def test_a_copyist_puts_their_points_toward_a_copy(
-    path: Path, quickly: bool, scribe: int, points: int, quality: int
+    quickly: bool, scribe: int, points: int, quality: int
 ):
     job = AbilityXp(id="ab_profession", detail="Scribe", xp=XP[scribe])
     who = replace(SCRIBE, abilities=(*SCRIBE.abilities, *([job] if scribe else ())))
     source = replace(SUMMA, level=40)
-    context = maker(path, who, work(quickly=quickly), sources=(source,))
+    context = maker(who, work(quickly=quickly), sources=(source,))
     assert season_points(context).total == points
     (made,) = books_made(context)
     assert (made.points, made.quality, made.corrupted) == (points, quality, False)
@@ -362,7 +360,6 @@ def test_a_copyist_puts_their_points_toward_a_copy(
     ],
 )
 def test_an_unskilled_scribe_corrupts_the_copy(
-    path: Path,
     subject: PlanSubject,
     skills: dict[str, int],
     lacks: tuple[str, ...] | None,
@@ -371,7 +368,7 @@ def test_an_unskilled_scribe_corrupts_the_copy(
     usual = {"dead_language": 3, "magic_theory": 1}
     who = replace(SCRIBE, abilities=knowing(**(usual | skills)))
     source = replace(SUMMA, subject=subject)
-    context = maker(path, who, work(), sources=(source,))
+    context = maker(who, work(), sources=(source,))
     found = copyist_lacks(context, source)
     assert found if lacks is None else found == lacks
     assert season_hindrance(context, COPIES) is None
@@ -386,25 +383,25 @@ def _spoiled(book: Book) -> Book:
     return replace(book, corrupted=True)
 
 
-def test_months_lost_take_a_third_each_of_a_seasons_points(path: Path):
+def test_months_lost_take_a_third_each_of_a_seasons_points():
     """Rounded up, and all three leave nothing to work in (DE p. 379)."""
-    context = maker(path, SCRIBE, work(), sources=(replace(SUMMA, level=40),))
+    context = maker(SCRIBE, work(), sources=(replace(SUMMA, level=40),))
     found = [
         season_points(context, time_lost(SCRIBE, SPRING, days)).total
         for days in (0, 30, 60)
     ]
     assert found == [6, 4, 2]
-    author = maker(path, QUINTUS, work(FIRE))
+    author = maker(QUINTUS, work(FIRE))
     assert season_points(author, time_lost(QUINTUS, SPRING, 30)).total == 3
     gone = time_lost(SCRIBE, SPRING, 90)
     stops = season_hindrance(context, COPIES, gone)
     assert stops is not None and "all three months" in stops.words
-    three = maker(path, SCRIBE, work(quickly=True), sources=(OWLS, OWLS, OWLS))
+    three = maker(SCRIBE, work(quickly=True), sources=(OWLS, OWLS, OWLS))
     made = [
         len(books_made(three, time_lost(SCRIBE, SPRING, days))) for days in (0, 30, 60)
     ]
     assert made == [3, 2, 1]
-    two = maker(path, SCRIBE, work(quickly=True), sources=(OWLS, OWLS))
+    two = maker(SCRIBE, work(quickly=True), sources=(OWLS, OWLS))
     made = [
         len(books_made(two, time_lost(SCRIBE, SPRING, days))) for days in (0, 30, 60)
     ]

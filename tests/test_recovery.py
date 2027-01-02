@@ -26,6 +26,7 @@ from hypothesis import strategies as st
 from rules_kit import cited_line, wound
 
 from armarius.calendarium import days_later, last_night, season_of
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Advance,
     AdvanceSeason,
@@ -65,10 +66,17 @@ from armarius.records import (
     Wound,
     WoundLevel,
 )
-from armarius.rules import EnteredFaces
+from armarius.rules import (
+    NO_AURA,
+    EnteredFaces,
+    RuleContext,
+    medic_for,
+    recovery_roll,
+)
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader
 
+CATALOG = load_definitive_edition()
 TODAY = INFO.date
 TONIGHT = replace(TODAY, night=True)
 WEEK_ON = days_later(TODAY, 7)
@@ -136,14 +144,20 @@ def advance(
     return move
 
 
-def rolled(folder: Path, patient: Character, *others: Character) -> dict[str, int]:
+def rolled(patient: Character, *others: Character) -> dict[str, int]:
     """What each line of a Light Wound's first Recovery roll adds."""
-    path = saga_on(folder, WEEK_ON, patient, *others)
-    heard: list[RollEvent] = []
-    with writer_on(path, dice=Falls(5)) as writer:
-        writer.on_roll(heard.append)
-        done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
-    return {line.source_id: line.amount for line in heard[0].roll.lines}
+    people = {each.id: each for each in (patient, *others)}
+    wound = next(each for each in patient.wounds if each.id == "w-1")
+    tends = medic_for(patient, wound.cause)
+    context = RuleContext(
+        saga=replace(INFO, date=WEEK_ON),
+        character=patient,
+        aura=NO_AURA,
+        catalog=CATALOG,
+        medic=people.get(tends.character_id or "") if tends else None,
+    )
+    terms, _ = recovery_roll(context, wound)
+    return {line.source_id: line.amount for line in terms.lines}
 
 
 # The Wound Recovery table and Incapacitation, DE p. 405.
@@ -217,12 +231,12 @@ def test_the_die_takes_every_term_and_no_wound_penalty(tmp_path: Path) -> None:
         light,
         wound("Heavy", "w-2"),
         held=("vf_rapid_convalescence", "vf_fragile_constitution"),
-        chirurgeon=Medic(name="Hugo", score=5),
+        chirurgeon=Medic(character_id="med"),
         magical_aid=aid,
         long_term_fatigue=2,
         not_resting=True,
     )
-    path = saga_on(tmp_path, WEEK_ON, patient)
+    path = saga_on(tmp_path, WEEK_ON, patient, SKILLED)
     heard: list[RollEvent] = []
     with writer_on(path, dice=Falls(5)) as writer:
         writer.on_roll(heard.append)
@@ -269,11 +283,11 @@ SKILLED = Character(id="med", name="Hugo", abilities=(CHIRURGY,))
     ],
 )
 def test_a_medic_gives_their_score_as_it_is_on_the_day(
-    tmp_path: Path, medic: Character, fits: bool, gives: int
+    medic: Character, fits: bool, gives: int
 ) -> None:
     tends = Medic(character_id="med", specialization_fits=("w-1",) if fits else ())
     patient = hurt(wound("Light"), chirurgeon=tends)
-    assert rolled(tmp_path, patient, medic).get("medic", 0) == gives
+    assert rolled(patient, medic).get("medic", 0) == gives
 
 
 def test_an_illness_is_tended_with_medicine_and_someone_may_tend_themself(
@@ -285,14 +299,19 @@ def test_an_illness_is_tended_with_medicine_and_someone_may_tend_themself(
         physician=Medic(character_id="ann"),
         abilities=(AbilityXp(id="ab_medicine", xp=15),),
     )
-    assert rolled(tmp_path, patient)["medic"] == 2
+    path = saga_on(tmp_path, WEEK_ON, patient)
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(5)) as writer:
+        writer.on_roll(heard.append)
+        done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+    assert {each.source_id: each.amount for each in heard[0].roll.lines}["medic"] == 2
 
 
 @pytest.mark.parametrize(
     ("first", "last", "gives"), [(0, 7, 4), (1, 7, 0), (0, 6, 0), (-3, 90, 4)]
 )
 def test_magical_aid_counts_only_if_it_lasts_the_whole_interval(
-    tmp_path: Path, first: int, last: int, gives: int
+    first: int, last: int, gives: int
 ) -> None:
     aid = MagicalAid(
         name="Balm",
@@ -300,13 +319,13 @@ def test_magical_aid_counts_only_if_it_lasts_the_whole_interval(
         first_day=days_later(TODAY, first),
         last_day=days_later(TODAY, last),
     )
-    lines = rolled(tmp_path, hurt(wound("Light"), magical_aid=aid))
+    lines = rolled(hurt(wound("Light"), magical_aid=aid))
     assert lines.get("magical_aid", 0) == gives
 
 
-def test_aid_for_one_incapacitated_lasts_since_the_earliest_of_their_wounds_counts(
-    tmp_path: Path,
-) -> None:
+def test_aid_for_one_incapacitated_lasts_since_the_earliest_of_their_wounds_counts() -> (
+    None
+):
     """The one taken first may have become Incapacitating last."""
     worsened = replace(
         wound("Incapacitating"), day_taken=days_later(TODAY, -90), interval_from=WEEK_ON
@@ -315,7 +334,7 @@ def test_aid_for_one_incapacitated_lasts_since_the_earliest_of_their_wounds_coun
         wound("Incapacitating", "w-2"), interval_from=days_later(WEEK_ON, -1)
     )
     aid = MagicalAid(name="Balm", bonus=4, first_day=WEEK_ON, last_day=WEEK_ON)
-    assert "magical_aid" not in rolled(tmp_path, hurt(worsened, newer, magical_aid=aid))
+    assert "magical_aid" not in rolled(hurt(worsened, newer, magical_aid=aid))
 
 
 def test_aid_may_begin_each_interval_again_but_for_a_roll_that_waits(
@@ -530,8 +549,12 @@ def test_whose_specialization_fits_goes_with_the_medic(tmp_path: Path) -> None:
 
 def test_a_medic_since_deleted_can_be_taken_away(tmp_path: Path) -> None:
     gone = Medic(character_id="gone")
-    path = new_saga(tmp_path, hurt(wound("Light"), chirurgeon=gone))
-    with writer_on(path) as writer:
+    path = saga_on(tmp_path, WEEK_ON, hurt(wound("Light"), chirurgeon=gone))
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(5)) as writer:
+        writer.on_roll(heard.append)
+        done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+        assert "medic" not in {each.source_id for each in heard[0].roll.lines}
         done(writer, SetMedics(**asked(path), physician=None))
         assert saved(path).chirurgeon == gone
         done(writer, SetMedics(**asked(path), chirurgeon=None))
