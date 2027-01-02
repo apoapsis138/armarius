@@ -25,9 +25,9 @@ from .traditions import Hindrance
 VIS_STUDY_CITATION: Final = Citation(book=DE_BOOK, page=378, verified=True)
 #: How much of an Art's score each pawn is for.
 LEVELS_A_PAWN: Final = 5
-#: What is reckoned on before the die is thrown: a stress die comes to 5.75 on
-#: average and a simple one to 5.5.
-LIKELY: Final = ThrownForVis(result=5)
+#: What is reckoned on before the die is thrown: the nearest whole number to the
+#: average of a stress die, 5.75, and of a simple one, 5.5.
+LIKELY: Final = ThrownForVis(result=6)
 
 
 def pawns_to_study(context: RuleContext, art: Art) -> Breakdown:

@@ -130,7 +130,7 @@ def test_only_enough_vis_of_the_art_that_they_hold_is_studied(
             0,
         ),
         # Until it is thrown, what it comes to on average.
-        ((), NO_AURA, None, 5),
+        ((), NO_AURA, None, 6),
     ],
 )
 def test_the_die_and_the_aura_are_what_the_vis_teaches(
