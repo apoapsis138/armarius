@@ -14,7 +14,7 @@ from .breakdown import Breakdown, Line
 from .context import RuleContext, ThrownForVis
 from .counted_xp import art_score
 from .modifiers import collect_ratios
-from .rolls import BASE_BOTCH_DIE
+from .rolls import BASE_BOTCH_DIE, ROLL_CITATION, mode_thrown
 from .scores import round_up
 from .season_study import away_from_art, studied
 from .study import Study, source_quality
@@ -25,6 +25,7 @@ from .traditions import Hindrance
 VIS_STUDY_CITATION: Final = Citation(book=DE_BOOK, page=378, verified=True)
 #: How much of an Art's score each pawn is for.
 LEVELS_A_PAWN: Final = 5
+_MOST_SIMPLE: Final = 10
 #: What is reckoned on before the die is thrown: the nearest whole number to the
 #: average of a stress die, 5.75, and of a simple one, 5.5.
 LIKELY: Final = ThrownForVis(result=6)
@@ -53,6 +54,31 @@ def _is_enough(context: RuleContext, activity: Activity, art: Art) -> bool:
     return least <= activity.pawns_of_vis <= max(least, context.most_pawns or 0)
 
 
+def _pawns(context: RuleContext, activity: Activity) -> int:
+    if not context.vis_uncounted or activity.subjects[0].art is None:
+        return activity.pawns_of_vis
+    return pawns_to_study(context, activity.subjects[0].art).total
+
+
+def unthrown(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """That the die for a study of raw vis before play is still to be typed."""
+    if not (activity.studies_vis and context.vis_uncounted) or context.vis_die:
+        return None
+    words = "Nothing is gained until the stress die is typed."
+    return Hindrance(words=words, citation=VIS_STUDY_CITATION)
+
+
+def _misread(context: RuleContext, die: ThrownForVis) -> Hindrance | None:
+    """That no die falls as the one typed did (DE p. 7)."""
+    words = ""
+    if mode_thrown(context.saga, "stress") == "simple":
+        if not 1 <= die.result <= _MOST_SIMPLE:
+            words = f"A simple die comes to 1 to {_MOST_SIMPLE}."
+    elif die.result == 1:
+        words = "A 1 on a stress die is thrown again and doubled."
+    return Hindrance(words=words, citation=ROLL_CITATION) if words else None
+
+
 def vis_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
     """What stops them studying from the vis chosen. It says no score and no
     number, as not everyone who reads it may know them."""
@@ -60,6 +86,9 @@ def vis_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
     if stops := closed(context, subject):
         return stops
     assert subject.art is not None
+    if context.vis_uncounted:
+        misread = _misread(context, context.vis_die) if context.vis_die else None
+        return misread or away_from_art(context, activity)
     held = {lot.id: lot for lot in context.character.raw_vis}
     chosen = [(held.get(each.lot_id), each.pawns) for each in activity.vis]
     words = ""
@@ -82,7 +111,7 @@ def vis_study_total(context: RuleContext, activity: Activity) -> Breakdown:
     dice = Line(
         source_id="vis",
         label="Pawns of raw vis studied, but for the base die",
-        amount=activity.pawns_of_vis - BASE_BOTCH_DIE.amount,
+        amount=_pawns(context, activity) - BASE_BOTCH_DIE.amount,
         citation=VIS_STUDY_CITATION,
     )
     quality = source_quality(context, _study(context, activity))
@@ -94,21 +123,28 @@ def vis_gains(
 ) -> tuple[PlanGain, ...]:
     """What the vis teaches one whom nothing stops, by the die in `context`, or by
     what one is likely to come to until it is thrown. A botch teaches nothing."""
-    die = context.vis_die or LIKELY
-    if die.botched:
+    if context.vis_die and context.vis_die.botched:
         return ()
-    thrown = Line(
-        source_id="stress_die",
-        label="Stress die",
-        amount=die.result,
-        citation=VIS_STUDY_CITATION,
-    )
     return studied(
         context,
-        _study(context, activity, thrown),
+        _study(context, activity, _thrown(context)),
         activity.subjects[0],
         lost,
         insight=activity.secondary_insight_arts,
+    )
+
+
+def vis_quality(context: RuleContext, activity: Activity) -> Breakdown:
+    """The Source Quality of it with its die, as `vis_gains` has the die."""
+    return source_quality(context, _study(context, activity, _thrown(context)))
+
+
+def _thrown(context: RuleContext) -> Line:
+    return Line(
+        source_id="stress_die",
+        label="Stress die",
+        amount=(context.vis_die or LIKELY).result,
+        citation=VIS_STUDY_CITATION,
     )
 
 

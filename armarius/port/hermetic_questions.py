@@ -62,6 +62,7 @@ from .season_questions import (
 from .sheet import Entry, SectionView
 from .spell_choices import SpellChoices, spells_offered
 from .spell_focus import WITHIN, spell_focus
+from .vis_questions import VIS_BEFORE
 
 _CHOOSE_TEACHER: Final = "(choose the teacher...)"
 #: What a typed teacher's Lab Total starts at.
@@ -301,6 +302,7 @@ def _helping(_: SagaReads, planner: Planner, began: Began) -> Asks:
 
 
 _HERMETIC: Final[Mapping[ActivityName, Offered]] = {
+    "vis_study": VIS_BEFORE,
     "opening_the_arts": Offered(
         about="A season in which their master opens all fifteen Arts to an "
         "apprentice. It teaches nothing else.",
@@ -331,6 +333,7 @@ def offered_before(began: SeasonBefore) -> Mapping[ActivityName, Offered]:
     serves = in_apprenticeship(context)
     may = {
         "opening_the_arts": serves and context.arts_unopened,
+        "vis_study": not context.arts_unopened,
         "learning_spells_from_teacher": True,
         "lab_help": serves,
     }

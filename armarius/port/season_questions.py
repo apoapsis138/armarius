@@ -204,6 +204,10 @@ class Doing:
     #: The teacher or the book that isn't in the saga, for a season before play.
     typed_teacher: TypedTeacher | None = None
     typed_book: TypedBook | None = None
+    #: Where a study of raw vis before play was, and what its stress die came to.
+    vis_place_id: str | None = None
+    stress_die: int | None = None
+    botched: bool = False
     #: Whether it may be planned until done, which for a teacher or a Place that
     #: not everyone knows of would tell how long they go on.
     may_last: bool = True

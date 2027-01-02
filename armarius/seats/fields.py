@@ -406,6 +406,8 @@ FIELDS: Table = {
                     "limit_lifted",
                     "typed_teacher",
                     "typed_book",
+                    "stress_die",
+                    "botched",
                 )
             },
             "place_id": Field("anyone", None, link=True),

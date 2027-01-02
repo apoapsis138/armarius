@@ -66,7 +66,7 @@ from .study import StudyStop, add_experience, stopped_at
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import Hindrance
-from .vis_study import vis_gains, vis_hindrance
+from .vis_study import unthrown, vis_gains, vis_hindrance
 
 #: What a season goes to: the work they owe, the worship they owe, or what they
 #: please.
@@ -303,10 +303,11 @@ def season_hindrance(
 
 def unsettled(context: RuleContext, activity: Activity) -> Hindrance | None:
     """What they still need before the season ends, though they can plan it without:
-    their Arts opened, somebody in the lesson they give, or the whole of an Adventure
+    their Arts opened, a die thrown for the vis they study before play, somebody in the lesson they give, or the whole of an Adventure
     shared out."""
     return (
         unopened(context, activity)
+        or unthrown(context, activity)
         or unattended(context, activity)
         or unready_adventure(context, activity)
     )

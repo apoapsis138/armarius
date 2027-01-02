@@ -67,12 +67,12 @@ from .season_plans import (
 )
 from .season_work import when
 
-#: What a season before play may go to. To teach, to make a book or to study vis
-#: takes somebody or something in the saga that the season would change.
+#: What a season before play may go to. To teach or to make a book takes somebody or
+#: something in the saga that the season would change.
 BEFORE_PLAY: Final[tuple[ActivityName, ...]] = tuple(
     each
     for each in get_args(ActivityName)
-    if each not in LESSONS and each not in ("writing", "copying", "vis_study")
+    if each not in LESSONS and each not in ("writing", "copying")
 )
 _NOT_BY_SEASONS = "Their years before play aren't planned season by season."
 
@@ -197,7 +197,7 @@ class PlanSeasonBefore(Command):
     #: None to drop the plan.
     activity: Activity | None
     times: int = 1
-    #: Where they worshipped.
+    #: Where they worshipped, or studied raw vis.
     place_id: str | None = None
     #: None keeps the teacher of a lesson they are in already, whom whoever asks may
     #: not know of.
@@ -205,6 +205,9 @@ class PlanSeasonBefore(Command):
     book_id: str | None = None
     typed_teacher: TypedTeacher | None = None
     typed_book: TypedBook | None = None
+    #: What came of the die for the raw vis they study; None if nobody has thrown it.
+    stress_die: int | None = None
+    botched: bool = False
     #: None leaves what was ruled of it, unless they did something else.
     ruling: SeasonRuling | None = None
 
@@ -309,8 +312,12 @@ class PlanSeasonBefore(Command):
             raise Refusal("A season before play isn't planned for that.")
         if is_odd_teaching(context, doing, self.typed_teacher):
             raise Refusal("A teacher's Teaching and their score in it are the same.")
-        if self.place_id is not None and doing.name != "worship":
-            raise Refusal("Only where they worshipped is asked for.")
+        if self.place_id is not None and doing.name not in ("worship", "vis_study"):
+            raise Refusal("Only where they worshipped or studied vis is asked for.")
+        if doing.vis:
+            raise Refusal("No raw vis of the saga's is used up before play.")
+        if self.stress_die is not None and self.times > 1:
+            raise Refusal("Each season's stress die is thrown for it alone.")
         if (self.teacher_id or self.typed_teacher) and not doing.is_taken:
             raise Refusal("Only a student in a lesson has a teacher.")
         if (self.book_id or self.typed_book) and not doing.is_reading:
@@ -347,6 +354,8 @@ class PlanSeasonBefore(Command):
                 book_id=self.book_id,
                 typed_teacher=self.typed_teacher,
                 typed_book=self.typed_book,
+                stress_die=self.stress_die,
+                botched=self.botched,
                 work_excused=kept(ruled.work_excused, bool(same and same.work_excused)),
                 book_shared=bool(self.book_id)
                 and kept(

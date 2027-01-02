@@ -229,7 +229,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.SeasonPlan: _f(
                 nested="activity gains work typed_teacher typed_book",
                 plain="id character_id year season place_id teacher_id book_id "
-                "making_id source_ids "
+                "making_id source_ids stress_die botched "
                 "run_id goal applied missed days_away days_away_settled work_excused "
                 "parma_covers_students book_shared source_quality limit_lifted known "
                 "storyguide_id",

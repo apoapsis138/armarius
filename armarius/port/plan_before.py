@@ -60,6 +60,7 @@ from .hermetic_questions import (
     spells_say,
 )
 from .parens import filii, parens_told
+from .places import places_known
 from .plan_season import (
     RULING,
     answered,
@@ -67,12 +68,12 @@ from .plan_season import (
     asks_of,
     began_from,
     pick_activity,
-    places_known,
 )
 from .season_questions import Asks, Doing, Offered, Planner
 from .shared_questions import CHURCH, QUALITY_NOTES, quality_key
 from .sheet import SeenContext
 from .subject import Subject, character_read, subject
+from .vis_questions import vis_says
 
 
 def planner_before(
@@ -221,7 +222,7 @@ class _Before:
                 CHURCH, "Place", named, doing.church, unmade="(choose the Place...)"
             )
         times = 1
-        if name not in HERMETIC_LESSONS:
+        if name not in HERMETIC_LESSONS and name != "vis_study":
             times = asking.number("times", "Seasons in a row", 1)
         before = len(asking.questions)
         rules = self.found.standing == "storyguide"
@@ -238,11 +239,13 @@ class _Before:
                 season=season,
                 activity=doing.activity,
                 times=times,
-                place_id=place_id or None,
+                place_id=place_id or doing.vis_place_id or None,
                 teacher_id=doing.teacher_id,
                 book_id=doing.book_id,
                 typed_teacher=doing.typed_teacher,
                 typed_book=doing.typed_book,
+                stress_die=doing.stress_die,
+                botched=doing.botched,
             )
             if rules:
                 command = self._ruled(asking, command, doing)
@@ -250,6 +253,8 @@ class _Before:
                 asking.wrong(str(stops))
             elif doing.activity.is_taken:
                 advice = _comes_to(asking, stops[0])
+            elif doing.activity.studies_vis:
+                vis_says(asking, stops[0])
         if len(asking.questions) > before:
             first = asking.questions[before]
             asking.questions[before] = replace(first, heading=RULING)

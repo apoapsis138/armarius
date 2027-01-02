@@ -12,10 +12,12 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from ..commands import AurasToday
+from ..catalog import Catalog
+from ..commands import AurasToday, auras_today
 from ..records import UNNAMED, Aura, Covenant, DayKind, Place
 from ..rules import AuraToday
 from ..seats import FIELDS, Seen, Viewer
+from ..store import SagaReads
 from .forms import Act
 from .place_form import DeletePlaceForm, EditPlaceForm, NewPlaceForm
 from .sheet import Entry, Fact, SectionView, Summary
@@ -153,6 +155,14 @@ def with_aura(over: AurasToday) -> str:
     """The Place by name, with any aura of today's the viewer knows of."""
     name, now = over.place.record.name or UNNAMED, _now(over)
     return name if now == NOTHING else f"{name} ({now})"
+
+
+def places_known(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> dict[str, str]:
+    """Each Place `viewer` knows of, by id, said with its aura."""
+    with saga.snapshot():
+        auras = auras_today(saga, catalog, viewer).values()
+    known = {each.place.record.id: with_aura(each) for each in auras}
+    return dict(sorted(known.items(), key=lambda each: each[1].casefold()))
 
 
 def _now(over: AurasToday) -> str:

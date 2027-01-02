@@ -17,10 +17,12 @@ from ..calendarium import SeasonYear, order_of
 from ..records import UNNAMED, Activity, Book, Character, SeasonPlan
 from ..rules import (
     NO_AURA,
+    ActingAura,
     InLesson,
     Lesson,
     RuleContext,
     SeasonBefore,
+    ThrownForVis,
     as_history,
     broken_seasons,
     seasons_before,
@@ -33,7 +35,7 @@ from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads
 from .command import Change, Refusal
 from .lessons import lessons_giving
-from .place_auras import church_quality
+from .place_auras import church_quality, season_aura
 from .reading import OpenBook, books_had, open_book
 
 
@@ -82,6 +84,7 @@ class KnownSources:
         default_factory=dict[str, Character | None]
     )
     _churches: dict[str, int | None] = field(default_factory=dict[str, int | None])
+    _auras: dict[str, ActingAura] = field(default_factory=dict[str, ActingAura])
     _parens: dict[str, ParensThen | None] = field(
         default_factory=dict[str, ParensThen | None]
     )
@@ -91,6 +94,10 @@ class KnownSources:
         """What a season of Worship there is worth; None if it is nothing."""
         return None if place_id is None else self._churches[place_id]
 
+    def aura(self, place_id: str | None) -> ActingAura:
+        """The aura of a season there, as far as whoever plays them knows."""
+        return NO_AURA if place_id is None else self._auras[place_id]
+
     def place(self, context: RuleContext, plan: SeasonPlan) -> RuleContext:
         doing = plan.activity
         quality = plan.source_quality
@@ -99,6 +106,16 @@ class KnownSources:
         context = replace(
             context, season_quality=quality, limit_lifted=plan.limit_lifted
         )
+        if doing and doing.studies_vis:
+            die = plan.stress_die
+            return replace(
+                context,
+                aura=self.aura(plan.place_id),
+                vis_uncounted=True,
+                vis_die=None
+                if die is None
+                else ThrownForVis(result=die, botched=plan.botched),
+            )
         if doing and doing.is_taken:
             return replace(context, lesson=self._lesson(context, plan, doing))
         if doing and doing.is_given:
@@ -185,6 +202,7 @@ class SourcesBefore(KnownSources):
             {**self._books},
             {**self._people},
             {**self._churches},
+            {**self._auras},
             {**self._parens},
             {**self._pupils},
         )
@@ -229,6 +247,11 @@ class SourcesBefore(KnownSources):
         if place_id is not None and place_id not in self._churches:
             self._churches[place_id] = church_quality(place_id, self.saga, self.reader)
         return KnownSources.church(self, place_id)
+
+    def aura(self, place_id: str | None) -> ActingAura:
+        if place_id is not None and place_id not in self._auras:
+            self._auras[place_id] = season_aura(place_id, self.saga, self.reader)
+        return KnownSources.aura(self, place_id)
 
     def _person(self, character_id: str | None) -> Character | None:
         if character_id is not None and character_id not in self._people:

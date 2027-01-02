@@ -523,6 +523,7 @@ from .vis_study import (
     LIKELY,
     VIS_STUDY_CITATION,
     pawns_to_study,
+    vis_quality,
     vis_study_total,
 )
 from .wounds import (
@@ -1012,6 +1013,7 @@ __all__ = [
     "vis_for_hunger",
     "vis_handed_over",
     "vis_in_order",
+    "vis_quality",
     "vis_study_total",
     "vis_words",
     "with_copy_ids",

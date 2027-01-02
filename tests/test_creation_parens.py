@@ -48,8 +48,10 @@ from armarius.records import (
     AbilityXp,
     Activity,
     ArtXp,
+    Aura,
     Character,
     Grant,
+    Place,
     PlanGain,
     PlanSubject,
     SeasonPlan,
@@ -100,10 +102,21 @@ PETRA = Character(
     abilities=scores(),
 )
 
+#: The players know of both, and of the aura of the first alone.
+PLACES = tuple(
+    Place(
+        id=each.casefold(),
+        name=each,
+        known=True,
+        auras=(Aura(realm="magic", rating=5, known=known),),
+    )
+    for each, known in (("Durenmar", True), ("Grove", False))
+)
+
 
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, SEVERINUS, PETRA)
+    return new_saga(tmp_path, SEVERINUS, PETRA, *PLACES)
 
 
 @pytest.fixture(name="writer")
@@ -593,6 +606,42 @@ def test_a_master_who_isnt_in_the_saga_is_typed(
     assert_refused_unchanged(writer, path, hugh(24), match="Lab Total of 24")
     _do(writer, hugh(25))
     assert not _spent(path, "petra")[SUMMER].problem
+
+
+def test_raw_vis_teaches_by_a_typed_die_and_only_an_aura_her_player_knows_of(
+    writer: SingleWriter, path: Path
+) -> None:
+    """The stress die and the aura (DE p. 378), and nothing is assumed of the die."""
+    ignem = Activity(name="vis_study", subjects=(PlanSubject(art="ignem"),))
+    _do(writer, _before(path, ignem, stress_die=7))
+    assert _spent(path, "petra")[SPRING].problem == "Their Arts aren't open yet."
+    _do(writer, _before(path, OPENING, teacher_id="severinus"))
+
+    form = PlanBeforeForm(character_id="petra", season=SUMMER)
+    studies = {"activity": "vis_study", "vis_art": "ignem", "vis_place": "durenmar"}
+    asked = _agree(writer, path, form, ANA_SEES, **studies)
+    takes = "Takes 1 pawn of Ignem vis. Nothing is taken from stock."
+    unrolled = "Nothing is gained until the stress die is typed."
+    assert asked.says.splitlines() == [takes, f"\u2718 {unrolled}"]
+    assert _spent(path, "petra")[SUMMER].problem == unrolled
+    asked = _agree(writer, path, form, ANA_SEES, stress_die="7")
+    assert asked.says.splitlines()[1:] == [
+        "Source Quality 12: stress die 7 + Magic aura 5.",
+        "Expected gain: 12 experience.",
+    ]
+    assert _gains(path, "petra", SUMMER) == [12]
+    asked = _agree(writer, path, form, ANA_SEES, stress_die="0", botched=True)
+    assert asked.questions[-1].note == "1 botch die: a botch teaches nothing."
+    assert asked.says.endswith("Expected gain: nothing, as the study botched.")
+    assert _gains(path, "petra", SUMMER) == [0]
+    for odd in ("1", "x", "-2", "641"):
+        assert _asked(path, form, ANA_SEES).asked({"stress_die": odd}).problem
+
+    for viewer in (ANA_SEES, BEA):
+        hidden = _agree(writer, path, form, viewer, vis_place="grove", stress_die="7")
+        assert "Source Quality 7: stress die 7." in hidden.says
+        assert "aura 5" not in repr(hidden).replace("Durenmar (Magic aura 5)", "")
+    assert not _read(path, "petra")[0].raw_vis
 
 
 def test_help_in_the_laboratory_is_exposure_alone_and_only_an_apprentices(

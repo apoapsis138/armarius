@@ -1073,6 +1073,8 @@ BookKind = Literal["summa", "tractatus"]
 MOST_BOOKS: Final = 500
 MOST_BOOK_WORDS: Final = 200
 MOST_BOOK_FIGURE: Final = 100
+#: The most a typed stress die may have come to: a 10 after six throws of 1.
+MOST_STRESS_DIE: Final = 640
 MOST_BOOK_POINTS: Final = 1000
 
 
@@ -1572,6 +1574,10 @@ class SeasonPlan(Record):
     #: or book of the saga's is linked to.
     typed_teacher: TypedTeacher | None = None
     typed_book: TypedBook | None = None
+    #: What the stress die for their study of raw vis before play came to, and
+    #: whether it botched; None until somebody types it.
+    stress_die: int | None = None
+    botched: bool = False
     #: The book they write or the copy they make, once it is begun. A season that
     #: made several names the first.
     making_id: str | None = None
@@ -1669,6 +1675,7 @@ class SeasonPlan(Record):
         for each in self.source_ids:
             check_plain_id(each, "source id")
         self._check_typed()
+        self._check_die()
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
@@ -1685,6 +1692,15 @@ class SeasonPlan(Record):
         _check_distinct([each.subject.key for each in self.gains], "gains")
         if self.known or self.storyguide_id:
             raise ValueError("A plan is read as its character is.")
+
+    def _check_die(self) -> None:
+        _check_flag(self.botched, "botched")
+        if self.stress_die is not None:
+            _check_up_to(self.stress_die, "A stress die", 0, MOST_STRESS_DIE)
+            if not (self.activity and self.activity.studies_vis):
+                raise ValueError("Only a study of raw vis has a stress die typed.")
+        if self.botched and self.stress_die != 0:
+            raise ValueError("Only a stress die of 0 botches.")
 
     def _check_typed(self) -> None:
         doing = self.activity

@@ -277,6 +277,8 @@ class RuleContext:
     making: Making | None = None
     #: The die thrown for the raw vis they study; None until it is.
     vis_die: ThrownForVis | None = None
+    #: Whether the raw vis they study is nobody's to count, as before play.
+    vis_uncounted: bool = False
     #: The most pawns a study of raw vis may be planned with, for a season by which
     #: they are to have learned more. None for as many as it takes them now.
     most_pawns: int | None = None

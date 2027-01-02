@@ -180,6 +180,7 @@ from ..records import (
     MOST_PAWNS,
     MOST_PLACE_NAME,
     MOST_SEASONS_IN_RUN,
+    MOST_STRESS_DIE,
     MOST_TENDED,
     MOST_VIS_USED,
     MOST_VIS_WORDS,
@@ -955,6 +956,8 @@ class PlanSeasonBeforeMsg(_CharacterMsg):
     book_id: PlainId | None = None
     typed_teacher: TypedTeacher | None = None
     typed_book: TypedBook | None = None
+    stress_die: int | None = Field(default=None, ge=0, le=MOST_STRESS_DIE)
+    botched: bool = False
     #: The permission rule refuses it to anyone but a storyguide.
     ruling: _RulingBeforeMsg | None = None
 
@@ -2397,6 +2400,8 @@ def _before_play_command(
         book_id=message.book_id,
         typed_teacher=message.typed_teacher,
         typed_book=message.typed_book,
+        stress_die=message.stress_die,
+        botched=message.botched,
         ruling=message.ruling.said if message.ruling else None,
     )
 
