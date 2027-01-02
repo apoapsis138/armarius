@@ -325,14 +325,14 @@ def _by(activity: Activity, teacher: str) -> str:
 
 def _being_taught(at: InSeason) -> Iterator[_Offer]:
     """Each teacher whoever plans runs or plays too, who would be planned to give it,
-    then each of somebody else's whom they may ask."""
+    then each of somebody else's whom they may ask and who has nothing planned."""
     found = at.lessons.could_teach(at.season, at.learner.subject)
     for each in found:
         if each.is_open:
             yield from (_planning_both(at, each, could) for could in each.lessons)
     waiting = len(at.lessons.asked) + sum(one.is_asked for one in at.before)
     for each in found if waiting < MOST_REQUESTS else ():
-        if each.may_be_asked:
+        if each.may_be_asked and not each.their_season:
             yield from (_asking(at, each, x) for x in each.lessons if not x.waits)
 
 

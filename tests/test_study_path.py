@@ -317,6 +317,14 @@ ONCE: dict[str, Any] = {
     "virtues_and_flaws": (*MAY_CAST, TakenEntry(id="vf_master_of_none")),
     "arts": (ArtXp(art="creo", xp=55),),
 }
+BUSY = replace(GIVES, id="busy", activity=STUDY, place_id=None)
+#: One who teaches well, and has no more than Creo 10 to teach.
+SOON_PASSED = replace(
+    replace(OTTO, **MAGUS),
+    arts=(ArtXp(art="creo", xp=55),),
+    abilities=scores(awareness=5, teaching=5),
+)
+IN_SUMMER = replace(ASKED, season="Summer")
 BY_OTTO = replace(ASKED, id="request-1", teacher_id="otto", activity=taught())
 
 
@@ -325,11 +333,23 @@ BY_OTTO = replace(ASKED, id="request-1", teacher_id="otto", activity=taught())
     [
         pytest.param((TEACHER, ASKED), {}, SUMMER, True, id="a lesson asked for"),
         pytest.param(
-            (TEACHER, ASKED, replace(GIVES, activity=STUDY, place_id=None)),
+            (TEACHER, ASKED, BUSY),
             {},
             SUMMER,
             False,
             id="asked of a teacher with a plan of their own",
+        ),
+        pytest.param(
+            (
+                *(TEACHER, SOON_PASSED, replace(SUMMA, quality=14), READS, IN_SUMMER),
+                replace(
+                    IN_SUMMER, id="request-1", teacher_id="otto", activity=taught(CREO)
+                ),
+            ),
+            {"arts": (ArtXp(art="creo", xp=48),)},
+            AUTUMN,
+            True,
+            id="asked of one whom they pass by then, and of one they don't",
         ),
         pytest.param(
             (TEACHER, ASKED, GIVES), {}, SUMMER, True, id="asked of one who gives it"
@@ -499,6 +519,19 @@ def test_with_nothing_left_to_plan_it_says_whether_the_goal_is_reached(tmp_path:
                 "goals": (replace(AIM, subject=LATIN, target_score=5),),
             },
             id="who can't read the book yet",
+        ),
+        pytest.param(
+            (
+                replace(TEACHER, abilities=scores(awareness=5, teaching=4)),
+                BUSY,
+                replace(GIVES, id="latin", season="Summer", activity=teaching(LATIN)),
+            ),
+            {
+                "arts": (ArtXp(art="creo", xp=64),),
+                "raw_vis": (MADE,),
+                "goals": (replace(AIM, target_score=12, target_year=1220),),
+            },
+            id="whose teacher has something else to do",
         ),
     ],
 )

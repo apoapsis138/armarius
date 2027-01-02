@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 from conftest import refusal
 
@@ -333,6 +334,11 @@ def test_dropped_unoffered_and_partial_answers_are_reported_and_do_not_return() 
     assert "answer for Religion, Year Born can't be kept." in outcome.words
     assert "The rest of what you answered is still here." in outcome.words
     assert OUT_OF_DATE in outcome.words
+    # It is no more kept by a form that picks again for them.
+    assert reconcile(baseline, STALE, replace(form1, repicks=True)).dropped == (
+        "Religion",
+        "Year Born",
+    )
 
     form2 = _edit_form(
         hair="brown", religion="Jewish", extra_religion="", ask_year=True

@@ -92,20 +92,25 @@ class Ahead:
 
     def toward(self, subject: PlanSubject) -> tuple[ToCome, ...]:
         """One for each of those seasons, the first first. Of the lessons asked for
-        in one, only one can be had, so it is the one that gives most in `subject`."""
+        in one, only one can be had, so it is the one that gives most in `subject`
+        as the seasons before it leave them."""
+        who, plans, found = self.who, self.plans, list[ToCome]()
 
         def taught(each: ToCome) -> int:
-            gains = each.gains(self.who) or ()
+            gains = each.gains(who) or ()
             return sum(one.xp for one in gains if one.subject.key == subject.key)
 
-        by_season = groupby(self.asked, key=lambda each: order_of(each.season))
-        picked = [max(several, key=taught) for _, several in by_season]
-        plans = (*self.plans, *(each.plan for each in picked))
-        every = sorted((*self.planned, *picked), key=lambda each: order_of(each.season))
-        return tuple(
-            replace(each, around=within_year(each.around, each.season, plans))
-            for each in every
-        )
+        every = sorted((*self.planned, *self.asked), key=lambda x: order_of(x.season))
+        for season, several in groupby(every, key=lambda each: each.season):
+            there = (
+                replace(each, around=within_year(each.around, season, plans))
+                for each in several
+            )
+            best = max(there, key=taught)
+            found.append(best)
+            plans = (*plans, best.plan)
+            who = best.after(who)
+        return tuple(found)
 
 
 def without_vis(who: Character, used: Iterable[VisPawns]) -> Character:

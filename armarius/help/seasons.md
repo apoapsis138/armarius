@@ -62,7 +62,7 @@ Study Path plans the seasons that would take a character to one of their [Goals]
 
 - **What it picks.** Each season has the source that gives the most experience: a [lesson](help:lessons), a [book](help:ways-reading), [Practice](help:ways-practice) or [vis](help:ways-vis-study). A summa stops at its Level, and a tractatus teaches once. Vis counts 6 for the die, and only the aura you know of. Vis known to have a Taint is left out.
 - **Seasons already planned** stay as they are, and what they teach is counted. A season with nothing to learn from is left free.
-- **☞** marks a teacher somebody else plays. Saving sends them a [request](help:lessons-requests) for that season and plans nothing for the teacher.
+- **☞** marks a teacher somebody else plays. Saving sends them a [request](help:lessons-requests) for that season and plans nothing for the teacher. One who has planned something else for that season isn't offered.
 - **✘ Not reachable** says how far the seasons get when that is short of the Goal. A path goes up to 25 years ahead and has up to 40 seasons.
 - **What they can't do yet.** A season is only planned for what they could do as they are today. Once they have learned more, open Study Path again to plan with it.
 
