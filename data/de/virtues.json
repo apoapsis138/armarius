@@ -9023,8 +9023,7 @@
       "not_applied": [
         {
           "effect": "5 experience points for the first roll each session that botches or fails by exactly 1, if it came up naturally in the story",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "at_table": "The storyguide judges it, and adds the experience."
         }
       ]
     },
