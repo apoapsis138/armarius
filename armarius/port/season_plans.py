@@ -152,10 +152,10 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
             for each in plans
             if viewed.standing != "anyone" and not each.record.applied
         }
-        places = {each: _name_of(saga, viewer, each, Place) for each in at}
-        teachers = {each: _name_of(saga, viewer, each, Character) for each in by}
+        places = {each: name_of(saga, viewer, each, Place) for each in at}
+        teachers = {each: name_of(saga, viewer, each, Character) for each in by}
         names = {each: known_by_name(viewer, saga, each) for each in by}
-        books = {each: _name_of(saga, viewer, each, Book) for each in read}
+        books = {each: name_of(saga, viewer, each, Book) for each in read}
     return PlansRead(
         plans=plans,
         places=places,
@@ -215,7 +215,7 @@ def drawn(
     )
 
 
-def _name_of(
+def name_of(
     saga: SagaReads,
     viewer: Viewer,
     record_id: str | None,

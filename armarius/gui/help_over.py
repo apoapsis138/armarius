@@ -43,12 +43,14 @@ def _ensure_tables() -> tuple[
         from .character_sheet import TRADITION, CharacterSheet
         from .content_page import SagaContentPage
         from .saga_page import SagaPage
+        from .seasons_page import SeasonsPage
         from .worksheet import WorksheetPage
 
         _page_topics.update(
             {
                 SagaPage: "saga",
                 SagaContentPage: "saga-content",
+                SeasonsPage: "seasons-page",
                 WorksheetPage: "creation-worksheet",
             }
         )

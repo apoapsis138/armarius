@@ -16,7 +16,7 @@ from typing import Any, cast
 
 import pytest
 from conftest import KeepAsIs, saga_snapshot, watching, writer_on
-from season_kit import planning
+from season_kit import STUDY, planning
 from seat_kit import (
     connect,
     edit_ana,
@@ -194,7 +194,7 @@ def everything_sent(saga: SagaReader, writer: SingleWriter, viewer: Viewer) -> s
         return read_answer(json.loads(json.dumps(said)), listings)
 
     who = [each.record.id for each in saga.find(Character)]
-    asks = [PageAsk(kind="saga"), PageAsk(kind="content")]
+    asks = [PageAsk(kind="saga"), PageAsk(kind="content"), PageAsk(kind="seasons")]
     asks += [PageAsk(kind="sheet", character_id=each) for each in who]
     asks += [PageAsk(kind="worksheet", character_id=each) for each in who]
     sent = [ask(each) for each in asks]
@@ -214,6 +214,11 @@ def test_no_page_or_form_shows_a_seat_what_it_may_not_read(
     # A handle's random hex can hold one of the marked numbers by chance.
     fixed = SimpleNamespace(token_hex=lambda _: "abcdef")
     monkeypatch.setattr(seat_pages, "secrets", fixed)
+    with SagaStore.open(path) as store, store.write() as tx:
+        for stored in store.find(Character):
+            who = stored.record.id
+            spent = replace(watching(who), activity=STUDY, applied=True, year=1219)
+            tx.put(replace(spent, id=f"played-{who}"))
     with writer_on(path) as writer, SagaReader.open(path) as saga:
         sent = {seat: everything_sent(saga, writer, seat) for seat in SEATS}
     leaked = {

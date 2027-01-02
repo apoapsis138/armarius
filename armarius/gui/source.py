@@ -23,7 +23,7 @@ from ..settings import saved_saga_settings
 from ..store import SagaReads, StoreError
 from .eval_seam import FormEvaluator
 from .step_edits import SaveOutcome
-from .waiting import Deliver
+from .waiting import Deliver, waited
 
 if TYPE_CHECKING:
     from ..remote.page_asks import SubmitForm
@@ -79,6 +79,18 @@ class Source(Protocol):
     ) -> None: ...
 
     def picture(self, name: str) -> bytes | None: ...
+
+
+def page_if_readable(
+    source: Source, ask: PageAsk, unread: Callable[[], None]
+) -> Page | None:
+    """The page asked for, for somewhere that can't show an error: once the saga
+    can't be read, `unread` is called instead."""
+    try:
+        return waited(partial(source.page, ask))
+    except StoreError:
+        unread()
+        return None
 
 
 @dataclass(frozen=True, slots=True)
