@@ -20,6 +20,7 @@ from ..port.seasons_page import PlayedPart, PlayedSeason, SeasonsView, YearsChap
 from .acts import wire_row_actions
 from .bookcase import Bookcase
 from .cards import PageHeader
+from .downtime_stopped import downtime_stopped_part
 from .picks import Pick, Picks
 from .places import at
 from .season_panel import SeasonPanel
@@ -121,7 +122,11 @@ class SeasonsPage(QWidget):
         view = self._read(chapter.years[0])
         if view is None:
             self._unread.add(chapter)
-        return scrolling_page(self.p, *self._seasons(view))
+        stopped = self.view.downtime_stopped
+        parts = self._seasons(view)
+        if stopped and chapter is self.view.chapters[0]:
+            parts.insert(0, downtime_stopped_part(stopped, self.p, self.ask))
+        return scrolling_page(self.p, *parts)
 
     def _decade(self, chapter: YearsChapter) -> QWidget:
         p, opened = self.p, QWidget()

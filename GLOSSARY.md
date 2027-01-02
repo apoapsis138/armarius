@@ -566,7 +566,8 @@ Putting the saga on another day, earlier or later, with nothing worked out.
 _Avoid_: Change date, jump
 
 **Undo Advance**:
-Taking back the last Advance, Advance Season or Set date, whichever it was.
+Taking back the last Advance, Advance Season, run of Downtime or Set date,
+whichever it was.
 _Avoid_: Undo Season, rewind
 
 **Reckoning**:
@@ -609,6 +610,12 @@ Moving the saga on by one season: an Advance to its last night, then every plan
 for the season ending is worked out from the saga as it stood and all of them
 are applied, and the next season begins on its first morning.
 _Avoid_: End turn, next season
+
+**Downtime**:
+Seasons the troupe lets pass without playing them out. The storyguide **runs**
+it to a later season: one Advance Season after another, made as a single move,
+which stops before the first season that needs somebody.
+_Avoid_: Fast-forward, skip, time skip
 
 **Season record**:
 The kept account of one past season: what everyone did and what it gave

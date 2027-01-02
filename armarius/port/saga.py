@@ -21,7 +21,8 @@ from ..settings import SavedSagaSettings
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
 from .days_away import days_away_act
-from .forms import Act
+from .downtime import DowntimeStopped, downtime_act, downtime_stopped
+from .forms import Act, DowntimeRun
 from .health_forms import rest_everyone
 from .month_grid import MonthGridView, month_grid
 from .move_forms import date_panel
@@ -78,6 +79,10 @@ class SagaView(PageView):
     needs_you: tuple[NeedsYouGroup, ...]
     #: Saying who was away this season, for a storyguide; None for a player.
     days_away: Act | None
+    #: Playing seasons one after another, for a storyguide; None for a player.
+    run_downtime: Act | None
+    #: Where the last run of downtime stopped, while that waits for something.
+    downtime_stopped: DowntimeStopped | None
     seasons_played: tuple[Fact, ...]
     #: How many of the saga's own sources are in play.
     saga_sources: str
@@ -104,11 +109,12 @@ def saga_view(
     *,
     saved_settings: SavedSagaSettings | None = None,
     month: int | None = None,
+    downtime: DowntimeRun | None = None,
 ) -> SagaView:
     """The saga's own page as `viewer` may have it. `saved_settings` is the
     host desktop's local preset and is ignored unless `viewer == DESKTOP`.
     `month` is the one the Calendarium is turned to, as its view counts them;
-    None for the saga's own."""
+    None for the saga's own. `downtime` is the last run the viewer asked for."""
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)
@@ -117,6 +123,7 @@ def saga_view(
         panel = date_panel(saga, viewer)
         calendarium = month_grid(saga, viewer, catalog, month)
         waiting = needs_you(saga, viewer, catalog)
+        stopped = downtime_stopped(saga, viewer, catalog, downtime)
         played = seasons_over(saga, characters, season_of(info.date))
     known = {record.id for record in (*covenants, *characters)} | places.keys()
     read = characters_by_name(characters, viewer, known)
@@ -168,6 +175,8 @@ def saga_view(
         calendarium=calendarium,
         needs_you=waiting,
         days_away=days_away_act(viewer, now),
+        run_downtime=downtime_act(viewer, now),
+        downtime_stopped=stopped,
         seasons_played=_played(played),
     )
 

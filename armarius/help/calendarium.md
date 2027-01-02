@@ -62,7 +62,7 @@ Switching off **Realm Interaction** in [Saga Settings](help:saga-settings) stops
 ### Undo Advance
 <!-- help: undo-advance -->
 
-**Undo Advance** puts the saga back as it was before the date last moved, by any of the moves above or by **Set Date**. Only the last move can be undone.
+**Undo Advance** puts the saga back as it was before the date last moved, by any of the moves above, by [Run Downtime](help:downtime-run) or by **Set Date**. Only the last move can be undone.
 
 It undoes everything else done in the saga since that move too. If there is any, it asks first, every time. Those changes can't be brought back. The Diary keeps its entries about the move and all that followed, each marked **Undone**.
 

@@ -302,23 +302,25 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
         "rolled_for": None,
     }
     counter = adv_msg["change_counter"]
-    for kind, target in (
-        ("advance", {**summer, "day": 9, "night": True}),
-        ("set_date", {**summer, "month": 4}),
+    later, april = {**summer, "day": 9, "night": True}, {**summer, "month": 4}
+    for kind, aimed, reached in (
+        ("advance", {"target": later}, later),
+        ("set_date", {"target": april}, april),
+        ("run_downtime", {"season": "Summer", "year": 1220}, summer),
     ):
         asked = {
             "type": kind,
             "request_id": kind,
             "change_counter": counter,
-            "target": target,
+            **aimed,
         }
         await _send_json(ana_ch, {**asked, "as_role": "player"})
         refused = await _recv_result(ana_ch, kind)
         assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
-        own = {"own_dice": True} if kind == "advance" else {}
+        own = {} if kind == "set_date" else {"own_dice": True}
         await _send_json(sg_ch, {**asked, **own, "as_role": "storyguide"})
         moved = await _recv_result(sg_ch, kind)
-        assert (moved["status"], moved["move"]["reached"]) == ("applied", target)
+        assert (moved["status"], moved["move"]["reached"]) == ("applied", reached)
         counter = moved["change_counter"]
 
     await _send_json(
@@ -350,6 +352,7 @@ PUT_IN_PLAY = {
 
 
 #: A move of the date, asked for before the saga last changed.
+DOWNTIME = {"change_counter": 0, "season": "Winter", "year": 1220}
 ON_A_DAY = {"change_counter": 0, "target": {"year": 1220, "month": 4, "day": 1}}
 
 
@@ -446,6 +449,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, **DAZED, "type": "delete_condition"}),
         ("submit", {**sg, "type": "switch_rule", "key": "magical_focus", "on": True}),
         ("submit", {**sg, "type": "advance_season", "change_counter": 0}),
+        ("submit", {**sg, **DOWNTIME, "type": "run_downtime"}),
         ("submit", {**sg, **ON_A_DAY, "type": "advance"}),
         ("submit", {**sg, **ON_A_DAY, "type": "set_date"}),
         ("submit", {**sg, "type": "undo_advance"}),

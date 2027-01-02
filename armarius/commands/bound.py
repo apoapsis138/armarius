@@ -87,6 +87,13 @@ def _falls_short(
     return unmet and FallsShort(bond=unmet, place_name=place.name)
 
 
+def may_fall_short(saga: SagaReads, catalog: Catalog, character: Character) -> bool:
+    """Whether they are bound to an aura, so that some season to come may call
+    for the roll."""
+    bound = has_days(character) and is_on(saga.info(), "realm_interaction")
+    return bound and bool(bonds_of(_context(saga, catalog, character)))
+
+
 def _where(
     saga: SagaReads, character: Character, viewer: Viewer | None
 ) -> Place | None:

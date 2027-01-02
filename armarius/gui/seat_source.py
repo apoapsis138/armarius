@@ -7,7 +7,6 @@ is sent again, and nothing waits to be sent: what may have been lost is said.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import replace
@@ -48,7 +47,7 @@ from ..remote.page_asks import (
 from ..remote.view_codec import HeldForm
 from ..seats import Viewer
 from .eval_seam import FormEvaluator, TickForm
-from .seat_form import FORM_LOST, HostAnswer, SeatForm, held
+from .seat_form import CLOSED, FORM_LOST, HostAnswer, SeatForm, held, outcome
 from .seat_pictures import (
     CONNECTION_LOST,
     NOTHING_SENT,
@@ -69,8 +68,6 @@ _MAY_HAVE_APPLIED: Final = (
     "applied; nothing will be sent again. Look at the sheet once you are "
     "connected again."
 )
-_CLOSED: Final = "The saga was closed."
-log = logging.getLogger(__name__)
 
 
 class SeatSource(QObject):
@@ -108,7 +105,7 @@ class SeatSource(QObject):
         self._closed = True
         waiting, self._out = self._out, {}
         for finish in waiting.values():
-            finish(HostUnreachableError(_CLOSED))
+            finish(HostUnreachableError(CLOSED))
 
     # Asking the host
 
@@ -116,10 +113,10 @@ class SeatSource(QObject):
         self, future: Future[Out], deliver: Deliver[Out | SeatClientError]
     ) -> None:
         def finish(lost: SeatClientError | None) -> None:
-            deliver(_outcome(future) if lost is None else lost)
+            deliver(outcome(future) if lost is None else lost)
 
         if self._closed:
-            finish(HostUnreachableError(_CLOSED))
+            finish(HostUnreachableError(CLOSED))
             return
         self._asked += 1
         number = self._asked
@@ -135,13 +132,20 @@ class SeatSource(QObject):
             finish(None)
 
     def _ask(
-        self, asking: Asking, deliver: Deliver[HostAnswer], request_id: str = ""
+        self,
+        asking: Asking,
+        deliver: Deliver[HostAnswer],
+        request_id: str = "",
+        *,
+        takes_long: bool = False,
     ) -> None:
         if self._closed:
-            deliver(HostUnreachableError(_CLOSED))
+            deliver(HostUnreachableError(CLOSED))
             return
         name = request_id or new_request_id()
-        self._await(self._client.ask_page(asking, name), deliver)
+        ask = self._client.ask_page
+        ask = partial(ask, takes_long=True) if takes_long else ask
+        self._await(ask(asking, name), deliver)
 
     # Pages
 
@@ -331,7 +335,8 @@ class SeatSource(QObject):
     def _opening[Built](
         self, opened: OpenedForm, build: Callable[[SeatForm, Given], Built]
     ) -> Opening[Built]:
-        form = self._forms[opened.form_id] = SeatForm(opened.form_id, self._ask)
+        ask = partial(self._ask, takes_long=opened.takes_long)
+        form = self._forms[opened.form_id] = SeatForm(opened.form_id, ask)
         request = FormRequest[Built](
             title=opened.title,
             asks=lambda _: opened.asked,
@@ -485,15 +490,3 @@ class SeatSource(QObject):
                     pass  # It was no roll, or a newer one has been made.
 
         self._ask(lost, came)
-
-
-def _outcome[Out](future: Future[Out]) -> Out | SeatClientError:
-    if future.cancelled():
-        return HostUnreachableError(_CLOSED)
-    if (error := future.exception()) is None:
-        return future.result()
-    if isinstance(error, SeatClientError):
-        return error
-    # Delivered as an error too, so that a wait always ends.
-    log.error("Asking the host failed.", exc_info=error)
-    return SeatClientError("Armarius couldn't read the host's answer.")

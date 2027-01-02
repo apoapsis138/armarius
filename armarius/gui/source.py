@@ -23,7 +23,7 @@ from ..settings import saved_saga_settings
 from ..store import SagaReads, StoreError
 from .eval_seam import FormEvaluator
 from .step_edits import SaveOutcome
-from .waiting import Deliver, waited
+from .waiting import Deliver, settled, waited
 
 if TYPE_CHECKING:
     from ..remote.page_asks import SubmitForm
@@ -122,7 +122,7 @@ class DeskSource:
         if not isinstance(made, Command | UndoAdvance):
             deliver(self._open(cast("ActForm", made)))
             return
-        result = self.saga.writer.submit(made).result()
+        result = settled(self.saga.writer.submit(made))
         if isinstance(result, Refused) and result.reason == "stale":
             result = replace(result, words=OUT_OF_DATE)
         deliver(result)

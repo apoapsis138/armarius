@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, Protocol, runtime_checkable
 
+from ..calendarium import season_before, season_of
 from ..catalog import Catalog
 from ..commands import (
     Actor,
@@ -19,7 +20,9 @@ from ..commands import (
     Desk,
     Refused,
     Seat,
+    Stopped,
 )
+from ..records import SagaDate, SeasonYear
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 
@@ -274,6 +277,24 @@ class Asked:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class DowntimeRun:
+    """What a run of downtime came to, for whoever asked for it."""
+
+    until: SeasonYear
+    began: SagaDate
+    reached: SagaDate
+    stopped: Stopped
+    #: The last move of the date there was then; 0 for none.
+    moved_at: int
+
+    @property
+    def last_played(self) -> SeasonYear | None:
+        """The last season it finished, if it finished any."""
+        reached = season_of(self.reached)
+        return None if reached == season_of(self.began) else season_before(reached)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Told:
     """Something said to whoever asked, which they can only agree to."""
 
@@ -287,6 +308,9 @@ class Told:
     shown: Summary | None = None
     #: The change it tells of, where that was a move of the date.
     moved_at: int | None = None
+    #: The run of downtime it tells of, for the page to go on saying where that
+    #: stopped.
+    downtime: DowntimeRun | None = None
 
 
 def _nothing_more(_: Refused) -> Told | None:
@@ -346,6 +370,8 @@ class FormRequest[Built = Command]:
     then: Callable[[Applied], ActForm | None] = nothing_next
     #: What to ask next if it is left.
     left: ActForm | None = None
+    #: Whether the change may take many seconds to make.
+    takes_long: bool = False
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
