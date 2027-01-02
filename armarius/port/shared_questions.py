@@ -284,13 +284,13 @@ def _practice_of(
             # What was given for some subjects isn't for others.
             same = is_same_activity(was, sharing.so_far(asking))
             given = given if same else None
-        quality = given or PRACTICE_QUALITY
+        quality = PRACTICE_QUALITY if given is None else given
         activity = sharing.asked(
             asking,
             quality,
             lambda whole, several: _split(f"Source Quality {whole}", several),
         )
-        return Doing(activity=activity, quality=quality)
+        return Doing(activity=activity, quality=quality, usual=PRACTICE_QUALITY)
 
     return asks
 

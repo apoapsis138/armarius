@@ -55,7 +55,7 @@ Changing or dropping one of several seasons changes that one alone, or that one 
 
 "A normal character works for two seasons of the year" (DE p. 376), and a magus for none. Virtues and Flaws change that. A Wealthy character owes one season, and a Poor one owes three. Landed Noble and Muqtaʿ owe none if they are also Wealthy, and every season if they are also Poor (DE pp. 89, 99). A Regular owes a season of worship as well, out of the seasons that are theirs (DE p. 143).
 
-A plan is refused if it would leave too few seasons for that, and the refusal says how many they owe. Exposure counts as work, and so does training another or a season with nothing planned. Their storyguide can let a season count as work whatever the character does with it.
+A plan is refused if it would leave too few seasons for that, and the refusal says how many they owe. Exposure and Other work count as work, and so does training another or a season with nothing planned. Their storyguide can let a season count as work whatever the character does with it.
 
 ### Time lost
 <!-- help: planning-time-lost -->

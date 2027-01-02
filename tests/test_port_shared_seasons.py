@@ -179,6 +179,9 @@ def test_a_storyguide_gives_practice_more_where_the_book_does(
     given = {"activity": "practice", "quality:practice": 8}
     stops = _asked(path, STORYGUIDE, given | {"practice:add:0": "ab_brawl"}).problem
     assert stops == "Practice in that isn't worth a Source Quality of 8."
+    nothing = {"quality:practice": 0, "practice:add:0": "ab_brawl"}
+    refused = _asked(path, STORYGUIDE, given | nothing).problem
+    assert "from 4 to 8" in refused
 
     language = given | {"practice:add:0": "ab_living_language"}
     (which,) = [

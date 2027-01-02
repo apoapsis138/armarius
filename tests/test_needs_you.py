@@ -179,6 +179,16 @@ def test_an_adventure_waits_for_its_number_and_then_to_be_shared_out(tmp_path: P
         ("Marcus", given, True),
         ("Tremere", given, True),
     ]
+    # One who can do nothing at all goes on none, whatever it is worth.
+    (tmp_path / "down").mkdir()
+    down = wounded(HIDDEN, "Incapacitating")
+    still = new_saga(
+        tmp_path / "down",
+        down,
+        planned("hidden", adventure, 40),
+        info=replace(INFO, date=LATE),
+    )
+    assert "No Source Quality" not in rows(still, OTHER)
     with SagaReader.open(path) as saga:
         listed = still_to_plan(saga, ANA, CATALOG).rows
         assert [each.entry.cells[::2] for each in listed] == [

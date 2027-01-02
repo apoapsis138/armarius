@@ -264,6 +264,33 @@ def test_an_adventure_is_given_its_worth_and_shared_out(
     assert "Awareness +4 xp" in " ".join(words(_shown(window)))
 
 
+def test_practice_is_added_to_and_its_points_shared_out(
+    window: MainWindow, sagas: Path
+):
+    path = _opened(window, sagas)
+
+    def practice(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Practice")
+        picks_in_a_list(window, box, "Add a subject", "Awareness")
+        assert "+4 xp" in words(box)
+        press(box, "Save")
+
+    def split(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Awareness", "3")
+        picks_in_a_list(window, box, "Add a subject", "Magic Theory")
+        assert "+3 xp" in words(box) and "+1 xp" in words(box)
+        press(box, "Save")
+
+    answers(window, practice, split)
+    press_on(_shown(window), "Plan", "this_season")
+    press_on(_shown(window), "Edit", "this_season")
+    (made,) = plans(path)
+    assert (made.activity.name, made.source_quality) == ("practice", None)
+    assert made.activity.shares == (3, 1)
+
+
 def test_other_work_and_worship_ask_for_what_they_need(window: MainWindow, sagas: Path):
     chapel = Place(
         id="chapel",

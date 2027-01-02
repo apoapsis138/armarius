@@ -42,7 +42,7 @@ from ..records import (
 )
 from ..rules import (
     NO_TIME_LOST,
-    PRACTICE_QUALITY,
+    NOT_GIVEN,
     RuleContext,
     TimeLost,
     activity_label,
@@ -409,7 +409,7 @@ class _Planning:
             later = unsettled(context, activity)
             if not problem or (later and problem == later.words):
                 tables += would_give(context, activity, lost)
-            if activity.name == "adventure" and context.season_quality is None:
+            if problem == NOT_GIVEN.words:
                 # A table says so already.
                 problem = ""
         return (
@@ -557,8 +557,7 @@ class _Planning:
         before = held.source_quality if held and keeps else None
         if command.later and given == before:
             return None
-        usual = command.activity is not None and command.activity.name == "practice"
-        if usual and before is None and given == PRACTICE_QUALITY:
+        if before is None and given == doing.usual:
             return None
         return given
 

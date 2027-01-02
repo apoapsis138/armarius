@@ -201,6 +201,8 @@ class Doing:
     making: Callable[[SeasonYear], Making] | None = None
     #: The Source Quality their storyguide gives it, or gave it; None if nobody has.
     quality: int | None = None
+    #: What it is worth if nobody gives it one; None if that is nothing.
+    usual: int | None = None
     #: How strong the Divine aura is at each Place it may be at, and the one to
     #: start from, or empty for none; None for what may be anywhere.
     churches: Mapping[str, int] | None = None

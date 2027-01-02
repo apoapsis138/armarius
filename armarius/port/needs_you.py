@@ -18,7 +18,15 @@ from ..catalog import Catalog
 from ..commands import LacksPlan, asked_for, lacking_plans, status_between
 from ..commands.season_work import order_of
 from ..records import Character, SagaInfo, SeasonPlan, TeachingRequest
-from ..rules import NO_AURA, NOT_GIVEN, RuleContext, has_days, recoveries_due, time_lost
+from ..rules import (
+    NO_AURA,
+    NOT_GIVEN,
+    RuleContext,
+    has_days,
+    is_incapacitated,
+    recoveries_due,
+    time_lost,
+)
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from .almanac import full_date
@@ -159,6 +167,7 @@ def _no_quality(read: WaitingRead) -> NeedsYouGroup:
         for who in read.people
         if who.character.id not in waited_for
         and has_days(who.character)
+        and not is_incapacitated(who.character)
         and (plan := read.plans.get(who.character.id))
         and _is_adventure(plan)
         and plan.source_quality is None
