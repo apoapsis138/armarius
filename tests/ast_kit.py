@@ -81,9 +81,14 @@ def resolve_import_from(node: ast.ImportFrom, module: str, *, is_package: bool) 
 
 def imported(path: Path, repo: Path = REPO) -> list[str]:
     """What `path` imports anywhere in it: each module, and each name from one."""
-    found: list[str] = []
     here, is_package = module_name(path, repo), path.name == "__init__.py"
-    for node in ast.walk(parsed(path)):
+    return list(_imports(parsed(path), here, is_package))
+
+
+@functools.cache
+def _imports(tree: ast.Module, here: str, is_package: bool) -> tuple[str, ...]:
+    found: list[str] = []
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found.extend(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -91,7 +96,7 @@ def imported(path: Path, repo: Path = REPO) -> list[str]:
             if module:
                 found.append(module)
                 found.extend(f"{module}.{alias.name}" for alias in node.names)
-    return found
+    return tuple(found)
 
 
 class Scope:
@@ -348,8 +353,16 @@ def walk_scopes(
     module: str = "",
     is_package: bool = False,
 ) -> Iterator[tuple[ast.AST, Scope]]:
-    """Yield `(node, scope)` for every AST node in `tree` with its lexical `Scope`."""
+    """Yield `(node, scope)` for every AST node in `tree` with its lexical `Scope`.
 
+    Every guard that asks shares the walk, so change neither tree nor scopes."""
+    return iter(_scopes(tree, module, is_package))
+
+
+@functools.cache
+def _scopes(
+    tree: ast.AST, module: str, is_package: bool
+) -> tuple[tuple[ast.AST, Scope], ...]:
     def visit(node: ast.AST, scope: Scope) -> Iterator[tuple[ast.AST, Scope]]:
         if isinstance(node, ast.Module):
             _collect_bindings(node.body, scope, module, is_package=is_package)
@@ -415,4 +428,4 @@ def walk_scopes(
         for child in ast.iter_child_nodes(node):
             yield from visit(child, scope)
 
-    yield from visit(tree, Scope())
+    return tuple(visit(tree, Scope()))
