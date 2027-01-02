@@ -26,7 +26,10 @@ from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 KEEPS_AUTHOR: Final = "A book still being written keeps its author."
-KEEPS_WORK: Final = "A book still being written keeps its kind, subject and Level."
+KEEPS_HOLDER: Final = "A book still being written stays with whoever has it."
+KEEPS_WORK: Final = (
+    "A book still being written keeps its kind, subject, Level and language."
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -58,9 +61,13 @@ class _SaidBook(Command):
             raise Refusal(KEEPS_AUTHOR)
         if old and old.points is not None:
             # What is put toward it was counted for these.
-            work = old.kind, old.subject.key, old.level
-            if work != (self.kind, self.subject.key, self.level):
+            work = old.kind, old.subject.key, old.level, old.language
+            language = one_line(self.language)
+            if work != (self.kind, self.subject.key, self.level, language):
                 raise Refusal(KEEPS_WORK)
+            # Its maker would go on with one they may no longer know of.
+            if old.holder_id != self.holder_id:
+                raise Refusal(KEEPS_HOLDER)
         try:
             return Book(
                 id=old.id if old else "",
@@ -79,6 +86,7 @@ class _SaidBook(Command):
                 corrupted=self.corrupted,
                 points=old.points if old else None,
                 maker_id=old.maker_id if old else None,
+                is_copy=old.is_copy if old else False,
             )
         except ValueError as error:
             raise Refusal(str(error)) from error

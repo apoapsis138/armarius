@@ -224,12 +224,15 @@ def drawn(
 
 
 def _books_from(plan: SeasonPlan) -> tuple[str | None, ...]:
-    """What they read or copy, which somebody else may have kept to themselves."""
-    return (plan.book_id,) if plan.work is None else plan.source_ids
+    """What they read, go on with or copy, which somebody else may have kept to themselves."""
+    if plan.work is None:
+        return (plan.book_id,)
+    begun = (plan.making_id,) if plan.work.goes_on and plan.making_id else ()
+    return (*begun, *plan.source_ids)
 
 
 def _books_in(plan: SeasonPlan) -> tuple[str | None, ...]:
-    return (plan.making_id, *_books_from(plan))
+    return tuple(dict.fromkeys((plan.making_id, *_books_from(plan))))
 
 
 def _worked_on(read: PlansRead, plan: SeasonPlan, work: BookWork) -> str:

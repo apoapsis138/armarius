@@ -321,21 +321,14 @@ def _go_on_with(
     assert activity is not None
     plans = _plans_of(working.saga, spent)
     left = _left_of_run(plans, spent)
-    if book.points is None:
-        for each in left:
+    for each in [*left, *_begun_again(plans, spent, left)]:
+        if book.points is None:
             _leave(working, each)
+        elif each.work and not each.work.goes_on:
+            going_on = replace(each.work, begins=None, goes_on=True)
+            working.put(replace(each, work=going_on, making_id=book.id))
+    if book.points is None:
         return ""
-    for each in plans:
-        begins_it = work.begins is not None and each.work == work
-        if (
-            each.applied
-            or each.work is None
-            or each.work.goes_on
-            or not (begins_it or (each in left and each.source_ids == spent.source_ids))
-        ):
-            continue
-        going_on = replace(each.work, begins=None, goes_on=True)
-        working.put(replace(each, work=going_on, making_id=book.id))
     if left or not work.until_done:
         return ""
     again = replace(spent, work=replace(work, begins=None, goes_on=True))
@@ -359,6 +352,25 @@ def _left_of_run(plans: list[SeasonPlan], spent: SeasonPlan) -> list[SeasonPlan]
         if spent.run_id
         and each.run_id == spent.run_id
         and not each.applied
+        and order_of(when(each)) > order_of(when(spent))
+    ]
+
+
+def _begun_again(
+    plans: list[SeasonPlan], spent: SeasonPlan, left: list[SeasonPlan]
+) -> list[SeasonPlan]:
+    """The later plans outside its run that begin the summa begun in `spent`, by
+    the same title and to the same Level: the one book, planned twice."""
+    begins = spent.work.begins if spent.work else None
+    if begins is None or begins.kind != "summa":
+        return []
+    return [
+        each
+        for each in plans
+        if each.work
+        and each.work.begins == begins
+        and not each.applied
+        and each not in left
         and order_of(when(each)) > order_of(when(spent))
     ]
 

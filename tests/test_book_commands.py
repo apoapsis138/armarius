@@ -383,6 +383,12 @@ def test_a_book_still_being_written_keeps_its_author(seated: SingleWriter, path:
         assert_refused_unchanged(
             seated, path, asked, reason="invalid", match="keeps its author"
         )
+    for said, why in (
+        ({"holder_id": "bens"}, "stays with whoever has it"),
+        ({"language": "Greek"}, "Level and language"),
+    ):
+        asked = _edit(SG_SEAT, DRAFT, **said)
+        assert_refused_unchanged(seated, path, asked, reason="invalid", match=why)
     _apply(seated, _edit(SG_SEAT, DRAFT, quality=4))
     assert _books(path)["draft"] == replace(DRAFT, quality=4)
 

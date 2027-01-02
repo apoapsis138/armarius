@@ -19,7 +19,7 @@ from ..commands import (
     RecordsRead,
     opened,
 )
-from ..commands.books import KEEPS_AUTHOR
+from ..commands.books import KEEPS_AUTHOR, KEEPS_HOLDER
 from ..records import (
     ARTS,
     UNNAMED,
@@ -253,6 +253,9 @@ def _asks(
         by_character = isinstance(holders[holder], Character)
         if was and was.points is not None and one_line(author) != was.author:
             asking.wrong(KEEPS_AUTHOR)
+            return None
+        if was and was.points is not None and holder != was.holder_id:
+            asking.wrong(KEEPS_HOLDER)
             return None
         try:
             return Book(

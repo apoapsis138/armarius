@@ -345,6 +345,7 @@ FIELDS: Table = {
             # hidden, goes by it too.
             "author_id": Field(None, None),
             "maker_id": Field(None, None),
+            "is_copy": Field(None, None),
             "character_id": Field("anyone", None),
             "covenant_id": Field("anyone", None),
             "known": Field("storyguide", None),

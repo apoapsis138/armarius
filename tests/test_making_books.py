@@ -410,6 +410,85 @@ def test_a_run_until_done_goes_on_past_time_lost_and_stops_once_it_is(
     assert len(plans(path, "quintus")) == 2
 
 
+@pytest.mark.parametrize("until_done", [False, True])
+@pytest.mark.parametrize("changed", [SPRING, SUMMER])
+@pytest.mark.parametrize("who", ["quintus", "scribe"])
+def test_one_season_of_a_run_changed_alone_is_still_work_on_its_book(
+    writer: SingleWriter, path: Path, who: str, changed: SeasonYear, until_done: bool
+):
+    """The rest neither begins another nor is left behind when it is finished."""
+    idle(writer, path, "julia", *({"quintus", "scribe"} - {who}))
+    times = 1 if until_done else 2
+    short = replace(FIRE, level=8)
+    if who == "quintus":
+        doing = work(short, until_done=until_done)
+        asked = writing(path, work=doing, times=times)
+    else:
+        doing = work(until_done=until_done)
+        asked = copying(path, work=doing, times=times)
+    done(writer, asked)
+    if changed == SUMMER:
+        advance(writer, path)
+    held = next(each for each in plans(path, who) if not each.applied)
+    assert held.work is not None
+    other = replace(held.work, exposure=(LATIN, PlanSubject(ability_id="ab_brawl")))
+    activity = WRITES if who == "quintus" else COPIES
+    asked = planning(path, ANA, changed, activity, who, work=other)
+    done(writer, asked)
+    for _ in range(1 if changed == SUMMER else 2):
+        assert isinstance(advance(writer, path), Applied)
+    (book,) = books(path, who)
+    assert book.points is None
+    spent = plans(path, who)
+    assert [(each.applied, each.making_id) for each in spent] == [(True, book.id)] * 2
+
+
+def test_the_rest_of_a_run_until_done_changes_together(
+    writer: SingleWriter, path: Path
+):
+    done(writer, writing(path, work=work(FIRE, until_done=True)))
+    other = work(FIRE, until_done=True, exposure=(LATIN, IGNEM))
+    done(writer, writing(path, work=other, later=True))
+    found = plans(path, "quintus")
+    assert [each.work for each in found] == [other] * 3
+    alone = writing(path, work=work(FIRE))
+    why = "How long a run lasts is changed for all that is left of it."
+    assert_refused_unchanged(writer, path, alone, match=why)
+
+
+def test_writing_and_copying_dont_go_on_with_each_others_books(
+    writer: SingleWriter, path: Path
+):
+    """A copy takes its source to the end, and a summa its author's own pace."""
+    idle(writer, path, "julia")
+    done(writer, writing(path))
+    done(writer, copying(path))
+    advance(writer, path)
+    (draft,), (copy,) = books(path, "quintus"), books(path, "scribe")
+    assert (draft.is_copy, copy.is_copy) == (False, True)
+    on = work(goes_on=True)
+    none = "There is no such book for them to go on with."
+    asked = writing(path, who="scribe", work=on, making_id=copy.id, season=SUMMER)
+    assert_refused_unchanged(writer, path, asked, match=none)
+    asked = copying(path, who="quintus", work=on, making_id=draft.id, season=SUMMER)
+    assert_refused_unchanged(writer, path, asked, match=none)
+
+
+def test_what_is_copied_from_a_hidden_library_tells_nothing_of_it(
+    writer: SingleWriter, path: Path
+):
+    """Its title isn't in the Diary, nor can their player ask how long it takes."""
+    put(writer, path, replace(HOME, known=False))
+    for source in ("summa", "owls"):
+        done(writer, copying(path, source, actor=SG))
+        assert "in Copying a book." in diary(path)
+        for more in ({"times": 2}, {"work": work(until_done=True)}):
+            asked = planning(path, ANA, SPRING, COPIES, "scribe", **more)
+            why = "Only their storyguide can say how long this work lasts."
+            assert_refused_unchanged(writer, path, asked, match=why)
+    assert "Sparks" not in diary(path) and "On Owls" not in diary(path)
+
+
 def test_a_reader_of_a_finished_book_has_no_book_once_it_is_undone(
     writer: SingleWriter, path: Path
 ):

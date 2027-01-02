@@ -202,8 +202,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Book: _f(
                 nested="subject",
                 plain="id title kind quality level language author author_id "
-                "character_id covenant_id corrupted points maker_id known "
-                "storyguide_id",
+                "character_id covenant_id corrupted points maker_id is_copy "
+                "known storyguide_id",
             ),
             records.NewBook: _f(
                 nested="subject", plain="title kind level language in_their_subject"

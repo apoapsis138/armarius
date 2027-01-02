@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..calendarium import SeasonYear, order_of
-from ..records import Book, Character, PlanSubject, SeasonPlan
+from ..records import Book, PlanSubject, SeasonPlan
 from ..rules import Making, RuleContext
 from ..store import SagaReads
 from .lessons import in_their_lesson
@@ -26,7 +26,7 @@ def with_their_work(
     if work is None:
         return replace(context, making=None)
     with saga.snapshot():
-        begun = book_begun(saga, who, plan.making_id) if work.goes_on else None
+        begun = book_begun(saga, plan) if work.goes_on else None
         had = (
             {each.id: each for each in books_had(saga, who.id)}
             if plan.source_ids
@@ -46,12 +46,15 @@ def with_their_work(
     )
 
 
-def book_begun(saga: SagaReads, who: Character, book_id: str | None) -> Book | None:
-    """The unfinished book with that id, if they are who is at work on it."""
-    found = saga.look_up(book_id) if book_id else None
-    if found is None or not isinstance(found.record, Book):
+def book_begun(saga: SagaReads, plan: SeasonPlan) -> Book | None:
+    """The unfinished book `plan` goes on with, if its character is who is at work
+    on it and does the same to it as before."""
+    found = saga.look_up(plan.making_id) if plan.making_id else None
+    book = found.record if found else None
+    if not isinstance(book, Book) or book.maker_id != plan.character_id:
         return None
-    return found.record if found.record.maker_id == who.id else None
+    copies = plan.activity is not None and plan.activity.name == "copying"
+    return book if book.is_copy == copies else None
 
 
 def _written(saga: SagaReads, plan: SeasonPlan, subject: PlanSubject) -> Iterator[str]:

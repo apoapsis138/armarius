@@ -284,7 +284,7 @@ A character writes a [summa or a tractatus](help:book-kinds) about an Art or an 
 - **A lower Level** makes a better book. Each Level under half their score adds 1 to the Quality for an Art, or 3 for an Ability. That can't more than double the Quality.
 - **Each season** puts points toward it equal to Communication + the author's score in the language. It is finished when they come to its Level for an Art, or five times its Level for an Ability.
 
-For example, Quintus has a score of 24 in Ignem, a Communication of -1 and a Language of 5. A summa of Level 12 takes him three seasons at 4 points each, and has a Quality of 5. One of Level 6 takes two seasons, and has a Quality of 10 (DE p. 380).
+For example, Quintus has a score of 24 in Ignem, a Communication of -1 and a Language of 5. A summa of Level 12 takes three seasons at 4 points each, and has a Quality of 5. One of Level 6 takes two seasons, and has a Quality of 10 (DE p. 380).
 
 ### Copying
 <!-- help: ways-copying -->
@@ -305,7 +305,7 @@ Anyone can copy a book, but a scribe without the right skills [corrupts the copy
 ### Books not finished
 <!-- help: ways-unfinished-books -->
 
-A book that takes more than one season is kept with the points it has so far. Nobody can read it or copy it until it is finished. Its maker can leave it and go on with it in any later season, or never.
+A book that takes more than one season is kept with the points it has so far. Nobody can read it or copy it until it is finished. Its maker can leave it and go on with it in any later season, or never. Until then it stays with them, and its author, kind, subject, Level and language can't be changed.
 
 Only the player of whoever is at work on it and the storyguide can see it. Anyone else who can see the character sees that they are writing or copying, and not what.
 

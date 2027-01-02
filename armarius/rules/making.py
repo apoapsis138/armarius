@@ -25,7 +25,13 @@ from .characteristics import characteristic_total
 from .context import Making, RuleContext
 from .counted_xp import ability_score
 from .exposure import exposure, unexposed
-from .lessons import CONCENTRATION_CITATION, asks_whose_subject, concentration
+from .lessons import (
+    CONCENTRATION_CITATION,
+    LEAST_ABILITY,
+    LEAST_ART,
+    asks_whose_subject,
+    concentration,
+)
 from .reading import is_lettered, language_score
 from .study import Study, source_quality
 from .subjects import subject_label, subject_score
@@ -37,9 +43,8 @@ WRITING_CITATION: Final = Citation(book=DE_BOOK, page=379, verified=True)
 COPYING_CITATION: Final = Citation(book=DE_BOOK, page=380, verified=True)
 SCRIBE_CITATION: Final = Citation(book=DE_BOOK, page=381, verified=True)
 
-#: The least score in an Art or an Ability, and in the language, to write in it.
-LEAST_ART: Final = 5
-LEAST_ABILITY: Final = 2
+#: The least score in a language to write in it. To write about an Art or an
+#: Ability takes as much as to teach it.
 LEAST_LANGUAGE: Final = 5
 #: What a book's Quality has beside its author's Communication.
 BOOK_QUALITY: Final = 6
@@ -241,8 +246,9 @@ def _further(context: RuleContext, book: Book, lost: TimeLost) -> Book:
         return book
     points = (book.points or 0) + max(season_points(context, lost).total, 0)
     if points >= points_needed(book.level, book.subject):
-        return replace(book, points=None, maker_id=None)
-    return replace(book, points=points, maker_id=context.character.id)
+        return replace(book, points=None, maker_id=None, is_copy=False)
+    copies = bool(context.making and context.making.sources)
+    return replace(book, points=points, maker_id=context.character.id, is_copy=copies)
 
 
 def _copies(context: RuleContext, making: Making, lost: TimeLost) -> tuple[Book, ...]:

@@ -20,6 +20,7 @@ from ..records import (
     MOST_YEARS_AHEAD,
     UNNAMED,
     Activity,
+    Book,
     BookWork,
     Character,
     Covenant,
@@ -191,15 +192,18 @@ class PlanSeason(Command):
         if teacher_id and taken_up and self._goal(changing):
             self._refuse_telling_run(change, who, first[0].plan)
         new = self._whole(first, changing, plans, placed)
-        said = self._said(first[0])
-        work = first[0].plan.work
+        said = self._said(change, first[0])
+        work = new[0].work
         if work and not work.goes_on:
             refuse_too_many(change, who)
         if self.later:
             return self._change_rest(change, name, new, changing, said)
+        stays = self._stays_in_run(changing, new[0], plans)
         run_id = _run_id(len(new), _is_endless(self.until, work))
         for each in new:
-            made = replace(each, run_id=run_id, goal=self.until)
+            made = replace(
+                each, run_id=each.run_id if stays else run_id, goal=self.until
+            )
             reveals = revealed_by_lesson(change.saga, made)
             if made.id:
                 change.write.put(made)
@@ -207,16 +211,20 @@ class PlanSeason(Command):
                 change.write.create(made)
             reveal(change, reveals)
         span = self._span([when(each) for each in new])
-        aim = _aim(self.until, work)
+        aim = "" if stays else _aim(self.until, work)
         return f"{name} is to spend {span} in {said}{aim}.{self._ruled()}"
 
-    def _said(self, first: _Placed) -> str:
-        """What they do, in a sentence. A book the asker can't read isn't named."""
+    def _said(self, change: Change, first: _Placed) -> str:
+        """What they do, in a sentence. A book that is somebody else's to know of
+        isn't named, as whoever reads of them in the Diary may not."""
         assert self.activity is not None
         said, making = season_label(first.context, self.activity), first.context.making
         if making is None:
             return said
-        if not first.knows_source:
+        if not first.knows_source or not all(
+            _is_open_to(change, each, first.context.character)
+            for each in making.sources
+        ):
             return f"{said} a book"
         named = making.begun or making.work.begins
         titles = [each.title for each in making.sources] or [
@@ -300,13 +308,42 @@ class PlanSeason(Command):
         if many and (stops := rereading_hindrance(context, goal)):
             raise Refusal(stops.told(knows_source=first[0].knows_source))
         if context.making and (many or _works_until_done(first[0].plan)):
+            if not first[0].knows_source and self._asks_how_long(changing):
+                raise Refusal("Only their storyguide can say how long this work lasts.")
             self._refuse_long_work(context)
         new = [each.plan for each in first]
-        if not self.later:
+        if not self.later and not self._stays_in_run(changing, new[0], plans):
             new += self._rest_of_run(context, new[0], plans, placed)
         owing = [when(each) for each in new if not each.work_excused]
         self._refuse_too_little_work(context, plans, owing)
         return new
+
+    def _asks_how_long(self, old: list[SeasonPlan]) -> bool:
+        """Whether it asks for more seasons of work on a book than there were."""
+        endless = self.work is not None and self.work.until_done
+        return self.times > 1 or (endless and not (old and _works_until_done(old[0])))
+
+    def _stays_in_run(
+        self,
+        changing: list[SeasonPlan],
+        new: SeasonPlan,
+        plans: dict[SeasonYear, SeasonPlan],
+    ) -> bool:
+        """Whether one season of a run, changed alone to `new`, is still of it, as
+        it is when the rest goes on with the same book."""
+        if self.later or self.times > 1 or not changing or new.work is None:
+            return False
+        old = changing[0]
+        if not old.run_id or _worked_on(old) != _worked_on(new):
+            return False
+        if _works_until_done(old) == _works_until_done(new):
+            return True
+        if any(
+            each.run_id == old.run_id and not each.applied and each.id != old.id
+            for each in plans.values()
+        ):
+            raise Refusal("How long a run lasts is changed for all that is left of it.")
+        return False
 
     def _goal(self, old: list[SeasonPlan]) -> int | None:
         """The score its run goes on to: the one asked for, or for the rest of
@@ -371,7 +408,7 @@ class PlanSeason(Command):
                 raise Refusal("Only one who copies a book has one to copy.")
         elif work and work.begins:
             raise Refusal("Only one who writes a book says what is in it.")
-        if work and work.until_done and (self.times > 1 or self.later):
+        if work and work.until_done and self.times > 1:
             raise Refusal("A run is of so many seasons, or until done, or as it was.")
 
     def _refuse_long_work(self, context: RuleContext) -> None:
@@ -519,7 +556,7 @@ class PlanSeason(Command):
             raise Refusal(_NO_SUCH_SOURCE)
         if not new.work.goes_on:
             return
-        begun = book_begun(change.saga, context.character, new.making_id)
+        begun = book_begun(change.saga, new)
         if begun is None or not (begun.id in was or _reads(change, begun.id)):
             raise Refusal(_NO_SUCH_WORK)
 
@@ -831,6 +868,19 @@ def _aim(goal: int | None, work: BookWork | None) -> str:
 
 def _works_until_done(plan: SeasonPlan) -> bool:
     return plan.work is not None and plan.work.until_done
+
+
+def _worked_on(plan: SeasonPlan) -> tuple[object, ...]:
+    """Which book they write or copy, however they go about it."""
+    begins = plan.work.begins if plan.work else None
+    return plan.activity, begins, plan.making_id, plan.source_ids
+
+
+def _is_open_to(change: Change, book: Book, who: Character) -> bool:
+    """Whether everyone who may read what `who` does may read `book`."""
+    if book.covenant_id is None:
+        return book.character_id == who.id
+    return change.saga.get(Covenant, book.covenant_id).record.known
 
 
 def _is_endless(goal: int | None, work: BookWork | None) -> bool:

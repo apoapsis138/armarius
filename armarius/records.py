@@ -1066,6 +1066,8 @@ class Book(Record):
     #: Who is writing or copying it until then, who needn't be its author; None for
     #: a finished book, or for a reader who may not know of them.
     maker_id: str | None = None
+    #: Whether the work on it until then is copying, which takes a book to copy.
+    is_copy: bool = False
     #: A book has neither of its own: its holder's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1084,9 +1086,10 @@ class Book(Record):
         if (self.character_id is None) == (self.covenant_id is None):
             raise ValueError("A book is held by a character or a covenant.")
         _check_flag(self.corrupted, "corrupted")
+        _check_flag(self.is_copy, "is_copy")
         if self.points is not None:
             _check_up_to(self.points, "A book's points", 0, MOST_BOOK_POINTS)
-        elif self.maker_id is not None:
+        elif self.maker_id is not None or self.is_copy:
             raise ValueError("Nobody is still writing a finished book.")
         if self.known or self.storyguide_id:
             raise ValueError("A book is read as its holder is.")
