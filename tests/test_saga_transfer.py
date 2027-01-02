@@ -99,7 +99,7 @@ def saga(tmp_path: Path):
             {"ch-1"},
             kind="season",
             named={"cov-1"},
-            named_known_to={"sg"},
+            named_known_to=set(),
             source=LAMP,
             activity="Study",
         )
@@ -168,7 +168,8 @@ def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
                 frozenset({"ch-1"}),
                 kind="season",
                 named=frozenset({"cov-1"}),
-                named_known_to=frozenset({"sg"}),
+                # Nobody, which isn't the None that is every storyguide.
+                named_known_to=frozenset(),
                 source=LAMP,
                 activity="Study",
                 undone=True,

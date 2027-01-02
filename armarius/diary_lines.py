@@ -121,7 +121,7 @@ class DiarySource:
     """The teacher or the books that a line names apart from whom it is about, so
     that it outlives them: of a season, a plan for one, or a book's deletion."""
 
-    #: At least one; empty for one whose id another has taken.
+    #: At least one, with "" for one whose id another has taken.
     record_ids: frozenset[str]
     #: The line's words for a reader who doesn't know them all.
     unnamed: str

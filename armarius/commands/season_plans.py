@@ -21,7 +21,6 @@ from ..records import (
     MOST_YEARS_AHEAD,
     UNNAMED,
     Activity,
-    Book,
     BookWork,
     Character,
     Covenant,
@@ -216,7 +215,7 @@ class PlanSeason(Command):
         if teacher_id and taken_up and self._goal(changing):
             self._refuse_telling_run(change, who, first[0].plan)
         new = self._whole(first, changing, plans, placed)
-        said = self._said(change, first[0])
+        said = self._said(first[0])
         work = new[0].work
         if work and not work.goes_on:
             refuse_too_many(change, who)
@@ -241,19 +240,12 @@ class PlanSeason(Command):
         aim = "" if stays else _aim(self.until, work)
         return said.line(f"{name} is to spend {span} in", f"{aim}.{self._ruled()}")
 
-    def _said(self, change: Change, first: _Placed) -> _Said:
-        """What they do. A book that is somebody else's to know of isn't named, as
-        whoever reads of them in the Diary may not."""
+    def _said(self, first: _Placed) -> _Said:
+        """What they do, and the same for a reader who can't know of its books."""
         assert self.activity is not None
         said, making = season_label(first.context, self.activity), first.context.making
         if making is None:
             return _Said(said, said)
-        unnamed = f"{said} a book"
-        if not first.knows_source or not all(
-            _is_open_to(change, each, first.context.character)
-            for each in making.sources
-        ):
-            return _Said(unnamed, unnamed)
         named = making.begun or making.work.begins
         titles = [each.title for each in making.sources] or [
             named.title if named else ""
@@ -261,7 +253,7 @@ class PlanSeason(Command):
         books = making.sources or ((making.begun,) if making.begun else ())
         return _Said(
             f"{said} {joined(list(dict.fromkeys(titles)))}",
-            unnamed,
+            f"{said} a book",
             frozenset(each.id for each in books),
         )
 
@@ -947,13 +939,6 @@ def has_same_book(
         # A copy they have begun may be gone on with from another of the same book.
         and (work.goes_on or source_ids in (None, plan.source_ids))
     )
-
-
-def _is_open_to(change: Change, book: Book, who: Character) -> bool:
-    """Whether everyone who may read what `who` does may read `book`."""
-    if book.covenant_id is None:
-        return book.character_id == who.id
-    return change.saga.get(Covenant, book.covenant_id).record.known
 
 
 def _is_endless(goal: int | None, work: BookWork | None) -> bool:

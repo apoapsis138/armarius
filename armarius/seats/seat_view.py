@@ -473,7 +473,7 @@ def can_name(viewer: Viewer, saga: SagaReads, record_id: str | None) -> bool:
 
 
 def names_known(viewer: Viewer, saga: SagaReads) -> Callable[[str], bool]:
-    """`can_name` for one record after another, all within one snapshot."""
+    """`can_name` for one record after another. For use within a snapshot."""
     return _DiaryReader(saga, viewer).can_name
 
 

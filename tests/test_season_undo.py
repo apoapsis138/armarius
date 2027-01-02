@@ -215,6 +215,16 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
     assert again.reason == "invalid"
 
 
+def test_the_versions_of_more_records_than_sqlite_takes_values_are_read(
+    tmp_path: Path,
+):
+    """Undo asks after every record there is."""
+    path = new_saga(tmp_path, Character(id="marcus", name="Marcus", type="magus"))
+    with SagaReader.open(path) as saga:
+        many = ["marcus", *map(str, range(40_000))]
+        assert saga.versions(many).keys() == {"marcus"}
+
+
 def test_undo_warns_with_changed_records_and_restores_once_confirmed(
     autumn: Path, writer: SingleWriter
 ):

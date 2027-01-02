@@ -35,6 +35,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.port import planned_seasons
+from armarius.port.diary import DiaryAsk, diary_page
 from armarius.port.seasons_page import seasons_view
 from armarius.records import (
     AbilityXp,
@@ -652,16 +653,26 @@ def test_writing_and_copying_dont_go_on_with_each_others_books(
 def test_what_is_copied_from_a_hidden_library_tells_nothing_of_it(
     writer: SingleWriter, path: Path
 ):
-    """Its title isn't in the Diary, nor can their player ask how long it takes."""
+    """Its title is only in its storyguide's Diary until it is known of, nor can their
+    player ask how long it takes."""
     put(writer, path, replace(HOME, known=False))
-    for source in ("summa", "owls"):
+
+    def told(who: Viewer) -> str:
+        with SagaReader.open(path) as saga:
+            page = diary_page(saga, who, DiaryAsk(character_id="scribe", show_all=True))
+        return page.entries[0].words
+
+    player, storyguide = Viewer("ana", "player"), Viewer("sg", "storyguide")
+    for source, title in (("summa", "Sparks"), ("owls", "On Owls")):
         done(writer, copying(path, source, actor=SG))
-        assert "in Copying a book." in diary(path)
+        assert "in Copying a book." in told(player)
+        assert title in told(storyguide)
         for more in ({"times": 2}, {"work": work(until_done=True)}):
             asked = planning(path, ANA, SPRING, COPIES, "scribe", **more)
             why = "Only their storyguide can say how long this work lasts."
             assert_refused_unchanged(writer, path, asked, match=why)
-    assert "Sparks" not in diary(path) and "On Owls" not in diary(path)
+    put(writer, path, HOME)
+    assert "On Owls" in told(player)
 
 
 def test_the_diary_names_a_copy_only_to_who_may_read_it(tmp_path: Path):

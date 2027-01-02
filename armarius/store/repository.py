@@ -95,7 +95,7 @@ class DiaryEntry:
     #: One of `DIARY_KINDS`, or a name this Armarius doesn't know; None for an
     #: entry from before they had one.
     kind: str | None = None
-    #: The ids of those its words name beyond those it is about, empty for one
+    #: The ids of those its words name beyond those it is about, with "" for one
     #: whose id another has taken.
     named: frozenset[str] = frozenset()
     #: Once one of those is gone, the storyguides who knew it as it went; None if
@@ -120,7 +120,7 @@ def _ids(about: Iterable[str] | None) -> str | None:
     return None if about is None else json.dumps(sorted(about), ensure_ascii=False)
 
 
-def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
+def _parse_ids(raw: str | None, path: Path) -> frozenset[str] | None:
     if raw is None:
         return None
     parsed = boundary.kept_json(raw, "A Diary entry")
@@ -147,14 +147,14 @@ def _parse_source(
         if record_ids is not None or player_knew or known_to is not None:
             raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
         return None
-    ids = _parse_about(record_ids, path)
+    ids = _parse_ids(record_ids, path)
     if not ids:
         raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
     return DiarySource(
         record_ids=ids,
         unnamed=unnamed,
         player_knew=bool(player_knew),
-        known_to=_parse_about(known_to, path),
+        known_to=_parse_ids(known_to, path),
     )
 
 
@@ -418,7 +418,7 @@ class SagaReads:
             if player is not None:
                 may = ["", player]
                 for (beside,) in self._rows(_NAMED_BESIDE, (record_id,)):
-                    named = _parse_about(beside, self.path)
+                    named = _parse_ids(beside, self.path)
                     if named is not None and all(map(knows, named)):
                         may.append(beside)
                 index = "INDEXED BY diary_about_reader"
@@ -446,7 +446,7 @@ class SagaReads:
 
     def diary_naming(self, record_ids: Collection[str]) -> dict[int, DiaryEntry]:
         """The Diary entries that name one of those records beside whom they are
-        about, or whose season was spent on one, by their own ids."""
+        about, or have one for a source, by their own ids."""
         one_of = "value IN (SELECT value FROM json_each(?1))"
         return self._entries_by_id(
             "FROM diary WHERE (named <> '[]' AND EXISTS "
@@ -468,7 +468,7 @@ class SagaReads:
         )
         # Most share a date and what they are about with others.
         date_of = cache(boundary.date_of)
-        ids_of = cache(partial(_parse_about, path=self.path))
+        ids_of = cache(partial(_parse_ids, path=self.path))
         return {
             row[15]: DiaryEntry(
                 change_counter=row[4],
@@ -520,11 +520,9 @@ class SagaReads:
 
     def versions(self, record_ids: Iterable[str]) -> dict[str, int]:
         """The current version of each of these records still in the saga."""
-        ids = list(record_ids)
-        marks = ", ".join("?" * len(ids))
-        return dict(
-            self._rows(f"SELECT id, version FROM record WHERE id IN ({marks})", ids)
-        )
+        # One value, as SQLite takes only so many and a saga may hold more records.
+        found = "SELECT id, version FROM record WHERE id IN (SELECT value FROM json_each(?))"
+        return dict(self._rows(found, (_ids(record_ids),)))
 
     def changes_since(self, change_counter: int) -> tuple[tuple[str, ...], bool]:
         """Sorted ids of records created, changed or removed after `change_counter`,
