@@ -13,9 +13,9 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..calendarium import SeasonYear, season_of
+from ..calendarium import SeasonYear, order_of, season_of
 from ..catalog import Catalog
-from ..commands.season_work import order_of, plans_their_own, when
+from ..commands.season_work import plans_their_own, when
 from ..records import (
     Book,
     Character,
@@ -243,10 +243,15 @@ def _did(read: SeasonRead, who: SeenCharacter, plan: SeasonPlan) -> str:
     if activity.is_given:
         rules = read.context(who).rules
         return f"{label}: {subject_label(rules, activity.subjects[0])}"
-    source = plan.book_id if activity.is_reading else plan.teacher_id
+    theirs = who.standing != "anyone"
+    book_id = plan.book_id
+    if activity.makes_book:
+        book_id = plan.making_id if theirs else None
+    about_book = activity.is_reading or activity.makes_book
+    source = book_id if about_book else plan.teacher_id
     if not (named := read.names.get(source or "", "")):
         return label
-    if activity.is_reading:
+    if about_book:
         return f"{label}: {named}"
     return f"{'Taught' if activity.name == 'taught' else 'Training'} by {named}"
 
@@ -309,7 +314,7 @@ def _past(
 
 def _names(saga: SagaReads, viewer: Viewer, past: Iterable[_Plans]) -> dict[str, str]:
     plans = [plan for plans in past for plan in plans.values()]
-    books = {plan.book_id for plan in plans if plan.book_id}
+    books = {each for plan in plans for each in (plan.book_id, plan.making_id) if each}
     teachers = {plan.teacher_id for plan in plans if plan.teacher_id}
     return {each: name_of(saga, viewer, each, Book) for each in books} | {
         each: name_of(saga, viewer, each, Character)

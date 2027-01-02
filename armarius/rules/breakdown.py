@@ -24,6 +24,7 @@ BreakdownKind = (
         "night_terrors",
         "sleep_disorder",
         "bound_to_realm",
+        "book_points",
     ]
 )
 

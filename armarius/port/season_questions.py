@@ -25,11 +25,13 @@ from ..records import (
     PlanSubject,
 )
 from ..rules import (
+    COPYING_CITATION,
     EXPOSURE_CITATION,
     IGNORANCE_CITATION,
     READING_CITATION,
     TEACHING_CITATION,
     TRAINING_CITATION,
+    WRITING_CITATION,
     RuleContext,
     ability_access,
     arts_hindrance,
@@ -112,6 +114,8 @@ SORTS: Final[Mapping[ActivityName, Sort]] = {
     "taught": Sort("study", TEACHING_CITATION),
     "training": Sort("writing", TRAINING_CITATION),
     "trained": Sort("study", TRAINING_CITATION),
+    "writing": Sort("writing", WRITING_CITATION),
+    "copying": Sort("writing", COPYING_CITATION),
 }
 
 

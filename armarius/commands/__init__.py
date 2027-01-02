@@ -116,6 +116,7 @@ from .house_rules import (
     draft_rules_changed,
 )
 from .lessons import in_their_lesson, lesson_of
+from .making import in_their_season
 from .permissions import (
     HOST_ONLY_COMMANDS,
     PENDING_REMOTE_WIRE,
@@ -147,7 +148,7 @@ from .raw_vis import (
     SetTaintedVisUsed,
     TaintMark,
 )
-from .reading import OpenBook, books_had, in_their_season, opened
+from .reading import OpenBook, books_had, opened
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter

@@ -11,14 +11,16 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import partial
 
-from ..calendarium import SeasonYear, days_in, next_season, season_of
+from ..calendarium import SeasonYear, days_in, next_season, order_of, season_of
 from ..records import (
     LAST_YEAR,
+    MOST_COPIES,
     MOST_GOAL,
     MOST_SEASONS_IN_RUN,
     MOST_YEARS_AHEAD,
     UNNAMED,
     Activity,
+    BookWork,
     Character,
     Covenant,
     Place,
@@ -33,26 +35,33 @@ from ..rules import (
     has_days,
     has_reached,
     is_dead,
+    joined,
     rereading_hindrance,
     season_hindrance,
     season_label,
+    seasons_to_finish,
     seasons_until,
     time_lost,
     too_little_work,
 )
 from ..seats import seen
+from .books import refuse_too_many
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
 from .disclosing import reveal, revealed_by_lesson
 from .lessons import lesson_given
-from .reading import books_had, in_their_season
-from .season_work import may_go_on_with, order_of, spent_in, when
+from .making import book_begun, in_their_season
+from .reading import books_had
+from .season_work import may_go_on_with, spent_in, when
 
 #: What a student who can't join is told, whatever of it isn't there or isn't for
 #: whoever asked to know of.
 _NO_SUCH_LESSON = "There is no such lesson for them to join."
 #: The same of a book that is gone, hidden from the asker or not theirs to read.
 _NO_SUCH_BOOK = "There is no such book for them to read."
+#: The same of one they are to copy, or to go on writing or copying.
+_NO_SUCH_SOURCE = "There is no such book for them to copy."
+_NO_SUCH_WORK = "There is no such book for them to go on with."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,7 +102,7 @@ class _Placed:
     plan: SeasonPlan
     #: The character, in that lesson or with that book.
     context: RuleContext
-    #: Whether the asker can read who teaches them, or the book they read.
+    #: Whether the asker can read who teaches them, or each book they use.
     knows_source: bool
 
 
@@ -138,9 +147,17 @@ class PlanSeason(Command):
     #: What they read. None keeps whatever they read already, which the asker may
     #: not be shown.
     book_id: str | None = None
+    #: What they do to a book they write or copy. None keeps what they do to it
+    #: already, if they are to do the same with the season.
+    work: BookWork | None = None
+    #: The book they go on with. None keeps it, as above.
+    making_id: str | None = None
+    #: What they copy, once for each copy. None keeps it, as above.
+    source_ids: tuple[str, ...] | None = None
 
     def apply(self, change: Change) -> str:
         self._refuse_odd_lesson()
+        self._refuse_odd_work()
         if self.teaches is not None:
             # An entry of its own, since those who read of a student may not
             # know of their teacher.
@@ -174,10 +191,13 @@ class PlanSeason(Command):
         if teacher_id and taken_up and self._goal(changing):
             self._refuse_telling_run(change, who, first[0].plan)
         new = self._whole(first, changing, plans, placed)
-        said = season_label(context, self.activity)
+        said = self._said(first[0])
+        work = first[0].plan.work
+        if work and not work.goes_on:
+            refuse_too_many(change, who)
         if self.later:
             return self._change_rest(change, name, new, changing, said)
-        run_id = _run_id(len(new), self.until)
+        run_id = _run_id(len(new), _is_endless(self.until, work))
         for each in new:
             made = replace(each, run_id=run_id, goal=self.until)
             reveals = revealed_by_lesson(change.saga, made)
@@ -187,7 +207,22 @@ class PlanSeason(Command):
                 change.write.create(made)
             reveal(change, reveals)
         span = self._span([when(each) for each in new])
-        return f"{name} is to spend {span} in {said}{_aim(self.until)}.{self._ruled()}"
+        aim = _aim(self.until, work)
+        return f"{name} is to spend {span} in {said}{aim}.{self._ruled()}"
+
+    def _said(self, first: _Placed) -> str:
+        """What they do, in a sentence. A book the asker can't read isn't named."""
+        assert self.activity is not None
+        said, making = season_label(first.context, self.activity), first.context.making
+        if making is None:
+            return said
+        if not first.knows_source:
+            return f"{said} a book"
+        named = making.begun or making.work.begins
+        titles = [each.title for each in making.sources] or [
+            named.title if named else ""
+        ]
+        return f"{said} {joined(list(dict.fromkeys(titles)))}"
 
     def why_not(
         self,
@@ -210,6 +245,7 @@ class PlanSeason(Command):
         by_season = {when(each): each for each in plans}
         try:
             self._refuse_odd_lesson()
+            self._refuse_odd_work()
             changing = self._open(context, by_season)
             if self.activity is not None:
                 made = self._made(context.character, self.activity, self.place_id)
@@ -263,6 +299,8 @@ class PlanSeason(Command):
         many = len(first) > 1 or self.times > 1 or goal is not None
         if many and (stops := rereading_hindrance(context, goal)):
             raise Refusal(stops.told(knows_source=first[0].knows_source))
+        if context.making and (many or _works_until_done(first[0].plan)):
+            self._refuse_long_work(context)
         new = [each.plan for each in first]
         if not self.later:
             new += self._rest_of_run(context, new[0], plans, placed)
@@ -312,6 +350,37 @@ class PlanSeason(Command):
                 "A new lesson is planned with its teacher for a number of seasons."
             )
 
+    def _refuse_odd_work(self) -> None:
+        """Refuse what is said of a book that nobody who does this writes or
+        copies."""
+        doing, work, sources = self.activity, self.work, self.source_ids
+        if doing is None or not doing.makes_book:
+            if work or self.making_id is not None or sources is not None:
+                raise Refusal("Only one who writes or copies a book has one to make.")
+            return
+        if self.until is not None:
+            raise Refusal(
+                "Work on a book goes on until it is finished, not to a score."
+            )
+        if sources is not None and not 1 <= len(sources) <= MOST_COPIES:
+            raise Refusal(f"A season makes 1 to {MOST_COPIES} copies.")
+        if self.making_id is not None and not (work and work.goes_on):
+            raise Refusal("Say that they go on with the book they have begun.")
+        if doing.name == "writing":
+            if sources is not None or (work and work.quickly):
+                raise Refusal("Only one who copies a book has one to copy.")
+        elif work and work.begins:
+            raise Refusal("Only one who writes a book says what is in it.")
+        if work and work.until_done and (self.times > 1 or self.later):
+            raise Refusal("A run is of so many seasons, or until done, or as it was.")
+
+    def _refuse_long_work(self, context: RuleContext) -> None:
+        making = context.making
+        assert making is not None
+        books = (making.work.begins, *making.sources)
+        if any(each and each.kind == "tractatus" for each in books):
+            raise Refusal("A tractatus takes one season.")
+
     def _giving(self, change: Change) -> PlanSeason:
         """The teacher's own half of it. Refusal if they have a plan already, even
         for that lesson, since joining one there is needs no such half."""
@@ -347,6 +416,7 @@ class PlanSeason(Command):
             if self.ruling is not None or old.id in self.read.versions:
                 # Whoever plans it knowing of them has settled what comes of them.
                 settled = days
+        work, making_id, source_ids = self._made_of(old)
         return replace(
             old,
             activity=self.activity,
@@ -357,9 +427,25 @@ class PlanSeason(Command):
             days_away=days,
             days_away_settled=settled,
             work_excused=self._is_excused(old if old.id else None),
+            work=work,
+            making_id=making_id,
+            source_ids=source_ids,
             # What it says for a student is their teacher's.
             parma_covers_students=covers or not self.activity.is_given,
         )
+
+    def _made_of(
+        self, old: SeasonPlan
+    ) -> tuple[BookWork | None, str | None, tuple[str, ...]]:
+        """The work on a book they write or copy, the one they go on with and what
+        they copy, in a season that was planned as `old`."""
+        keeps = old.id != "" and is_same_activity(old.activity, self.activity)
+        if self.activity is None or not self.activity.makes_book:
+            return None, None, ()
+        work = self.work or (old.work if keeps else None)
+        begun = self.making_id or (old.making_id if keeps else None)
+        sources = self.source_ids or (old.source_ids if keeps else ())
+        return work, begun if work and work.goes_on else None, sources
 
     def _joined(
         self, change: Change, new: SeasonPlan, old: SeasonPlan | None
@@ -405,8 +491,37 @@ class PlanSeason(Command):
         ):
             return None
         around = in_their_season(change.saga, context, new)
+        if doing and doing.makes_book:
+            self._refuse_no_work(change, context, new, old)
+            used = (*new.source_ids, *([new.making_id] if new.making_id else ()))
+            return _Placed(new, around, all(_reads(change, each) for each in used))
         source_id = new.book_id if doing and doing.is_reading else new.teacher_id
         return _Placed(new, around, _reads(change, source_id))
+
+    def _refuse_no_work(
+        self,
+        change: Change,
+        context: RuleContext,
+        new: SeasonPlan,
+        old: SeasonPlan | None,
+    ) -> None:
+        """Refuse a book that isn't there for them to copy or to go on with, and
+        one the asker can't read unless they were to use it already. None of these
+        is told from another."""
+        if new.work is None:
+            raise Refusal("Say what they are to write or copy.")
+        was = {*old.source_ids, old.making_id} if old else set[str | None]()
+        had = {each.id for each in books_had(change.saga, context.character.id)}
+        for each in new.source_ids:
+            if each not in had or not (each in was or _reads(change, each)):
+                raise Refusal(_NO_SUCH_SOURCE)
+        if new.activity and new.activity.name == "copying" and not new.source_ids:
+            raise Refusal(_NO_SUCH_SOURCE)
+        if not new.work.goes_on:
+            return
+        begun = book_begun(change.saga, context.character, new.making_id)
+        if begun is None or not (begun.id in was or _reads(change, begun.id)):
+            raise Refusal(_NO_SUCH_WORK)
 
     def _book(self, old: SeasonPlan) -> str | None:
         """What they are to read, if anything."""
@@ -484,8 +599,9 @@ class PlanSeason(Command):
                     new, id=held.id, days_away=days, days_away_settled=settled
                 )
             # They go on with the book of the first, which the asker may not read.
-            old = first if self.activity.is_reading else None
-            if self.until:
+            uses_book = self.activity.is_reading or self.activity.makes_book
+            old = first if uses_book else None
+            if _is_endless(self.until, first.work):
                 found = placed(new, old)
                 lost = time_lost(context.character, season, new.days_away)
                 if not found or season_hindrance(found.context, self.activity, lost):
@@ -533,7 +649,12 @@ class PlanSeason(Command):
             return self.ruling.work_excused
         if held is None or self.activity is None:
             return False
-        return held.work_excused and is_same_activity(held.activity, self.activity)
+        same_work = self.work is None or self.work == held.work
+        return (
+            held.work_excused
+            and same_work
+            and is_same_activity(held.activity, self.activity)
+        )
 
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
@@ -612,13 +733,16 @@ class PlanSeason(Command):
         same as in `changing`, which these were."""
         goal = self._goal(changing)
         # A new id, as a run that gets to its goal drops all that is left of it.
-        run_id = _run_id(len(plans), goal)
+        work = plans[0].work
+        run_id = _run_id(len(plans), _is_endless(goal, work))
         for each in plans:
             reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
             reveal(change, reveals)
         span = self._span([when(each) for each in plans])
-        return f"{name} is now to spend {span} in {said}{_aim(goal)}.{self._ruled()}"
+        return (
+            f"{name} is now to spend {span} in {said}{_aim(goal, work)}.{self._ruled()}"
+        )
 
     def _place(self, change: Change, who: Character) -> str | None:
         """Refuse a Place the asker can't read, one that isn't there and any other
@@ -640,12 +764,17 @@ class PlanSeason(Command):
         """The seasons it is for, the first first."""
         assert self.activity is not None
         now = season_of(context.saga.date)
-        if self.until is None:
+        endless = context.making is not None and context.making.work.until_done
+        if self.until is None and not endless:
             seasons = list(_from(self.season, self.times))
             self._refuse_too_far(seasons[-1], now)
             return seasons
-        takes = seasons_until(context, self.activity, self.until, MOST_SEASONS_IN_RUN)
-        seasons = _from(self.season, takes or MOST_SEASONS_IN_RUN)
+        most = MOST_SEASONS_IN_RUN
+        if self.until is None:
+            takes = min(seasons_to_finish(context) or most, most)
+        else:
+            takes = seasons_until(context, self.activity, self.until, most)
+        seasons = _from(self.season, takes or most)
         last = min(now.year + MOST_YEARS_AHEAD, LAST_YEAR)
         return [each for each in seasons if each.year <= last]
 
@@ -694,12 +823,23 @@ def _days_of(season: SeasonYear, days: int) -> str:
     return f"{days} day{'s' * (days != 1)} of {season}"
 
 
-def _aim(goal: int | None) -> str:
+def _aim(goal: int | None, work: BookWork | None) -> str:
+    if work and work.until_done:
+        return ", until it is finished"
     return f", until they have a score of {goal}" if goal else ""
 
 
-def _run_id(seasons: int, until: int | None) -> str:
-    return secrets.token_hex(12) if seasons > 1 or until else ""
+def _works_until_done(plan: SeasonPlan) -> bool:
+    return plan.work is not None and plan.work.until_done
+
+
+def _is_endless(goal: int | None, work: BookWork | None) -> bool:
+    """Whether a run goes on until something is done."""
+    return bool(goal) or (work is not None and work.until_done)
+
+
+def _run_id(seasons: int, endless: bool) -> str:
+    return secrets.token_hex(12) if seasons > 1 or endless else ""
 
 
 def _from(season: SeasonYear, count: int) -> Iterator[SeasonYear]:

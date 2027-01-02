@@ -53,7 +53,7 @@ FORCES = replace(
     corrupted=True,
 )
 #: Being written by Ben's character, for Ana's to have.
-DRAFT = replace(FIRE, id="draft", title="Sparks", author_id="bens", points=3)
+DRAFT = replace(FIRE, id="draft", title="Sparks", maker_id="bens", points=3)
 ROWS = [
     ("Of Fire", "Summa", "Ignem", "12", "9", "Latin", "Bonisagus", ""),
     (

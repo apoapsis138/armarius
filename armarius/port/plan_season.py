@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import ClassVar, Final
 
-from ..calendarium import SeasonYear, days_in, next_season, season_of
+from ..calendarium import SeasonYear, days_in, next_season, order_of, season_of
 from ..catalog import Catalog
 from ..commands import (
     PlanSeason,
@@ -24,7 +24,7 @@ from ..commands import (
     auras_today,
 )
 from ..commands.season_plans import BookTaken, TooLittleWork
-from ..commands.season_work import order_of, season_problem, when
+from ..commands.season_work import season_problem, when
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,

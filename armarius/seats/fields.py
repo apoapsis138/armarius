@@ -20,6 +20,7 @@ from ..records import (
     Aura,
     AuraChange,
     Book,
+    BookWork,
     BoundCheck,
     CalendarEntry,
     Character,
@@ -37,6 +38,7 @@ from ..records import (
     LabSeasons,
     MagicalAid,
     Medic,
+    NewBook,
     PersonalityTrait,
     Place,
     PlanGain,
@@ -75,7 +77,8 @@ class Field:
     read: Standing | None
     change: Standing | None = "storyguide"
     #: Whether it holds another record's id, by itself or as who a `Medic` is, or
-    #: None. It is read as None by who can't read that record.
+    #: None. It is read as None by who can't read that record. One with several
+    #: ids is read without those of the records they can't.
     link: bool = False
     #: Whether it names a kept Picture (or None), which only someone whose
     #: view already shows that Picture may choose.
@@ -314,6 +317,8 @@ FIELDS: Table = {
     Activity: _open(
         "name", "subjects", "exposure", "with_specialty", "in_their_subject"
     ),
+    NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
+    BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
     DefaultPlans: _open("magi", "companions", "grogs"),
     PlanGain: _open("subject", "xp"),
     DaysHurt: _open("until", "moderate", "severe"),
@@ -339,6 +344,7 @@ FIELDS: Table = {
             # Having none under a name somebody goes by would say that another,
             # hidden, goes by it too.
             "author_id": Field(None, None),
+            "maker_id": Field(None, None),
             "character_id": Field("anyone", None),
             "covenant_id": Field("anyone", None),
             "known": Field("storyguide", None),
@@ -373,6 +379,10 @@ FIELDS: Table = {
             "place_id": Field("anyone", None, link=True),
             "teacher_id": Field("anyone", None, link=True),
             "book_id": Field("anyone", None, link=True),
+            # What is being written or copied is its maker's alone until then.
+            "making_id": Field("player", None, link=True),
+            "source_ids": Field("player", None, link=True),
+            "work": Field("player", None),
             "known": Field("storyguide", None),
             "storyguide_id": Field("storyguide", None),
         },

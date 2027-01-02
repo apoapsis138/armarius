@@ -271,7 +271,7 @@ def path_fixture(tmp_path: Path) -> Path:
             ("UNKNOWN-BOOK", {"character_id": "ch-unknown"}),
             ("UNKNOWN-AUTHORS-BOOK", {"author_id": "ch-unknown"}),
             ("COVENANT-BOOK", {"covenant_id": "durenmar", "character_id": None}),
-            ("BEN-DRAFT", {"author_id": "ben-magus", "points": 4}),
+            ("BEN-DRAFT", {"maker_id": "ben-magus", "points": 4}),
         ):
             tx.put(
                 Book(

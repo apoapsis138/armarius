@@ -333,6 +333,11 @@ def next_season(now: SeasonYear) -> SeasonYear:
     return SeasonYear(SEASONS[at], now.year + turned)
 
 
+def order_of(season: SeasonYear) -> tuple[int, int]:
+    """What puts seasons in the order they come in."""
+    return season.year, SEASONS.index(season.season)
+
+
 def first_morning(of: SeasonYear) -> SagaDate:
     """The morning a season begins on. The Winter the calendar opens in begins
     with it. ValueError if the calendar doesn't reach the season."""

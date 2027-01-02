@@ -10,10 +10,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from ..calendarium import SeasonYear, season_of
+from ..calendarium import SeasonYear, order_of, season_of
 from ..catalog import Catalog
 from ..commands import auras_today
-from ..commands.season_work import order_of
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
 from ..seats import DESKTOP, TABLE, SeenCharacter, Viewer, readable

@@ -12,8 +12,8 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import Final
 
-from ..calendarium import SeasonYear, next_season, season_of
-from ..commands.season_work import order_of, plans_their_own, when
+from ..calendarium import SeasonYear, next_season, order_of, season_of
+from ..commands.season_work import plans_their_own, when
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,

@@ -15,6 +15,7 @@ from ..records import (
     UNNAMED,
     Activity,
     Book,
+    BookWork,
     Character,
     Place,
     PlanGain,
@@ -54,7 +55,8 @@ class PlannedSeason:
     #: Who teaches them, whom the viewer may know by name alone; empty if nobody
     #: does, or nobody they may know of.
     teacher: str
-    #: What they read; empty if nothing, or nothing the viewer may know of.
+    #: What they read, write or copy; empty if nothing, or nothing the viewer may
+    #: know of.
     book: str
     #: Whether the season is over and was worked out.
     applied: bool
@@ -108,7 +110,8 @@ def planned_seasons(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> tuple[PlannedSeason, ...] | None:
     """Every season planned for the character, worked out or to come, the first
-    first, without any they are only said to be away for; None if there is no such character `viewer` may read."""
+    first, without any they are only said to be away for; None if there is no such
+    character `viewer` may read."""
     with saga.snapshot():
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
@@ -129,7 +132,7 @@ class PlansRead:
     teachers: Mapping[str | None, str]
     #: Those teachers known by name alone: why one can't teach isn't said.
     by_name: frozenset[str | None]
-    #: The same for what they read.
+    #: The same for what they read, write or copy.
     books: Mapping[str | None, str]
     #: The character in the lesson each plan to come is of, or with the book it is
     #: to read, by the plan's id, if the viewer may plan for them. Others in it,
@@ -146,7 +149,7 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         home = known_home(saga, character)
         at = {home, *(each.record.place_id for each in plans)}
         by = {each.record.teacher_id for each in plans}
-        read = {each.record.book_id for each in plans}
+        read = {book for each in plans for book in _books_in(each.record)}
         around = {
             each.record.id: in_their_season(saga, context, each.record)
             for each in plans
@@ -186,12 +189,17 @@ def drawn(
     problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
     season, lost = when(plan), NO_TIME_LOST
     teacher = read.teachers.get(plan.teacher_id, "")
+    theirs = seen_context.standing != "anyone"
     book = read.books.get(plan.book_id, "")
-    if not plan.applied and seen_context.standing != "anyone":
+    if plan.work:
+        book = _worked_on(read, plan, plan.work) if theirs else ""
+    if not plan.applied and theirs:
         context = read.around.get(plan.id, context)
         lost = time_lost(context.character, season, plan.days_away)
         reads_teacher = bool(teacher) and plan.teacher_id not in read.by_name
-        knows = bool(book) if activity.is_reading else reads_teacher
+        knows = reads_teacher
+        if activity.is_reading or activity.makes_book:
+            knows = all(read.books.get(each) for each in _books_from(plan))
         problem = season_problem(context, activity, season, lost, knows_source=knows)
         gains = () if problem else season_gains(context, activity, lost)
     return PlannedSeason(
@@ -213,6 +221,26 @@ def drawn(
         work_excused=plan.work_excused,
         lost=lost.words,
     )
+
+
+def _books_from(plan: SeasonPlan) -> tuple[str | None, ...]:
+    """What they read or copy, which somebody else may have kept to themselves."""
+    return (plan.book_id,) if plan.work is None else plan.source_ids
+
+
+def _books_in(plan: SeasonPlan) -> tuple[str | None, ...]:
+    return (plan.making_id, *_books_from(plan))
+
+
+def _worked_on(read: PlansRead, plan: SeasonPlan, work: BookWork) -> str:
+    """The title of what they write or copy, for whoever plans for them; empty if
+    any of it is a book the viewer may not know of."""
+    if made := read.books.get(plan.making_id):
+        return made
+    if work.begins:
+        return work.begins.title or UNNAMED
+    titles = [read.books.get(each, "") for each in dict.fromkeys(plan.source_ids)]
+    return ", ".join(titles) if all(titles) else ""
 
 
 def name_of(
