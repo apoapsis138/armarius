@@ -38,6 +38,7 @@ class RecordWound(Command):
     """Give a character a wound, or what a Damage Total does to them once their
     Soak is taken off: nothing, a wound or their death (DE p. 404)."""
 
+    line_kind = "wound"
     read: RecordsRead
     character_id: str
     cause: WoundCause
@@ -69,8 +70,12 @@ class RecordWound(Command):
             return f"{_took(character, dealt, self.cause)}: {sum_}"
         if cant_die(context):
             change.write.put(wounded(character, now, "Incapacitating", self.cause))
-            took = _took(character, "Incapacitating", self.cause)
-            return f"{took}: {sum_} Their Death Prophecy isn't met, so they live."
+            # The sum would show that it should have killed them, and so why not.
+            change.for_storyguide.append(
+                f"{_name(character)}: {sum_} Their Death Prophecy isn't met, so"
+                " they live."
+            )
+            return f"{_took(character, 'Incapacitating', self.cause)}."
         change.write.put(killed(character, now, self.cause, past))
         return f"{_name(character)} died of {self.cause}: {sum_}"
 
@@ -79,6 +84,7 @@ class RecordWound(Command):
 class RemoveWound(Command):
     """Take a wound away with no roll, or how a Lingering Injury was aggravated."""
 
+    line_kind = "wound"
     read: RecordsRead
     character_id: str
     wound_id: str
@@ -103,6 +109,7 @@ class AggravateLingeringInjury(CharacterCommand):
     """Say that a botch aggravated a character's Lingering Injury (DE p. 135),
     for one the app didn't see made."""
 
+    line_kind = "wound"
     called = "A change to wounds or death"
 
     def changed(self, context: RuleContext) -> Character:
@@ -119,6 +126,7 @@ class AggravateLingeringInjury(CharacterCommand):
 class TakeBackDeath(Command):
     """Bring a dead character back, Incapacitated by what killed them."""
 
+    line_kind = "wound"
     read: RecordsRead
     character_id: str
 
@@ -137,6 +145,7 @@ class SetDeathProphecyMet(Command):
     """Say whether the condition put on a character's death has been met, so
     that they can be killed (DE p. 75)."""
 
+    line_kind = "prophecy"
     read: RecordsRead
     character_id: str
     met: bool
@@ -155,6 +164,7 @@ class SetDeathProphecyMet(Command):
 class SetEpitaph(Command):
     """Write what stands over a dead character, or take it away."""
 
+    line_kind = "wound"
     read: RecordsRead
     character_id: str
     text: str

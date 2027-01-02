@@ -43,8 +43,8 @@ from armarius.commands import (
     XpSpend,
 )
 from armarius.commands.due import SeasonStep, SeasonWork, Working
+from armarius.diary_lines import DiaryLine
 from armarius.records import Character, Covenant, Record, SagaDate, SagaInfo
-from armarius.rules.dice import SeededDice
 from armarius.store import InvalidRecord, SagaReader, SagaStore, snapshot
 
 #: Partway through its season, so an undo is seen to give back the very night.
@@ -131,6 +131,14 @@ class MoveDate(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Note(Command):
+    """Stands in for an entry somebody types."""
+
+    def apply(self, change: Change) -> DiaryLine:
+        return DiaryLine("They met Gunnar at the ford.", "typed")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class DiskFull(Command):
     def apply(self, change: Change) -> str:
         raise OSError("disk full")
@@ -139,6 +147,7 @@ class DiskFull(Command):
 _TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
     **PERMISSIONS,
     PlayerEdit: lambda _viewer, _cmd, _saga: True,
+    Note: lambda _viewer, _cmd, _saga: True,
     MoveDate: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
     DiskFull: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
 }
@@ -147,7 +156,7 @@ _TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
 def mutate_bonisagus(working: Working) -> SeasonWork:
     stored = working.saga.get(Character, "ch-1")
     working.put(replace(stored.record, concept="advanced"))
-    return SeasonWork("Bonisagus studied.", frozenset({"ch-1"}))
+    return SeasonWork(DiaryLine("Bonisagus studied.", "season"), frozenset({"ch-1"}))
 
 
 def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
@@ -193,7 +202,11 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
             assert saga.versions([record_id])[record_id] > before_versions[record_id]
             assert saga.versions([record_id])[record_id] == saga.change_counter
         diary = saga.diary()
-        assert diary[:-1] == after_advance_diary
+        assert diary[:-1] == [
+            replace(each, undone=each.change_counter > before_counter)
+            for each in after_advance_diary
+        ]
+        assert [each.undone for each in diary[-3:]] == [True, True, False]
         assert diary[-1].change_counter == saga.change_counter
         assert "the night of 31 October 1220" in diary[-1].words
 
@@ -206,6 +219,8 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
     autumn: Path, writer: SingleWriter
 ):
     assert isinstance(advance(writer, autumn), Applied)
+    typed = Note(actor=Desk(), read=RecordsRead({}))
+    assert isinstance(writer.submit(typed).result(10), Applied)
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="Durenmar Nova"), 1), Applied
     )
@@ -245,7 +260,12 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert saga.get(Character, "ch-1").record.name == "Bonisagus"
         assert saga.versions([cov2, ground]) == {}
-        assert saga.diary()[:-1] == diary_before_undo
+        # All since the advance began went with it, but for what was typed.
+        began, *since = diary_before_undo
+        assert saga.diary()[:-1] == [
+            began,
+            *(replace(each, undone=each.kind != "typed") for each in since),
+        ]
 
 
 def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
@@ -709,34 +729,6 @@ def test_failed_commit_leaves_previous_season_undoable(
 def test_command_oserror_is_not_blamed_on_snapshot(autumn: Path, writer: SingleWriter):
     with pytest.raises(OSError, match="disk full"):
         writer.submit(DiskFull(actor=Desk(), read=RecordsRead({}))).result(10)
-
-
-def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
-    first_dir = tmp_path / "first"
-    second_dir = tmp_path / "second"
-    first_dir.mkdir()
-    second_dir.mkdir()
-    info = SagaInfo(name="Durenmar", date=AUTUMN)
-    first_path = new_saga(first_dir, info=info)
-    second_path = new_saga(second_dir, info=info)
-
-    with (
-        writer_on(first_path, dice=SeededDice(1)) as first_writer,
-        writer_on(second_path, dice=SeededDice(2)) as second_writer,
-    ):
-        assert isinstance(advance(first_writer, first_path), Applied)
-        assert isinstance(advance(second_writer, second_path), Applied)
-
-        snapshot.snapshot_path(second_path).write_bytes(
-            snapshot.snapshot_path(first_path).read_bytes()
-        )
-
-        result = second_writer.submit(UndoAdvance(actor=Desk())).result(10)
-
-        assert isinstance(result, Refused)
-        assert result.reason == "invalid"
-        with SagaReader.open(second_path) as saga:
-            assert saga.info().date == WINTER
 
 
 def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(

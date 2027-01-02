@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Final
 
+from ..diary_lines import DiaryLine
 from ..records import Character, one_line
 from ..rules import (
     RuleContext,
@@ -27,12 +28,13 @@ class SpendConfidence(Command):
     character, and judge it and what it did again.
     It names the roll, so it never lands on one made since."""
 
+    line_kind = "confidence"
     read: RecordsRead
     character_id: str
     roll_id: str
     points: int
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> str | DiaryLine:
         context = read_character(
             change.saga,
             change.catalog,
@@ -62,13 +64,17 @@ class SpendConfidence(Command):
             after, told = rolled.reconsidered(change, after, held, amended)
         change.write.put(after)
         spent = f"{after.name} spent {_points(self.points)} on a roll."
-        return f"{spent} {told}" if told else spent
+        if rolled is None or not told:
+            return spent
+        # It says again what the roll did, which not every roll's player may read.
+        return DiaryLine(f"{spent} {told}", rolled.line_kind)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AwardConfidence(CharacterCommand):
     """Give a character Confidence Points for a session."""
 
+    line_kind = "confidence"
     unread_before = _UNREAD_BEFORE
     called = _CHANGE
 
@@ -93,6 +99,7 @@ class AwardConfidence(CharacterCommand):
 class RaiseConfidenceScore(CharacterCommand):
     """Raise a character's Confidence Score by one."""
 
+    line_kind = "confidence"
     unread_before = _UNREAD_BEFORE
     called = _CHANGE
 

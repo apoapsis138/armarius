@@ -9,6 +9,7 @@ from typing import ClassVar, Final, Literal
 
 from ..calendarium import in_words
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import (
     UNNAMED,
     WOUND_LEVELS,
@@ -68,6 +69,7 @@ class _WoundRoll(StressRoll):
     """A roll for one of a character's wounds, which changes it in the same
     transaction. What days already passed did to their Fatigue counts first."""
 
+    line_kind = "wound"
     writes: ClassVar[bool] = True
     is_action: ClassVar[bool] = False
     may_kill: ClassVar[bool] = True
@@ -170,6 +172,7 @@ class SetMedics(Command):
     name. A form sends `"keep"` for one
     nobody touched, as the medic may have been shown to them since."""
 
+    line_kind = "wound"
     read: RecordsRead
     character_id: str
     chirurgeon: Medic | Literal["keep"] | None = "keep"
@@ -266,6 +269,7 @@ class SetMedics(Command):
 class SetMagicalAid(CharacterCommand):
     """Say what magic helps a character recover, or that none does."""
 
+    line_kind = "wound"
     saves_unchanged = True
     called = _CHANGE
 
@@ -338,7 +342,7 @@ def recovery_due(saga: SagaReads, last: SagaDate, _catalog: Catalog) -> Due | No
         words = _told(before, after, wound, made.total)
         offered = Offered(made, before, judged_by)
         return Outcome(
-            words,
+            DiaryLine(words, "wound"),
             stops=fell or is_dead(after),
             offered=offered if may_spend_confidence(context, made) else None,
         )
@@ -374,7 +378,7 @@ def recovery_once_date_set(change: Change) -> None:
             continue
         change.write.put(recovery_from(character, now))
         words = f"{_name(character)}'s wounds count again from {in_words(now)}."
-        change.enter(words, ())
+        change.enter(DiaryLine(words, "wound"), ())
 
 
 def _told(before: Character, after: Character, wound: Wound, total: int) -> str:

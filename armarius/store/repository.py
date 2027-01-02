@@ -752,13 +752,13 @@ class Transaction:
         )
 
     def mark_undone(self, since: int) -> None:
-        """Mark every Diary entry written at the change counter `since` or after
-        as undone, but for those somebody typed."""
-        self._change()
+        """Mark every Diary entry written at the change counter `since` or after,
+        and before this write, as undone, but for those somebody typed."""
+        stamp = self._change()
         self._connection.execute(
-            "UPDATE diary SET undone = 1 "
-            "WHERE change_counter >= ? AND kind IS NOT 'typed'",
-            (since,),
+            "UPDATE diary SET undone = 1 WHERE change_counter >= ? "
+            "AND change_counter < ? AND kind IS NOT 'typed'",
+            (since, stamp),
         )
 
     def keep_diary(

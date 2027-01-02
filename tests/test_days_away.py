@@ -116,7 +116,7 @@ def test_only_who_runs_every_one_of_them_may_say_so(path: Path, writer: SingleWr
     sent(writer, away("marcus", "jocosa", actor=SG))
 
 
-def test_the_diary_tells_each_storyguide_of_their_own_and_no_player_of_any(
+def test_the_diary_tells_each_storyguide_and_each_player_of_their_own(
     path: Path, writer: SingleWriter
 ):
     sent(writer, away("marcus", "hidden", "jocosa", actor=OTHER))
@@ -130,7 +130,7 @@ def test_the_diary_tells_each_storyguide_of_their_own_and_no_player_of_any(
         assert told(Viewer("other", "storyguide")) >= {marcus, tremere}
         for viewer in (Viewer("sg", "storyguide"), DESKTOP):
             assert marcus in told(viewer) and tremere not in told(viewer)
-        assert told(Viewer("ana", "player")) == set()
+        assert told(Viewer("ana", "player")) == {marcus}
         seen = seat_view(saga, Viewer("ana", "player"))
         assert "hidden" not in repr(seen) and "Tremere" not in repr(seen)
 

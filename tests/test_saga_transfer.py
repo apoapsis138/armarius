@@ -101,6 +101,7 @@ def saga(tmp_path: Path):
             source=LAMP,
             activity="Study",
         )
+    with store.write() as tx:
         tx.mark_undone(store.change_counter)
         tx.keep_diary(WINTER, "", "The date was put back.", kind="a later kind")
     yield store

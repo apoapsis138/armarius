@@ -901,24 +901,27 @@ _KEEP_ABOUT_AND_READERS = """
     SELECT DISTINCT each.value, NEW.id, CASE
         WHEN NEW.read_by_all THEN ''
         WHEN NEW.for_players THEN (
-            SELECT json_group_array(value) FROM (
-                SELECT value FROM json_each(NEW.about)
-                UNION SELECT value FROM json_each(NEW.named) ORDER BY value
+            SELECT json_group_array(value ORDER BY value) FROM (
+                SELECT value FROM json_each(NEW.about) WHERE type = 'text'
+                UNION SELECT value FROM json_each(NEW.named) WHERE type = 'text'
             ) WHERE value <> each.value
         )
-        WHEN NEW.kind IS NULL AND NEW.as_player THEN nullif(NEW.actor, '')
+        -- An id that could pass for such a list is nobody's.
+        WHEN NEW.kind IS NULL AND NEW.as_player AND NEW.actor NOT LIKE '[%'
+        THEN nullif(NEW.actor, '')
     END FROM json_each(NEW.about) AS each WHERE each.type = 'text';
 """
 
 _V41 = (
     "DROP TRIGGER diary_entry_kept",
     "DROP TRIGGER diary_about_changed",
+    "UPDATE diary_about SET reader = NULL WHERE reader LIKE '[%'",
     "ALTER TABLE diary ADD COLUMN kind TEXT CHECK (kind <> '')",
-    "ALTER TABLE diary ADD COLUMN named TEXT DEFAULT '[]'",
+    "ALTER TABLE diary ADD COLUMN named TEXT DEFAULT '[]' CHECK (json_valid(named))",
     "ALTER TABLE diary ADD COLUMN for_players INTEGER NOT NULL DEFAULT 0 "
     "CHECK (for_players IN (0, 1))",
-    "ALTER TABLE diary ADD COLUMN source_id TEXT",
-    "ALTER TABLE diary ADD COLUMN unnamed_words TEXT",
+    "ALTER TABLE diary ADD COLUMN source_id TEXT CHECK (source_id <> '')",
+    "ALTER TABLE diary ADD COLUMN unnamed_words TEXT CHECK (trim(unnamed_words) <> '')",
     "ALTER TABLE diary ADD COLUMN player_knew INTEGER NOT NULL DEFAULT 0 "
     "CHECK (player_knew IN (0, 1))",
     "ALTER TABLE diary ADD COLUMN storyguide_knew INTEGER NOT NULL DEFAULT 0 "

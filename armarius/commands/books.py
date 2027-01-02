@@ -33,6 +33,8 @@ class _SaidBook(Command):
     """What a book is to be, in full. Who wrote it, as a character, and how far it
     is written are never the asker's to say."""
 
+    line_kind = "book"
+
     #: The character or covenant who is to have it.
     holder_id: str
     title: str
@@ -109,6 +111,7 @@ class DeleteBook(Command):
     """Take a book out of the saga. A season planned for reading it is left with
     no book, and nobody is told, as its reader may be hidden from the asker."""
 
+    line_kind = "book"
     read: RecordsRead
     book_id: str
 

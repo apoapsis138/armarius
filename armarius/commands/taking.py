@@ -44,6 +44,7 @@ class DropVirtueOrFlaw(CharacterCommand):
     In Creation the answer says how the character then stands. In Play it is
     their storyguide's ruling, and nothing is checked."""
 
+    line_kind = "virtue"
     checks = TAKEN_CHECKS
 
     copy_id: str
@@ -89,6 +90,7 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
     Creation the answer says how the character then stands. In Play it is their
     storyguide's ruling, and nothing is checked."""
 
+    line_kind = "virtue"
     checks = TAKEN_CHECKS
     # One taken again just as it was still has its Diary entry.
     saves_unchanged = True

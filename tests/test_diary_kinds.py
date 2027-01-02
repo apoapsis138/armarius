@@ -13,6 +13,7 @@ from test_diary_pages import MARCH, WHO
 from test_seat_view import (
     ANA,
     BEN,
+    DESK,
     OTHER_PLAYING,
     OTHER_SG,
     SG,
@@ -129,6 +130,18 @@ def test_a_line_naming_someone_gone_stays_kept_once_their_id_is_used_again(
     assert "Hugo tended them." in _words(path, SG)
 
 
+def test_a_storyguide_doesnt_read_a_line_naming_someone_hidden_from_them(path: Path):
+    _put(path, Character(id="secret", name="Hugo", owner="", storyguide_id="sg"))
+    _keep(path, WHO, kind="vis", named={"secret"}, words="NAMES HUGO")
+    readers = (ANA, SG, OTHER_SG, DESK)
+    told = {viewer: "NAMES HUGO" in _words(path, viewer) for viewer in readers}
+    assert told == {ANA: False, SG: True, OTHER_SG: False, DESK: False}
+    # Once they are gone there is nobody to keep from a storyguide.
+    _delete(path, Character, "secret")
+    assert "NAMES HUGO" in _words(path, OTHER_SG)
+    assert _words(path, ANA) == []
+
+
 def _read_a_book(path: Path, *, player_knew: bool, storyguide_knew: bool) -> None:
     source = DiarySource(
         record_id="lamp",
@@ -174,11 +187,14 @@ def test_a_saga_from_before_kinds_keeps_who_read_each_line(path: Path):
     _keep(path, WHO, words="Mine.", actor="ana", as_player=True)
     _keep(path, WHO, words="The storyguide's.")
     _keep(path, "ch-unknown", WHO, words="HIDDEN", actor="ana", as_player=True)
+    # An imported saga may hold any actor, one shaped like a list of names included.
+    _keep(path, WHO, words="Forged.", actor="[]", as_player=True)
     set_user_version(path, 39)
     with SagaStore.open(path):
         pass
     assert _entries(path, ANA) == (SeenEntry(MARCH, "ana", "Mine."),)
     assert _entries(path, OTHER_SG) == (
+        SeenEntry(MARCH, "[]", "Forged."),
         SeenEntry(MARCH, "sg", "The storyguide's."),
         SeenEntry(MARCH, "ana", "Mine."),
     )

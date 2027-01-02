@@ -75,7 +75,8 @@ DIARY_KINDS: Final[Mapping[DiaryKind, KindRow]] = MappingProxyType(
         "book": _TOLD_BOOKKEEPING,
         # A change a player asked for, in words that they may have sent.
         "change": _TOLD_BOOKKEEPING,
-        # The same from a storyguide, whose words may tell of a Secret.
+        # What the writer makes of one that a storyguide asked for, whose words may
+        # tell of a Secret.
         "change by storyguide": _KEPT_BOOKKEEPING,
         "condition": _TOLD,
         "confidence": _TOLD,
@@ -131,10 +132,13 @@ class DiarySource:
 
 
 @dataclass(frozen=True, slots=True)
-class Line:
-    """What a Command says of its change when its own `line_kind` won't do."""
+class DiaryLine:
+    """One line for the Diary to keep."""
 
     words: str
     kind: DiaryKind
     #: The ids of those its words name beyond those it is about.
     named: frozenset[str] = frozenset()
+    #: What a season's words name, and what the season was spent on.
+    source: DiarySource | None = None
+    activity: Activity | None = None

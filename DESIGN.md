@@ -147,7 +147,13 @@ open transaction and a revoked seat's queued Command never applies.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
   confirms, and is refused once the saga's date has moved on or the snapshot
-  couldn't be replaced or removed.
+  couldn't be replaced or removed. The Diary isn't put back: every entry since
+  the undone move began is marked Undone, but for those somebody typed.
+- **Every Diary entry has a kind.** A Command sets `line_kind`, or gives a
+  `DiaryLine` where one kind won't do, as whatever falls due and each season's
+  work always does. `DIARY_KINDS` says whether players may read it. Words that
+  name a record the entry isn't about give its id in `named`, or as the season's
+  `source`, which comes with words for a reader who doesn't know of it.
 - **One permission rule per Command** (`armarius/commands/permissions.py`),
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. By default an answer asked for

@@ -368,8 +368,9 @@ def test_a_death_prophecy_keeps_them_alive_until_it_is_met(tmp_path: Path) -> No
         done(writer, RecordWound(**asked(path), cause="injury", harm=30))
         assert saved(path).death_past_soak == 29
     assert words(path) == [
-        "Ann took an Incapacitating Wound from injury: 30 less Soak 1 is 29. "
-        "Their Death Prophecy isn't met, so they live.",
+        "Ann took an Incapacitating Wound from injury.",
+        # Apart from the rest, as their player isn't to know why they live.
+        "Ann: 30 less Soak 1 is 29. Their Death Prophecy isn't met, so they live.",
         "Ann's Death Prophecy was marked met.",
         "Ann's Death Prophecy was marked not met.",
         "Ann's Death Prophecy was marked met.",

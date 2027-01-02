@@ -8,6 +8,7 @@ from typing import Final
 
 from ..calendarium import DayKind, kinds_of_day, recurrence_in_words
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import (
     UNNAMED,
     Aura,
@@ -34,6 +35,7 @@ class AddCalendarEntry(Command):
     """Mark a day on the saga's calendar, closed to the players until it is
     Revealed."""
 
+    line_kind = "saga"
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     name: str
     recurrence: Recurrence
@@ -62,6 +64,7 @@ class EditCalendarEntry(Command):
     """Give a Calendar entry this name, recurrence and kind. Whether the players know
     of it, and who runs it, stay as they are."""
 
+    line_kind = "saga"
     read: RecordsRead
     entry_id: str
     name: str
@@ -89,6 +92,7 @@ class DeleteCalendarEntry(Command):
     """Take a Calendar entry off the saga's calendar, with every rating an aura
     has for it. One that is all an aura has stays."""
 
+    line_kind = "saga"
     read: RecordsRead
     entry_id: str
 
@@ -126,7 +130,7 @@ class DeleteCalendarEntry(Command):
             )
             change.write.put(replace(place, auras=auras))
             # A line about both would keep it from whoever runs only one.
-            change.enter(f"The Place {place.name} was changed.", ())
+            change.enter(DiaryLine(f"The Place {place.name} was changed.", "saga"), ())
         change.write.delete(CalendarEntry, old.id)
         return f"The Calendar entry {old.name} was deleted."
 
@@ -136,6 +140,7 @@ class RevealCalendarEntry(Command):
     """Show the players a Calendar entry, and write a line of it in the Diary of
     each of the covenants named."""
 
+    line_kind = "saga"
     read: RecordsRead
     entry_id: str
     covenant_ids: tuple[str, ...] = ()
@@ -148,11 +153,11 @@ class RevealCalendarEntry(Command):
         falls = recurrence_in_words(entry.recurrence)
         for covenant in _told(change, self.covenant_ids):
             # A line each, so that no covenant's Diary names another.
-            change.enter(
+            told = (
                 f"{covenant.name or UNNAMED} was told of {entry.name}. It falls"
-                f" {falls}.",
-                (covenant.id,),
+                f" {falls}."
             )
+            change.enter(DiaryLine(told, "saga"), (covenant.id,))
         return f"The Calendar entry {entry.name} was Revealed. It falls {falls}."
 
 
@@ -160,6 +165,7 @@ class RevealCalendarEntry(Command):
 class HideCalendarEntry(Command):
     """Close a Calendar entry to the players again."""
 
+    line_kind = "saga"
     read: RecordsRead
     entry_id: str
 

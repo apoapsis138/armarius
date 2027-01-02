@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 
 from ..calendarium import SeasonYear, days_in, next_season, season_of
+from ..diary_lines import DiaryLine
 from ..records import (
     LAST_YEAR,
     MOST_GOAL,
@@ -107,6 +108,7 @@ class PlanSeason(Command):
     """Say what a character is to do with a season, and if `times` or `until`
     says so, with those after it. `read` holds every plan it changes."""
 
+    line_kind = "plan"
     read: RecordsRead
     character_id: str
     season: SeasonYear
@@ -144,7 +146,7 @@ class PlanSeason(Command):
         if self.teaches is not None:
             # An entry of its own, since those who read of a student may not
             # know of their teacher.
-            change.enter(self._giving(change).apply(change), ())
+            change.enter(DiaryLine(self._giving(change).apply(change), "plan"), ())
         return self._plan(change)
 
     def _plan(self, change: Change) -> str:
@@ -722,6 +724,7 @@ class DaysAway(Command):
     """Say that each of them is away for so many days of the season it is now, in
     place of any said before. Somebody with no plan is left without one."""
 
+    line_kind = "plan"
     #: Nothing, as each entry of its Diary is about everyone read, and a plan
     #: made meanwhile is no reason to refuse it: `who` says what it replaces.
     read: RecordsRead = field(init=False, default=RecordsRead({}))
@@ -743,7 +746,7 @@ class DaysAway(Command):
                 continue
             # An entry for each, as whoever reads of one may not know of another.
             if told:
-                change.enter(told, ())
+                change.enter(DiaryLine(told, "plan"), ())
             told = self._say_away(change, each)
         return told
 
@@ -792,6 +795,7 @@ class SetDefaultPlan(CharacterCommand):
     """Say what a character does with each season nobody planned, or None for what
     the rule says."""
 
+    line_kind = "plan"
     called = "A default's change"
     activity: Activity | None
 

@@ -48,7 +48,7 @@ class PictureEntry(PictureListing):
 
 
 class SeasonSource(Strict):
-    record_id: str | None
+    record_id: Annotated[str, Field(min_length=1)] | None
     unnamed: str
     player_knew: bool
     storyguide_knew: bool
