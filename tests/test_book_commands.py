@@ -303,7 +303,23 @@ def test_a_book_is_given_to_anyone_its_giver_knows_of(tmp_path: Path):
         # It is no longer hers to give, and a copy of the message does nothing.
         for version in (1, _version(path, "held")):
             again = _give(ANA_SEAT, to="hermit", version=version)
-            assert_refused_unchanged(writer, path, again)
+            assert_refused_unchanged(writer, path, again, reason="not permitted")
+        writer.admit("sg", "storyguide")
+        again = _give(SG_SEAT, to="anas")
+        assert_refused_unchanged(writer, path, again, reason="stale")
+
+        # Whoever has it next, and once it is gone, both still read of the gift.
+        for holder, told in (
+            ("hermit", "Tytalus gave a book to Bonisagus."),
+            ("bens", line),
+        ):
+            version = _version(path, "held")
+            _apply(writer, _edit(SG_SEAT, HELD, version, holder_id=holder))
+            assert _diary(path, ANA)[0] == _diary(path, BEN)[0] == told
+            assert _diary(path, SG)[0] == line
+        _apply(writer, _delete(SG_SEAT, "held", _version(path, "held")))
+        for viewer in (ANA, BEN, SG):
+            assert _diary(path, viewer)[0] == line
 
 
 def test_a_gift_to_someone_hidden_is_refused_as_one_to_nobody(

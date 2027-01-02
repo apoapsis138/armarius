@@ -47,7 +47,7 @@ from .forms import (
     FormRequest,
     Question,
 )
-from .personal_gear import GIVE, in_name_order, others_known
+from .personal_gear import GIVE, in_name_order, others_known, to_whom
 from .sheet import Entry, Fact, SectionView, SeenContext, Summary
 from .subject import Subject, subject
 
@@ -391,16 +391,13 @@ class GiveRawVisForm:
         found, lot = got
         if found.read.versions[self.character_id] != self.version:
             return Refused("stale", OUT_OF_DATE)
-        named = {id: each.record.name or UNNAMED for id, each in others.items()}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
             asking = Asking(found.context, given)
-            to = asking.pick("to", "To", in_name_order(named))
+            to = to_whom(asking, others)
             if to:
                 note = _has_of(others[to].record, lot.art)
                 asking.questions[-1] = replace(asking.questions[-1], note=note)
-            if not named:
-                asking.wrong("There is nobody to give it to.")
             here = f"{called(found.seen)} has {pawns_in_words(lot.pawns)} here."
             pawns = asking.number("pawns", "Pawns", 1, here)
             if not 1 <= pawns <= lot.pawns:

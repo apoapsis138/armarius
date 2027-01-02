@@ -206,10 +206,12 @@ class GiveBook(Command):
         receiver = found.record
         refuse_too_many(change, receiver)
         change.write.put(replace(book, character_id=receiver.id))
-        words = (
-            f"{giver.name or UNNAMED} gave {book.title} to {receiver.name or UNNAMED}."
+        by, to = giver.name or UNNAMED, receiver.name or UNNAMED
+        source = DiarySource(
+            record_ids=frozenset({book.id}), unnamed=f"{by} gave a book to {to}."
         )
-        return DiaryLine(words, self.line_kind, named=frozenset({book.id}))
+        words = f"{by} gave {book.title} to {to}."
+        return DiaryLine(words, self.line_kind, source=source)
 
 
 def delete_book(change: Change, book: Book) -> None:

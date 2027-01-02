@@ -121,7 +121,8 @@ def row_of(kind: str | None) -> KindRow:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DiarySource:
     """The teacher or the books that a line names apart from whom it is about, so
-    that it outlives them: of a season, a plan for one, or a book's deletion."""
+    that it outlives them: of a season, a plan for one, or a book given away or
+    deleted."""
 
     #: At least one, with "" for one whose id another has taken.
     record_ids: frozenset[str]

@@ -7,19 +7,27 @@ who reads of the character may know of the book.
 
 from __future__ import annotations
 
+from collections import Counter
+from dataclasses import replace
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation, PondersUnreadBooks
 from ..records import Activity, Book, PlanGain, PlanSubject
 from .abilities import ability_held
-from .breakdown import Line
+from .breakdown import Breakdown, Line
 from .context import Reading, RuleContext
 from .counted_xp import ability_score
 from .ledger import label_of
 from .modifiers import facts_in_force
-from .study import Study, source_quality, study_gain
+from .study import (
+    STUDY_CITATION,
+    Study,
+    StudyGain,
+    source_quality,
+    study_gain,
+)
 from .subjects import closed, is_language, subject_score
-from .time_lost import TimeLost
+from .time_lost import NO_TIME_LOST, TimeLost
 from .traditions import Hindrance
 
 READING_CITATION: Final = Citation(book=DE_BOOK, page=378, verified=True)
@@ -72,6 +80,63 @@ def reader_gains(
     reading, subject = context.reading, activity.subjects[0]
     if reading is None:
         return ()
+    _, gain = _studied(context, reading, subject, lost)
+    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp else ()
+
+
+def reader_breakdown(
+    context: RuleContext, subject: PlanSubject, known_author: RuleContext | None
+) -> Breakdown | None:
+    """What a whole season with the book gives one whom nothing stops, from its
+    Quality to what its Level holds it to, each step's lines after the last's;
+    None if it gives nothing. `known_author` is the author as whoever it is for
+    may read them, None if they may not: whatever else the author has is counted
+    without being named."""
+    reading = context.reading
+    if reading is None:
+        return None
+    source, gain = _studied(context, reading, subject)
+    if not gain.xp:
+        return None
+    lines = _steps(source, gain)
+    told = _steps(*_studied(context, replace(reading, author=known_author), subject))
+    # By source, as what the author has may change the amount of another line.
+    untold = Counter(each.source_id for each in lines)
+    untold.subtract(each.source_id for each in told)
+    lines = tuple(_unnamed(each) if untold[each.source_id] else each for each in lines)
+    most = gain.experience_gained.most
+    if most and (over := gain.xp - sum(each.amount for each in lines)):
+        lines = (*lines, replace(most, amount=over, citation=READING_CITATION))
+    return Breakdown(total_kind="experience_gained", lines=lines)
+
+
+def _unnamed(line: Line) -> Line:
+    """`line` with nothing that says what its author has, its page included."""
+    return Line(
+        source_id="author",
+        label="Hard to learn from" if line.amount < 0 else "Easy to learn from",
+        amount=line.amount,
+        citation=STUDY_CITATION,
+    )
+
+
+def _steps(source: Breakdown, gain: StudyGain) -> tuple[Line, ...]:
+    """Every line of the three steps (DE p. 376). The first of the second and of
+    the third is the total of the step before it."""
+    return (
+        *source.terms,
+        *gain.advancement_total.terms[1:],
+        *gain.experience_gained.terms[1:],
+    )
+
+
+def _studied(
+    context: RuleContext,
+    reading: Reading,
+    subject: PlanSubject,
+    lost: TimeLost = NO_TIME_LOST,
+) -> tuple[Breakdown, StudyGain]:
+    """The Source Quality of the book, and what comes of it."""
     quality = Line(
         source_id="book",
         label="Book's Quality",
@@ -79,15 +144,16 @@ def reader_gains(
         citation=READING_CITATION,
     )
     study = Study(source="reading", quality=(quality,), teacher=reading.author)
+    source = source_quality(context, study)
     gain = study_gain(
         context,
         study,
         subject,
-        source_quality(context, study).total,
+        source.total,
         gain_limit=reading.book.level,
         lost=lost,
     )
-    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp else ()
+    return source, gain
 
 
 def rereading_hindrance(

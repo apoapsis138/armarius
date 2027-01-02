@@ -837,7 +837,8 @@ def character_sheet(
         books = books_of(saga, viewer, character_id, for_players=for_players)
         known_to = known_by_name_to(saga, viewer, viewed)
         plans_for_them = viewed.standing != "anyone"
-        teaches = would_teach(saga, viewed.rules, books) if plans_for_them else {}
+        taught = books if plans_for_them else ()
+        teaches = would_teach(saga, viewer, viewed.rules, taught)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(

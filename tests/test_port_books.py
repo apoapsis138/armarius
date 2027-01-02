@@ -18,8 +18,14 @@ from sources_kit import answer
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import SingleWriter
+from armarius.commands.books import KEEPS_HOLDER
 from armarius.port import SectionView, character_sheet
-from armarius.port.books import AddBookForm, DeleteBookForm, EditBookForm
+from armarius.port.books import (
+    AddBookForm,
+    DeleteBookForm,
+    EditBookForm,
+    GiveBookForm,
+)
 from armarius.port.forms import ActForm, Answer, FormRequest
 from armarius.records import Book, PlanSubject
 from armarius.seats import Viewer
@@ -110,7 +116,8 @@ def test_a_sheet_lists_the_books_they_have_by_title(path: Path):
     hers = _listed(path, ANA)
     assert [each.cells for each in hers.entries] == ROWS
     assert [each.label for each in hers.acts] == ["Add Book"]
-    assert all([a.label for a in e.acts] == ["Edit", "Delete"] for e in hers.entries)
+    offered = ["Edit", "Delete", "Give to…"]
+    assert all([a.label for a in e.acts] == offered for e in hers.entries)
     told = hers.entries[1].details
     assert told and [each.words for each in told.remarks] == [
         "Corrupted, so nobody can learn from it."
@@ -202,8 +209,38 @@ def test_books_are_added_changed_handed_on_and_deleted(
     assert "Of Fire" not in _books(path)
 
 
+def test_a_book_is_given_to_someone_the_asker_knows_of(
+    writer: SingleWriter, path: Path
+):
+    form = GiveBookForm(character_id="anas", book_id="fire")
+    for viewer, known in ((ANA, {"bens", "open"}), (RUNS, {"bens", "open", "unseen"})):
+        (to,) = _asked(path, form, viewer).asked().questions
+        assert {each.value for each in to.choices} == known
+    gift = _command(_asked(path, form), to="bens")
+    assert outcome(answer(writer, gift)) == "applied"
+    assert _books(path)["Of Fire"] == replace(FIRE, character_id="bens")
+    assert_refused_unchanged(writer, path, gift)
+
+
+def test_a_book_being_written_and_one_of_somebody_in_creation_arent_given(
+    path: Path, tmp_path: Path
+):
+    draft = next(each for each in _listed(path, RUNS).entries if each.key == "draft")
+    assert draft.acts[-1].why_not == KEEPS_HOLDER
+    form = GiveBookForm(character_id="anas", book_id="draft")
+    assert _asked(path, form, RUNS) is None
+
+    made = replace(ANAS, known=True, covenant_id=None, play_state="In Creation")
+    (other := tmp_path / "other").mkdir()
+    path = new_saga(other, KNOWN, made, BENS, FIRE)
+    listed = _listed(path, ANA)
+    assert listed.entry_acts == ("Edit", "Delete")
+    assert "Give to…" not in [each.label for each in listed.entries[0].acts]
+    assert _asked(path, replace(form, book_id="fire")) is None
+
+
 def test_nobody_else_is_asked_about_a_book(path: Path):
-    for form in (EditBookForm, DeleteBookForm):
+    for form in (EditBookForm, DeleteBookForm, GiveBookForm):
         for who, book, viewer in (
             ("anas", "fire", BEN),
             ("anas", "draft", ANA),
