@@ -228,7 +228,7 @@ def spend_season(working: SeasonWorking) -> None:
             bound = replace(each.context, limit_lifted=False, season_quality=None)
             each = replace(each, context=bound)
         if activity is None and not is_incapacitated(each.who):
-            activity = default_activity(each.context)
+            activity = default_activity(each.context, each.lost)
         if activity is not None or each.planned is not None:
             done.append(_outcome(working, each, activity))
         elif each.plan is not None:

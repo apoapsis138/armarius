@@ -300,9 +300,12 @@ def group_default(plans: DefaultPlans, group: DefaultGroup) -> Activity | None:
     return each[group]
 
 
-def chosen_default(context: RuleContext) -> Activity | None:
+def chosen_default(
+    context: RuleContext, lost: TimeLost = NO_TIME_LOST
+) -> Activity | None:
     """What a storyguide set for a season nobody planned, if they could spend one
-    so: for them, or for everyone like them who has no player and has the Ability."""
+    so with that much of it lost: for them, or for everyone like them who has no
+    player and has the Ability."""
     who = context.character
     saga_s = group_default(context.saga.default_plans, default_group(who))
     held = {each.key for each in who.abilities if each.xp}
@@ -312,19 +315,22 @@ def chosen_default(context: RuleContext) -> Activity | None:
     ):
         saga_s = None
     for chosen in (who.default_plan, saga_s):
-        if chosen and season_hindrance(context, chosen) is None:
+        if chosen and season_hindrance(context, chosen, lost) is None:
             return chosen
     return None
 
 
-def default_activity(context: RuleContext) -> Activity | None:
+def default_activity(
+    context: RuleContext, lost: TimeLost = NO_TIME_LOST
+) -> Activity | None:
     """What they do with a season nobody planned: what a storyguide set, or
     Exposure to Magic Theory for a magus and to their best Ability that is no
     language for anyone else, or for a magus whom that could teach no more this
     year, the first by name of several as good. One whose master has them at a
-    craft practices that. None if they have nothing they could learn so."""
+    craft practices that. None if they have nothing they could learn so, with that
+    much of it lost."""
     character = context.character
-    if chosen := chosen_default(context):
+    if chosen := chosen_default(context, lost):
         return chosen
     theory = context.catalog.magus_default() if character.type == "magus" else None
     learns = PlanSubject(ability_id=theory.id) if theory else None
@@ -340,7 +346,7 @@ def default_activity(context: RuleContext) -> Activity | None:
             if practices and _is_craft(context, each)
         ]
         likely += [Activity(name="exposure", subjects=(each,)) for each in best]
-    return next((a for a in likely if season_hindrance(context, a) is None), None)
+    return next((a for a in likely if not season_hindrance(context, a, lost)), None)
 
 
 def _best_first(context: RuleContext) -> list[PlanSubject]:

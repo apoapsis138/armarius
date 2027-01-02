@@ -243,20 +243,32 @@ def test_each_month_lost_takes_a_third(total: int, halved: bool, left: list[int]
     ("moderate", "severe", "away", "lost"),
     [
         (29, 0, 0, NO_TIME_LOST),
-        (30, 0, 0, TimeLost(halved=True, no_labor=True)),
+        (30, 0, 0, TimeLost(halved=True, no_labor=True, hurt_halves=True)),
         (0, 29, 0, NO_TIME_LOST),
         (0, 30, 0, TimeLost(months=1, no_labor=True, months_hurt=1)),
         (1, 29, 0, TimeLost(no_labor=True)),
         (0, 59, 0, TimeLost(months=1, no_labor=True, months_hurt=1)),
         (0, 90, 0, TimeLost(months=3, no_labor=True, months_hurt=3)),
-        (30, 60, 0, TimeLost(months=2, halved=True, no_labor=True, months_hurt=2)),
+        (
+            30,
+            60,
+            0,
+            TimeLost(
+                months=2, halved=True, no_labor=True, months_hurt=2, hurt_halves=True
+            ),
+        ),
         (0, 0, 29, NO_TIME_LOST),
         (0, 0, 90, TimeLost(months=3)),
         (0, 15, 15, TimeLost(months=1)),
         # A day both away and hurt is one day lost, and Spring has 92.
         (0, 92, 92, TimeLost(months=3, no_labor=True, months_hurt=3)),
-        (92, 0, 62, TimeLost(months=2, halved=True, no_labor=True)),
-        (92, 0, 63, TimeLost(months=2, no_labor=True)),
+        (
+            92,
+            0,
+            62,
+            TimeLost(months=2, halved=True, no_labor=True, hurt_halves=True),
+        ),
+        (92, 0, 63, TimeLost(months=2, no_labor=True, hurt_halves=True)),
     ],
 )
 def test_what_days_hurt_and_away_take_from_a_season(

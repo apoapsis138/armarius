@@ -31,7 +31,9 @@ from armarius.commands.place_auras import church_quality
 from armarius.records import (
     Activity,
     Aura,
+    BadField,
     Character,
+    DaysHurt,
     Place,
     PlanGain,
     PlanSubject,
@@ -55,6 +57,8 @@ from armarius.rules import (
     season_gains,
     season_hindrance,
     season_use,
+    time_lost,
+    words_of_lost,
 )
 from armarius.seats import Viewer
 from armarius.store import SagaReader
@@ -140,11 +144,13 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
         yield single
 
 
-def give_the_chapel(writer: SingleWriter, path: Path, *auras: Aura) -> None:
+def give_the_chapel(
+    writer: SingleWriter, path: Path, *auras: Aura, place: Place = CHAPEL
+) -> None:
     with SagaReader.open(path) as saga:
-        read = RecordsRead(saga.versions(["chapel"]))
+        read = RecordsRead(saga.versions([place.id]))
     asked = EditPlace(
-        actor=SG, read=read, place_id="chapel", name=CHAPEL.name, auras=auras
+        actor=SG, read=read, place_id=place.id, name=place.name, auras=auras
     )
     assert isinstance(writer.submit(asked).result(10), Applied)
 
@@ -303,11 +309,28 @@ def test_a_place_to_worship_tells_nothing_of_an_aura_its_asker_cant_read(
         for place in ("shrine", "nowhere")
     ]
     assert unread[0] == unread[1]
-    # Their storyguide knows of it, and puts them there. They stay at it.
-    there = plan(writer, path, SG, activity=worship(MUSIC), place_id="grove")
-    assert there.place_id == "grove"
+    # Their storyguide knows of it, and puts them there. They stay at it, and no
+    # other way of sharing it out tells how many points there are.
     both = worship(MUSIC, CONCENTRATION, shares=(3, 1))
+    there = plan(writer, path, SG, activity=both, place_id="grove")
+    assert there.place_id == "grove"
     assert plan(writer, path, activity=both).activity == both
+    words = {
+        assert_refused_unchanged(
+            writer,
+            path,
+            planning(path, ANA, activity=worship(MUSIC, CONCENTRATION, shares=shares)),
+        ).words
+        for shares in ((2, 2), (1, 1), (4, 1))
+    }
+    assert words == {"Worship needs a Place where the Divine holds sway."}
+    # Nor does keeping to it, once the aura there isn't what it was.
+    now = Aura(realm="divine", rating=6, known=False)
+    give_the_chapel(writer, path, now, place=GROVE)
+    asked = planning(path, ANA, activity=both)
+    assert_refused_unchanged(
+        writer, path, asked, match="They can't worship as planned."
+    )
 
 
 # --- What each gives -------------------------------------------------------------
@@ -404,12 +427,15 @@ def test_virtues_and_time_lost_change_what_is_shared_out():
         4,
         2,
     ]
-    assert xp(replace(plain, season_quality=8), SHARED, halved=True) == [2, 1]
+    # Days badly hurt halve it, though they were away for the same ones.
+    hurt = DaysHurt(until=SagaDate(year=1220, month=4, day=30), moderate=40)
+    lost = time_lost(person("ann", "Ann", days_hurt=hurt), SPRING, 70)
+    gains = season_gains(replace(plain, season_quality=8), SHARED, lost)
+    assert [each.xp for each in gains] == [2, 1]
+    assert words_of_lost(SHARED, lost) == "Their wounds halved what they could learn."
 
 
-def test_worship_is_the_worship_they_owe_and_other_work_is_work(
-    path: Path, writer: SingleWriter
-):
+def test_worship_is_the_worship_they_owe_and_other_work_is_work():
     context = context_of()
     uses = [season_use(context, each) for each in (practice(MUSIC), WAITING, MENDING)]
     assert [*uses, season_use(context, worship(MUSIC))] == [
@@ -434,6 +460,28 @@ def test_an_apprentice_practices_their_craft_when_nobody_plans_for_them():
     exposed = Activity(name="exposure", subjects=(AWARENESS,))
     assert default_activity(without) == exposed
     assert default_activity(context_of(abilities=crafts)) == exposed
+    # A month too badly hurt to work bars a craft (DE p. 405).
+    assert default_activity(apprentice, TimeLost(no_labor=True)) == exposed
+
+
+@pytest.mark.parametrize(
+    ("said", "field"),
+    [
+        ({"practice_qualities": (3,)}, "practice_qualities"),
+        ({"practice_qualities": (9,)}, "practice_qualities"),
+        ({"practice_qualities": (5, 5)}, "practice_qualities"),
+        ({"is_worship": True, "worship_detail": " Church"}, "worship_detail"),
+        ({"is_worship": True, "worship_detail": "x" * 1000}, "worship_detail"),
+    ],
+)
+def test_an_ability_no_season_could_be_spent_at_as_it_says_is_refused(
+    said: dict[str, Any], field: str
+):
+    music = CATALOG.get("ab_music")
+    assert music is not None
+    with pytest.raises(BadField) as caught:
+        replace(music, **said)
+    assert caught.value.path[0] == field
 
 
 @pytest.mark.parametrize("activity", [WAITING, worship(MUSIC)])

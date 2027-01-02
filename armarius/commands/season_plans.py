@@ -630,11 +630,12 @@ class PlanSeason(Command):
             used = (*new.source_ids, *([new.making_id] if new.making_id else ()))
             return _Placed(new, around, all(_reads(change, each) for each in used))
         if doing and doing.name == "worship":
+            # How strong an aura they can't read is, no plan may tell them: not how
+            # many points there are, nor that some other number of them fits.
+            known = church_quality(new.place_id, change.saga, change.viewer)
             if not _worships_there(old, new):
-                # What they can't read of its aura, no plan may tell them.
-                known = church_quality(new.place_id, change.saga, change.viewer)
-                around = replace(around, season_quality=known)
-            return _Placed(new, around, True)
+                return _Placed(new, replace(around, season_quality=known), True)
+            return _Placed(new, around, known is not None)
         source_id = new.book_id if doing and doing.is_reading else new.teacher_id
         return _Placed(new, around, _reads(change, source_id))
 
@@ -1008,12 +1009,11 @@ def _knows_lesson(change: Change, plan: SeasonPlan) -> bool:
 
 
 def _worships_there(old: SeasonPlan | None, new: SeasonPlan) -> bool:
-    """Whether they were to worship at the same Place already."""
+    """Whether they were to worship at the same Place already, and alike."""
     return (
         old is not None
         and old.id != ""
-        and old.activity is not None
-        and old.activity.name == "worship"
+        and old.activity == new.activity
         and old.place_id == new.place_id
     )
 

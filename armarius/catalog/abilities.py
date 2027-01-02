@@ -6,6 +6,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 
 from ..records import (
+    MAX_CHOICE_LENGTH,
+    RULED_QUALITY,
     AbilityKey,
     CharacterType,
     NonBlankText,
@@ -107,8 +109,16 @@ class Ability(CatalogEntry):
             if len({*self.tends}) != len(self.tends):
                 raise ValueError("must not name one cause twice")
         with naming("practice_qualities"):
+            least, most = RULED_QUALITY["practice"]
             for quality in self.practice_qualities:
-                check_int(quality, "a Source Quality", minimum=1)
+                if not least <= check_int(quality, "a Source Quality") <= most:
+                    raise ValueError(f"a Source Quality is from {least} to {most}")
+            if len({*self.practice_qualities}) != len(self.practice_qualities):
+                raise ValueError("must not name one twice")
+        with naming("worship_detail"):
+            check_trimmed(self.worship_detail, "worship_detail")
+            if len(self.worship_detail) > MAX_CHOICE_LENGTH:
+                raise ValueError(f"at most {MAX_CHOICE_LENGTH} characters")
         if self.worship_detail and not self.is_worship:
             raise ValueError("only what Worship teaches has a worship_detail")
         if self.house is not None:
