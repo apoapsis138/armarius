@@ -71,7 +71,6 @@ from armarius.commands import (
     WholeSaga,
     WithdrawRequest,
     asked_for,
-    revealed_by_accepting,
     status_now,
 )
 from armarius.port import DeleteCharacterForm
@@ -81,10 +80,13 @@ from armarius.records import (
     AbilityXp,
     Activity,
     Art,
+    BookWork,
     Character,
     Chosen,
     PlanSubject,
     SagaDate,
+    Season,
+    SeasonPlan,
     TakenEntry,
     TeachingRequest,
 )
@@ -291,21 +293,54 @@ def test_what_couldnt_be_taught_isnt_asked_for(path: Path, writer: SingleWriter)
     assert_refused_unchanged(writer, path, asking(), match="already has a plan")
 
 
-def test_what_was_improved_that_year_isnt_asked_for_or_accepted(
-    path: Path, writer: SingleWriter
+@pytest.mark.parametrize("season", ["Spring", "Autumn"])
+def test_what_is_improved_that_year_isnt_asked_for_or_accepted(
+    path: Path, season: Season
 ):
     """One who improves each thing once a year (DE pp. 136-137)."""
+    exposure = Activity(name="exposure", subjects=(AWARENESS,))
+    _asks_and_improves(path, season, exposure)
+    again = asking(season=SUMMER, teacher_id="otto")
+    with writer_on(path) as writer:
+        admit(writer)
+        for each in (answer(path), again):
+            assert_refused_unchanged(writer, path, each, match="only once a year")
+
+
+@pytest.mark.parametrize("season", ["Spring", "Autumn"])
+def test_work_only_their_player_may_read_of_doesnt_stop_an_accept(
+    path: Path, season: Season
+):
+    """What comes of a lesson that can't be applied is lost (DE pp. 136-137). Being
+    refused would tell the teacher's player what the work is about."""
+    work = BookWork(exposure=(AWARENESS,))
+    _asks_and_improves(path, season, Activity(name="copying"), work)
+    with writer_on(path) as writer:
+        admit(writer)
+        if season == "Spring":
+            again = asking(season=SUMMER, teacher_id="otto")
+            assert_refused_unchanged(writer, path, again, match="only once a year")
+        done(writer, answer(path))
+
+
+def _asks_and_improves(
+    path: Path, season: Season, does: Activity, work: BookWork | None = None
+) -> None:
     once = TakenEntry(id="vf_master_of_none")
-    done(writer, asking(season=SUMMER))
-    learns = Activity(name="exposure", subjects=(AWARENESS,))
-    done(writer, planning(path, ANA, activity=learns))
-    change(writer, path, "marcus", virtues_and_flaws=(once,))
-    with SagaReader.open(path) as saga:
-        (waits,) = (each.record for each in saga.teaching_requests())
-        others = Viewer("ben", "player")
-        assert revealed_by_accepting(saga, CATALOG, waits, others) == ()
-    for refused in (answer(path), asking(season=SUMMER, teacher_id="otto")):
-        assert_refused_unchanged(writer, path, refused, match="only once a year")
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, asking(season=SUMMER))
+        change(writer, path, "marcus", virtues_and_flaws=(once,))
+    plan = SeasonPlan(
+        id="",
+        character_id="marcus",
+        year=1220,
+        season=season,
+        activity=does,
+        work=work,
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.create(plan)
 
 
 def test_the_arts_picked_as_they_ask_are_those_planned(

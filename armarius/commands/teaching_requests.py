@@ -28,20 +28,27 @@ from ..records import (
     TeachingRequest,
     ordered,
 )
-from ..rules import NO_AURA, InLesson, Lesson, RuleContext, is_dead, season_label
+from ..rules import (
+    NO_AURA,
+    InLesson,
+    Lesson,
+    RuleContext,
+    is_dead,
+    season_label,
+    within_year,
+)
 from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads
 from .command import Change, Command, Desk, RecordsRead, Refusal, refuse_unread
 from .disclosing import AgreedNames, Reveal, known_of, revealed_by_lesson
 from .lessons import (
-    in_their_year,
     lesson_among,
     lesson_given,
     lesson_of,
     lessons_giving,
 )
-from .season_plans import PlanSeason, home_place, plans_of
-from .season_work import order_of
+from .season_plans import PlanSeason, home_place, plans_of, plans_read
+from .season_work import order_of, when
 
 #: How a request stands as anyone is shown it: as it is saved, `lapsed` once its
 #: season is over and nobody answered, or `closed` while one of the two is dead,
@@ -130,7 +137,9 @@ class AskForLesson(Command):
     activity: Activity
 
     def apply(self, change: Change) -> str:
-        student = _context(change.saga, change.catalog, self.character_id, self.season)
+        student = _context(
+            change.viewer, change.saga, change.catalog, self.character_id, self.season
+        )
         name = _name(student)
         if not can_read(TABLE, student.character):
             raise Refusal(f"The players don't know of {name}, so nobody can be asked.")
@@ -145,7 +154,8 @@ class AskForLesson(Command):
             season=self.season.season,
             activity=self.activity,
         )
-        _given_by(change.saga, student, teacher, new)
+        plans = plans_read(change.viewer, change.saga, student.character)
+        _given_by(change.saga, student, plans, teacher, new)
         _make_room(change, name, new)
         change.write.create(new)
         return f"{name} asked for {_said(student, new)}."
@@ -159,17 +169,22 @@ class AskForLesson(Command):
             or not _may_know_of(student, found.record)
         ):
             raise Refusal(_NO_SUCH_TEACHER)
-        return _context(change.saga, change.catalog, self.teacher_id, self.season)
+        return _context(
+            change.viewer, change.saga, change.catalog, self.teacher_id, self.season
+        )
 
 
 def _given_by(
-    saga: SagaReads, student: RuleContext, teacher: RuleContext, asks: TeachingRequest
+    saga: SagaReads,
+    student: RuleContext,
+    plans: Mapping[SeasonYear, SeasonPlan],
+    teacher: RuleContext,
+    asks: TeachingRequest,
 ) -> Activity:
     """What the teacher would do to give the lesson `asks` is for, were they free
     to: the first thing the two could do as they now are. Refusal if there is none,
     for what stops the first."""
     season, who = asked_for(asks), teacher.character.id
-    plans = plans_of(saga, asks.student_id)
     _refuse_planned(student, plans, season)
     held = plans_of(saga, who).get(season)
     teaches = InLesson(context=teacher, days_away=held.days_away if held else 0)
@@ -249,7 +264,7 @@ class RequestCommand(Command):
         request = change.saga.get(TeachingRequest, self.lesson_request_id).record
         if status_now(change.saga, request) != "waiting":
             raise Refusal("That request no longer waits for an answer.")
-        student = _asker(change.saga, change.catalog, request)
+        student = _asker(change.viewer, change.saga, change.catalog, request)
         words = self.done(change, request, student)
         change.write.put(replace(request, status=self.becomes))
         return words
@@ -300,7 +315,8 @@ class AcceptRequest(RequestCommand):
     ) -> DiaryLine:
         assert request.teacher_id is not None
         season, saga = asked_for(request), change.saga
-        _refuse_planned(student, plans_of(saga, request.student_id), season)
+        plans = plans_read(change.viewer, saga, student.character)
+        _refuse_planned(student, plans, season)
         _, teaches = _lesson(saga, change.catalog, request, student, change.viewer)
         return PlanSeason(
             actor=self.actor,
@@ -322,8 +338,8 @@ def revealed_by_accepting(
     if it can't be accepted."""
     if status_now(saga, request) != "waiting":
         return ()
-    student = _asker(saga, catalog, request)
-    plans, season = plans_of(saga, request.student_id), asked_for(request)
+    student, season = _asker(viewer, saga, catalog, request), asked_for(request)
+    plans = plans_read(viewer, saga, student.character)
     try:
         _refuse_planned(student, plans, season)
         joins, teaches = _lesson(saga, catalog, request, student, viewer)
@@ -333,10 +349,41 @@ def revealed_by_accepting(
     assert given is not None
     if _why_not(request, student, plans, lesson_of(saga, student, given)):
         return ()
-    held = plans_of(saga, given.character_id).get(season)
-    if teaches and held and held.activity:
+    if teaches and _why_not_give(saga, catalog, teaches, viewer):
         return ()
     return known_of(viewer, revealed_by_lesson(saga, joins, teaches))
+
+
+def _why_not_give(
+    saga: SagaReads, catalog: Catalog, teaches: SeasonPlan, viewer: Viewer
+) -> Refusal | None:
+    """What keeps the teacher from that plan of theirs, which nobody has saved."""
+    who, season = teaches.character_id, when(teaches)
+    teacher = _context(viewer, saga, catalog, who, season)
+    giving = PlanSeason(
+        actor=Desk(),
+        read=RecordsRead({}),
+        character_id=who,
+        season=season,
+        activity=teaches.activity,
+        place_id=teaches.place_id,
+    )
+    plans, lesson = plans_of(saga, who), lesson_of(saga, teacher, teaches)
+    return giving.why_not(
+        teacher, plans.values(), lambda _: replace(teacher, lesson=lesson)
+    )
+
+
+def _joins(request: TeachingRequest) -> SeasonPlan:
+    """The student's plan for what `request` asks, wherever it is."""
+    return SeasonPlan(
+        id="",
+        character_id=request.student_id,
+        year=request.year,
+        season=request.season,
+        activity=request.activity,
+        teacher_id=request.teacher_id,
+    )
 
 
 def _lesson(
@@ -349,39 +396,41 @@ def _lesson(
     """The student's plan for what `request` asks, and the teacher's to give it
     where `viewer` would have it, which is None if they are to give it already.
     Refusal if they can't."""
-    joins = SeasonPlan(
-        id="",
-        character_id=request.student_id,
-        year=request.year,
-        season=request.season,
-        activity=request.activity,
-        teacher_id=request.teacher_id,
-    )
+    joins = _joins(request)
     if request.teacher_id is None or lesson_given(saga, joins):
         return joins, None
     by = request.teacher_id
-    teacher = _context(saga, catalog, by, asked_for(request))
-    gives = _given_by(saga, student, teacher, request)
+    teacher = _context(viewer, saga, catalog, by, asked_for(request))
+    plans = plans_read(viewer, saga, student.character)
+    gives = _given_by(saga, student, plans, teacher, request)
     place_id = home_place(viewer, saga, teacher.character)
     given = replace(joins, character_id=by, activity=gives, place_id=place_id)
     return joins, replace(given, teacher_id=None)
 
 
 def _context(
-    saga: SagaReads, catalog: Catalog, character_id: str, season: SeasonYear
+    viewer: Viewer,
+    saga: SagaReads,
+    catalog: Catalog,
+    character_id: str,
+    season: SeasonYear,
 ) -> RuleContext:
-    """Them as what they study earlier in the year of `season` leaves them."""
+    """Them as what they study earlier in the year of `season` leaves them, as far
+    as `viewer` may read of it."""
     context = RuleContext(
         saga=saga.info(),
         character=saga.get(Character, character_id).record,
         aura=NO_AURA,
         catalog=catalog,
     )
-    return in_their_year(saga, context, season)
+    plans = plans_read(viewer, saga, context.character)
+    return within_year(context, season, plans.values())
 
 
-def _asker(saga: SagaReads, catalog: Catalog, request: TeachingRequest) -> RuleContext:
-    return _context(saga, catalog, request.student_id, asked_for(request))
+def _asker(
+    viewer: Viewer, saga: SagaReads, catalog: Catalog, request: TeachingRequest
+) -> RuleContext:
+    return _context(viewer, saga, catalog, request.student_id, asked_for(request))
 
 
 def _name(context: RuleContext) -> str:

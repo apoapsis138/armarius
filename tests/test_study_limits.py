@@ -38,8 +38,10 @@ from armarius.commands import (
     Desk,
     SeasonRuling,
     Seat,
+    SetDate,
     SingleWriter,
     UndoAdvance,
+    WholeSaga,
 )
 from armarius.port import character_sheet, planned_seasons
 from armarius.port.forms import Answer, Asked, Question
@@ -57,6 +59,7 @@ from armarius.records import (
     Chosen,
     Grant,
     PlanSubject,
+    SagaDate,
     Season,
     SeasonPlan,
     TakenEntry,
@@ -329,6 +332,20 @@ def test_master_of_none_improves_each_thing_by_study_once_a_year(tmp_path: Path)
         late = planning(path, Desk(), WINTER, **watches(AWARENESS))
         assert_refused_unchanged(writer, path, late, match=says)
         done(writer, planning(path, Desk(), NEXT_SPRING, **watches(THEORY)))
+
+
+def test_a_season_gone_by_that_nobody_worked_out_improved_nothing(tmp_path: Path):
+    """DE pp. 136-137. The date was moved past it."""
+    path = new_saga(tmp_path, HALL, HOME, magus(ONCE), about(THEORY))
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), **watches(THEORY)))
+        again = planning(path, Desk(), SUMMER, **reads(THEORY))
+        assert_refused_unchanged(writer, path, again, match="Master of None")
+        with SagaReader.open(path) as saga:
+            read = WholeSaga(saga.change_counter)
+        july = SagaDate(year=1220, month=7, day=1)
+        done(writer, SetDate(actor=Desk(), read=read, target=july))
+        done(writer, planning(path, Desk(), SUMMER, **reads(THEORY)))
 
 
 def test_master_of_none_goes_on_until_done_a_year_later(tmp_path: Path):

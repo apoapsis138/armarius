@@ -46,6 +46,7 @@ from ..rules import (
     studied_twice,
     time_lost,
     too_little_work,
+    within_year,
 )
 from ..seats import Viewer, seen
 from ..store import SagaReads
@@ -53,7 +54,7 @@ from .books import refuse_too_many
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
 from .disclosing import AgreedNames, reveal_agreed, revealed_by_lesson
-from .lessons import lesson_given
+from .lessons import as_anyone_reads, lesson_given
 from .making import book_begun, in_their_season
 from .reading import books_had
 from .season_work import may_go_on_with, spent_in, when
@@ -207,7 +208,7 @@ class PlanSeason(Command):
         )
         who = context.character
         name = who.name or UNNAMED
-        plans = plans_of(change.saga, who.id)
+        plans = plans_read(change.viewer, change.saga, who)
         changing = self._open(context, plans)
         if self.activity is None:
             self._refuse_drop(change, who, changing)
@@ -594,6 +595,9 @@ class PlanSeason(Command):
         ):
             return None
         around = in_their_season(change.saga, context, new)
+        if change.viewer.standing(context.character) == "anyone":
+            known = plans_read(change.viewer, change.saga, context.character)
+            around = within_year(around, when(new), known.values())
         if doing and doing.makes_book:
             self._refuse_no_work(change, context, new, old)
             used = (*new.source_ids, *([new.making_id] if new.making_id else ()))
@@ -933,6 +937,18 @@ def plans_of(saga: SagaReads, character_id: str) -> dict[SeasonYear, SeasonPlan]
         when(stored.record): stored.record
         for stored in saga.season_plans(character_id=character_id)
     }
+
+
+def plans_read(
+    viewer: Viewer, saga: SagaReads, who: Character
+) -> dict[SeasonYear, SeasonPlan]:
+    """As `plans_of`, as `viewer` may read them. A teacher who lets `who` into a
+    lesson is stopped by nothing they can't read, since being stopped would tell of
+    it."""
+    plans = plans_of(saga, who.id)
+    if viewer.standing(who) != "anyone":
+        return plans
+    return {season: as_anyone_reads(each) for season, each in plans.items()}
 
 
 def _reads(change: Change, record_id: str | None) -> bool:

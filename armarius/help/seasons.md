@@ -206,7 +206,7 @@ Only teachers and Places you know of are listed.
 
 A character whose teacher belongs to another player can ask for a lesson in one Ability or Art in one season. Choose Taught or Trained on [Plan Season](help:plan-season) and press **Ask** on a teacher's row in **Could teach you**, which then says **Waiting**. Asking plans nothing, and a season that has a plan already can't be asked for. Someone with [Secondary Insight](help:ways-virtues-and-flaws) picks its Arts as they ask for a lesson in an Art, and the plan keeps them. The teacher's player finds the request in [Needs You](help:needs-you), and so does a storyguide who runs the teacher.
 
-- **Accept** plans the lesson for the teacher and puts the student in it. If the teacher is to give that lesson already, the student joins it. Nothing is planned if either has other plans for that season or the lesson can't be given, and the request goes on waiting.
+- **Accept** plans the lesson for the teacher and puts the student in it. If the teacher is to give that lesson already, the student joins it. Nothing is planned if either has other plans for that season or the lesson can't be given, and the request goes on waiting. If the lesson would give the student nothing because of work on a book they have planned, it is still accepted, and only the student's side is told.
 - **Decline** says no. The student can ask again.
 - **Withdraw**, on the student's Planning chapter, takes a request back.
 

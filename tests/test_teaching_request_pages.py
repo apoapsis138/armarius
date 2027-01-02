@@ -3,14 +3,17 @@ buttons do, for whoever asked and whoever answers."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import KeepAsIs, assert_refused_unchanged, writer_on
 from lesson_kit import (
     ANA,
+    AWARENESS,
     BEN,
     CATALOG,
     JULIA,
@@ -21,6 +24,7 @@ from lesson_kit import (
     PLAYER,
     SG,
     STORYGUIDE,
+    TEACHING_IT,
     VEILED,
     a_saga,
     admit,
@@ -29,11 +33,13 @@ from lesson_kit import (
     give,
     join,
     magi,
+    person,
     planning_for,
     request,
     scores,
     table,
     taught,
+    teaching,
     trained,
 )
 from season_kit import SPRING, advance, planning, plans
@@ -42,18 +48,26 @@ from seat_kit import (
     identity_fixture,  # noqa: F401
     join_and_sign_in,
 )
-from test_remote_pages import Seat, act_named
+from test_remote_pages import Seat, act_named, everything_sent
 
 from armarius.calendarium import SeasonYear
 from armarius.commands import Applied, AskForLesson, Command, SingleWriter
 from armarius.port import Entry, character_sheet, needs_you
 from armarius.port.forms import Act, Asked
-from armarius.records import Activity, SagaDate, TeachingRequest
+from armarius.records import (
+    Activity,
+    BookWork,
+    PlanSubject,
+    SagaDate,
+    SeasonPlan,
+    TakenEntry,
+    TeachingRequest,
+)
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.page_asks import AskForm, Made, SubmitForm
 from armarius.seats import TABLE, Viewer
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaStore
 
 TUTOR = replace(JULIA, abilities=scores(awareness=5, teaching=1, dead_language=5))
 SUMMER, FALL = SeasonYear("Summer", 1220), SeasonYear("Autumn", 1220)
@@ -243,6 +257,86 @@ def test_accepting_warns_of_one_who_waits_for_the_lesson_where_it_would_be(
     change(writer, path, "marcus", owner="ben")
     assert_refused_unchanged(writer, path, form.build({}), match="warned of")
     sent(writer, request(path, row.acts[0].form, STORYGUIDE).build({}))
+
+
+@pytest.mark.parametrize("who", ["marcus", "otto"])
+def test_nobody_is_warned_if_either_improves_it_once_a_year_and_has(
+    path: Path, writer: SingleWriter, who: str
+):
+    """DE pp. 136-137."""
+    change(writer, path, "otto", covenant_id="home")
+    change(writer, path, "veiled", abilities=scores())
+    give(writer, path, "otto", SG)
+    join(writer, path, "veiled", SG)
+    done(writer, planning(path, SG, who="otto", activity=None))
+    asked(writer, of="otto")
+    subject = AWARENESS if who == "marcus" else TEACHING_IT
+    learns = Activity(name="exposure", subjects=(subject,))
+    done(writer, planning(path, SG, SUMMER, learns, who))
+    (row,) = waiting(path, STORYGUIDE)
+    assert "Tytalus" in request(path, row.acts[0].form, STORYGUIDE).asked().advice
+    once = TakenEntry(id="vf_master_of_none")
+    change(writer, path, who, virtues_and_flaws=(once,))
+    form = request(path, row.acts[0].form, STORYGUIDE)
+    assert not form.asked().advice
+    assert_refused_unchanged(writer, path, form.build({}), match="once a year")
+
+
+@pytest.mark.parametrize("is_given", [True, False])
+def test_nothing_tells_a_teachers_player_what_their_students_work_is_about(
+    tmp_path: Path, is_given: bool
+):
+    """Marcus improves each thing once a year (DE pp. 136-137), and is to copy a book
+    the season before. Ana alone is told that the lesson will give nothing."""
+    once = TakenEntry(id="vf_master_of_none")
+    marcus = replace(MARCUS, virtues_and_flaws=(once,))
+    nell = person("nell", "Nell", owner="ben", known=True)
+    lesson: dict[str, Any] = {"year": 1220, "season": "Summer", "place_id": "hall"}
+    gives = SeasonPlan(id="g", character_id="julia", activity=teaching(), **lesson)
+    joins = replace(
+        gives, id="j", character_id="nell", activity=taught(), teacher_id="julia"
+    )
+
+    def told(folder: str, *exposure: PlanSubject) -> dict[str, list[str]]:
+        path = a_saga(tmp_path / folder, marcus, TUTOR, nell)
+        copies = SeasonPlan(
+            id="c",
+            character_id="marcus",
+            year=1220,
+            season="Spring",
+            activity=Activity(name="copying"),
+        )
+        found: dict[str, list[str]] = {"ana": [], "ben": []}
+        with writer_on(path) as writer:
+            admit(writer)
+            asked(writer, season=SUMMER)
+        with SagaStore.open(path) as saga, saga.write() as tx:
+            tx.put(replace(copies, work=BookWork(exposure=exposure)))
+            for each in (gives, joins) if is_given else ():
+                tx.put(each)
+        with writer_on(path) as writer:
+            admit(writer)
+            for stage in ("waiting", "accepted"):
+                if stage == "accepted":
+                    (row,) = waiting(path)
+                    form = request(path, row.acts[0].form, OTHERS)
+                    answered = writer.submit(form.build({})).result(10)
+                    assert isinstance(answered, Applied) and answered.event
+                    found["ben"] += sorted(answered.event.records)
+                    found["ben"].append(repr(replace(answered, event=None)))
+                with SagaReader.open(path) as saga:
+                    for viewer in (PLAYER, OTHERS):
+                        found[viewer.id].append(everything_sent(saga, writer, viewer))
+        return {
+            who: [re.sub("[0-9a-f]{8,}", "#", each) for each in sent]
+            for who, sent in found.items()
+        }
+
+    same, other = told("same", AWARENESS), told("other", LATIN)
+    assert same["ben"] == other["ben"]
+    why = "Master of None lets them improve Awareness by study only once a year."
+    assert why in same["ana"][-1]
+    assert why not in other["ana"][-1]
 
 
 def test_nobody_is_warned_of_a_name_that_accepting_would_not_tell(
