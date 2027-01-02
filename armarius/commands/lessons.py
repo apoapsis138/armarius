@@ -6,16 +6,18 @@ its reader may not know.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear
-from ..records import Character, SeasonPlan
+from ..records import Activity, Character, SeasonPlan
 from ..rules import (
     NO_AURA,
     InLesson,
     Lesson,
     RuleContext,
+    asks_whose_subject,
+    could_give,
     has_days,
     improves_once_a_year,
     within_year,
@@ -37,6 +39,15 @@ def in_their_year(
     return within_year(context, season, (each.record for each in plans))
 
 
+def as_anyone_reads(plan: SeasonPlan) -> SeasonPlan:
+    """`plan` without what its character's player alone may read: the work on a book
+    that they are to do. What a season gave them, once it is over, anyone who reads
+    them may know."""
+    if plan.applied or plan.work is None:
+        return plan
+    return replace(plan, work=None, making_id=None, source_ids=())
+
+
 def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
     """Their teacher's plan to give the lesson they are a student in by `plan`;
     None if nobody is to give it, or it is over."""
@@ -56,6 +67,20 @@ def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
         ),
         None,
     )
+
+
+def lessons_giving(teacher: RuleContext, taken: Activity) -> Iterator[Activity]:
+    """Each thing `teacher` could do to give the lesson a student is `taken` in, one
+    for each Exposure open to them. Training is said to be in another subject than
+    the one they concentrate on, if they do on any of it."""
+    subject = taken.subjects[0]
+    for each in could_give(teacher, subject):
+        if not each.is_lesson_of(taken):
+            continue
+        said = each.in_their_subject
+        if said is not None and not asks_whose_subject(teacher, subject):
+            said = None
+        yield replace(each, in_their_subject=said)
 
 
 def in_their_lesson(
@@ -137,10 +162,13 @@ def lesson_among(
 
 def _in_lesson(saga: SagaReads, context: RuleContext, plan: SeasonPlan) -> InLesson:
     """Whoever `plan` is for, in the saga `context` is of, with what they study
-    earlier in its year."""
+    earlier in its year, as far as the others in the lesson may know of it."""
     who = saga.get(Character, plan.character_id).record
     theirs = RuleContext(
         saga=context.saga, character=who, aura=NO_AURA, catalog=context.catalog
     )
-    theirs = in_their_year(saga, theirs, SeasonYear(plan.season, plan.year))
+    if improves_once_a_year(theirs):
+        plans = saga.season_plans(character_id=who.id)
+        known = (as_anyone_reads(each.record) for each in plans)
+        theirs = within_year(theirs, SeasonYear(plan.season, plan.year), known)
     return InLesson(context=theirs, days_away=plan.days_away)

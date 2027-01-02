@@ -21,25 +21,22 @@ from ..records import (
 from ..rules import (
     Lesson,
     RuleContext,
+    as_taken,
     asks_whose_subject,
+    could_give,
     people_covered,
     places_in,
     specialty_in_use,
     subject_label,
     subject_score,
     teacher_hindrance,
+    teaching_exposures,
 )
 from ..seats import known_by_name
 from ..store import SagaReads
 from .entry_choices import NOBODY, Asking
 from .forms import Question
-from .lessons import (
-    Lessons,
-    as_taken,
-    could_give,
-    teaching_exposures,
-    would_learn,
-)
+from .lessons import Lessons, would_learn
 from .reveals import Exposed
 from .season_questions import (
     Asks,

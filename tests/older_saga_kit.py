@@ -7,6 +7,7 @@ from pathlib import Path
 
 from conftest import (
     drop_books,
+    drop_requests,
     without_diary_kinds,
     without_making,
     without_parens,
@@ -25,15 +26,17 @@ def set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
     if 0 < version < 42:
         without_diary_kinds(raw)
-    elif version < 44:
+    elif version < 45:
         without_typed_ids(raw)
     if 40 <= version < 42:
         MIGRATIONS[39](raw)
         raw.commit()
     if 0 < version < 35:
         drop_books(raw)
-    elif 0 < version < 41:
-        without_making(raw)
+    elif 0 < version < 44:
+        drop_requests(raw)
+        if version < 41:
+            without_making(raw)
     raw.execute("DROP TABLE IF EXISTS disclosure")
     if 0 < version < 30:
         raw.execute("DROP TABLE season_plan")

@@ -11,7 +11,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Never, cast
 
-from ..records import Book, CalendarEntry, Character, Covenant, Place, Record
+from ..records import (
+    Book,
+    CalendarEntry,
+    Character,
+    Covenant,
+    Place,
+    Record,
+    TeachingRequest,
+)
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen, typed_acts
 from ..store import SagaReads
 from .abilities import RollAbility
@@ -107,6 +115,12 @@ from .switches import (
     SwitchRule,
 )
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
+from .teaching_requests import (
+    AcceptRequest,
+    AskForLesson,
+    DeclineRequest,
+    WithdrawRequest,
+)
 from .templates import CreateAndTake, CreateFromTemplate
 from .vis_hunger import ConsumeVisPawn
 from .wounds import (
@@ -184,6 +198,7 @@ def _may_act_for(
     | AddGoal
     | AddRawVis
     | AggravateLingeringInjury
+    | AskForLesson
     | ConsumeVisPawn
     | CreationCommand
     | DeleteCondition
@@ -378,7 +393,7 @@ def _runs_the_place(
 
 def _has_say_over(viewer: Viewer, saga: SagaReads, holder_id: str) -> bool:
     """Whoever runs or plays a character, or runs a covenant, has a say over its
-    books. One they can't read is refused as one that isn't there."""
+    books and its requests. One they can't read is refused as one that isn't there."""
     stored = seen(viewer, saga, holder_id)
     if stored is None or not isinstance(stored.record, Character | Covenant):
         return False
@@ -399,6 +414,33 @@ def _may_change_book(
         return False
     return _has_say_over(viewer, saga, stored.record.holder_id) and (
         isinstance(asked, DeleteBook) or _has_say_over(viewer, saga, asked.holder_id)
+    )
+
+
+def _request(viewer: Viewer, saga: SagaReads, asked_id: str) -> TeachingRequest | None:
+    """None alike for one they can't read and one that isn't there."""
+    stored = seen(viewer, saga, asked_id)
+    if stored is None or not isinstance(stored.record, TeachingRequest):
+        return None
+    return stored.record
+
+
+def _may_withdraw(viewer: Viewer, asked: WithdrawRequest, saga: SagaReads) -> bool:
+    """Whoever runs or plays the student who asked."""
+    request = _request(viewer, saga, asked.lesson_request_id)
+    return request is not None and _has_say_over(viewer, saga, request.student_id)
+
+
+def _may_answer(
+    viewer: Viewer, asked: AcceptRequest | DeclineRequest, saga: SagaReads
+) -> bool:
+    """Whoever runs or plays the teacher who was asked: not the student's player,
+    even one who can read the teacher."""
+    request = _request(viewer, saga, asked.lesson_request_id)
+    return (
+        request is not None
+        and request.teacher_id is not None
+        and _has_say_over(viewer, saga, request.teacher_id)
     )
 
 
@@ -525,6 +567,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     DeletePlace: _runs_the_place,
     RevealPlace: _runs_the_place,
     HidePlace: _runs_the_place,
+    AskForLesson: _may_act_for,
+    WithdrawRequest: _may_withdraw,
+    AcceptRequest: _may_answer,
+    DeclineRequest: _may_answer,
     AddBook: _may_add_book,
     EditBook: _may_change_book,
     DeleteBook: _may_change_book,

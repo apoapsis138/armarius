@@ -986,8 +986,25 @@ _V42 = (
 #: stop at. One saved before this says none of them, and is read so, as with `_V29`.
 _V43: tuple[str, ...] = ()
 
-#: An entry somebody typed has an id of its own, which says nothing of the others.
+#: The saga keeps requests to be taught. None from before this has any.
 _V44 = (
+    """CREATE TABLE teaching_request (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'teaching_request'
+            CHECK (kind = 'teaching_request'),
+        student_id TEXT NOT NULL REFERENCES character (id),
+        teacher_id TEXT REFERENCES character (id),
+        year INTEGER NOT NULL,
+        season TEXT NOT NULL,
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX teaching_request_student ON teaching_request (student_id)",
+    "CREATE INDEX teaching_request_teacher ON teaching_request (teacher_id)",
+)
+
+#: An entry somebody typed has an id of its own, which says nothing of the others.
+_V45 = (
     "ALTER TABLE diary ADD COLUMN typed_id TEXT",
     "ALTER TABLE diary ADD COLUMN brief TEXT CHECK (json_valid(brief))",
     "UPDATE diary SET typed_id = lower(hex(randomblob(16))), version = 1 "
@@ -1042,4 +1059,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V42),
     _statements(_V43),
     _statements(_V44),
+    _statements(_V45),
 )

@@ -31,6 +31,7 @@ import armarius.port
 from armarius.calendarium import SeasonYear, days_later, last_night, season_of
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
+    AddDiaryEntry,
     Advance,
     Applied,
     Desk,
@@ -88,6 +89,7 @@ from armarius.records import (
     SourceEntry,
     TaintedVisUsed,
     TakenEntry,
+    TeachingRequest,
     VisLot,
 )
 from armarius.remote.view_codec import HeldForm, decode, encode
@@ -357,6 +359,14 @@ RUN = tuple(
     for season in ("Summer", "Autumn")
 )
 DEAD = replace(FLAMMA, id="ch-dead", dead_on=LONG_AGO, death_cause="injury")
+ASKED = TeachingRequest(
+    id="request-1",
+    student_id=HURT.id,
+    teacher_id=DEAD.id,
+    year=1220,
+    season="Summer",
+    activity=replace(STUDY, name="taught"),
+)
 AWAY = Covenant(id="cov-away", name="Away", known=True, place_id=DELL.id)
 BOUND = replace(
     FLAMMA,
@@ -431,7 +441,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     )
     (tmp_path / "hurt").mkdir()
     # One whose date hasn't moved, so that a roll still waits in it.
-    still = new_saga(tmp_path / "hurt", HURT, DEAD, *RUN)
+    still = new_saga(tmp_path / "hurt", HURT, DEAD, ASKED, *RUN)
     (tmp_path / "ends").mkdir()
     # One whose season ends tonight, in no aura that keeps them well.
     ends = replace(INFO, date=last_night(season_of(INFO.date)), who_rolls="allowed")
@@ -448,6 +458,11 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             ).result(10),
             Applied,
         )
+        typed = AddDiaryEntry(
+            actor=Desk(), character_id=FLAMMA.id, date=saga.info().date, words="Ill."
+        )
+        assert isinstance(writer.submit(typed).result(10), Applied)
+        (line,) = (each.typed for each in saga.diary() if each.typed)
         tonight, counted = replace(saga.info().date, night=True), saga.change_counter
         fallen = Advance(actor=Desk(), read=WholeSaga(counted), target=tonight)
         assert isinstance(writer.submit(fallen).result(10), Applied)
@@ -482,6 +497,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "EditEntryForm.entry_id": (MARKET.id,),
             "DeleteEntryForm.entry_id": (MARKET.id,),
             "RevealEntryForm.entry_id": (VIGIL.id,),
+            "EditDiaryEntryForm.entry_id": (line.id,),
+            "MoveDiaryEntryForm.entry_id": (line.id,),
             "HideEntryForm.entry_id": (MARKET.id,),
             "character_id": tuple(who.id for who in (*CAST, HURT, DEAD, BOUND)),
             "ForgetNameForm.character_id": (HIDDEN.id,),
@@ -494,6 +511,11 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "lot_id": (PLAYED.raw_vis[0].id,),
             "taint": (PLAYED.tainted_vis_used[0].taint,),
             "book_id": (ON_FIRE.id,),
+            "lesson_request_id": (ASKED.id,),
+            "answer": ("Accept", "Decline", "Withdraw"),
+            "AskForLessonForm.character_id": (HURT.id,),
+            "teacher_id": (DEAD.id,),
+            "activity": (ASKED.activity,),
             "place": ("in_hand",),
             "place_id": (DELL.id,),
             "SecretForm.secret_id": ("", "s-1"),

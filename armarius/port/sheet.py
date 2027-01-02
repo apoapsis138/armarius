@@ -366,8 +366,8 @@ class SectionView:
     #: table; empty for one that only tells. An entry whose key is none of that
     #: question's choices can't be chosen.
     answers: str = ""
-    #: What the button is called that each entry to choose has of its own; empty
-    #: where the entry itself is chosen.
+    #: What the button is called that each entry to choose has of its own, in the
+    #: last column with those for its acts; empty where the entry itself is chosen.
     chosen_by: str = ""
 
     def __post_init__(self) -> None:

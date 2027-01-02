@@ -38,6 +38,7 @@ from armarius.store import (
     SavedPlayer,
     StoreError,
 )
+from armarius.store.game_state import FORMAT_VERSION
 from armarius.store.transfer import export_saga, import_saga
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
@@ -370,9 +371,9 @@ def test_an_export_dated_by_season_imports_at_each_seasons_first_morning(
     with import_saga(_broken(text, _older), _target(tmp_path)) as copy:
         assert _placeless(export_saga(copy)) == json.loads(text)
 
-    huge = text.replace('"format_version": 12', '"format_version": 1')
+    huge = text.replace(f'"format_version": {FORMAT_VERSION}', '"format_version": 1')
     huge = huge.replace('"value": [', f'"value": [{"9" * 5000}, ')
-    assert huge.count("9" * 5000) == 1
+    assert huge.count("9" * 5000) == huge.count('"format_version": 1,') == 1
     with pytest.raises(InvalidRecord):
         import_saga(huge, _target(tmp_path).with_name("Huge.armarius"))
 
@@ -450,7 +451,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 12
+    assert json.loads(export_saga(saga))["format_version"] == 13
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

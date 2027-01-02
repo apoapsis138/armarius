@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import keep_line, new_saga
+from conftest import assert_refused_unchanged, keep_line, new_saga
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
@@ -22,7 +22,7 @@ from test_diary_entries import fill, held
 from test_remote_pages import Seat, act_named
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Refused, Result
+from armarius.commands import Applied, Result
 from armarius.diary_lines import (
     MOST_TYPED_IN_USE,
     Activity,
@@ -275,8 +275,9 @@ def test_an_entry_is_added_and_edited_through_its_forms(path: Path):
     (line,) = _listed(path, ANA)
     assert line.details and line.details.note == "Written by you · Edited"
     # What was asked before that edit is out of date.
-    stale = _made(path, asked, {q.key: q.now for q in asked.asked().questions})
-    assert isinstance(stale, Refused) and stale.reason == "stale"
+    stale = asked.command({q.key: q.now for q in asked.asked().questions})
+    with seated(path) as writer:
+        assert_refused_unchanged(writer, path, stale, reason="stale")
 
 
 def test_a_full_diary_says_so_before_anything_is_typed(path: Path):

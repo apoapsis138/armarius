@@ -315,7 +315,7 @@
 {"screen": "dialog/grog-story-xp", "help": "grog-story-xp", "left": "supplement only, waits for its book"},
 {"screen": "dialog/study-path", "help": "study-path", "moment": 3},
 {"screen": "dialog/take-harm", "help": "take-harm", "on_screen": true, "test": "tests/test_gui_health.py::test_a_wound_is_recorded_by_its_button_or_its_box"},
-{"screen": "dialog/teaching-requests", "help": "teaching-requests", "moment": 3},
+{"screen": "dialog/teaching-requests", "help": "teaching-requests", "left": "dropped: a request is answered in Needs You and followed on its student's Planning chapter"},
 {"screen": "dialog/great-elixir", "help": "great-elixir", "left": "supplement only, waits for The Mysteries"},
 {"screen": "dialog/gauntlet", "help": "gauntlet", "left": "supplement only, waits for Apprentices"},
 {"screen": "dialog/hajj", "help": "hajj", "left": "supplement only, waits for Realms of Power: The Divine"},

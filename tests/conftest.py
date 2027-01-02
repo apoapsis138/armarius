@@ -142,7 +142,7 @@ def keep_line(
 
 
 def without_typed_ids(raw: sqlite3.Connection) -> None:
-    """Leave the Diary as versions 42 and 43 kept it."""
+    """Leave the Diary as versions 42 to 44 kept it."""
     raw.executescript(
         "DROP INDEX IF EXISTS diary_typed_id; DROP INDEX IF EXISTS diary_typed; "
         "ALTER TABLE diary DROP COLUMN typed_id; "
@@ -181,8 +181,18 @@ def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
         raw.execute(sql, values)
 
 
+def drop_requests(raw: sqlite3.Connection) -> None:
+    """Take away requests to be taught, as an older saga lacks them."""
+    raw.executescript(
+        "DROP TABLE teaching_request; "
+        "DELETE FROM record WHERE kind = 'teaching_request';"
+    )
+
+
 def drop_books(raw: sqlite3.Connection) -> None:
-    """Take away books and who was told of what, as an older saga lacks them."""
+    """Take away books, who was told of what, and requests to be taught, as an older
+    saga lacks them."""
+    drop_requests(raw)
     without_making(raw)
     raw.executescript(
         "DROP TABLE disclosure; DROP INDEX season_plan_book; DROP TABLE book; "
