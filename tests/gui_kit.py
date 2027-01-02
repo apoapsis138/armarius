@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Iterator
+from concurrent.futures import Future
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from conftest import INFO, new_saga
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPoint, Qt
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPoint, Qt, QTimer
 from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -31,7 +32,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.gui import pictures
+from armarius.commands import SingleWriter
+from armarius.commands.writer import Request, Result
+from armarius.gui import pictures, waiting
 from armarius.gui.form_window import FormWindow
 from armarius.gui.pack_files import PackActs
 from armarius.gui.widgets import Codex, codex_of
@@ -300,6 +303,25 @@ def answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]
 
     window.ask = answer
     return titles
+
+
+def slow_saves(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the window handle events for a while before each change is saved, and
+    again before it is answered, as on a busy computer."""
+    at_once = SingleWriter.submit
+
+    def submit(writer: SingleWriter, made: Request) -> Future[Result]:
+        answer = Future[Result]()
+
+        def save() -> None:
+            saved = at_once(writer, made).result(WAIT)
+            QTimer.singleShot(50, lambda: answer.set_result(saved))
+
+        QTimer.singleShot(50, save)
+        return answer
+
+    monkeypatch.setattr(waiting, "AT_ONCE", 0)
+    monkeypatch.setattr(SingleWriter, "submit", submit)
 
 
 def listed_in(box: QDialog) -> dict[str, QListWidgetItem]:

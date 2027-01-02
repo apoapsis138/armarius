@@ -16,6 +16,7 @@ from gui_kit import (
     press,
     saga,
     sagas_fixture,  # noqa: F401
+    slow_saves,
     window_fixture,  # noqa: F401
     words,
 )
@@ -225,9 +226,13 @@ TOOLTIPS = {
 
 
 @pytest.mark.shows("page/saga | Hidden or Known seal under the ribbon")
+@pytest.mark.parametrize("slow", [False, True])
 def test_the_seal_reveals_someone_to_the_players_and_hides_them_again(
-    window: MainWindow, opened: Path
+    window: MainWindow, opened: Path, monkeypatch: pytest.MonkeyPatch, slow: bool
 ):
+    if slow:
+        slow_saves(monkeypatch)
+
     def with_button(name: str) -> Callable[[QDialog], None]:
         def drive(box: QDialog) -> None:
             assert isinstance(box, FormWindow)

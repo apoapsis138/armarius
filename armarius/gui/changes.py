@@ -42,7 +42,7 @@ from .seasons_visit import SeasonsVisit
 from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
-from .waiting import Deliver, later, waited
+from .waiting import Deliver, later, waited, when_free
 from .widgets import codex_of
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
@@ -114,7 +114,8 @@ class Changes:
                 self._redraw_after_menu = True
                 popup.aboutToHide.connect(self._after_menu_hide)
             return
-        self.window.redraw_in_place()
+        # What was clicked on the page may be what waits.
+        when_free(self.window.redraw_in_place)
 
     def _look_again(self, box: FormWindow) -> None:
         # One with a box over it looks again once that closes.
