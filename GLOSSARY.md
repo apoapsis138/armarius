@@ -599,6 +599,16 @@ A season spent on one book, a **summa** or a **tractatus** (DE p. 378). One
 character at a time has each copy, unless their storyguide lets them share it.
 _Avoid_: Studying (for books alone), borrowing
 
+**Source Quality**:
+How good a season's source of experience is (DE p. 376). Practice, Adventure and
+Worship share theirs out as points among the Abilities and Arts they teach.
+_Avoid_: Study points, study value
+
+**Other work**:
+A season of work that no other activity covers, told in the words of whoever
+plans it. It gives Exposure and counts as one of their Seasons of work.
+_Avoid_: Custom activity, miscellaneous, labor
+
 **Seasons of work**:
 How many seasons of a year a character owes to the work that keeps them: two for
 most and none for a magus, before what their Virtues and Flaws add or take

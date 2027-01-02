@@ -70,7 +70,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 
 Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
 
-A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. [Each of them is listed](help:advance-season-confirm), with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. What is wrong with a book is said in the same way. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
+A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. [Each of them is listed](help:advance-season-confirm), with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. What is wrong with a book is said in the same way. A lesson that nobody joined is waited for in the same way, and so is an [Adventure](help:ways-adventure) with no Source Quality or with points still to share. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
 
 ### A season nobody planned
 <!-- help: planning-defaults -->
@@ -84,6 +84,8 @@ The storyguide can choose something else, which counts as a season of work whate
 
 - **Default Plan**, on a character's Planning chapter, is for that character, and comes first.
 - **Default Plans**, in [Saga Settings](help:saga-settings), are for every magus, companion or grog with no player. A character who belongs to a player or to the whole troupe has a player. One who can't do what is set, or doesn't have the Ability it is for, does as the rules suggest.
+
+A Guild Apprentice practices their craft instead, in the highest Craft or Profession they have (DE p. 84).
 
 Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 
@@ -291,6 +293,46 @@ A master shows one apprentice how to do their work (DE pp. 377-378). An Art can'
 - **The master gains** Exposure to the Ability, and the season counts as work.
 - **The apprentice** can't earn a living, so the season isn't work for them.
 
+### Practice
+<!-- help: ways-practice -->
+
+A character works at a subject by their own efforts, for the whole season (DE p. 377). Hermetic Arts can't be raised this way.
+
+- **Source Quality:** 4 in almost every case. The storyguide can give it more in the cases the book names:
+  - 8 for a language practiced "in a community where it is the native tongue", until their score in it is 5;
+  - 5 to 7 for an Area Lore, by how thoroughly they can explore the area;
+  - 5 for a trade or craft they are forced to practice where they see at once how well they do.
+- **Several Abilities** can share the points. If they would have different Source Qualities, the lowest counts for all of them.
+
+### Adventure
+<!-- help: ways-adventure -->
+
+A character learns from what happened on an adventure, which takes the whole season even if the adventure was shorter (DE pp. 376-377).
+
+- **Source Quality:** the storyguide sets it, from 5 to 10. It is for the season, however many adventures were in it.
+- **Share it out** among the Abilities and Arts they used, with no more than 5 points to any one. An Ability used "off stage", such as on the road, counts. An Art has to be used "on stage".
+- **Days away** don't take anything from it, since they were away on the adventure.
+
+You can plan an Adventure before its Source Quality is set. The season waits until the storyguide has given it and all of its points are shared out.
+
+### Worship
+<!-- help: ways-worship -->
+
+A Christian character keeps a demanding daily routine of "fasting, prayer, and meditation" at a chapel or church (DE p. 378).
+
+- **Source Quality:** the Divine aura there. Plan it at a Place where the Divine [holds sway](help:places-sway).
+- **What it teaches:** Organization Lore: Church, Concentration, Music, or a Supernatural Ability aligned to the Divine that they have a score in. Several can share the points.
+- **Worship they owe** is done by a season of it.
+
+If another realm holds sway there by the time the season ends, the plan can't be carried out.
+
+### Other work
+<!-- help: ways-other-work -->
+
+A character does a season of work that no other activity covers, such as mending a roof or serving at a court. Say what they do in a few words, which the Diary then repeats.
+
+They gain [Exposure](help:ways-exposure) to one or two Abilities or Arts that they use in the work, and it counts as a season of work.
+
 ### Writing
 <!-- help: ways-writing -->
 
@@ -360,6 +402,10 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
+- **Practicing a language.** Among those who speak it, a season can take the score to 5 and no further.
+- **Church Lore.** The book says Church Lore, which is Organization Lore: Church on a character's sheet.
+- **Wounds on an Adventure.** The book lets someone who loses months go on an Adventure instead of their study (DE p. 379). Armarius takes off only what wounds take.
+- **Which aura counts for Worship.** It is the Place's usual one, whatever the day.
 - **One reader for each copy.** The book doesn't say how many can read a copy in one season. Armarius takes one, and their storyguide can let others share it. Another copy of the same book is free for someone else.
 - **Able to read and write.** The book asks a scribe to "be able to read and write the language" (DE p. 381). Armarius takes that as a score of 1 in Artes Liberales, for an author as well.
 - **A season cut short.** Each month lost takes a third off the points toward a summa, rounded up, as it does off what they learn. Of three quick copies, each takes a month. A tractatus written or copied on its own is finished in whatever is left of the season.
