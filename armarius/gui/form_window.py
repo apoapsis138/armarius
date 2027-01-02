@@ -149,7 +149,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
     def _run_aside(self) -> None:
         if self._aside_act is None or self._run_aside_act is None:
             return
-        if self._run_aside_act(self._aside_act) is not None:
+        if self._asked.aside_returns:
+            self._settle(self._aside_act)
+        elif self._run_aside_act(self._aside_act) is not None:
             self.aside_done = True
             self.reject()
 

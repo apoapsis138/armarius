@@ -14,8 +14,8 @@ from typing import Final
 from ..catalog import Catalog, House
 from ..commands import EditHermeticBackground, Parens, RecordsRead
 from ..records import MAX_CHOICE_LENGTH, Character, one_line
-from ..rules import ex_house
-from ..seats import SeenCharacter, Viewer, named_parens, readable
+from ..rules import ex_house, of_house
+from ..seats import SeenCharacter, Viewer, named_parens, readable, seen
 from ..store import SagaReads
 from .biography import may_write
 from .creation import called
@@ -207,6 +207,17 @@ def parens_fact(
     if not said and seen_character.standing == "anyone":
         return None
     return Fact(label=PARENS, value=said)
+
+
+def parens_told(
+    saga: SagaReads, viewer: Viewer, who: Character, catalog: Catalog
+) -> str:
+    """Who trained `who`, whom `viewer` runs or plays and has read, in a sentence:
+    "Severinus of House Bonisagus". Empty if nobody is said to have."""
+    held = seen(viewer, saga, who.parens_id) if who.parens_id else None
+    if held and isinstance(held.record, Character):
+        who = replace(who, **named_parens(held.record))
+    return who.parens_name and of_house(who.parens_name, who.parens_house, catalog)
 
 
 def filii(

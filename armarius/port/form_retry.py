@@ -140,6 +140,7 @@ class FormBaseline[Built = Command]:
             questions=tuple(q for q in asked.questions if q.key in allowed),
             confirm=asked.confirm,
             aside=asked.aside,
+            aside_returns=asked.aside_returns,
         )
 
     def answer(self, key: str, value: Answer) -> FormBaseline[Built]:

@@ -16,6 +16,7 @@ from ..commands import season_aura
 from ..commands.foresight import Ahead, most_pawns, seasons_ahead
 from ..records import (
     ARTS,
+    MOST_STRESS_DIE,
     Activity,
     ActivityName,
     Art,
@@ -27,18 +28,27 @@ from ..records import (
 from ..rules import (
     LEVELS_A_PAWN,
     Breakdown,
+    Line,
     RuleContext,
+    SeasonBefore,
+    base_botch_dice,
     has_warning,
+    mode_thrown,
     names_of_taints,
     pawns_in_words,
     pawns_to_study,
     subject_label,
     subject_score,
     vis_in_order,
+    vis_quality,
+    vis_study_total,
 )
+from ..seats import seen
 from ..store import SagaReads
-from .entry_choices import Asking
+from .creation import text
+from .entry_choices import UNSAID, Asking
 from .forms import Question
+from .places import places_known
 from .season_questions import (
     Asks,
     Began,
@@ -46,6 +56,8 @@ from .season_questions import (
     Offered,
     Planner,
     in_presence,
+    learnable,
+    subject_key,
     subjects_listed,
     with_insight,
 )
@@ -210,6 +222,129 @@ def _vis_for(
     pawns = {each.lot_id: each.pawns for each in had}
     return picked_vis(asking, lots, needed, what, pawns, why, "Studying", by_then)
 
+
+# --- Before play ------------------------------------------------------------------
+
+_DIE: Final = "stress_die"
+
+
+def _vis_before(saga: SagaReads, planner: Planner, began: Began) -> Asks:
+    """Of no vis of the saga's, and with the die typed. An aura counts as far as
+    whoever plays them knows of it."""
+    context, sources = planner.found.context, planner.before
+    assert sources is not None
+    was = began.activity.subjects if began.activity else ()
+    subjects = {key: each for key, each in learnable(context, was).items() if each.art}
+    listed = subjects_listed(context, subjects)
+    start = subject_key(was[0]) if was else ""
+    held = next(iter(began.changes), None)
+    places = {
+        id: name
+        for id, name in places_known(saga, sources.reader, context.catalog).items()
+        if seen(planner.viewer, saga, id) is not None
+    }
+    for each in places:
+        sources.aura(each)
+
+    def asks(asking: Asking, _: SeasonYear) -> Doing:
+        picked = asking.picked(
+            Question(
+                key="vis_art",
+                label="Art",
+                kind="pick",
+                now=start,
+                listing=listed,
+                opens="Choose an Art",
+                example="(choose the Art...)",
+            )
+        )
+        if (subject := subjects.get(picked)) is None:
+            return Doing()
+        studies = Activity(name="vis_study", subjects=(subject,))
+        studies = with_insight(asking, asking.context, studies, began.activity)
+        studies = in_presence(asking, studies, began.activity, "vis")
+        place = asking.pick(
+            "vis_place",
+            "Place",
+            {UNSAID: "Not said", **places},
+            began.place_id if began.place_id in places else UNSAID,
+        )
+        doing = Doing(activity=studies, vis_place_id=None if place == UNSAID else place)
+        die = _die_typed(asking, held.stress_die if held else None)
+        if die != 0 or mode_thrown(asking.context.saga, "stress") == "simple":
+            return replace(doing, stress_die=die)
+        dice = vis_study_total(replace(asking.context, vis_uncounted=True), studies)
+        many = sum(each.amount for each in base_botch_dice(dice, adjustment=0))
+        botched = asking.yes(
+            "botched",
+            "It botched",
+            f"{many} botch {'die' if many == 1 else 'dice'}: a botch teaches nothing.",
+            held is not None and held.botched,
+        )
+        return replace(doing, stress_die=die, botched=botched)
+
+    return asks
+
+
+def _die_typed(asking: Asking, was: int | None) -> int | None:
+    """What it came to; None while it isn't thrown, which may be saved so."""
+    now = "" if was is None else str(was)
+    asking.questions.append(
+        Question(
+            key=_DIE,
+            label="Stress die",
+            kind="short_text",
+            now=now,
+            example="not rolled",
+            note="Roll a stress die and type what it came to. The aura is added to it.",
+        )
+    )
+    said = text(asking.given, _DIE, now).strip()
+    if not said:
+        return None
+    # Nobody types one so long, and turning it into a number could take for ever.
+    is_short = len(said) <= len(str(MOST_STRESS_DIE))
+    if is_short and said.isascii() and said.isdigit() and int(said) <= MOST_STRESS_DIE:
+        return int(said)
+    asking.wrong(f"Stress die: type a whole number, 0 to {MOST_STRESS_DIE}.")
+    return None
+
+
+def vis_says(asking: Asking, done: SeasonBefore) -> None:
+    """What the study takes and comes to."""
+    context, doing = done.context, done.activity
+    if doing is None or (art := doing.subjects[0].art) is None:
+        return
+    pawns = pawns_in_words(pawns_to_study(context, art).total)
+    asking.says.append(
+        f"Takes {pawns} of {art.capitalize()} vis. Nothing is taken from stock."
+    )
+    if done.awaits:
+        asking.says.append(f"✘ {done.awaits.words}")
+    elif context.vis_die and context.vis_die.botched:
+        asking.says.append("Expected gain: nothing, as the study botched.")
+    else:
+        quality = vis_quality(context, doing)
+        parts = " + ".join(map(_part, quality.lines))
+        gained = sum(each.xp for each in done.gains)
+        asking.says += [
+            f"Source Quality {quality.total}: {parts[0].lower()}{parts[1:]}.",
+            f"Expected gain: {gained} experience. {done.fewer}".rstrip(),
+        ]
+
+
+def _part(line: Line) -> str:
+    """An aura's label ends with its rating, which is most often what it adds."""
+    amount = str(line.amount)
+    return line.label if line.label.endswith(f" {amount}") else f"{line.label} {amount}"
+
+
+VIS_BEFORE: Final = Offered(
+    label="Studying raw vis",
+    about="A season with raw vis of an Art gives what a stress die and the aura come "
+    "to. Nothing is taken from stock.",
+    reads=_vis_before,
+)
 
 VIS_OFFERED: Final[Mapping[ActivityName, Offered]] = {
     "vis_study": Offered(

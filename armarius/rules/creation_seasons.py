@@ -6,7 +6,7 @@ the seasons before it made. Nothing of it is saved until creation ends.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -20,7 +20,9 @@ from ..calendarium import (
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage
 from ..records import (
     FIRST_YEAR,
+    HERMETIC_LESSONS,
     MOST_CHARACTERISTIC,
+    UNNAMED,
     AbilityKey,
     AbilityXp,
     Activity,
@@ -35,10 +37,27 @@ from ..records import (
     TypedTeacher,
 )
 from .abilities import ABILITY_STEP
-from .context import NO_AURA, BrokenSeason, InLesson, Lesson, Reading, RuleContext
+from .apprenticeship import LEAST_TO_OPEN, OPENING_CITATION, deficiencies
+from .context import (
+    NO_AURA,
+    ArtsOpening,
+    BrokenSeason,
+    InLesson,
+    Lesson,
+    Reading,
+    RuleContext,
+)
 from .counted_xp import ability_score
-from .creation import Check
-from .ledger import count
+from .creation import Check, Mark
+from .experience import apprenticeship_stage
+from .ledger import count, joined
+from .lessons import NO_LESSON
+from .parens_years import (
+    WeakYears,
+    is_from_master,
+    is_master,
+    weak_years,
+)
 from .reading import FLUENT, READING_CITATION, is_same_text, latin_hindrance
 from .reading import unread_subjects as taught_unread
 from .scores import ART_STEP, xp_for_score
@@ -48,10 +67,10 @@ from .seasons import (
     season_gains,
     season_hindrance,
     unsettled,
-    with_gains,
+    with_season,
 )
 from .seasons_of_work import WorkShort, too_little_work
-from .stage_years import start_ages, step_at
+from .stage_years import is_by_seasons, may_start_at, step_at
 from .subjects import closed, is_language, subject_label
 from .time_lost import time_lost
 from .traditions import Hindrance
@@ -86,6 +105,23 @@ class SeasonBefore:
     stops: Hindrance | WorkShort | None = None
     #: What their storyguide is still to say of it, and so far gives them nothing.
     awaits: Hindrance | None = None
+    #: How much experience something they hold took from it, in a sentence; empty
+    #: for none.
+    fewer: str = ""
+
+    @property
+    def is_from_master(self) -> bool:
+        """Whether their master gave them it, and something came of it."""
+        return not self.is_wasted and is_from_master(
+            self.plan, self.activity, self.context.lesson
+        )
+
+    @property
+    def is_wasted(self) -> bool:
+        """Whether nothing came of what was planned, or had come of it once it was
+        lived."""
+        plan = self.plan
+        return bool(self.problem or (plan and plan.applied and plan.missed))
 
     @property
     def is_typed(self) -> bool:
@@ -108,6 +144,12 @@ class SeasonBefore:
             return found.told(knows_source=knows_source)
         return self.problem
 
+    def told_fewer(self, *, knows_source: bool) -> str:
+        """`fewer` for somebody who may, or may not, read those. Nobody is told it of
+        a lesson whose teacher is deleted, as who could read them isn't known."""
+        kept = self.plan is not None and self.plan.gains_kept is not None
+        return self.fewer if knows_source and not kept else ""
+
 
 def broken_seasons(seasons: Iterable[SeasonBefore]) -> tuple[BrokenSeason, ...]:
     """Each that gives nothing of what was planned, in words for anyone who reads
@@ -116,6 +158,65 @@ def broken_seasons(seasons: Iterable[SeasonBefore]) -> tuple[BrokenSeason, ...]:
         BrokenSeason(each.season, each.told(knows_source=each.is_typed))
         for each in seasons
         if each.problem
+    )
+
+
+def with_spent(
+    context: RuleContext,
+    seasons: Iterable[SeasonBefore],
+    knows: Callable[[SeasonBefore], bool] = lambda each: each.is_typed,
+) -> RuleContext:
+    """`context` with what a check of their creation says of their `seasons`, to
+    someone who `knows` the teacher of those and of no others."""
+    seasons = [*seasons]
+    context = replace(context, broken_seasons=broken_seasons(seasons))
+    lived = any(each.plan and each.plan.applied for each in seasons)
+    if lived or not seasons or not _is_unopened(context):
+        return context
+    opens = next((each for each in seasons if _opens_arts(each)), None)
+    opening = ArtsOpening(master=None)
+    if opens is not None:
+        opening, lesson = ArtsOpening(master=""), opens.context.lesson
+        if lesson is not None and knows(opens):
+            master = lesson.teacher.context.character.name or UNNAMED
+            opening = ArtsOpening(master, deficiencies(context, lesson))
+    return replace(context, arts_opening=opening)
+
+
+def _opens_arts(done: SeasonBefore) -> bool:
+    doing = done.activity
+    return bool(
+        doing
+        and doing.name == "opening_the_arts"
+        and doing.is_taken
+        and not done.is_wasted
+    )
+
+
+def check_opening(context: RuleContext) -> Check | None:
+    """That no season opens their Arts, or the Deficiencies that opening them leaves
+    and they don't hold yet (DE p. 270)."""
+    opening, stage = context.arts_opening, apprenticeship_stage(context)
+    if opening is None or stage is None:
+        return None
+    mark: Mark = "✘"
+    words = "No season opens their Arts."
+    if opening.master is not None:
+        low = [each.capitalize() for each in opening.below_five]
+        if not low:
+            return None
+        mark = "☞"
+        words = (
+            f"{opening.master} was below {LEAST_TO_OPEN} in {joined(low)} when "
+            f"{context.character.name or UNNAMED}'s Arts were opened: "
+            f"{', '.join(f'Deficient {each}' for each in low)}."
+        )
+    return Check(
+        step=stage.label(),
+        mark=mark,
+        words=words,
+        citation=OPENING_CITATION,
+        stage=stage.id,
     )
 
 
@@ -130,7 +231,7 @@ def check_seasons(context: RuleContext) -> tuple[Check, ...]:
     if born is None:
         return (_wrong("Their year of birth says which seasons they have."),)
     checks: list[Check] = []
-    if start not in start_ages(context):
+    if not may_start_at(context, start):
         checks.append(_wrong(f"No step of their life begins at age {start} now."))
     for each in context.broken_seasons[:MOST_TOLD]:
         when = f"{each.season.year} {each.season.season}"
@@ -163,8 +264,6 @@ def seasons_begin(context: RuleContext) -> SeasonYear | None:
 
 def uncountable_before(context: RuleContext) -> str:
     """Why their seasons can't be worked out one by one; empty if they can."""
-    if context.character.type == "magus":
-        return "A magus's life isn't planned season by season."
     first = seasons_begin(context)
     if first is None:
         return ""
@@ -185,11 +284,31 @@ def seasons_before(
     if any(each.applied for each in plans):
         yield from _lived(context, plans)
         return
-    season, now = seasons_begin(context), season_of(context.saga.date)
+    season = seasons_begin(context)
     if season is None or uncountable_before(context):
         return
     planned = {SeasonYear(each.season, each.year): each for each in plans}
+    usual = _spend(context, planned, placing, season, None)
+    if (weak := weak_years(context)) is None:
+        yield from usual
+        return
+    done = [*usual]
+    gave = {each.season: sum(gain.xp for gain in each.gains) for each in done}
+    lessons = {each.season for each in done if each.is_from_master}
+    weak = replace(weak, taken=weak.shared_out(gave, lessons))
+    yield from _spend(context, planned, placing, season, weak)
+
+
+def _spend(
+    context: RuleContext,
+    planned: Mapping[SeasonYear, SeasonPlan],
+    placing: Placing,
+    season: SeasonYear,
+    weak: WeakYears | None,
+) -> Iterator[SeasonBefore]:
+    now = season_of(context.saga.date)
     character = replace(context.character, play_state="In Play")
+    unopened = _is_unopened(context)
     spent: list[SeasonPlan] = []
     read: _Read = {}
     while order_of(season) < order_of(now):
@@ -200,18 +319,45 @@ def seasons_before(
             saga=replace(context.saga, date=first_morning(season)),
             character=character,
             aura=NO_AURA,
+            arts_unopened=unopened,
+            fewer_levels=weak.fewer_levels(season) if weak else None,
         )
         then = within_year(then, season, spent)
         plan = planned.get(season)
         done = _spent(then, season, plan, placing, spent, read)
+        if weak:
+            done = _with_less(done, weak)
         yield done
         book = done.context.reading.book if done.context.reading else None
         if book and not done.problem:
             read.setdefault(_work_of(book), []).append(book)
         if done.activity:
-            spent.append(as_history(done, character.id))
-        character = with_gains(character, done.gains)
+            over = as_history(done, character.id)
+            spent.append(over)
+            character = with_season(character, over)
+            unopened = unopened and not _opens_arts(done)
         season = next_season(season)
+
+
+def _with_less(done: SeasonBefore, weak: WeakYears) -> SeasonBefore:
+    """`done` without what a weak parens takes from it."""
+    if done.activity is None or done.problem:
+        return done
+    if done.activity.spells and done.activity.is_taken:
+        weak.taught_spells(done.context, done.activity)
+        return done
+    left = weak.less(done.season, done.gains)
+    fewer = sum(each.xp for each in done.gains) - sum(each.xp for each in left)
+    words = f"{weak.because}: {fewer} less experience." if fewer else ""
+    return replace(done, gains=left, fewer=words)
+
+
+def _is_unopened(context: RuleContext) -> bool:
+    """Whether they begin their seasons as an apprentice whose Arts are to be opened
+    in one of them (DE p. 270)."""
+    stage = apprenticeship_stage(context)
+    magus = context.character.type == "magus"
+    return magus and stage is not None and is_by_seasons(context, stage)
 
 
 def _lived(context: RuleContext, plans: Iterable[SeasonPlan]) -> Iterator[SeasonBefore]:
@@ -242,7 +388,13 @@ def as_history(done: SeasonBefore, character_id: str) -> SeasonPlan:
         # What they do by default counts as work, whatever it is.
         work_excused=True,
     )
-    return replace(plan, applied=True, missed=bool(done.problem), gains=done.gains)
+    return replace(
+        plan,
+        applied=True,
+        missed=bool(done.problem),
+        gains=done.gains,
+        gains_kept=None,
+    )
 
 
 def _spent(
@@ -255,7 +407,7 @@ def _spent(
 ) -> SeasonBefore:
     doing = plan.activity if plan else None
     if plan is None or doing is None:
-        doing = default_activity(context)
+        doing = default_activity(_before_any_master(context))
         gains = season_gains(context, doing) if doing else ()
         return SeasonBefore(
             season=season, context=context, plan=None, activity=doing, gains=gains
@@ -267,6 +419,8 @@ def _spent(
         or insight_hindrance(context, doing)
         or season_hindrance(context, doing, lost)
     )
+    if plan.gains_kept is not None and stops is NO_LESSON:
+        stops = None
     if stops is None and not plan.work_excused:
         others = [
             each.activity
@@ -275,15 +429,28 @@ def _spent(
         ]
         stops = too_little_work(context, season.year, doing, others=others)
     awaits = None if stops else unsettled(context, doing)
+    gains = plan.gains_kept
+    if gains is None or stops or awaits:
+        gains = () if stops or awaits else season_gains(context, doing, lost)
     return SeasonBefore(
         season=season,
         context=context,
         plan=plan,
         activity=doing,
-        gains=() if stops or awaits else season_gains(context, doing, lost),
+        gains=gains,
         stops=stops,
         awaits=awaits,
     )
+
+
+def _before_any_master(context: RuleContext) -> RuleContext:
+    """One who is no apprentice yet does by default what anyone else would."""
+    who, begun = context.character, context.character.apprenticed_at
+    if who.type != "magus" or who.year_of_birth is None or begun is None:
+        return context
+    if context.year >= who.year_of_birth + begun:
+        return context
+    return replace(context, character=replace(who, type="companion"))
 
 
 def _with_source(
@@ -381,14 +548,17 @@ def _typed_lesson(
     was typed, who speaks every language they do."""
     doing = plan.activity
     assert doing is not None
+    hermetic = doing.name in HERMETIC_LESSONS
     given: ActivityName = "teaching" if doing.name == "taught" else "training"
     teaching = context.catalog.teaching()
     exposed: tuple[PlanSubject, ...] = ()
-    if given == "teaching" and teaching is not None:
+    if (hermetic or given == "teaching") and teaching is not None:
         exposed = (PlanSubject(ability_id=teaching.id),)
+    who = context.character if hermetic else _typed_person(context, doing, typed)
     teacher = replace(
         context,
-        character=_typed_person(context, doing.subjects[0], typed),
+        # Of one who opened Arts or taught spells, all that counts is typed.
+        character=replace(who, name=typed.name) if hermetic else who,
         improved_this_year=frozenset(),
         season_quality=None,
         limit_lifted=False,
@@ -397,10 +567,14 @@ def _typed_lesson(
     return Lesson(
         season=SeasonYear(plan.season, plan.year),
         teacher=InLesson(context=teacher),
-        activity=Activity(name=given, subjects=doing.subjects, exposure=exposed),
+        activity=replace(doing, exposure=exposed)
+        if hermetic
+        else Activity(name=given, subjects=doing.subjects, exposure=exposed),
         parma_covers_students=True,
         students=(),
         great_communication=max((typed.communication or 0) - MOST_CHARACTERISTIC, 0),
+        typed=typed,
+        by_master=is_master(context, doing, typed),
     )
 
 
@@ -416,8 +590,9 @@ def is_odd_teaching(
 
 
 def _typed_person(
-    context: RuleContext, subject: PlanSubject, typed: TypedTeacher
+    context: RuleContext, doing: Activity, typed: TypedTeacher
 ) -> Character:
+    subject, score = doing.subjects[0], typed.score or 0
     scores = {
         held.key: 1
         for held in context.character.abilities
@@ -428,7 +603,7 @@ def _typed_person(
         scores[AbilityKey(teaching.id, "")] = typed.teaching
     arts: tuple[ArtXp, ...] = ()
     if subject.art is not None:
-        arts = (ArtXp(art=subject.art, xp=xp_for_score(typed.score, ART_STEP)),)
+        arts = (ArtXp(art=subject.art, xp=xp_for_score(score, ART_STEP)),)
     if typed.has_parma:
         scores |= {
             AbilityKey(each.id, ""): 1
@@ -436,7 +611,7 @@ def _typed_person(
             if isinstance(each, Ability) and each.protects_from_the_gift
         }
     if subject.ability_id is not None:
-        scores[AbilityKey(subject.ability_id, subject.detail)] = typed.score
+        scores[AbilityKey(subject.ability_id, subject.detail)] = score
     return Character(
         id="",
         name=typed.name,
@@ -447,8 +622,8 @@ def _typed_person(
             AbilityXp(
                 id=each.ability_id,
                 detail=each.detail,
-                xp=xp_for_score(score, ABILITY_STEP),
+                xp=xp_for_score(has, ABILITY_STEP),
             )
-            for each, score in scores.items()
+            for each, has in scores.items()
         ),
     )

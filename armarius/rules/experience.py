@@ -65,6 +65,7 @@ from .scores import multiplied
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     SharedApprenticeship,
+    begins_at,
     check_years,
     given_once,
     is_abandoned_apprentice,
@@ -456,6 +457,27 @@ def _prorated(
     return lines, scaled, ()
 
 
+def _served(context: RuleContext, stage: CreationStage) -> Fraction:
+    """How much of a stage whose years give their points together they have had."""
+    years = next(
+        (
+            each.years
+            for each in (stage, _during(context, stage))
+            if each and each.years
+        ),
+        0,
+    )
+    begins, born = begins_at(context, stage), context.character.year_of_birth
+    if not years or begins is None or born is None:
+        return Fraction(1)
+    return Fraction(min(max(context.year - born - begins, 0), years), years)
+
+
+def _during(context: RuleContext, stage: CreationStage) -> CreationStage | None:
+    found = context.catalog.get(stage.during or "")
+    return found if isinstance(found, CreationStage) else None
+
+
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
@@ -463,6 +485,9 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     planned season by season only what the entries they hold add to it."""
     modifiers = given_once(context, stage)
     by_seasons = is_by_seasons(context, stage)
+    if by_seasons:
+        # What is taken is taken from what its seasons teach (`weak_years`).
+        modifiers = tuple(each for each in modifiers if each.amount > 0)
     _, unknown = held_entries(context)
     lines: list[Line] = []
     replaced = replacement_of(context, stage)
@@ -473,6 +498,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     elif shared is not None:
         lines, modifiers, notes = _prorated(stage, shared, modifiers)
         lines = [] if by_seasons else lines
+    elif by_seasons and not replaced and (part := _served(context, stage)) < 1:
+        _, modifiers = _scaled_lines(stage, modifiers, part)
     elif stage.xp and not replaced and not by_seasons:
         lines.append(
             Line(

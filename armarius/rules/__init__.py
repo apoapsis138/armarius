@@ -9,6 +9,16 @@ from .abilities import (
 )
 from .ability_use import ability_score_total, ability_total, halved_outside_specialty
 from .access import Access, AccessReason, TimeOfLife, ability_access
+from .apprenticeship import (
+    LAB_HELP_CITATION,
+    OPENING_CITATION,
+    SPELLS_CITATION,
+    below_five,
+    deficiencies,
+    in_apprenticeship,
+    less_of,
+    spells_taught,
+)
 from .arts import art_total
 from .auras import attunements
 from .bound import Bond, after_bound_roll, bonds_of, bound_roll, is_checked
@@ -108,6 +118,7 @@ from .creation_seasons import (
     seasons_begin,
     typed_as_book,
     uncountable_before,
+    with_spent,
 )
 from .decided_rolls import decided_xp, with_decided_xp
 from .dice import (
@@ -194,6 +205,7 @@ from .houses import (
     given_by_house,
     is_of_the_order,
     join_house,
+    of_house,
     open_houses,
     picks_apart,
     settle_house,
@@ -220,6 +232,7 @@ from .lessons import (
     as_taken,
     asks_whose_subject,
     could_give,
+    lesson_quality,
     people_covered,
     places_in,
     teacher_hindrance,
@@ -288,6 +301,7 @@ from .options import (
     switched,
 )
 from .own_copies import fits_slot
+from .parens_years import as_lowered
 from .personality import (
     PERSONALITY_CITATION,
     HeldTrait,
@@ -408,6 +422,9 @@ from .seasons import (
     teaching_use,
     unsettled,
     with_gains,
+    with_season,
+    without_gains,
+    without_season,
     words_of_lost,
 )
 from .seasons_of_work import WorkShort, YearsWork, seasons_of_work, too_little_work
@@ -435,6 +452,7 @@ from .stage_years import (
     is_by_seasons,
     is_open_to,
     is_theirs,
+    may_start_at,
     shared_apprenticeship,
     start_ages,
     step_at,
@@ -509,6 +527,7 @@ from .vis_study import (
     LIKELY,
     VIS_STUDY_CITATION,
     pawns_to_study,
+    vis_quality,
     vis_study_total,
 )
 from .wounds import (
@@ -542,6 +561,7 @@ __all__ = [
     "EXPOSURE_CITATION",
     "FATIGUE_LEVELS",
     "IGNORANCE_CITATION",
+    "LAB_HELP_CITATION",
     "LEAST_LANGUAGE",
     "LEVELS_A_PAWN",
     "LIKELY",
@@ -559,6 +579,7 @@ __all__ = [
     "NO_CHURCH",
     "NO_PLACE_LEFT",
     "NO_TIME_LOST",
+    "OPENING_CITATION",
     "OPTIONS",
     "PERSONALITY_CITATION",
     "PRACTICE_CITATION",
@@ -572,6 +593,7 @@ __all__ = [
     "SIZE_POINTS",
     "SLOT_LABELS",
     "SOAK_CITATION",
+    "SPELLS_CITATION",
     "STABLE_BONUS",
     "TEACHING_CITATION",
     "TRAINING_CITATION",
@@ -669,6 +691,7 @@ __all__ = [
     "as_art",
     "as_created",
     "as_history",
+    "as_lowered",
     "as_new_type",
     "as_taken",
     "as_they_were",
@@ -683,6 +706,7 @@ __all__ = [
     "base_botch_dice",
     "begins_at",
     "belongs_to_tradition",
+    "below_five",
     "blank_problem",
     "bonds_of",
     "books_made",
@@ -745,6 +769,7 @@ __all__ = [
     "declared_circumstances",
     "default_activity",
     "default_group",
+    "deficiencies",
     "details_asked",
     "diary_activity",
     "done_with_reserves",
@@ -807,6 +832,7 @@ __all__ = [
     "hindrance",
     "holder_of",
     "improves_once_a_year",
+    "in_apprenticeship",
     "in_points",
     "insight_hindrance",
     "insight_picks",
@@ -846,12 +872,15 @@ __all__ = [
     "language_score",
     "latin_hindrance",
     "learning_limit",
+    "less_of",
+    "lesson_quality",
     "limit_reached",
     "load_total",
     "lose_fatigue",
     "made_from_template",
     "magnitude",
     "may_spend_confidence",
+    "may_start_at",
     "may_write_about",
     "medic_for",
     "minor_flaws",
@@ -868,6 +897,7 @@ __all__ = [
     "next_reputation_xp",
     "no_confidence",
     "note_deed",
+    "of_house",
     "offered_traditions",
     "open_houses",
     "open_kinds",
@@ -942,6 +972,7 @@ __all__ = [
     "soak_total",
     "social_statuses",
     "specialty_in_use",
+    "spells_taught",
     "spend_confidence",
     "spend_row",
     "spend_vis",
@@ -989,6 +1020,7 @@ __all__ = [
     "vis_for_hunger",
     "vis_handed_over",
     "vis_in_order",
+    "vis_quality",
     "vis_study_total",
     "vis_words",
     "with_copy_ids",
@@ -999,11 +1031,15 @@ __all__ = [
     "with_least_abilities",
     "with_realms",
     "with_reputation",
+    "with_season",
+    "with_spent",
     "with_type_gifts",
     "with_vis_used",
     "with_wounds",
     "within_year",
     "without_ended_hungers",
+    "without_gains",
+    "without_season",
     "words_of_lost",
     "worn_armor",
     "worst",

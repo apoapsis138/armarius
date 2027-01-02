@@ -33,6 +33,7 @@ from ..records import (
     Character,
     Realm,
     SagaInfo,
+    TypedTeacher,
     check_int,
     check_plain_id,
 )
@@ -192,6 +193,12 @@ class Lesson:
     #: How far the teacher's Communication is above the most a score may be, where
     #: no Virtue of theirs says so.
     great_communication: int = 0
+    #: Why its teacher can't spend that season on it; empty if they can.
+    teacher_busy: str = ""
+    #: What was typed of a teacher who is no character of the saga's.
+    typed: TypedTeacher | None = None
+    #: Whether they are the master its student is apprenticed to.
+    by_master: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -234,6 +241,24 @@ class BrokenSeason:
     words: str
 
 
+@dataclass(frozen=True, slots=True)
+class FewerLevels:
+    """How many fewer levels of spells a season may teach, and what takes them."""
+
+    levels: int
+    because: str
+
+
+@dataclass(frozen=True, slots=True)
+class ArtsOpening:
+    """How an apprenticeship planned season by season opens their Arts."""
+
+    #: Who opens them, for a reader who may read them; None if no season does.
+    master: str | None
+    #: The Arts that leaves them a Deficiency in they don't hold, for that reader.
+    below_five: tuple[Art, ...] = ()
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
@@ -272,6 +297,8 @@ class RuleContext:
     making: Making | None = None
     #: The die thrown for the raw vis they study; None until it is.
     vis_die: ThrownForVis | None = None
+    #: Whether the raw vis they study is nobody's to count, as before play.
+    vis_uncounted: bool = False
     #: The most pawns a study of raw vis may be planned with, for a season by which
     #: they are to have learned more. None for as many as it takes them now.
     most_pawns: int | None = None
@@ -282,6 +309,13 @@ class RuleContext:
     #: What stands in the way of the seasons planned for them before play, for a
     #: check of their creation.
     broken_seasons: tuple[BrokenSeason, ...] = ()
+    #: Whether their master is still to open their Arts, in a season before play.
+    arts_unopened: bool = False
+    #: For a check of their creation: how the seasons planned for them open their
+    #: Arts. None if they are no apprentice's.
+    arts_opening: ArtsOpening | None = None
+    #: What their apprenticeship takes from the spells of this season.
+    fewer_levels: FewerLevels | None = None
 
     @property
     def year(self) -> int:

@@ -5,11 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from ..catalog.holdings import HIDDEN_HOLDER
-from ..records import UNNAMED, Character, SeasonPlan, TeachingRequest
+from ..records import UNNAMED, Character, PlanGain, SeasonPlan, TeachingRequest
+from ..rules import NO_AURA, RuleContext
 from ..seats import Viewer, can_read, named_parens
 from ..store import SagaReads
 from .books import delete_book
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .creation_replay import gains_to_keep, is_being_made
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -17,7 +19,8 @@ class Delete(Command):
     """Take a character out of the saga, with everything on their sheet,
     their Season plans, what they asked to be taught and the books they hold.
     Another's plan they were to teach in, or what another asked of them, is left
-    without a teacher, a book of theirs that another holds keeps its author's name
+    without a teacher, but an apprentice of theirs In Creation keeps what each lesson
+    of theirs gave. A book of theirs that another holds keeps its author's name
     alone, and a magus they trained keeps their name and House as a parens. Anything
     else that links to them keeps them."""
 
@@ -30,8 +33,20 @@ class Delete(Command):
         who = change.saga.get(Character, self.character_id).record
         if holds := sigils_held(change.saga, change.viewer, who):
             raise Refusal(holds)
+        # All worked out before any of them loses its teacher.
+        taught: dict[str, tuple[PlanGain, ...]] = {}
+        for filius in trained_by(change.saga, who):
+            context = RuleContext(
+                saga=change.saga.info(),
+                character=filius,
+                aura=NO_AURA,
+                catalog=change.catalog,
+            )
+            if is_being_made(filius):
+                taught |= gains_to_keep(change.saga, context, who.id)
         for plan in change.saga.season_plans(teacher_id=who.id):
-            change.write.put(replace(plan.record, teacher_id=None))
+            kept = taught.get(plan.record.id)
+            change.write.put(replace(plan.record, teacher_id=None, gains_kept=kept))
         for plan in change.saga.season_plans(character_id=who.id):
             change.write.delete(SeasonPlan, plan.record.id)
         for filius in trained_by(change.saga, who):

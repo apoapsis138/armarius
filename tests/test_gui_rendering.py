@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 from armarius import artwork
 from armarius.gui import cards as cards_mod
 from armarius.gui import image_cache, motion
+from armarius.gui.budget_view import BudgetView
 from armarius.gui.cards import ClickableCard
 from armarius.gui.image_cache import ImageCache
 from armarius.gui.points_strip import MeterBar
@@ -32,7 +33,6 @@ from armarius.gui.style.vellum import SPECKS, TILE, laid_paper, worst_ground
 from armarius.gui.widgets.inspector import Inspector
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
-from armarius.gui.worksheet import BudgetView
 from armarius.gui.xp_table import XpTable, table_item
 from armarius.port import Budget, Fact, Meter, Summary
 from armarius.style.palettes import READABLE, TEXT, Palette, contrast, luminance, mixed

@@ -1,0 +1,1 @@
+**Season by season creation for magi and their apprentices.** Plan an apprenticeship a season at a time: open the Arts, learn spells from a teacher, study raw vis and help in the laboratory. Make a parens and an apprentice side by side, so that each lesson fills in both their seasons. Skilled and Weak Parens are shared out by the year (DE pp. 55, 108, 152, 251, 270).

@@ -92,6 +92,7 @@ from ..commands import (
     HideCalendarEntry,
     HidePlace,
     LatestRoll,
+    LowerTeacherScores,
     Move,
     NoteDeed,
     OverdidIt,
@@ -158,6 +159,7 @@ from ..commands.writer import Request
 from ..diary_lines import MOST_LONGER_TEXT, MOST_TYPED_WORDS, tidied_longer_text
 from ..diary_lines import Activity as DiaryActivity
 from ..records import (
+    ARTS,
     DAY_KINDS,
     FIRST_YEAR,
     LAST_YEAR,
@@ -180,6 +182,7 @@ from ..records import (
     MOST_PAWNS,
     MOST_PLACE_NAME,
     MOST_SEASONS_IN_RUN,
+    MOST_STRESS_DIE,
     MOST_TENDED,
     MOST_VIS_USED,
     MOST_VIS_WORDS,
@@ -203,6 +206,7 @@ from ..records import (
     Record,
     Recurrence,
     SagaDate,
+    ScoreThen,
     Season,
     SupernaturalRealm,
     TypedBook,
@@ -278,7 +282,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 18
+PROTOCOL_VERSION = 19
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -923,6 +927,13 @@ class SetSeasonsStartAgeMsg(_CharacterMsg):
     replaces: bool
 
 
+class LowerTeacherScoresMsg(_CharacterMsg):
+    type: Literal["lower_teacher_scores"]
+    year: int = Field(ge=FIRST_YEAR, le=LAST_YEAR)
+    #: A season of spells may turn on all fifteen Arts, and on Magic Theory.
+    scores: tuple[ScoreThen, ...] = Field(min_length=1, max_length=len(ARTS) + 1)
+
+
 class _RulingBeforeMsg(_WireModel):
     """What a storyguide rules of a season before play, where None leaves each part
     as it was."""
@@ -955,6 +966,8 @@ class PlanSeasonBeforeMsg(_CharacterMsg):
     book_id: PlainId | None = None
     typed_teacher: TypedTeacher | None = None
     typed_book: TypedBook | None = None
+    stress_die: int | None = Field(default=None, ge=0, le=MOST_STRESS_DIE)
+    botched: bool = False
     #: The permission rule refuses it to anyone but a storyguide.
     ruling: _RulingBeforeMsg | None = None
 
@@ -1883,6 +1896,7 @@ CommandMessage = (
     | GiveBookMsg
     | AnyPlanSeasonMsg
     | SetSeasonsStartAgeMsg
+    | LowerTeacherScoresMsg
     | PlanSeasonBeforeMsg
     | SetDefaultPlanMsg
     | DaysAwayMsg
@@ -2374,9 +2388,18 @@ def _plan_command(
 
 
 def _before_play_command(
-    message: SetSeasonsStartAgeMsg | PlanSeasonBeforeMsg, actor: Seat
+    message: SetSeasonsStartAgeMsg | LowerTeacherScoresMsg | PlanSeasonBeforeMsg,
+    actor: Seat,
 ) -> Request:
     read = RecordsRead(message.read)
+    if isinstance(message, LowerTeacherScoresMsg):
+        return LowerTeacherScores(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            year=message.year,
+            scores=message.scores,
+        )
     if isinstance(message, SetSeasonsStartAgeMsg):
         return SetSeasonsStartAge(
             actor=actor,
@@ -2397,6 +2420,8 @@ def _before_play_command(
         book_id=message.book_id,
         typed_teacher=message.typed_teacher,
         typed_book=message.typed_book,
+        stress_die=message.stress_die,
+        botched=message.botched,
         ruling=message.ruling.said if message.ruling else None,
     )
 
@@ -3055,7 +3080,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()
         ):
             return _plan_command(message, actor)
-        case SetSeasonsStartAgeMsg() | PlanSeasonBeforeMsg():
+        case SetSeasonsStartAgeMsg() | LowerTeacherScoresMsg() | PlanSeasonBeforeMsg():
             return _before_play_command(message, actor)
         case AskForLessonMsg() | _LessonRequestMsg():
             return _lesson_request_command(message, actor)

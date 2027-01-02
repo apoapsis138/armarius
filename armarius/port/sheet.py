@@ -257,6 +257,8 @@ class Entry:
     pick: CellPick | None = None
     #: Whether its name in the list says that it breaks a rule.
     is_broken: bool = False
+    #: Whether it says instead that there is advice about it.
+    is_advised: bool = False
     #: Whether it is listed though it no longer holds, such as what was undone.
     is_over: bool = False
     #: What tells it from one that reads the same, such as what it gave.

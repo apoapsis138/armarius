@@ -44,7 +44,11 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
-from .creation_seasons import PlanSeasonBefore, SetSeasonsStartAge
+from .creation_seasons import (
+    LowerTeacherScores,
+    PlanSeasonBefore,
+    SetSeasonsStartAge,
+)
 from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
 from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
@@ -352,6 +356,7 @@ def _runs_the_character(
     | EditHermeticBackground
     | EditRawVis
     | ForgetName
+    | LowerTeacherScores
     | NoteDeed
     | PlanSeason
     | PlanSeasonBefore
@@ -588,6 +593,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     PlanSeason: _may_plan_season,
     PlanSeasonBefore: _may_plan_before,
     SetSeasonsStartAge: _may_act_for,
+    LowerTeacherScores: _runs_the_character,
     PlanPath: _may_plan_path,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,

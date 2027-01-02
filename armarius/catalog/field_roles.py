@@ -201,7 +201,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.PlanSubject: _f("ability_id", plain="art detail"),
             records.Activity: _f(
-                nested="subjects exposure vis",
+                nested="subjects exposure vis spells",
                 plain="name with_specialty in_their_subject secondary_insight_arts "
                 "in_presence_of_art shares what",
             ),
@@ -221,13 +221,17 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="exposure begins", plain="goes_on quickly until_done"
             ),
             records.TypedTeacher: _f(
-                plain="name score communication teaching has_parma"
+                nested="lab_totals",
+                plain="name score communication teaching has_parma below_five",
             ),
+            records.TypedLabTotal: _f(plain="technique form total"),
+            records.ScoresThen: _f(nested="scores", plain="year"),
+            records.ScoreThen: _f(nested="subject", plain="score"),
             records.TypedBook: _f(plain="title kind quality level"),
             records.SeasonPlan: _f(
-                nested="activity gains work typed_teacher typed_book",
+                nested="activity gains gains_kept work typed_teacher typed_book",
                 plain="id character_id year season place_id teacher_id book_id "
-                "making_id source_ids "
+                "making_id source_ids stress_die botched "
                 "run_id goal applied missed days_away days_away_settled work_excused "
                 "parma_covers_students book_shared source_quality limit_lifted known "
                 "storyguide_id",
@@ -283,7 +287,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "vis_hungers secrets fatigue_counts_from "
                 "night_terrors_sleeping_until reserves_used_on wounds chirurgeon "
                 "physician magical_aid lingering_injury_aggravated dead_on "
-                "last_bound_check default_plan days_hurt goals",
+                "last_bound_check default_plan days_hurt goals scores_then",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"tradition_name "
                 f"year_of_birth apprenticed_at abandoned_at seasons_start_age {' '.join(CHARACTERISTICS)} "

@@ -21,7 +21,6 @@ from ..commands import (
     Refused,
     SeasonRuling,
     SetDefaultPlan,
-    auras_today,
 )
 from ..commands.season_plans import (
     BookTaken,
@@ -80,7 +79,7 @@ from .forms import (
 )
 from .lesson_questions import LESSONS_OFFERED
 from .lessons import read_lessons
-from .places import with_aura
+from .places import places_known
 from .reveals import Exposed, agreed_by_lessons, told_by_lessons
 from .season_plans import how_far
 from .season_questions import (
@@ -325,14 +324,6 @@ def _places(
         if place_id in named:
             return named, str(place_id)
     return {UNSAID: "Not said", **named}, UNSAID
-
-
-def places_known(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> dict[str, str]:
-    """Each Place `viewer` knows of, by id, said with its aura."""
-    with saga.snapshot():
-        auras = auras_today(saga, catalog, viewer).values()
-    known = {each.place.record.id: with_aura(each) for each in auras}
-    return dict(sorted(known.items(), key=lambda each: each[1].casefold()))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -769,7 +760,7 @@ def pick_activity(
         entries=(
             *extra,
             *(
-                _activity(asking.context.catalog, name, each.about, recent)
+                _activity(asking.context.catalog, name, each, recent)
                 for name, each in offered.items()
             ),
         ),
@@ -792,9 +783,9 @@ def pick_activity(
 
 
 def _activity(
-    catalog: Catalog, name: ActivityName, about: str, recent: list[str]
+    catalog: Catalog, name: ActivityName, offered: Offered, recent: list[str]
 ) -> Entry:
-    sort, label = SORTS[name], activity_label(name)
+    sort, label = SORTS[name], offered.label or activity_label(name)
     kind, source = SEASON_KINDS[sort.kind], catalog.cite(sort.citation)
     return Entry(
         key=name,
@@ -806,7 +797,7 @@ def _activity(
         details=Summary(
             title=label,
             facts=(Fact(label="Kind", value=kind), Fact(label="Source", value=source)),
-            description=about,
+            description=offered.about,
         ),
     )
 

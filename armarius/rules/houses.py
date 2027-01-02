@@ -84,6 +84,12 @@ def ex_house(name: str, house_id: str | None, catalog: Catalog) -> str:
     return f"{name} ex {house.label()}" if isinstance(house, House) else name
 
 
+def of_house(name: str, house_id: str | None, catalog: Catalog) -> str:
+    """The same in a sentence, such as "Severinus of House Bonisagus"."""
+    house = catalog.known(house_id or "")
+    return f"{name} of House {house.label()}" if isinstance(house, House) else name
+
+
 def open_houses(context: RuleContext) -> tuple[House, ...]:
     """The Houses they may join, by name. What a House gave them opens none."""
     without = _without_gifts(context)

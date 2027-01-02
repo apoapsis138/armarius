@@ -48,9 +48,12 @@ from ..rules import (
     COPYING_CITATION,
     EXPOSURE_CITATION,
     IGNORANCE_CITATION,
+    LAB_HELP_CITATION,
     NO_AURA,
+    OPENING_CITATION,
     PRACTICE_CITATION,
     READING_CITATION,
+    SPELLS_CITATION,
     TEACHING_CITATION,
     TRAINING_CITATION,
     VIS_STUDY_CITATION,
@@ -201,6 +204,10 @@ class Doing:
     #: The teacher or the book that isn't in the saga, for a season before play.
     typed_teacher: TypedTeacher | None = None
     typed_book: TypedBook | None = None
+    #: Where a study of raw vis before play was, and what its stress die came to.
+    vis_place_id: str | None = None
+    stress_die: int | None = None
+    botched: bool = False
     #: Whether it may be planned until done, which for a teacher or a Place that
     #: not everyone knows of would tell how long they go on.
     may_last: bool = True
@@ -305,6 +312,9 @@ SORTS: Final[Mapping[ActivityName, Sort]] = {
     "trained": Sort("study", TRAINING_CITATION),
     "writing": Sort("writing", WRITING_CITATION),
     "copying": Sort("writing", COPYING_CITATION),
+    "opening_the_arts": Sort("study", OPENING_CITATION),
+    "learning_spells_from_teacher": Sort("study", SPELLS_CITATION),
+    "lab_help": Sort("work", LAB_HELP_CITATION),
 }
 
 
@@ -319,6 +329,8 @@ class Offered:
 
     about: str
     reads: Reads
+    #: What it is called in the list; empty for what it is called anywhere.
+    label: str = ""
     #: None for what can't be anybody's default.
     usual: Usual | None = None
 
