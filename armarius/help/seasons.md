@@ -85,7 +85,7 @@ The storyguide can choose something else, which counts as a season of work whate
 - **Default Plan**, on a character's Planning chapter, is for that character, and comes first.
 - **Default Plans**, in [Saga Settings](help:saga-settings), are for every magus, companion or grog with no player. A character who belongs to a player or to the whole troupe has a player. One who can't do what is set, or doesn't have the Ability it is for, does as the rules suggest.
 
-A Guild Apprentice practices their craft instead, in the highest Craft or Profession they have (DE p. 84).
+A Guild Apprentice practices their highest Craft instead, if they have one (DE p. 84).
 
 Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 
