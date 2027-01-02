@@ -3,13 +3,13 @@ fact may wait on a condition, and a condition may ask for a fact."""
 
 from __future__ import annotations
 
-import itertools
-from collections.abc import Collection, Iterable
-from dataclasses import dataclass, fields
+from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Annotated, ClassVar, Final, Literal, get_args
 
 from ..records import (
     AbilityKey,
+    Art,
     SupernaturalRealm,
     check_catalog_id,
     check_int,
@@ -27,7 +27,6 @@ from .asking import (
     IsOfType,
     JudgedAtTable,
     WasAnswered,
-    never_both,
 )
 from .effects import HasState
 from .fact_names import ByName, NamedFact, facts_by_name
@@ -40,7 +39,6 @@ from .shapes import (
     check_counts,
     check_non_blank,
     check_trimmed,
-    folded,
     naming,
 )
 from .vocabulary import (
@@ -50,10 +48,6 @@ from .vocabulary import (
     StageShare,
     Tradition,
 )
-
-#: What says when a fact is so, and what says only how far it goes.
-_WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
-_HOW_FAR: Final = frozenset({"creation_only", "most_score", "share"})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -71,18 +65,6 @@ class AnyFact(NamedFact):
         asked = check_when(self.when)
         if any(isinstance(leaf, HasFact) for leaf in asked):
             raise ValueError("a fact can't depend on a fact")
-
-    def says_as(self, other: AnyFact, *, as_far: bool = False) -> bool:
-        """Whether the two say the same, whenever each is so, and if `as_far` go
-        equally far."""
-        return self._said(as_far) == other._said(as_far)
-
-    def _said(self, as_far: bool) -> tuple[object, ...]:
-        unsaid = _WHENEVER if as_far else _WHENEVER | _HOW_FAR
-        said = {each.name: getattr(self, each.name) for each in fields(self)}
-        if "detail" in said:
-            said["detail"] = folded(said["detail"])
-        return self.name, *(said[key] for key in said if key not in unsaid)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -365,6 +347,47 @@ class PondersUnreadBooks(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class StudiesTogether(AnyFact):
+    """Each Art or Ability of a group, studied alone, gives half the Source
+    Quality to every other. The group is Arts it names, or what fills blanks."""
+
+    name: ClassVar[Literal["studies_together"]] = "studies_together"
+    arts: tuple[Art, ...] = ()
+    #: The blanks that name the Abilities.
+    abilities: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if bool(self.arts) == bool(self.abilities):
+            raise ValueError("its group is either of Arts or of Abilities")
+        group = self.arts or self.abilities
+        if len(group) < 2 or len(set(group)) != len(group):
+            raise ValueError("a group is of two or more, each named once")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GivesInsight(AnyFact):
+    """Studying an Art from a book, a teacher or vis gives a point in each of
+    some Arts of the other kind, which they pick."""
+
+    name: ClassVar[Literal["gives_insight"]] = "gives_insight"
+    #: How many Forms a Technique gives one in, and Techniques a Form does.
+    forms: int
+    techniques: int
+
+    def __post_init__(self) -> None:
+        check_counts(self, "forms", "techniques", least=1)
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ImprovesOnceAYear(AnyFact):
+    """Study improves each Ability and Art of theirs in one season a year."""
+
+    name: ClassVar[Literal["improves_once_a_year"]] = "improves_once_a_year"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HungersForVis(AnyFact):
     """They need a pawn of vis of a Form each season, or lose a Long-Term
     Fatigue level that only one gives back."""
@@ -408,6 +431,20 @@ class AbilityFact(AnyFact):
         return self.target is not None and AbilityKey(self.target, self.detail).matches(
             ability
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StopsAt(AbilityFact):
+    """Study takes the Ability it names to a score of `most` and no further."""
+
+    name: ClassVar[Literal["stops_at"]] = "stops_at"
+    target: str
+    most: int
+    unless: str  #: When their storyguide may allow more: "if a friend helps them".
+
+    def __post_init__(self) -> None:
+        check_counts(self, "most", least=1)
+        AbilityFact.__post_init__(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -474,8 +511,13 @@ class Closes(FactOfBlank):
     #: Whether it closes every Ability but those `chosen`, and the Supernatural
     #: ones their Virtues give them.
     all_but_chosen: bool = False
+    #: Whether, in play, a teacher still teaches them an Ability it closes, and
+    #: nothing else does.
+    taught_in_play: bool = False
 
     def __post_init__(self) -> None:
+        if self.taught_in_play and not self.creation_only:
+            raise BadField("it has to be creation_only too", "taught_in_play")
         if self.apart_from is not None:
             check_catalog_id(self.apart_from, "apart_from")
         if self.all_but_chosen and not self.chosen:
@@ -496,6 +538,19 @@ class HalvedOutsideSpecialty(FactOfBlank):
     it doesn't apply."""
 
     name: ClassVar[Literal["halved_outside_specialty"]] = "halved_outside_specialty"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DecidedRollTeaches(FactOfBlank):
+    """A roll with the Ability it names gives `amount` experience in it if it
+    succeeds only for what this adds, and costs it if it fails only for what it takes."""
+
+    name: ClassVar[Literal["decided_roll_teaches"]] = "decided_roll_teaches"
+    amount: int
+
+    def __post_init__(self) -> None:
+        check_counts(self, "amount", least=1)
+        FactOfBlank.__post_init__(self)
 
 
 Fact = (
@@ -531,6 +586,11 @@ Fact = (
     | CannotOwnVis
     | HungersForVis
     | BoundToAura
+    | StudiesTogether
+    | GivesInsight
+    | ImprovesOnceAYear
+    | StopsAt
+    | DecidedRollTeaches
 )
 
 
@@ -629,20 +689,3 @@ def check_when(when: Asked | None) -> tuple[Part, ...]:
     if any(isinstance(leaf, HasScore | WasAnswered) for leaf in asked):
         raise BadField("only what an entry requires asks that", "when")
     return asked
-
-
-def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one copy of an entry could say the same thing twice,
-    whenever it is so, or if it gives The Gift and doesn't say what that adds."""
-    for one, other in itertools.combinations(facts, 2):
-        if one.says_as(other) and not never_both(one.if_chosen, other.if_chosen):
-            raise ValueError("the same fact is given twice")
-    felt = [
-        fact for fact in facts if isinstance(fact, FeltAs) and fact.manner == "the_gift"
-    ]
-    for gift in facts:
-        if isinstance(gift, HasTheGift) and not any(
-            fact.when in (None, gift.when) and fact.if_chosen in (None, gift.if_chosen)
-            for fact in felt
-        ):
-            raise ValueError("say how The Gift is felt, whenever they have it")

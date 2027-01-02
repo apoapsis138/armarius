@@ -14,7 +14,7 @@ from ..calendarium import SeasonYear, order_of
 from ..records import Book, BookWork, PlanSubject, SeasonPlan
 from ..rules import Making, RuleContext
 from ..store import SagaReads
-from .lessons import in_their_lesson
+from .lessons import in_their_lesson, in_their_year
 from .place_auras import church_quality
 from .reading import books_had, with_their_book
 
@@ -126,11 +126,13 @@ def in_their_season(
 ) -> RuleContext:
     """`context` with what others bring to what its character is to do by `plan`:
     the lesson they give or are in, the book they read or work on, the church they
-    worship in or what their storyguide says it is worth."""
+    worship in or what their storyguide says it is worth. It has what they study
+    earlier in that year too."""
     quality = plan.source_quality
     if plan.activity and plan.activity.name == "worship":
         quality = church_quality(plan.place_id, saga)
-    context = replace(context, season_quality=quality)
+    context = in_their_year(saga, context, _when(plan))
+    context = replace(context, season_quality=quality, limit_lifted=plan.limit_lifted)
     if plan.activity and plan.activity.is_reading:
         return with_their_book(saga, context, plan)
     if plan.activity and plan.activity.makes_book:

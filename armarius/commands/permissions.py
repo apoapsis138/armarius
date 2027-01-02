@@ -37,6 +37,7 @@ from .creation import (
     FinishCreation,
 )
 from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
+from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
 from .deleting import Delete
 from .disclosing import ForgetName
@@ -268,6 +269,7 @@ def _runs_the_character(
     viewer: Viewer,
     asked: AddRawVis
     | AwardConfidence
+    | ConfirmDecidedRoll
     | Delete
     | EditHermeticBackground
     | EditRawVis
@@ -454,6 +456,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SpendConfidence: _may_act_for,
     GiveGear: _may_act_for,
     AwardConfidence: _runs_the_character,
+    ConfirmDecidedRoll: _runs_the_character,
     AddCondition: _may_act_for,
     EditCondition: _may_act_for,
     EditHermeticBackground: _may_edit_background,
@@ -519,4 +522,5 @@ PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     SaveTraditionAndJoin: _HOUSE_RULE,
     DeleteHouseRule: _HOUSE_RULE,
     MoveHouseRules: "It moves a list of entries, which needs a limit of its own.",
+    ConfirmDecidedRoll: "It waits for an Ability to be rolled from the sheet.",
 }

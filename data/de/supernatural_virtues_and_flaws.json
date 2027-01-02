@@ -2844,11 +2844,22 @@
         {
           "name": "ponders_unread_books",
           "subjects": [
-            { "id": "ab_theology_christian" },
-            { "id": "ab_theology_islam" },
-            { "id": "ab_theology_judaism" },
-            { "id": "ab_dominion_lore" },
-            { "id": "ab_organization_lore", "detail": "Sufis" }
+            {
+              "id": "ab_theology_christian"
+            },
+            {
+              "id": "ab_theology_islam"
+            },
+            {
+              "id": "ab_theology_judaism"
+            },
+            {
+              "id": "ab_dominion_lore"
+            },
+            {
+              "id": "ab_organization_lore",
+              "detail": "Sufis"
+            }
           ]
         }
       ]
@@ -3099,12 +3110,14 @@
           }
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "5 experience points gained or lost when that made the difference",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "name": "decided_roll_teaches",
+          "chosen": "abilities",
+          "amount": 5
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Divine Powers that sense it",
           "moment": "Roll at the table",

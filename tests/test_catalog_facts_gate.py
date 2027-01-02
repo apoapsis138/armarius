@@ -22,7 +22,6 @@ RULES_DIR = Path(__file__).resolve().parent.parent / "armarius" / "rules"
 AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts on one shipped entry so far. Adding to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
-    "barred_from": "Stockade Parma Magica (DE p. 145) stops its holder suppressing their Parma",
     "weakened_by_circumstances": "Baneful Circumstances (DE p. 119) names its own",
 }
 #: Facts one entry of the book alone says, though a pack's could.
@@ -48,6 +47,10 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "reserves_of_strength": "the Virtue alone is drawn on once a day (DE p. 106)",
     "aggravated_by_botch": "Lingering Injury alone is worse for a botch (DE p. 135)",
     "ignores_the_gift": "Unaffected by The Gift alone says it of its holder (DE p. 114)",
+    "gives_insight": "Secondary Insight alone gives some (DE pp. 106-107)",
+    "improves_once_a_year": "Master of None alone limits it (DE pp. 136-137)",
+    "decided_roll_teaches": "Corrupted Abilities alone teaches by a roll (DE p. 123)",
+    "stops_at": "Gorgiastic alone stops an Ability at a score (DE p. 83)",
     "ponders_unread_books": "Wisdom from Ignorance alone learns from one (DE p. 116)",
 }
 #: Facts no shipped entry carries, each with the entries that will.
@@ -84,9 +87,9 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
     assert fact_problems(
         {**uses, "bars_positive_reputation": 1}, read, **approved_lists
     ) == ["bars_positive_reputation is on one entry and isn't approved"]
-    assert fact_problems({**uses, "barred_from": 2}, read, **approved_lists) == [
-        "barred_from is listed for one entry and isn't on just one"
-    ]
+    assert fact_problems(
+        {**uses, "weakened_by_circumstances": 2}, read, **approved_lists
+    ) == ["weakened_by_circumstances is listed for one entry and isn't on just one"]
     assert fact_problems(uses, read - {"opens"}, **approved_lists) == [
         "opens is read by nothing"
     ]

@@ -467,14 +467,16 @@ def test_a_seat_plans_and_shares_a_book_over_the_wire(path: Path, writer: Single
     command = build_command(asked, "ana")
     assert isinstance(command, PlanSeason) and command.book_id == "summa"
     assert command.activity == reads() and command.season == SPRING
-    ruled = {"days_away": 0, "work_excused": False, "shares_book": True}
+    ruled = {"days_away": 0, "work_excused": False, "shares_book": True} | {
+        "lifts_limit": True
+    }
     asked = decode_client_message(
         json.dumps({**said, **ruled, "type": "plan_season_ruled"}).encode()
     )
     assert isinstance(asked, PlanSeasonRuledMsg)
     command = build_command(asked, "sg")
     assert isinstance(command, PlanSeason) and command.ruling is not None
-    assert command.ruling.shares_book is True
+    assert command.ruling.shares_book is True and command.ruling.lifts_limit is True
     as_player = build_command(asked, "ana")
     assert_refused_unchanged(writer, path, as_player, reason="not permitted")
     # One that says nothing of it leaves what was ruled as it was.

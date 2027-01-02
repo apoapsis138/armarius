@@ -16,6 +16,7 @@ from ..records import Activity, ActivityName, PlanGain, PlanSubject
 from .breakdown import Line
 from .context import RuleContext
 from .exposure import unexposed
+from .season_study import studied
 from .study import Study, source_quality, study_gain
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import Effort, TimeLost
@@ -201,15 +202,20 @@ def _gains(
     limit: Callable[[PlanSubject], int | None] = lambda _: None,
 ) -> tuple[PlanGain, ...]:
     """Each subject has an Advancement Total of its own, "based on the assigned
-    Source Quality" (DE p. 377)."""
+    Source Quality" (DE p. 377). One that has all of it has the whole season."""
     study = _study(context, activity)
     if study is None:
         return ()
-    shares = activity.shares or (quality_to_share(context, activity),)
+    whole = quality_to_share(context, activity)
+    shares = activity.shares or (whole,)
+    if len(activity.subjects) == 1 and shares == (whole,):
+        (alone,) = activity.subjects
+        return studied(context, study, alone, lost, gain_limit=limit(alone))
     return tuple(
         PlanGain(subject=each, xp=gain.xp)
         for each, share in zip(activity.subjects, shares, strict=False)
-        if (
+        if each.key not in context.improved_this_year
+        and (
             gain := study_gain(
                 context, study, each, share, gain_limit=limit(each), lost=lost
             )

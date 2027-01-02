@@ -974,9 +974,14 @@ _V42 = (
     """,
 )
 
+#: What a season goes to may say which Arts Secondary Insight adds to and whether
+#: the Art read of is present, and its plan whether it may pass a score they would
+#: stop at. One saved before this says none of them, and is read so, as with `_V29`.
+_V43: tuple[str, ...] = ()
+
 #: A Season plan may have a Source Quality its storyguide gave. One kept without it
 #: reads as having none, as with `_V29`.
-_V43: tuple[str, ...] = ()
+_V44: tuple[str, ...] = ()
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -1023,4 +1028,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V41),
     _statements(_V42),
     _statements(_V43),
+    _statements(_V44),
 )

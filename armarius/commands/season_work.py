@@ -35,12 +35,14 @@ from ..rules import (
     gains_told,
     has_days,
     has_reached,
+    insight_hindrance,
     is_incapacitated,
     joined,
     points_needed,
     season_gains,
     season_hindrance,
     season_told,
+    studied_twice,
     time_lost,
     too_little_work,
     unsettled,
@@ -50,7 +52,7 @@ from ..rules import (
 from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
-from .lessons import lesson_given
+from .lessons import in_their_year, lesson_given
 from .making import in_their_season
 from .place_auras import church_quality
 
@@ -134,6 +136,8 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
             )
             if plan is not None:
                 context = in_their_season(saga, context, plan)
+            else:
+                context = in_their_year(saga, context, now)
             lost = time_lost(who, now, plan.days_away if plan else 0)
             hurt = days_hurt_after(context, last_night(now))
             gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
@@ -215,11 +219,12 @@ def spend_season(working: SeasonWorking) -> None:
         spending, key=lambda one: bool(one.planned and one.planned.is_taken)
     ):
         activity = None if each.problem else each.planned
+        if activity is None:
+            # What their storyguide ruled of it was for the plan alone.
+            bound = replace(each.context, limit_lifted=False, season_quality=None)
+            each = replace(each, context=bound)
         if activity is None and not is_incapacitated(each.who):
-            # What the season was to be worth is of what was planned for it.
-            context = replace(each.context, season_quality=None)
-            each = replace(each, context=context)
-            activity = default_activity(context)
+            activity = default_activity(each.context)
         if activity is not None or each.planned is not None:
             done.append(_outcome(working, each, activity))
         elif each.plan is not None:
@@ -539,9 +544,12 @@ def _next_to_spend(
         # Going on would tell a player of an aura they don't know of.
         return None
     taken = {when(each) for each in plans}
+    if insight_hindrance(context, activity):
+        activity = replace(activity, secondary_insight_arts=())
     again = replace(
         spent,
         id="",
+        activity=activity,
         applied=False,
         gains=(),
         days_away=0,
@@ -559,6 +567,7 @@ def _next_to_spend(
         if (
             more is not None
             and season not in taken
+            and not studied_twice(context, [more], plans)
             and (
                 spent.work_excused
                 or not too_little_work(context, season.year, activity, others=others)

@@ -322,6 +322,8 @@ FIELDS: Table = {
         "in_their_subject",
         "shares",
         "what",
+        "secondary_insight_arts",
+        "in_presence_of_art",
     ),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
@@ -382,6 +384,7 @@ FIELDS: Table = {
                     "parma_covers_students",
                     "book_shared",
                     "source_quality",
+                    "limit_lifted",
                 )
             },
             "place_id": Field("anyone", None, link=True),

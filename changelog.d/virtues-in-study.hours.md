@@ -1,0 +1,1 @@
+**Virtues and Flaws that change what a season teaches.** Elemental Magic, Magian Lineage, Secondary Insight and Study Bonus add their experience as the season ends. Master of None, Restricted Learning, Study Requirement, Suppressed Gift, Custos and Gorgiastic stop what they should (DE pp. 75-146).

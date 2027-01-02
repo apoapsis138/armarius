@@ -25,7 +25,9 @@ from ..catalog import (
 from ..records import (
     REALMS,
     STRONGEST_AURA,
+    AbilityKey,
     Activity,
+    Art,
     Book,
     BookWork,
     Character,
@@ -148,6 +150,8 @@ class StudyPart:
 
     source: StudySource
     role: StudyRole
+    #: Whether they study an Art where it is present.
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
         if self.role == "learner" and self.source == "writing":
@@ -237,6 +241,12 @@ class RuleContext:
     lesson: Lesson | None = None
     #: The book they are to read, if there is one and they have it.
     reading: Reading | None = None
+    #: What study improved earlier in the season's year, for one whom something
+    #: they hold allows that once a year.
+    improved_this_year: frozenset[Art | AbilityKey] = frozenset()
+    #: Whether their storyguide lets the season take them past a score that
+    #: something they hold stops them at.
+    limit_lifted: bool = False
     #: The book they are to write or copy, if anyone said.
     making: Making | None = None
     #: The Source Quality their season has from outside of them: what their

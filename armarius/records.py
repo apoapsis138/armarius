@@ -1202,6 +1202,12 @@ class Activity(Kept):
     shares: tuple[int, ...] = ()
     #: What Other work is, in its player's words; empty for anything else.
     what: str = ""
+    #: The Arts of the other kind that Secondary Insight gives them one experience
+    #: in each of, beside the Art they study (DE pp. 106-107).
+    secondary_insight_arts: tuple[Art, ...] = ()
+    #: Whether they read of an Art where it is present (DE p. 110), as a fire is
+    #: for Ignem.
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
         if self.makes_book:
@@ -1244,6 +1250,33 @@ class Activity(Kept):
                 raise ValueError(
                     "Only one who trains another says whose subject it is."
                 )
+        self._check_insight()
+        _check_flag(self.in_presence_of_art, "in_presence_of_art")
+        if self.in_presence_of_art and not (self.is_reading and self.studies_art):
+            raise ValueError("Only one who reads of an Art is in its presence.")
+
+    def _check_insight(self) -> None:
+        picks = self.secondary_insight_arts
+        _check_distinct(picks, "secondary_insight_arts")
+        if not picks:
+            return
+        if not self.studies_art:
+            raise ValueError("Only one who studies an Art picks others beside it.")
+        others = FORMS if self.subjects[0].art in TECHNIQUES else TECHNIQUES
+        if not set(picks) <= set(others):
+            raise ValueError(
+                "The Arts picked are of the other kind than the one studied."
+            )
+
+    @property
+    def studies_art(self) -> bool:
+        """Whether it is learning an Art from a book or a teacher."""
+        return self.name in ("reading", "taught") and self.subjects[0].art is not None
+
+    @property
+    def learnt(self) -> tuple[PlanSubject, ...]:
+        """What it teaches whoever does it. Work on a book has that in its plan."""
+        return self.exposure or self.subjects
 
     def _check_shares(self) -> None:
         shared = self.name == "adventure" or (
@@ -1394,9 +1427,18 @@ class SeasonPlan(Record):
     #: The Source Quality their storyguide gives it: an Adventure's, or one of
     #: Practice that the book lets be other than the usual. None if they gave none.
     source_quality: int | None = None
+    #: Whether their storyguide lets it take them past a score that something
+    #: they hold stops them at.
+    limit_lifted: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
+
+    @property
+    def learnt(self) -> tuple[PlanSubject, ...]:
+        if self.work is not None:
+            return self.work.exposure
+        return self.activity.learnt if self.activity else ()
 
     def is_joined_by(self, student: SeasonPlan) -> bool:
         """Whether whoever has the plan `student` is to be in the lesson that
@@ -1432,6 +1474,7 @@ class SeasonPlan(Record):
             or self.book_id
             or self.book_shared
             or self.work_excused
+            or self.limit_lifted
             or self.work
         ):
             raise ValueError(
@@ -1452,6 +1495,7 @@ class SeasonPlan(Record):
             if ruled is None:
                 raise ValueError("Only an Adventure or Practice is given a quality.")
             _check_up_to(self.source_quality, "Its Source Quality", *ruled)
+        _check_flag(self.limit_lifted, "limit_lifted")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):

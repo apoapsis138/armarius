@@ -11,6 +11,7 @@ from .context import RuleContext
 from .counted_xp import ability_score, art_score, counted_art_xp, counted_xp
 from .ledger import label_of
 from .modifiers import has_the_gift
+from .openings import untaught_closer
 from .traditions import TAUGHT_CITATION, Hindrance, arts_hindrance
 
 
@@ -42,8 +43,11 @@ def is_language(context: RuleContext, ability_id: str) -> bool:
     return isinstance(ability, Ability) and ability.is_language
 
 
-def closed(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
-    """What keeps them from learning the subject in play; None if nothing does."""
+def closed(
+    context: RuleContext, subject: PlanSubject, *, taught: bool = False
+) -> Hindrance | None:
+    """What keeps them from learning the subject in play, where `taught` says
+    that a teacher teaches them it; None if nothing does."""
     if subject.ability_id is None:
         if not has_the_gift(context):
             who = context.character.name or UNNAMED
@@ -58,9 +62,14 @@ def closed(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
     if why := blank_problem(ability, subject.detail):
         return Hindrance(words=why, citation=ability.citation)
     access = ability_access(context, ability, "in_play", subject.detail)
-    if access.allowed:
+    if not access.allowed:
+        return Hindrance(words=access.words, citation=access.citation)
+    if taught or not (by := untaught_closer(context, ability, subject.detail)):
         return None
-    return Hindrance(words=access.words, citation=access.citation)
+    words = (
+        f"{by.label} lets only a teacher teach them {ability.label(subject.detail)}."
+    )
+    return Hindrance(words=words, citation=by.citation)
 
 
 def is_first_learned(context: RuleContext, subject: PlanSubject) -> bool:
