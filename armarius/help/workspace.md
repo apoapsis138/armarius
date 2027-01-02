@@ -710,6 +710,11 @@ The character's player and their storyguide make these changes. Right-click a ro
 
 A character who is In Play can [spend a season reading](help:ways-reading) any book they own, or one of their covenant's. Choose a book to see in the Inspector what a season with it **Would give** them, or **✘** and why it would give nothing. Plan the season in their **Planning** chapter.
 
+### Writing and copying a book
+<!-- help: making-books -->
+
+A character who is In Play can spend seasons [writing](help:ways-writing) a book or [copying](help:ways-copying) one. When it is finished it joins the books they own. Until then, only their player and the storyguide see it, and nobody can read it.
+
 ### Summae and tractatus
 <!-- help: book-kinds -->
 
@@ -728,7 +733,7 @@ There are two kinds of book, and either is about one Art or Ability (DE p. 378):
 ### Corrupted books
 <!-- help: corrupted-books -->
 
-A book copied by someone without the right skills is corrupted, and "a corrupted text is useless" (DE p. 380). Tick **Corrupted** to mark one. Its **Condition** then says **✘ Corrupted**.
+A book copied by someone without the right skills is corrupted, and "a corrupted text is useless" (DE p. 380). Nobody can study one, and every copy made from it is corrupted too. Armarius marks a copy when its [scribe lacks a skill](help:ways-copying). Tick **Corrupted** to mark one. Its **Condition** then says **✘ Corrupted**.
 
 # Secrets and Known
 <!-- help: tab-secrets -->

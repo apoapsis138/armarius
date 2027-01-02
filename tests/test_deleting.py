@@ -249,6 +249,7 @@ LINKS = {
     "overflow.record_id": "what no table places yet, which goes with them",
     "place.id": "a Place's own row, which no character's delete touches",
     "book.author_id": "set to nobody, and a book another holds stays as it was",
+    "book.maker_id": "set to nobody, so that one another holds is never finished",
     "book.character_id": "the books they hold, which go with them",
     "book.id": "a book's own row, which goes if they hold it",
     "season_plan.character_id": "their own plans, which go with them",
@@ -257,7 +258,7 @@ LINKS = {
 }
 #: Every kind of record, and how it may name a character.
 KINDS_NAME_THEM = {
-    "book": "character_id and author_id, in LINKS",
+    "book": "character_id, author_id and maker_id, in LINKS",
     "calendar_entry": "never",
     "character": "parens_id and sigil_holder_id, in LINKS; as the medic of another, whose wounds "
     "they then tend no more",

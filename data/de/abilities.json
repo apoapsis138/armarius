@@ -422,6 +422,7 @@
       "name": "Dominion Lore",
       "type": "arcane",
       "needs_experience": true,
+      "lore_of": "divine",
       "specialties": [
         "angels",
         "saints",
@@ -558,6 +559,7 @@
       "name": "Faerie Lore",
       "type": "arcane",
       "needs_experience": true,
+      "lore_of": "faerie",
       "specialties": [
         "faerie forests",
         "faerie mounds",
@@ -756,6 +758,7 @@
       "name": "Infernal Lore",
       "type": "arcane",
       "needs_experience": true,
+      "lore_of": "infernal",
       "specialties": [
         "demons",
         "undead",
@@ -890,6 +893,7 @@
       "name": "Magic Lore",
       "type": "arcane",
       "needs_experience": true,
+      "lore_of": "magic",
       "specialties": [
         "creatures",
         "magical traditions",
@@ -1103,6 +1107,7 @@
       "name": "Profession: {type}",
       "type": "general",
       "needs_experience": false,
+      "copying_detail": "Scribe",
       "text": "The ability to do a job which does not involve making something. Examples include jongleur, marshal, reeve, sailor, steward, teamster, and washerwoman.\n\n*Specialties* depend on the profession.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 170,

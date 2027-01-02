@@ -883,6 +883,15 @@ _V40 = (
     """,
 )
 
+#: A book still being written or copied keeps who is at it, and a Season plan the
+#: book it makes. Neither has any in a saga that is brought up to this.
+_V41 = (
+    "ALTER TABLE book ADD COLUMN maker_id TEXT REFERENCES character (id)",
+    "CREATE INDEX book_maker ON book (maker_id)",
+    "ALTER TABLE season_plan ADD COLUMN making_id TEXT REFERENCES book (id)",
+    "CREATE INDEX season_plan_making ON season_plan (making_id)",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -925,4 +934,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V38),
     _statements(_V39),
     _statements(_V40),
+    _statements(_V41),
 )

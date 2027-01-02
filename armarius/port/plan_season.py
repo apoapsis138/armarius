@@ -23,7 +23,12 @@ from ..commands import (
     SetDefaultPlan,
     auras_today,
 )
-from ..commands.season_plans import BookTaken, TooLittleWork, home_place
+from ..commands.season_plans import (
+    BookTaken,
+    TooLittleWork,
+    has_same_book,
+    home_place,
+)
 from ..commands.season_work import order_of, season_problem, when
 from ..records import (
     LAST_YEAR,
@@ -53,6 +58,7 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
+from .book_questions import BOOKS_OFFERED, the_work
 from .creation import called, text
 from .entry_choices import Asking
 from .forms import (
@@ -83,7 +89,11 @@ from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
 
 #: Each thing a season may be spent at, in the order they are offered.
-OFFERED: Final[Mapping[ActivityName, Offered]] = {**SOLITARY, **LESSONS_OFFERED}
+OFFERED: Final[Mapping[ActivityName, Offered]] = {
+    **SOLITARY,
+    **LESSONS_OFFERED,
+    **BOOKS_OFFERED,
+}
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
@@ -197,6 +207,9 @@ class PlanSeasonForm:
                 book_id=starts.book_id if starts else None,
                 teacher_id=starts.teacher_id if starts else None,
                 covers=starts.parma_covers_students if starts else True,
+                work=starts.work if starts else None,
+                making_id=starts.making_id if starts else None,
+                source_ids=starts.source_ids if starts else (),
                 changes=changing if held and held.activity else (),
             )
             # A lesson was where its teacher was, which anything else isn't.
@@ -217,7 +230,8 @@ class PlanSeasonForm:
             held=held,
             was=was,
             run=changing if len(changing) > 1 else (),
-            fixed=next_season(season) in [when(each) for each in run],
+            fixed=next_season(season) in [when(each) for each in run]
+            or bool(held and held.work and len(run) > 1),
             places=places,
             place=place,
             asks=asks,
@@ -299,7 +313,8 @@ class _Planning:
     was: Activity | None
     #: What it changes of a run; empty unless it changes the rest of one.
     run: tuple[SeasonPlan, ...]
-    #: Whether the next season is planned in the same run.
+    #: Whether the next season is planned in the same run, or for work on a book,
+    #: any later one.
     fixed: bool
     places: Mapping[str, str]
     place: str
@@ -322,8 +337,9 @@ class _Planning:
         doing = self.asks[name](asking, at) if name else Doing()
         activity, tables = doing.activity, doing.tables
         place = self._place(asking, doing)
-        times, until = self._length(asking, doing, at)
+        doing, times, until = self._length(asking, doing, at)
         days = self._days_away(asking, season)
+        tables += self._the_work(doing, at, days)
         if season is None or activity is None or asking.problem:
             return replace(asking.asked(), tables=tables), None
         at_place = None if place == _UNSAID else place
@@ -345,6 +361,9 @@ class _Planning:
             teacher_id=doing.teacher_id,
             teaches=doing.teaches,
             parma_covers_students=doing.covers,
+            work=doing.work,
+            making_id=doing.making_id,
+            source_ids=doing.source_ids,
         )
         command, judged = self._ruled(asking, command, doing, days)
         refusal = judged if isinstance(judged, Refusal) else None
@@ -377,6 +396,16 @@ class _Planning:
             ),
             doing.partner.with_both(command) if doing.partner else command,
         )
+
+    def _the_work(
+        self, doing: Doing, season: SeasonYear, days: int
+    ) -> tuple[SectionView, ...]:
+        """What becomes of the book they write or copy, for an asker shown it."""
+        if doing.making is None or not doing.knows_source:
+            return ()
+        context = doing.around(self.found.context, season, shared=True)
+        away = days if 0 <= days <= days_in(season) else 0
+        return the_work(context, time_lost(context.character, season, away))
 
     def _ruled(
         self,
@@ -464,9 +493,15 @@ class _Planning:
 
     def _length(
         self, asking: Asking, doing: Doing, season: SeasonYear
-    ) -> tuple[int, int | None]:
-        """How many seasons it is for, or the score it goes on to."""
-        goal = self.held.goal if self.held and self.run else None
+    ) -> tuple[Doing, int, int | None]:
+        """What they do and how many seasons it is for, or the score it goes on to.
+        Work on a book goes on until that is done."""
+        held = self.held
+        goal = held.goal if held and self.run else None
+        endless = bool(held and held.work and held.work.until_done)
+        keeps = bool(goal)
+        if doing.work:
+            keeps = endless
         offered = {
             _ONCE: "This season only",
             _SEVERAL: "Several seasons",
@@ -475,17 +510,31 @@ class _Planning:
         if self.run:
             # It changes the seasons there are, and adds and drops none.
             many = f"This season and {len(self.run) - 1} after it"
-            goes_on = goal and doing.may_last
+            goes_on = keeps and doing.may_last
             offered = {_UNTIL: offered[_UNTIL]} if goes_on else {_REST: many}
         elif self.fixed:
             offered = {_ONCE: offered[_ONCE]}
-        elif doing.partner or not doing.may_last:
-            offered.pop(_UNTIL)
-        picked = asking.pick("for", "For", offered, next(iter(offered)))
+        else:
+            if doing.once:
+                offered.pop(_SEVERAL)
+            if doing.partner or not doing.may_last:
+                offered.pop(_UNTIL)
+        start = next(iter(offered))
+        if doing.work and endless and _UNTIL in offered:
+            start = _UNTIL
+        picked = asking.pick("for", "For", offered, start)
+        if doing.work:
+            lasts = picked == _UNTIL
+            if self.fixed and not self.run and held:
+                # One season of a run stays in it while it is for the same book.
+                lasts = endless and has_same_book(
+                    held, doing.work, doing.making_id, doing.source_ids
+                )
+            doing = replace(doing, work=replace(doing.work, until_done=lasts))
         if picked == _SEVERAL:
-            return asking.number("times", "Seasons", 2), None
-        if picked != _UNTIL:
-            return 1, None
+            return doing, asking.number("times", "Seasons", 2), None
+        if picked != _UNTIL or doing.work:
+            return doing, 1, None
         context = doing.around(self.found.context, season, shared=True)
         activity = doing.activity
         scores = (
@@ -503,7 +552,7 @@ class _Planning:
             if self.run:
                 said += f" {len(self.run)} are planned."
             asking.questions[-1] = replace(last, note=said)
-        return 1, until
+        return doing, 1, until
 
     def _days_away(self, asking: Asking, season: SeasonYear | None) -> int:
         """How many days of it they are away, which only their storyguide says."""
@@ -623,7 +672,11 @@ def would_give(
     gains = season_gains(context, activity, lost)
     after = replace(context, character=with_gains(context.character, gains))
     given = {each.subject.key: each.xp for each in gains}
-    exposed = " (your Exposure)" if activity.is_given else ""
+    learnt = activity.exposure or activity.subjects
+    if context.making:
+        learnt = context.making.work.exposure
+    is_work = activity.is_given or activity.makes_book
+    exposed = " (your Exposure)" if is_work else ""
     columns = ("Art or Ability", "Experience", "Score now", "Score after")
     return (
         SectionView(
@@ -643,7 +696,7 @@ def would_give(
                         ),
                     ),
                 )
-                for place, each in enumerate(activity.exposure or activity.subjects)
+                for place, each in enumerate(learnt)
             ),
             notes=(lost.words,) if lost.words else (),
         ),

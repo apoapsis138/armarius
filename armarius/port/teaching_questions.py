@@ -397,14 +397,20 @@ class _InIt:
 
 
 def asked_whose_subject(
-    asking: Asking, teacher: RuleContext, subject: PlanSubject, *, now: bool
+    asking: Asking,
+    teacher: RuleContext,
+    subject: PlanSubject,
+    *,
+    does: str = "trains",
+    now: bool,
 ) -> bool:
-    """Whether a lesson is in the subject its teacher concentrates on."""
+    """Whether a lesson, or the book they write, is in the subject its teacher
+    concentrates on."""
     return asking.yes(
         # An answer given of one lesson says nothing of another.
         f"their_subject {teacher.character.id} {subject_key(subject)}",
         "In the subject they concentrate on",
-        f"{teacher.character.name or UNNAMED} trains best in that.",
+        f"{teacher.character.name or UNNAMED} {does} best in that.",
         now,
     )
 
