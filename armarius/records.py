@@ -983,7 +983,22 @@ ActivityName = Literal[
     "adventure",
     "worship",
     "other",
+    "opening_the_arts",
+    "learning_spells_from_teacher",
+    "lab_help",
 ]
+
+#: The lessons only a magus gives (DE pp. 251, 270), which have one name for both
+#: who gives one and who takes it. Whoever gives it is exposed to something.
+HERMETIC_LESSONS: Final[frozenset[ActivityName]] = frozenset(
+    ("opening_the_arts", "learning_spells_from_teacher")
+)
+#: What a season goes to only before play.
+ONLY_BEFORE_PLAY: Final[frozenset[ActivityName]] = frozenset(
+    (*HERMETIC_LESSONS, "lab_help")
+)
+#: The most spells one season of them teaches: more than any Lab Total holds.
+MOST_SPELLS_TAUGHT: Final = 50
 
 #: Each way of giving a lesson, and what its students do (DE pp. 377-378).
 LESSONS: Mapping[ActivityName, ActivityName] = MappingProxyType(
@@ -1013,6 +1028,9 @@ MOST_SHARES: Final = 20
 RULED_QUALITY: Final[Mapping[ActivityName, tuple[int, int]]] = MappingProxyType(
     {"practice": (4, 8), "adventure": (5, 10)}
 )
+
+#: The activities that are all Exposure, split between up to `MOST_SUBJECTS`.
+_EXPOSES: Final[frozenset[ActivityName]] = frozenset(("exposure", "other", "lab_help"))
 
 #: The longest that Other work is described.
 MOST_WORK_WORDS: Final = 200
@@ -1224,11 +1242,16 @@ class Activity(Kept):
     #: Whether they study an Art from a book or vis where it is present (DE p.
     #: 110), as a fire is for Ignem.
     in_presence_of_art: bool = False
+    #: The spells their teacher teaches them, each once (DE p. 251).
+    spells: tuple[TakenEntry, ...] = ()
 
     def __post_init__(self) -> None:
-        if self.makes_book:
+        if self.makes_book or self.name in HERMETIC_LESSONS:
             if self.subjects:
-                raise ValueError("Work on a book has its subjects in its plan.")
+                raise ValueError(
+                    "Work on a book has its subjects in its plan, and opening the "
+                    "Arts or teaching spells has none."
+                )
         else:
             # Nobody says what an Adventure taught before they know what it gives.
             least = 0 if self.name == "adventure" else 1
@@ -1245,14 +1268,15 @@ class Activity(Kept):
                 raise ValueError("What the work is must be on one line.")
         elif self.what:
             raise ValueError("Only Other work is described.")
-        splits = self.name in SHARED_OUT or self.name in ("exposure", "other")
+        splits = self.name in SHARED_OUT or self.name in _EXPOSES
         if not splits and len(self.subjects) > 1:
             raise ValueError("A lesson or a book has one subject.")
         is_training = self.name in ("training", "trained")
         if is_training and any(each.art for each in self.subjects):
             raise ValueError("Nobody is trained in an Art.")
-        most = MOST_SUBJECTS if self.name == "teaching" else 0
-        if not min(most, 1) <= len(self.exposure) <= most:
+        teaches = self.name == "teaching"
+        most = MOST_SUBJECTS if teaches or self.name in HERMETIC_LESSONS else 0
+        if not teaches <= len(self.exposure) <= most:
             raise ValueError(
                 "One who teaches, and nobody else, says what exposes them."
             )
@@ -1267,6 +1291,7 @@ class Activity(Kept):
                     "Only one who trains another says whose subject it is."
                 )
         self._check_vis()
+        self._check_spells()
         self._check_insight()
         _check_flag(self.in_presence_of_art, "in_presence_of_art")
         if self.in_presence_of_art and not (self.studies_art and not self.is_taken):
@@ -1284,6 +1309,17 @@ class Activity(Kept):
         if len(self.vis) > MOST_VIS_LOTS:
             raise ValueError(f"A season uses at most {MOST_VIS_LOTS} lots of vis.")
         _check_distinct([each.lot_id for each in self.vis], "vis")
+
+    def _check_spells(self) -> None:
+        most = MOST_SPELLS_TAUGHT if self.name == "learning_spells_from_teacher" else 0
+        if not min(most, 1) <= len(self.spells) <= most:
+            raise ValueError("A season of learning spells, and no other, says which.")
+        _check_distinct([each.id for each in self.spells], "spells")
+        if any(
+            each.choices or each.grant or each.copy_id or each.realm
+            for each in self.spells
+        ):
+            raise ValueError("A spell taught is no Virtue or Flaw.")
 
     @property
     def studies_vis(self) -> bool:
@@ -1329,11 +1365,15 @@ class Activity(Kept):
     @property
     def is_given(self) -> bool:
         """Whether it is giving a lesson to others."""
+        if self.name in HERMETIC_LESSONS:
+            return bool(self.exposure)
         return self.name in LESSONS
 
     @property
     def is_taken(self) -> bool:
         """Whether it is being a student in another's lesson."""
+        if self.name in HERMETIC_LESSONS:
+            return not self.exposure
         return self.name in LESSONS.values()
 
     @property
@@ -1361,11 +1401,22 @@ class Activity(Kept):
     def is_only_planned(self) -> bool:
         """Whether nobody does it by default, as it needs something said of the one
         season."""
-        says_more = self.studies_vis or self.name == "adventure"
+        says_more = (
+            self.studies_vis
+            or self.name == "adventure"
+            or self.name in ONLY_BEFORE_PLAY
+        )
         return self.is_given or self.turns_on_others or says_more
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
+        if self.name in HERMETIC_LESSONS:
+            return (
+                self.name == taken.name
+                and self.spells == taken.spells
+                and bool(self.exposure)
+                and not taken.exposure
+            )
         return LESSONS.get(self.name) == taken.name and (
             self.subjects[0].key == taken.subjects[0].key
         )
@@ -1378,8 +1429,10 @@ def is_same_activity(one: Activity | None, other: Activity | None) -> bool:
         return False
     if one.name == other.name == "adventure":
         return True
-    return one.name == other.name and (
-        {each.key for each in one.subjects} == {each.key for each in other.subjects}
+    return (
+        (one.name, one.is_given) == (other.name, other.is_given)
+        and {each.key for each in one.subjects} == {each.key for each in other.subjects}
+        and set(one.spells) == set(other.spells)
     )
 
 
@@ -1419,23 +1472,49 @@ MOST_TYPED_COMMUNICATION: Final = 5
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TypedLabTotal(Kept):
+    """A typed teacher's Lab Total in one Technique and Form (DE p. 251)."""
+
+    technique: Technique
+    form: Form
+    total: int
+
+    def __post_init__(self) -> None:
+        if self.technique not in TECHNIQUES or self.form not in FORMS:
+            raise ValueError("A Lab Total is of a Technique and a Form.")
+        _check_up_to(self.total, "A teacher's Lab Total", 0, MOST_BOOK_FIGURE)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TypedTeacher(Kept):
     """Who taught a character in a season before play, where nobody in the saga
-    did: what of them the lesson turns on (DE pp. 377-378)."""
+    did: what of them the lesson turns on (DE pp. 251, 270, 377-378)."""
 
     name: str
-    #: Their score in what they taught.
-    score: int
+    #: Their score in what they taught; None for one who opened Arts or taught
+    #: spells.
+    score: int | None = None
     #: What one who taught a class had to teach with; None for one who trained.
     communication: int | None = None
     teaching: int | None = None
     #: Whether their own Parma Magica keeps a student's Gift from them (DE p. 146).
     has_parma: bool = False
+    #: The Arts one who opened a student's was below 5 in.
+    below_five: tuple[Art, ...] = ()
+    #: The Lab Total of one who taught spells in each Technique and Form they did.
+    lab_totals: tuple[TypedLabTotal, ...] = ()
 
     def __post_init__(self) -> None:
         _check_typed_name(self.name, "A teacher's name")
         _check_flag(self.has_parma, "Whether a teacher has Parma Magica")
-        _check_up_to(self.score, "A teacher's score", 1, MOST_BOOK_FIGURE)
+        if self.score is not None:
+            _check_up_to(self.score, "A teacher's score", 1, MOST_BOOK_FIGURE)
+        if not set(self.below_five) <= set(ARTS):
+            raise ValueError("A teacher is below 5 only in an Art.")
+        _check_distinct(self.below_five, "below_five")
+        _check_distinct(
+            [(each.technique, each.form) for each in self.lab_totals], "lab_totals"
+        )
         if (self.communication is None) != (self.teaching is None):
             raise ValueError("A teacher has both Communication and Teaching.")
         if self.communication is not None:
@@ -1614,6 +1693,14 @@ class SeasonPlan(Record):
                 raise ValueError("Only a student with no other teacher has one typed.")
             if (doing.name == "taught") != (who.teaching is not None):
                 raise ValueError("Only one who teaches a class has Teaching typed.")
+            if (doing.name in HERMETIC_LESSONS) != (who.score is None):
+                raise ValueError("A teacher of a subject has a score in it.")
+            if who.has_parma and doing.name in HERMETIC_LESSONS:
+                raise ValueError("Parma Magica bears on no such lesson.")
+            if who.below_five and doing.name != "opening_the_arts":
+                raise ValueError("Only one who opened Arts has any below 5 typed.")
+            if bool(who.lab_totals) != bool(doing.spells):
+                raise ValueError("Only one who teaches spells has Lab Totals typed.")
         reads_typed = doing and doing.is_reading and not self.book_id
         if self.typed_book is not None and not reads_typed:
             raise ValueError("Only a reader with no other book has one typed.")

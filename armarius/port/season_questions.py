@@ -48,9 +48,12 @@ from ..rules import (
     COPYING_CITATION,
     EXPOSURE_CITATION,
     IGNORANCE_CITATION,
+    LAB_HELP_CITATION,
     NO_AURA,
+    OPENING_CITATION,
     PRACTICE_CITATION,
     READING_CITATION,
+    SPELLS_CITATION,
     TEACHING_CITATION,
     TRAINING_CITATION,
     VIS_STUDY_CITATION,
@@ -305,6 +308,9 @@ SORTS: Final[Mapping[ActivityName, Sort]] = {
     "trained": Sort("study", TRAINING_CITATION),
     "writing": Sort("writing", WRITING_CITATION),
     "copying": Sort("writing", COPYING_CITATION),
+    "opening_the_arts": Sort("study", OPENING_CITATION),
+    "learning_spells_from_teacher": Sort("study", SPELLS_CITATION),
+    "lab_help": Sort("work", LAB_HELP_CITATION),
 }
 
 
@@ -319,6 +325,8 @@ class Offered:
 
     about: str
     reads: Reads
+    #: What it is called in the list; empty for what it is called anywhere.
+    label: str = ""
     #: None for what can't be anybody's default.
     usual: Usual | None = None
 

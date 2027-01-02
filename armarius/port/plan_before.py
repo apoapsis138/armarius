@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 from ..calendarium import SeasonYear
-from ..catalog import Catalog
+from ..catalog import Catalog, Spell
 from ..commands import (
     Command,
     KnownSources,
@@ -29,7 +29,14 @@ from ..commands.creation_replay import is_others_to_plan, reader_of
 from ..commands.creation_seasons import refuse_lived, refuse_start
 from ..commands.season_plans import BookTaken, TooLittleWork
 from ..commands.season_work import when
-from ..records import RULED_QUALITY, Activity, ActivityName, Character, SeasonPlan
+from ..records import (
+    HERMETIC_LESSONS,
+    RULED_QUALITY,
+    Activity,
+    ActivityName,
+    Character,
+    SeasonPlan,
+)
 from ..rules import (
     RuleContext,
     SeasonBefore,
@@ -42,10 +49,16 @@ from ..rules import (
 )
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
-from .before_questions import BEFORE_OFFERED
 from .creation import called
 from .entry_choices import Asking
+from .form_box import ticking
 from .forms import Answer, Asked, FormRequest
+from .hermetic_questions import (
+    deficiencies_left,
+    offered_before,
+    opening_says,
+    spells_say,
+)
 from .parens import filii, parens_told
 from .plan_season import (
     RULING,
@@ -56,7 +69,7 @@ from .plan_season import (
     pick_activity,
     places_known,
 )
-from .season_questions import Asks, Doing, Planner
+from .season_questions import Asks, Doing, Offered, Planner
 from .shared_questions import CHURCH, QUALITY_NOTES, quality_key
 from .sheet import SeenContext
 from .subject import Subject, character_read, subject
@@ -117,6 +130,7 @@ class PlanBeforeForm:
                 seen=as_seen(then.character, found.standing, lambda _: True),
                 catalog=catalog,
             )
+            offered = offered_before(began)
             asks = asks_of(
                 saga,
                 Planner(
@@ -125,7 +139,7 @@ class PlanBeforeForm:
                 began_from(
                     held.activity if held else None, held, (held,) if held else ()
                 ),
-                BEFORE_OFFERED,
+                offered,
             )
             places = places_known(saga, viewer, catalog)
         planning = _Before(
@@ -134,6 +148,7 @@ class PlanBeforeForm:
             began=began,
             sources=sources.known(),
             places=places,
+            offered=offered,
             asks=asks,
             parens_kept=told,
         )
@@ -143,6 +158,7 @@ class PlanBeforeForm:
             asks=lambda given: planning.worked_out(given)[0],
             build=lambda given: answered(planning.worked_out(given)[1]),
             confirm="Save",
+            tick=lambda _given, _key, value, _others: ticking(value),
         )
 
 
@@ -156,6 +172,7 @@ class _Before:
     began: SeasonBefore
     sources: KnownSources
     places: Mapping[str, str]
+    offered: Mapping[ActivityName, Offered]
     asks: Mapping[ActivityName, Asks]
     #: Who the parens who teaches them that season is, if the asker can't read them
     #: or doesn't plan their seasons.
@@ -166,9 +183,6 @@ class _Before:
     ) -> tuple[Asked, PlanSeasonBefore | None]:
         """A lesson from a parens whom the asker doesn't plan for, which they may
         only keep or do something else in place of."""
-        about = joined(
-            [subject_label(self.found.context, each) for each in lesson.subjects]
-        )
         command = PlanSeasonBefore(
             actor=self.found.actor,
             read=self.found.read,
@@ -179,10 +193,14 @@ class _Before:
         spent = self._spent(command)
         if isinstance(spent, Refusal):
             asking.wrong(str(spent))
+        elif lesson.name == "opening_the_arts":
+            opening_says(asking, spent[0])
         else:
-            asking.says.append(_expected(spent[0]))
-        intro = f"{self.parens_kept} teaches {about}."
-        return replace(asking.asked(), intro=intro), command
+            asking.says.append(expected(spent[0]))
+        does = f"teaches {joined(about(self.found.context, lesson))}"
+        if lesson.name == "opening_the_arts":
+            does = "opens their Arts"
+        return replace(asking.asked(), intro=f"{self.parens_kept} {does}."), command
 
     def worked_out(
         self, given: Mapping[str, Answer]
@@ -192,7 +210,7 @@ class _Before:
         asking, season = Asking(self.began.context, given), self.began.season
         held = self.began.plan.activity if self.began.plan else None
         now = held.name if held else ""
-        name = pick_activity(asking, self.plans, now, offered=BEFORE_OFFERED)
+        name = pick_activity(asking, self.plans, now, offered=self.offered)
         if self.parens_kept is not None and held and name == now:
             return self._kept(asking, held)
         doing = self.asks[name](asking, season) if name else Doing()
@@ -202,14 +220,16 @@ class _Before:
             place_id = asking.pick(
                 CHURCH, "Place", named, doing.church, unmade="(choose the Place...)"
             )
-        times = asking.number("times", "Seasons in a row", 1)
+        times = 1
+        if name not in HERMETIC_LESSONS:
+            times = asking.number("times", "Seasons in a row", 1)
         before = len(asking.questions)
         rules = self.found.standing == "storyguide"
         if rules and name and name in RULED_QUALITY and doing.quality is not None:
             asking.number(
                 quality_key(name), "Source Quality", doing.quality, QUALITY_NOTES[name]
             )
-        command = None
+        command, advice = None, ""
         if doing.activity is not None and not asking.problem:
             command = PlanSeasonBefore(
                 actor=self.found.actor,
@@ -229,11 +249,11 @@ class _Before:
             if isinstance(stops := self._spent(command), Refusal):
                 asking.wrong(str(stops))
             elif doing.activity.is_taken:
-                asking.says += [_quality(stops[0]), _expected(stops[0])]
+                advice = _comes_to(asking, stops[0])
         if len(asking.questions) > before:
             first = asking.questions[before]
             asking.questions[before] = replace(first, heading=RULING)
-        return replace(asking.asked(), tables=doing.tables), command
+        return replace(asking.asked(), tables=doing.tables, advice=advice), command
 
     def _spent(self, command: PlanSeasonBefore) -> list[SeasonBefore] | Refusal:
         """What would come of each season it is for, or why it can't stand."""
@@ -305,6 +325,25 @@ def _parens_not_planned(
     return frozenset()
 
 
+def _comes_to(asking: Asking, done: SeasonBefore) -> str:
+    """Say what comes of a lesson, for whoever may read its teacher. What is given
+    back is to beware of."""
+    advice, doing = "", done.activity
+    if doing and doing.name == "opening_the_arts":
+        opening_says(asking, done)
+        advice = deficiencies_left(done)
+        if advice and done.is_typed:
+            asking.says.append(advice)
+            advice = ""
+    elif doing and doing.spells:
+        spells_say(asking, done)
+    else:
+        asking.says += [_quality(done), expected(done)]
+    if done.awaits:
+        asking.says.append(f"✘ {done.awaits.words}")
+    return advice
+
+
 def _quality(done: SeasonBefore) -> str:
     """What makes up the Source Quality of a lesson, for whoever may read its
     teacher."""
@@ -314,8 +353,34 @@ def _quality(done: SeasonBefore) -> str:
     return f"Source Quality {sum(each.amount for each in lines)}: {parts}."
 
 
-def _expected(done: SeasonBefore) -> str:
+def expected(done: SeasonBefore) -> str:
+    if done.activity and done.activity.spells:
+        return f"Expected gain: {count(levels_learnt(done), 'level')}."
     return f"Expected gain: {sum(each.xp for each in done.gains)} experience."
+
+
+def levels_learnt(done: SeasonBefore) -> int:
+    """How many levels of spells it taught them."""
+    if done.activity is None or done.activity.is_given or done.problem:
+        return 0
+    catalog = done.context.catalog
+    spells = (catalog.get(each.id) for each in done.activity.spells)
+    return sum(each.level for each in spells if isinstance(each, Spell))
+
+
+def about(context: RuleContext, activity: Activity) -> list[str]:
+    """What it is about, each in a few words: "Pilum of Fire (20)"."""
+    if activity.name == "opening_the_arts":
+        return ["All fifteen Arts"]
+    catalog = context.catalog
+    spells = ((each, catalog.get(each.id)) for each in activity.spells)
+    return [
+        *(subject_label(context, each) for each in activity.subjects),
+        *(
+            f"{each.label()} ({each.level})" if isinstance(each, Spell) else held.id
+            for held, each in spells
+        ),
+    ]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

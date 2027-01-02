@@ -17,7 +17,7 @@ from ..calendarium import SeasonYear, next_season
 from ..catalog import Catalog, CreationStage
 from ..commands import plans_before, sources_for
 from ..commands.creation_replay import reader_of
-from ..records import UNNAMED, Book, Character, Place, SeasonPlan
+from ..records import UNNAMED, Activity, Book, Character, Place, SeasonPlan
 from ..rules import (
     SEASON_BY_SEASON_CITATION,
     RuleContext,
@@ -41,7 +41,9 @@ from .plan_before import (
     DropBeforeForm,
     PlanBeforeForm,
     SeasonBySeasonForm,
+    about,
     hidden_parens,
+    levels_learnt,
     why_not_by_seasons,
 )
 from .season_plans import typed_source
@@ -207,17 +209,14 @@ def _listed(
 
 
 def _about(found: Subject, done: SeasonBefore) -> list[str]:
-    if done.activity is None:
-        return []
-    return [subject_label(found.context, each) for each in done.activity.subjects]
+    return about(found.context, done.activity) if done.activity else []
 
 
 def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -> Entry:
-    did = Counter(
-        activity_label(each.activity.name) for each in seasons if each.activity
-    )
-    about = dict.fromkeys(name for each in seasons for name in _about(found, each))
+    did = Counter(_did(each.activity) for each in seasons if each.activity)
+    subjects = dict.fromkeys(name for each in seasons for name in _about(found, each))
     xp = sum(gain.xp for each in seasons for gain in each.gains)
+    levels = sum(map(levels_learnt, seasons))
     activities = ", ".join(f"{name} x{times}" for name, times in did.items())
     return Entry(
         key=str(year),
@@ -225,8 +224,8 @@ def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -
             str(year),
             str(at_age),
             activities or _NOTHING,
-            ", ".join(about),
-            str(xp) if xp else _NOTHING,
+            ", ".join(subjects),
+            _gain(xp, levels),
         ),
         is_broken=any(each.problem for each in seasons),
         details=Summary(
@@ -242,7 +241,7 @@ def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -
 
 def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
     plan, at = done.plan, done.season
-    label = activity_label(done.activity.name) if done.activity else "Nothing"
+    label = _did(done.activity) if done.activity else "Nothing"
     source, knows = _source(read, plan)
     said = label
     if plan is None:
@@ -252,16 +251,28 @@ def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
     elif done.activity and done.activity.what:
         said = f"{label}: {done.activity.what}"
     xp = sum(each.xp for each in done.gains)
-    about = ", ".join(_about(found, done))
+    opens = done.activity and done.activity.name == "opening_the_arts" and not xp
+    gain = "0" if opens and not done.problem else _gain(xp, levels_learnt(done))
     return Entry(
         key=str(at),
         group=str(at.year),
-        cells=(at.season, "", said, about, str(xp) if xp else _NOTHING),
+        cells=(at.season, "", said, ", ".join(_about(found, done)), gain),
         alone=str(at),
         is_broken=bool(done.problem),
         details=_details(found, done, said, done.told(knows_source=knows)),
         acts=_acts(found, done, at),
     )
+
+
+def _did(activity: Activity) -> str:
+    """Whoever opens another's Arts or teaches them spells is teaching."""
+    return activity_label("teaching" if activity.is_given else activity.name)
+
+
+def _gain(xp: int, levels: int) -> str:
+    """What was learnt, as "9", "20 levels" or both."""
+    each = [str(xp)] if xp else []
+    return ", ".join([*each, count(levels, "level")] if levels else each) or _NOTHING
 
 
 def _source(read: SeasonsRead, plan: SeasonPlan | None) -> tuple[str, bool]:
@@ -282,11 +293,13 @@ def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Sum
     gained = ", ".join(
         f"{subject_label(context, each.subject)} +{each.xp} xp" for each in done.gains
     )
-    facts = (("Subject", ", ".join(_about(found, done))), ("Gives", gained))
+    learnt = levels_learnt(done)
+    gives = gained or (count(learnt, "level") if learnt else "")
+    facts = (("Subject", ", ".join(_about(found, done))), ("Gives", gives))
     note = ""
     if done.activity:
         cited = context.catalog.cite(SORTS[done.activity.name].citation)
-        note = f"{cited}: {activity_label(done.activity.name)}."
+        note = f"{cited}: {_did(done.activity)}."
     return Summary(
         title=str(done.season),
         subtitle=said,

@@ -20,6 +20,7 @@ from ..calendarium import (
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage
 from ..records import (
     FIRST_YEAR,
+    HERMETIC_LESSONS,
     MOST_CHARACTERISTIC,
     AbilityKey,
     AbilityXp,
@@ -38,6 +39,7 @@ from .abilities import ABILITY_STEP
 from .context import NO_AURA, BrokenSeason, InLesson, Lesson, Reading, RuleContext
 from .counted_xp import ability_score
 from .creation import Check
+from .experience import apprenticeship_stage
 from .ledger import count
 from .reading import FLUENT, READING_CITATION, is_same_text, latin_hindrance
 from .reading import unread_subjects as taught_unread
@@ -48,10 +50,10 @@ from .seasons import (
     season_gains,
     season_hindrance,
     unsettled,
-    with_gains,
+    with_season,
 )
 from .seasons_of_work import WorkShort, too_little_work
-from .stage_years import may_start_at, step_at
+from .stage_years import is_by_seasons, may_start_at, step_at
 from .subjects import closed, is_language, subject_label
 from .time_lost import time_lost
 from .traditions import Hindrance
@@ -188,6 +190,7 @@ def seasons_before(
         return
     planned = {SeasonYear(each.season, each.year): each for each in plans}
     character = replace(context.character, play_state="In Play")
+    unopened = _is_unopened(context)
     spent: list[SeasonPlan] = []
     read: _Read = {}
     while order_of(season) < order_of(now):
@@ -198,6 +201,7 @@ def seasons_before(
             saga=replace(context.saga, date=first_morning(season)),
             character=character,
             aura=NO_AURA,
+            arts_unopened=unopened,
         )
         then = within_year(then, season, spent)
         plan = planned.get(season)
@@ -207,9 +211,20 @@ def seasons_before(
         if book and not done.problem:
             read.setdefault(_work_of(book), []).append(book)
         if done.activity:
-            spent.append(as_history(done, character.id))
-        character = with_gains(character, done.gains)
+            over = as_history(done, character.id)
+            spent.append(over)
+            character = with_season(character, over)
+            if done.activity.name == "opening_the_arts" and done.activity.is_taken:
+                unopened = unopened and bool(done.problem)
         season = next_season(season)
+
+
+def _is_unopened(context: RuleContext) -> bool:
+    """Whether they begin their seasons as an apprentice whose Arts are to be opened
+    in one of them (DE p. 270)."""
+    stage = apprenticeship_stage(context)
+    magus = context.character.type == "magus"
+    return magus and stage is not None and is_by_seasons(context, stage)
 
 
 def _lived(context: RuleContext, plans: Iterable[SeasonPlan]) -> Iterator[SeasonBefore]:
@@ -253,7 +268,7 @@ def _spent(
 ) -> SeasonBefore:
     doing = plan.activity if plan else None
     if plan is None or doing is None:
-        doing = default_activity(context)
+        doing = default_activity(_before_any_master(context))
         gains = season_gains(context, doing) if doing else ()
         return SeasonBefore(
             season=season, context=context, plan=None, activity=doing, gains=gains
@@ -282,6 +297,16 @@ def _spent(
         stops=stops,
         awaits=awaits,
     )
+
+
+def _before_any_master(context: RuleContext) -> RuleContext:
+    """One who is no apprentice yet does by default what anyone else would."""
+    who, begun = context.character, context.character.apprenticed_at
+    if who.type != "magus" or who.year_of_birth is None or begun is None:
+        return context
+    if context.year >= who.year_of_birth + begun:
+        return context
+    return replace(context, character=replace(who, type="companion"))
 
 
 def _with_source(
@@ -379,14 +404,17 @@ def _typed_lesson(
     was typed, who speaks every language they do."""
     doing = plan.activity
     assert doing is not None
+    hermetic = doing.name in HERMETIC_LESSONS
     given: ActivityName = "teaching" if doing.name == "taught" else "training"
     teaching = context.catalog.teaching()
     exposed: tuple[PlanSubject, ...] = ()
-    if given == "teaching" and teaching is not None:
+    if (hermetic or given == "teaching") and teaching is not None:
         exposed = (PlanSubject(ability_id=teaching.id),)
+    who = context.character if hermetic else _typed_person(context, doing, typed)
     teacher = replace(
         context,
-        character=_typed_person(context, doing.subjects[0], typed),
+        # Of one who opened Arts or taught spells, all that counts is typed.
+        character=replace(who, name=typed.name) if hermetic else who,
         improved_this_year=frozenset(),
         season_quality=None,
         limit_lifted=False,
@@ -395,10 +423,13 @@ def _typed_lesson(
     return Lesson(
         season=SeasonYear(plan.season, plan.year),
         teacher=InLesson(context=teacher),
-        activity=Activity(name=given, subjects=doing.subjects, exposure=exposed),
+        activity=replace(doing, exposure=exposed)
+        if hermetic
+        else Activity(name=given, subjects=doing.subjects, exposure=exposed),
         parma_covers_students=True,
         students=(),
         great_communication=max((typed.communication or 0) - MOST_CHARACTERISTIC, 0),
+        typed=typed,
     )
 
 
@@ -414,8 +445,9 @@ def is_odd_teaching(
 
 
 def _typed_person(
-    context: RuleContext, subject: PlanSubject, typed: TypedTeacher
+    context: RuleContext, doing: Activity, typed: TypedTeacher
 ) -> Character:
+    subject, score = doing.subjects[0], typed.score or 0
     scores = {
         held.key: 1
         for held in context.character.abilities
@@ -426,7 +458,7 @@ def _typed_person(
         scores[AbilityKey(teaching.id, "")] = typed.teaching
     arts: tuple[ArtXp, ...] = ()
     if subject.art is not None:
-        arts = (ArtXp(art=subject.art, xp=xp_for_score(typed.score, ART_STEP)),)
+        arts = (ArtXp(art=subject.art, xp=xp_for_score(score, ART_STEP)),)
     if typed.has_parma:
         scores |= {
             AbilityKey(each.id, ""): 1
@@ -434,7 +466,7 @@ def _typed_person(
             if isinstance(each, Ability) and each.protects_from_the_gift
         }
     if subject.ability_id is not None:
-        scores[AbilityKey(subject.ability_id, subject.detail)] = typed.score
+        scores[AbilityKey(subject.ability_id, subject.detail)] = score
     return Character(
         id="",
         name=typed.name,
@@ -445,8 +477,8 @@ def _typed_person(
             AbilityXp(
                 id=each.ability_id,
                 detail=each.detail,
-                xp=xp_for_score(score, ABILITY_STEP),
+                xp=xp_for_score(has, ABILITY_STEP),
             )
-            for each, score in scores.items()
+            for each, has in scores.items()
         ),
     )

@@ -4,6 +4,8 @@ Books cited:
 - Planning so: Ars Magica Fifth Edition: Definitive Edition, p. 55
 - A season a year from the master: the same, p. 270
 - Teaching, and what it exposes the teacher to: the same, p. 378
+- Opening the Arts, and what an apprentice does before and after: the same, pp. 270-272
+- Learning spells from a teacher: the same, p. 251
 """
 
 from __future__ import annotations
@@ -39,16 +41,21 @@ from armarius.commands import (
     replay,
 )
 from armarius.port import Entry, StepView, character_worksheet
-from armarius.port.forms import ActForm, Answer
+from armarius.port.forms import ActForm, Answer, Ticked
 from armarius.port.plan_before import PlanBeforeForm, SeasonBySeasonForm
+from armarius.port.seasons_page import seasons_view
 from armarius.records import (
     AbilityXp,
     Activity,
+    ArtXp,
     Character,
     Grant,
     PlanGain,
     PlanSubject,
     SeasonPlan,
+    TakenEntry,
+    TypedLabTotal,
+    TypedTeacher,
 )
 from armarius.rules import NO_AURA, RuleContext, SeasonBefore, without_gains
 from armarius.seats import Viewer
@@ -455,3 +462,179 @@ def test_a_player_who_cant_plan_for_a_parens_they_read_keeps_or_drops_the_lesson
     new = PlanBeforeForm(character_id="petra", season=AUTUMN)
     offered = _asked(path, new, ANA_SEES).asked({"activity": "taught"})
     assert "severinus" not in repr(offered)
+
+
+OPENING = Activity(name="opening_the_arts")
+CREO = PlanSubject(art="creo")
+WINTER = SeasonYear("Winter", 1215)
+PALM, PILUM, ARC = (
+    TakenEntry(id=f"spell_{name}")
+    for name in ("palm_of_flame", "pilum_of_fire", "arc_of_fiery_ribbons")
+)
+
+
+def _spells(*which: TakenEntry) -> Activity:
+    return Activity(name="learning_spells_from_teacher", spells=which)
+
+
+def _arts(**xp: int) -> tuple[ArtXp, ...]:
+    return tuple(ArtXp(art=art, xp=amount) for art, amount in xp.items())  # type: ignore[arg-type]
+
+
+@pytest.fixture(name="magi")
+def magi_fixture(writer: SingleWriter, path: Path) -> None:
+    """His Lab Total in Creo Ignem is 15 + 10 + Magic Theory 5. Hers is
+    17 + 10 - 2, as she is a child."""
+    _put(writer, path, "severinus", arts=_arts(creo=120, ignem=55))
+    _put(writer, path, "petra", arts=_arts(creo=153, ignem=55))
+
+
+@pytest.mark.usefixtures("magi")
+def test_what_a_hidden_parens_opens_or_teaches_tells_none_of_his_scores(
+    writer: SingleWriter, path: Path
+) -> None:
+    _do(writer, _before(path, OPENING, teacher_id="severinus"))
+    spells = _spells(PALM, PILUM)
+    _do(writer, _before(path, spells, SUMMER, teacher_id="severinus"))
+
+    def told() -> str:
+        step = _step(path, "petra", ANA_SEES, "stage_apprenticeship")
+        forms = [
+            _asked(path, PlanBeforeForm(character_id="petra", season=each), ANA_SEES)
+            for each in (SPRING, SUMMER)
+        ]
+        return repr((step, [form.asked({}) for form in forms]))
+
+    assert _row(_step(path, "petra", ANA_SEES, "stage_apprenticeship"), SUMMER).cells[
+        3:
+    ] == ("Palm of Flame (5), Pilum of Fire (20)", "25 levels")
+    shown = told()
+    assert "severinus" not in shown
+    for each in ("highest Lab", "Total of", "below 5", "Deficient", "30"):
+        assert each not in shown, each
+    _put(writer, path, "severinus", arts=_arts(creo=6, ignem=6))
+    assert "Lab Total" in _spent(path, "petra")[SUMMER].problem
+    assert "The lesson can't be given as planned." in told()
+    assert "Total of" not in told() and "severinus" not in told()
+    # Kept or dropped, but never for other spells, which would try him for his own.
+    for doing in (_spells(PALM), OPENING):
+        tried = _before(path, doing, SUMMER, actor=ANA)
+        assert_refused_unchanged(writer, path, tried)
+    _do(writer, _before(path, None, SUMMER, actor=ANA))
+
+
+@pytest.mark.usefixtures("magi")
+def test_no_art_or_spell_is_learnt_before_the_season_that_opens_their_arts(
+    writer: SingleWriter, path: Path
+) -> None:
+    _put(writer, path, "petra", arts=())
+    _do(writer, _before(path, taught(CREO), teacher_id="severinus"))
+    _do(writer, _before(path, _spells(PALM), SUMMER, teacher_id="severinus"))
+    spent = _spent(path, "petra")
+    for each in (SPRING, SUMMER):
+        assert spent[each].problem == "Their Arts aren't open yet."
+    _do(writer, _before(path, None, SUMMER))
+    _do(writer, _before(path, OPENING, SUMMER, teacher_id="severinus"))
+    _do(writer, _before(path, taught(CREO), AUTUMN, teacher_id="severinus"))
+    spent = _spent(path, "petra")
+    assert spent[SPRING].problem and not spent[SUMMER].problem
+    assert _gains(path, "petra", SPRING, SUMMER, AUTUMN) == [0, 0, 10 + 1]
+    his = _spent(path, "severinus")[SUMMER]
+    assert his.activity and his.activity.name == "opening_the_arts"
+    assert [(each.subject.ability_id, each.xp) for each in his.gains] == [
+        ("ab_teaching", 2)
+    ]
+    again = _before(path, OPENING, WINTER, teacher_id="severinus")
+    assert_refused_unchanged(writer, path, again, match="open already")
+
+
+@pytest.mark.usefixtures("magi")
+@pytest.mark.parametrize("first", ["petra", "severinus"])
+def test_spells_are_hers_once_taught_and_within_every_lab_total(
+    writer: SingleWriter, path: Path, first: str
+) -> None:
+    """Each within hers of 25, and together within his of 30 (DE p. 251)."""
+    _do(writer, _before(path, OPENING, teacher_id="severinus"))
+    learn = _before(path, _spells(PALM, ARC), SUMMER, teacher_id="severinus")
+    over = replace(learn, activity=_spells(PALM, PILUM, ARC))
+    assert_refused_unchanged(writer, path, over, match="50 levels of CrIg")
+    _do(writer, learn)
+    again = _before(path, _spells(PALM), AUTUMN, teacher_id="severinus")
+    assert_refused_unchanged(writer, path, again, match="know Palm of Flame already")
+    _finish(writer, path, first)
+    _finish(writer, path, "severinus" if first == "petra" else "petra")
+    with SagaReader.open(path) as saga:
+        page = str(seasons_view(saga, BEA, CATALOG, year=1215).seasons)
+    for told in (
+        "Opening the Arts: Severinus",
+        "Teaching: All fifteen Arts",
+        "Learning spells: Severinus",
+    ):
+        assert told in page
+    assert _read(path, "petra")[0].spells == (PALM, ARC)
+    assert not _read(path, "severinus")[0].spells
+    _put(writer, path, "petra", play_state="In Creation")
+    assert not _spent(path, "petra")[SUMMER].problem
+
+
+@pytest.mark.usefixtures("magi")
+def test_a_master_who_isnt_in_the_saga_is_typed(
+    writer: SingleWriter, path: Path
+) -> None:
+    opened = TypedTeacher(name="Hugh", below_five=("perdo", "herbam"))
+    _do(writer, _before(path, OPENING, typed_teacher=opened))
+    assert not _spent(path, "petra")[SPRING].problem
+
+    def hugh(total: int) -> PlanSeasonBefore:
+        most = TypedLabTotal(technique="creo", form="ignem", total=total)
+        who = TypedTeacher(name="Hugh", lab_totals=(most,))
+        return _before(path, _spells(PALM, PILUM), SUMMER, typed_teacher=who)
+
+    assert_refused_unchanged(writer, path, hugh(24), match="Lab Total of 24")
+    _do(writer, hugh(25))
+    assert not _spent(path, "petra")[SUMMER].problem
+
+
+def test_help_in_the_laboratory_is_exposure_alone_and_only_an_apprentices(
+    writer: SingleWriter, path: Path
+) -> None:
+    helps = Activity(name="lab_help", subjects=(THEORY,))
+    _do(writer, _before(path, helps))
+    assert _gains(path, "petra", SPRING) == [2]
+    his = _before(path, helps, who="severinus")
+    assert_refused_unchanged(writer, path, his, match="apprentice")
+
+
+@pytest.mark.usefixtures("magi")
+def test_opening_and_spells_are_planned_with_what_they_come_to(
+    writer: SingleWriter, path: Path
+) -> None:
+    form = PlanBeforeForm(character_id="petra", season=SPRING)
+    opens = {"activity": "opening_the_arts", "teacher": "severinus"}
+    asked = _agree(writer, path, form, BEA, **opens)
+    assert asked.says == "Petra gets 0 in all fifteen Arts. Nothing else is learned."
+    assert asked.advice.startswith("Severinus is below 5 in Intellego, Muto,")
+    assert asked.advice.endswith("Petra will be Deficient in all of them.")
+    typed = {"teacher": "(typed)", "teacher_name": "Hugh"}
+    low = (Ticked(value="herbam"), Ticked(value="perdo"))
+    by_hugh = _asked(path, form, BEA).asked({**opens, **typed, "below_five": low})
+    assert "Hugh is below 5 in Perdo and Herbam" in by_hugh.says and not by_hugh.advice
+
+    form = replace(form, season=SUMMER)
+    picks = {
+        "activity": "learning_spells_from_teacher",
+        "teacher": "severinus",
+        "entries": (Ticked(value=PALM.id), Ticked(value=PILUM.id)),
+    }
+    hugh = _asked(path, form, BEA).asked({**picks, **typed})
+    assert hugh.questions[-1].label == "Their Lab Total for Creo Ignem"
+    asked = _agree(writer, path, form, BEA, **picks)
+    assert asked.says.splitlines() == [
+        "25 of 30 levels (Severinus's highest Lab Total among these).",
+        "CrIg: 25 of 30 from Severinus; each spell within Petra's Lab Total of 25.",
+    ]
+    hers = _step(path, "petra", BEA, "stage_apprenticeship")
+    told = _row(hers, SPRING).cells[2:]
+    assert told == ("Opening the Arts: Severinus", "All fifteen Arts", "0")
+    his = _step(path, "severinus", BEA, "stage_after_apprenticeship")
+    assert _row(his, SPRING).cells[2:] == ("Teaching", "All fifteen Arts", "2")

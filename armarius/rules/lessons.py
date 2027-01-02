@@ -13,6 +13,7 @@ from typing import Final, NamedTuple
 
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import (
+    HERMETIC_LESSONS,
     LESSONS,
     UNNAMED,
     AbilityKey,
@@ -29,7 +30,7 @@ from .condition import has_days, is_incapacitated
 from .context import InLesson, Lesson, RuleContext
 from .counted_xp import ability_score, art_score
 from .exposure import FIRST_LEARNED_CITATION, unexposed
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, has_the_gift
 from .season_study import studied
 from .study import Study
 from .subjects import closed, is_first_learned, is_language, subject_score
@@ -73,6 +74,8 @@ NO_PLACE_LEFT: Final = Hindrance(
 def lesson_effort(context: RuleContext, activity: Activity) -> Effort:
     """Training somebody in a craft is working at it. All else in a lesson is
     study, which wounds alone don't stop (DE p. 405)."""
+    if not activity.subjects:
+        return "study"
     ability = _ability(context, activity.subjects[0])
     crafts = ability is not None and ability.is_craft
     return "labor" if activity.name == "training" and crafts else "study"
@@ -80,6 +83,11 @@ def lesson_effort(context: RuleContext, activity: Activity) -> Effort:
 
 def teacher_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
     """What of their own stops them giving the lesson, whoever comes to it."""
+    if activity.name in HERMETIC_LESSONS:
+        if not (has_the_gift(context) and hermetic_arts_open(context)):
+            words = "They have no Hermetic Arts of their own."
+            return Hindrance(words=words, citation=TEACHING_CITATION)
+        return unexposed(context, activity.exposure)
     subject = activity.subjects[0]
     teaches = activity.name == "teaching"
     least = LEAST_ART if subject.art else LEAST_ABILITY
@@ -111,7 +119,7 @@ def learner_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
         return stops
     if lesson is None:
         return NO_LESSON
-    if stops := _not_given(lesson) or _unsuited(lesson, context):
+    if stops := not_given(lesson) or _unsuited(lesson, context):
         return stops
     if lesson.activity.name == "teaching" and not _languages(lesson, context):
         return _about_lesson("The teacher and the whole class need one language.")
@@ -278,7 +286,7 @@ def _no_subject_said(context: RuleContext, activity: Activity) -> Hindrance | No
     return Hindrance(words=words, citation=CONCENTRATION_CITATION)
 
 
-def _not_given(lesson: Lesson) -> Hindrance | None:
+def not_given(lesson: Lesson) -> Hindrance | None:
     """What stops its teacher, for a student."""
     teacher = lesson.teacher.context
     if not _is_about(lesson.teacher):

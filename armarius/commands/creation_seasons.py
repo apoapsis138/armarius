@@ -305,7 +305,7 @@ class PlanSeasonBefore(Command):
 
     def _refuse_odd(self, context: RuleContext) -> None:
         doing = self.activity
-        if doing is None or doing.name not in BEFORE_PLAY:
+        if doing is None or doing.name not in BEFORE_PLAY or doing.is_given:
             raise Refusal("A season before play isn't planned for that.")
         if is_odd_teaching(context, doing, self.typed_teacher):
             raise Refusal("A teacher's Teaching and their score in it are the same.")

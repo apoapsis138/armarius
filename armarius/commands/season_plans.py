@@ -19,6 +19,7 @@ from ..records import (
     MOST_GOAL,
     MOST_SEASONS_IN_RUN,
     MOST_YEARS_AHEAD,
+    ONLY_BEFORE_PLAY,
     RULED_QUALITY,
     UNNAMED,
     Activity,
@@ -435,6 +436,10 @@ class PlanSeason(Command):
     def _refuse_odd_lesson(self) -> None:
         """Refuse what is said of a lesson that nobody who does this is in."""
         doing = self.activity
+        if any(
+            each and each.name in ONLY_BEFORE_PLAY for each in (doing, self.teaches)
+        ):
+            raise Refusal("Only a season before play is planned for that.")
         if doing is None or not doing.is_taken:
             if self.teacher_id is not None or self.teaches is not None:
                 raise Refusal("Only a student in a lesson has a teacher.")

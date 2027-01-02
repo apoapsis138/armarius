@@ -1025,6 +1025,10 @@ _V47: tuple[str, ...] = ()
 #: none, as with `_V29`.
 _V48: tuple[str, ...] = ()
 
+#: A season before play may open a character's Arts, teach them spells or go to help
+#: in a laboratory. An older plan says none of it.
+_V49: tuple[str, ...] = ()
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -1074,4 +1078,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V46),
     _statements(_V47),
     _statements(_V48),
+    _statements(_V49),
 )

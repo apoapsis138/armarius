@@ -33,6 +33,7 @@ from ..records import (
     Character,
     Realm,
     SagaInfo,
+    TypedTeacher,
     check_int,
     check_plain_id,
 )
@@ -194,6 +195,8 @@ class Lesson:
     great_communication: int = 0
     #: Why its teacher can't spend that season on it; empty if they can.
     teacher_busy: str = ""
+    #: What was typed of a teacher who is no character of the saga's.
+    typed: TypedTeacher | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -284,6 +287,8 @@ class RuleContext:
     #: What stands in the way of the seasons planned for them before play, for a
     #: check of their creation.
     broken_seasons: tuple[BrokenSeason, ...] = ()
+    #: Whether their master is still to open their Arts, in a season before play.
+    arts_unopened: bool = False
 
     @property
     def year(self) -> int:

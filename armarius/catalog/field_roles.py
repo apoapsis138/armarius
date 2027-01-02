@@ -201,7 +201,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.PlanSubject: _f("ability_id", plain="art detail"),
             records.Activity: _f(
-                nested="subjects exposure vis",
+                nested="subjects exposure vis spells",
                 plain="name with_specialty in_their_subject secondary_insight_arts "
                 "in_presence_of_art shares what",
             ),
@@ -221,8 +221,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="exposure begins", plain="goes_on quickly until_done"
             ),
             records.TypedTeacher: _f(
-                plain="name score communication teaching has_parma"
+                nested="lab_totals",
+                plain="name score communication teaching has_parma below_five",
             ),
+            records.TypedLabTotal: _f(plain="technique form total"),
             records.TypedBook: _f(plain="title kind quality level"),
             records.SeasonPlan: _f(
                 nested="activity gains work typed_teacher typed_book",

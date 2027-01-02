@@ -9,6 +9,14 @@ from .abilities import (
 )
 from .ability_use import ability_score_total, ability_total, halved_outside_specialty
 from .access import Access, AccessReason, TimeOfLife, ability_access
+from .apprenticeship import (
+    LAB_HELP_CITATION,
+    OPENING_CITATION,
+    SPELLS_CITATION,
+    below_five,
+    in_apprenticeship,
+    spells_taught,
+)
 from .arts import art_total
 from .auras import attunements
 from .bound import Bond, after_bound_roll, bonds_of, bound_roll, is_checked
@@ -410,7 +418,9 @@ from .seasons import (
     teaching_use,
     unsettled,
     with_gains,
+    with_season,
     without_gains,
+    without_season,
     words_of_lost,
 )
 from .seasons_of_work import WorkShort, YearsWork, seasons_of_work, too_little_work
@@ -546,6 +556,7 @@ __all__ = [
     "EXPOSURE_CITATION",
     "FATIGUE_LEVELS",
     "IGNORANCE_CITATION",
+    "LAB_HELP_CITATION",
     "LEAST_LANGUAGE",
     "LEVELS_A_PAWN",
     "LIKELY",
@@ -563,6 +574,7 @@ __all__ = [
     "NO_CHURCH",
     "NO_PLACE_LEFT",
     "NO_TIME_LOST",
+    "OPENING_CITATION",
     "OPTIONS",
     "PERSONALITY_CITATION",
     "PRACTICE_CITATION",
@@ -576,6 +588,7 @@ __all__ = [
     "SIZE_POINTS",
     "SLOT_LABELS",
     "SOAK_CITATION",
+    "SPELLS_CITATION",
     "STABLE_BONUS",
     "TEACHING_CITATION",
     "TRAINING_CITATION",
@@ -687,6 +700,7 @@ __all__ = [
     "base_botch_dice",
     "begins_at",
     "belongs_to_tradition",
+    "below_five",
     "blank_problem",
     "bonds_of",
     "books_made",
@@ -811,6 +825,7 @@ __all__ = [
     "hindrance",
     "holder_of",
     "improves_once_a_year",
+    "in_apprenticeship",
     "in_points",
     "insight_hindrance",
     "insight_picks",
@@ -949,6 +964,7 @@ __all__ = [
     "soak_total",
     "social_statuses",
     "specialty_in_use",
+    "spells_taught",
     "spend_confidence",
     "spend_row",
     "spend_vis",
@@ -1006,12 +1022,14 @@ __all__ = [
     "with_least_abilities",
     "with_realms",
     "with_reputation",
+    "with_season",
     "with_type_gifts",
     "with_vis_used",
     "with_wounds",
     "within_year",
     "without_ended_hungers",
     "without_gains",
+    "without_season",
     "words_of_lost",
     "worn_armor",
     "worst",

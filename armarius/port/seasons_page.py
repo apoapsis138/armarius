@@ -17,6 +17,7 @@ from ..calendarium import SeasonYear, order_of, season_of
 from ..catalog import Catalog
 from ..commands.season_work import plans_their_own, when
 from ..records import (
+    HERMETIC_LESSONS,
     Book,
     Character,
     Covenant,
@@ -40,6 +41,7 @@ from .forms import Act, DowntimeRun
 from .health_forms import wound_named
 from .identity import TYPE_NAMES
 from .move_forms import date_panel
+from .plan_before import about
 from .planning import gains_named
 from .recovery_forms import RecoveryRollForm
 from .saga import byline, seasons_over
@@ -241,11 +243,12 @@ def _did(read: SeasonRead, who: SeenCharacter, plan: SeasonPlan) -> str:
     if activity is None:
         return ""
     label = activity_label(activity.name)
+    hermetic = activity.name in HERMETIC_LESSONS
     if plan.missed:
         return f"{label}: couldn't be done"
     if activity.is_given:
-        rules = read.context(who).rules
-        return f"{label}: {subject_label(rules, activity.subjects[0])}"
+        taught = ", ".join(about(read.context(who).rules, activity))
+        return f"{activity_label('teaching') if hermetic else label}: {taught}"
     theirs = who.standing != "anyone"
     book_id = plan.book_id
     if activity.makes_book:
@@ -257,7 +260,7 @@ def _did(read: SeasonRead, who: SeenCharacter, plan: SeasonPlan) -> str:
     source = book_id if about_book else plan.teacher_id
     if not (named := read.names.get(source or "", "")):
         return label
-    if about_book:
+    if about_book or hermetic:
         return f"{label}: {named}"
     return f"{'Taught' if activity.name == 'taught' else 'Training'} by {named}"
 

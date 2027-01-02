@@ -62,13 +62,14 @@ from .sheet import SectionView
 
 #: The value of a teacher or a book that the saga has no record of.
 TYPED: Final = "(typed)"
-_NOT_HERE: Final = "Not in this saga: type below"
+NOT_HERE: Final = "Not in this saga: type below"
 _PARMA_NOTE: Final = (
     "It keeps the character's Gift, if they have it, from taking anything from the "
     "lesson."
 )
 #: What a typed teacher and a typed book start at.
-_A_TEACHER: Final = TypedTeacher(name="-", score=2, communication=0, teaching=1)
+_A_SCORE: Final = 2
+_A_TEACHER: Final = TypedTeacher(name="-", score=_A_SCORE, communication=0, teaching=1)
 _A_BOOK: Final = TypedBook(title="-", kind="tractatus", quality=6)
 _A_LEVEL: Final = 5
 _KINDS: Final[Mapping[BookKind, str]] = {"tractatus": "Tractatus", "summa": "Summa"}
@@ -105,7 +106,7 @@ def _learns(context: RuleContext, subjects: Mapping[str, PlanSubject]) -> _Learn
     return _Learns(subjects, subjects_listed(context, subjects))
 
 
-def _had(planner: Planner) -> SourcesBefore:
+def had_before(planner: Planner) -> SourcesBefore:
     assert planner.before is not None
     return planner.before
 
@@ -121,13 +122,13 @@ def _was(began: Began) -> tuple[tuple[PlanSubject, ...], str]:
 def _learning(name: ActivityName) -> Reads:
     def reads(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         context = planner.found.context
-        teachers = _teachers(saga, planner.viewer, context, _had(planner), name)
+        teachers = _teachers(saga, planner.viewer, context, had_before(planner), name)
         had, was = _was(began)
         anything = learnable(context, had, taught=True)
         if name == "trained":
             anything = {key: e for key, e in anything.items() if e.art is None}
         from_anyone = _learns(context, anything)
-        named = {TYPED: _NOT_HERE} | {id: who for id, (who, _) in teachers.items()}
+        named = {TYPED: NOT_HERE} | {id: who for id, (who, _) in teachers.items()}
         # One they can't be taught by any more is to be picked again.
         now = began.teacher_id or TYPED
 
@@ -167,17 +168,7 @@ def _teachers(
     Whoever asks has to know of them too. They teach as they are today, but for a
     parens."""
     found: dict[str, tuple[str, _Learns]] = {}
-    for each in sources.people(season_of(context.saga.date)):
-        if (
-            not has_days(each)
-            or is_incapacitated(each)
-            or seen(viewer, saga, each.id) is None
-            or is_others_to_plan(saga.get(Character, each.id).record, viewer)
-        ):
-            continue
-        theirs = RuleContext(
-            saga=context.saga, character=each, aura=NO_AURA, catalog=context.catalog
-        )
+    for theirs in could_have_taught(saga, viewer, context, sources):
         subjects = {
             subject_key(lesson.subjects[0]): lesson.subjects[0]
             for lesson in could_give(theirs, None)
@@ -186,17 +177,39 @@ def _teachers(
             and closed(context, lesson.subjects[0], taught=True) is None
         }
         if subjects:
-            found[each.id] = each.name or UNNAMED, _learns(context, subjects)
+            who = theirs.character
+            found[who.id] = who.name or UNNAMED, _learns(context, subjects)
     return dict(sorted(found.items(), key=lambda each: each[1][0].casefold()))
+
+
+def could_have_taught(
+    saga: SagaReads, viewer: Viewer, context: RuleContext, sources: SourcesBefore
+) -> list[RuleContext]:
+    """Everyone who was there to teach them something, as `_teachers` has them."""
+    with saga.snapshot():
+        return [
+            RuleContext(
+                saga=context.saga, character=each, aura=NO_AURA, catalog=context.catalog
+            )
+            for each in sources.people(season_of(context.saga.date))
+            if has_days(each)
+            and not is_incapacitated(each)
+            and seen(viewer, saga, each.id) is not None
+            and not is_others_to_plan(saga.get(Character, each.id).record, viewer)
+        ]
+
+
+def teacher_named(asking: Asking, held: TypedTeacher | None) -> str:
+    first = held.name if held else ""
+    return asking.words("teacher_name", "Teacher's name", first, "Say who taught them.")
 
 
 def _typed_teacher(
     asking: Asking, name: ActivityName, held: TypedTeacher | None
 ) -> TypedTeacher | None:
     was = held or _A_TEACHER
-    first = held.name if held else ""
-    who = asking.words("teacher_name", "Teacher's name", first, "Say who taught them.")
-    score = asking.number("teacher_score", "Their score", was.score)
+    who = teacher_named(asking, held)
+    score = asking.number("teacher_score", "Their score", was.score or _A_SCORE)
     communication = teaching = None
     if name == "taught":
         communication = asking.number(
@@ -226,10 +239,10 @@ def _typed_teacher(
 
 
 def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
-    viewer, found, sources = planner.viewer, planner.found, _had(planner)
+    viewer, found, sources = planner.viewer, planner.found, had_before(planner)
     shelf = shelf_of(saga, viewer, found)
     books = {id: each for id, each in shelf.books.items() if sources.has_book(id)}
-    named = {TYPED: _NOT_HERE, **replace(shelf, books=books).named()}
+    named = {TYPED: NOT_HERE, **replace(shelf, books=books).named()}
     had, was = _was(began)
     typed_about = _learns(found.context, learnable(found.context, had))
     now = began.book_id or TYPED

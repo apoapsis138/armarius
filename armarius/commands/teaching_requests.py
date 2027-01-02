@@ -19,6 +19,7 @@ from ..catalog import Catalog
 from ..diary_lines import DiaryLine
 from ..records import (
     MOST_REQUESTS,
+    ONLY_BEFORE_PLAY,
     UNNAMED,
     Activity,
     Character,
@@ -90,7 +91,7 @@ class AskForLesson(Command):
         if not can_read(TABLE, student.character):
             raise Refusal(f"The players don't know of {name}, so nobody can be asked.")
         teacher = self._teacher(change, student.character)
-        if not self.activity.is_taken:
+        if not self.activity.is_taken or self.activity.name in ONLY_BEFORE_PLAY:
             raise Refusal("Only a lesson is asked for.")
         new = TeachingRequest(
             id="",

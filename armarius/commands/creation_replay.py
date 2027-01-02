@@ -26,8 +26,8 @@ from ..rules import (
     seasons_before,
     teacher_hindrance,
     uncountable_before,
-    with_gains,
-    without_gains,
+    with_season,
+    without_season,
 )
 from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads
@@ -380,7 +380,7 @@ def as_lived(
     then: list[tuple[SeasonYear, Character]] = []
     for plan in reversed(plans_before(saga, who.id)):
         if plan.applied:
-            who = without_gains(who, plan.gains)
+            who = without_season(who, plan)
             then.append((SeasonYear(plan.season, plan.year), who))
     return tuple(reversed(then))
 
@@ -421,10 +421,10 @@ def make_history(change: Change, context: RuleContext) -> None:
     spent = [*replay(change.saga, context)]
     kept: set[str] = set()
     for done in spent:
-        who = with_gains(who, done.gains)
         if done.activity is None:
             continue
         over = as_history(done, who.id)
+        who = with_season(who, over)
         if over.id:
             kept.add(over.id)
             change.write.put(over)

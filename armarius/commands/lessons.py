@@ -10,7 +10,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear
-from ..records import Activity, Character, SeasonPlan
+from ..records import HERMETIC_LESSONS, Activity, Character, SeasonPlan
 from ..rules import (
     NO_AURA,
     InLesson,
@@ -20,6 +20,7 @@ from ..rules import (
     could_give,
     has_days,
     improves_once_a_year,
+    teaching_exposures,
     within_year,
 )
 from ..store import SagaReads
@@ -73,6 +74,10 @@ def lessons_giving(teacher: RuleContext, taken: Activity) -> Iterator[Activity]:
     """Each thing `teacher` could do to give the lesson a student is `taken` in, one
     for each Exposure open to them. Training is said to be in another subject than
     the one they concentrate on, if they do on any of it."""
+    if taken.name in HERMETIC_LESSONS:
+        for exposure in teaching_exposures(teacher):
+            yield replace(taken, exposure=(exposure,))
+        return
     subject = taken.subjects[0]
     for each in could_give(teacher, subject):
         if not each.is_lesson_of(taken):

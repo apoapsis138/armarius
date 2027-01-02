@@ -14,14 +14,24 @@ from ..catalog import Ability, PracticesTheirCraft, TeachesForWork
 from ..diary_lines import Activity as DiaryActivity
 from ..diary_lines import Brief
 from ..records import (
+    HERMETIC_LESSONS,
     Activity,
     ActivityName,
     Character,
     DefaultPlans,
     PlanGain,
     PlanSubject,
+    SeasonPlan,
+    TakenEntry,
 )
 from .abilities import ability_held
+from .apprenticeship import (
+    hermetic_lesson_gains,
+    lab_help_hindrance,
+    opening_hindrance,
+    spells_hindrance,
+    unopened,
+)
 from .context import RuleContext
 from .counted_xp import ability_score
 from .exposure import exposure, unexposed
@@ -237,6 +247,39 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         effort=lambda context, doing: "none",
         diary="Work",
     ),
+    "opening_the_arts": _Doing(
+        name="Opening the Arts",
+        label="Opening the Arts",
+        use=_free,
+        hindrance=opening_hindrance,
+        gains=hermetic_lesson_gains,
+        effort=lesson_effort,
+        diary="Study",
+        learned="having their Arts opened by {source}",
+        unnamed="a teacher",
+        brief="Arts opened by {source}",
+    ),
+    "learning_spells_from_teacher": _Doing(
+        name="Learning spells",
+        label="Learning {}",
+        use=_free,
+        hindrance=spells_hindrance,
+        gains=hermetic_lesson_gains,
+        effort=lesson_effort,
+        diary="Study",
+        learned="learning {subjects} from {source}",
+        unnamed="a teacher",
+        brief="Spells from {source}",
+    ),
+    "lab_help": _Doing(
+        name="Lab help",
+        label="Lab help, with Exposure to {}",
+        use=_free,
+        hindrance=lab_help_hindrance,
+        gains=lambda context, doing, lost: exposure(context, doing.subjects, lost),
+        effort=lambda context, doing: "none",
+        diary="Work",
+    ),
 }
 
 
@@ -260,8 +303,13 @@ def season_hindrance(
 
 def unsettled(context: RuleContext, activity: Activity) -> Hindrance | None:
     """What they still need before the season ends, though they can plan it without:
-    somebody in the lesson they give, or the whole of an Adventure shared out."""
-    return unattended(context, activity) or unready_adventure(context, activity)
+    their Arts opened, somebody in the lesson they give, or the whole of an Adventure
+    shared out."""
+    return (
+        unopened(context, activity)
+        or unattended(context, activity)
+        or unready_adventure(context, activity)
+    )
 
 
 def words_of_lost(activity: Activity, lost: TimeLost) -> str:
@@ -305,6 +353,25 @@ def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
     for gain in gains:
         character = add_experience(character, gain.subject, gain.xp)
     return character
+
+
+def with_season(character: Character, season: SeasonPlan) -> Character:
+    """The character after what a season that is over gave them, spells included."""
+    character = with_gains(character, season.gains)
+    return replace(character, spells=(*character.spells, *_spells_learnt(season)))
+
+
+def without_season(character: Character, season: SeasonPlan) -> Character:
+    """The character before it."""
+    character = without_gains(character, season.gains)
+    learnt = {each.id for each in _spells_learnt(season)}
+    left = tuple(each for each in character.spells if each.id not in learnt)
+    return replace(character, spells=left)
+
+
+def _spells_learnt(season: SeasonPlan) -> tuple[TakenEntry, ...]:
+    doing = season.activity
+    return doing.spells if doing and doing.is_taken and not season.missed else ()
 
 
 def without_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
@@ -444,14 +511,20 @@ def season_label(context: RuleContext, activity: Activity) -> str:
     doing = ACTIVITIES[activity.name]
     if activity.makes_book:
         return doing.label
-    if not activity.subjects:
+    if activity.name in HERMETIC_LESSONS and activity.is_given:
+        named = _subjects(context, activity) or doing.label
+        return ACTIVITIES["teaching"].label.format(named)
+    if not (activity.subjects or activity.spells):
         return doing.name
     said = doing.label.format(_subjects(context, activity))
     return f"{said} ({activity.what})" if activity.what else said
 
 
 def _subjects(context: RuleContext, activity: Activity) -> str:
-    return joined([subject_label(context, each) for each in activity.subjects])
+    spells = (label_of(context, "spells", each.id) for each in activity.spells)
+    return joined(
+        [*(subject_label(context, each) for each in activity.subjects), *spells]
+    )
 
 
 def diary_activity(name: ActivityName) -> DiaryActivity:
@@ -463,7 +536,7 @@ def season_told(context: RuleContext, activity: Activity, source: str | None) ->
     of Bonisagus". `source` is what the book or teacher they learned from is
     called, None for a reader who doesn't know."""
     doing = ACTIVITIES[activity.name]
-    if not doing.learned:
+    if not doing.learned or activity.is_given:
         return f"in {season_label(context, activity)}"
     return doing.learned.format(
         subjects=_subjects(context, activity),

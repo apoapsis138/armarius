@@ -769,7 +769,7 @@ def pick_activity(
         entries=(
             *extra,
             *(
-                _activity(asking.context.catalog, name, each.about, recent)
+                _activity(asking.context.catalog, name, each, recent)
                 for name, each in offered.items()
             ),
         ),
@@ -792,9 +792,9 @@ def pick_activity(
 
 
 def _activity(
-    catalog: Catalog, name: ActivityName, about: str, recent: list[str]
+    catalog: Catalog, name: ActivityName, offered: Offered, recent: list[str]
 ) -> Entry:
-    sort, label = SORTS[name], activity_label(name)
+    sort, label = SORTS[name], offered.label or activity_label(name)
     kind, source = SEASON_KINDS[sort.kind], catalog.cite(sort.citation)
     return Entry(
         key=name,
@@ -806,7 +806,7 @@ def _activity(
         details=Summary(
             title=label,
             facts=(Fact(label="Kind", value=kind), Fact(label="Source", value=source)),
-            description=about,
+            description=offered.about,
         ),
     )
 
