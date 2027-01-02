@@ -1017,6 +1017,9 @@ _V46 = (
     "CREATE INDEX diary_typed ON diary (about, removed_at) WHERE typed_id IS NOT NULL",
 )
 
+#: A season's plan may be to study vis, from lots it names. An older plan says none.
+_V47: tuple[str, ...] = ()
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -1064,4 +1067,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V44),
     _statements(_V45),
     _statements(_V46),
+    _statements(_V47),
 )

@@ -69,13 +69,17 @@ from armarius.gui.window import MainWindow
 from armarius.records import (
     SEASONS,
     AbilityXp,
+    Activity,
     Aura,
     Book,
     Character,
     Place,
     PlanGain,
+    PlanSubject,
     Season,
     SeasonPlan,
+    VisLot,
+    VisPawns,
 )
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
@@ -525,3 +529,30 @@ def test_four_hundred_past_seasons_cost_no_more_reads_or_widgets(
         found.append((len(asked), len(_shown(window).findChildren(QWidget))))
     few, many = found
     assert few == many and few[0]
+
+
+@pytest.mark.shows("dialog/plan-season")
+def test_the_pawns_of_each_lot_are_chosen_to_study(window: MainWindow, sagas: Path):
+    lots = (
+        VisLot(id="acorns", art="ignem", pawns=3, words="three golden acorns"),
+        VisLot(id="coal", art="ignem", pawns=2, words="a lump of coal"),
+    )
+    path = _opened(window, sagas, who=replace(MARCUS, raw_vis=lots))
+
+    def choose(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Vis study")
+        typed(box, "Three golden acorns (holds 3)", "0")
+        typed(box, "A lump of coal (holds 2)", "1")
+        assert "about +6 xp" in words(box)
+        press(box, "Save")
+
+    answers(window, choose)
+    press_on(_shown(window), "Plan", "this_season")
+    (made,) = plans(path)
+    assert made.activity == Activity(
+        name="vis_study",
+        subjects=(PlanSubject(art="ignem"),),
+        vis=(VisPawns(lot_id="coal", pawns=1),),
+    )
+    assert "Ignem about +6 xp" in " ".join(words(_shown(window)))

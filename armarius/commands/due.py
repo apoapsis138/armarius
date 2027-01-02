@@ -42,6 +42,9 @@ class SeasonWorking(Working):
     #: Writes a Diary entry of its own for what was changed since the last one,
     #: about that and the records with these ids.
     tell: Callable[[DiaryLine, Collection[str]], None]
+    #: What the dice of the character with this id are thrown with: the faces the
+    #: host entered, for one whose dice they throw.
+    dice_for: Callable[[str], DieSource]
 
 
 @dataclass(frozen=True, slots=True)

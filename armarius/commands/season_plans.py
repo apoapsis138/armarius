@@ -457,8 +457,11 @@ class PlanSeason(Command):
 
     def _refuse_odd_work(self) -> None:
         """Refuse what is said of a book that nobody who does this writes or
-        copies."""
+        copies, and a run that would use up the same raw vis each season."""
         doing, work, sources = self.activity, self.work, self.source_ids
+        runs = self.times > 1 or self.until is not None or self.later
+        if doing and doing.studies_vis and runs:
+            raise Refusal("Raw vis is chosen for one season at a time.")
         if doing is None or not doing.makes_book:
             if work or self.making_id is not None or sources is not None:
                 raise Refusal("Only one who writes or copies a book has one to make.")
