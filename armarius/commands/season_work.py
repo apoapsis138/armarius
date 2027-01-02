@@ -262,7 +262,11 @@ def _outcome(
         if after != who:
             working.put(after)
         kept = [_keep(working, book) for book in made]
-        done = replace(spent, making_id=kept[0].id) if kept else spent
+        done = spent
+        if kept:
+            # Time lost may have left some of the copies unmade.
+            copied = spent.source_ids[: len(kept)]
+            done = replace(spent, making_id=kept[0].id, source_ids=copied)
         if spending.plan is None:
             working.plan(done)
         else:
@@ -287,8 +291,8 @@ def _keep(working: SeasonWorking, book: Book) -> Book:
 
 
 def _made_words(spent: SeasonPlan, books: list[Book]) -> str:
-    """What the Diary says of the work on `books`. Whoever it is for may read of
-    each: its maker has it, or is at work on it."""
+    """What the Diary says of the work on `books`. It names no book but these,
+    and whoever may read what their maker does may read of each."""
     first = books[0]
     copies = bool(spent.source_ids)
     if first.points is not None:
@@ -321,18 +325,21 @@ def _go_on_with(
     assert activity is not None
     plans = _plans_of(working.saga, spent)
     left = _left_of_run(plans, spent)
-    for each in [*left, *_begun_again(plans, spent, left)]:
+    again = _begun_again(plans, spent, left)
+    for each in [*left, *again]:
         if book.points is None:
             _leave(working, each)
         elif each.work and not each.work.goes_on:
-            going_on = replace(each.work, begins=None, goes_on=True)
-            working.put(replace(each, work=going_on, making_id=book.id))
+            lasts = each.work.until_done or (each in again and work.until_done)
+            going_on = replace(each.work, begins=None, goes_on=True, until_done=lasts)
+            run_id = spent.run_id or each.run_id
+            working.put(replace(each, work=going_on, making_id=book.id, run_id=run_id))
     if book.points is None:
         return ""
-    if left or not work.until_done:
+    if left or again or not work.until_done:
         return ""
-    again = replace(spent, work=replace(work, begins=None, goes_on=True))
-    more = _next_to_spend(working.saga, context, again, activity, plans)
+    further = replace(spent, work=replace(work, begins=None, goes_on=True))
+    more = _next_to_spend(working.saga, context, further, activity, plans)
     if more is None:
         return " They have no season free to go on with it."
     working.plan(more)

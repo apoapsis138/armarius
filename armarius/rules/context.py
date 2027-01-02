@@ -206,6 +206,8 @@ class Making:
     #: The title of each tractatus they have written, or are to write before then,
     #: on the subject they begin one on.
     written: frozenset[str] = frozenset()
+    #: What the unfinished copy they go on with was copied from so far, by id.
+    copied: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

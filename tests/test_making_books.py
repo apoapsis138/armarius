@@ -13,8 +13,10 @@ from typing import Any
 import pytest
 from conftest import assert_refused_unchanged, new_saga, writer_on
 from lesson_kit import ANA, AWARENESS, BEN, HALL, HOME, SG, XP, person, scores
+from older_saga_kit import set_user_version
 from season_kit import SPRING, advance, planning, plans
 
+import armarius.commands.books as book_commands
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
@@ -26,9 +28,11 @@ from armarius.commands import (
     PlanSeason,
     Put,
     RecordsRead,
+    RunDowntime,
     SeasonRuling,
     SingleWriter,
     UndoAdvance,
+    WholeSaga,
 )
 from armarius.port import planned_seasons
 from armarius.port.seasons_page import seasons_view
@@ -53,14 +57,24 @@ from armarius.rules import (
     RuleContext,
     books_made,
     copyist_lacks,
+    most_level,
+    most_tractatus,
     season_hindrance,
     season_points,
     seasons_to_finish,
     time_lost,
     written_quality,
 )
-from armarius.seats import DESKTOP, TABLE, Viewer, readable, seat_view
-from armarius.store import SagaReader
+from armarius.seats import (
+    DESKTOP,
+    TABLE,
+    Viewer,
+    readable,
+    reads,
+    seat_view,
+    seen_entries,
+)
+from armarius.store import SagaReader, SagaStore
 
 CATALOG = load_definitive_edition()
 SUMMER, AUTUMN = SeasonYear("Summer", 1220), SeasonYear("Autumn", 1220)
@@ -111,6 +125,7 @@ SUMMA = Book(
     covenant_id="home",
 )
 OWLS = replace(SUMMA, id="owls", title="On Owls", kind="tractatus", level=None)
+CROWS = replace(OWLS, id="crows", title="On Crows")
 SECRET = replace(
     SUMMA, id="secret", title="Hidden", covenant_id=None, character_id="hermit"
 )
@@ -147,7 +162,7 @@ def maker(path: Path, who: Character, doing: BookWork, **making: Any) -> RuleCon
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
     people = (QUINTUS, SCRIBE, JULIA, HERMIT)
-    kept = (SUMMA, OWLS, SECRET, HERS, BEGUN)
+    kept = (SUMMA, OWLS, CROWS, SECRET, HERS, BEGUN)
     return new_saga(tmp_path, HALL, HOME, *people, *kept)
 
 
@@ -180,6 +195,24 @@ def done(writer: SingleWriter, asked: Any) -> Applied:
 def put(writer: SingleWriter, path: Path, record: Record) -> None:
     read = _read(path, record.id)
     done(writer, Put(actor=Desk(), read=read, record=record, words="Changed it."))
+
+
+def edit_book(writer: SingleWriter, path: Path, book: Book, **to: Any) -> None:
+    now = replace(book, **to)
+    asked = EditBook(
+        actor=SG,
+        read=_read(path, book.id),
+        book_id=book.id,
+        holder_id=now.holder_id,
+        title=now.title,
+        kind=now.kind,
+        subject=now.subject,
+        quality=now.quality,
+        level=now.level,
+        language=now.language,
+        author=now.author,
+    )
+    done(writer, asked)
 
 
 def idle(writer: SingleWriter, path: Path, *who: str) -> None:
@@ -262,6 +295,8 @@ def test_a_score_lets_them_write_so_many_tractatus(path: Path):
     again = maker(path, QUINTUS, work(TRACT), written=frozenset(["on embers"]))
     stops = season_hindrance(again, WRITES)
     assert stops is not None and "this title already" in stops.words
+    assert [most_tractatus(each, AWARENESS) for each in (2, 3, 4)] == [1, 2, 2]
+    assert [most_level(each) for each in (9, 10, 11)] == [4, 5, 5]
 
 
 def test_academic_concentration_asks_whose_subject_the_book_is_on(path: Path):
@@ -359,6 +394,11 @@ def test_months_lost_take_a_third_each_of_a_seasons_points(path: Path):
         len(books_made(three, time_lost(SCRIBE, SPRING, days))) for days in (0, 30, 60)
     ]
     assert made == [3, 2, 1]
+    two = maker(path, SCRIBE, work(quickly=True), sources=(OWLS, OWLS))
+    made = [
+        len(books_made(two, time_lost(SCRIBE, SPRING, days))) for days in (0, 30, 60)
+    ]
+    assert made == [2, 2, 1]
 
 
 def test_a_summa_is_written_season_by_season_until_it_is_finished(
@@ -403,11 +443,119 @@ def test_a_run_until_done_goes_on_past_time_lost_and_stops_once_it_is(
     assert more.season == "Summer" and more.work is not None
     assert more.work.goes_on and more.work.begins is None
     assert more.making_id == books(path, "quintus")[0].id
-    # A book that is finished early leaves the rest of its run with nothing to do.
-    done(writer, writing(path, work=None, season=SUMMER, times=1))
     advance(writer, path)
     assert books(path, "quintus")[0].points is None
     assert len(plans(path, "quintus")) == 2
+
+
+def test_a_book_finished_early_leaves_the_rest_of_its_run_nothing(
+    writer: SingleWriter, path: Path
+):
+    """Neither another season of the run nor one planned apart for the same book."""
+    idle(writer, path, "scribe", "julia")
+    short = replace(FIRE, level=8)
+    lost = SeasonRuling(days_away=60)
+    done(
+        writer,
+        writing(path, work=work(short, until_done=True), ruling=lost, actor=SG),
+    )
+    held = plans(path, "quintus")
+    for each in held[1:]:
+        season = SeasonYear(each.season, each.year)
+        done(writer, planning(path, ANA, season, None, "quintus"))
+    done(writer, writing(path, short, season=SUMMER, times=3))
+    advance(writer, path)
+    # Two points, and then four a season.
+    assert [each.making_id for each in plans(path, "quintus")] == [
+        books(path, "quintus")[0].id
+    ] * 4
+    advance(writer, path)
+    advance(writer, path)
+    (book,) = books(path, "quintus")
+    assert book.points is None
+    assert [each.applied for each in plans(path, "quintus")] == [True] * 3
+
+
+@pytest.mark.parametrize(
+    ("first", "then"),
+    [
+        ({"times": 3}, {"later": True}),
+        ({"times": 2}, {"times": 2}),
+        ({"work": work(until_done=True)}, {"work": work()}),
+    ],
+)
+def test_the_end_of_a_run_changed_before_it_begins_goes_on_with_its_book(
+    writer: SingleWriter, path: Path, first: dict[str, Any], then: dict[str, Any]
+):
+    """However it is changed, the copy the first season begins is the only one."""
+    idle(writer, path, "scribe", "julia")
+    seasons = 2 if "work" in first else 3
+    edit_book(writer, path, SUMMA, level=6 * seasons)
+    done(writer, copying(path, who="quintus", **first))
+    brawling = (LATIN, PlanSubject(ability_id="ab_brawl"))
+    other = replace(then.get("work") or work(), exposure=brawling)
+    asked = planning(path, ANA, SUMMER, COPIES, "quintus", **(then | {"work": other}))
+    done(writer, asked)
+    for _ in range(seasons):
+        advance(writer, path)
+    (copy,) = books(path, "quintus")
+    assert copy.points is None
+    spent = plans(path, "quintus")
+    assert [(each.applied, each.making_id) for each in spent] == [
+        (True, copy.id)
+    ] * seasons
+
+
+def test_a_copy_goes_on_only_from_what_it_was_copied_from(
+    writer: SingleWriter, path: Path
+):
+    """Called something else since, it is still that book. Another on the same
+    subject and to the same Level isn't."""
+    idle(writer, path, "quintus", "julia")
+    done(writer, copying(path))
+    advance(writer, path)
+    (copy,) = books(path, "scribe")
+    on = {"work": work(goes_on=True), "making_id": copy.id, "season": SUMMER}
+    asked = copying(path, "hers", **on)
+    assert_refused_unchanged(writer, path, asked, match="is of another book")
+    edit_book(writer, path, SUMMA, title="Embers and Sparks")
+    done(writer, copying(path, **on))
+    read = _read(path, "summa")
+    done(writer, DeleteBook(actor=SG, read=read, book_id="summa"))
+    waits = advance(writer, path)
+    assert not isinstance(waits, Applied)
+    assert books(path, "scribe") == [copy]
+
+
+def test_downtime_finishes_one_book_and_one_undo_takes_it_back(
+    writer: SingleWriter, path: Path
+):
+    idle(writer, path, "quintus", "julia")
+    done(writer, copying(path, work=work(until_done=True)))
+    watch = Activity(name="exposure", subjects=(AWARENESS,))
+    done(writer, planning(path, ANA, AUTUMN, watch, "scribe"))
+    before = plans(path, "scribe")
+    with SagaReader.open(path) as saga:
+        read = WholeSaga(saga.change_counter)
+    until = SeasonYear("Winter", 1220)
+    done(writer, RunDowntime(actor=Desk(), read=read, until=until))
+    (copy,) = books(path, "scribe")
+    assert (copy.title, copy.points, copy.maker_id) == ("Sparks", None, None)
+    assert [each.making_id for each in plans(path, "scribe")] == [copy.id] * 2 + [None]
+    done(writer, UndoAdvance(actor=Desk()))
+    assert books(path, "scribe") == []
+    assert plans(path, "scribe") == before
+
+
+def test_one_who_holds_the_most_books_begins_no_other(
+    writer: SingleWriter, path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(book_commands, "MOST_BOOKS", 1)
+    done(writer, writing(path))
+    edit_book(writer, path, OWLS, covenant_id=None, character_id="quintus")
+    full = "Nobody holds more than 1 books."
+    asked = writing(path, TRACT, season=SUMMER)
+    assert_refused_unchanged(writer, path, asked, match=full)
 
 
 @pytest.mark.parametrize("until_done", [False, True])
@@ -489,6 +637,48 @@ def test_what_is_copied_from_a_hidden_library_tells_nothing_of_it(
     assert "Sparks" not in diary(path) and "On Owls" not in diary(path)
 
 
+def test_the_diary_names_a_copy_only_to_who_may_read_it(tmp_path: Path):
+    """Whoever runs the copyist may know nothing of what it was copied from."""
+    plan = SeasonPlan(
+        id="p",
+        character_id="scribe",
+        year=1220,
+        season="Spring",
+        activity=COPIES,
+        work=work(),
+        source_ids=("owls",),
+    )
+    library = replace(HOME, known=False, storyguide_id="other")
+    path = new_saga(tmp_path, HALL, library, SCRIBE, OWLS, plan)
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        advance(writer, path)
+    (copy,) = books(path, "scribe")
+    runs = Viewer("sg", "storyguide")
+    with SagaReader.open(path) as saga:
+        assert not reads(runs, saga, OWLS) and reads(runs, saga, copy)
+        seen = str([*seen_entries(saga, runs, saga.diary_since(0))])
+        assert "a copy of On Owls" in seen
+
+
+def test_an_older_sagas_books_and_plans_are_as_they_were(tmp_path: Path):
+    """Nobody is at work on a book of theirs, finished or not."""
+    book = replace(SUMMA, covenant_id=None, character_id="hermit", points=1)
+    plan = SeasonPlan(
+        id="p",
+        character_id="hermit",
+        year=1220,
+        season="Spring",
+        activity=Activity(name="reading", subjects=(CREO,)),
+        book_id=book.id,
+    )
+    path = new_saga(tmp_path, HERMIT, book, plan)
+    set_user_version(path, 40)
+    with SagaStore.open(path) as saga:
+        assert saga.get(Book, book.id).record == book
+        assert saga.get(SeasonPlan, "p").record == plan
+
+
 def test_a_reader_of_a_finished_book_has_no_book_once_it_is_undone(
     writer: SingleWriter, path: Path
 ):
@@ -542,6 +732,27 @@ def test_three_tractatus_are_copied_quickly_in_a_season(
     made = books(path, "scribe")
     assert [(each.title, each.quality) for each in made] == [("On Owls", 8)] * 3
     assert "They finished 3 copies of On Owls." in diary(path)
+
+
+def test_different_tractatus_copied_together_are_all_named_afterwards(
+    writer: SingleWriter, path: Path
+):
+    """Only those there was time for (DE p. 379)."""
+    idle(writer, path, "quintus", "julia")
+    lost = SeasonRuling(days_away=30)
+    quick = work(quickly=True)
+    done(
+        writer,
+        copying(path, "owls", "crows", "owls", work=quick, ruling=lost, actor=SG),
+    )
+    advance(writer, path)
+    with SagaReader.open(path) as saga:
+        (spent,) = planned_seasons(saga, DESKTOP, "scribe", CATALOG) or ()
+        page = str(seasons_view(saga, DESKTOP, CATALOG).seasons)
+    assert spent.book == "On Owls, On Crows"
+    assert "Copying: On Owls, On Crows" in page
+    (plan,) = plans(path, "scribe")
+    assert plan.source_ids == ("owls", "crows")
 
 
 def test_no_seat_but_its_makers_and_the_storyguides_learns_of_an_unfinished_book(

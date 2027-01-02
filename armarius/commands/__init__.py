@@ -134,7 +134,7 @@ from .lessons import (
     lesson_of,
     students_by_teacher,
 )
-from .making import in_their_season, made_of
+from .making import copied_for, in_their_season, made_of
 from .permissions import (
     HOST_ONLY_COMMANDS,
     PENDING_REMOTE_WIRE,
@@ -444,6 +444,7 @@ __all__ = [
     "books_had",
     "clean_saga_line",
     "condition_clears_on",
+    "copied_for",
     "current_saga_details",
     "current_settings_state",
     "draft_of",

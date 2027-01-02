@@ -202,11 +202,11 @@ class PlanSeason(Command):
         if self.later:
             return self._change_rest(change, name, new, changing, said)
         stays = self._stays_in_run(changing, new[0], plans)
-        run_id = _run_id(len(new), _is_endless(self.until, work))
+        run_id = self._run_kept(changing, new[0]) or _run_id(
+            len(new), _is_endless(self.until, work)
+        )
         for each in new:
-            made = replace(
-                each, run_id=each.run_id if stays else run_id, goal=self.until
-            )
+            made = replace(each, run_id=run_id, goal=self.until)
             reveals = revealed_by_lesson(change.saga, made)
             if made.id:
                 change.write.put(made)
@@ -345,19 +345,27 @@ class PlanSeason(Command):
     ) -> bool:
         """Whether one season of a run, changed alone to `new`, is still of it, as
         it is when the rest goes on with the same book."""
-        if self.later or self.times > 1 or not changing or new.work is None:
+        if self.later or self.times > 1 or not self._run_kept(changing, new):
             return False
         old = changing[0]
-        if not old.run_id or _worked_on(old) != _worked_on(new):
-            return False
         if _works_until_done(old) == _works_until_done(new):
             return True
         if any(
-            each.run_id == old.run_id and not each.applied and each.id != old.id
-            for each in plans.values()
+            each.run_id == old.run_id and order_of(season) > order_of(self.season)
+            for season, each in plans.items()
         ):
             raise Refusal("How long a run lasts is changed for all that is left of it.")
         return False
+
+    def _run_kept(self, changing: list[SeasonPlan], new: SeasonPlan) -> str:
+        """The id of the run that `changing` is of, if `new` is work on the same
+        book. By that id, the season that begins the book finds all that go on
+        with it."""
+        old = changing[0] if changing else None
+        if old is None or new.work is None or old.activity != new.activity:
+            return ""
+        same = has_same_book(old, new.work, new.making_id, new.source_ids)
+        return old.run_id if same else ""
 
     def _goal(self, old: list[SeasonPlan]) -> int | None:
         """The score its run goes on to: the one asked for, or for the rest of
@@ -569,17 +577,18 @@ class PlanSeason(Command):
         is told from another."""
         if new.work is None:
             raise Refusal("Say what they are to write or copy.")
-        was = {*old.source_ids, old.making_id} if old else set[str | None]()
+        keeps = old.source_ids if old and self.source_ids is None else ()
         had = {each.id for each in books_had(change.saga, context.character.id)}
         for each in new.source_ids:
-            if each not in had or not (each in was or _reads(change, each)):
+            if each not in had or not (each in keeps or _reads(change, each)):
                 raise Refusal(_NO_SUCH_SOURCE)
         if new.activity and new.activity.name == "copying" and not new.source_ids:
             raise Refusal(_NO_SUCH_SOURCE)
         if not new.work.goes_on:
             return
         begun = book_begun(change.saga, new)
-        if begun is None or not (begun.id in was or _reads(change, begun.id)):
+        kept = old.making_id if old and self.making_id is None else None
+        if begun is None or not (begun.id == kept or _reads(change, begun.id)):
             raise Refusal(_NO_SUCH_WORK)
 
     def _book(self, old: SeasonPlan) -> str | None:
@@ -793,7 +802,9 @@ class PlanSeason(Command):
         goal = self._goal(changing)
         # A new id, as a run that gets to its goal drops all that is left of it.
         work = plans[0].work
-        run_id = _run_id(len(plans), _is_endless(goal, work))
+        run_id = self._run_kept(changing, plans[0]) or _run_id(
+            len(plans), _is_endless(goal, work)
+        )
         for each in plans:
             reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
@@ -893,12 +904,6 @@ def _aim(goal: int | None, work: BookWork | None) -> str:
 
 def _works_until_done(plan: SeasonPlan) -> bool:
     return plan.work is not None and plan.work.until_done
-
-
-def _worked_on(plan: SeasonPlan) -> tuple[object, ...]:
-    """Which book they write or copy, however they go about it."""
-    begins = plan.work.begins if plan.work else None
-    return plan.activity, begins, plan.making_id, plan.source_ids
 
 
 def has_same_book(

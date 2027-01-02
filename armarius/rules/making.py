@@ -7,6 +7,7 @@ or copies is theirs alone until it is finished.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import replace
 from typing import Final
 
@@ -398,14 +399,26 @@ def _odd_copies(making: Making) -> Hindrance | None:
     begun = making.begun
     if begun is None:
         return _stops("They have no such copy to go on with.", COPYING_CITATION)
-    if (begun.kind, begun.subject.key, begun.level) != (
-        first.kind,
-        first.subject.key,
-        first.level,
-    ):
+    if not is_copied_from(begun, first, making.copied):
         words = "The copy they have begun is of another book."
         return _stops(words, COPYING_CITATION)
     return None
+
+
+def is_copied_from(begun: Book, source: Book, copied: Collection[str]) -> bool:
+    """Whether the unfinished copy `begun` can go on from `source`: one of those
+    `copied` into it so far, or another that says the same."""
+    if (begun.kind, begun.subject.key, begun.level) != (
+        source.kind,
+        source.subject.key,
+        source.level,
+    ):
+        return False
+    alike = (begun.title.casefold(), begun.author) == (
+        source.title.casefold(),
+        source.author,
+    )
+    return alike or source.id in copied
 
 
 def _stops(words: str, citation: Citation) -> Hindrance:

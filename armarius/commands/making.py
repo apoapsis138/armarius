@@ -34,8 +34,10 @@ def with_their_work(
         )
         authored: tuple[Book, ...] = ()
         plans: tuple[SeasonPlan, ...] = ()
-        if work.begins and work.begins.kind == "tractatus":
+        begins_tractatus = work.begins is not None and work.begins.kind == "tractatus"
+        if begins_tractatus:
             authored = tuple(each.record for each in saga.books(author_id=who.id))
+        if begins_tractatus or (begun and begun.is_copy):
             plans = tuple(
                 each.record for each in saga.season_plans(character_id=who.id)
             )
@@ -61,7 +63,23 @@ def made_of(
     written = frozenset[str]()
     if new is not None and new.kind == "tractatus":
         written = frozenset(_written(plan, new.subject, authored, plans))
-    return Making(work=work, begun=begun, sources=sources, written=written)
+    return Making(
+        work=work,
+        begun=begun,
+        sources=sources,
+        written=written,
+        copied=copied_for(begun, plans) if begun else frozenset(),
+    )
+
+
+def copied_for(begun: Book, plans: Iterable[SeasonPlan]) -> frozenset[str]:
+    """What seasons of `plans` that are over copied into `begun`, by id."""
+    return frozenset(
+        source
+        for each in plans
+        if each.applied and each.making_id == begun.id
+        for source in each.source_ids
+    )
 
 
 def book_begun(saga: SagaReads, plan: SeasonPlan) -> Book | None:

@@ -32,7 +32,13 @@ from lesson_kit import (
 from season_kit import SPRING, advance, planning, plans
 
 from armarius.calendarium import next_season
-from armarius.commands import Applied, SingleWriter
+from armarius.commands import (
+    Applied,
+    DeleteBook,
+    EditBook,
+    RecordsRead,
+    SingleWriter,
+)
 from armarius.port import Asked
 from armarius.port.forms import Question
 from armarius.port.plan_season import EditSeasonForm
@@ -45,6 +51,7 @@ from armarius.records import (
     PlanSubject,
     TakenEntry,
 )
+from armarius.store import SagaReader
 
 SUMMER = next_season(SPRING)
 CREO = PlanSubject(art="creo")
@@ -226,6 +233,45 @@ def test_a_copy_is_gone_on_with(path: Path, writer: SingleWriter):
     done(writer, agreed(again, **COPY))
     (_, plan) = plans(path, "leandro")
     assert plan.work and plan.work.goes_on and plan.source_ids == ("summa",)
+    # Either is called something else, and then the original is gone.
+    (copy,) = [each for each in _held(path) if each.is_copy]
+    _edit(writer, path, copy, title="My Creo")
+    edits = EditSeasonForm(character_id="leandro", season=SUMMER)
+    opened = request(path, edits).asked({})
+    assert not opened.problem and rows(opened, "the_work") == rows(asked, "the_work")
+    read = _read(path, "summa")
+    done(writer, DeleteBook(actor=SG, read=read, book_id="summa"))
+    gone = request(path, edits, STORYGUIDE).asked({})
+    assert gone.problem == "They don't have the book that this is a copy of."
+    assert "The one they copy already" not in choices(gone, "book")
+
+
+def _held(path: Path) -> list[Book]:
+    with SagaReader.open(path) as saga:
+        return [each.record for each in saga.books(character_id="leandro")]
+
+
+def _read(path: Path, id: str) -> RecordsRead:
+    with SagaReader.open(path) as saga:
+        return RecordsRead(dict(saga.versions([id])))
+
+
+def _edit(writer: SingleWriter, path: Path, book: Book, **to: Any) -> None:
+    now = replace(book, **to)
+    asked = EditBook(
+        actor=SG,
+        read=_read(path, book.id),
+        book_id=book.id,
+        holder_id=now.holder_id,
+        title=now.title,
+        kind=now.kind,
+        subject=now.subject,
+        quality=now.quality,
+        level=now.level,
+        language=now.language,
+        author=now.author,
+    )
+    done(writer, asked)
 
 
 def test_a_copy_that_would_be_corrupted_is_warned_of(path: Path, writer: SingleWriter):
@@ -266,6 +312,11 @@ def test_academic_concentration_asks_whose_subject_it_is(tmp_path: Path):
     (asked,) = [each for each in other.questions if each.kind == "yes_no"]
     assert asked.note == "Leandro writes best in that."
     assert "a score of 2 they" in other.problem
+    poorer = replace(who, abilities=scores(dead_language=5, artes_liberales=2))
+    (tmp_path / "poorer").mkdir()
+    short = form_of(new_saga(tmp_path / "poorer", HALL, HOME, poorer))
+    unread = short.asked({key: each for key, each in said.items() if key != "level"})
+    assert "They need a score of 2 in" in unread.problem
     command = agreed(form, **said, **{asked.key: True})
     assert command.work.begins.in_their_subject is True
 

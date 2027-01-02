@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from typing import Final, cast
 
 from ..calendarium import SeasonYear
-from ..commands import made_of
+from ..commands import copied_for, made_of
 from ..commands.reading import books_had
 from ..records import (
     ARTS,
@@ -34,6 +34,7 @@ from ..rules import (
     author_score,
     books_made,
     copyist_lacks,
+    is_copied_from,
     is_language,
     joined,
     language_score,
@@ -262,11 +263,14 @@ def _begins(
         )
     level = None
     if kind == "summa":
-        most = most_level(author_score(context, subject, theirs)) if subject else 1
+        score = author_score(context, subject, theirs) if subject else 0
         level = asking.number(
-            "level", "Level", (was and was.level) or most, "Up to half your score."
+            "level",
+            "Level",
+            (was and was.level) or max(most_level(score), 1),
+            "Up to half your score.",
         )
-    # A book that is finished leaves only its title to another.
+    # Another book like one they have begun needs a title of its own.
     started = was.title if was and began.making_id is None else ""
     title = asking.words("title", "Title", started, "Say what it is called.")
     language = was.language if was else _language(context)
@@ -306,8 +310,10 @@ def _copying(saga: SagaReads, planner: Planner, began: Began) -> Asks:
     desk = _desk(saga, planner, began, copies=True)
     shelf = shelf_of(saga, planner.viewer, planner.found)
     books = {id: each.book for id, each in shelf.books.items()}
-    was = began.source_ids
-    hides = began.keeps and any(each not in books for each in was)
+    was = tuple(each for each in began.source_ids if each in books)
+    hides = began.keeps and any(
+        each in desk.had and each not in books for each in began.source_ids
+    )
     named = _named(books, shelf.named())
     tracts = {id: named[id] for id, each in books.items() if each.kind == "tractatus"}
     on = {
@@ -341,7 +347,7 @@ def _copying(saga: SagaReads, planner: Planner, began: Began) -> Asks:
             asking.advice += _spoils(desk.context, [books[each] for each in sources])
             return desk.doing("copying", work, source_ids=sources)
         begun = desk.begun[picked]
-        source = _copied_from(begun, books, was)
+        source = _copied_from(begun, books, was, copied_for(begun, desk.plans))
         if source is None:
             asking.wrong("They don't have the book that this is a copy of.")
             return Doing()
@@ -381,21 +387,16 @@ def _more_copies(
 
 
 def _copied_from(
-    begun: Book, books: Mapping[str, Book], was: tuple[str, ...]
+    begun: Book,
+    books: Mapping[str, Book],
+    was: tuple[str, ...],
+    copied: frozenset[str],
 ) -> Book | None:
-    """The book that `begun` is a copy of: the one they copied before, or another
-    that is the same."""
-
-    def same(book: Book) -> bool:
-        return (book.title, book.kind, book.subject.key, book.level) == (
-            begun.title,
-            begun.kind,
-            begun.subject.key,
-            begun.level,
-        )
-
-    alike = [each for each in books.values() if same(each)]
-    return next((each for each in alike if each.id in was), next(iter(alike), None))
+    """The book that `begun` is a copy of: the one planned already, or else one
+    `copied` before, or another that is the same."""
+    alike = [each for each in books.values() if is_copied_from(begun, each, copied)]
+    alike.sort(key=lambda each: (each.id not in was, each.id not in copied))
+    return next(iter(alike), None)
 
 
 def _spoils(context: RuleContext, sources: list[Book]) -> list[str]:
@@ -433,7 +434,7 @@ def _gone_on_with(book: Book) -> str:
 
 @dataclass(frozen=True, slots=True)
 class _Exposing:
-    """Asks what the work exposes them to."""
+    """The Exposure it starts from, and all they could choose instead."""
 
     had: tuple[PlanSubject, ...]
     subjects: Mapping[str, PlanSubject]
