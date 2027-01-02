@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 from lesson_kit import ANA, AWARENESS, BEN, HALL, HOME, SG, XP, person, scores
 from season_kit import SPRING, advance, planning, plans
 
@@ -106,12 +106,10 @@ def held(vf_id: str) -> tuple[TakenEntry, ...]:
     return (TakenEntry(id=vf_id, copy_id=vf_id),)
 
 
-def reader(saga_path: Path, who: Character, **reading: Any) -> RuleContext:
-    with SagaReader.open(saga_path) as saga:
-        info = saga.info()
+def reader(who: Character, **reading: Any) -> RuleContext:
     found: dict[str, Any] = {"book": SUMMA} | reading
     return RuleContext(
-        saga=info,
+        saga=INFO,
         character=who,
         aura=NO_AURA,
         catalog=CATALOG,
@@ -193,16 +191,16 @@ def put_back(path: Path, *records: Record) -> Path:
 def test_what_keeps_somebody_from_reading_a_book(
     path: Path, who: dict[str, Any], book: dict[str, Any], said: str
 ):
-    context = reader(path, replace(MARCUS, **who), book=replace(SUMMA, **book))
+    context = reader(replace(MARCUS, **who), book=replace(SUMMA, **book))
     stops = season_hindrance(context, reads())
     assert stops is None if not said else stops is not None and said in stops.words
 
 
-def test_a_supernatural_ability_needs_a_score_before_a_book_teaches_it(path: Path):
+def test_a_supernatural_ability_needs_a_score_before_a_book_teaches_it():
     book = replace(SUMMA, subject=SIGHT)
     for score, stopped in ((0, True), (1, False)):
         who = replace(MARCUS, abilities=knowing(second_sight=score))
-        stops = season_hindrance(reader(path, who, book=book), reads(SIGHT))
+        stops = season_hindrance(reader(who, book=book), reads(SIGHT))
         assert (stops is not None) == stopped
 
 
@@ -228,7 +226,6 @@ def test_a_supernatural_ability_needs_a_score_before_a_book_teaches_it(path: Pat
     ],
 )
 def test_what_a_season_with_a_book_gives(
-    path: Path,
     has: tuple[TakenEntry, ...],
     author: tuple[TakenEntry, ...],
     score: int,
@@ -237,9 +234,9 @@ def test_what_a_season_with_a_book_gives(
 ):
     """Book Learner is on DE p. 72, Incomprehensible on DE p. 134. What its
     author has is named only to who may read them."""
-    wrote = reader(path, replace(HERMIT, virtues_and_flaws=author))
+    wrote = reader(replace(HERMIT, virtues_and_flaws=author))
     who = replace(MARCUS, virtues_and_flaws=has, abilities=knowing(awareness=score))
-    context = reader(path, who, author=wrote)
+    context = reader(who, author=wrote)
     assert season_gains(context, reads()) == (PlanGain(subject=AWARENESS, xp=xp),)
     for known, called in ((wrote, "Incomprehensible"), (None, "Hard to learn from")):
         made = reader_breakdown(context, reads(), known)
@@ -249,7 +246,7 @@ def test_what_a_season_with_a_book_gives(
         assert told == {named.get(each, each): n for each, n in lines.items()}
 
 
-def test_what_the_reader_shares_with_a_hidden_author_keeps_its_name(path: Path):
+def test_what_the_reader_shares_with_a_hidden_author_keeps_its_name():
     entry = CATALOG.entries["vf_incomprehensible"]
     assert isinstance(entry, VirtueOrFlaw)
     slow = Modifier(
@@ -258,9 +255,9 @@ def test_what_the_reader_shares_with_a_hidden_author_keeps_its_name(path: Path):
     both = replace(entry, modifiers=(*entry.modifiers, slow))
     catalog = replace(CATALOG, entries={**CATALOG.entries, both.id: both})
     flawed = held("vf_incomprehensible")
-    wrote = reader(path, replace(HERMIT, virtues_and_flaws=flawed))
+    wrote = reader(replace(HERMIT, virtues_and_flaws=flawed))
     who = replace(MARCUS, virtues_and_flaws=flawed)
-    context = reader(path, who, author=replace(wrote, catalog=catalog))
+    context = reader(who, author=replace(wrote, catalog=catalog))
     made = reader_breakdown(replace(context, catalog=catalog), reads(), None)
     assert made
     assert [(each.label, each.amount) for each in made.lines] == [
@@ -270,11 +267,11 @@ def test_what_the_reader_shares_with_a_hidden_author_keeps_its_name(path: Path):
     ]
 
 
-def test_a_summa_takes_nobody_past_its_level(path: Path):
+def test_a_summa_takes_nobody_past_its_level():
     awareness = AbilityXp(id="ab_awareness", xp=XP[3] - 2)
     who = replace(MARCUS, abilities=(*LETTERED, awareness))
-    assert season_gains(reader(path, who), reads())[0].xp == 2
-    made = reader_breakdown(reader(path, who), reads(), None)
+    assert season_gains(reader(who), reads())[0].xp == 2
+    made = reader_breakdown(reader(who), reads(), None)
     assert made and made.total == 2
     assert (made.lines[-1].label, made.lines[-1].amount) == ("Gain Limit of 3", -5)
 
@@ -284,14 +281,14 @@ def test_a_summa_takes_nobody_past_its_level(path: Path):
     knows = AbilityXp(id="ab_enigmatic_wisdom", xp=XP[4] - 2)
     stopped = held("vf_gorgiastic")
     who = replace(who, abilities=(*LETTERED, knows), virtues_and_flaws=stopped)
-    made = reader_breakdown(reader(path, who, book=book), reads(wisdom), None)
+    made = reader_breakdown(reader(who, book=book), reads(wisdom), None)
     assert made and made.total == 2
     last = made.lines[-1]
     assert (last.label, last.amount) == ("Stopped at 4 by Gorgiastic", -5)
     assert last.citation and last.citation.page == 83
 
 
-def test_wisdom_from_ignorance_learns_only_from_a_book_they_cant_read(path: Path):
+def test_wisdom_from_ignorance_learns_only_from_a_book_they_cant_read():
     sufi = replace(
         MARCUS, abilities=scores(), virtues_and_flaws=held("vf_wisdom_from_ignorance")
     )
@@ -299,7 +296,7 @@ def test_wisdom_from_ignorance_learns_only_from_a_book_they_cant_read(path: Path
     guild = replace(sufis, detail="A guild")
 
     def stopped(who: Character, subject: PlanSubject, book: Book = SUMMA) -> bool:
-        context = reader(path, who, book=book)
+        context = reader(who, book=book)
         return season_hindrance(context, reads(subject)) is not None
 
     assert not stopped(sufi, ISLAM) and not stopped(sufi, sufis)
