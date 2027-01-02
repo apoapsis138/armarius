@@ -4,11 +4,16 @@ and scope-aware alias/rebind resolution across odd Python spellings."""
 from __future__ import annotations
 
 import ast
+import copy
+import gc
+import os
 import subprocess
+import weakref
 from pathlib import Path
 
 from ast_kit import (
     REPO,
+    imported,
     module_name,
     parsed,
     resolve_import_from,
@@ -293,3 +298,41 @@ def test_a_listing_is_a_copy_and_a_rewritten_file_is_parsed_again(
     assert parsed(module) is tree
     module.write_text("b = 2\n", encoding="utf-8")
     assert ast.unparse(parsed(module)) == "b = 2"
+
+
+def test_remembered_walks_and_imports_are_never_stale(tmp_path: Path) -> None:
+    module = tmp_path / "pkg" / "mod.py"
+    module.parent.mkdir()
+    module.write_text("from . import aa\n", encoding="utf-8")
+    before = module.stat()
+    tree = parsed(module)
+    assert [s for _, s in walk_scopes(tree)] == [s for _, s in walk_scopes(tree)]
+
+    names = imported(module, tmp_path)
+    assert names == ["pkg", "pkg.aa"]
+    names.clear()
+    assert imported(module, tmp_path) == ["pkg", "pkg.aa"]
+    above = f"{tmp_path.name}.pkg"
+    assert imported(module, tmp_path.parent) == [above, f"{above}.aa"]
+
+    throwaway = ast.parse("def f():\n    pass\n")
+    gone = weakref.ref(throwaway)
+    next(walk_scopes(throwaway))
+    copy.deepcopy(throwaway)
+    del throwaway
+    gc.collect()
+    assert gone() is None
+
+    for name, is_package, base in (
+        ("a.b", False, "a"),
+        ("a.b", True, "a.b"),
+        ("c.d", False, "c"),
+    ):
+        _, scope = next(walk_scopes(tree, module=name, is_package=is_package))
+        assert scope.resolve_names(ast.Name("aa")) == {f"{base}.aa"}
+
+    module.write_text("from . import bb\n", encoding="utf-8")
+    os.utime(module, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert imported(module, tmp_path) == ["pkg", "pkg.bb"]
+    _, scope = next(walk_scopes(parsed(module), module="pkg.mod"))
+    assert scope.resolve_names(ast.Name("bb")) == {"pkg.bb"}

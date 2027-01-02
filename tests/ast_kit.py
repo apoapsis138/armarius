@@ -4,7 +4,9 @@ path resolution, and scope-aware import/alias/rebind resolution."""
 from __future__ import annotations
 
 import ast
+import copy
 import functools
+import itertools
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
@@ -81,9 +83,14 @@ def resolve_import_from(node: ast.ImportFrom, module: str, *, is_package: bool) 
 
 def imported(path: Path, repo: Path = REPO) -> list[str]:
     """What `path` imports anywhere in it: each module, and each name from one."""
-    found: list[str] = []
     here, is_package = module_name(path, repo), path.name == "__init__.py"
-    for node in ast.walk(parsed(path)):
+    return list(_imports(parsed(path), here, is_package))
+
+
+@functools.cache
+def _imports(tree: ast.Module, here: str, is_package: bool) -> tuple[str, ...]:
+    found: list[str] = []
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found.extend(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -91,7 +98,7 @@ def imported(path: Path, repo: Path = REPO) -> list[str]:
             if module:
                 found.append(module)
                 found.extend(f"{module}.{alias.name}" for alias in node.names)
-    return found
+    return tuple(found)
 
 
 class Scope:
@@ -342,13 +349,22 @@ def _collect_bindings(
         stack.extend(ast.iter_child_nodes(node))
 
 
+class _Walks(dict[tuple[str, bool], Iterator[tuple[ast.AST, Scope]]]):
+    """A tree's walks so far. A copy of the tree starts with none."""
+
+    def __reduce__(self) -> tuple[type[_Walks], tuple[()]]:
+        return _Walks, ()
+
+
 def walk_scopes(
     tree: ast.AST,
     *,
     module: str = "",
     is_package: bool = False,
 ) -> Iterator[tuple[ast.AST, Scope]]:
-    """Yield `(node, scope)` for every AST node in `tree` with its lexical `Scope`."""
+    """Yield `(node, scope)` for every AST node in `tree` with its lexical `Scope`.
+
+    Every guard that asks shares the walk, so change neither tree nor scopes."""
 
     def visit(node: ast.AST, scope: Scope) -> Iterator[tuple[ast.AST, Scope]]:
         if isinstance(node, ast.Module):
@@ -415,4 +431,10 @@ def walk_scopes(
         for child in ast.iter_child_nodes(node):
             yield from visit(child, scope)
 
-    yield from visit(tree, Scope())
+    # Kept on the tree so a throwaway tree takes its walk with it; `tee` replays
+    # what was walked and goes on only as far as a caller reads.
+    walks: _Walks = vars(tree).setdefault("_walks", _Walks())
+    key = (module, is_package)
+    if key not in walks:
+        walks[key] = itertools.tee(visit(tree, Scope()), 1)[0]
+    return copy.copy(walks[key])
