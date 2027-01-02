@@ -10,11 +10,11 @@ total without its parts.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..calendarium import SeasonYear, order_of
-from ..records import Activity, Book, Character, SeasonPlan
+from ..records import UNNAMED, Activity, Book, Character, SeasonPlan
 from ..rules import (
     NO_AURA,
     InLesson,
@@ -55,6 +55,8 @@ class ParensThen:
     now: Character
     #: As they were when each of their own seasons began, first season first.
     by_season: tuple[tuple[SeasonYear, Character], ...] = ()
+    #: Why they can't teach this apprentice in each season they spend otherwise.
+    busy: Mapping[SeasonYear, str] = field(default_factory=dict[SeasonYear, str])
 
     def at(self, season: SeasonYear) -> Character:
         """As they were then, if their seasons reach back so far."""
@@ -122,12 +124,14 @@ class KnownSources:
         given = [*lessons_giving(teaches, taken)]
         able = (each for each in given if not teacher_hindrance(teaches, each))
         lesson = next(able, given[0] if given else None)
+        parens = self._parens_then(plan.teacher_id)
         return lesson and Lesson(
             season=season,
             teacher=InLesson(context=teaches),
             activity=lesson,
             parma_covers_students=True,
             students=(),
+            teacher_busy=parens.busy.get(season, "") if parens else "",
         )
 
     def _given(
@@ -187,30 +191,27 @@ class SourcesBefore(KnownSources):
 
     def planned(self) -> list[SeasonPlan]:
         """Their plans, and the lessons that their apprentices' plans have them
-        give."""
+        give in any other season."""
         who = self.context.character
         mine = plans_before(self.saga, who.id)
         if who.play_state != "In Creation" or any(each.applied for each in mine):
             return mine
-        taught: dict[SeasonYear, SeasonPlan] = {}
+        spent = {SeasonYear(each.season, each.year): each for each in mine}
         for filius, plan in lessons_given(self.saga, who, self.reader):
             season = SeasonYear(plan.season, plan.year)
             assert plan.activity is not None
             lesson = next(lessons_giving(self.context, plan.activity), None)
-            if lesson is None or season in taught:
+            if lesson is None or season in spent:
                 continue
             self._pupils[str(season)] = filius
-            taught[season] = SeasonPlan(
+            spent[season] = SeasonPlan(
                 id="",
                 character_id=who.id,
                 year=plan.year,
                 season=plan.season,
                 activity=lesson,
             )
-        alone = (
-            each for each in mine if SeasonYear(each.season, each.year) not in taught
-        )
-        return [*alone, *taught.values()]
+        return [*spent.values()]
 
     def people(self, season: SeasonYear) -> tuple[Character, ...]:
         """Everyone who may have taught them that season, their parens as they were
@@ -252,14 +253,33 @@ class SourcesBefore(KnownSources):
         if character_id != mine.parens_id or character_id in self.asking:
             return None
         who = self.saga.get(Character, character_id).record
-        if who.play_state != "In Creation":
-            return ParensThen(now=who, by_season=as_lived(self.saga, who))
+        now = replace(who, play_state="In Play") if is_being_made(who) else who
+        if lived := as_lived(self.saga, now):
+            return ParensThen(now=now, by_season=lived)
+        if now is who:
+            return ParensThen(now=now)
         sources = sources_of_parens(self, who)
-        spent = seasons_before(sources.context, sources.planned(), sources.place)
+        spent = [*seasons_before(sources.context, sources.planned(), sources.place)]
         return ParensThen(
-            now=replace(who, play_state="In Play"),
+            now=now,
             by_season=tuple((each.season, each.context.character) for each in spent),
+            busy={
+                each.season: why
+                for each in spent
+                if (why := sources.busy(each, mine.id))
+            },
         )
+
+    def busy(self, spent: SeasonBefore, filius_id: str) -> str:
+        """Why a season of theirs can't go to teaching that apprentice; empty if it
+        does or can."""
+        name = self.context.character.name or UNNAMED
+        if spent.plan is None:
+            return ""
+        pupil = self._pupils.get(str(spent.season))
+        if pupil is None or pupil.id != filius_id:
+            return f"{name} already has a plan for {spent.season}."
+        return f"{name} can't teach it: {spent.stops.words}" if spent.stops else ""
 
     def _book(self, book_id: str | None) -> OpenBook | None:
         if book_id is not None and book_id not in self._books:
@@ -321,18 +341,35 @@ def lessons_given(
     saga: SagaReads, parens: Character, reader: Viewer
 ) -> Iterator[tuple[Character, SeasonPlan]]:
     """Each season before play that an apprentice of theirs spends in a lesson of
-    theirs, with the apprentice, first season first. One whom the `parens`'s own
-    `reader` can't read is left out, as it would tell of them."""
+    theirs, whether or not they learn from it, with the apprentice, first season
+    first. One whom the `reader` can't read is left out, as it would tell of
+    them."""
     for plan in (each.record for each in saga.season_plans(teacher_id=parens.id)):
-        if plan.missed or plan.activity is None or not plan.activity.is_taken:
+        if plan.activity is None or not plan.activity.is_taken:
             continue
         found = seen(reader, saga, plan.character_id)
         filius = found.record if found else None
-        if (
-            isinstance(filius, Character)
-            and saga.get(Character, filius.id).record.parens_id == parens.id
-        ):
+        if not isinstance(filius, Character):
+            continue
+        held = saga.get(Character, filius.id).record
+        if held.parens_id == parens.id and (plan.applied or _has_come_to(held, plan)):
             yield filius, plan
+
+
+def _has_come_to(who: Character, plan: SeasonPlan) -> bool:
+    """Whether it is for a season since those `who` has planned one by one began."""
+    start, born = who.seasons_start_age, who.year_of_birth
+    return start is not None and born is not None and plan.year >= born + start
+
+
+def is_being_made(who: Character) -> bool:
+    return who.play_state == "In Creation"
+
+
+def is_others_to_plan(parens: Character, viewer: Viewer) -> bool:
+    """Whether a lesson from that parens takes a season of theirs that `viewer`
+    doesn't plan."""
+    return is_being_made(parens) and viewer.standing(parens) == "anyone"
 
 
 def as_lived(

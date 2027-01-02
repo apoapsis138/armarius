@@ -41,8 +41,16 @@ from armarius.commands import (
 from armarius.port import Entry, StepView, character_worksheet
 from armarius.port.forms import ActForm, Answer
 from armarius.port.plan_before import PlanBeforeForm, SeasonBySeasonForm
-from armarius.records import AbilityXp, Activity, Character, PlanSubject, SeasonPlan
-from armarius.rules import NO_AURA, RuleContext, SeasonBefore
+from armarius.records import (
+    AbilityXp,
+    Activity,
+    Character,
+    Grant,
+    PlanGain,
+    PlanSubject,
+    SeasonPlan,
+)
+from armarius.rules import NO_AURA, RuleContext, SeasonBefore, without_gains
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -51,6 +59,7 @@ ANA, SG = Seat("ana"), Seat("sg")
 ANA_SEES, BEA = Viewer("ana", "player"), Viewer("sg", "storyguide")
 THEORY = PlanSubject(ability_id="ab_magic_theory")
 SPRING, SUMMER = SeasonYear("Spring", 1215), SeasonYear("Summer", 1215)
+AUTUMN = SeasonYear("Autumn", 1215)
 #: Two experience short of a score of 2 in Teaching, which one lesson gives him.
 #: His Parma Magica keeps The Gift of each from the other (DE p. 146).
 SEVERINUS = Character(
@@ -349,5 +358,100 @@ def test_a_parens_seasons_start_at_any_age_after_his_apprenticeship(
 
     _do(writer, start(61))
     assert _read(path, "severinus")[0].seasons_start_age == 61
-    assert_refused_unchanged(writer, path, start(24), match="begins at that age")
+    for age in (-1, 24):
+        refused = start(age)
+        assert_refused_unchanged(writer, path, refused, match="begins at that age")
+    form = SeasonBySeasonForm(character_id="severinus", start_age=61, asks_age=True)
+    assert "begins at" in _asked(path, form, BEA).asked({"start_age": -1}).problem
     assert_refused_unchanged(writer, path, start(12, "petra"), match="begins at")
+
+
+def _put(writer: SingleWriter, path: Path, who: str, **changed: Any) -> None:
+    held, _, read = _read(path, who)
+    record = replace(held, **changed)
+    _do(writer, Put(actor=SG, read=read, record=record, words="Changed."))
+
+
+def test_a_parens_whose_seasons_are_lived_still_teaches_when_moved_back(
+    writer: SingleWriter, path: Path
+) -> None:
+    _lessons(writer, path)
+    _finish(writer, path, "severinus")
+    _put(writer, path, "severinus", play_state="In Creation")
+    assert _gains(path, "petra", SPRING, SUMMER) == [10, 11]
+    _do(writer, _before(path, taught(THEORY), AUTUMN, teacher_id="severinus"))
+
+
+def test_what_was_given_for_free_is_never_taken_off_a_lived_season() -> None:
+    given = (Grant(reason="Ours", book="House Rules", page=9),)
+    free = AbilityXp(id="ab_magic_theory", xp=5, granted_xp=5, grants=given)
+    who = replace(SEVERINUS, abilities=(free,))
+    assert without_gains(who, (PlanGain(subject=THEORY, xp=2),)) == who
+
+
+def test_his_own_plan_outlasts_a_lesson_his_player_couldnt_know_of(
+    writer: SingleWriter, path: Path
+) -> None:
+    """Bob plans a season that a private apprentice's lesson takes already."""
+    writer.admit("bob", "player")
+    _put(writer, path, "severinus", owner="bob")
+    _put(writer, path, "petra", owner="")
+    _do(writer, _before(path, taught(THEORY), teacher_id="severinus"))
+    theory = Activity(name="exposure", subjects=(THEORY,))
+    _do(writer, _before(path, theory, who="severinus", actor=Seat("bob")))
+    _put(writer, path, "petra", owner="ana", known=True)
+    assert _spent(path, "petra")[SPRING].problem == (
+        "Severinus already has a plan for Spring 1215."
+    )
+    (own,) = _read(path, "severinus")[1]
+    _finish(writer, path, "severinus")
+    assert own.id in {each.id for each in _read(path, "severinus")[1]}
+
+
+def test_he_teaches_one_private_apprentice_a_season(
+    tmp_path: Path,
+) -> None:
+    quinta = replace(PETRA, id="quinta", name="Quinta", owner="")
+    path = new_saga(tmp_path, replace(SEVERINUS, owner="bob"), PETRA, quinta)
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        lesson = _before(path, taught(THEORY), who="quinta", teacher_id="severinus")
+        _do(writer, lesson)
+        second = _before(path, taught(THEORY), teacher_id="severinus")
+        assert_refused_unchanged(writer, path, second, match="already has a plan")
+
+
+@pytest.mark.parametrize("first", ["petra", "severinus"])
+def test_a_lesson_she_learnt_nothing_from_took_his_season_all_the_same(
+    writer: SingleWriter, path: Path, first: str
+) -> None:
+    _lessons(writer, path)
+    _put(writer, path, "petra", abilities=scores(magic_theory=5))
+    _finish(writer, path, first)
+    _finish(writer, path, "severinus" if first == "petra" else "petra")
+    assert _gains(path, "petra", SPRING, SUMMER) == [0, 0]
+    his = _spent(path, "severinus")
+    assert [his[each].gains[0].subject.ability_id for each in (SPRING, SUMMER)] == [
+        "ab_teaching"
+    ] * 2
+
+
+def test_a_lesson_before_her_seasons_begin_takes_none_of_his(
+    writer: SingleWriter, path: Path
+) -> None:
+    _lessons(writer, path)
+    _put(writer, path, "petra", year_of_birth=1206)
+    assert _spent(path, "severinus")[SPRING].plan is None
+
+
+def test_a_player_who_cant_plan_for_a_parens_they_read_keeps_or_drops_the_lesson(
+    writer: SingleWriter, path: Path
+) -> None:
+    _lessons(writer, path)
+    _put(writer, path, "severinus", known=True)
+    form = PlanBeforeForm(character_id="petra", season=SPRING)
+    asked = _agree(writer, path, form, ANA_SEES)
+    assert asked.intro == "Severinus of House Bonisagus teaches Magic Theory."
+    new = PlanBeforeForm(character_id="petra", season=AUTUMN)
+    offered = _asked(path, new, ANA_SEES).asked({"activity": "taught"})
+    assert "severinus" not in repr(offered)

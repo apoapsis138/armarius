@@ -14,11 +14,13 @@ from typing import Final
 
 from ..calendarium import SeasonYear, season_of
 from ..commands import SourcesBefore
+from ..commands.creation_replay import is_others_to_plan
 from ..records import (
     UNNAMED,
     Activity,
     ActivityName,
     BookKind,
+    Character,
     PlanSubject,
     TypedBook,
     TypedTeacher,
@@ -170,6 +172,7 @@ def _teachers(
             not has_days(each)
             or is_incapacitated(each)
             or seen(viewer, saga, each.id) is None
+            or is_others_to_plan(saga.get(Character, each.id).record, viewer)
         ):
             continue
         theirs = RuleContext(

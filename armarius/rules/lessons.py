@@ -283,6 +283,8 @@ def _not_given(lesson: Lesson) -> Hindrance | None:
     teacher = lesson.teacher.context
     if not _is_about(lesson.teacher):
         return _about_lesson("Their teacher can't teach anyone.")
+    if lesson.teacher_busy:
+        return _about_lesson(lesson.teacher_busy)
     lost = _lost(lesson, lesson.teacher)
     stops = teacher_hindrance(teacher, lesson.activity) or kept_from(
         lesson_effort(teacher, lesson.activity), lost

@@ -47,7 +47,15 @@ from ..rules import (
 from ..seats import seen
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import being_made
-from .creation_replay import lessons_given, plans_before, reader_of, sources_for
+from .creation_replay import (
+    as_lived,
+    is_being_made,
+    is_others_to_plan,
+    lessons_given,
+    plans_before,
+    reader_of,
+    sources_for,
+)
 from .reading import books_had
 from .season_plans import (
     NO_SUCH_BOOK,
@@ -162,6 +170,9 @@ def refuse_lived(plans: Iterable[SeasonPlan]) -> None:
 def refuse_start(context: RuleContext, start: int) -> None:
     """Refuse an age their seasons can't be planned from."""
     who = context.character
+    no_step = "No step of their life begins at that age."
+    if start < 0:
+        raise Refusal(no_step)
     planned = replace(context, character=replace(who, seasons_start_age=start))
     if wrong := uncountable_before(planned):
         raise Refusal(wrong)
@@ -169,7 +180,7 @@ def refuse_start(context: RuleContext, start: int) -> None:
         raise Refusal("Set their year of birth first: it says which seasons they had.")
     reached = age(context)
     if not may_start_at(context, start):
-        raise Refusal("No step of their life begins at that age.")
+        raise Refusal(no_step)
     if reached is None or reached < start:
         raise Refusal(f"They haven't reached age {start}.")
 
@@ -353,22 +364,22 @@ class PlanSeasonBefore(Command):
     def _refuse_busy_parens(
         self, change: Change, context: RuleContext, new: Iterable[SeasonPlan]
     ) -> None:
-        """Refuse a lesson from a parens In Creation who does something else then."""
+        """Refuse a lesson from a parens In Creation who teaches another apprentice
+        then, one their own player doesn't know of included."""
         who = context.character
         if self.teacher_id is None or self.teacher_id != who.parens_id:
             return
         parens = change.saga.get(Character, self.teacher_id).record
-        if parens.play_state != "In Creation":
+        if not is_being_made(parens) or as_lived(change.saga, parens):
             return
-        name = parens.name or UNNAMED
-        busy = {when(each) for each in plans_before(change.saga, parens.id)}
-        busy |= {
+        busy = {
             when(each)
-            for filius, each in lessons_given(change.saga, parens, reader_of(parens))
+            for filius, each in lessons_given(change.saga, parens, change.viewer)
             if filius.id != who.id
         }
         for each in new:
             if when(each) in busy:
+                name = parens.name or UNNAMED
                 raise Refusal(f"{name} already has a plan for {when(each)}.")
 
     def _refuse_unknown_source(self, change: Change, context: RuleContext) -> None:
@@ -401,10 +412,8 @@ class PlanSeasonBefore(Command):
             if record is None or not fits:
                 raise Refusal(missing)
             if record_id == who.parens_id:
-                if (
-                    isinstance(record, Character)
-                    and record.play_state == "In Creation"
-                    and change.viewer.standing(record) == "anyone"
+                if isinstance(record, Character) and is_others_to_plan(
+                    record, change.viewer
                 ):
                     raise Refusal(
                         "Only whoever plans their parens's seasons plans these lessons."

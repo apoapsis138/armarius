@@ -314,7 +314,7 @@ def without_gains(character: Character, gains: tuple[PlanGain, ...]) -> Characte
         lost, each = gain.xp, gain.subject
         if each.ability_id is not None:
             held = ability_held(character, each.ability_id, each.detail)
-            lost = min(lost, held.xp)
+            lost = min(lost, held.xp - held.granted_xp)
         character = add_experience(character, each, -lost)
     return character
 

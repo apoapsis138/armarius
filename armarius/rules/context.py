@@ -192,6 +192,8 @@ class Lesson:
     #: How far the teacher's Communication is above the most a score may be, where
     #: no Virtue of theirs says so.
     great_communication: int = 0
+    #: Why its teacher can't spend that season on it; empty if they can.
+    teacher_busy: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
