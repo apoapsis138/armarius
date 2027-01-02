@@ -297,6 +297,7 @@ class WorksheetPage(QWidget):
             parts.append(book_text(f"{escape(review.title)}:", p))
             parts.append(_lines(review, p))
         buttons = [self._act(step, act) for act in step.acts]
+        tables: list[QWidget] = []
         if step.table is not None:
             current = self._tables[step.table.stage_id]
             table = AbilitiesTable(
@@ -320,10 +321,10 @@ class WorksheetPage(QWidget):
                 paid, p, self.picks, self.ask, labels=("Edit…", "Delete")
             )
             if table.arts is None:
-                parts.append(table)
+                tables.append(table)
                 buttons += for_rows
             else:
-                parts += [
+                tables += [
                     section("Arts", p, table.arts),
                     section("Abilities", p, table, buttons=for_rows),
                 ]
@@ -332,8 +333,15 @@ class WorksheetPage(QWidget):
             shown = season_parts(
                 step.key, seasons, p, self.picks, self.ask, self.opened
             )
-            parts, lived = [*shown.top, *parts, *shown.table], shown.apart
+            listed = (
+                [*shown.table, *tables]
+                if step.lists_seasons_first
+                else [*tables, *shown.table]
+            )
+            parts, lived = [*shown.top, *parts, *listed], shown.apart
             buttons += shown.buttons
+        else:
+            parts += tables
         head = [strip] if strip is not None else parts
         heading = section(step.title, p, *head, buttons=buttons)
         lab_parts = (

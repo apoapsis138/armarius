@@ -126,6 +126,9 @@ class StepView:
     lab_years: LabYearsView | None = None
     #: Whether it is planned season by season; None where it can't be.
     seasons: StepSeasons | None = None
+    #: Whether they come before what is typed in its table, as where every year of
+    #: the step is planned and only a Virtue's points are left to type.
+    lists_seasons_first: bool = False
     #: Empty-state explanation when a yearly stage has no years yet.
     empty_note: str = ""
     #: What the step's points are typed in, if they are.
@@ -361,43 +364,39 @@ def _experience(
                     )
                 )
         seasons = step_seasons(found, spent, step.stage, [s.stage.id for s in steps])
-        # The years before a season planned within the step still have its points.
-        if is_by_seasons(context, step.stage) or (
-            seasons is not None and seasons.is_on and not step.stage.follows
-        ):
-            yield StepView(
-                key=step.stage.id,
-                title=step.stage.label(),
-                checks=tuple(mine),
-                # The line over their seasons says who trained them.
-                settled=() if spent.parens and seasons and seasons.span else settled,
-                seasons=seasons,
-                acts=tuple(acts),
-            )
-            continue
         if step.stage.follows:
             yield replace(
                 _follows_step(found, step, mine, touched or ages_set, chosen_years),
                 seasons=seasons,
             )
             continue
+        by_seasons = is_by_seasons(context, step.stage) or bool(
+            seasons and seasons.is_on
+        )
+        # A Virtue may still give points to spend beside the seasons.
+        spends = not by_seasons or any(
+            each.total or each.spent for each in budget.meters
+        )
+        # The line over their seasons says who trained them.
+        is_said = by_seasons and spent.parens and seasons and seasons.span
         yield StepView(
             seasons=seasons,
+            lists_seasons_first=by_seasons,
             key=step.stage.id,
             title=step.stage.label(),
             checks=tuple(mine),
-            begun=touched or ages_set,
-            meters=budget.meters,
-            pins_meters=True,
-            facts=budget.facts,
-            phrases=budget.phrases,
-            settled=settled,
+            begun=by_seasons or touched or ages_set,
+            meters=budget.meters if spends else (),
+            pins_meters=spends,
+            facts=budget.facts if spends else (),
+            phrases=budget.phrases if spends else (),
+            settled=() if is_said else settled,
             spells=tuple(
                 spells_section(found, stage)
                 for stage in step.stages
-                if stage.buys == ("spells",)
+                if spends and stage.buys == ("spells",)
             ),
-            table=xp_table_view(found, step) if step.is_typed else None,
+            table=xp_table_view(found, step) if spends and step.is_typed else None,
             acts=tuple(acts),
         )
 

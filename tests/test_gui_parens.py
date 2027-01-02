@@ -25,10 +25,10 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
+from parens_kit import ARTS, PETRA, PLACES, SEVERINUS
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QWidget
-from test_creation_parens import ARTS, PETRA, PLACES, SEVERINUS
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.step_seasons import SeasonsTree
