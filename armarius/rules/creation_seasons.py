@@ -392,6 +392,7 @@ def _typed_lesson(
         improved_this_year=frozenset(),
         season_quality=None,
         limit_lifted=False,
+        lacks_parma=not typed.has_parma,
     )
     return Lesson(
         season=SeasonYear(plan.season, plan.year),

@@ -78,10 +78,9 @@ def spent_on_stages(context: RuleContext, start: int) -> dict[str, int]:
     )
 
     def is_replaced(stage: CreationStage) -> bool:
+        left = experience_left(then, stage).total
         return is_by_seasons(then, stage) or (
-            experience_left(context, stage).total
-            >= 0
-            > experience_left(then, stage).total
+            left < min(0, experience_left(context, stage).total)
         )
 
     budgets = {each.budget for each in context.character.creation_ledger}

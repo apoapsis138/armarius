@@ -655,6 +655,8 @@ def test_a_step_that_loses_years_gives_back_what_they_paid_for() -> None:
         creation_ledger=(spend,),
     )
     assert spent_on_stages(_context(who), 20) == {LATER_LIFE: 300}
+    overspent = replace(who, year_of_birth=1183)
+    assert spent_on_stages(_context(overspent), 20) == {LATER_LIFE: 300}
     kept = replace(who, creation_ledger=(replace(spend, amount=225),))
     assert not spent_on_stages(_context(kept), 20)
 
@@ -694,8 +696,9 @@ def test_wealth_changes_the_seasons_of_work_they_owe(
 
 @pytest.mark.parametrize("name", ["taught", "trained"])
 @pytest.mark.parametrize("has_parma", [True, False])
+@pytest.mark.parametrize("ability", ["ab_brawl", "ab_parma_magica"])
 def test_the_gift_takes_from_a_typed_teacher_without_parma_magica(
-    tmp_path: Path, name: ActivityName, has_parma: bool
+    tmp_path: Path, name: ActivityName, has_parma: bool, ability: str
 ) -> None:
     """Communication + Teaching + 3, and 6 for a class of one, or a trainer's score +
     3 (DE p. 378), less 3 for The Gift unless Parma Magica keeps it out (DE p. 146)."""
@@ -713,7 +716,7 @@ def test_the_gift_takes_from_a_typed_teacher_without_parma_magica(
         character_id="ch",
         year=1215,
         season="Spring",
-        activity=Activity(name=name, subjects=(BRAWL,)),
+        activity=Activity(name=name, subjects=(PlanSubject(ability_id=ability),)),
         typed_teacher=typed,
     )
     path = new_saga(tmp_path, who, plan)

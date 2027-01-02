@@ -266,6 +266,8 @@ class RuleContext:
     #: Whether their storyguide lets the season take them past a score that
     #: something they hold stops them at.
     limit_lifted: bool = False
+    #: Whether no Parma Magica protects them, whatever score they have in it.
+    lacks_parma: bool = False
     #: The book they are to write or copy, if anyone said.
     making: Making | None = None
     #: The die thrown for the raw vis they study; None until it is.
