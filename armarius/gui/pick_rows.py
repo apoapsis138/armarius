@@ -63,7 +63,8 @@ class PickRows(QWidget):
                 self._model,
                 p,
                 lambda _: None,
-                stretch=0,
+                # A season or the like in front of what was picked for it is short.
+                stretch=int(listed.is_each_asked),
                 high=HIGH,
                 shown=SHOWN,
             ),

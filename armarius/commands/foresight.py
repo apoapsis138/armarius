@@ -128,7 +128,12 @@ def _if_accepted(
         season=season.season,
         activity=gives,
     )
-    lesson = lesson_among(given, InLesson(context=teacher), (), asks.student_id)
+    plans = saga.season_plans(character_id=teacher.character.id)
+    days = (x.record.days_away for x in plans if when(x.record) == season)
+    gives_it = InLesson(
+        context=in_their_year(saga, teacher, season), days_away=next(days, 0)
+    )
+    lesson = lesson_among(given, gives_it, (), asks.student_id)
     if lesson is None:
         return None
     return replace(in_their_year(saga, context, season), lesson=lesson)

@@ -18,6 +18,7 @@ from lesson_kit import (
     HALL,
     HOME,
     JULIA,
+    LATIN,
     MARCUS,
     OTHERS,
     PLAYER,
@@ -25,17 +26,30 @@ from lesson_kit import (
     VEILED,
     admit,
     agreed,
+    change,
     done,
     request,
     rows,
     scores,
     table,
+    taught,
 )
-from season_kit import SPRING, SUMMER, advance, planning, plans
+from season_kit import AUTUMN, SPRING, SUMMER, advance, planning, plans
 
-from armarius.calendarium import SeasonYear
-from armarius.commands import PlanSeason, SingleWriter
+from armarius.calendarium import SagaDate, SeasonYear
+from armarius.commands import (
+    AskForLesson,
+    DaysAway,
+    Desk,
+    PlanSeason,
+    RecordsRead,
+    SingleWriter,
+    Went,
+)
+from armarius.port.goals import with_goal_acts
+from armarius.port.sheet import Entry, SectionView
 from armarius.port.study_path import StudyPathForm
+from armarius.port.subject import subject
 from armarius.records import (
     Activity,
     ArtXp,
@@ -91,7 +105,9 @@ def a_path(folder: Path, *others: Any, hall: Any = HALL, **learner: Any) -> Path
     return new_saga(folder, hall, HOME, replace(LEARNER, **learner), *others)
 
 
-def asked(path: Path, viewer: Viewer = PLAYER, **given: Any) -> Any:
+def asked(path: Path, viewer: Viewer = PLAYER, spring: str = "") -> Any:
+    """As it stands, or with something else picked for Spring 1220."""
+    given = {"source 1220 Spring": spring} if spring else {}
     return request(path, FORM, viewer).asked(given)
 
 
@@ -183,8 +199,19 @@ def test_a_path_is_refused_whole_if_any_season_of_it_would_be(
     assert_refused_unchanged(
         writer, path, replace(made, parts=(*made.parts[:-3], short))
     )
-    julias = replace(made.parts[0], character_id="julia")
-    assert_refused_unchanged(writer, path, replace(made, parts=(julias,)))
+    first, second = made.parts[:2]
+    for parts in (
+        (replace(first, character_id="julia"),),
+        (replace(first, times=2), second),
+        (first, first),
+    ):
+        assert_refused_unchanged(writer, path, replace(made, parts=parts))
+    # One of them was read before the other, and is no longer so.
+    done(writer, planning(path, ANA, SUMMER, READING, book_id="tract"))
+    change(writer, path, "marcus", concept="Of Creo")
+    newer = RecordsRead({"marcus": first.read.versions["marcus"] + 1})
+    parts = (first, replace(second, season=AUTUMN, read=newer))
+    assert_refused_unchanged(writer, path, replace(made, parts=parts), reason="stale")
 
 
 def test_a_later_study_may_take_the_pawns_it_will_need_by_then(
@@ -211,3 +238,134 @@ def test_a_later_study_may_take_the_pawns_it_will_need_by_then(
         who = saga.get(Character, "marcus").record
     assert who.raw_vis == (MADE,)
     assert who.arts == LEARNER.arts
+
+
+def test_a_lesson_waited_for_counts_only_if_its_teacher_will_be_there(tmp_path: Path):
+    """It would take them to Creo 11, which takes 3 pawns to study."""
+    vis = (VisPawns(lot_id="made", pawns=3),)
+    study = Activity(name="vis_study", subjects=(CREO,), vis=vis)
+    near = (ArtXp(art="creo", xp=64),)
+    path = a_path(tmp_path, TEACHER, raw_vis=(MADE,), arts=near)
+    lesson = AskForLesson(
+        actor=ANA,
+        character_id="marcus",
+        teacher_id="julia",
+        season=SPRING,
+        activity=taught(CREO),
+    )
+    with writer_on(path) as writer:
+        admit(writer)
+        assert_refused_unchanged(writer, path, planning(path, ANA, SUMMER, study))
+        done(writer, lesson)
+        done(writer, planning(path, ANA, SUMMER, study))
+        done(writer, planning(path, ANA, SUMMER, activity=None))
+        gone = (Went("julia", 0),)
+        done(writer, DaysAway(actor=Desk(), season=SPRING, days=90, who=gone))
+        assert_refused_unchanged(writer, path, planning(path, ANA, SUMMER, study))
+
+
+@pytest.mark.parametrize(
+    ("others", "learner"),
+    [
+        pytest.param((SUMMA, TRACT), {}, id="whose home is a hidden Place"),
+        pytest.param(
+            (replace(TRACT, title="Grammar", subject=LATIN),),
+            {
+                "abilities": scores(dead_language=3, artes_liberales=1),
+                "goals": (replace(AIM, subject=LATIN, target_score=5),),
+            },
+            id="who can't read the book yet",
+        ),
+    ],
+)
+def test_every_path_offered_is_one_that_may_be_saved(
+    tmp_path: Path, others: tuple[Any, ...], learner: dict[str, Any]
+):
+    hall = replace(HALL, known=False)
+    path = a_path(tmp_path, *others, hall=hall, **learner)
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, agreed(request(path, FORM)))
+    assert plans(path)
+
+
+def test_seasons_planned_are_left_with_the_vis_they_are_to_use(tmp_path: Path):
+    """Two pawns in each of two seasons leave one of five, and a study takes two."""
+    path = a_path(tmp_path, raw_vis=(MADE,), goals=(replace(AIM, target_year=1220),))
+    vis = (VisPawns(lot_id="made", pawns=2),)
+    study = Activity(name="vis_study", subjects=(CREO,), vis=vis)
+    with writer_on(path) as writer:
+        admit(writer)
+        for season in (SUMMER, AUTUMN):
+            done(writer, planning(path, ANA, season, study))
+    found = asked(path)
+    assert not found.questions
+    assert found.problem == (
+        "There is nothing to learn Creo from in a season that is free."
+    )
+
+
+def test_a_changed_season_reworks_those_after_it(path: Path):
+    changed = rows(asked(path, spring="reading tract"), "seasons_to_plan")
+    assert changed[0] == ("Spring 1220", *SEEDS, "10 (64 xp)")
+    # A tractatus teaches once.
+    assert [each[1] for each in changed].count(SEEDS[0]) == 1
+    assert changed[1] == ("Summer 1220", *ON_CREO, "11 (75 xp)")
+    # One that is gone by then says so, and isn't saved.
+    assert asked(path, spring="reading gone").problem
+
+
+def test_a_path_that_falls_short_says_how_far_it_goes(tmp_path: Path):
+    path = a_path(tmp_path, SUMMA, goals=(replace(AIM, target_year=1220),))
+    assert table(asked(path), "seasons_to_plan").advice == (
+        "Creo, from 10 (55 xp) to 15 (120 xp) by the end of 1220.",
+        "✘ Not reachable by then: these 4 seasons reach 13 (99 xp).",
+    )
+
+
+def goal_acts(path: Path) -> dict[str, str]:
+    """What their player may do with the Goal, and why not if they can't."""
+    with SagaReader.open(path) as saga:
+        found = subject(saga, PLAYER, "marcus", CATALOG, play_state=None)
+    assert found is not None
+    aim = Entry(key="aim", cells=("",))
+    listed = SectionView(key="goals", title="Goals", columns=("",), entries=(aim,))
+    (entry,) = with_goal_acts(found, listed).entries
+    return {each.label: each.why_not for each in entry.acts}
+
+
+@pytest.mark.parametrize(
+    ("goal", "why"),
+    [
+        (
+            {"subject": None, "target_score": None},
+            "Plan needs a Goal with an Art or Ability and a score.",
+        ),
+        ({"target_score": 10}, "This Goal is met already."),
+        ({"target_year": 1219}, "The year this Goal is for, 1219, is over."),
+        (
+            {"subject": PlanSubject(ability_id="ab_nothing")},
+            "No book in this saga has the Ability this Goal is for.",
+        ),
+    ],
+)
+def test_a_goal_with_nothing_to_plan_toward_says_why(
+    tmp_path: Path, goal: dict[str, Any], why: str
+):
+    path = a_path(tmp_path, SUMMA, goals=(replace(AIM, **goal),))
+    assert goal_acts(path)["Plan"] == why
+    with SagaReader.open(path) as saga:
+        assert FORM.request(saga, PLAYER, CATALOG) is None
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        {"play_state": "In Creation"},
+        {"dead_on": SagaDate(year=1219, month=1, day=1), "death_cause": "injury"},
+    ],
+)
+def test_one_with_no_seasons_to_spend_has_no_plan_on_a_goal(
+    tmp_path: Path, state: dict[str, Any]
+):
+    assert set(goal_acts(a_path(tmp_path, **state))) == {"Edit", "Remove"}

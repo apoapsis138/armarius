@@ -381,6 +381,8 @@ What the character is working toward, in their player's own words. A Goal gives 
 - **Art or Ability** and **Score to reach** go together: give both, or neither. **✔ Met** shows once the character's score is that or higher. A Goal without a score has no mark.
 - **By the end of** is the year they hope to have done it by. Nothing happens when it passes.
 
+**Plan** opens [Study Path](help:study-path), which plans the seasons that would reach the chosen Goal. It is greyed for a Goal that has no score, that is met or whose year is over, and a line under the Goals says which. A character has seasons to plan once they are In Play.
+
 A Goal stays on the sheet until someone removes it, even once it is met. Removing one leaves the seasons planned as they are. Right-clicking a Goal (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, and the `Delete` key asks to remove it.
 
 ### Hermetic Background

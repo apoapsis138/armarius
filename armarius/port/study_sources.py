@@ -8,6 +8,7 @@ that is, and is read from no more than whoever plans may read.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
@@ -210,18 +211,26 @@ def _judged(at: InSeason, offer: _Offer) -> Source | None:
         character_id=learner.found.character.id,
         season=at.season,
         activity=activity,
-        place_id=None if activity.is_taken else learner.home,
         book_id=doing.book_id,
         teacher_id=doing.teacher_id,
         teaches=doing.teaches,
     )
+    # Saved without the Place, which may be one that whoever plans can't read.
+    at_home = replace(command, place_id=None if activity.is_taken else learner.home)
+    now = learner.found.context
 
-    def around(plan: SeasonPlan) -> RuleContext:
-        there = as_planned(at.context, plan, at.plans)
+    def around(plan: SeasonPlan, who: RuleContext = at.context) -> RuleContext:
+        there = as_planned(who, plan, at.plans)
         return doing.around(there, when(plan), plan.place_id, shared=plan.book_shared)
 
+    def as_now(plan: SeasonPlan) -> RuleContext:
+        return replace(around(plan, now), most_pawns=activity.pawns_of_vis or None)
+
     try:
-        (plan, *_) = command.would_plan(at.context, at.plans, around)
+        (plan, *_) = at_home.would_plan(at.context, at.plans, around)
+        if at.context is not now:
+            # A plan is saved only if they could carry it out as they are today.
+            at_home.would_plan(now, at.plans, as_now)
     except Refusal:
         return None
     partner = doing.partner
@@ -402,13 +411,15 @@ def _studying_vis(at: InSeason) -> Iterator[_Offer]:
     if art is None:
         return
     needs = pawns_to_study(context, art).total
-    kept = {each.lot_id: each.pawns for each in at.kept}
+    kept = Counter[str]()
+    for each in at.kept:
+        kept[each.lot_id] += each.pawns
     left: list[VisLot] = [
         replace(lot, pawns=free)
         for lot in vis_in_order(context.character.raw_vis, context.catalog)
         if lot.art == art
         and not lot.taint_known
-        and (free := lot.pawns - kept.get(lot.id, 0)) > 0
+        and (free := lot.pawns - kept[lot.id]) > 0
     ]
     vis, short = list[VisPawns](), needs
     for lot in left:
