@@ -18,6 +18,7 @@ from ..records import (
     MOST_GOAL,
     MOST_SEASONS_IN_RUN,
     MOST_YEARS_AHEAD,
+    RULED_QUALITY,
     UNNAMED,
     Activity,
     Book,
@@ -33,6 +34,7 @@ from ..rules import (
     BOOK_TAKEN,
     RuleContext,
     WorkShort,
+    activity_label,
     has_days,
     has_reached,
     is_dead,
@@ -53,6 +55,7 @@ from .command import Change, Command, RecordsRead, Refusal
 from .disclosing import reveal, revealed_by_lesson
 from .lessons import lesson_given
 from .making import book_begun, in_their_season
+from .place_auras import church_quality
 from .reading import books_had
 from .season_work import may_go_on_with, spent_in, when
 
@@ -80,6 +83,9 @@ class SeasonRuling:
     #: Whether they may read a book somebody else is reading too. None leaves that
     #: as it was, unless they are to read another.
     shares_book: bool | None = None
+    #: The Source Quality of an Adventure, or of Practice the book lets be other than
+    #: the usual. None leaves it as it was, unless they are to do something else.
+    source_quality: int | None = None
 
 
 class TooLittleWork(Refusal):
@@ -162,6 +168,7 @@ class PlanSeason(Command):
     def apply(self, change: Change) -> str:
         self._refuse_odd_lesson()
         self._refuse_odd_work()
+        self._refuse_odd_quality()
         if self.teaches is not None:
             # An entry of its own, since those who read of a student may not
             # know of their teacher.
@@ -265,12 +272,14 @@ class PlanSeason(Command):
         could add."""
 
         def placed(new: SeasonPlan, _: SeasonPlan | None) -> _Placed:
-            there = around(new) if around else context
+            there = replace(context, season_quality=new.source_quality)
+            there = around(new) if around else there
             return _Placed(new, there, knows_source)
 
         by_season = {when(each): each for each in plans}
         self._refuse_odd_lesson()
         self._refuse_odd_work()
+        self._refuse_odd_quality()
         changing = self._open(context, by_season)
         if self.activity is None:
             return []
@@ -435,6 +444,22 @@ class PlanSeason(Command):
         if work and work.until_done and self.times > 1:
             raise Refusal("A run is of so many seasons, or until done, or as it was.")
 
+    def _refuse_odd_quality(self) -> None:
+        """Refuse a Source Quality the book doesn't leave to the storyguide, and an
+        Adventure that goes on to a score, as what it teaches is known only after."""
+        name = self.activity.name if self.activity else None
+        if name == "adventure" and self.until is not None:
+            raise Refusal("An Adventure is planned for a number of seasons.")
+        given = self.ruling.source_quality if self.ruling else None
+        if name is None or given is None:
+            return
+        if name not in RULED_QUALITY:
+            raise Refusal("Only an Adventure or Practice is given a Source Quality.")
+        least, most = RULED_QUALITY[name]
+        if not is_whole_number(given) or not least <= given <= most:
+            called = activity_label(name)
+            raise Refusal(f"{called} has a Source Quality from {least} to {most}.")
+
     def _refuse_long_work(self, context: RuleContext) -> None:
         making = context.making
         assert making is not None
@@ -494,6 +519,7 @@ class PlanSeason(Command):
             days_away=days,
             days_away_settled=settled,
             work_excused=self._is_excused(old if old.id else None),
+            source_quality=self._quality(old if old.id else None),
             work=work,
             making_id=making_id,
             source_ids=source_ids,
@@ -562,6 +588,10 @@ class PlanSeason(Command):
             self._refuse_no_work(change, context, new, old)
             used = (*new.source_ids, *([new.making_id] if new.making_id else ()))
             return _Placed(new, around, all(_reads(change, each) for each in used))
+        if doing and doing.name == "worship" and not _worships_there(old, new):
+            # What they can't read of its aura, no plan may tell them.
+            known = church_quality(new.place_id, change.saga, change.viewer)
+            around = replace(around, season_quality=known)
         source_id = new.book_id if doing and doing.is_reading else new.teacher_id
         return _Placed(new, around, _reads(change, source_id))
 
@@ -656,6 +686,7 @@ class PlanSeason(Command):
             days_away=0,
             days_away_settled=0,
             work_excused=self._is_excused(None),
+            source_quality=self._quality(None),
             book_shared=self._shares_book(None),
         )
         rest: list[SeasonPlan] = []
@@ -724,6 +755,15 @@ class PlanSeason(Command):
             and is_same_activity(held.activity, self.activity)
         )
 
+    def _quality(self, held: SeasonPlan | None) -> int | None:
+        """What their storyguide says a season that was planned as `held` is
+        worth."""
+        if self.ruling is not None and self.ruling.source_quality is not None:
+            return self.ruling.source_quality
+        if held is None or not is_same_activity(held.activity, self.activity):
+            return None
+        return held.source_quality
+
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
         if self.ruling is None:
@@ -732,8 +772,11 @@ class PlanSeason(Command):
         away = f" They are away for {_days_of(self.season, days)}."
         excused = " It counts as work they owe."
         shared = " They may read it while another does."
+        given = self.ruling.source_quality
+        worth = f" Its Source Quality is {given}."
         return (
-            away * (days > 0)
+            worth * (given is not None)
+            + away * (days > 0)
             + excused * bool(self.ruling.work_excused)
             + shared * bool(self.ruling.shares_book and self._reads_book)
         )
@@ -885,6 +928,17 @@ def _knows_lesson(change: Change, plan: SeasonPlan) -> bool:
     """Whether the asker can read a student's teacher, and where the lesson is."""
     at = plan.place_id
     return _reads(change, plan.teacher_id) and (not at or _reads(change, at))
+
+
+def _worships_there(old: SeasonPlan | None, new: SeasonPlan) -> bool:
+    """Whether they were to worship at the same Place already."""
+    return (
+        old is not None
+        and old.id != ""
+        and old.activity is not None
+        and old.activity.name == "worship"
+        and old.place_id == new.place_id
+    )
 
 
 def _refuse_days(season: SeasonYear, days: int) -> None:

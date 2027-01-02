@@ -1756,8 +1756,7 @@
         },
         {
           "effect": "A season to learn each new shape",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "at_table": "Plan it as Other work. The storyguide judges what they learned to make."
         },
         {
           "effect": "A vessel as an Arcane Connection to its owner",
@@ -1813,8 +1812,7 @@
         },
         {
           "effect": "A season to learn each new shape",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "at_table": "Plan it as Other work. The storyguide judges what they learned to make."
         },
         {
           "effect": "A vessel as an Arcane Connection to its owner",
@@ -2113,8 +2111,7 @@
         },
         {
           "effect": "A season to make a new item",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "at_table": "Plan it as Other work. The storyguide judges the new item."
         }
       ]
     },

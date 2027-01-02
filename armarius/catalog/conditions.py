@@ -343,6 +343,13 @@ class TeachesForWork(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PracticesTheirCraft(AnyFact):
+    """A season nobody planned is Practice in the Craft they are best at."""
+
+    name: ClassVar[Literal["practices_their_craft"]] = "practices_their_craft"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PondersUnreadBooks(AnyFact):
     """A book about an Ability, which they can't read, teaches them one of these
     instead of its own subject."""
@@ -519,6 +526,7 @@ Fact = (
     | MayStartWith
     | HeldByTurns
     | TeachesForWork
+    | PracticesTheirCraft
     | PondersUnreadBooks
     | CannotOwnVis
     | HungersForVis

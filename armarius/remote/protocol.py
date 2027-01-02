@@ -258,7 +258,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 9
+PROTOCOL_VERSION = 10
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -862,8 +862,10 @@ class PlanSeasonMsg(_PlanSeasonMsg):
 class _RulingMsg(_WireModel):
     days_away: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
     work_excused: bool
-    #: None leaves what was ruled of sharing as it was.
+    #: None leaves what was ruled of sharing as it was, and so of the number below.
     shares_book: bool | None = None
+    #: The Source Quality of an Adventure or of Practice.
+    source_quality: int | None = Field(default=None, ge=4, le=10)
 
     @property
     def said(self) -> SeasonRuling:
@@ -871,6 +873,7 @@ class _RulingMsg(_WireModel):
             days_away=self.days_away,
             work_excused=self.work_excused,
             shares_book=self.shares_book,
+            source_quality=self.source_quality,
         )
 
 

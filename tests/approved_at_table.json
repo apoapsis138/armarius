@@ -636,6 +636,14 @@
     "When they lose their temper"
   ],
   [
+    "vf_maker_of_textured_vessels",
+    "A season to learn each new shape"
+  ],
+  [
+    "vf_maker_of_water_vessels",
+    "A season to learn each new shape"
+  ],
+  [
     "vf_manifest_sin",
     "What those with Second Sight or the like perceive"
   ],
@@ -990,6 +998,10 @@
   [
     "vf_skilled_parens",
     "Close relationship with a powerful parens"
+  ],
+  [
+    "vf_skinchanger",
+    "A season to make a new item"
   ],
   [
     "vf_skinchanger_dove",

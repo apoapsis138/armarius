@@ -239,6 +239,10 @@ class RuleContext:
     reading: Reading | None = None
     #: The book they are to write or copy, if anyone said.
     making: Making | None = None
+    #: The Source Quality their season has from outside of them: what their
+    #: storyguide gave an Adventure or Practice, or the Divine aura where they
+    #: worship. None if there is none.
+    season_quality: int | None = None
 
     @property
     def year(self) -> int:

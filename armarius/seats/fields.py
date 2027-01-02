@@ -315,7 +315,13 @@ FIELDS: Table = {
     ),
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open(
-        "name", "subjects", "exposure", "with_specialty", "in_their_subject"
+        "name",
+        "subjects",
+        "exposure",
+        "with_specialty",
+        "in_their_subject",
+        "shares",
+        "what",
     ),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
@@ -375,6 +381,7 @@ FIELDS: Table = {
                     "work_excused",
                     "parma_covers_students",
                     "book_shared",
+                    "source_quality",
                 )
             },
             "place_id": Field("anyone", None, link=True),

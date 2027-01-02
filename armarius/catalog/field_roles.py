@@ -44,6 +44,7 @@ from .conditions import (
     NoUntrainedUse,
     Opens,
     PondersUnreadBooks,
+    PracticesTheirCraft,
     RemovesConfidence,
     ReservesOfStrength,
     SickUnlessOnFoot,
@@ -195,7 +196,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.PlanSubject: _f("ability_id", plain="art detail"),
             records.Activity: _f(
-                nested="subjects exposure", plain="name with_specialty in_their_subject"
+                nested="subjects exposure",
+                plain="name with_specialty in_their_subject shares what",
             ),
             records.DefaultPlans: _f(nested="magi companions grogs"),
             records.PlanGain: _f(nested="subject", plain="xp"),
@@ -216,7 +218,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="id character_id year season place_id teacher_id book_id "
                 "making_id source_ids "
                 "run_id goal applied missed days_away days_away_settled work_excused "
-                "parma_covers_students book_shared known storyguide_id",
+                "parma_covers_students book_shared source_quality known storyguide_id",
             ),
             records.Grant: _f(
                 "by",
@@ -320,6 +322,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 f"{_HEAD} type needs_experience specialties takes_specialization "
                 "realm is_language never_rolled protects_from_the_gift magus_default "
                 "is_teaching is_literacy is_craft lore_of copying_detail "
+                "practice_qualities is_worship worship_detail "
                 "may_penetrate opened_by_penetrating tends text summary",
             ),
             AbilityTypeEntry: _f(
@@ -351,6 +354,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     TerrorsAtNight,
                     SleepsPoorly,
                     TeachesForWork,
+                    PracticesTheirCraft,
                 ),
                 _f(nested=_FACT),
             ),

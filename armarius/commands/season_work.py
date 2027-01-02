@@ -41,8 +41,9 @@ from ..rules import (
     season_label,
     time_lost,
     too_little_work,
-    unattended,
+    unsettled,
     with_gains,
+    words_of_lost,
 )
 from ..seats import TABLE, can_read
 from ..store import SagaReads
@@ -153,7 +154,7 @@ def season_problem(
     now = season_of(context.saga.date)
     if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
-    stops = season_hindrance(context, activity, lost) or unattended(context, activity)
+    stops = season_hindrance(context, activity, lost) or unsettled(context, activity)
     return stops.told(knows_source=knows_source) if stops else ""
 
 
@@ -212,7 +213,10 @@ def spend_season(working: SeasonWorking) -> None:
     ):
         activity = None if each.problem else each.planned
         if activity is None and not is_incapacitated(each.who):
-            activity = default_activity(each.context)
+            # What the season was to be worth is of what was planned for it.
+            context = replace(each.context, season_quality=None)
+            each = replace(each, context=context)
+            activity = default_activity(context)
         if activity is not None or each.planned is not None:
             done.append(_outcome(working, each, activity))
         elif each.plan is not None:
@@ -431,7 +435,7 @@ def _told(
     else:
         begins = f"{name} had no plan for {now}, and spent it in {did}"
     gained = f"{begins}. They gained {gains_label(context, gains) or 'nothing'}."
-    return f"{gained} {spending.lost.words}".rstrip()
+    return f"{gained} {words_of_lost(activity, spending.lost)}".rstrip()
 
 
 def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -> str:

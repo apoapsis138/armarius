@@ -77,6 +77,13 @@ class Ability(CatalogEntry):
     copying_detail: str = ""
     #: Whether working at it is labor, which wounds stop (DE p. 405).
     is_craft: bool = False
+    #: The Source Qualities a storyguide may give its Practice beside the usual one
+    #: (DE p. 377).
+    practice_qualities: tuple[int, ...] = ()
+    #: Whether Worship teaches it, and what fills its blank then, such as the
+    #: "Church" of an Organization Lore (DE p. 378).
+    is_worship: bool = False
+    worship_detail: str = ""
     #: Whether using a Supernatural one may take getting through Magic
     #: Resistance, and whether being given such a one opens this to its holder
     #: (DE p. 158).
@@ -99,6 +106,11 @@ class Ability(CatalogEntry):
         with naming("tends"):
             if len({*self.tends}) != len(self.tends):
                 raise ValueError("must not name one cause twice")
+        with naming("practice_qualities"):
+            for quality in self.practice_qualities:
+                check_int(quality, "a Source Quality", minimum=1)
+        if self.worship_detail and not self.is_worship:
+            raise ValueError("only what Worship teaches has a worship_detail")
         if self.house is not None:
             with naming("house"):
                 check_catalog_id(self.house, "House id")

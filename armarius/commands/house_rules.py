@@ -91,7 +91,8 @@ ABILITY_FIELDS: Final[Mapping[type[object], FieldSides]] = MappingProxyType(
             asked="type needs_experience specialties is_language realm text summary",
             left="takes_specialization house never_rolled protects_from_the_gift "
             "magus_default is_teaching is_literacy is_craft lore_of "
-            "copying_detail may_penetrate opened_by_penetrating tends not_applied",
+            "copying_detail practice_qualities is_worship worship_detail "
+            "may_penetrate opened_by_penetrating tends not_applied",
         ),
         Citation: CITATION,
     }
