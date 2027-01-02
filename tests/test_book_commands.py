@@ -18,6 +18,7 @@ from conftest import (
     drop_books,
     new_saga,
     watching,
+    without_diary_kinds,
     without_parens,
     writer_on,
 )
@@ -598,6 +599,7 @@ def test_an_older_saga_opens_with_no_books_and_its_plans_as_they_were(tmp_path: 
     plan = watching("ch-1")
     path = new_saga(tmp_path, who, plan)
     with sqlite3.connect(path) as raw:
+        without_diary_kinds(raw)
         drop_books(raw)
         without_parens(raw)
         raw.execute("UPDATE season_plan SET book_id = 'nothing'")

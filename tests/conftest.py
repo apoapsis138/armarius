@@ -51,6 +51,7 @@ from armarius.rules.dice import SeededDice
 from armarius.rules.taking import with_copy_ids, with_realms
 from armarius.seats import SeenEntry, Viewer, seen_entries
 from armarius.store import KINDS, SagaReader, SagaReads, SagaStore, SeatAuthReader
+from armarius.store.schema import MIGRATIONS
 from armarius.store.snapshot import snapshot_path
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
@@ -100,6 +101,28 @@ def without_parens(raw: sqlite3.Connection) -> None:
     """Take away the column for a magus's parens, as an older saga lacks it."""
     raw.execute("DROP INDEX character_parens")
     raw.execute("ALTER TABLE character DROP COLUMN parens_id")
+
+
+#: What an entry of the Diary has beyond its words, readers and date.
+_KEPT_OF_A_LINE = (
+    *("kind", "named", "for_players", "source_id", "unnamed_words", "player_knew"),
+    *("storyguide_knew", "activity", "undone", "longer_text", "version", "edited"),
+    *("removed_at", "removed_by", "removed_as_player"),
+)
+
+
+def without_diary_kinds(raw: sqlite3.Connection) -> None:
+    """Leave the Diary as versions 14 to 39 kept it."""
+    raw.executescript(
+        "DROP TRIGGER IF EXISTS diary_entry_kept; "
+        "DROP TRIGGER IF EXISTS diary_about_changed; "
+        "DROP TABLE IF EXISTS diary_about; DROP TABLE IF EXISTS diary_record_id; "
+        "DROP INDEX IF EXISTS diary_change_counter;"
+    )
+    for column in _KEPT_OF_A_LINE:
+        raw.execute(f"ALTER TABLE diary DROP COLUMN {column}")
+    MIGRATIONS[13](raw)
+    raw.commit()
 
 
 def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:

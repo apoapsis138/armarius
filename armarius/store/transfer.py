@@ -11,11 +11,13 @@ then made whole or not at all (workshop.py).
 from __future__ import annotations
 
 import base64
+from dataclasses import asdict
 from pathlib import Path
-from typing import Final, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field, TypeAdapter, ValidationError, field_validator
 
+from ..diary_lines import Activity, DiarySource
 from ..records import TROUPE, Character, Disclosure, Role, SagaDate
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
@@ -45,6 +47,13 @@ class PictureEntry(PictureListing):
     data: str | None
 
 
+class SeasonSource(Strict):
+    record_id: str | None
+    unnamed: str
+    player_knew: bool
+    storyguide_knew: bool
+
+
 class DiaryLine(Strict):
     date: SagaDate
     actor: str
@@ -54,6 +63,12 @@ class DiaryLine(Strict):
     about: list[str] | None = None
     as_player: bool = False
     read_by_all: bool = False
+    #: Absent from an export made before entries had kinds.
+    kind: Annotated[str, Field(min_length=1)] | None = None
+    named: list[str] | None = Field(default_factory=list[str])
+    source: SeasonSource | None = None
+    activity: Activity | None = None
+    undone: bool = False
 
     @field_validator("words")
     @classmethod
@@ -119,6 +134,11 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                 about=None if e.about is None else sorted(e.about),
                 as_player=e.as_player,
                 read_by_all=e.read_by_all,
+                kind=e.kind,
+                named=None if e.named is None else sorted(e.named),
+                source=e.source and SeasonSource(**asdict(e.source)),
+                activity=e.activity,
+                undone=e.undone,
             )
             for e in saga.diary()
         ],
@@ -226,6 +246,11 @@ def _build(path: Path, document: SagaDocument) -> None:
                     line.about,
                     as_player=line.as_player,
                     read_by_all=line.read_by_all,
+                    kind=line.kind,
+                    named=line.named,
+                    source=line.source and DiarySource(**dict(line.source)),
+                    activity=line.activity,
+                    undone=line.undone,
                 )
         seats = saga.seats()
         for player in players:

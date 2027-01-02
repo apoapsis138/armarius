@@ -1,0 +1,194 @@
+"""What each kind of Diary line lets a player read, and that nothing else does."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, get_args
+
+import pytest
+from conftest import damage_saga
+from older_saga_kit import set_user_version
+from test_diary_pages import MARCH, WHO
+from test_seat_view import (
+    ANA,
+    BEN,
+    OTHER_PLAYING,
+    OTHER_SG,
+    SG,
+    VIEWERS,
+    path_fixture,  # noqa: F401
+)
+
+from armarius.diary_lines import DIARY_KINDS, DiaryKind, DiarySource
+from armarius.port.diary import DiaryAsk, diary_page
+from armarius.records import Book, Character, PlanSubject
+from armarius.seats import SeenEntry, Viewer
+from armarius.store import SagaReader, SagaStore, UnreadableSaga
+
+#: Written out again, so that a kind is opened to players here as well.
+FOR_PLAYERS = {
+    *("book", "change", "condition", "confidence", "creation", "fatigue", "gear"),
+    *("goal", "plan", "play", "roll", "season", "typed", "virtue", "vis"),
+    *("vis hunger", "wound"),
+}
+BOOKKEEPING = {
+    *("book", "change", "change by storyguide", "creation", "goal", "plan", "saga"),
+}
+LAMP = Book(
+    id="lamp",
+    title="Lamp",
+    kind="summa",
+    subject=PlanSubject(art="ignem"),
+    quality=9,
+    level=5,
+    language="Latin",
+    character_id=WHO,
+)
+
+
+def _keep(path: Path, *about: str, words: str = "Said.", **kept: Any) -> None:
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.keep_diary(MARCH, kept.pop("actor", "sg"), words, about, **kept)
+
+
+def _put(path: Path, *put: Character | Book) -> None:
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        for record in put:
+            tx.put(record)
+
+
+def _delete(path: Path, kind: type[Character | Book], record_id: str) -> None:
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.delete(kind, record_id)
+
+
+def _entries(path: Path, viewer: Viewer, who: str = WHO) -> tuple[SeenEntry, ...]:
+    with SagaReader.open(path) as saga:
+        ask = DiaryAsk(character_id=who, show_all=True)
+        return diary_page(saga, viewer, ask).entries
+
+
+def _words(path: Path, viewer: Viewer, who: str = WHO) -> list[str]:
+    return [entry.words for entry in _entries(path, viewer, who)]
+
+
+def test_every_kind_has_its_row():
+    assert set(DIARY_KINDS) == set(get_args(DiaryKind))
+    assert {kind for kind, row in DIARY_KINDS.items() if row.for_players} == FOR_PLAYERS
+    assert {kind for kind, row in DIARY_KINDS.items() if row.bookkeeping} == BOOKKEEPING
+
+
+@pytest.mark.parametrize("kind", [*DIARY_KINDS, "a kind of a later version"])
+def test_a_player_reads_a_line_of_a_listed_kind_that_names_nothing_hidden(
+    path: Path, kind: str
+):
+    _keep(path, WHO, kind=kind, words="Plain.")
+    for hidden in ("unknown-id", "ch-unknown", "hidden-place", "gone"):
+        _keep(path, WHO, hidden, kind=kind, words="HIDDEN", actor="ana", as_player=True)
+        _keep(path, WHO, kind=kind, named={hidden}, words="HIDDEN", as_player=True)
+
+    read = {viewer: _entries(path, viewer) for viewer in VIEWERS}
+    told = [SeenEntry(MARCH, None, "Plain.", bookkeeping=kind in BOOKKEEPING)]
+    assert list(read[ANA]) == (told if kind in FOR_PLAYERS else [])
+    assert read[BEN] == read[OTHER_PLAYING] == ()
+    assert replace(read[SG][-1], actor=None) == replace(
+        told[0], bookkeeping=kind in BOOKKEEPING
+    )
+
+
+def test_a_line_about_two_players_characters_is_in_each_ones_diary(path: Path):
+    _keep(path, WHO, "ben-magus", kind="gear", words="A gift.", actor="ben")
+    assert _words(path, ANA) == _words(path, BEN, "ben-magus") == ["A gift."]
+    assert _words(path, ANA, "ben-magus") == _words(path, BEN) == []
+
+
+def test_a_diary_goes_with_its_character(path: Path):
+    _keep(path, WHO, kind="wound", words="Hurt.", actor="ana", as_player=True)
+    _keep(path, WHO, kind="aside", words="ASIDE", actor="ana", as_player=True)
+    with SagaReader.open(path) as saga:
+        who = saga.get(Character, WHO).record
+    assert _words(path, ANA) == ["Hurt."]
+    _put(path, replace(who, owner="ben"))
+    assert _words(path, BEN) == ["Hurt."]
+    assert _words(path, ANA) == []
+
+
+def test_a_line_naming_someone_gone_stays_kept_once_their_id_is_used_again(
+    path: Path,
+):
+    friend = Character(id="friend", name="Hugo", owner="ben")
+    _put(path, friend)
+    _keep(path, WHO, kind="wound", named={"friend"}, words="Hugo tended them.")
+    assert _words(path, ANA) == ["Hugo tended them."]
+    _delete(path, Character, "friend")
+    assert _words(path, ANA) == []
+    _put(path, replace(friend, name="Hilda"))
+    assert _words(path, ANA) == []
+    # Who runs the character reads it all the while.
+    assert "Hugo tended them." in _words(path, SG)
+
+
+def _read_a_book(path: Path, *, player_knew: bool, storyguide_knew: bool) -> None:
+    source = DiarySource(
+        record_id="lamp",
+        unnamed="Read a book.",
+        player_knew=player_knew,
+        storyguide_knew=storyguide_knew,
+    )
+    _keep(path, WHO, kind="season", words="Read the Lamp.", source=source)
+
+
+def test_a_book_is_named_to_whoever_knows_it_now(path: Path):
+    hidden = replace(LAMP, character_id="ch-unknown")
+    _put(path, hidden)
+    _read_a_book(path, player_knew=True, storyguide_knew=True)
+    told = {viewer: _words(path, viewer) for viewer in (ANA, SG, OTHER_SG)}
+    assert told == {
+        ANA: ["Read a book."],
+        SG: ["Read the Lamp."],
+        OTHER_SG: ["Read a book."],
+    }
+    _put(path, LAMP)
+    for viewer in (ANA, SG, OTHER_SG):
+        assert _words(path, viewer) == ["Read the Lamp."]
+
+
+@pytest.mark.parametrize("player_knew", [True, False])
+def test_a_book_since_gone_is_named_to_whoever_knew_it_then(
+    path: Path, player_knew: bool
+):
+    _put(path, LAMP)
+    _read_a_book(path, player_knew=player_knew, storyguide_knew=not player_knew)
+    _delete(path, Book, "lamp")
+    players, storyguides = ["Read a book."], ["Read the Lamp."]
+    if player_knew:
+        players, storyguides = storyguides, players
+    assert (_words(path, ANA), _words(path, SG)) == (players, storyguides)
+    # Another book with its id isn't the one that was read.
+    _put(path, replace(LAMP, title="Other"))
+    assert (_words(path, ANA), _words(path, SG)) == (players, storyguides)
+
+
+def test_a_saga_from_before_kinds_keeps_who_read_each_line(path: Path):
+    _keep(path, WHO, words="Mine.", actor="ana", as_player=True)
+    _keep(path, WHO, words="The storyguide's.")
+    _keep(path, "ch-unknown", WHO, words="HIDDEN", actor="ana", as_player=True)
+    set_user_version(path, 39)
+    with SagaStore.open(path):
+        pass
+    assert _entries(path, ANA) == (SeenEntry(MARCH, "ana", "Mine."),)
+    assert _entries(path, OTHER_SG) == (
+        SeenEntry(MARCH, "sg", "The storyguide's."),
+        SeenEntry(MARCH, "ana", "Mine."),
+    )
+    assert _words(path, BEN) == []
+
+
+def test_an_activity_this_armarius_doesnt_know_is_damage(path: Path):
+    _keep(path, WHO, kind="season", activity="Study")
+    (entry,) = _entries(path, ANA)
+    assert entry.activity == "Study"
+    damage_saga(path, "UPDATE diary SET activity = 'Brewing'")
+    with pytest.raises(UnreadableSaga):
+        _entries(path, ANA)

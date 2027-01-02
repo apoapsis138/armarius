@@ -16,6 +16,7 @@ from conftest import (
     diary_read,
     drop_books,
     new_saga,
+    without_diary_kinds,
     without_parens,
     writer_on,
 )
@@ -517,6 +518,7 @@ def test_an_older_saga_opens_with_no_days_hurt_or_away(tmp_path: Path):
             for name in names:
                 del fields[name]
             raw.execute(f"UPDATE {table} SET body = ?", (json.dumps(fields),))
+        without_diary_kinds(raw)
         drop_books(raw)
         without_parens(raw)
         raw.execute("PRAGMA user_version = 30")

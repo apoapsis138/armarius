@@ -18,24 +18,37 @@ save held that no table places yet, by book, until that book is added.
 with the change counter it was written at (an imported saga restarts its
 counter, so the order is the entry's own). `as_player` says whether its actor
 asked in the player role, and `read_by_all` that every seat may read it,
-whatever it is about. It keeps two lists of record ids, for two questions,
-and neither is a link: an entry outlives the records it names.
+whatever it is about. `kind` is one of `diary_lines.DIARY_KINDS`, NULL for an
+entry from before entries had one, and `for_players` is what that table said of
+it. It keeps three lists of record ids, for three questions, and none is a link:
+an entry outlives the records it names.
 
 - `about`: who may read an entry that isn't `read_by_all`. The records the
   change wrote and those it read and found, as JSON. NULL if unknown (an entry
   from before it was kept) or forgotten (a removed record's id has since been
   reused), and then nobody reads such an entry.
+- `named`: the other records its words name, which a player who reads it must
+  also know of. NULL once one's id is reused, and then no player reads it.
 - `records`, with `saga_changed`: what Undo Advance would discard. Only what
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
 
-`diary_about` and `diary_record_id` hold the ids in those two lists again, for
-a write to look one up by. Triggers fill them from `diary`, so nothing else
+A season's entry keeps the book or teacher it names as `source_id`, apart from
+`about`, so that it outlives them. `unnamed_words` are its words for somebody who
+doesn't know of them, NULL if it names none, and `player_knew` and
+`storyguide_knew` say who did as it was written. `undone` marks an entry whose
+change Undo Advance took back. `longer_text`, `version`, `edited` and the
+`removed_` columns are for an entry somebody typed.
+
+`diary_about` and `diary_record_id` hold the ids in those lists again, for a
+write to look one up by. Triggers fill them from `diary`, so nothing else
 writes to them: a row of `diary_about` for each id an entry's `about` has now,
-and each id any entry's `records` ever had, once. A row's `reader` is the
-player who asked for the change as a player, empty if every seat may read the
-entry, and NULL if only a storyguide may. With it in an index, a player's read
-takes no longer for the entries kept from them.
+and each id any entry ever changed, named or had for a source, once. A row's
+`reader` says which players may read that record's entry: empty for every one,
+and NULL for none. Of an entry marked `for_players` it is a sorted JSON list of
+everyone else it is about or names, each of whom a player has to know. Of one
+with no kind it is the player who asked for the change as a player. With it in
+an index, a player's read touches no entry kept from them.
 
 `saga_source` keeps the saga's own sources and `source_entry` their House
 rules, each as the JSON a pack's file has. They are no records: nothing links
@@ -883,6 +896,63 @@ _V40 = (
     """,
 )
 
+_KEEP_ABOUT_AND_READERS = """
+    INSERT INTO diary_about (record_id, entry_id, reader)
+    SELECT DISTINCT each.value, NEW.id, CASE
+        WHEN NEW.read_by_all THEN ''
+        WHEN NEW.for_players THEN (
+            SELECT json_group_array(value) FROM (
+                SELECT value FROM json_each(NEW.about)
+                UNION SELECT value FROM json_each(NEW.named) ORDER BY value
+            ) WHERE value <> each.value
+        )
+        WHEN NEW.kind IS NULL AND NEW.as_player THEN nullif(NEW.actor, '')
+    END FROM json_each(NEW.about) AS each WHERE each.type = 'text';
+"""
+
+_V41 = (
+    "DROP TRIGGER diary_entry_kept",
+    "DROP TRIGGER diary_about_changed",
+    "ALTER TABLE diary ADD COLUMN kind TEXT CHECK (kind <> '')",
+    "ALTER TABLE diary ADD COLUMN named TEXT DEFAULT '[]'",
+    "ALTER TABLE diary ADD COLUMN for_players INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (for_players IN (0, 1))",
+    "ALTER TABLE diary ADD COLUMN source_id TEXT",
+    "ALTER TABLE diary ADD COLUMN unnamed_words TEXT",
+    "ALTER TABLE diary ADD COLUMN player_knew INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (player_knew IN (0, 1))",
+    "ALTER TABLE diary ADD COLUMN storyguide_knew INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (storyguide_knew IN (0, 1))",
+    "ALTER TABLE diary ADD COLUMN activity TEXT",
+    "ALTER TABLE diary ADD COLUMN undone INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (undone IN (0, 1))",
+    "ALTER TABLE diary ADD COLUMN longer_text TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE diary ADD COLUMN version INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE diary ADD COLUMN edited INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (edited IN (0, 1))",
+    "ALTER TABLE diary ADD COLUMN removed_at INTEGER",
+    "ALTER TABLE diary ADD COLUMN removed_by TEXT",
+    "ALTER TABLE diary ADD COLUMN removed_as_player INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (removed_as_player IN (0, 1))",
+    f"""
+    CREATE TRIGGER diary_entry_kept AFTER INSERT ON diary BEGIN
+        {_KEEP_ABOUT_AND_READERS}
+        INSERT OR IGNORE INTO diary_record_id (id)
+        SELECT value FROM json_each(NEW.records) WHERE type = 'text'
+        UNION SELECT value FROM json_each(NEW.named) WHERE type = 'text'
+        UNION SELECT NEW.source_id WHERE NEW.source_id IS NOT NULL;
+    END
+    """,
+    f"""
+    CREATE TRIGGER diary_about_changed
+    AFTER UPDATE OF about, named, actor, as_player, read_by_all, kind, for_players
+    ON diary BEGIN
+        DELETE FROM diary_about WHERE entry_id = OLD.id;
+        {_KEEP_ABOUT_AND_READERS}
+    END
+    """,
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -925,4 +995,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V38),
     _statements(_V39),
     _statements(_V40),
+    _statements(_V41),
 )

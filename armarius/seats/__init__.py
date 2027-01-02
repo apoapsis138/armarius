@@ -19,6 +19,7 @@ from .seat_view import (
     reads,
     runs_all,
     seat_view,
+    seen_diary_of,
     seen_entries,
     with_parens_told,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "runs_all",
     "seat_view",
     "seen",
+    "seen_diary_of",
     "seen_entries",
     "with_parens_told",
 ]

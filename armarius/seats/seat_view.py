@@ -9,10 +9,11 @@ than hidden when it is drawn, and nothing says that something was left out.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import MISSING, InitVar, dataclass, fields, replace
-from functools import cache, cached_property
-from typing import cast, final
+from dataclasses import MISSING, InitVar, dataclass, field, fields, replace
+from functools import cached_property
+from typing import NamedTuple, cast, final
 
+from ..diary_lines import Activity, DiarySource, row_of
 from ..records import (
     MAX_CHOICE_LENGTH,
     UNNAMED,
@@ -49,6 +50,12 @@ class SeenEntry:
     #: a player reading of someone else's change: they aren't told who runs what.
     actor: str | None
     words: str
+    activity: Activity | None = None
+    #: Whether it tells of an edit or a plan, rather than of something that
+    #: happened.
+    bookkeeping: bool = False
+    #: Whether Undo Advance took back what it tells of.
+    undone: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,29 +217,89 @@ def as_read_by[R: Record](viewer: Viewer, kept: R) -> R | None:
     return as_seen(kept, viewer.standing(kept), lambda _: False).record
 
 
-def _reads_entry(entry: DiaryEntry, viewer: Viewer, has: Callable[[str], bool]) -> bool:
-    """Whether `viewer` may read `entry`: anyone, if it is marked for every
-    seat; a storyguide, if they run every record it is about; or the player
-    who asked for the change as a player, if they play every one. `has` says
-    whether they run or play one. Being able to read a record isn't enough,
-    since its entries are in its storyguide's words."""
-    if entry.read_by_all:
-        return True
-    if entry.about is None:
-        return False
-    asked = viewer.role == "storyguide" or _asked_as_player(entry, viewer)
-    return asked and all(map(has, entry.about))
+class _Held(NamedTuple):
+    known: bool
+    #: Whether the viewer runs or plays it.
+    theirs: bool
 
 
-def _asked_as_player(entry: DiaryEntry, viewer: Viewer) -> bool:
-    """Whether `viewer` asked for the change as a player. The id alone doesn't
-    say: the table's is the host's, and a storyguide may since play."""
-    return entry.as_player and viewer.is_player(entry.actor)
+@dataclass(frozen=True)
+class _DiaryReader:
+    """What `viewer` may read of the Diary as `saga` stands."""
 
+    saga: SagaReads
+    viewer: Viewer
+    #: The records asked about, by id, as `_of` finds them.
+    _found: dict[str, _Held | None] = field(default_factory=dict[str, "_Held | None"])
 
-def _seen_entry(entry: DiaryEntry, viewer: Viewer) -> SeenEntry:
-    told_who = viewer.role == "storyguide" or _asked_as_player(entry, viewer)
-    return SeenEntry(entry.date, entry.actor if told_who else None, entry.words)
+    @cached_property
+    def _reader(self) -> _Reader:
+        return _Reader.of(self.saga, self.viewer)
+
+    def _of(self, record_id: str) -> _Held | None:
+        """What they are to it; None if it is gone."""
+        if record_id not in self._found:
+            stored = self.saga.look_up(record_id)
+            self._found[record_id] = stored and _Held(
+                known=self._reader.reads(stored.record),
+                theirs=self.viewer.runs(stored.record)
+                or self.viewer.plays(stored.record),
+            )
+        return self._found[record_id]
+
+    def knows(self, record_id: str) -> bool:
+        held = self._of(record_id)
+        return held is not None and held.known
+
+    def has(self, record_id: str) -> bool:
+        """Whether they know of it, and run or play it."""
+        held = self._of(record_id)
+        return held is not None and held.known and held.theirs
+
+    def reads(self, entry: DiaryEntry) -> bool:
+        """Anyone does, if it is marked for every seat; a storyguide, if they run
+        every record it is about; and a player, if its kind is for players, it is
+        about a character they play, and they know of everyone else it is about
+        or names. One from before entries had kinds is read by the player who
+        asked for the change as a player, if they play all it is about."""
+        if entry.read_by_all:
+            return True
+        if entry.about is None:
+            return False
+        if self.viewer.role == "storyguide" or (
+            entry.kind is None and self._asked(entry)
+        ):
+            return all(map(self.has, entry.about))
+        return (
+            row_of(entry.kind).for_players
+            and entry.named is not None
+            and any(map(self.has, entry.about))
+            and all(map(self.knows, entry.about | entry.named))
+        )
+
+    def _asked(self, entry: DiaryEntry) -> bool:
+        """Whether the viewer asked for the change as a player. The id alone
+        doesn't say: the table's is the host's, and a storyguide may since play."""
+        return entry.as_player and self.viewer.is_player(entry.actor)
+
+    def _knows_source(self, source: DiarySource) -> bool:
+        who = source.record_id
+        if who is None or self._of(who) is None:
+            is_storyguide = self.viewer.role == "storyguide"
+            return source.storyguide_knew if is_storyguide else source.player_knew
+        return self.knows(who) or bool(known_by_name(self.viewer, self.saga, who))
+
+    def seen(self, entry: DiaryEntry) -> SeenEntry:
+        told_who = self.viewer.role == "storyguide" or self._asked(entry)
+        named = entry.source is None or self._knows_source(entry.source)
+        return SeenEntry(
+            entry.date,
+            entry.actor if told_who else None,
+            entry.words if named or entry.source is None else entry.source.unnamed,
+            entry.activity,
+            row_of(entry.kind).bookkeeping,
+            entry.undone,
+        )
 
 
 @dataclass(frozen=True)
@@ -357,22 +424,18 @@ def seen_entries(
 ) -> Iterator[SeenEntry]:
     """Those of the saga's Diary `entries` that `viewer` may read, in the order
     given. Nothing says that one was left out. For use within a snapshot."""
-    reader = _Reader.of(saga, viewer)
+    reader = _DiaryReader(saga, viewer)
+    return (reader.seen(entry) for entry in entries if reader.reads(entry))
 
-    @cache
-    def has(record_id: str) -> bool:
-        stored = saga.look_up(record_id)
-        return (
-            stored is not None
-            and (viewer.runs(stored.record) or viewer.plays(stored.record))
-            and reader.reads(stored.record)
-        )
 
-    return (
-        _seen_entry(entry, viewer)
-        for entry in entries
-        if _reads_entry(entry, viewer, has)
-    )
+def seen_diary_of(
+    saga: SagaReads, viewer: Viewer, character_id: str
+) -> Iterator[SeenEntry]:
+    """The entries about that character, who `viewer` runs or plays, that
+    `viewer` may read, newest first. For use within a snapshot."""
+    reader = _DiaryReader(saga, viewer)
+    kept = saga.diary_of(character_id, viewer.player, reader.knows)
+    return (reader.seen(entry) for entry in kept if reader.reads(entry))
 
 
 def diary_grew(saga: SagaReads, viewer: Viewer, since: int) -> bool:
