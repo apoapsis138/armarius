@@ -1393,8 +1393,8 @@ class SeasonPlan(Record):
 #: be answered is asked of its season and its characters.
 RequestStatus = Literal["waiting", "accepted", "declined", "withdrawn"]
 
-#: The most requests one character has waiting. Far past any use, it bounds what
-#: one seat can add to a saga.
+#: How many requests one character may have waiting and still ask, and how many
+#: that are over are kept. Far past any use, it bounds what one seat can add.
 MOST_REQUESTS: Final = 20
 
 

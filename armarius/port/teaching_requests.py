@@ -7,7 +7,7 @@ player know a hidden character by name.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from ..calendarium import SeasonYear, next_season, season_of
@@ -26,7 +26,7 @@ from ..commands import (
 from ..commands.season_work import order_of
 from ..records import Activity, Character, TeachingRequest
 from ..rules import RuleContext, subject_label
-from ..seats import Viewer, can_read, seen
+from ..seats import Viewer, seen
 from ..store import SagaReads
 from .forms import Act, Asked, FormRequest, actor_for
 from .reveals import reveal_told
@@ -102,35 +102,25 @@ class LessonRequestForm:
             stored = seen(viewer, saga, self.lesson_request_id)
             if stored is None or not isinstance(stored.record, TeachingRequest):
                 return None
-            told = self._told(saga, viewer, catalog, stored.record)
+            reveals = (
+                revealed_by_accepting(saga, catalog, stored.record, viewer)
+                if self.answer == "Accept"
+                else ()
+            )
+        told = tuple(dict.fromkeys(map(reveal_told, reveals)))
         command = _COMMANDS[self.answer](
             actor=actor_for(viewer),
             read=RecordsRead({stored.record.id: stored.version}),
             lesson_request_id=stored.record.id,
         )
+        if isinstance(command, AcceptRequest):
+            agreed = frozenset((x.hidden.id, x.shared_with.id) for x in reveals)
+            command = replace(command, agreed=agreed)
         return FormRequest(
             title=f"{self.answer} a Teaching Request",
             asks=lambda _: Asked(questions=(), advice="\n".join(told)),
             build=lambda _: command,
             confirm="Accept and Reveal" if told else self.answer,
-        )
-
-    def _told(
-        self,
-        saga: SagaReads,
-        viewer: Viewer,
-        catalog: Catalog,
-        request: TeachingRequest,
-    ) -> tuple[str, ...]:
-        """The names that accepting tells, without any the viewer may not know of."""
-        if self.answer != "Accept":
-            return ()
-        return tuple(
-            dict.fromkeys(
-                reveal_told(each)
-                for each in revealed_by_accepting(saga, catalog, request)
-                if can_read(viewer, each.hidden) and can_read(viewer, each.shared_with)
-            )
         )
 
 

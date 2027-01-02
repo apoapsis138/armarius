@@ -19,6 +19,7 @@ from ..catalog import Catalog
 from ..records import (
     MOST_REQUESTS,
     UNNAMED,
+    AbilityKey,
     Activity,
     Character,
     RequestStatus,
@@ -26,12 +27,12 @@ from ..records import (
     TeachingRequest,
     ordered,
 )
-from ..rules import NO_AURA, InLesson, RuleContext, is_dead, season_label
+from ..rules import NO_AURA, InLesson, Lesson, RuleContext, is_dead, season_label
 from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads
-from .command import Change, Command, RecordsRead, Refusal, refuse_unread
+from .command import Change, Command, Desk, RecordsRead, Refusal, refuse_unread
 from .disclosing import Reveal, revealed_by_lesson
-from .lessons import lesson_among, lesson_given, lesson_giving
+from .lessons import lesson_among, lesson_given, lesson_of, lessons_giving
 from .season_plans import PlanSeason, plans_of
 from .season_work import order_of
 
@@ -49,10 +50,23 @@ _LET_GO: Final = ordered(
 
 #: What is said of a teacher who isn't there, or whom those who ask may not know of.
 _NO_SUCH_TEACHER: Final = "There is no such teacher for them to ask."
+_TELLS_MORE: Final = (
+    "Accepting would tell a player of someone hidden whom you weren't told of."
+    " Look at the request again."
+)
 
 
 def asked_for(request: TeachingRequest) -> SeasonYear:
     return SeasonYear(request.season, request.year)
+
+
+def lesson_asked_for(
+    request: TeachingRequest,
+) -> tuple[str | None, SeasonYear, AbilityKey | str]:
+    """Of whom, when and in what: one student's requests are the same if these are,
+    whether they are to be taught or trained."""
+    subject = request.activity.subjects[0]
+    return request.teacher_id, asked_for(request), subject.key
 
 
 def status_now(saga: SagaReads, request: TeachingRequest) -> ShownStatus:
@@ -78,11 +92,11 @@ def status_between(
     viewer's copy may leave out whether the players know of one."""
     if request.status != "waiting":
         return request.status
-    if order_of(asked_for(request)) < order_of(now):
-        return "lapsed"
     if student is None or teacher is None or is_dead(student) or is_dead(teacher):
         return "closed"
-    return "waiting" if may_ask(student, teacher) else "closed"
+    if not may_ask(student, teacher):
+        return "closed"
+    return "lapsed" if order_of(asked_for(request)) < order_of(now) else "waiting"
 
 
 def may_ask(student: Character, teacher: Character) -> bool:
@@ -119,7 +133,6 @@ class AskForLesson(Command):
         teacher = self._teacher(change, student.character)
         if not self.activity.is_taken:
             raise Refusal("Only a lesson is asked for.")
-        self._refuse_impossible(change.saga, student, teacher)
         new = TeachingRequest(
             id="",
             student_id=self.character_id,
@@ -128,6 +141,7 @@ class AskForLesson(Command):
             season=self.season.season,
             activity=self.activity,
         )
+        _given_by(change.saga, student, teacher, new)
         _make_room(change, name, new)
         change.write.create(new)
         return f"{name} asked for {_said(student, new)}."
@@ -143,34 +157,53 @@ class AskForLesson(Command):
             raise Refusal(_NO_SUCH_TEACHER)
         return _context(change.saga, change.catalog, self.teacher_id)
 
-    def _refuse_impossible(
-        self, saga: SagaReads, student: RuleContext, teacher: RuleContext
-    ) -> None:
-        """Refuse a lesson the two couldn't have as they now are, were the teacher
-        free to give it."""
-        plans = plans_of(saga, self.character_id)
-        _refuse_planned(student, plans, self.season)
-        gives = lesson_giving(teacher, self.activity)
-        if gives is None:
-            raise Refusal(f"{_name(teacher)} can't teach that.")
-        held = plans_of(saga, self.teacher_id).get(self.season)
+
+def _given_by(
+    saga: SagaReads, student: RuleContext, teacher: RuleContext, asks: TeachingRequest
+) -> Activity:
+    """What the teacher would do to give the lesson `asks` is for, were they free
+    to: the first thing the two could do as they now are. Refusal if there is none,
+    for what stops the first."""
+    season, who = asked_for(asks), teacher.character.id
+    plans = plans_of(saga, asks.student_id)
+    _refuse_planned(student, plans, season)
+    held = plans_of(saga, who).get(season)
+    teaches = InLesson(context=teacher, days_away=held.days_away if held else 0)
+    stops: Refusal | None = None
+    for gives in lessons_giving(teacher, asks.activity):
         given = SeasonPlan(
             id="",
-            character_id=self.teacher_id,
-            year=self.season.year,
-            season=self.season.season,
+            character_id=who,
+            year=asks.year,
+            season=asks.season,
             activity=gives,
         )
-        teaches = InLesson(context=teacher, days_away=held.days_away if held else 0)
-        lesson = lesson_among(given, teaches, (), self.character_id)
-        PlanSeason(
-            actor=self.actor,
-            read=self.read,
-            character_id=self.character_id,
-            season=self.season,
-            activity=self.activity,
-            teacher_id=self.teacher_id,
-        ).would_plan(student, plans.values(), lambda _: replace(student, lesson=lesson))
+        lesson = lesson_among(given, teaches, (), asks.student_id)
+        why = _why_not(asks, student, plans, lesson)
+        if why is None:
+            return gives
+        stops = stops or why
+    raise stops or Refusal(f"{_name(teacher)} can't teach that.")
+
+
+def _why_not(
+    asks: TeachingRequest,
+    student: RuleContext,
+    plans: Mapping[SeasonYear, SeasonPlan],
+    lesson: Lesson | None,
+) -> Refusal | None:
+    """What keeps the student from `lesson`, as what `asks` is for."""
+    joining = PlanSeason(
+        actor=Desk(),
+        read=RecordsRead({}),
+        character_id=asks.student_id,
+        season=asked_for(asks),
+        activity=asks.activity,
+        teacher_id=asks.teacher_id,
+    )
+    return joining.why_not(
+        student, plans.values(), lambda _: replace(student, lesson=lesson)
+    )
 
 
 def _make_room(change: Change, name: str, new: TeachingRequest) -> None:
@@ -179,12 +212,13 @@ def _make_room(change: Change, name: str, new: TeachingRequest) -> None:
     found = change.saga.teaching_requests(student_id=new.student_id)
     held = [(each.record, status_now(change.saga, each.record)) for each in found]
     waiting = [each for each, stands in held if stands == "waiting"]
-    if any(_is_same(each, new) for each in waiting):
+    same = lesson_asked_for(new)
+    if any(lesson_asked_for(each) == same for each in waiting):
         raise Refusal(f"{name} has already asked for that, and waits for an answer.")
     if len(waiting) >= MOST_REQUESTS:
         raise Refusal(f"{name} already has {MOST_REQUESTS} requests waiting.")
     over = [(each, stands) for each, stands in held if stands != "waiting"]
-    others = [(each, stands) for each, stands in over if not _is_same(each, new)]
+    others = [(each, stands) for each, stands in over if lesson_asked_for(each) != same]
     others.sort(key=lambda each: _LET_GO.index(each[1]))
     for each in over:
         if each not in others[-MOST_REQUESTS:]:
@@ -254,13 +288,20 @@ class AcceptRequest(RequestCommand):
 
     becomes: ClassVar[RequestStatus] = "accepted"
 
+    #: Who is hidden and who would know of them, by their ids, of each name that
+    #: whoever accepts was told it tells.
+    agreed: frozenset[tuple[str, str]] = frozenset()
+
     def done(
         self, change: Change, request: TeachingRequest, student: RuleContext
     ) -> str:
         assert request.teacher_id is not None
         season, saga = asked_for(request), change.saga
         _refuse_planned(student, plans_of(saga, request.student_id), season)
-        _, teaches = _lesson(saga, change.catalog, request)
+        _, teaches = _lesson(saga, change.catalog, request, student)
+        told = revealed_by_accepting(saga, change.catalog, request, change.viewer)
+        if not {(each.hidden.id, each.shared_with.id) for each in told} <= self.agreed:
+            raise Refusal(_TELLS_MORE)
         return PlanSeason(
             actor=self.actor,
             read=RecordsRead(saga.versions([request.student_id, request.teacher_id])),
@@ -274,21 +315,35 @@ class AcceptRequest(RequestCommand):
 
 
 def revealed_by_accepting(
-    saga: SagaReads, catalog: Catalog, request: TeachingRequest
+    saga: SagaReads, catalog: Catalog, request: TeachingRequest, viewer: Viewer
 ) -> tuple[Reveal, ...]:
-    """Whom accepting it would reveal to whom; nobody if it can't be accepted.
-    Whoever shows any of it leaves out who its reader may not know of."""
+    """Whom accepting it would reveal to whom, of those `viewer` may know of; nobody
+    if it can't be accepted."""
     if status_now(saga, request) != "waiting":
         return ()
+    student = _context(saga, catalog, request.student_id)
+    plans, season = plans_of(saga, request.student_id), asked_for(request)
     try:
-        joins, teaches = _lesson(saga, catalog, request)
+        _refuse_planned(student, plans, season)
+        joins, teaches = _lesson(saga, catalog, request, student)
     except Refusal:
         return ()
-    return revealed_by_lesson(saga, joins, teaches)
+    if teaches is None:
+        given = lesson_given(saga, joins)
+        lesson = lesson_of(saga, student, given) if given else None
+        if _why_not(request, student, plans, lesson):
+            return ()
+    elif (held := plans_of(saga, teaches.character_id).get(season)) and held.activity:
+        return ()
+    return tuple(
+        each
+        for each in revealed_by_lesson(saga, joins, teaches)
+        if can_read(viewer, each.hidden) and can_read(viewer, each.shared_with)
+    )
 
 
 def _lesson(
-    saga: SagaReads, catalog: Catalog, request: TeachingRequest
+    saga: SagaReads, catalog: Catalog, request: TeachingRequest, student: RuleContext
 ) -> tuple[SeasonPlan, SeasonPlan | None]:
     """The student's plan for what `request` asks, and the teacher's to give it,
     which is None if they are to give it already. Refusal if they can't."""
@@ -302,11 +357,8 @@ def _lesson(
     )
     if request.teacher_id is None or lesson_given(saga, joins):
         return joins, None
-    teacher = _context(saga, catalog, request.teacher_id)
-    gives = lesson_giving(teacher, request.activity)
-    if gives is None:
-        raise Refusal(f"{_name(teacher)} can't teach that.")
     by = request.teacher_id
+    gives = _given_by(saga, student, _context(saga, catalog, by), request)
     return joins, replace(joins, character_id=by, activity=gives, teacher_id=None)
 
 
@@ -328,16 +380,6 @@ def _refuse_planned(
 ) -> None:
     if (held := plans.get(season)) and held.activity:
         raise Refusal(f"{_name(student)} already has a plan for {season}.")
-
-
-def _is_same(one: TeachingRequest, other: TeachingRequest) -> bool:
-    """Whether the student they share asks the same teacher for the same subject in
-    the same season."""
-    return (
-        one.teacher_id == other.teacher_id
-        and asked_for(one) == asked_for(other)
-        and one.activity.subjects[0].key == other.activity.subjects[0].key
-    )
 
 
 def _said(student: RuleContext, request: TeachingRequest) -> str:

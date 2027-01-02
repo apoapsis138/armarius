@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import KeepAsIs, writer_on
+from conftest import KeepAsIs, assert_refused_unchanged, writer_on
 from lesson_kit import (
     ANA,
     BEN,
@@ -36,12 +36,21 @@ from lesson_kit import (
     trained,
 )
 from season_kit import SPRING, advance, planning, plans
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    join_and_sign_in,
+)
+from test_remote_pages import Seat, act_named
 
 from armarius.calendarium import SeasonYear
 from armarius.commands import Applied, AskForLesson, Command, SingleWriter
 from armarius.port import Entry, character_sheet, needs_you
-from armarius.port.forms import Act
+from armarius.port.forms import Act, Asked
 from armarius.records import Activity, SagaDate, TeachingRequest
+from armarius.remote import identity as ident
+from armarius.remote.host import RemoteHost
+from armarius.remote.page_asks import AskForm, Made, SubmitForm
 from armarius.seats import TABLE, Viewer
 from armarius.store import SagaReader
 
@@ -52,6 +61,11 @@ SUMMER, FALL = SeasonYear("Summer", 1220), SeasonYear("Autumn", 1220)
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
     return a_saga(tmp_path, MARCUS, TUTOR, OTTO, VEILED)
+
+
+@pytest.fixture(name="saga_path")
+def saga_path_fixture(path: Path) -> Path:
+    return path
 
 
 @pytest.fixture(name="writer")
@@ -194,6 +208,44 @@ def test_accepting_warns_of_a_hidden_name_only_whoever_knows_of_them(
     press(writer, path, row.acts[0], STORYGUIDE, f"{told} shown.")
 
 
+def test_accepting_is_refused_if_it_would_tell_more_than_was_agreed_to(
+    path: Path, writer: SingleWriter
+):
+    """Somebody hidden joins the lesson while the question is open."""
+    asked(writer, of="otto")
+    give(writer, path, "otto", SG)
+    change(writer, path, "veiled", abilities=scores())
+    (row,) = waiting(path, STORYGUIDE)
+    form = request(path, row.acts[0].form, STORYGUIDE)
+    assert not form.asked().advice
+    join(writer, path, "veiled", SG)
+    assert_refused_unchanged(writer, path, form.build({}), match="of someone hidden")
+    again = request(path, row.acts[0].form, STORYGUIDE)
+    assert "Tytalus" in again.asked().advice
+    sent(writer, again.build({}))
+
+
+def test_nobody_is_warned_of_a_name_that_accepting_would_not_tell(
+    path: Path, writer: SingleWriter
+):
+    change(writer, path, "otto", abilities=scores(awareness=5))
+    asked(writer, of="otto")
+    give(writer, path, "otto", SG)
+    change(writer, path, "veiled", abilities=scores())
+    (row,) = waiting(path, STORYGUIDE)
+
+    def warned() -> str:
+        return request(path, row.acts[0].form, STORYGUIDE).asked().advice
+
+    # It has the one place.
+    join(writer, path, "veiled", SG)
+    assert not warned()
+    change(writer, path, "otto", abilities=scores(awareness=5, teaching=1))
+    assert warned()
+    done(writer, planning(path, ANA))
+    assert not warned()
+
+
 def test_a_teacher_somebody_else_runs_is_asked_from_plan_season(
     path: Path, writer: SingleWriter
 ):
@@ -255,3 +307,22 @@ def test_a_teacher_hidden_since_is_not_named_on_the_sheet_of_who_asked(
     with SagaReader.open(path) as saga:
         (kept,) = saga.find(TeachingRequest)
     assert kept.record.status == "waiting"
+
+
+async def test_plan_season_says_it_waits_once_a_seat_has_asked_from_it(
+    host: RemoteHost, identity: ident.HostIdentity, path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    seat = Seat(channel)
+    opened = await seat.open(act_named(await seat.sheet("marcus"), "Plan Spring 1220"))
+
+    async def first() -> Entry:
+        choosing = AskForm(form_id=opened.form_id, given={"activity": "taught"})
+        answered = await seat(choosing)
+        assert isinstance(answered, Asked)
+        return table(answered, "could_teach").entries[0]
+
+    ask = await seat.open((await first()).acts[0])
+    assert isinstance(await seat(SubmitForm(form_id=ask.form_id, given={})), Made)
+    assert (await first()).cells[-1] == "Waiting"
+    pipe.close_peer()

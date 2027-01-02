@@ -196,7 +196,7 @@ def could_give(context: RuleContext, subject: PlanSubject | None) -> Iterator[Ac
         for exposure in exposures:
             yield Activity(name="teaching", subjects=(each,), exposure=(exposure,))
         if each.art is None:
-            # Whose subject it is can wait until they plan it: either answer will do.
+            # Whoever plans it says whose subject it is: this is only to judge it by.
             yield Activity(name="training", subjects=(each,), in_their_subject=False)
 
 

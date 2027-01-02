@@ -6,7 +6,7 @@ its reader may not know.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear
@@ -17,6 +17,7 @@ from ..rules import (
     Lesson,
     RuleContext,
     as_taken,
+    asks_whose_subject,
     could_give,
     has_days,
 )
@@ -47,11 +48,18 @@ def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
     )
 
 
-def lesson_giving(teacher: RuleContext, taken: Activity) -> Activity | None:
-    """What `teacher` would do to give the lesson a student is `taken` in, with the
-    first Exposure open to them. None if nothing gives it."""
-    every = could_give(teacher, taken.subjects[0])
-    return next((each for each in every if as_taken(each) == taken), None)
+def lessons_giving(teacher: RuleContext, taken: Activity) -> Iterator[Activity]:
+    """Each thing `teacher` could do to give the lesson a student is `taken` in, one
+    for each Exposure open to them. Training is said to be in another subject than
+    the one they concentrate on, if they do on any of it."""
+    subject = taken.subjects[0]
+    for each in could_give(teacher, subject):
+        if as_taken(each) != taken:
+            continue
+        said = each.in_their_subject
+        if said is not None and not asks_whose_subject(teacher, subject):
+            said = None
+        yield replace(each, in_their_subject=said)
 
 
 def in_their_lesson(

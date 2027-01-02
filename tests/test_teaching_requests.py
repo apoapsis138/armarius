@@ -3,13 +3,24 @@ player's character, who reads a request, and how one ends (DE pp. 377-378)."""
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, KeepAsIs, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    INFO,
+    Falls,
+    KeepAsIs,
+    assert_refused_unchanged,
+    made_up_pack,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
 from lesson_kit import (
     ANA,
     AWARENESS,
@@ -18,6 +29,7 @@ from lesson_kit import (
     JULIA,
     LATIN,
     MARCUS,
+    OCCITAN,
     OTTO,
     SG,
     VEILED,
@@ -28,7 +40,10 @@ from lesson_kit import (
     scores,
     taught,
     teaching,
+    trained,
+    training,
 )
+from rules_kit import wound
 from season_kit import SPRING, STUDY, advance, planning, plans
 from seat_kit import (
     host_fixture,  # noqa: F401
@@ -42,6 +57,7 @@ from armarius.calendarium import SeasonYear
 from armarius.commands import (
     AcceptRequest,
     Actor,
+    Advance,
     Applied,
     AskForLesson,
     Command,
@@ -51,20 +67,33 @@ from armarius.commands import (
     Seat,
     SingleWriter,
     UndoAdvance,
+    WholeSaga,
     WithdrawRequest,
     asked_for,
     status_now,
 )
 from armarius.port import DeleteCharacterForm
-from armarius.records import FIRST_YEAR, SagaDate, TeachingRequest
+from armarius.records import (
+    FIRST_YEAR,
+    AbilityXp,
+    Character,
+    Chosen,
+    PlanSubject,
+    SagaDate,
+    TakenEntry,
+    TeachingRequest,
+)
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import RateLimiter
 from armarius.remote.secure import SecureChannel
 from armarius.seats import Viewer, seat_view, seen
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaStore
+from armarius.store.schema import MIGRATIONS
+from armarius.store.writer import create
 
 CLEO = Seat("cleo")
+ARTES = PlanSubject(ability_id="ab_artes_liberales")
 #: Ben's, who can teach what Marcus asks for.
 TUTOR = replace(JULIA, abilities=scores(awareness=5, teaching=1))
 
@@ -371,6 +400,9 @@ def test_a_request_lapses_or_closes_and_undo_advance_has_it_wait_again(
     )
     done(writer, KeepAsIs(record=dead))
     assert now() == ["closed"]
+    assert isinstance(advance(writer, path, SG), Applied)
+    assert now() == ["closed"]
+    assert isinstance(writer.submit(UndoAdvance(actor=SG)).result(10), Applied)
     done(writer, KeepAsIs(record=TUTOR))
     assert now() == ["waiting"]
     # The storyguide who runs both now would tell Ben of Marcus by accepting.
@@ -444,7 +476,156 @@ async def test_two_seats_ask_and_answer_over_the_wire_each_as_themselves(
     assert await said(ben, about | {"type": "withdraw_request"}) == "refused"
     assert requests(path) == [waiting]
     assert await said(ben, accept) == "applied"
+    before = saga_snapshot(path)
     assert await said(ana, about | {"type": "withdraw_request"}) == "refused"
+    assert saga_snapshot(path) == before
     assert [each.teacher_id for each in plans(path)] == ["julia"]
     for pipe in (ana_pipe, ben_pipe):
         pipe.close_peer()
+
+
+def test_a_death_as_the_date_moves_closes_a_request_until_it_is_undone(
+    tmp_path: Path,
+):
+    dying = replace(TUTOR, wounds=(wound("Incapacitating"),), stamina=-3)
+    path = a_saga(tmp_path, MARCUS, TUTOR)
+    with writer_on(path, dice=Falls(2)) as writer:
+        admit(writer)
+        done(writer, asking(season=SeasonYear("Summer", 1220)))
+        done(writer, KeepAsIs(record=dying))
+        with SagaReader.open(path) as saga:
+            read = WholeSaga(saga.change_counter)
+        summer = SagaDate(year=1220, month=6, day=1)
+        done(writer, Advance(actor=SG, read=read, target=summer))
+        with SagaReader.open(path) as saga:
+            assert saga.get(Character, "julia").record.dead_on
+            assert status_now(saga, requests(path)[0]) == "closed"
+        assert isinstance(writer.submit(UndoAdvance(actor=SG)).result(10), Applied)
+        with SagaReader.open(path) as saga:
+            assert status_now(saga, requests(path)[0]) == "waiting"
+
+
+def test_one_kept_from_teaching_is_asked_in_whichever_language_they_share(
+    tmp_path: Path,
+):
+    """Their first is one the student has no word of."""
+    shut: dict[str, Any] = {"id": "vf_shut", "kind": "flaw", "name": "Shut"}
+    shut |= {"size": "minor", "category": "general"}
+    shut["facts"] = [{"name": "closes", "target": "ab_teaching"}]
+    catalog = made_up_pack(tmp_path / "pack", shut, base=CATALOG)
+    greek = AbilityXp(id="ab_dead_language", detail="Greek", xp=75)
+    abilities = (greek, *scores(awareness=5))
+    held = (TakenEntry(id="vf_shut", copy_id="shut"),)
+    tutor = replace(TUTOR, abilities=abilities, virtues_and_flaws=held)
+    path = a_saga(tmp_path, MARCUS, tutor)
+    with writer_on(path, catalog=catalog) as writer:
+        admit(writer)
+        done(writer, asking())
+        done(writer, answer(path))
+    assert [each.activity for each in plans(path, "julia")] == [
+        teaching(AWARENESS, OCCITAN)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("subject", "said"), [(AWARENESS, None), (ARTES, False)], ids=["other", "theirs"]
+)
+def test_training_accepted_says_whose_subject_only_for_what_they_concentrate_on(
+    tmp_path: Path, subject: PlanSubject, said: bool | None
+):
+    logic = TakenEntry(
+        id="vf_academic_concentration",
+        copy_id="logic",
+        choices=(Chosen(blank="subject", value="logic"),),
+    )
+    tutor = replace(
+        TUTOR,
+        abilities=scores(awareness=5, artes_liberales=5),
+        virtues_and_flaws=(logic,),
+    )
+    path = a_saga(tmp_path, MARCUS, tutor)
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, asking(activity=trained(subject)))
+        done(writer, answer(path))
+    assert [each.activity for each in plans(path, "julia")] == [
+        training(subject, in_their_subject=said)
+    ]
+
+
+def test_what_is_done_to_a_request_is_in_the_diary_without_its_teacher(
+    path: Path, writer: SingleWriter
+):
+    """Those who read the student's Diary may not know of them."""
+    with SagaReader.open(path) as saga:
+        before = len(saga.diary())
+    done(writer, asking())
+    done(writer, answer(path, DeclineRequest))
+    done(writer, asking())
+    done(writer, answer(path, WithdrawRequest, ANA))
+    done(writer, asking())
+    done(writer, answer(path))
+    done(writer, asking(BEN, character_id="pupil"))
+    done(writer, answer(path))
+    lesson = "Lessons in Awareness in Spring 1220"
+    with SagaReader.open(path) as saga:
+        wrote = saga.diary()[before:]
+    spends = "is to spend Spring 1220 in"
+    assert [(each.words, each.about) for each in wrote] == [
+        (f"Marcus asked for {lesson}.", {"marcus"}),
+        (f"Marcus was declined {lesson}.", {"marcus"}),
+        (f"Marcus asked for {lesson}.", {"marcus"}),
+        (f"Marcus no longer asks for {lesson}.", {"marcus"}),
+        (f"Marcus asked for {lesson}.", {"marcus"}),
+        (f"Julia {spends} Teaching Awareness.", {"julia"}),
+        (f"Marcus {spends} Lessons in Awareness.", {"marcus"}),
+        (f"Piers asked for {lesson}.", {"pupil"}),
+        (f"Piers {spends} Lessons in Awareness.", {"pupil"}),
+    ]
+
+
+def test_accepting_writes_nothing_of_the_teachers_if_the_student_is_refused(
+    path: Path, writer: SingleWriter
+):
+    """The one place is kept by a student who waits for the lesson to be given."""
+    change(writer, path, "julia", abilities=scores(awareness=5))
+    done(writer, planning(path, BEN, who="julia", activity=teaching()))
+    join(writer, path, "pupil", BEN, teacher_id="julia")
+    done(writer, asking())
+    done(writer, planning(path, BEN, who="julia", activity=None))
+    assert_refused_unchanged(writer, path, answer(path), match="no place left")
+
+
+def test_a_saga_from_before_requests_opens_with_none_and_can_keep_one(tmp_path: Path):
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, month, day, night, change_counter, body, "
+            "saga_id) VALUES (1, 1220, 3, 1, 0, 4, '{\"name\": \"Durenmar\"}', 'v41')"
+        )
+        for record_id in ("marcus", "julia"):
+            connection.execute(
+                "INSERT INTO record (id, kind, version, changed_at) "
+                "VALUES (?, 'character', 2, 2)",
+                (record_id,),
+            )
+            connection.execute(
+                "INSERT INTO character (id, owner, body) VALUES (?, '', ?)",
+                (record_id, json.dumps({"name": record_id})),
+            )
+
+    path = tmp_path / "Durenmar.armarius"
+    create(path, seed, MIGRATIONS[:41]).close()
+    kept = TeachingRequest(
+        id="",
+        student_id="marcus",
+        teacher_id="julia",
+        year=1220,
+        season="Spring",
+        activity=taught(),
+    )
+    with SagaStore.open(path) as saga:
+        assert saga.teaching_requests() == []
+        with saga.write() as tx:
+            new = tx.create(kept)
+        assert saga.get(Character, "julia").record.name == "julia"
+    assert requests(path) == [replace(kept, id=new)]

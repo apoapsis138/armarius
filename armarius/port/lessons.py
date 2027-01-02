@@ -17,9 +17,9 @@ from ..catalog import Catalog
 from ..commands import (
     RecordsRead,
     Students,
-    asked_for,
     known_to,
     lesson_among,
+    lesson_asked_for,
     lesson_of,
     may_ask,
     revealed_among,
@@ -183,7 +183,7 @@ class Lessons:
     #: Every season the character is to do something.
     busy: frozenset[SeasonYear]
     #: The lessons they have asked for and wait on: of whom, when and in what.
-    asked: frozenset[tuple[str, SeasonYear, AbilityKey | str]]
+    asked: frozenset[tuple[str | None, SeasonYear, AbilityKey | str]]
 
     def if_away(self, season: SeasonYear, days: int | None) -> Lessons:
         """As they would be if the character were away so much of that season; None
@@ -493,12 +493,12 @@ def read_lessons(
             known_to=known_to(saga),
             busy=frozenset(at for at, each in own.items() if each.record.activity),
             asked=frozenset(
-                (each.teacher_id, asked_for(each), each.activity.subjects[0].key)
+                lesson_asked_for(each)
                 for each in (
                     stored.record
                     for stored in saga.teaching_requests(student_id=character_id)
                 )
-                if each.teacher_id and status_now(saga, each) == "waiting"
+                if status_now(saga, each) == "waiting"
             ),
         )
 

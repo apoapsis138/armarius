@@ -853,7 +853,7 @@ def _found(command: Command) -> set[str]:
         # Its lines are about its holder (`_told_of`).
         return set()
     if isinstance(command, RequestCommand):
-        # Its lines are about its student (`_told_of`).
+        # The request it read is its student's, whom the entry is about already.
         return set()
     if isinstance(command, PlanSeason | AskForLesson):
         return {command.character_id}
