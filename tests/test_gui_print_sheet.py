@@ -292,7 +292,7 @@ def test_manage_writes_the_sheet_as_markdown_or_says_why_not(
             if name:
                 typed(box, "File", name)
             for words_shown in shown:
-                assert words_shown in box.says.text()
+                assert any(words_shown in said for said in words(box))
             press(box, "Export")
 
         titles = answers(window, drive, lambda box: said.extend(words(box)))

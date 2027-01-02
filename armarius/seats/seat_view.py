@@ -396,8 +396,9 @@ def known_by_name(viewer: Viewer, saga: SagaReads, character_id: str | None) -> 
 def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
     """What pages show `viewer` of who knows whom by name, which their seat view
     says nothing of: for a player, the names of those who teach or tend somebody
-    they read, and for a storyguide, each Player told of a hidden character they
-    run. For telling when it changes, never to send: it holds ids."""
+    they read or are students of somebody they play, and for a storyguide, each
+    Player told of a hidden character they run. For telling when it changes, never
+    to send: it holds ids."""
     with saga.snapshot():
         told = saga.disclosures()
         if viewer.role == "storyguide":
@@ -416,11 +417,18 @@ def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
             return frozenset()
         people = readable(saga, Character, viewer)
         played = {each.id for each in people if each.play_state == "In Play"}
-        linked = {
-            each.teacher_id
+        plans = [
+            each
             for each in readable(saga, SeasonPlan, viewer)
             if each.character_id in played
-        }
+        ]
+        linked = {each.teacher_id for each in plans}
+        own = {each.id for each in people if viewer.plays(each)}
+        given = [each for each in plans if each.character_id in own]
+        for who_id in mine:
+            learns = [each.record for each in saga.season_plans(character_id=who_id)]
+            if any(each.is_joined_by(plan) for each in given for plan in learns):
+                linked.add(who_id)
         for who in filter(has_days, people):
             linked |= {x.character_id for x in (who.chirurgeon, who.physician) if x}
         named = ((each, known_by_name(viewer, saga, each)) for each in mine & linked)

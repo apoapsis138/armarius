@@ -1,0 +1,1 @@
+**Lessons on Plan Season.** Pick a lesson to join, or someone who could teach you, from a list that shows what each would give. Plan a teacher and a student together, and see what the class gives everyone in it. The form says which hidden characters a lesson would make known by name (DE pp. 377-378). Every form keeps its warnings in view just above Save.

@@ -16,9 +16,18 @@ from .themes import Palette
 from .widgets.ledgers import rows_model, rows_view
 
 #: How high a row with a button in it is, and the least its button is wide.
-_ROW, _BUTTON = 40, 150
+HIGH, _BUTTON = 40, 150
 #: The least each column but the last is wide, so lists one over another line up.
 _LEAST = 120
+
+
+def in_cell(button: QWidget) -> QWidget:
+    """That button in the middle of its row's height."""
+    cell = QWidget()
+    inside = QVBoxLayout(cell)
+    inside.setContentsMargins(0, 0, 0, 0)
+    inside.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
+    return cell
 
 
 def act_rows(
@@ -38,7 +47,7 @@ def act_rows(
     last = len(listed.columns)
     rows = [(each.key, (*each.cells, "")) for each in listed.entries]
     model = rows_model((*listed.columns, ""), rows, ())
-    view = rows_view(model, p, choose, stretch=last - 1, high=_ROW)
+    view = rows_view(model, p, choose, stretch=last - 1, high=HIGH)
     view.setAccessibleName(listed.title)
     for column in range(last - 1):
         view.setColumnWidth(column, max(_LEAST, view.columnWidth(column) + M))
@@ -47,14 +56,10 @@ def act_rows(
         for act in entry.acts[:1]:
             does = partial(ask, act)
             button = act_button(act.label, p, does, listed.key, act.in_full)
-            cell = QWidget()
-            inside = QVBoxLayout(cell)
-            inside.setContentsMargins(0, 0, 0, 0)
-            inside.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
-            view.setIndexWidget(model.index(place, last), cell)
+            view.setIndexWidget(model.index(place, last), in_cell(button))
             wide = max(wide, button.sizeHint().width())
     view.setColumnWidth(last, wide)
-    view.verticalHeader().setMinimumSectionSize(_ROW)
+    view.verticalHeader().setMinimumSectionSize(HIGH)
     view.horizontalHeader().sectionResized.connect(
         view.resizeRowsToContents, Qt.ConnectionType.QueuedConnection
     )
