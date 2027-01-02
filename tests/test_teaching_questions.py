@@ -42,7 +42,8 @@ from season_kit import SPRING, plans
 from armarius.commands import SingleWriter
 from armarius.port import Asked
 from armarius.port.plan_season import EditSeasonForm
-from armarius.records import Chosen, TakenEntry
+from armarius.port.season_questions import subject_key
+from armarius.records import AbilityXp, Chosen, TakenEntry
 from armarius.store import SagaReader
 
 #: Whom Ana plays too, and who can teach.
@@ -172,16 +173,19 @@ def test_one_kept_from_teaching_is_exposed_to_a_language_instead(
         Chosen(blank="abilities in it", value="ab_teaching"),
     )
     block = TakenEntry(id="vf_ability_block", choices=barred)
+    known = scores(awareness=5)
     change(
         writer,
         path,
         "ida",
-        abilities=scores(awareness=5),
+        # They share no Latin with their student, and it comes first.
+        abilities=(AbilityXp(id="ab_dead_language", detail="Latin", xp=75), *known),
         virtues_and_flaws=(block,),
     )
     form = request(path, planning_for("ida"))
     said = {"activity": "teaching", "subject": "ab_awareness", "student": "marcus"}
-    done(writer, agreed(form, **said))
+    assert "language" in (form.asked(said).problem or "")
+    done(writer, agreed(form, **said, first=subject_key(OCCITAN)))
     (hers,) = plans(path, "ida")
     assert hers.activity and hers.activity.exposure == (OCCITAN,)
     assert [each.teacher_id for each in plans(path)] == ["ida"]

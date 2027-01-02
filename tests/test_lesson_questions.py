@@ -195,18 +195,24 @@ def test_the_tables_go_by_the_days_away_ruled_on_the_form(
     (row,) = rows(form.asked(said), "lessons")
     (gains,) = rows(form.asked(said), "would_give")
     assert row[2] == gains[1] != "+10 xp"
+    # More than a season has is said to be wrong, and hides nothing.
+    wrong = form.asked({**said, "days_away": 999})
+    assert rows(wrong, "lessons") and "lesson" not in (wrong.problem or "lesson")
 
 
-def test_a_teacher_isnt_offered_for_a_lesson_that_is_full_already(
+def test_a_lesson_a_student_is_left_over_from_is_full_only_where_it_was(
     path: Path, writer: SingleWriter
 ):
     """One whose teacher gave it up keeps its student, who takes the place."""
-    change(writer, path, "ida", abilities=scores(awareness=5))
+    change(writer, path, "ida", abilities=scores(awareness=5), covenant_id="home")
     give(writer, path, "ida", activity=training(AWARENESS))
     join(writer, path, "julia", SG, activity=trained(AWARENESS), teacher_id="ida")
     give(writer, path, "ida", activity=None)
-    asked = request(path, planning_for()).asked({"activity": "trained"})
-    assert "Ida" not in [each[0] for each in rows(asked, "could_teach")]
+    form = request(path, planning_for())
+    said = {"activity": "trained", "lesson": PLAN_IDA.replace("taught", "trained")}
+    assert form.asked(said).problem == "The lesson has no place left."
+    done(writer, agreed(form, **said, place="library"))
+    assert plans(path)[0].teacher_id == "ida"
 
 
 def test_a_full_lesson_is_listed_and_cant_be_joined(path: Path, writer: SingleWriter):

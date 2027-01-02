@@ -9,7 +9,7 @@ both are what its teacher goes by."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
@@ -301,17 +301,22 @@ class Lessons:
         assert made is not None
         return made
 
-    def could_learn(self, lesson: Lesson, takes: Activity) -> tuple[Other, ...]:
+    def could_learn(
+        self, season: SeasonYear, lessons: Collection[Lesson]
+    ) -> tuple[Other, ...]:
         """Whoever the viewer may plan for that has nothing planned then, and
-        could join it."""
-        season = lesson.season
+        could join one of those lessons."""
         found = [
             each
             for each in self.others.values()
             if each.is_run
             and not is_incapacitated(each.context.character)
             and not ((held := each.plans.get(season)) and held.record.activity)
-            and would_learn(each.context, lesson, takes, each.lost(season)) is not None
+            and any(
+                would_learn(each.context, x, as_taken(x.activity), each.lost(season))
+                is not None
+                for x in lessons
+            )
         ]
         return tuple(sorted(found, key=_by_their_name))
 
@@ -379,6 +384,9 @@ class Lessons:
                 continue
             lesson = self.to_plan(context.character.id, gives, season, None)
             gains = self._learns(lesson, takes)
+            if gains is None and self._finds_full(lesson, takes):
+                # It may be given elsewhere, where nobody is left over.
+                gains = self._learns(replace(lesson, students=()), takes)
             if gains is not None:
                 xp = sum(each.xp for each in gains)
                 found[takes] = CouldGive(gives=gives, xp=xp)

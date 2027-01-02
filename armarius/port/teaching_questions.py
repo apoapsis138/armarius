@@ -202,12 +202,13 @@ class _Gives:
         )
         return subjects.get(picked)
 
-    def _could_give(self, subject: PlanSubject) -> Activity | None:
-        """The first lesson in it that they may give; None for no such lesson."""
-        for each in could_give(self.context, subject):
-            if each.name == self.name and not teacher_hindrance(self.context, each):
-                return each
-        return None
+    def _could_give(self, subject: PlanSubject) -> tuple[Activity, ...]:
+        """Each lesson in it that they may give, the one to start from first."""
+        return tuple(
+            each
+            for each in could_give(self.context, subject)
+            if each.name == self.name and not teacher_hindrance(self.context, each)
+        )
 
     def _whose_subject(self, asking: Asking, subject: PlanSubject) -> bool | None:
         if self.name != "training" or not asks_whose_subject(self.context, subject):
@@ -220,8 +221,9 @@ class _Gives:
     def _exposure(
         self, asking: Asking, subject: PlanSubject
     ) -> tuple[PlanSubject, ...] | None:
-        starts = self._was() or self._could_give(subject)
-        had = starts.exposure if starts else ()
+        was = self._was()
+        starts = (was,) if was else self._could_give(subject)
+        had = starts[0].exposure if starts else ()
         every = (*had, *teaching_exposures(self.context))
         subjects = {subject_key(each): each for each in every}
         return asked_exposure(
@@ -270,15 +272,17 @@ class _Gives:
     ) -> str | None:
         """Whoever else they run, if one is to be planned as a student with them;
         asked only for a season with nothing planned that there is somebody for."""
-        activity = self._could_give(subject)
-        if self.began.changes or activity is None:
+        if self.began.changes:
             return None
-        whole = _InIt(lessons=self.lessons, activity=activity).whole(season, None)
+        whole = (
+            _InIt(lessons=self.lessons, activity=each).whole(season, None)
+            for each in self._could_give(subject)
+        )
         # Whether there is room is said once it is known where the lesson is.
-        alone = replace(whole, students=())
+        alone = [replace(each, students=()) for each in whole]
         could = {
             each.context.character.id: each.context.character.name or UNNAMED
-            for each in self.lessons.could_learn(alone, as_taken(activity))
+            for each in self.lessons.could_learn(season, alone)
         }
         if not could:
             return None

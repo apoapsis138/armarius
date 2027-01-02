@@ -17,6 +17,7 @@ from ..commands import OpenBook, PlanSeason, RecordsRead, Refusal, books_had, op
 from ..commands.season_work import when
 from ..records import (
     ARTS,
+    MOST_DAYS_IN_SEASON,
     UNNAMED,
     Activity,
     ActivityName,
@@ -282,7 +283,9 @@ def days_said(asking: Asking) -> int | None:
     """The days away ruled on the form, which it asks last; None while that is no
     number of them."""
     days = asking.given.get("days_away")
-    return days if type(days) is int and days >= 0 else None
+    if isinstance(days, int) and 0 <= days <= MOST_DAYS_IN_SEASON:
+        return days
+    return None
 
 
 def asked_exposure(
