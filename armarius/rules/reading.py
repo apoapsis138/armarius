@@ -7,7 +7,6 @@ who reads of the character may know of the book.
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import replace
 from typing import Final
 
@@ -111,10 +110,11 @@ def reader_breakdown(
     lines = _steps(source, gain)
     as_told = _study(replace(reading, author=known_author), activity)
     told = _steps(*own_gain(context, as_told, subject, gain_limit=most))
-    # By source, as what the author has may change the amount of another line.
-    untold = Counter(each.source_id for each in lines)
-    untold.subtract(each.source_id for each in told)
-    lines = tuple(_unnamed(each) if untold[each.source_id] else each for each in lines)
+    known = {each.source_id for each in told if each.from_teacher}
+    lines = tuple(
+        _unnamed(each) if each.from_teacher and each.source_id not in known else each
+        for each in lines
+    )
     held = gain.experience_gained.most
     if held and (over := gain.xp - sum(each.amount for each in lines)):
         by_level = held.source_id == "gain_limit"

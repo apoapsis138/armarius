@@ -193,10 +193,14 @@ def _step(
         part = StudyPart(study.source, role, study.in_presence_of_art)
         whose = replace(whose, study=part)
         added, missing = collect_modifiers(whose, total_kind)
-        lines += added
+        scaled = collect_ratios(whose, total_kind, arts, ability)
         if role == own:
             unknown = missing
-        ratios += collect_ratios(whose, total_kind, arts, ability)
+        else:
+            added = tuple(replace(each, from_teacher=True) for each in added)
+            scaled = tuple(replace(each, from_teacher=True) for each in scaled)
+        lines += added
+        ratios += scaled
     found = Breakdown(
         total_kind=total_kind, lines=lines, ratios=ratios, unknown=unknown
     )

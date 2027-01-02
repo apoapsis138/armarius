@@ -16,7 +16,12 @@ from lesson_kit import ANA, AWARENESS, BEN, HALL, HOME, SG, XP, person, scores
 from season_kit import SPRING, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import (
+    Modifier,
+    Studying,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     DeleteBook,
@@ -242,6 +247,27 @@ def test_what_a_season_with_a_book_gives(
         told = {each.label: each.amount for each in made.lines}
         named = {"Incomprehensible": called}
         assert told == {named.get(each, each): n for each, n in lines.items()}
+
+
+def test_what_the_reader_shares_with_a_hidden_author_keeps_its_name(path: Path):
+    entry = CATALOG.entries["vf_incomprehensible"]
+    assert isinstance(entry, VirtueOrFlaw)
+    slow = Modifier(
+        total="advancement_total", amount=-1, when=Studying(sources=("reading",))
+    )
+    both = replace(entry, modifiers=(*entry.modifiers, slow))
+    catalog = replace(CATALOG, entries={**CATALOG.entries, both.id: both})
+    flawed = held("vf_incomprehensible")
+    wrote = reader(path, replace(HERMIT, virtues_and_flaws=flawed))
+    who = replace(MARCUS, virtues_and_flaws=flawed)
+    context = reader(path, who, author=replace(wrote, catalog=catalog))
+    made = reader_breakdown(replace(context, catalog=catalog), reads(), None)
+    assert made
+    assert [(each.label, each.amount) for each in made.lines] == [
+        ("Book's Quality", 7),
+        ("Incomprehensible", -1),
+        ("Hard to learn from", -3),
+    ]
 
 
 def test_a_summa_takes_nobody_past_its_level(path: Path):
