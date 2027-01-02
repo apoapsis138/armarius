@@ -20,18 +20,22 @@ from conftest import (
 )
 from lesson_kit import (
     ANA,
+    BEN,
     CRYPT,
     HALL,
     HOME,
     LIBRARY,
     OTHER,
     SG,
+    agreed,
     person,
+    planning_for,
+    request,
     scores,
     taught,
     teaching,
 )
-from season_kit import SPRING, STUDY, advance, planning, plans
+from season_kit import SPRING, STUDY, advance, every_name, planning, plans
 
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
@@ -53,6 +57,7 @@ from armarius.diary_lines import DiarySource
 from armarius.port import SectionView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.known_names import ForgetNameForm
+from armarius.port.plan_season import EditSeasonForm
 from armarius.records import (
     TROUPE,
     Character,
@@ -151,7 +156,13 @@ def sent(path: Path, viewer: Viewer) -> str:
 
 
 def tend(writer: SingleWriter, path: Path, **by: Any) -> None:
-    asked = SetMedics(actor=SG, read=read(path, "marcus"), character_id="marcus", **by)
+    asked = SetMedics(
+        actor=SG,
+        read=read(path, "marcus"),
+        character_id="marcus",
+        agreed=every_name(path),
+        **by,
+    )
     done(writer, asked)
 
 
@@ -598,6 +609,117 @@ def test_edit_care_warns_of_each_name_it_would_give_away(
     assert said(physician="who isolde") == (every, "Save and Reveal")
     tend(writer, path, physician=Medic(character_id="isolde"))
     assert name(path) == "Isolde"
+
+
+def test_plan_season_is_refused_if_it_would_tell_more_than_its_form_warned_of(
+    path: Path, writer: SingleWriter
+):
+    """Somebody hidden joins the last lesson of a run while its form is open."""
+    change(writer, path, "marcus", play_state="In Play")
+    for season in (SPRING, SUMMER):
+        give(writer, path, "otto", season=season)
+
+    def opened(viewer: Viewer = STORYGUIDE, **said: Any) -> tuple[str, Any]:
+        form = request(path, planning_for("marcus"), viewer)
+        lesson = "join taught otto ab_awareness"
+        picked = {"activity": "taught", "lesson": lesson, "for": "several"} | said
+        return form.asked(picked).advice, agreed(form, **picked)
+
+    advice, run = opened()
+    assert not advice
+    until = opened(**{"for": "until", "until": 5})[1]
+    join(writer, path, "isolde", teacher_id="otto", season=SUMMER)
+    for before in (run, until):
+        assert_refused_unchanged(writer, path, before, match="weren't warned of")
+    # Their player can't be warned of one they don't know of, nor be told so.
+    theirs = opened(PLAYER)
+    assert "isolde" not in repr(theirs).casefold()
+    advice, run = opened()
+    assert "will know Isolde by name" in advice
+    done(writer, run)
+    assert told(path) == {("isolde", "ana")}
+    # What is left of a run is held to the same, but for a player it says nothing to.
+    done(writer, planning(path, SG, who="julia", times=2))
+    whole: dict[str, Any] = {"who": "julia", "activity": taught(), "later": True}
+    whole |= {"teacher_id": "otto", "agreed": frozenset()}
+    assert_refused_unchanged(
+        writer, path, planning(path, SG, **whole), match="weren't warned of"
+    )
+    done(writer, planning(path, BEN, **whole))
+    assert told(path) == {("isolde", "ana"), ("isolde", "ben")}
+
+
+def test_a_lesson_planned_for_both_warns_of_who_waits_where_it_will_be(
+    path: Path, writer: SingleWriter
+):
+    """Not where the student was to be, which whoever plans it may not know."""
+    change(writer, path, "marcus", play_state="In Play")
+    change(writer, path, "otto", covenant_id="home")
+    done(writer, planning(path, SG, place_id="crypt"))
+    give(writer, path, "otto", place_id="hall")
+    join(writer, path, "varius", OTHER, teacher_id="otto")
+    done(writer, planning(path, SG, who="otto", activity=None))
+    form = request(path, EditSeasonForm(character_id="marcus", season=SPRING), ANOTHER)
+    picked = {"activity": "taught", "lesson": "plan taught otto ab_awareness"}
+    assert "will know Varius by name" in form.asked(picked).advice
+    both = agreed(form, **picked)
+    done(writer, both)
+    assert told(path) == {("varius", "ana")}
+    with SagaReader.open(path) as saga:
+        assert {each.record.place_id for each in saga.season_plans()} == {"hall"}
+
+
+def test_a_message_no_form_made_is_refused_if_it_would_tell_a_name(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "otto")
+    join(writer, path, "varius", OTHER, teacher_id="otto")
+    every: dict[str, Any] = {
+        "request_id": "r-1",
+        "character_id": "marcus",
+        "read": dict(read(path, "marcus").versions),
+        "as_role": "storyguide",
+    }
+    plan: dict[str, Any] = {"type": "plan_season", "year": 1220, "season": "Spring"}
+    plan |= {
+        "activity": {"name": "taught", "subjects": [{"ability_id": "ab_awareness"}]}
+    }
+    plan |= {"teacher_id": "otto"}
+    tends = {"type": "set_medics", "chirurgeon": {"character_id": "varius"}}
+
+    def sent(said: dict[str, Any], sender: str) -> Any:
+        message = decode_client_message(json.dumps(every | said).encode())
+        return build_command(cast(Any, message), sender)
+
+    for said in (plan, tends):
+        assert_refused_unchanged(
+            writer, path, sent(said, "other"), match="weren't warned of"
+        )
+    # A storyguide who isn't shown him learns nothing of him by a refusal.
+    done(writer, sent(plan, "sg"))
+    assert told(path) == {("varius", "ana")}
+
+
+def test_edit_care_is_refused_if_its_medic_was_hidden_since(
+    path: Path, writer: SingleWriter
+):
+    change(writer, path, "marcus", play_state="In Play")
+    change(writer, path, "isolde", known=True)
+    form, picked = care(path, STORYGUIDE), {"chirurgeon": "who isolde"}
+    assert not form.asked(picked).advice
+    change(writer, path, "isolde", known=False)
+    assert_refused_unchanged(
+        writer, path, agreed(form, **picked), match="weren't warned of"
+    )
+    done(writer, agreed(care(path, STORYGUIDE), **picked))
+    assert told(path) == {("isolde", "ana")}
+    # One refused for its second medic tells of neither.
+    done(writer, forget(path))
+    medic = Medic(character_id="isolde")
+    both = agreed(care(path, STORYGUIDE), **picked)
+    change(writer, path, "otto", known=False)
+    both = replace(both, chirurgeon=medic, physician=Medic(character_id="otto"))
+    assert_refused_unchanged(writer, path, both, match="weren't warned of")
 
 
 def test_an_id_only_a_disclosure_still_names_is_never_used_again(

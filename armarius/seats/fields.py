@@ -56,6 +56,7 @@ from ..records import (
     SourceEntry,
     TaintedVisUsed,
     TakenEntry,
+    TeachingRequest,
     VisHunger,
     VisLot,
     VisPawns,
@@ -394,6 +395,20 @@ FIELDS: Table = {
             "making_id": Field("player", None, link=True),
             "source_ids": Field("player", None, link=True),
             "work": Field("player", None),
+            "known": Field("storyguide", None),
+            "storyguide_id": Field("storyguide", None),
+        },
+        shown=_never,
+    ),
+    # Who may read one is asked of both its characters (`reads`), so a request
+    # alone is shown to nobody.
+    TeachingRequest: Shape(
+        {
+            **{
+                name: Field("anyone", None)
+                for name in ("id", "student_id", "year", "season", "activity", "status")
+            },
+            "teacher_id": Field("anyone", None, link=True),
             "known": Field("storyguide", None),
             "storyguide_id": Field("storyguide", None),
         },

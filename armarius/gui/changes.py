@@ -223,7 +223,7 @@ class Changes:
     def _ask_form(self, opening: Opening) -> Applied | None:
         request, answering = opening.request, opening.evaluator
         asked = answering.initial if answering else request.asked()
-        if not (asked.questions or asked.says or asked.problem or asked.passages):
+        if asked.is_silent:
             return self._make_now(opening)
         if not (asked.questions or asked.problem) and cautions.is_off(request.caution):
             return self._make_now(opening)

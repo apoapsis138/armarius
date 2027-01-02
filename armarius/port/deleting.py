@@ -6,10 +6,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..commands import Delete, sigils_held, trained_by, undo_brings_back
+from ..commands import (
+    Delete,
+    sigils_held,
+    status_now,
+    trained_by,
+    undo_brings_back,
+)
 from ..records import UNNAMED, Character
 from ..rules import joined, pawns_in_words
-from ..seats import SeenCharacter, Viewer, can_read
+from ..seats import SeenCharacter, Viewer, can_read, seen
 from ..store import SagaReads
 from .creation import called
 from .forms import Act, Asked, FormRequest
@@ -52,6 +58,7 @@ class DeleteCharacterForm:
             ]
             books = _books(len(saga.books(character_id=who.id)))
             played = saga.played_seasons((who.id,))
+            requests = _requests(saga, viewer, who)
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes, Goals and portrait.\n"
@@ -59,6 +66,7 @@ class DeleteCharacterForm:
             f"{_keeping_their_parens(filii, who)}"
             f"{books}"
             f"{_past_seasons(len(played))}"
+            f"{requests}"
             "The Diary keeps a line saying they were deleted.\n"
             f"{ends}"
         )
@@ -101,6 +109,26 @@ def _past_seasons(played: int) -> str:
         return ""
     theirs = "past season goes" if played == 1 else "past seasons go"
     return f"Their {theirs} from the Seasons page too.\n"
+
+
+def _requests(saga: SagaReads, viewer: Viewer, who: Character) -> str:
+    """A line for what they asked to be taught, and one for what others wait for them
+    to answer and `viewer` may read of."""
+    asked = len(saga.teaching_requests(student_id=who.id))
+    of_them = sum(
+        seen(viewer, saga, each.record.id) is not None
+        and status_now(saga, each.record) == "waiting"
+        for each in saga.teaching_requests(teacher_id=who.id)
+    )
+    theirs = "teaching request goes" if asked == 1 else "teaching requests go"
+    closed = (
+        "A request that waits for their answer closes."
+        if of_them == 1
+        else "Requests that wait for their answer close."
+    )
+    return (f"Their {theirs} too.\n" if asked else "") + (
+        f"{closed}\n" if of_them else ""
+    )
 
 
 def delete_act(seen_character: SeenCharacter) -> Act | None:

@@ -1474,6 +1474,46 @@ class SeasonPlan(Record):
             raise ValueError("A plan is read as its character is.")
 
 
+#: What was done about a request to be taught. Whether one left `waiting` can still
+#: be answered is asked of its season and its characters.
+RequestStatus = Literal["waiting", "accepted", "declined", "withdrawn"]
+
+#: How many requests one character may have waiting and still ask, and how many
+#: that are over are kept. Far past any use, it bounds what one seat can add.
+MOST_REQUESTS: Final = 20
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TeachingRequest(Record):
+    """A character's request to be given one lesson in one season. Who may read it
+    is asked of both of them."""
+
+    id: str
+    student_id: str
+    #: Who was asked; None once they are deleted, or for a reader who may not know
+    #: of them.
+    teacher_id: str | None
+    year: int
+    season: Season
+    #: What the student would do, which says how they are taught and in what.
+    activity: Activity
+    status: RequestStatus = "waiting"
+    #: A request has neither of its own: its characters' are what count.
+    known: bool = False
+    storyguide_id: str = ""
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.year, "A request's year", FIRST_YEAR - 1, LAST_YEAR)
+        if not self.activity.is_taken:
+            raise ValueError("Only a lesson is asked for.")
+        if self.teacher_id == self.student_id:
+            raise ValueError("Nobody asks themself to teach them.")
+        if self.status not in get_args(RequestStatus):
+            raise ValueError("That is no way for a request to stand.")
+        if self.known or self.storyguide_id:
+            raise ValueError("A request is read as its characters are.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Grant(Kept):
     """Why a character has something they didn't take themselves, and where

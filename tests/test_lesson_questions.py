@@ -242,6 +242,8 @@ def test_a_teacher_they_also_run_is_planned_with_them(path: Path, writer: Single
     ]
     (lesson,) = [each for each in asked.questions if each.key == "lesson"]
     assert lesson.values == {PLAN_IDA}
+    asks = [[x.label for x in e.acts] for e in table(asked, "could_teach").entries]
+    assert asks == [[], ["Ask"], ["Ask"]]
     said = {"activity": "taught", "lesson": PLAN_IDA, "for": "several"}
     shown = form.asked(said)
     assert (shown.advice, shown.confirm) == ("", "")

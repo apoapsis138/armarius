@@ -594,6 +594,12 @@ one of them (DE pp. 377-378). It is the teacher's Season plan that gives it, and
 student joins it with a plan of their own.
 _Avoid_: Course, tuition, class (for the lesson itself)
 
+**Teaching request**:
+What a character's player sends to ask another's to teach them one Ability or Art in
+one season. It plans nothing until the **teacher**'s side accepts it. It lapses if
+nobody answers before the season ends.
+_Avoid_: Petition, invitation
+
 **Reading**:
 A season spent on one book, a **summa** or a **tractatus** (DE p. 378). One
 character at a time has each copy, unless their storyguide lets them share it.

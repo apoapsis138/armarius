@@ -211,6 +211,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
     return {
         "tradition_line": Shown(),
         "known_by_name": Shown(shows=False),
+        "teaching_requests": Shown(shows=False),
         "tradition": Shown(manner=bought, symbol=ability),
         "hermetic_background": Shown(),
         "personality_traits": plain,
