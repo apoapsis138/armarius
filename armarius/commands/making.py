@@ -68,18 +68,22 @@ def made_of(
         begun=begun,
         sources=sources,
         written=written,
-        copied=copied_for(begun, plans) if begun else frozenset(),
+        copied=copied_for(begun, plans, had) if begun else (),
     )
 
 
-def copied_for(begun: Book, plans: Iterable[SeasonPlan]) -> frozenset[str]:
-    """What seasons of `plans` that are over copied into `begun`, by id."""
-    return frozenset(
-        source
+def copied_for(
+    begun: Book, plans: Iterable[SeasonPlan], had: Mapping[str, Book]
+) -> tuple[Book, ...]:
+    """What seasons of `plans` that are over copied into `begun`, of the books
+    they still have."""
+    ids = {
+        source: None
         for each in plans
         if each.applied and each.making_id == begun.id
         for source in each.source_ids
-    )
+    }
+    return tuple(had[each] for each in ids if each in had)
 
 
 def book_begun(saga: SagaReads, plan: SeasonPlan) -> Book | None:

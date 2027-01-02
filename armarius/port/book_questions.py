@@ -347,7 +347,9 @@ def _copying(saga: SagaReads, planner: Planner, began: Began) -> Asks:
             asking.advice += _spoils(desk.context, [books[each] for each in sources])
             return desk.doing("copying", work, source_ids=sources)
         begun = desk.begun[picked]
-        source = _copied_from(begun, books, was, copied_for(begun, desk.plans))
+        source = _copied_from(
+            begun, books, was, copied_for(begun, desk.plans, desk.had)
+        )
         if source is None:
             asking.wrong("They don't have the book that this is a copy of.")
             return Doing()
@@ -390,12 +392,12 @@ def _copied_from(
     begun: Book,
     books: Mapping[str, Book],
     was: tuple[str, ...],
-    copied: frozenset[str],
+    copied: tuple[Book, ...],
 ) -> Book | None:
     """The book that `begun` is a copy of: the one planned already, or else one
     `copied` before, or another that is the same."""
     alike = [each for each in books.values() if is_copied_from(begun, each, copied)]
-    alike.sort(key=lambda each: (each.id not in was, each.id not in copied))
+    alike.sort(key=lambda each: (each.id not in was, each not in copied))
     return next(iter(alike), None)
 
 

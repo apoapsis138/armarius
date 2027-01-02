@@ -518,6 +518,10 @@ def test_a_copy_goes_on_only_from_what_it_was_copied_from(
     on = {"work": work(goes_on=True), "making_id": copy.id, "season": SUMMER}
     asked = copying(path, "hers", **on)
     assert_refused_unchanged(writer, path, asked, match="is of another book")
+    edit_book(writer, path, HERS, title="Embers", author=SUMMA.author)
+    edit_book(writer, path, copy, title="Embers")
+    assert_refused_unchanged(writer, path, asked, match="is of another book")
+    edit_book(writer, path, copy)
     edit_book(writer, path, SUMMA, title="Embers and Sparks")
     done(writer, copying(path, **on))
     read = _read(path, "summa")
@@ -525,6 +529,20 @@ def test_a_copy_goes_on_only_from_what_it_was_copied_from(
     waits = advance(writer, path)
     assert not isinstance(waits, Applied)
     assert books(path, "scribe") == [copy]
+
+
+def test_a_run_goes_on_from_another_of_the_same_book(writer: SingleWriter, path: Path):
+    """It is still of the one run, so nothing of it is left once that is done."""
+    idle(writer, path, "scribe", "julia")
+    edit_book(writer, path, HERS, title=SUMMA.title, author=SUMMA.author)
+    done(writer, copying(path, who="quintus", times=3))
+    advance(writer, path)
+    (copy,) = books(path, "quintus")
+    on = {"work": work(goes_on=True), "making_id": copy.id, "season": AUTUMN}
+    done(writer, copying(path, "hers", who="quintus", **on))
+    advance(writer, path)
+    (copy,) = books(path, "quintus")
+    assert copy.points is None and len(plans(path, "quintus")) == 2
 
 
 def test_downtime_finishes_one_book_and_one_undo_takes_it_back(

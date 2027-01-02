@@ -918,7 +918,8 @@ def has_same_book(
         was is not None
         and (was.begins, was.goes_on) == (work.begins, work.goes_on)
         and making_id in (None, plan.making_id)
-        and source_ids in (None, plan.source_ids)
+        # A copy they have begun may be gone on with from another of the same book.
+        and (work.goes_on or source_ids in (None, plan.source_ids))
     )
 
 

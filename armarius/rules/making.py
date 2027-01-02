@@ -405,20 +405,20 @@ def _odd_copies(making: Making) -> Hindrance | None:
     return None
 
 
-def is_copied_from(begun: Book, source: Book, copied: Collection[str]) -> bool:
+def is_copied_from(begun: Book, source: Book, copied: Collection[Book]) -> bool:
     """Whether the unfinished copy `begun` can go on from `source`: one of those
-    `copied` into it so far, or another that says the same."""
+    `copied` into it so far, or another that says the same. With none of them at
+    hand, only the title of the copy tells, and it may have been given another."""
     if (begun.kind, begun.subject.key, begun.level) != (
         source.kind,
         source.subject.key,
         source.level,
     ):
         return False
-    alike = (begun.title.casefold(), begun.author) == (
-        source.title.casefold(),
-        source.author,
+    says = source.title.casefold(), source.author
+    return any(
+        says == (each.title.casefold(), each.author) for each in copied or (begun,)
     )
-    return alike or source.id in copied
 
 
 def _stops(words: str, citation: Citation) -> Hindrance:
