@@ -56,7 +56,7 @@ from ..seats import TABLE, Viewer, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import in_their_year, lesson_given
-from .making import in_their_season
+from .making import begins_same_book, in_their_season
 from .place_auras import church_quality, season_aura
 from .vis_study import VisThrow
 
@@ -381,9 +381,8 @@ def _made_words(spent: SeasonPlan, books: list[Book]) -> str:
     first = books[0]
     copies = bool(spent.source_ids)
     if first.points is not None:
-        assert first.level is not None
         called = f"Their copy of {first.title}" if copies else first.title
-        takes = points_needed(first.level, first.subject)
+        takes = points_needed(first)
         said = f" {called} has {first.points} of the {takes} points it takes."
     elif not copies:
         said = f" They finished {first.title}."
@@ -410,7 +409,7 @@ def _go_on_with(
     assert activity is not None
     plans = _plans_of(working.saga, spent)
     left = _left_of_run(plans, spent)
-    again = _begun_again(plans, spent, left)
+    again = _begun_again(plans, spent, left, book)
     # One run from here on, so that whichever season finishes it drops the rest.
     runs = (spent.run_id, *(each.run_id for each in again))
     run_id = next(filter(None, runs), None) or secrets.token_hex(12)
@@ -451,18 +450,20 @@ def _left_of_run(plans: list[SeasonPlan], spent: SeasonPlan) -> list[SeasonPlan]
 
 
 def _begun_again(
-    plans: list[SeasonPlan], spent: SeasonPlan, left: list[SeasonPlan]
+    plans: list[SeasonPlan], spent: SeasonPlan, left: list[SeasonPlan], book: Book
 ) -> list[SeasonPlan]:
-    """The later plans outside its run that begin the summa begun in `spent`, by
-    the same title and to the same Level: the one book, planned twice."""
+    """The later plans outside its run for the `book` begun in `spent`, as it is one
+    book however often it is planned. None once that is a finished tractatus: such
+    a plan stays, and says that they have written it."""
     begins = spent.work.begins if spent.work else None
-    if begins is None or begins.kind != "summa":
+    if begins is None or (begins.kind == "tractatus" and book.points is None):
         return []
     return [
         each
         for each in plans
         if each.work
-        and each.work.begins == begins
+        and each.work.begins
+        and begins_same_book(each.work.begins, begins)
         and not each.applied
         and each not in left
         and order_of(when(each)) > order_of(when(spent))

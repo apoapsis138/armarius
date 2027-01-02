@@ -30,7 +30,9 @@ from armarius.records import (
     ArtXp,
     Character,
     Chosen,
+    DaysHurt,
     PlanSubject,
+    SagaDate,
     TakenEntry,
     Wound,
 )
@@ -46,6 +48,7 @@ from armarius.rules import (
     season_hindrance,
     season_study,
     season_use,
+    seasons_until,
     unattended,
 )
 from armarius.rules.breakdown import Breakdown
@@ -82,11 +85,13 @@ def learning(
     given: Activity | None = None,
     *rest: Character,
     covers: bool = True,
+    days_away: int = 0,
 ) -> RuleContext:
-    """`student` in the lesson `teacher` gives to them and the `rest`."""
+    """`student` in the lesson `teacher`, away for `days_away` of it, gives to them
+    and the `rest`."""
     lesson = Lesson(
         season=SPRING,
-        teacher=InLesson(context=context(teacher), days_away=0),
+        teacher=InLesson(context=context(teacher), days_away=days_away),
         activity=given or teaching(),
         parma_covers_students=covers,
         students=tuple(InLesson(context=context(one), days_away=0) for one in rest),
@@ -233,6 +238,51 @@ def test_teacher_and_class_need_one_language_between_them():
     assert stops and "or the one language they teach in" in stops.words
     # A master trains one who shares none with them (DE p. 377).
     assert why_not(latin, TEACHER, training(AWARENESS)) == ""
+
+
+@pytest.mark.parametrize(
+    ("away", "lost", "left"),
+    [
+        (29, NO_TIME_LOST, 3),
+        (30, NO_TIME_LOST, 2),
+        (60, NO_TIME_LOST, 1),
+        (30, TimeLost(months=1), 2),
+        (30, TimeLost(months=2), 1),
+        (60, TimeLost(months=1), 1),
+    ],
+)
+@pytest.mark.parametrize(
+    ("given", "thirds"),
+    [(teaching(), (0, 4, 8, 11)), (training(AWARENESS), (0, 3, 6, 9))],
+)
+@pytest.mark.parametrize("wounded", [False, True])
+def test_the_most_months_either_lost_come_off_what_a_student_gains(
+    given: Activity,
+    thirds: tuple[int, ...],
+    wounded: bool,
+    away: int,
+    lost: TimeLost,
+    left: int,
+):
+    """A third each, rounded up (DE p. 379), whether the teacher was away or badly
+    wounded. Their lesser wounds halve nothing of a student's (DE p. 405)."""
+    doing = (taught if given.name == "teaching" else trained)(AWARENESS)
+    around = learning(ANN, TEACHER, given, days_away=away)
+    if wounded:
+        end = SagaDate(year=1220, month=5, day=31)
+        days = DaysHurt(until=end, moderate=31, severe=away)
+        around = learning(ANN, replace(TEACHER, days_hurt=days), given)
+    (gain,) = season_gains(around, doing, lost)
+    assert gain.xp == thirds[left]
+    hurt = TimeLost(months=3 - left, halved=True)
+    assert season_gains(around, doing, replace(lost, halved=True)) == season_gains(
+        learning(ANN, TEACHER, given), doing, hurt
+    )
+    # How long a score takes is worked out with no months lost in any season.
+    assert [
+        seasons_until(each, doing, 4, 40)
+        for each in (around, learning(ANN, TEACHER, given))
+    ] == [-(-XP[4] // thirds[3])] * 2
 
 
 def test_training_is_the_masters_score_and_three():

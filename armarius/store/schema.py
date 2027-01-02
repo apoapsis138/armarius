@@ -1031,6 +1031,10 @@ _V48: tuple[str, ...] = ()
 #: taught in. An older saga says none of it.
 _V49: tuple[str, ...] = ()
 
+#: A tractatus may be unfinished, with what has been put toward it so far. One kept
+#: before this is finished.
+_V50: tuple[str, ...] = ()
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -1081,4 +1085,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V47),
     _statements(_V48),
     _statements(_V49),
+    _statements(_V50),
 )

@@ -105,7 +105,9 @@ class _Desk:
         activity = Activity(name=name)
         making = self._making(activity, work, making_id, source_ids)
         books = (work.begins, *(self.had[each] for each in source_ids))
-        once = any(each and each.kind == "tractatus" for each in books)
+        once = making_id is None and any(
+            each and each.kind == "tractatus" for each in books
+        )
         return Doing(
             activity=activity,
             work=work,
@@ -496,10 +498,10 @@ def the_work(context: RuleContext, lost: TimeLost) -> tuple[SectionView, ...]:
     if several:
         columns = ("Book", *columns)
         cells = [(each.title, *row) for each, row in zip(made, cells, strict=True)]
-    elif first.level is not None:
+    elif first.level is not None or first.points is not None or making.begun:
         columns = (*columns, "Points so far", "Points needed")
         points = (making.begun.points or 0) if making.begun else 0
-        needed = points_needed(first.level, first.subject)
+        needed = points_needed(first)
         cells = [(*cells[0], str(points), str(needed))]
     columns = (*columns, "Seasons left")
     title = "The copies" if several else "The copy" if making.sources else "The work"
@@ -521,8 +523,8 @@ def the_work(context: RuleContext, lost: TimeLost) -> tuple[SectionView, ...]:
 BOOKS_OFFERED: Final[Mapping[ActivityName, Offered]] = {
     "writing": Offered(
         about="A season writing a book on an Art or an Ability the author knows "
-        "well. A tractatus takes one season, and a summa as many as its Level "
-        "asks for. It gives the author Exposure.",
+        "well. A tractatus takes one season, or more if months are lost, and a "
+        "summa as many as its Level asks for. It gives the author Exposure.",
         reads=_writing,
     ),
     "copying": Offered(

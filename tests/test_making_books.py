@@ -401,6 +401,15 @@ def test_months_lost_take_a_third_each_of_a_seasons_points():
         len(books_made(three, time_lost(SCRIBE, SPRING, days))) for days in (0, 30, 60)
     ]
     assert made == [3, 2, 1]
+    for about in (maker(QUINTUS, work(TRACT)), maker(SCRIBE, work(), sources=(OWLS,))):
+        found = []
+        for days in (0, 30, 60):
+            less = time_lost(about.character, SPRING, days)
+            (book,) = books_made(about, less)
+            found.append((book.points, seasons_to_finish(about, less)))
+        assert found == [(None, 1), (2, 2), (1, 2)]
+    one = maker(SCRIBE, work(quickly=True), sources=(OWLS,))
+    assert books_made(one, time_lost(SCRIBE, SPRING, 60))[0].points is None
     two = maker(SCRIBE, work(quickly=True), sources=(OWLS, OWLS))
     made = [
         len(books_made(two, time_lost(SCRIBE, SPRING, days))) for days in (0, 30, 60)

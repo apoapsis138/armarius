@@ -500,6 +500,8 @@ class PlanSeason(Command):
     def _refuse_long_work(self, context: RuleContext) -> None:
         making = context.making
         assert making is not None
+        if making.work.goes_on:
+            return
         books = (making.work.begins, *making.sources)
         if any(each and each.kind == "tractatus" for each in books):
             raise Refusal("A tractatus takes one season.")

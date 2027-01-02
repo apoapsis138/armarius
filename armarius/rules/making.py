@@ -57,6 +57,10 @@ ABILITY_LEVEL_POINTS: Final = 5
 #: The part of their score that is the most tractatus they can write on it.
 SCORE_PER_ART_TRACTATUS: Final = 5
 SCORE_PER_ABILITY_TRACTATUS: Final = 2
+#: The points a tractatus takes, and a season puts toward one: one for each month.
+TRACTATUS_POINTS: Final = MONTHS_IN_SEASON
+#: How many times as fast a book is copied quickly as carefully.
+QUICK_SPEED: Final = 3
 #: What a season of copying puts toward a summa, and each point of the scribe's
 #: own Ability adds to it.
 CAREFUL_POINTS: Final = 6
@@ -156,22 +160,28 @@ def written_quality(context: RuleContext, new: NewBook) -> Breakdown:
     return source_quality(context, Study(source="writing", quality=(*lines, lower)))
 
 
-def points_needed(level: int, subject: PlanSubject) -> int:
-    """What a summa takes, written or copied."""
-    return level if subject.art else ABILITY_LEVEL_POINTS * level
+def points_needed(book: Book | NewBook) -> int:
+    """What it takes, written or copied."""
+    if book.level is None:
+        return TRACTATUS_POINTS
+    return book.level if book.subject.art else ABILITY_LEVEL_POINTS * book.level
 
 
 def season_points(context: RuleContext, lost: TimeLost = NO_TIME_LOST) -> Breakdown:
-    """What a season puts toward a summa. Time lost takes as much of it as of an
-    Advancement Total (DE p. 379)."""
+    """What a season puts toward the book they work on. Time lost takes as much of
+    it as of an Advancement Total (DE p. 379)."""
     making = context.making
-    if making is None:
+    book = _worked_on(making) if making else None
+    if making is None or book is None:
         return Breakdown(total_kind="book_points", lines=())
-    if making.sources:
+    if book.level is None:
+        speed = QUICK_SPEED if making.work.quickly else 1
+        points = speed * TRACTATUS_POINTS
+        lines = (_line("tractatus", "Tractatus", points, COPYING_CITATION),)
+    elif making.sources:
         lines = _copied_points(context, quickly=making.work.quickly)
     else:
-        book = making.begun or making.work.begins
-        lines = _written_points(context, book.language) if book else ()
+        lines = _written_points(context, book.language)
     above = sum(line.amount for line in lines) > 0
     months = [each for each in lost.ratios if each.source_id == "months_lost"]
     return Breakdown(
@@ -186,12 +196,10 @@ def seasons_to_finish(
     first and none of the others cut short; None if they never do."""
     making = context.making
     book = _worked_on(making) if making else None
-    if making is None or book is None or book.level is None:
-        return 1 if book else None
+    if making is None or book is None:
+        return None
     points = season_points(context).total
-    left = points_needed(book.level, book.subject) - (
-        making.begun.points or 0 if making.begun else 0
-    )
+    left = points_needed(book) - (making.begun.points or 0 if making.begun else 0)
     left -= max(season_points(context, lost).total, 0)
     return 1 + max(0, -(-left // points)) if points > 0 else None
 
@@ -252,10 +260,8 @@ def books_made(context: RuleContext, lost: TimeLost = NO_TIME_LOST) -> tuple[Boo
 
 def _further(context: RuleContext, book: Book, lost: TimeLost) -> Book:
     """`book` with what the season puts toward it, finished if that is enough."""
-    if book.level is None:
-        return book
     points = (book.points or 0) + max(season_points(context, lost).total, 0)
-    if points >= points_needed(book.level, book.subject):
+    if points >= points_needed(book):
         return replace(book, points=None, maker_id=None, is_copy=False)
     copies = bool(context.making and context.making.sources)
     return replace(book, points=points, maker_id=context.character.id, is_copy=copies)
@@ -405,7 +411,7 @@ def _odd_copies(making: Making) -> Hindrance | None:
     begun = making.begun
     if begun is None:
         return _stops("They have no such copy to go on with.", COPYING_CITATION)
-    if not is_copied_from(begun, first, making.copied):
+    if len(making.sources) > 1 or not is_copied_from(begun, first, making.copied):
         words = "The copy they have begun is of another book."
         return _stops(words, COPYING_CITATION)
     return None

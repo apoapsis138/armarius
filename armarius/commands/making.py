@@ -11,7 +11,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear, order_of
-from ..records import Book, BookWork, PlanSubject, SeasonPlan
+from ..records import Book, BookWork, NewBook, PlanSubject, SeasonPlan
 from ..rules import Making, RuleContext
 from ..store import SagaReads
 from .lessons import in_their_lesson, in_their_year
@@ -98,6 +98,19 @@ def book_begun(saga: SagaReads, plan: SeasonPlan) -> Book | None:
     return book if book.is_copy == copies else None
 
 
+def is_tractatus_on(book: Book | NewBook, subject: PlanSubject) -> bool:
+    return book.kind == "tractatus" and book.subject.key == subject.key
+
+
+def begins_same_book(new: NewBook, begun: NewBook) -> bool:
+    """Whether the two plans are for one book. A tractatus is told from its
+    author's others on the subject by its title alone, whatever its capitals."""
+    if begun.kind != "tractatus":
+        return new == begun
+    titles = new.title.casefold(), begun.title.casefold()
+    return is_tractatus_on(new, begun.subject) and titles[0] == titles[1]
+
+
 def _written(
     plan: SeasonPlan,
     subject: PlanSubject,
@@ -107,14 +120,13 @@ def _written(
     """The title, in lower case, of each tractatus on `subject` they have written
     or are to write in a season before that of `plan`."""
     for book in authored:
-        if book.kind == "tractatus" and book.subject.key == subject.key:
+        if is_tractatus_on(book, subject):
             yield book.title.casefold()
     for other in plans:
         new = other.work.begins if other.work else None
         if (
             new is not None
-            and new.kind == "tractatus"
-            and new.subject.key == subject.key
+            and is_tractatus_on(new, subject)
             and not other.applied
             and order_of(_when(other)) < order_of(_when(plan))
         ):
