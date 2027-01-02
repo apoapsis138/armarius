@@ -65,7 +65,7 @@ BOOK_FIGURES: Final = ("Level", "Quality")
 #: What the author of a book is called while nobody has said.
 NO_AUTHOR: Final = "Unknown"
 #: What most books are written in.
-_MOSTLY: Final = "Latin"
+USUAL_LANGUAGE: Final = "Latin"
 #: What a new book starts at: the Quality most authors manage, and the lowest
 #: Level there is.
 _QUALITY, _LEVEL = 6, 1
@@ -235,7 +235,7 @@ def _asks(
         language = asking.words(
             "language",
             "Language",
-            was.language if was else _MOSTLY,
+            was.language if was else USUAL_LANGUAGE,
             "Say what language it is in.",
         )
         author = asking.words("author", "Author", was.author if was else "")

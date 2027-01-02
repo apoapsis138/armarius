@@ -125,7 +125,7 @@ from .lessons import (
     lesson_of,
     students_by_teacher,
 )
-from .making import in_their_season
+from .making import in_their_season, made_of
 from .permissions import (
     HOST_ONLY_COMMANDS,
     PENDING_REMOTE_WIRE,
@@ -448,6 +448,7 @@ __all__ = [
     "lesson_among",
     "lesson_given",
     "lesson_of",
+    "made_of",
     "opened",
     "place_held",
     "player_called",

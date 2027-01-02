@@ -283,6 +283,7 @@ A character writes a [summa or a tractatus](help:book-kinds) about an Art or an 
 - **To write at all** they need a score of 5 in the Art or 2 in the Ability, 5 in the language they write in, and 1 in Artes Liberales.
 - **Quality:** Communication + 6, and 3 more for a Good Teacher.
 - **They gain** Exposure to one or two Abilities or Arts they use in the work.
+- **Language:** the book is in Latin if they can write in it. If not, it is in the language they know best, and Armarius says so on the form.
 
 **A tractatus** takes one season. On one subject a character can write as many as half their score in an Ability, or a fifth of their score in an Art, rounded up.
 
@@ -301,6 +302,8 @@ A character copies a book that they or their covenant own (DE pp. 380-381). They
 - **Carefully:** one tractatus in a season, or 6 + Profession: Scribe points toward a summa. The copy is as good as the original.
 - **Quickly:** three times as fast. That is three tractatus in a season, the same one or different ones, or 18 + 3 times Profession: Scribe points toward a summa. Each copy's Quality is 1 lower.
 
+To copy several tractatus in one season, choose **Quickly**, and then pick the others. Pick a book again for another copy of it.
+
 A summa needs as many points to copy as to write.
 
 Anyone can copy a book, but a scribe without the right skills [corrupts the copy](help:corrupted-books). Armarius says what they lack before you save the plan. They need:
@@ -312,7 +315,7 @@ Anyone can copy a book, but a scribe without the right skills [corrupts the copy
 ### Books not finished
 <!-- help: ways-unfinished-books -->
 
-A book that takes more than one season is kept with the points it has so far. Nobody can read it or copy it until it is finished. Its maker can leave it and go on with it in any later season, or never. Until then it stays with them, and its author, kind, subject, Level and language can't be changed.
+A book that takes more than one season is kept with the points it has so far. Nobody can read it or copy it until it is finished. Its maker can leave it and go on with it in any later season, or never. To go on with one, pick it under **Book** on [Plan Season](help:plan-season). Under **For**, choose **Until done** to plan every season it still needs. Until it is finished it stays with them, and its author, kind, subject, Level and language can't be changed.
 
 Only the player of whoever is at work on it and the storyguide can see it. Anyone else who can see the character sees that they are writing or copying, and not what.
 

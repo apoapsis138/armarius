@@ -118,6 +118,12 @@ def author_score(
     return subject_score(context, subject) + sum(line.amount for line in lines)
 
 
+def may_write_about(context: RuleContext, subject: PlanSubject) -> bool:
+    """Whether they know it well enough to write about some part of it."""
+    least = LEAST_ART if subject.art else LEAST_ABILITY
+    return author_score(context, subject, in_their_subject=True) >= least
+
+
 def most_level(score: int) -> int:
     """The highest Level of a summa by one with that `score`."""
     return score // 2
@@ -172,9 +178,11 @@ def season_points(context: RuleContext, lost: TimeLost = NO_TIME_LOST) -> Breakd
     )
 
 
-def seasons_to_finish(context: RuleContext) -> int | None:
-    """How many seasons of the work, none of them cut short, finish the book; None
-    if they never do."""
+def seasons_to_finish(
+    context: RuleContext, lost: TimeLost = NO_TIME_LOST
+) -> int | None:
+    """How many seasons of the work finish the book, with that much `lost` of the
+    first and none of the others cut short; None if they never do."""
     making = context.making
     book = _worked_on(making) if making else None
     if making is None or book is None or book.level is None:
@@ -183,7 +191,8 @@ def seasons_to_finish(context: RuleContext) -> int | None:
     left = points_needed(book.level, book.subject) - (
         making.begun.points or 0 if making.begun else 0
     )
-    return max(1, -(-left // points)) if points > 0 else None
+    left -= max(season_points(context, lost).total, 0)
+    return 1 + max(0, -(-left // points)) if points > 0 else None
 
 
 def copyist_lacks(context: RuleContext, source: Book) -> tuple[str, ...]:

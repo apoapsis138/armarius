@@ -901,6 +901,22 @@ def _worked_on(plan: SeasonPlan) -> tuple[object, ...]:
     return plan.activity, begins, plan.making_id, plan.source_ids
 
 
+def has_same_book(
+    plan: SeasonPlan,
+    work: BookWork,
+    making_id: str | None,
+    source_ids: tuple[str, ...] | None,
+) -> bool:
+    """Whether that `work` is on the book of `plan`, where None keeps its own."""
+    was = plan.work
+    return (
+        was is not None
+        and (was.begins, was.goes_on) == (work.begins, work.goes_on)
+        and making_id in (None, plan.making_id)
+        and source_ids in (None, plan.source_ids)
+    )
+
+
 def _is_open_to(change: Change, book: Book, who: Character) -> bool:
     """Whether everyone who may read what `who` does may read `book`."""
     if book.covenant_id is None:

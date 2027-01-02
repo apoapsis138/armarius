@@ -7,11 +7,11 @@ its reader may not know.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear, order_of
-from ..records import Book, PlanSubject, SeasonPlan
+from ..records import Book, BookWork, PlanSubject, SeasonPlan
 from ..rules import Making, RuleContext
 from ..store import SagaReads
 from .lessons import in_their_lesson
@@ -32,18 +32,36 @@ def with_their_work(
             if plan.source_ids
             else {}
         )
-        written = (
-            frozenset(_written(saga, plan, work.begins.subject))
-            if work.begins and work.begins.kind == "tractatus"
-            else frozenset[str]()
-        )
+        authored: tuple[Book, ...] = ()
+        plans: tuple[SeasonPlan, ...] = ()
+        if work.begins and work.begins.kind == "tractatus":
+            authored = tuple(each.record for each in saga.books(author_id=who.id))
+            plans = tuple(
+                each.record for each in saga.season_plans(character_id=who.id)
+            )
+    making = made_of(plan, work, begun=begun, had=had, authored=authored, plans=plans)
+    return replace(context, making=making)
+
+
+def made_of(
+    plan: SeasonPlan,
+    work: BookWork,
+    *,
+    begun: Book | None,
+    had: Mapping[str, Book],
+    authored: Iterable[Book],
+    plans: Iterable[SeasonPlan],
+) -> Making:
+    """What that `work` is on in the season of `plan`, for one who has `had` to
+    copy and `authored` to their name, and whose seasons are `plans`."""
     sources = tuple(had[each] for each in plan.source_ids if each in had)
     if len(sources) < len(plan.source_ids):
         sources = ()
-    return replace(
-        context,
-        making=Making(work=work, begun=begun, sources=sources, written=written),
-    )
+    new = work.begins
+    written = frozenset[str]()
+    if new is not None and new.kind == "tractatus":
+        written = frozenset(_written(plan, new.subject, authored, plans))
+    return Making(work=work, begun=begun, sources=sources, written=written)
 
 
 def book_begun(saga: SagaReads, plan: SeasonPlan) -> Book | None:
@@ -57,15 +75,18 @@ def book_begun(saga: SagaReads, plan: SeasonPlan) -> Book | None:
     return book if book.is_copy == copies else None
 
 
-def _written(saga: SagaReads, plan: SeasonPlan, subject: PlanSubject) -> Iterator[str]:
+def _written(
+    plan: SeasonPlan,
+    subject: PlanSubject,
+    authored: Iterable[Book],
+    plans: Iterable[SeasonPlan],
+) -> Iterator[str]:
     """The title, in lower case, of each tractatus on `subject` they have written
     or are to write in a season before that of `plan`."""
-    for each in saga.books(author_id=plan.character_id):
-        book = each.record
+    for book in authored:
         if book.kind == "tractatus" and book.subject.key == subject.key:
             yield book.title.casefold()
-    for each in saga.season_plans(character_id=plan.character_id):
-        other = each.record
+    for other in plans:
         new = other.work.begins if other.work else None
         if (
             new is not None

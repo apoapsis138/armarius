@@ -22,6 +22,7 @@ from ..records import (
     Activity,
     ActivityName,
     Book,
+    BookWork,
     Character,
     Covenant,
     PlanSubject,
@@ -37,6 +38,7 @@ from ..rules import (
     TRAINING_CITATION,
     WRITING_CITATION,
     Lesson,
+    Making,
     RuleContext,
     ability_access,
     arts_hindrance,
@@ -76,6 +78,11 @@ class Began:
     teacher_id: str | None = None
     #: Whether their Parma Magica covered their students.
     covers: bool = True
+    #: What they did to a book they wrote or copied, the one it went on with or
+    #: made, and what they copied.
+    work: BookWork | None = None
+    making_id: str | None = None
+    source_ids: tuple[str, ...] = ()
     #: The plans being changed, whatever they are of: that season's, and those of
     #: its run if they change too. Empty for a season with nothing planned.
     changes: tuple[SeasonPlan, ...] = ()
@@ -161,6 +168,16 @@ class Doing:
     #: Where the lesson they join is; None if they may be anywhere.
     where: str | None = None
     partner: Partner | None = None
+    #: What they do to a book they write or copy.
+    work: BookWork | None = None
+    #: The book they go on with and what they copy, as Plan Season is told of them:
+    #: None for one they have already that the asker isn't shown.
+    making_id: str | None = None
+    source_ids: tuple[str, ...] | None = None
+    #: All that bears on that work in a season.
+    making: Callable[[SeasonYear], Making] | None = None
+    #: Whether it is planned for no more than one season, unless until done.
+    once: bool = False
     #: Whose names it would tell, if they were to spend that season so at that
     #: Place.
     exposes: Callable[[SeasonYear, str | None], Exposed] = _exposes_nobody
@@ -182,11 +199,14 @@ class Doing:
         *,
         shared: bool,
     ) -> RuleContext:
-        """`context` with the book as they would read it that season, or in the
-        lesson they would be in."""
+        """`context` with the book as they would read it that season, in the lesson
+        they would be in, or with the book they would work on."""
         reading = self.book.reading(season, shared=shared) if self.book else None
         lesson = self.lesson(season, place_id) if self.lesson else None
-        return replace(context, reading=reading, lesson=lesson)
+        making = self.making(season) if self.making else None
+        if making and self.work:
+            making = replace(making, work=self.work)
+        return replace(context, reading=reading, lesson=lesson, making=making)
 
 
 #: Asks what the activity must for a season.
@@ -343,7 +363,7 @@ _BOOK_COLUMNS: Final = ("Title", "Kind", "Level", "Quality", "Where", "Free")
 
 
 @dataclass(frozen=True, slots=True)
-class _Shelf:
+class Shelf:
     """The books they have that the asker is shown, and where each is."""
 
     books: Mapping[str, OpenBook]
@@ -401,21 +421,26 @@ def _as_picked(book: Book) -> str:
     return f"{book.title} ({book.kind}, {level}Quality {book.quality})"
 
 
-def _shelf(saga: SagaReads, viewer: Viewer, found: Subject) -> _Shelf:
-    had = [e for e in books_had(saga, found.character.id) if seen(viewer, saga, e.id)]
-    had.sort(key=lambda each: (each.title.casefold(), each.id))
-    books = {each.book.id: each for each in opened(saga, found.context, had)}
-    home = seen(viewer, saga, found.character.covenant_id or "")
-    library = "Their covenant's"
-    if home is not None and isinstance(home.record, Covenant) and home.record.name:
-        library = f"{home.record.name} library"
-    readers: dict[str, str] = {}
-    for each in {plan.character_id for one in books.values() for plan in one.others}:
-        reader = seen(viewer, saga, each)
-        if reader is not None and isinstance(reader.record, Character):
-            readers[each] = reader.record.name or UNNAMED
-    where = {e.id: "Their own" if e.character_id else library for e in had}
-    return _Shelf(books=books, where=_told_apart(had, where), readers=readers)
+def shelf_of(saga: SagaReads, viewer: Viewer, found: Subject) -> Shelf:
+    with saga.snapshot():
+        had = [
+            e for e in books_had(saga, found.character.id) if seen(viewer, saga, e.id)
+        ]
+        had.sort(key=lambda each: (each.title.casefold(), each.id))
+        books = {each.book.id: each for each in opened(saga, found.context, had)}
+        home = seen(viewer, saga, found.character.covenant_id or "")
+        library = "Their covenant's"
+        if home is not None and isinstance(home.record, Covenant) and home.record.name:
+            library = f"{home.record.name} library"
+        readers: dict[str, str] = {}
+        for each in {
+            plan.character_id for one in books.values() for plan in one.others
+        }:
+            reader = seen(viewer, saga, each)
+            if reader is not None and isinstance(reader.record, Character):
+                readers[each] = reader.record.name or UNNAMED
+        where = {e.id: "Their own" if e.character_id else library for e in had}
+        return Shelf(books=books, where=_told_apart(had, where), readers=readers)
 
 
 def _told_apart(had: list[Book], where: dict[str, str]) -> dict[str, str]:
@@ -432,7 +457,7 @@ def _told_apart(had: list[Book], where: dict[str, str]) -> dict[str, str]:
 
 def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
     viewer, found = planner.viewer, planner.found
-    shelf = _shelf(saga, viewer, found)
+    shelf = shelf_of(saga, viewer, found)
     named, now, kept = shelf.named(), began.book_id or "", None
     if began.keeps and now and seen(viewer, saga, now) is None:
         hidden = [
