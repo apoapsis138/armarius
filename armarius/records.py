@@ -1374,6 +1374,61 @@ class PlanGain(Kept):
         check_int(self.xp, "A season's experience", minimum=0)
 
 
+#: How high Great Characteristics may take a typed teacher's Communication.
+MOST_TYPED_COMMUNICATION: Final = 5
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TypedTeacher(Kept):
+    """Who taught a character in a season before play, where nobody in the saga
+    did: what of them the lesson turns on (DE pp. 377-378)."""
+
+    name: str
+    #: Their score in what they taught.
+    score: int
+    #: What one who taught a class had to teach with; None for one who trained.
+    communication: int | None = None
+    teaching: int | None = None
+
+    def __post_init__(self) -> None:
+        _check_typed_name(self.name, "A teacher's name")
+        _check_up_to(self.score, "A teacher's score", 1, MOST_BOOK_FIGURE)
+        if (self.communication is None) != (self.teaching is None):
+            raise ValueError("A teacher has both Communication and Teaching.")
+        if self.communication is not None:
+            least, most = -MOST_CHARACTERISTIC, MOST_TYPED_COMMUNICATION
+            _check_up_to(self.communication, "Communication", least, most)
+            _check_up_to(self.teaching, "Teaching", 1, MOST_BOOK_FIGURE)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TypedBook(Kept):
+    """What a character read in a season before play, where the saga has no such
+    book. It is about what they read it for."""
+
+    title: str
+    kind: BookKind
+    quality: int
+    #: How far a summa takes its reader; None for a tractatus.
+    level: int | None = None
+
+    def __post_init__(self) -> None:
+        _check_typed_name(self.title, "A book's title")
+        _check_up_to(self.quality, "A book's Quality", 0, MOST_BOOK_FIGURE)
+        if self.kind == "summa":
+            _check_up_to(self.level, "A summa's Level", 1, MOST_BOOK_FIGURE)
+        elif self.level is not None:
+            raise ValueError("Only a summa has a Level.")
+
+
+def _check_typed_name(name: str, what: str) -> None:
+    _check_words(name, what)
+    if len(name) > MOST_BOOK_WORDS:
+        raise ValueError(f"{what} is too long.")
+    if name != one_line(name):
+        raise ValueError(f"{what} must be on one line.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SeasonPlan(Record):
     """What a character is to do with one season, and once `applied`, what they
@@ -1391,6 +1446,10 @@ class SeasonPlan(Record):
     teacher_id: str | None = None
     #: What they read.
     book_id: str | None = None
+    #: Who taught them, or what they read, in a season before play that no teacher
+    #: or book of the saga's is linked to.
+    typed_teacher: TypedTeacher | None = None
+    typed_book: TypedBook | None = None
     #: The book they write or the copy they make, once it is begun. A season that
     #: made several names the first.
     making_id: str | None = None
@@ -1487,6 +1546,7 @@ class SeasonPlan(Record):
             raise ValueError(f"A season makes at most {MOST_COPIES} copies.")
         for each in self.source_ids:
             check_plain_id(each, "source id")
+        self._check_typed()
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
@@ -1503,6 +1563,17 @@ class SeasonPlan(Record):
         _check_distinct([each.subject.key for each in self.gains], "gains")
         if self.known or self.storyguide_id:
             raise ValueError("A plan is read as its character is.")
+
+    def _check_typed(self) -> None:
+        doing = self.activity
+        if (who := self.typed_teacher) is not None:
+            if not (doing and doing.is_taken) or self.teacher_id:
+                raise ValueError("Only a student with no other teacher has one typed.")
+            if (doing.name == "taught") != (who.teaching is not None):
+                raise ValueError("Only one who teaches a class has Teaching typed.")
+        reads_typed = doing and doing.is_reading and not self.book_id
+        if self.typed_book is not None and not reads_typed:
+            raise ValueError("Only a reader with no other book has one typed.")
 
 
 #: What was done about a request to be taught. Whether one left `waiting` can still
@@ -2285,6 +2356,9 @@ class Character(Record):
     #: Age they were abandoned; stays saved if the Flaw is dropped, and only
     #: applies while an abandoned apprenticeship is open.
     abandoned_at: int | None = None
+    #: The age from which each season before play is planned (DE p. 55); None while
+    #: every creation stage gives experience by its years.
+    seasons_start_age: int | None = None
     #: Characteristics (DE p. 44).
     intelligence: int = 0
     perception: int = 0
@@ -2434,10 +2508,9 @@ class Character(Record):
                     f"{name.capitalize()} must be from -{MOST_CHARACTERISTIC} "
                     f"to +{MOST_CHARACTERISTIC}."
                 )
-        if self.apprenticed_at is not None:
-            check_int(self.apprenticed_at, "apprenticed_at", minimum=0)
-        if self.abandoned_at is not None:
-            check_int(self.abandoned_at, "abandoned_at", minimum=0)
+        for name in ("apprenticed_at", "abandoned_at", "seasons_start_age"):
+            if getattr(self, name) is not None:
+                check_int(getattr(self, name), name, minimum=0)
         for name in ("confidence_gained", "confidence_spent", "confidence_raises"):
             check_int(getattr(self, name), name, minimum=0)
         for name in ("short_term_fatigue", "long_term_fatigue"):

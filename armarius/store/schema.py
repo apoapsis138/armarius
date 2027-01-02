@@ -1000,6 +1000,11 @@ _V44 = (
 #: reads as having none, as with `_V29`.
 _V45: tuple[str, ...] = ()
 
+#: A character may have an age from which the seasons before play are planned, and
+#: a Season plan a typed teacher or book. One kept without them reads as having
+#: none, as with `_V29`.
+_V46: tuple[str, ...] = ()
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -1046,4 +1051,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V43),
     _statements(_V44),
     _statements(_V45),
+    _statements(_V46),
 )
