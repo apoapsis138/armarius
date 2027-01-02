@@ -70,6 +70,11 @@ class Ability(CatalogEntry):
     is_teaching: bool = False
     #: Whether a score in it lets them read and write (DE p. 378).
     is_literacy: bool = False
+    #: The realm it is the Lore of, if it is a Realm Lore (DE p. 381).
+    lore_of: SupernaturalRealm | None = None
+    #: What fills its blank in the one a book is copied with, such as the "Scribe"
+    #: of a Profession (DE p. 380); empty if copying uses none of it.
+    copying_detail: str = ""
     #: Whether working at it is labor, which wounds stop (DE p. 405).
     is_craft: bool = False
     #: Whether using a Supernatural one may take getting through Magic

@@ -29,6 +29,7 @@ from ..records import (
     Activity,
     Art,
     Book,
+    BookWork,
     Character,
     Realm,
     SagaInfo,
@@ -197,6 +198,24 @@ class Reading:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Making:
+    """A book somebody is to write or copy in a season (DE pp. 379-381), and what
+    of the saga's other books bears on it."""
+
+    work: BookWork
+    #: The unfinished book they go on with; None if they begin one, or it is gone.
+    begun: Book | None = None
+    #: What they copy, once for each copy. Empty if they don't have all of it.
+    sources: tuple[Book, ...] = ()
+    #: The title of each tractatus they have written, or are to write before then,
+    #: on the subject they begin one on.
+    written: frozenset[str] = frozenset()
+    #: What the unfinished copy they go on with was copied from so far, of the
+    #: books they still have.
+    copied: tuple[Book, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
 
@@ -228,6 +247,8 @@ class RuleContext:
     #: Whether their storyguide lets the season take them past a score that
     #: something they hold stops them at.
     limit_lifted: bool = False
+    #: The book they are to write or copy, if anyone said.
+    making: Making | None = None
 
     @property
     def year(self) -> int:

@@ -189,9 +189,16 @@ def _unreadable(
     return _illegible(context, book)
 
 
-def _illegible(context: RuleContext, book: Book) -> Hindrance | None:
-    """What they lack to read it (DE p. 378)."""
-    language = book.language.casefold()
+def latin_hindrance(context: RuleContext, language: str) -> Hindrance | None:
+    """What keeps one who may speak Latin from it on a page (DE p. 75)."""
+    if LATIN not in language.casefold().split():
+        return None
+    return barred(context, "reading_latin", "reading and writing Latin")
+
+
+def language_score(context: RuleContext, language: str) -> int:
+    """Their score in a book's `language`, as it is written down."""
+    language = language.casefold()
     spoken = [
         ability_score(context, held)
         for held in context.character.abilities
@@ -202,19 +209,30 @@ def _illegible(context: RuleContext, book: Book) -> Hindrance | None:
             label_of(context, "abilities", held.id, held.detail).casefold(),
         )
     ]
-    if LATIN in book.language.casefold().split() and (
-        stops := barred(context, "reading_latin", "reading Latin")
-    ):
+    return max(spoken, default=0)
+
+
+def is_lettered(context: RuleContext) -> bool:
+    """Whether they can read and write at all."""
+    letters = context.catalog.literacy()
+    if letters is None:
+        return False
+    held = ability_held(context.character, letters.id, "")
+    return ability_score(context, held) >= LITERATE
+
+
+def _illegible(context: RuleContext, book: Book) -> Hindrance | None:
+    """What they lack to read it (DE p. 378)."""
+    if stops := latin_hindrance(context, book.language):
         return _about_book(f"{stops.words}.", stops.citation)
-    if max(spoken, default=0) < FLUENT:
+    if language_score(context, book.language) < FLUENT:
         return _about_book(
             f"They need a score of {FLUENT} in {book.language} to read it."
         )
     letters = context.catalog.literacy()
     if letters is None:
         return _about_book("The catalog has no Ability to read with.")
-    held = ability_held(context.character, letters.id, "")
-    if ability_score(context, held) < LITERATE:
+    if not is_lettered(context):
         words = f"They need a score of {LITERATE} in {letters.name} to read."
         return Hindrance(words=words, citation=READING_CITATION)
     return None

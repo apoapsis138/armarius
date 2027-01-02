@@ -209,11 +209,19 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.Book: _f(
                 nested="subject",
                 plain="id title kind quality level language author author_id "
-                "character_id covenant_id corrupted points known storyguide_id",
+                "character_id covenant_id corrupted points maker_id is_copy "
+                "known storyguide_id",
+            ),
+            records.NewBook: _f(
+                nested="subject", plain="title kind level language in_their_subject"
+            ),
+            records.BookWork: _f(
+                nested="exposure begins", plain="goes_on quickly until_done"
             ),
             records.SeasonPlan: _f(
-                nested="activity gains",
+                nested="activity gains work",
                 plain="id character_id year season place_id teacher_id book_id "
+                "making_id source_ids "
                 "run_id goal applied missed days_away days_away_settled work_excused "
                 "parma_covers_students book_shared limit_lifted known storyguide_id",
             ),
@@ -317,9 +325,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house",
                 "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
-                "realm is_language never_rolled protects_from_the_gift magus_default is_teaching is_literacy is_craft "
-                "may_penetrate "
-                "opened_by_penetrating tends text summary",
+                "realm is_language never_rolled protects_from_the_gift magus_default "
+                "is_teaching is_literacy is_craft lore_of copying_detail "
+                "may_penetrate opened_by_penetrating tends text summary",
             ),
             AbilityTypeEntry: _f(
                 nested="citation",

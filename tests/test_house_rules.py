@@ -184,6 +184,8 @@ FULL_ABILITY: dict[str, Any] = {
     "is_teaching": True,
     "is_literacy": True,
     "is_craft": True,
+    "lore_of": "faerie",
+    "copying_detail": "Scribe",
     "may_penetrate": True,
     "opened_by_penetrating": True,
     "tends": ["injury"],

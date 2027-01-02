@@ -29,6 +29,11 @@ from .lessons import (
     lesson_effort,
     teacher_hindrance,
 )
+from .making import (
+    copier_hindrance,
+    maker_gains,
+    writer_hindrance,
+)
 from .modifiers import facts_in_force
 from .reading import reader_gains, reader_hindrance
 from .season_study import improved_already
@@ -120,6 +125,22 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         use=_free,
         hindrance=reader_hindrance,
         gains=reader_gains,
+        effort=lambda context, doing: "study",
+    ),
+    "writing": _Doing(
+        name="Writing",
+        label="Writing",
+        use=_free,
+        hindrance=lambda context, doing: writer_hindrance(context),
+        gains=lambda context, doing, lost: maker_gains(context, lost),
+        effort=lambda context, doing: "study",
+    ),
+    "copying": _Doing(
+        name="Copying",
+        label="Copying",
+        use=_free,
+        hindrance=lambda context, doing: copier_hindrance(context),
+        gains=lambda context, doing, lost: maker_gains(context, lost),
         effort=lambda context, doing: "study",
     ),
 }
@@ -261,6 +282,9 @@ def activity_label(name: ActivityName) -> str:
 
 
 def season_label(context: RuleContext, activity: Activity) -> str:
-    """What they do, in a sentence: "Exposure to Magic Theory and Awareness"."""
+    """What they do, in a sentence: "Exposure to Magic Theory and Awareness".
+    Work on a book is only named, as not everyone who reads this may know of it."""
+    if activity.makes_book:
+        return ACTIVITIES[activity.name].label
     subjects = [subject_label(context, each) for each in activity.subjects]
     return ACTIVITIES[activity.name].label.format(joined(subjects))

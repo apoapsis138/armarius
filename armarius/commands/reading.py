@@ -20,7 +20,6 @@ from ..rules import (
     is_same_text,
 )
 from ..store import SagaReads
-from .lessons import in_their_lesson, in_their_year
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -125,16 +124,3 @@ def with_their_book(
         (found,) = opened(saga, context, (had[plan.book_id],))
     season = SeasonYear(plan.season, plan.year)
     return replace(context, reading=found.reading(season, shared=plan.book_shared))
-
-
-def in_their_season(
-    saga: SagaReads, context: RuleContext, plan: SeasonPlan
-) -> RuleContext:
-    """`context` with what bears on what its character is to do by `plan`: what
-    they study earlier in its year, and the lesson they give or are in or the book
-    they read."""
-    context = in_their_year(saga, context, SeasonYear(plan.season, plan.year))
-    context = replace(context, limit_lifted=plan.limit_lifted)
-    if plan.activity and plan.activity.is_reading:
-        return with_their_book(saga, context, plan)
-    return in_their_lesson(saga, context, plan)

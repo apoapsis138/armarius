@@ -154,6 +154,7 @@ from ..records import (
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
     MOST_CONDITIONS,
+    MOST_COPIES,
     MOST_DAMAGE,
     MOST_DAY_NAME,
     MOST_DAYS_IN_SEASON,
@@ -175,6 +176,7 @@ from ..records import (
     Aura,
     AuraChange,
     BookKind,
+    BookWork,
     Characteristic,
     CharacterType,
     Chosen,
@@ -256,7 +258,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 10
+PROTOCOL_VERSION = 11
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -845,6 +847,9 @@ class _PlanSeasonMsg(_CharacterMsg):
     #: season in a ruled message, and refused to the same people.
     teacher_ruling: _RulingMsg | None = None
     book_id: PlainId | None = None
+    work: BookWork | None = None
+    making_id: PlainId | None = None
+    source_ids: tuple[PlainId, ...] | None = Field(default=None, max_length=MOST_COPIES)
 
 
 class PlanSeasonMsg(_PlanSeasonMsg):
@@ -2187,6 +2192,9 @@ def _plan_command(
         parma_covers_students=message.parma_covers_students,
         teaches=message.teaches,
         book_id=message.book_id,
+        work=message.work,
+        making_id=message.making_id,
+        source_ids=message.source_ids,
         teacher_ruling=message.teacher_ruling.said if message.teacher_ruling else None,
         ruling=ruling,
     )
