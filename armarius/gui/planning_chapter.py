@@ -7,16 +7,17 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from ..port import Fact, PageView, SectionView
+from .act_rows import act_rows
 from .acts import table_section
 from .description_chapter import On, Sections
 from .medallions import Medallion
 from .row_tables import row_table
 from .season_calendar import season_calendar, season_key
-from .sections import dim_line, fact_rows
+from .sections import dim_line, fact_rows, section
 from .style.tokens import L
 
 #: Every section of the chapter.
-PLANNING = ("this_season", "seasons_ahead", "seasons")
+PLANNING = ("this_season", "teaching_requests", "seasons_ahead", "seasons")
 _MEDALLION = 25
 
 
@@ -25,6 +26,9 @@ def planning_parts(sections: Sections, view: PageView, on: On) -> list[QWidget]:
     parts: list[QWidget] = []
     if (this := sections.get("this_season")) is not None:
         parts.append(table_section(this, p, picks, ask, _this_season(this, view, on)))
+    if (asked := sections.get("teaching_requests")) is not None:
+        title = f"{asked.title} ({len(asked.entries)})"
+        parts.append(section(title, p, act_rows(asked, p, ask)))
     if (ahead := sections.get("seasons_ahead")) is not None:
         wide = ahead.columns.index("Subject")
         rows = row_table(ahead, p, picks, ask, stretch=wide)

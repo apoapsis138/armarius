@@ -9,7 +9,7 @@ both are what its teacher goes by."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
@@ -19,17 +19,19 @@ from ..commands import (
     Students,
     known_to,
     lesson_among,
+    lesson_asked_for,
     lesson_of,
+    may_ask,
     revealed_among,
+    status_now,
     students_by_teacher,
 )
 from ..commands.season_plans import home_place
 from ..commands.season_work import when
 from ..records import (
-    ARTS,
-    LESSONS,
     TROUPE,
     UNNAMED,
+    AbilityKey,
     Activity,
     Character,
     Covenant,
@@ -44,16 +46,16 @@ from ..rules import (
     Lesson,
     RuleContext,
     TimeLost,
+    as_taken,
+    could_give,
     gains_label,
     has_days,
     is_incapacitated,
-    is_language,
     places_in,
     season_gains,
     season_hindrance,
     season_label,
     time_lost,
-    unexposed,
     within_year,
 )
 from ..seats import TABLE, Viewer, can_read, seen
@@ -94,6 +96,8 @@ class CouldGive:
     #: The experience it would give the character, with whoever is left of one they
     #: gave before.
     xp: int
+    #: Whether the character has asked for it, and waits for an answer.
+    waits: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -108,6 +112,8 @@ class CouldTeach:
     their_season: str
     #: Whether the viewer may plan for them too, and nothing is planned.
     is_open: bool
+    #: Whether the character may ask them, where the viewer can't plan for them.
+    may_be_asked: bool
 
     @property
     def activities(self) -> tuple[Activity, ...]:
@@ -135,6 +141,8 @@ class Other:
     plans: Mapping[SeasonYear, Stored[SeasonPlan]]
     #: Where a new plan of theirs is if none is said.
     home_place: str | None
+    #: Whether they and the character may know of each other.
+    may_be_asked: bool
 
     @property
     def context(self) -> RuleContext:
@@ -180,6 +188,10 @@ class Lessons:
     students: Mapping[str, Students]
     #: The Players who know each hidden character by name, by their id.
     known_to: Mapping[str, frozenset[str]]
+    #: Every season the character is to do something.
+    busy: frozenset[SeasonYear]
+    #: The lessons they have asked for and wait on: of whom, when and in what.
+    asked: frozenset[tuple[str | None, SeasonYear, AbilityKey | str]]
 
     def if_away(self, season: SeasonYear, days: int | None) -> Lessons:
         """As they would be if the character were away so much of that season; None
@@ -402,8 +414,12 @@ class Lessons:
                 # It may be given elsewhere, where nobody is left over.
                 gains = self._learns(replace(lesson, students=()), takes)
             if gains is not None:
-                xp = sum(each.xp for each in gains)
-                found[takes] = CouldGive(gives=gives, xp=xp)
+                about = (context.character.id, season, takes.subjects[0].key)
+                found[takes] = CouldGive(
+                    gives=gives,
+                    xp=sum(each.xp for each in gains),
+                    waits=about in self.asked,
+                )
         if not found:
             return None
         return CouldTeach(
@@ -412,6 +428,9 @@ class Lessons:
             lessons=tuple(found.values()),
             their_season=season_label(context, theirs) if theirs else "",
             is_open=teacher.is_run and theirs is None,
+            may_be_asked=not teacher.is_run
+            and season not in self.busy
+            and teacher.may_be_asked,
         )
 
 
@@ -464,6 +483,7 @@ def read_lessons(
             for theirs in plans.values()
             for stored in theirs.values()
         )
+        student = saga.get(Character, character_id).record
         home_id = context.character.covenant_id
         home = seen(viewer, saga, home_id) if home_id else None
         return Lessons(
@@ -474,7 +494,10 @@ def read_lessons(
             given=tuple(each for each in given if each),
             others={
                 who.id: Other(
-                    *read, plans.get(who.id, {}), home_place(viewer, saga, who)
+                    *read,
+                    plans.get(who.id, {}),
+                    home_place(viewer, saga, who),
+                    may_ask(student, who),
                 )
                 for who in (stored.record for stored in saga.find(Character))
                 if who.id != character_id
@@ -483,6 +506,15 @@ def read_lessons(
             },
             students=students_by_teacher(saga, context),
             known_to=known_to(saga),
+            busy=frozenset(at for at, each in own.items() if each.record.activity),
+            asked=frozenset(
+                lesson_asked_for(each)
+                for each in (
+                    stored.record
+                    for stored in saga.teaching_requests(student_id=character_id)
+                )
+                if status_now(saga, each) == "waiting"
+            ),
         )
 
 
@@ -515,11 +547,6 @@ def _to_give(
     return _ToGive(given, lesson, name, at) if lesson else None
 
 
-def as_taken(given: Activity) -> Activity:
-    """What a student in that lesson does."""
-    return Activity(name=LESSONS[given.name], subjects=given.subjects)
-
-
 def would_learn(
     who: RuleContext, lesson: Lesson, takes: Activity, lost: TimeLost
 ) -> tuple[PlanGain, ...] | None:
@@ -528,39 +555,3 @@ def would_learn(
     if season_hindrance(there, takes, lost):
         return None
     return season_gains(there, takes, lost)
-
-
-def teaching_exposures(context: RuleContext) -> tuple[PlanSubject, ...]:
-    """What giving a class may expose them to: Teaching, and any language they
-    have, less whatever they are kept from."""
-    teaching = context.catalog.teaching()
-    every = (
-        *((PlanSubject(ability_id=teaching.id),) if teaching else ()),
-        *(
-            PlanSubject(ability_id=each.id, detail=each.detail)
-            for each in context.character.abilities
-            if each.xp and is_language(context, each.id)
-        ),
-    )
-    return tuple(each for each in every if not unexposed(context, (each,)))
-
-
-def could_give(context: RuleContext, subject: PlanSubject | None) -> Iterator[Activity]:
-    """Every lesson in what they know, or in `subject`, for the rules to judge."""
-    exposures, teaching = teaching_exposures(context), context.catalog.teaching()
-    if teaching and exposures and exposures[0].ability_id == teaching.id:
-        # Any lesson may have that one. The languages are for those kept from it.
-        exposures = exposures[:1]
-    known = (
-        *(
-            PlanSubject(ability_id=each.id, detail=each.detail)
-            for each in context.character.abilities
-        ),
-        *(PlanSubject(art=art) for art in ARTS),
-    )
-    for each in (subject,) if subject else known:
-        for exposure in exposures:
-            yield Activity(name="teaching", subjects=(each,), exposure=(exposure,))
-        if each.art is None:
-            # Whose subject it is can wait until they plan it: either answer will do.
-            yield Activity(name="training", subjects=(each,), in_their_subject=False)

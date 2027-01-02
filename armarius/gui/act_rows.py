@@ -6,12 +6,12 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QTableView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QTableView, QWidget
 
 from ..port import Act, SectionView
 from .acts import act_button, wire_row_actions
 from .places import at
-from .style.tokens import M
+from .style.tokens import M, S
 from .themes import Palette
 from .widgets.ledgers import rows_model, rows_view
 
@@ -21,12 +21,14 @@ HIGH, _BUTTON = 40, 150
 _LEAST = 120
 
 
-def in_cell(button: QWidget) -> QWidget:
-    """That button in the middle of its row's height."""
+def in_cell(*buttons: QWidget) -> QWidget:
+    """Those buttons side by side, in the middle of their row's height."""
     cell = QWidget()
-    inside = QVBoxLayout(cell)
+    inside = QHBoxLayout(cell)
     inside.setContentsMargins(0, 0, 0, 0)
-    inside.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
+    inside.setSpacing(S)
+    for each in buttons:
+        inside.addWidget(each, 1, Qt.AlignmentFlag.AlignVCenter)
     return cell
 
 
@@ -36,7 +38,7 @@ def act_rows(
     ask: Callable[[Act], object],
     also: Sequence[tuple[str, Callable[[str], object]]] = (),
 ) -> QTableView:
-    """Its entries as rows, each ending in a button for the first of its acts.
+    """Its entries as rows, each ending in a button for each of its acts.
     A row's menu has its acts and then `also`, each told the row's key."""
     chosen = ""
 
@@ -53,11 +55,14 @@ def act_rows(
         view.setColumnWidth(column, max(_LEAST, view.columnWidth(column) + M))
     wide = _BUTTON
     for place, entry in enumerate(listed.entries):
-        for act in entry.acts[:1]:
-            does = partial(ask, act)
-            button = act_button(act.label, p, does, listed.key, act.in_full)
-            view.setIndexWidget(model.index(place, last), in_cell(button))
-            wide = max(wide, button.sizeHint().width())
+        buttons = [
+            act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
+            for act in entry.acts
+        ]
+        if buttons:
+            cell = in_cell(*buttons)
+            view.setIndexWidget(model.index(place, last), cell)
+            wide = max(wide, cell.sizeHint().width())
     view.setColumnWidth(last, wide)
     view.verticalHeader().setMinimumSectionSize(HIGH)
     view.horizontalHeader().sectionResized.connect(

@@ -12,7 +12,14 @@ from dataclasses import replace
 from typing import Final, NamedTuple
 
 from ..catalog import DE_BOOK, Ability, Citation
-from ..records import UNNAMED, AbilityKey, Activity, PlanGain, PlanSubject
+from ..records import (
+    LESSONS,
+    UNNAMED,
+    AbilityKey,
+    Activity,
+    PlanGain,
+    PlanSubject,
+)
 from .abilities import ability_held, specialty_in_use
 from .ability_use import ability_score_total, halved_outside_specialty
 from .arts import ARTS
@@ -150,6 +157,47 @@ def places_in(teacher: RuleContext, activity: Activity) -> int:
         return 1
     score = sum(line.amount for line in _teaching(teacher, activity))
     return max(1, STUDENTS_PER_POINT * score)
+
+
+def as_taken(given: Activity) -> Activity:
+    """What a student in that lesson does."""
+    return Activity(name=LESSONS[given.name], subjects=given.subjects)
+
+
+def teaching_exposures(context: RuleContext) -> tuple[PlanSubject, ...]:
+    """What giving a class may expose them to: Teaching, and any language they
+    have, less whatever they are kept from."""
+    teaching = context.catalog.teaching()
+    every = (
+        *((PlanSubject(ability_id=teaching.id),) if teaching else ()),
+        *(
+            PlanSubject(ability_id=each.id, detail=each.detail)
+            for each in context.character.abilities
+            if each.xp and is_language(context, each.id)
+        ),
+    )
+    return tuple(each for each in every if not unexposed(context, (each,)))
+
+
+def could_give(context: RuleContext, subject: PlanSubject | None) -> Iterator[Activity]:
+    """Every lesson in what they know, or in `subject`, for the rules to judge."""
+    exposures, teaching = teaching_exposures(context), context.catalog.teaching()
+    if teaching and exposures and exposures[0].ability_id == teaching.id:
+        # Any lesson may have that one. The languages are for those kept from it.
+        exposures = exposures[:1]
+    known = (
+        *(
+            PlanSubject(ability_id=each.id, detail=each.detail)
+            for each in context.character.abilities
+        ),
+        *(PlanSubject(art=art) for art in ARTS),
+    )
+    for each in (subject,) if subject else known:
+        for exposure in exposures:
+            yield Activity(name="teaching", subjects=(each,), exposure=(exposure,))
+        if each.art is None:
+            # Whoever plans it says whose subject it is: this is only to judge it by.
+            yield Activity(name="training", subjects=(each,), in_their_subject=False)
 
 
 def asks_whose_subject(context: RuleContext, subject: PlanSubject) -> bool:

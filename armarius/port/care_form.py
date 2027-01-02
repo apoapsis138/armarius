@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from ..catalog import Catalog
-from ..commands import Command, SetMedics, revealed_by_medic
+from ..commands import Command, Reveal, SetMedics, agreed_names, revealed_by_medic
 from ..records import (
     MOST_AID,
     MOST_MEDIC_SCORE,
@@ -160,18 +160,22 @@ class EditCareForm:
             )
             return asking, tended
 
-        def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, tended = answered(given)
+        def told_by(tended: _Tended) -> list[Reveal]:
             picked = (
                 (tended.chirurgeon, as_chirurgeon),
                 (tended.physician, as_physician),
             )
-            told = {
-                reveals[medic.character_id]: None
+            return [
+                each
                 for medic, reveals in picked
-                if isinstance(medic, Medic) and medic.character_id in reveals
-            }
-            asking.advice += told
+                if isinstance(medic, Medic)
+                for each in reveals.get(medic.character_id, ())
+            ]
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, tended = answered(given)
+            told = told_by(tended)
+            asking.advice += dict.fromkeys(map(reveal_told, told))
             return replace(asking.asked(), confirm="Save and Reveal" if told else "")
 
         def build(answers: Mapping[str, Answer]) -> Command:
@@ -189,6 +193,7 @@ class EditCareForm:
                 fits_asked=tuple(fits) if fits else None,
                 aid="keep" if aid.aid == who.magical_aid else aid.aid,
                 restart_interval=aid.restarts,
+                agreed=agreed_names(told_by(tended)),
             )
 
         return FormRequest(
@@ -217,16 +222,16 @@ def _reveals(
     patient_id: str,
     everyone: tuple[RuleContext, ...],
     cause: WoundCause,
-) -> dict[str, str]:
+) -> Mapping[str | None, tuple[Reveal, ...]]:
     """What naming each of them for what `cause` did would tell the patient's
-    player, in a sentence, by id; only those whose name it would."""
+    player, by id."""
     patient = saga.get(Character, patient_id).record
-    words: dict[str, str] = {}
-    for each in everyone:
-        medic = Medic(character_id=each.character.id)
-        for told in revealed_by_medic(saga, patient, medic, cause):
-            words[told.hidden.id] = reveal_told(told)
-    return words
+    return {
+        each.character.id: revealed_by_medic(
+            saga, patient, Medic(character_id=each.character.id), cause
+        )
+        for each in everyone
+    }
 
 
 def _tending(

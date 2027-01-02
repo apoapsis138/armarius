@@ -23,11 +23,12 @@ from ..records import (
     SeasonPlan,
     is_same_activity,
 )
-from ..rules import Lesson, asks_whose_subject, subject_label
+from ..rules import Lesson, as_taken, asks_whose_subject, subject_label
 from ..seats import known_by_name, seen
 from ..store import SagaReads
 from .entry_choices import Asking
-from .lessons import CouldTeach, JoinableLesson, Lessons, as_taken
+from .forms import Act
+from .lessons import CouldGive, CouldTeach, JoinableLesson, Lessons
 from .reveals import Exposed
 from .season_questions import (
     KEPT,
@@ -44,13 +45,15 @@ from .season_questions import (
 )
 from .sheet import Entry, SectionView
 from .teaching_questions import TEACHING_OFFERED, asked_whose_subject
+from .teaching_requests import WAITING, AskForLessonForm
 
 #: The value of whatever there is to learn.
 _ANY: Final = "any"
 #: The question that either table answers.
 _LESSON: Final = "lesson"
 _JOIN_COLUMNS: Final = ("Teacher", "Subject", "Would gain", "Places left", "Where")
-_TEACHER_COLUMNS: Final = ("Teacher", "Subject", "Would gain", "Their season")
+#: The last is for how a request stands, or the button that plans or asks.
+_TEACHER_COLUMNS: Final = ("Teacher", "Subject", "Would gain", "Their season", "")
 _NUMBERS: Final = ("Would gain", "Places left")
 
 
@@ -132,7 +135,7 @@ class _Rows:
         if self.kept.hidden and self.began.activity:
             joins = (self._to_keep(self.began.activity), *joins)
         could = tuple(
-            self._to_plan(each, gives.gives, gives.xp)
+            self._to_plan(each, gives, season)
             for each in self.lessons.could_teach(season)
             for gives in each.lessons
             if as_taken(gives.gives).name == self.name
@@ -229,11 +232,23 @@ class _Rows:
             picked=None if is_full else lambda _: doing,
         )
 
-    def _to_plan(self, found: CouldTeach, gives: Activity, xp: int) -> _Row:
+    def _to_plan(self, found: CouldTeach, could: CouldGive, season: SeasonYear) -> _Row:
+        gives = could.gives
         subject, teacher_id = gives.subjects[0], found.teacher_id
         key = self._key("plan", teacher_id, subject)
         # One of the rest of a run can't be planned with its teacher.
         is_open = found.is_open and len(self.began.changes) < 2
+        waits = could.waits and not is_open
+        ask = Act(
+            label="Ask",
+            form=AskForLessonForm(
+                character_id=self.planner.found.character.id,
+                teacher_id=teacher_id,
+                season=season,
+                activity=as_taken(gives),
+            ),
+            in_full=f"Ask: {found.teacher}, {self._label(subject)}",
+        )
         return _Row(
             subject=subject,
             entry=Entry(
@@ -241,9 +256,11 @@ class _Rows:
                 cells=(
                     found.teacher,
                     self._label(subject),
-                    f"+{xp} xp",
+                    f"+{could.xp} xp",
                     found.their_season or "Nothing planned",
+                    *([WAITING] if waits else []),
                 ),
+                acts=(ask,) if found.may_be_asked and not waits else (),
             ),
             picked=(lambda asking: self._planned(asking, teacher_id, gives))
             if is_open

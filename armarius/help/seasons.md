@@ -15,6 +15,7 @@ A plan says what the character is to do and where. Unless it says where, they ar
 Every character who is In Play has a **Planning** chapter on their sheet.
 
 - **This Season** says what they are doing now, what it would give and how many seasons of work they owe this year.
+- **Your Teaching Requests** has whom they [asked to teach them](help:lessons-requests), and the answers. It is there while there are any.
 - **Seasons Ahead** has the next three seasons, and any later one with a plan. Choose a row to **Edit** or **Drop** its plan. Right-clicking the row offers the same.
 - **Seasons** is a calendar with a row for each year. Each kind of season has its own colour and icon. One that is over is filled in, and one still planned has a dashed outline. Choose one to read what it gave.
 
@@ -112,10 +113,11 @@ Everything that waits for somebody before the saga goes on, worked out afresh ea
 
 - **No plan:** a player's magus or companion has nothing planned for this season. The season can't end until they do.
 - **A plan that can't happen:** they can no longer do what was planned, and the row says why (✘). This holds up the season too.
+- **Teaching requests:** someone asks a character of yours for [a lesson](help:lessons-requests). **Accept** plans it for both of them, and **Decline** says no.
 - **A recovery roll waiting:** a wound's Recovery roll is due.
 - **Days away to settle:** someone has been away long enough to lose a month of the season. Plan the adventure, or what they did in the time that was left (see [Time lost](help:planning-time-lost)). Saving their plan settles it, until the days change.
 
-The button in a row opens the form that settles it. Right-click the row for the same, and for **Open Character**. Click a group's heading to fold it. Folded groups stay folded on this computer only.
+The button in a row opens the form that settles it, and a teaching request is answered as soon as you press one. Right-click the row for the same, and for **Open Character**. Click a group's heading to fold it. Folded groups stay folded on this computer only.
 
 A player's list has their own characters. A storyguide's has the characters they run, and everyone that the season is waiting for.
 
@@ -195,16 +197,36 @@ Someone who plans for both the teacher and a student can plan both at once, from
 Choose Taught or Trained on [Plan Season](help:plan-season) and pick a row from one of two lists:
 
 - **Lessons you can join** has the places left in each and what it would give them, those at their own covenant first. A full one is still listed, and can't be picked.
-- **Could teach you** has the characters who could teach them, with what each is to do that season as it is. Pick one whom you plan for too, and saving plans the lesson for both.
+- **Could teach you** has the characters who could teach them, with what each is to do that season as it is. **Plan** is there for someone you plan for too, and saving plans the lesson for both. **Ask** sends a [request](help:lessons-requests) to anyone else at once.
 
 Only teachers and Places you know of are listed.
+
+### Asking for a lesson
+<!-- help: lessons-requests -->
+
+A character whose teacher belongs to another player can ask for a lesson in one Ability or Art in one season. Choose Taught or Trained on [Plan Season](help:plan-season) and press **Ask** on a teacher's row in **Could teach you**, which then says **Waiting**. Asking plans nothing, and a season that has a plan already can't be asked for. Someone with [Secondary Insight](help:ways-virtues-and-flaws) picks its Arts as they ask for a lesson in an Art, and the plan keeps them. The teacher's player finds the request in [Needs You](help:needs-you), and so does a storyguide who runs the teacher.
+
+- **Accept** plans the lesson for the teacher and puts the student in it. If the teacher is to give that lesson already, the student joins it. Nothing is planned if either has other plans for that season or the lesson can't be given, and the request goes on waiting. If the lesson would give the student nothing because of work on a book they have planned, it is still accepted, and only the student's side is told.
+- **Decline** says no. The student can ask again.
+- **Withdraw**, on the student's Planning chapter, takes a request back.
+
+**Your Teaching Requests**, on that chapter, says how each stands:
+
+- **Waiting:** nobody has answered yet. **☞ Your own plan blocks it** means that the student has planned something else for that season, so drop that plan or withdraw the request.
+- **✘ Declined:** the teacher's side said no. It stays until its season is over.
+- **Lapsed:** the season ended with no answer. It stays for one more season.
+- **Closed:** the teacher can't be asked any more, for instance because they died. It stays for one more season too.
+
+Undoing the end of a season has the requests that lapsed with it wait again. A character can have up to 20 requests waiting.
+
+Accepting can make a [hidden character](help:lessons-hidden) known by name, as joining the lesson would. It says so first.
 
 ### A hidden character in a lesson
 <!-- help: lessons-hidden -->
 
 Sharing a lesson with a hidden character, as teacher or student, makes them known by name to the player of everyone else in it. Nothing else of them is shown. Someone who joins later knows the name from then on, and so does the player of anyone whose lessons go on into one with a hidden character. Nobody is asked first.
 
-Plan Season says who will know whom before you save. It also says so when nobody in the lesson would learn a name, but anyone who joined it would.
+Plan Season says who will know whom before you save. It also says so when nobody in the lesson would learn a name, but anyone who joined it would. If saving would tell more than it said, because something changed while the form was open, nothing is saved and the form says what it would tell now.
 
 The name stays known, even if the lesson is cancelled or the season is undone. Their storyguide can have a player [forget it](help:known-by-name).
 
