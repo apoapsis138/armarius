@@ -4,11 +4,13 @@ pressed or typed in, and what it saved is read back."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import Future
 from html import unescape
 from pathlib import Path
 from typing import cast
 
 import pytest
+import shiboken6
 from conftest import new_saga, saga_snapshot
 from gui_kit import (
     WAIT,
@@ -25,13 +27,14 @@ from gui_kit import (
     press_on,
     rows,
     sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    slow_saves,
     typed,
     wait_until,
     window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     words,
 )
 from joined_kit import joined
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEventLoop, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -50,6 +53,7 @@ from seat_kit import (
 from test_port_calendarium import BELL, COUNCIL, GUNNAR, INFO, MARKET
 
 from armarius.commands import Applied, Create, Desk
+from armarius.gui import source, waiting
 from armarius.gui.cautions import ASK_NO_MORE, CautionsPart
 from armarius.gui.date_field import SmallMonthPanel
 from armarius.gui.form_window import FormWindow
@@ -241,6 +245,7 @@ def test_a_question_is_turned_off_by_its_own_tick_and_reset_in_settings(
     listed = shown(window, UntilList)
     QTest.keyClicks(listed.field, "end")
     QTest.keyClick(listed.field, Qt.Key.Key_Return)
+    QApplication.processEvents()
     assert titles == [TO_THE_COUNCIL]
     assert date(path) == SagaDate(year=1220, month=8, day=31, night=True)
 
@@ -277,6 +282,89 @@ def test_a_days_menu_and_its_keys_offer_what_may_be_done_on_it(
     assert left == {COUNCIL.name, MARKET.name}
 
 
+@pytest.mark.parametrize("by", ["Return", "a click"])
+def test_a_slow_save_leaves_advance_until_alone_until_its_day_is_taken(
+    window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch, by: str
+) -> None:
+    """Deleted while its own key or click is being handled, it crashes."""
+    answers(window, presses("Advance"))
+    slow_saves(monkeypatch)
+    shown(window, MonthPage).until.click()
+    listed = shown(window, UntilList)
+    told: list[str] = []
+    listed.destroyed.connect(lambda: told.append("gone"))
+    QTest.keyClicks(listed.field, "end")
+    if by == "Return":
+        listed.field.returnPressed.connect(lambda: told.append("taken"))
+        QTest.keyClick(listed.field, Qt.Key.Key_Return)
+    else:
+        listed.rows.itemClicked.connect(lambda: told.append("taken"))
+        at = listed.rows.visualItemRect(listed.rows.item(0)).center()
+        QTest.mouseClick(listed.rows.viewport(), Qt.MouseButton.LeftButton, pos=at)
+    QApplication.processEvents()
+    assert told == ["taken", "gone"]
+    assert date(path) == SagaDate(year=1220, month=8, day=31, night=True)
+
+
+def test_the_page_is_not_drawn_again_while_a_change_is_waited_for(
+    window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What was clicked on it may still be handling the click."""
+    answers(window, presses("Advance"))
+    slow_saves(monkeypatch)
+    page, still = window.page(), list[bool]()
+    settled = source.settled
+
+    def watched[Out](future: Future[Out]) -> Out:
+        made = settled(future)
+        still.append(window.page() is page)
+        return made
+
+    monkeypatch.setattr(source, "settled", watched)
+    click_row(page, "18")
+    press_on(inspector(window), "Advance Here")
+    assert still == [True]
+    assert wait_until(lambda: window.page() is not page)
+    assert date(path) == june(18)
+
+
+@pytest.mark.parametrize("on_page", [True, False])
+def test_the_keyboard_keeps_its_place_when_the_page_is_drawn_under_a_box(
+    window: MainWindow, path: Path, on_page: bool
+) -> None:
+    def held() -> QWidget:
+        return shown(window, MonthPage).until if on_page else window.settings
+
+    held().setFocus()
+    box = QDialog(window)
+    field = QLineEdit(box)
+    box.show()
+    box.activateWindow()
+    assert wait_until(lambda: QApplication.focusWidget() is field)
+    window.redraw_in_place()
+    QApplication.processEvents()
+    assert QApplication.focusWidget() is field
+    assert window.focusWidget() is held()
+    box.close()
+
+
+def test_a_window_gone_before_its_page_is_drawn_again_is_left_alone(
+    app: QApplication, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waits = [QEventLoop()]
+    monkeypatch.setattr(waiting, "_waits", waits)
+    window = MainWindow()
+    window.open_saga(new_saga(sagas, *KEPT, info=INFO))
+    window.changes.on_saga_changed()
+    window.close()
+    shiboken6.delete(window)
+    waits.clear()
+    told: list[str] = []
+    waiting.when_free(lambda: told.append("what was kept after it"))
+    QApplication.processEvents()
+    assert told == ["what was kept after it"]
+
+
 def test_advance_until_finds_a_day_by_typing(window: MainWindow, path: Path) -> None:
     titles = answers(window, presses("Advance"))
     shown(window, MonthPage).until.click()
@@ -292,6 +380,7 @@ def test_advance_until_finds_a_day_by_typing(window: MainWindow, path: Path) -> 
     ]
     QTest.keyClick(listed.field, Qt.Key.Key_Down)
     QTest.keyClick(listed.field, Qt.Key.Key_Return)
+    QApplication.processEvents()
     assert titles == [TO_THE_COUNCIL]
     assert date(path) == june(18)
 
