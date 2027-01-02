@@ -1013,5 +1013,6 @@ def _enter(
         source=line.source,
         activity=line.activity,
         brief=line.brief,
+        longer_text=line.longer_text,
     )
     return about

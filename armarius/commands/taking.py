@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
 from ..catalog import Catalog, EntryRef, Held, VirtueOrFlaw
+from ..diary_lines import DiaryLine, check_longer_text, tidied_longer_text
 from ..records import Character, SupernaturalRealm
 from ..rules import (
+    CAUSES,
     VIRTUE_AND_FLAW_CHECKS,
+    Cause,
+    CauseRow,
     Pick,
     RuleContext,
     check_supernatural_abilities,
     check_tradition,
     drop_entry,
     exchange_with_gifts,
+    gain_refusal,
     held_copy,
     is_from_type,
     picks_apart,
@@ -98,11 +104,16 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
     #: The ids of the copies to drop.
     drops: tuple[str, ...] = ()
     takes: tuple[Take, ...] = ()
+    #: Of one In Play alone, for the Diary: how it came about, if they say, and what
+    #: happened. Whoever may read that line reads both.
+    cause: Cause | None = None
+    story: str = ""
 
     def changed(self, context: RuleContext) -> Character:
         if not (self.drops or self.takes):
             raise ValueError("There is nothing to take or drop.")
         character = context.character
+        self.check_account(context)
         if len(self.drops) + len(self.takes) > MOST_CHANGES:
             raise ValueError(f"One change takes and drops at most {MOST_CHANGES}.")
         for copy_id in self.drops:
@@ -127,7 +138,40 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
                 )
         return character
 
-    def said(self, before: RuleContext, after: RuleContext) -> str:
+    def check_account(self, context: RuleContext) -> None:
+        """ValueError, in plain words, unless the Diary can keep how it came about
+        and what happened. A form asks this alone as they are typed, since neither
+        alters what the character becomes."""
+        story = tidied_longer_text(self.story)
+        if (self.cause or story) and context.character.play_state != "In Play":
+            raise ValueError("Only a change In Play says how it came about.")
+        check_longer_text(story)
+        if self.cause and self.cause not in self._ways(context):
+            raise ValueError("That isn't a way this change comes about.")
+
+    def _ways(self, context: RuleContext) -> Mapping[Cause, CauseRow]:
+        """How it may have come about: none for anything but one gained, or one
+        Flaw lost. A second Social Status kept beside the first is a change of it,
+        not a gain."""
+        match self.takes, self.drops:
+            case (Take(instead_of="") as take,), ():
+                gained = context.catalog.get(take.entry.id)
+                if isinstance(gained, VirtueOrFlaw) and not gain_refusal(
+                    context, gained, take.entry
+                ):
+                    return CAUSES[
+                        "gain_flaw" if gained.kind == "flaw" else "gain_virtue"
+                    ]
+            case (), (copy_id,):
+                held = held_copy(context.character, copy_id)
+                lost = context.catalog.get(held.id) if held else None
+                if isinstance(lost, VirtueOrFlaw) and lost.kind == "flaw":
+                    return CAUSES["lose_flaw"]
+            case _:
+                pass
+        return {}
+
+    def said(self, before: RuleContext, after: RuleContext) -> DiaryLine:
         name = after.character.name
         said = [
             f"{_label_of_copy(before, copy_id)} was dropped from {name}."
@@ -141,7 +185,11 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
                 if was
                 else f"{taken} was taken for {name}."
             )
-        return " ".join(said)
+        if self.cause:
+            said.append(self._ways(before)[self.cause].told)
+        return DiaryLine(
+            " ".join(said), self.line_kind, longer_text=tidied_longer_text(self.story)
+        )
 
 
 def _label_of_copy(context: RuleContext, copy_id: str) -> str:

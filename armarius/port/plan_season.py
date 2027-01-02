@@ -67,7 +67,7 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .book_questions import BOOKS_OFFERED, the_work
 from .creation import called, text
-from .entry_choices import Asking
+from .entry_choices import UNSAID, Asking
 from .forms import (
     OUT_OF_DATE,
     ActForm,
@@ -113,8 +113,6 @@ DEFAULTS_OFFERED: Final[Mapping[ActivityName, Offered]] = {
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
-#: The value of a Place nobody has said, which no record has for an id.
-_UNSAID: Final = "(unsaid)"
 #: The value of what the rule says, and how it is listed.
 BY_RULE: Final = "by_rule"
 BY_RULE_ENTRY: Final = Entry(key=BY_RULE, cells=("As the rules suggest",))
@@ -326,7 +324,7 @@ def _places(
     for place_id in (was.place_id if was else None, saved):
         if place_id in named:
             return named, str(place_id)
-    return {_UNSAID: "Not said", **named}, _UNSAID
+    return {UNSAID: "Not said", **named}, UNSAID
 
 
 def places_known(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> dict[str, str]:
@@ -382,7 +380,7 @@ class _Planning:
         tables += self._the_work(doing, at, days)
         if season is None or activity is None or asking.problem:
             return replace(asking.asked(), tables=tables), None
-        at_place = None if place == _UNSAID else place
+        at_place = None if place == UNSAID else place
         if at_place is None and activity.is_given and self._stays is not None:
             at_place = self._stays.place_id
         if doing.people:
@@ -579,15 +577,15 @@ class _Planning:
             return asking.pick(CHURCH, "Place", named, doing.church, unmade=unmade)
         if doing.where is None:
             return asking.pick("place", "Place", self.places, self.place)
-        there = {_UNSAID: doing.where or "Not said"}
+        there = {UNSAID: doing.where or "Not said"}
         note = "A lesson is held where its teacher is."
-        return asking.pick("where", "Place", there, _UNSAID, note=note)
+        return asking.pick("where", "Place", there, UNSAID, note=note)
 
     def _place_told(self, place: str, doing: Doing) -> str | None:
         """As Plan Season is told of it. One left where it was says nothing, as the
         rest of a run may be elsewhere."""
         is_told = doing.partner is not None or not self._is_kept(place)
-        return place if is_told and place != _UNSAID else None
+        return place if is_told and place != UNSAID else None
 
     @property
     def _stays(self) -> SeasonPlan | None:

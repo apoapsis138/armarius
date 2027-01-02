@@ -155,7 +155,7 @@ from ..commands.character_command import MOST_NOTE
 from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
-from ..diary_lines import MOST_LONGER_TEXT, MOST_TYPED_WORDS
+from ..diary_lines import MOST_LONGER_TEXT, MOST_TYPED_WORDS, tidied_longer_text
 from ..diary_lines import Activity as DiaryActivity
 from ..records import (
     DAY_KINDS,
@@ -219,6 +219,7 @@ from ..rules import (
     MOST_TERRIFIED,
     ActingAura,
     Breakdown,
+    Cause,
     Check,
     DeedFor,
     DieMode,
@@ -253,6 +254,10 @@ def _check_cited(value: str) -> str:
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 CatalogIdStr = Annotated[str, AfterValidator(check_catalog_id)]
 CitedText = Annotated[str, AfterValidator(_check_cited)]
+#: Counted once tidied, as a Command counts it.
+LongerText = Annotated[
+    str, AfterValidator(tidied_longer_text), Field(max_length=MOST_LONGER_TEXT)
+]
 PageNumber = Annotated[int, Field(ge=1)]
 Claimed = Annotated[list[str], AfterValidator(check_claimed)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
@@ -273,7 +278,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 17
+PROTOCOL_VERSION = 18
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -1361,7 +1366,7 @@ class _SaidDiaryEntryMsg(_DiaryEntryMsg):
     date: SagaDate
     words: str = Field(min_length=1, max_length=MOST_TYPED_WORDS)
     activity: DiaryActivity | None
-    longer_text: str = Field(max_length=MOST_LONGER_TEXT)
+    longer_text: LongerText
 
 
 class _HeldDiaryEntryMsg(_DiaryEntryMsg):
@@ -1735,6 +1740,8 @@ class ChangeVirtuesAndFlawsMsg(_WireModel):
     #: The copies to drop, each by its own id.
     drops: list[PlainId] = Field(default_factory=list[str], max_length=MOST_CHANGES)
     takes: list[TakeMsg] = Field(default_factory=list[TakeMsg], max_length=MOST_CHANGES)
+    cause: Cause | None = None
+    story: LongerText = ""
     as_role: Role
 
 
@@ -2269,6 +2276,8 @@ def _creation_command(
                 character_id=message.character_id,
                 drops=tuple(message.drops),
                 takes=_takes(message.takes),
+                cause=message.cause,
+                story=message.story,
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(

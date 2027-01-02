@@ -43,12 +43,12 @@ names none. Once one is gone, `player_knew` says whether the character's player
 knew it as it went, and `source_known_to` which storyguides did, as
 `named_known_to` does. `brief` is a season in short, as a JSON list: what they did, the same for
 somebody who doesn't know of its source, what they gained, and then the titles of
-the books that its words name. `undone` marks an entry whose change Undo Advance took
-back.
+the books that its words name. `longer_text` is what more is told of it, empty for
+most. `undone` marks an entry whose change Undo Advance took back.
 
 An entry somebody typed has a random `typed_id`, NULL for every other, and is
-about one character. `version`, `edited`, `longer_text` and the `removed_` columns
-are for these alone: `removed_at` is NULL while it is in use, and is otherwise its
+about one character. `version`, `edited` and the `removed_` columns are for these
+alone: `removed_at` is NULL while it is in use, and is otherwise its
 place in the order that its character's were Removed. Its `change_counter` is that
 of the last change to it.
 

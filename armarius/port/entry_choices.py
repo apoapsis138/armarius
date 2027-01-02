@@ -61,6 +61,8 @@ LISTS: Final[Mapping[str, str]] = {
 
 #: The value of picking no character from a list of them.
 NOBODY: Final = "nobody"
+#: The value of a pick nobody has answered, which no record has for an id.
+UNSAID: Final = "(unsaid)"
 
 #: The longest name of a choice that fits an empty blank.
 _NAME_FITS: Final = 40

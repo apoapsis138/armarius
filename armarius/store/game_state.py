@@ -45,10 +45,11 @@ from .typed_gear import drop_all_typed_gear
 #: Insight adds to, that an Art was present, or that a score may be passed, and one
 #: of version 11 or before is read as having no requests to be taught. One of
 #: version 12 or before has no season of Practice, Adventure, Worship or Other work,
-#: one of version 13 or before no entry that somebody typed, one of version 14 or
-#: before no season of studying vis, and one of version 15 or before none planned
+#: one of version 13 or before no entry that somebody typed, and one of version 14
+#: or before no season of studying vis. One of version 15 or before has no longer
+#: text but what somebody typed, and one of version 16 or before no season planned
 #: before play.
-FORMAT_VERSION: Final = 16
+FORMAT_VERSION: Final = 17
 
 
 @dataclass(frozen=True, slots=True)
