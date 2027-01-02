@@ -57,7 +57,13 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
-from .creation_replay import plans_before, replay, sources_for, with_seasons
+from .creation_replay import (
+    SourcesBefore,
+    plans_before,
+    replay,
+    sources_for,
+    with_seasons,
+)
 from .creation_seasons import (
     BEFORE_PLAY,
     PlanSeasonBefore,
@@ -463,6 +469,7 @@ __all__ = [
     "ShownStatus",
     "SingleWriter",
     "SourceSnapshot",
+    "SourcesBefore",
     "SpellDraft",
     "SpendConfidence",
     "SpendCreationXp",

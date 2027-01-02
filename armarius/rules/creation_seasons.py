@@ -125,12 +125,10 @@ def check_seasons(context: RuleContext) -> tuple[Check, ...]:
     start, born = context.character.seasons_start_age, context.character.year_of_birth
     if start is None:
         return ()
-    if context.character.type == "magus":
-        return (_wrong("A magus's life isn't planned season by season."),)
+    if wrong := uncountable_before(context):
+        return (_wrong(wrong),)
     if born is None:
         return (_wrong("Their year of birth says which seasons they have."),)
-    if too_long := too_long_before(context):
-        return (_wrong(too_long),)
     checks: list[Check] = []
     if start not in start_ages(context):
         checks.append(_wrong(f"No step of their life begins at age {start} now."))
@@ -163,8 +161,10 @@ def seasons_begin(context: RuleContext) -> SeasonYear | None:
     return SeasonYear("Spring", who.year_of_birth + who.seasons_start_age)
 
 
-def too_long_before(context: RuleContext) -> str:
+def uncountable_before(context: RuleContext) -> str:
     """Why their seasons can't be worked out one by one; empty if they can."""
+    if context.character.type == "magus":
+        return "A magus's life isn't planned season by season."
     first = seasons_begin(context)
     if first is None:
         return ""
@@ -179,9 +179,14 @@ def seasons_before(
     context: RuleContext, plans: Iterable[SeasonPlan], placing: Placing
 ) -> Iterator[SeasonBefore]:
     """Each season from the one they begin with to the last before the saga's, as
-    the character in `context` spends them by `plans`."""
+    the character in `context` spends them by `plans`. Once those are lived, it is
+    each they had, and what it gave them."""
+    plans = [*plans]
+    if any(each.applied for each in plans):
+        yield from _lived(context, plans)
+        return
     season, now = seasons_begin(context), season_of(context.saga.date)
-    if season is None or too_long_before(context):
+    if season is None or uncountable_before(context):
         return
     planned = {SeasonYear(each.season, each.year): each for each in plans}
     character = replace(context.character, play_state="In Play")
@@ -207,6 +212,21 @@ def seasons_before(
             spent.append(as_history(done, character.id))
         character = with_gains(character, done.gains)
         season = next_season(season)
+
+
+def _lived(context: RuleContext, plans: Iterable[SeasonPlan]) -> Iterator[SeasonBefore]:
+    over = (
+        (SeasonYear(each.season, each.year), each) for each in plans if each.applied
+    )
+    for season, plan in sorted(over, key=lambda each: order_of(each[0])):
+        then = replace(context.saga, date=first_morning(season))
+        yield SeasonBefore(
+            season=season,
+            context=replace(context, saga=then, aura=NO_AURA),
+            plan=plan,
+            activity=plan.activity,
+            gains=plan.gains,
+        )
 
 
 def as_history(done: SeasonBefore, character_id: str) -> SeasonPlan:
@@ -379,7 +399,19 @@ def _typed_lesson(
         activity=Activity(name=given, subjects=doing.subjects, exposure=exposed),
         parma_covers_students=True,
         students=(),
+        great_communication=max((typed.communication or 0) - MOST_CHARACTERISTIC, 0),
     )
+
+
+def is_odd_teaching(
+    context: RuleContext, doing: Activity, typed: TypedTeacher | None
+) -> bool:
+    """Whether a typed teacher of Teaching itself has two scores in it."""
+    teaching = context.catalog.teaching()
+    if typed is None or typed.teaching is None or teaching is None:
+        return False
+    taught = {each.ability_id for each in doing.subjects}
+    return teaching.id in taught and typed.teaching != typed.score
 
 
 def _typed_person(
@@ -390,14 +422,9 @@ def _typed_person(
         for held in context.character.abilities
         if held.xp and is_language(context, held.id)
     }
-    communication = typed.communication or 0
     teaching = context.catalog.teaching()
     if teaching is not None and typed.teaching is not None:
-        # What a Great Characteristic adds counts the same from Teaching: only the
-        # two together are part of the Source Quality (DE p. 378).
-        over = max(communication - MOST_CHARACTERISTIC, 0)
-        scores[AbilityKey(teaching.id, "")] = typed.teaching + over
-        communication -= over
+        scores[AbilityKey(teaching.id, "")] = typed.teaching
     arts: tuple[ArtXp, ...] = ()
     if subject.art is not None:
         arts = (ArtXp(art=subject.art, xp=xp_for_score(typed.score, ART_STEP)),)
@@ -407,7 +434,7 @@ def _typed_person(
         id="",
         name=typed.name,
         play_state="In Play",
-        communication=communication,
+        communication=min(typed.communication or 0, MOST_CHARACTERISTIC),
         arts=arts,
         abilities=tuple(
             AbilityXp(

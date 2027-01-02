@@ -88,7 +88,7 @@ async def test_a_seat_plans_their_own_characters_seasons_and_rules_on_none(
         await send_json(channel, message | {"read": read, "as_role": "player"} | said)
         return await recv_answer(channel)
 
-    on = {"start_age": 5, "replaces": False, "drops": 0}
+    on = {"start_age": 5, "replaces": False}
     assert (await asked("set_seasons_start_age", **on))["status"] == "applied"
     plan: dict[str, Any] = {"year": born + 5, "season": "Spring", "activity": TRAINED}
     typed = plan | {"typed_teacher": WAT}

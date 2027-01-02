@@ -307,7 +307,8 @@ class FinishCreation(Command):
         return self.steps.check(self._shown(saga, catalog))
 
     def _shown(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        return with_seasons(saga, as_player_sees(self.subject(saga, catalog), saga))
+        made = self.subject(saga, catalog)
+        return with_seasons(saga, as_player_sees(made, saga), made.character)
 
     def apply(self, change: Change) -> str:
         run_finish(

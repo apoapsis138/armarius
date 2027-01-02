@@ -29,16 +29,18 @@ from ..rules import (
     BOOK_TAKEN,
     Placing,
     RuleContext,
+    SeasonBefore,
     WorkShort,
     age,
     count,
     is_by_seasons,
+    is_odd_teaching,
     refund_xp,
     season_label,
     seasons_before,
     seasons_begin,
     start_ages,
-    too_long_before,
+    uncountable_before,
 )
 from ..seats import seen
 from .command import Change, Command, RecordsRead, Refusal
@@ -97,26 +99,23 @@ class SetSeasonsStartAge(Command):
     character_id: str
     #: None to plan none of it so.
     start_age: int | None
-    #: Whether whoever asked knows that what they spent is taken back.
+    #: Whether whoever asked knows that what they spent is taken back, and that the
+    #: seasons they planned are dropped.
     replaces: bool = False
-    #: How many planned seasons whoever asked knows it drops. They are counted, not
-    #: read, since one message couldn't carry the ids of them all.
-    drops: int = 0
 
     def apply(self, change: Change) -> str:
         context = being_made(change.saga, change.catalog, self.read, self.character_id)
         who = context.character
         name = who.name or UNNAMED
+        plans = plans_before(change.saga, who.id)
+        refuse_lived(plans)
         spent: dict[str, int] = {}
         if self.start_age is not None:
             refuse_start(context, self.start_age)
             spent = spent_on_stages(context, self.start_age)
-        dropped = self.dropped(context, plans_before(change.saga, who.id))
-        if len(dropped) != self.drops:
-            raise Refusal(
-                f"This would drop {count(len(dropped), 'planned season')}.",
-                reason="stale",
-            )
+        dropped = self.dropped(context, plans)
+        if dropped and not self.replaces:
+            raise Refusal(f"This would drop {count(len(dropped), 'planned season')}.")
         if spent and not self.replaces:
             raise Refusal(f"This would take back experience {name} has spent.")
         for each in dropped:
@@ -140,11 +139,19 @@ class SetSeasonsStartAge(Command):
         ]
 
 
+def refuse_lived(plans: Iterable[SeasonPlan]) -> None:
+    """Refuse to change seasons that have already given what they gave. They have,
+    for whoever is moved back In Creation."""
+    if any(each.applied for each in plans):
+        raise Refusal("They have already lived their seasons before play.")
+
+
 def refuse_start(context: RuleContext, start: int) -> None:
     """Refuse an age their seasons can't be planned from."""
     who = context.character
-    if who.type == "magus":
-        raise Refusal("A magus's life isn't planned season by season.")
+    planned = replace(context, character=replace(who, seasons_start_age=start))
+    if wrong := uncountable_before(planned):
+        raise Refusal(wrong)
     if who.year_of_birth is None:
         raise Refusal("Set their year of birth first: it says which seasons they had.")
     reached = age(context)
@@ -152,9 +159,6 @@ def refuse_start(context: RuleContext, start: int) -> None:
         raise Refusal("No step of their life begins at that age.")
     if reached is None or reached < start:
         raise Refusal(f"They haven't reached age {start}.")
-    planned = replace(context, character=replace(who, seasons_start_age=start))
-    if too_long := too_long_before(planned):
-        raise Refusal(too_long)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -184,8 +188,10 @@ class PlanSeasonBefore(Command):
         name = who.name or UNNAMED
         self._refuse_unknown_source(change, context)
         plans = plans_before(change.saga, who.id)
-        placing = sources_for(change.saga, context)
+        placing = sources_for(change.saga, context).place
         new = self.would_plan(context, plans, placing)
+        # So that whatever is done to them by who last read other plans is stale.
+        change.write.put(who)
         if self.activity is None:
             (held,) = (each for each in plans if when(each) == self.season)
             change.write.delete(SeasonPlan, held.id)
@@ -200,23 +206,21 @@ class PlanSeasonBefore(Command):
             span = f"{self.times} seasons from {span} to {when(new[-1])}"
         return f"{name} spent {span} in {season_label(context, self.activity)}."
 
-    def why_not(
-        self, context: RuleContext, plans: Iterable[SeasonPlan], placing: Placing
-    ) -> Refusal | None:
-        """Why `would_plan` refuses it; None if nothing would stop it."""
-        try:
-            self.would_plan(context, plans, placing)
-        except Refusal as refusal:
-            return refusal
-        return None
-
     def would_plan(
         self, context: RuleContext, plans: Iterable[SeasonPlan], placing: Placing
     ) -> list[SeasonPlan]:
         """Every plan it would save for the character in `context`, whose plans are
         `plans`; none if it drops one. Refusal for any they couldn't have carried out
         after the seasons before it. A later one it breaks is left to be marked."""
+        spent = self.would_spend(context, plans, placing)
+        return [each.plan for each in spent if each.plan is not None]
+
+    def would_spend(
+        self, context: RuleContext, plans: Iterable[SeasonPlan], placing: Placing
+    ) -> list[SeasonBefore]:
+        """What would come of each season `would_plan` has a plan for."""
         planned = {when(each): each for each in plans}
+        refuse_lived(planned.values())
         seasons = self._seasons(context)
         held = planned.get(self.season)
         if held is not None and held.id not in self.read.versions:
@@ -228,29 +232,33 @@ class PlanSeasonBefore(Command):
             if held is None:
                 raise Refusal(f"Nothing is planned for {self.season}.")
             return []
-        self._refuse_odd()
+        self._refuse_odd(context)
         for season in seasons[1:]:
             if season in planned:
                 name = context.character.name or UNNAMED
                 raise Refusal(f"{name} already has a plan for {season}.")
-        new = {season: self._made(season, held) for season in seasons}
+        new = {season: self._made(season) for season in seasons[1:]}
+        new[self.season] = self._made(self.season, held)
         spent = seasons_before(context, (planned | new).values(), placing)
-        last = order_of(seasons[-1])
+        last, made = order_of(seasons[-1]), list[SeasonBefore]()
         for done in takewhile(lambda each: order_of(each.season) <= last, spent):
-            if done.season not in new or done.stops is None:
+            if done.season not in new:
+                continue
+            made.append(done)
+            if done.stops is None:
                 continue
             if isinstance(done.stops, WorkShort):
                 raise TooLittleWork(done.stops)
             if done.stops is BOOK_TAKEN:
                 raise BookTaken(done.problem)
             raise Refusal(done.problem)
-        return [*new.values()]
+        return made
 
     def _seasons(self, context: RuleContext) -> list[SeasonYear]:
         """Those it is for. Refusal if any isn't one they had before play."""
         first, now = _first(context), season_of(context.saga.date)
-        if too_long := too_long_before(context):
-            raise Refusal(too_long)
+        if wrong := uncountable_before(context):
+            raise Refusal(wrong)
         if not is_whole_number(self.times) or not (
             1 <= self.times <= MOST_SEASONS_IN_RUN
         ):
@@ -264,10 +272,12 @@ class PlanSeasonBefore(Command):
             raise Refusal(f"Their seasons before play end before {now}.")
         return seasons
 
-    def _refuse_odd(self) -> None:
+    def _refuse_odd(self, context: RuleContext) -> None:
         doing = self.activity
         if doing is None or doing.name not in BEFORE_PLAY:
             raise Refusal("A season before play isn't planned for that.")
+        if is_odd_teaching(context, doing, self.typed_teacher):
+            raise Refusal("A teacher's Teaching and their score in it are the same.")
         if self.place_id is not None and doing.name != "worship":
             raise Refusal("Only where they worshipped is asked for.")
         if (self.teacher_id or self.typed_teacher) and not doing.is_taken:
@@ -278,10 +288,14 @@ class PlanSeasonBefore(Command):
             raise Refusal("Nobody is away in a season before play.")
         refuse_odd_quality(doing, self.ruling)
 
-    def _made(self, season: SeasonYear, held: SeasonPlan | None) -> SeasonPlan:
+    def _made(self, season: SeasonYear, held: SeasonPlan | None = None) -> SeasonPlan:
         """Its plan for that season, where `held` is the one it changes, if any."""
         ruled = self.ruling or SeasonRuling(work_excused=None)
         same = held if held and is_same_activity(held.activity, self.activity) else None
+        learns = self.activity.learnt if self.activity else ()
+        learnt_then = same is not None and (
+            {each.key for each in same.learnt} == {each.key for each in learns}
+        )
 
         def kept[T](said: T | None, had: T) -> T:
             return had if said is None else said
@@ -289,7 +303,7 @@ class PlanSeasonBefore(Command):
         quality = same.source_quality if same else None
         try:
             return SeasonPlan(
-                id=held.id if held and when(held) == season else "",
+                id=held.id if held else "",
                 character_id=self.character_id,
                 year=season.year,
                 season=season.season,
@@ -306,7 +320,9 @@ class PlanSeasonBefore(Command):
                     bool(same and same.book_shared and same.book_id == self.book_id),
                 ),
                 source_quality=kept(ruled.source_quality, quality),
-                limit_lifted=kept(ruled.lifts_limit, bool(same and same.limit_lifted)),
+                limit_lifted=kept(
+                    ruled.lifts_limit, bool(same and same.limit_lifted and learnt_then)
+                ),
             )
         except ValueError as error:
             raise Refusal(str(error)) from error
@@ -341,7 +357,8 @@ class PlanSeasonBefore(Command):
             if record is None or not fits:
                 raise Refusal(missing)
             if seen(reader_of(who), change.saga, record_id) is None:
-                raise Refusal(f"Their player doesn't know of this {called}.")
+                whose = "Their player doesn't" if who.owner else "The players don't"
+                raise Refusal(f"{whose} know of this {called}.")
 
 
 def _first(context: RuleContext) -> SeasonYear:

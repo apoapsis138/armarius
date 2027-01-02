@@ -27,6 +27,7 @@ from hypothesis import strategies as st
 from season_kit import advance, planning
 
 from armarius.calendarium import SeasonYear, first_morning, next_season
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
@@ -42,6 +43,7 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     SwitchRule,
+    replay,
 )
 from armarius.records import (
     AbilityXp,
@@ -55,6 +57,7 @@ from armarius.records import (
     TypedBook,
     TypedTeacher,
 )
+from armarius.rules import NO_AURA, RuleContext, broken_seasons
 from armarius.store import SagaReader
 
 ANA = Seat("ana")
@@ -215,9 +218,9 @@ def test_switching_says_what_it_takes_the_place_of(
     assert not who.abilities and not who.creation_ledger
 
     _do(writer, _before(path, TRAINED, times=2, typed_teacher=OLD_WAT))
-    stale = _switch(path, None, drops=1)
-    assert_refused_unchanged(writer, path, stale, reason="stale")
-    _do(writer, _switch(path, None, drops=2))
+    off = _switch(path, None)
+    assert_refused_unchanged(writer, path, off, match="drop 2 planned seasons")
+    _do(writer, _switch(path, None, replaces=True))
     who, plans, _ = _held(path)
     assert who.seasons_start_age is None and not plans
 
@@ -387,3 +390,124 @@ def test_a_season_before_play_gives_what_it_gives_in_play(
         assert [_gained(each) for each in told if each.applied] == [
             _gained(each) for each in was
         ]
+
+
+def test_a_ruling_is_for_the_one_season_it_was_made_of(
+    writer: SingleWriter, path: Path
+) -> None:
+    """A run copied from a season their storyguide ruled on takes nothing of it, and
+    a limit lifted for one subject isn't lifted for another."""
+    _do(writer, _switch(path))
+    ruling = SeasonRuling(source_quality=8, lifts_limit=True)
+    shared = Activity(name="adventure", subjects=(BRAWL, ARTES), shares=(5, 3))
+    _do(writer, _before(path, shared, actor=BEA, ruling=ruling))
+    other = PlanSubject(ability_id="ab_awareness")
+    changed = Activity(name="adventure", subjects=(BRAWL, other), shares=(5, 3))
+    run = _before(path, shared, times=2)
+    assert_refused_unchanged(writer, path, run, match="Source Quality")
+    _do(writer, _before(path, changed))
+    (plan,) = _held(path)[1]
+    assert (plan.source_quality, plan.limit_lifted) == (8, False)
+
+
+def test_seasons_once_lived_are_planned_no_more(
+    writer: SingleWriter, path: Path
+) -> None:
+    """Their storyguide may move them back In Creation. What the seasons gave is
+    theirs by then, so nothing takes it back or gives it twice."""
+    _do(writer, _switch(path))
+    _do(writer, _before(path, TRAINED, typed_teacher=OLD_WAT))
+    assert isinstance(_finish(writer, path), Applied)
+    who, plans, read = _held(path)
+    back = replace(who, play_state="In Creation")
+    _do(writer, Put(actor=BEA, read=read, record=back, words="Back."))
+    for asked in (
+        _switch(path, None, replaces=True),
+        _before(path, TRAINED, typed_teacher=OLD_WAT),
+        _before(path, None),
+    ):
+        assert_refused_unchanged(writer, path, asked, match="already lived")
+    with SagaReader.open(path) as saga:
+        context = RuleContext(
+            saga=saga.info(),
+            character=saga.get(Character, "ch").record,
+            aura=NO_AURA,
+            catalog=load_definitive_edition(),
+        )
+        told = [*replay(saga, context)]
+    assert [each.gains for each in told] == [each.gains for each in plans]
+    assert not broken_seasons(told)
+    assert isinstance(_finish(writer, path), Applied)
+    assert _held(path)[0].abilities == who.abilities
+
+
+def test_someone_made_a_magus_has_no_seasons_to_plan(
+    writer: SingleWriter, path: Path
+) -> None:
+    _do(writer, _switch(path))
+    _do(writer, _before(path, TRAINED, typed_teacher=OLD_WAT))
+    who, _, read = _held(path)
+    _do(
+        writer,
+        Put(actor=BEA, read=read, record=replace(who, type="magus"), words="Gifted."),
+    )
+    again = _before(path, TRAINED, typed_teacher=OLD_WAT)
+    assert_refused_unchanged(writer, path, again, match="magus's life")
+    _do(writer, _switch(path, None, replaces=True))
+    assert not _held(path)[1]
+
+
+def test_a_plan_made_since_they_were_read_makes_finishing_stale(
+    writer: SingleWriter, path: Path
+) -> None:
+    _do(writer, _switch(path))
+    finish = FinishCreation(actor=ANA, read=_held(path)[2], character_id="ch")
+    _do(writer, _before(path, TRAINED, typed_teacher=OLD_WAT))
+    assert_refused_unchanged(writer, path, finish, reason="stale")
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_what_a_hidden_teacher_gave_one_nobody_plays_is_told_to_nobody(
+    tmp_path: Path, known: bool
+) -> None:
+    """Whoever may read the learner would be told of the teacher by what the season
+    gave. One who is private too is read by their storyguide alone."""
+    learner = replace(JOCOSA, owner="", known=known)
+    secret = Character(
+        id="secret",
+        name="Nameless",
+        storyguide_id="bea",
+        abilities=(AbilityXp(id="ab_brawl", xp=75),),
+    )
+    path = new_saga(tmp_path, learner, secret)
+    with writer_on(path) as writer:
+        writer.admit("bea", "storyguide")
+        _do(writer, replace(_switch(path), actor=BEA))
+        taught = _before(path, TRAINED, actor=BEA, teacher_id="secret")
+        if known:
+            assert_refused_unchanged(writer, path, taught, match="don't know of")
+            return
+        _do(writer, taught)
+        result = _finish(writer, path)
+        assert isinstance(result, Applied)
+        assert not [each for each in result.checks if "1215" in each.words]
+        assert any(each.teacher_id and each.gains for each in _held(path)[1])
+
+
+def test_a_typed_teacher_of_teaching_has_one_score_in_it(tmp_path: Path) -> None:
+    """Communication + Teaching + 3, and 6 for a class of one (DE p. 378), where
+    Great Communication counts as it does for any other subject."""
+    teaching = PlanSubject(ability_id="ab_teaching")
+    taught = Activity(name="taught", subjects=(teaching,))
+    master = TypedTeacher(name="Master Hugh", score=4, communication=5, teaching=6)
+    path = new_saga(tmp_path, replace(JOCOSA, abilities=(ENGLISH,)))
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        writer.admit("bea", "storyguide")
+        _do(writer, _switch(path))
+        odd = _before(path, taught, typed_teacher=master)
+        assert_refused_unchanged(writer, path, odd, match="are the same")
+        _do(writer, _before(path, taught, typed_teacher=replace(master, score=6)))
+        assert isinstance(_finish(writer, path), Applied)
+        (told,) = (each for each in _held(path)[1] if each.typed_teacher)
+        assert [each.xp for each in told.gains] == [5 + 6 + 3 + 6]

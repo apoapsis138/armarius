@@ -183,7 +183,6 @@ from ..records import (
     MOST_TENDED,
     MOST_VIS_USED,
     MOST_VIS_WORDS,
-    SEASONS,
     SUPERNATURAL_REALMS,
     Activity,
     Art,
@@ -218,7 +217,6 @@ from ..rules import (
     MOST_DEED_XP,
     MOST_EASE_FACTOR,
     MOST_TERRIFIED,
-    MOST_YEARS_BEFORE,
     ActingAura,
     Breakdown,
     Check,
@@ -918,7 +916,6 @@ class SetSeasonsStartAgeMsg(_CharacterMsg):
     type: Literal["set_seasons_start_age"]
     start_age: int | None = Field(ge=0, le=_MOST_AGE)
     replaces: bool
-    drops: int = Field(ge=0, le=MOST_YEARS_BEFORE * len(SEASONS))
 
 
 class _RulingBeforeMsg(_WireModel):
@@ -2378,7 +2375,6 @@ def _before_play_command(
             character_id=message.character_id,
             start_age=message.start_age,
             replaces=message.replaces,
-            drops=message.drops,
         )
     return PlanSeasonBefore(
         actor=actor,

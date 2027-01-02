@@ -189,6 +189,9 @@ class Lesson:
     #: Whether the teacher's Parma Magica covers whom it can.
     parma_covers_students: bool
     students: tuple[InLesson, ...]
+    #: How far the teacher's Communication is above the most a score may be, where
+    #: no Virtue of theirs says so.
+    great_communication: int = 0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

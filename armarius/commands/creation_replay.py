@@ -1,9 +1,10 @@
 """The seasons a character In Creation spends before play, worked out with the
 teachers, books and churches the saga has for them (DE p. 55).
 
-What a season may come from is only what whoever plays the character may read, or
-their storyguide for one nobody plays. So everyone who reads the character is told
-the same of it, and of nothing hidden.
+What a season may come from is only what whoever plays the character may read. For
+one nobody plays it is what every player may, or their storyguide if they are
+private. So everyone who reads the character is told the same of it, and of nothing
+hidden.
 """
 
 from __future__ import annotations
@@ -17,17 +18,16 @@ from ..rules import (
     NO_AURA,
     InLesson,
     Lesson,
-    Placing,
     RuleContext,
     SeasonBefore,
     as_history,
     broken_seasons,
     seasons_before,
     teacher_hindrance,
-    too_long_before,
+    uncountable_before,
     with_gains,
 )
-from ..seats import Viewer, seen
+from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads
 from .command import Change, Refusal
 from .lessons import lessons_giving
@@ -36,33 +36,57 @@ from .reading import OpenBook, books_had, opened
 
 
 def reader_of(who: Character) -> Viewer:
-    """Whoever plays them, or their storyguide if nobody does."""
+    """Whoever plays them. For one nobody plays, the players, or their storyguide
+    if no player reads them."""
     if who.owner:
         return Viewer(who.owner, "player")
+    if can_read(TABLE, who):
+        return TABLE
     return Viewer(who.storyguide_id, "storyguide")
 
 
 @dataclass(slots=True)
-class _Sources:
-    """What the saga has for one character to learn from, read once for all their
-    seasons."""
+class SourcesBefore:
+    """What the saga has for one character to learn from, each thing read once for
+    all their seasons. Whatever was asked for stays known after the snapshot."""
 
     saga: SagaReads
     #: The character as creation has them, before any season.
     context: RuleContext
-    reader: Viewer = field(init=False)
+    #: Who has to know of each of them.
+    reader: Viewer
     _books: dict[str, OpenBook | None] = field(
         init=False, default_factory=dict[str, OpenBook | None]
     )
+    _people: dict[str, Character | None] = field(
+        init=False, default_factory=dict[str, Character | None]
+    )
+    _churches: dict[str, int | None] = field(
+        init=False, default_factory=dict[str, int | None]
+    )
 
-    def __post_init__(self) -> None:
-        self.reader = reader_of(self.context.character)
+    def people(self) -> tuple[Character, ...]:
+        """Everyone who may have taught them."""
+        found = (self._person(each.record.id) for each in self.saga.find(Character))
+        mine = self.context.character.id
+        return tuple(each for each in found if each and each.id != mine)
+
+    def has_book(self, book_id: str) -> bool:
+        return self._book(book_id) is not None
+
+    def church(self, place_id: str | None) -> int | None:
+        """What a season of Worship there is worth; None if it is nothing."""
+        if place_id is None:
+            return None
+        if place_id not in self._churches:
+            self._churches[place_id] = church_quality(place_id, self.saga, self.reader)
+        return self._churches[place_id]
 
     def place(self, context: RuleContext, plan: SeasonPlan) -> RuleContext:
         doing = plan.activity
         quality = plan.source_quality
         if doing and doing.name == "worship":
-            quality = church_quality(plan.place_id, self.saga, self.reader)
+            quality = self.church(plan.place_id)
         context = replace(
             context, season_quality=quality, limit_lifted=plan.limit_lifted
         )
@@ -96,13 +120,17 @@ class _Sources:
         )
 
     def _person(self, character_id: str | None) -> Character | None:
-        found = seen(self.reader, self.saga, character_id) if character_id else None
-        who = found.record if found else None
-        return (
-            who
-            if isinstance(who, Character) and who.play_state != "In Creation"
-            else None
-        )
+        if character_id is None:
+            return None
+        if character_id not in self._people:
+            found = seen(self.reader, self.saga, character_id)
+            who = found.record if found else None
+            self._people[character_id] = (
+                who
+                if isinstance(who, Character) and who.play_state != "In Creation"
+                else None
+            )
+        return self._people[character_id]
 
     def _book(self, book_id: str | None) -> OpenBook | None:
         if book_id is None:
@@ -130,9 +158,13 @@ class _Sources:
         return None
 
 
-def sources_for(saga: SagaReads, context: RuleContext) -> Placing:
-    """What the saga has for the character in `context` to learn from by a plan."""
-    return _Sources(saga, context).place
+def sources_for(
+    saga: SagaReads, context: RuleContext, reader: Viewer | None = None
+) -> SourcesBefore:
+    """What the saga has for the character in `context` to learn from, where a
+    `reader` stands for `reader_of` them if the context holds only part of who they
+    are."""
+    return SourcesBefore(saga, context, reader or reader_of(context.character))
 
 
 def plans_before(saga: SagaReads, character_id: str) -> list[SeasonPlan]:
@@ -140,22 +172,26 @@ def plans_before(saga: SagaReads, character_id: str) -> list[SeasonPlan]:
 
 
 def replay(
-    saga: SagaReads, context: RuleContext, plans: Iterable[SeasonPlan] | None = None
+    saga: SagaReads,
+    context: RuleContext,
+    plans: Iterable[SeasonPlan] | None = None,
+    reader: Viewer | None = None,
 ) -> Iterator[SeasonBefore]:
     """Each season before play of the character in `context`, by `plans`, or by
     those the saga has. For use within a snapshot."""
     if plans is None:
         plans = plans_before(saga, context.character.id)
-    return seasons_before(context, plans, sources_for(saga, context))
+    return seasons_before(context, plans, sources_for(saga, context, reader).place)
 
 
-def with_seasons(saga: SagaReads, context: RuleContext) -> RuleContext:
-    """`context` with what stands in the way of its character's seasons before play,
-    for a check of their creation."""
+def with_seasons(saga: SagaReads, context: RuleContext, who: Character) -> RuleContext:
+    """`context`, which holds what may be told of `who`, with what stands in the way
+    of their seasons before play, for a check of their creation."""
     if context.character.seasons_start_age is None:
         return context
     with saga.snapshot():
-        return replace(context, broken_seasons=broken_seasons(replay(saga, context)))
+        spent = replay(saga, context, reader=reader_of(who))
+        return replace(context, broken_seasons=broken_seasons(spent))
 
 
 def make_history(change: Change, context: RuleContext) -> None:
@@ -165,7 +201,7 @@ def make_history(change: Change, context: RuleContext) -> None:
     plans = plans_before(change.saga, who.id)
     if who.seasons_start_age is None or any(each.applied for each in plans):
         return
-    if who.year_of_birth is None or too_long_before(context):
+    if who.year_of_birth is None or uncountable_before(context):
         raise Refusal("Their seasons can't be counted.")
     spent = [*replay(change.saga, context, plans)]
     kept: set[str] = set()
