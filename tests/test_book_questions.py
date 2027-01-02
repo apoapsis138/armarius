@@ -37,6 +37,7 @@ from armarius.commands import (
     DeleteBook,
     EditBook,
     RecordsRead,
+    SeasonRuling,
     SingleWriter,
 )
 from armarius.port import Asked
@@ -44,10 +45,12 @@ from armarius.port.forms import Question
 from armarius.port.plan_season import EditSeasonForm
 from armarius.records import (
     Activity,
+    ActivityName,
     ArtXp,
     Book,
     BookWork,
     Chosen,
+    NewBook,
     PlanSubject,
     TakenEntry,
 )
@@ -203,6 +206,51 @@ def test_a_tractatus_takes_one_season(path: Path, writer: SingleWriter):
     again = form_of(path, repeats=True).asked({})
     assert asked_of(again, "about").now == "creo"
     assert asked_of(again, "title").now == ""
+
+
+@pytest.mark.parametrize("name", ["writing", "copying"])
+def test_a_tractatus_cut_short_is_gone_on_with(
+    path: Path, writer: SingleWriter, name: ActivityName
+):
+    """However often it was planned, one book comes of it (DE p. 379)."""
+    title, quality = "Seeds", "11"
+    doing: dict[str, Any] = {"work": BookWork(exposure=(LATIN,))}
+    if name == "writing":
+        title, quality = "On Making", "5"
+        new = NewBook(title=title, kind="tractatus", subject=CREO, language="Latin")
+        doing = {"work": BookWork(exposure=(LATIN,), begins=new)}
+        done(
+            writer, planning(path, SG, SUMMER, Activity(name=name), "leandro", **doing)
+        )
+    else:
+        doing["source_ids"] = ("seeds",)
+    away = SeasonRuling(days_away=30)
+    spring = planning(path, SG, SPRING, Activity(name=name), "leandro", **doing)
+    done(writer, replace(spring, ruling=away))
+    edits = EditSeasonForm(character_id="leandro", season=SPRING)
+    short = request(path, edits, STORYGUIDE).asked({})
+    assert rows(short, "the_work") == [(quality, "0", "3", "2")]
+    turn(writer, path)
+    (begun,) = _held(path)
+    assert (begun.title, begun.points, begun.level) == (title, 2, None)
+    if name == "writing":
+        edits = EditSeasonForm(character_id="leandro", season=SUMMER)
+        asked = request(path, edits).asked({})
+    else:
+        form = form_of(path)
+        asked = form.asked(COPY)
+        assert choices(asked, "book")[0] == "Go on with Seeds (tractatus)"
+        assert "Until done" in choices(asked, "for")
+        done(writer, agreed(form, **COPY, **{"for": "until"}))
+    assert rows(asked, "the_work") == [(quality, "2", "3", "1")]
+    turn(writer, path)
+    (book,) = _held(path)
+    assert (book.id, book.points, book.maker_id) == (begun.id, None, None)
+    assert [each.making_id for each in plans(path, "leandro")] == [book.id] * 2
+    with SagaReader.open(path) as saga:
+        told = " ".join(each.words for each in saga.diary())
+    assert f"{title} has 2 of the 3 points it takes." in told
+    assert "They finished" in told
 
 
 def test_three_tractatus_are_copied_at_once(path: Path, writer: SingleWriter):

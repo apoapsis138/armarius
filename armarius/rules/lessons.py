@@ -144,11 +144,13 @@ def learner_gains(
 ) -> tuple[PlanGain, ...]:
     """What the lesson gives one whom nothing stops: no score above their
     teacher's (DE p. 376), and nothing of a new Supernatural Ability unless it is
-    enough to learn it."""
+    enough to learn it. The months they lost and those their teacher did are taken
+    to be the same ones, as far as they go."""
     lesson = context.lesson
     if lesson is None:
         return ()
     subject, teacher = activity.subjects[0], lesson.teacher.context
+    months = max(lost.months, _lost(lesson, lesson.teacher).months)
     study = Study(
         source="teaching" if lesson.activity.name == "teaching" else "training",
         quality=lesson_quality(context, activity),
@@ -158,7 +160,7 @@ def learner_gains(
         context,
         study,
         subject,
-        lost,
+        replace(lost, months=months),
         gain_limit=subject_score(teacher, subject),
         least=LEAST_FIRST_XP if is_first_learned(context, subject) else 1,
         insight=activity.secondary_insight_arts,

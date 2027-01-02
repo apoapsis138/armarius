@@ -1102,8 +1102,8 @@ class Book(Record):
     covenant_id: str | None = None
     #: Whether it was miscopied, which leaves it useless (DE p. 380).
     corrupted: bool = False
-    #: What has been put toward a summa still being written or copied; None once
-    #: it is finished.
+    #: What has been put toward it while it is still being written or copied; None
+    #: once it is finished.
     points: int | None = None
     #: Who is writing or copying it until then, who needn't be its author; None for
     #: a finished book, or for a reader who may not know of them.
@@ -1123,8 +1123,8 @@ class Book(Record):
         _check_up_to(self.quality, "A book's Quality", 0, MOST_BOOK_FIGURE)
         if self.kind == "summa":
             _check_up_to(self.level, "A summa's Level", 1, MOST_BOOK_FIGURE)
-        elif self.level is not None or self.points is not None:
-            raise ValueError("Only a summa has a Level, or is written by points.")
+        elif self.level is not None:
+            raise ValueError("Only a summa has a Level.")
         if (self.character_id is None) == (self.covenant_id is None):
             raise ValueError("A book is held by a character or a covenant.")
         _check_flag(self.corrupted, "corrupted")

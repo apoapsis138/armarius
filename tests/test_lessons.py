@@ -4,6 +4,7 @@ what a season's end makes of it (DE pp. 377-378)."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -33,6 +34,7 @@ from lesson_kit import (
     done,
     give,
     join,
+    request,
     scores,
     taught,
     teaching,
@@ -288,6 +290,30 @@ def test_a_class_learns_less_each_the_more_come_and_their_teacher_is_exposed(
     assert plan_of(path, "otto").gains == (PlanGain(subject=TEACHING_IT, xp=2),)
     assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     assert [(plans(path, who), known(path, who)) for who in MET] == before
+
+
+def test_a_hidden_teachers_lost_months_are_told_to_no_student(
+    path: Path, writer: SingleWriter
+):
+    """What is gained falls by a third for each (DE p. 379), and nothing says why."""
+    away = SeasonRuling(days_away=60)
+    give(writer, path, "veiled", place_id="crypt", ruling=away)
+    join(writer, path, actor=SG, teacher_id="veiled")
+    (mine,) = planned(path)
+    assert (mine.gains, mine.lost) == ("4 experience in Awareness", "")
+    form = request(path, EditSeasonForm(character_id="marcus", season=SPRING))
+    told = [repr(form.asked({})), everything_told(path, PLAYER)]
+    done(writer, planning(path, BEN, activity=WATCH, who="julia"))
+    assert isinstance(advance(writer, path), Applied)
+    assert plan_of(path, "marcus").gains == (PlanGain(subject=AWARENESS, xp=4),)
+    with SagaReader.open(path) as saga:
+        told.append(repr([each.words for each in diary_read(saga, PLAYER)]))
+        kept = " ".join(each.words for each in saga.diary())
+    assert "They gained 4 xp" in told[-1]
+    for secret in ("crypt", "Crypt", "They lost", "Months lost"):
+        assert secret not in " ".join(told)
+    assert not re.search(r"days_away\W+60", " ".join(told))
+    assert "They lost 2 months of it." in kept
 
 
 @pytest.mark.parametrize(

@@ -82,11 +82,13 @@ def learning(
     given: Activity | None = None,
     *rest: Character,
     covers: bool = True,
+    days_away: int = 0,
 ) -> RuleContext:
-    """`student` in the lesson `teacher` gives to them and the `rest`."""
+    """`student` in the lesson `teacher`, away for `days_away` of it, gives to them
+    and the `rest`."""
     lesson = Lesson(
         season=SPRING,
-        teacher=InLesson(context=context(teacher), days_away=0),
+        teacher=InLesson(context=context(teacher), days_away=days_away),
         activity=given or teaching(),
         parma_covers_students=covers,
         students=tuple(InLesson(context=context(one), days_away=0) for one in rest),
@@ -233,6 +235,33 @@ def test_teacher_and_class_need_one_language_between_them():
     assert stops and "or the one language they teach in" in stops.words
     # A master trains one who shares none with them (DE p. 377).
     assert why_not(latin, TEACHER, training(AWARENESS)) == ""
+
+
+@pytest.mark.parametrize(
+    ("away", "lost", "left"),
+    [
+        (29, NO_TIME_LOST, 3),
+        (30, NO_TIME_LOST, 2),
+        (60, NO_TIME_LOST, 1),
+        (30, TimeLost(months=1), 2),
+        (30, TimeLost(months=2), 1),
+        (60, TimeLost(months=1), 1),
+    ],
+)
+@pytest.mark.parametrize("given", [teaching(), training(AWARENESS)])
+def test_the_most_months_either_lost_come_off_what_a_student_gains(
+    given: Activity, away: int, lost: TimeLost, left: int
+):
+    """A third each, rounded up (DE p. 379). Each is hurt by their own wounds."""
+    doing = (taught if given.name == "teaching" else trained)(AWARENESS)
+    whole = xp(ANN, TEACHER, given)
+    around = learning(ANN, TEACHER, given, days_away=away)
+    (gain,) = season_gains(around, doing, lost)
+    assert gain.xp == -(-whole * left // 3)
+    hurt = TimeLost(months=3 - left, halved=True)
+    assert season_gains(around, doing, replace(lost, halved=True)) == season_gains(
+        learning(ANN, TEACHER, given), doing, hurt
+    )
 
 
 def test_training_is_the_masters_score_and_three():
