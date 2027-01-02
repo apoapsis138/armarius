@@ -13,7 +13,7 @@ from typing import Final
 
 from ..calendarium import SeasonYear
 from ..commands import in_their_lesson
-from ..commands.season_work import when
+from ..commands.season_work import may_go_on_with, when
 from ..records import (
     UNNAMED,
     Activity,
@@ -28,7 +28,7 @@ from ..seats import known_by_name, seen
 from ..store import SagaReads
 from .entry_choices import Asking
 from .lessons import CouldTeach, JoinableLesson, Lessons, as_taken
-from .reveals import reveal_told
+from .reveals import Exposed
 from .season_questions import (
     KEPT,
     Asks,
@@ -41,6 +41,7 @@ from .season_questions import (
     subject_key,
 )
 from .sheet import Entry, SectionView
+from .teaching_questions import TEACHING_OFFERED, asked_whose_subject
 
 #: The value of whatever there is to learn.
 _ANY: Final = "any"
@@ -86,11 +87,11 @@ def _kept(saga: SagaReads, planner: Planner, began: Began) -> _Kept:
     plans = {when(each): each for each in began.changes}
     hidden = ""
     if began.keeps and began.teacher_id:
-        place_id = began.changes[0].place_id
         who = seen(viewer, saga, began.teacher_id)
-        where = seen(viewer, saga, place_id) if place_id else None
         named = who.record if who and isinstance(who.record, Character) else None
-        if named is None or (place_id and where is None):
+        # Each season of a run is where its teacher is then.
+        places = {each.place_id for each in began.changes if each.place_id}
+        if named is None or any(seen(viewer, saga, each) is None for each in places):
             hidden = (
                 named.name or UNNAMED
                 if named
@@ -115,6 +116,8 @@ class _Rows:
     began: Began
     kept: _Kept
     name: ActivityName
+    #: The teachers whose lessons may be planned until done.
+    lasting: frozenset[str]
 
     def listed(self, season: SeasonYear) -> tuple[tuple[_Row, ...], tuple[_Row, ...]]:
         """What they can join that season, and what they could be taught."""
@@ -142,15 +145,23 @@ class _Rows:
         if was is None or teacher_id is None:
             return ""
         about = was.subjects[0]
-        same = (_join_key(teacher_id), _plan_key(teacher_id, about))
+        same = (
+            self._key("join", teacher_id, about),
+            self._key("plan", teacher_id, about),
+        )
         return next(
             (
                 row.entry.key
                 for row in (*joins, *could)
-                if row.picked and row.entry.key in same and row.subject.key == about.key
+                if row.picked and row.entry.key in same
             ),
             "",
         )
+
+    def _key(self, does: str, teacher_id: str, subject: PlanSubject) -> str:
+        """Of one lesson of one teacher's, so that what was picked never comes to
+        mean another when the season or the activity changes."""
+        return f"{does} {self.name} {teacher_id} {subject_key(subject)}"
 
     def _label(self, subject: PlanSubject) -> str:
         return subject_label(self.planner.found.context, subject)
@@ -159,6 +170,7 @@ class _Rows:
         doing = Doing(
             activity=activity,
             knows_source=False,
+            may_last=False,
             lesson=lambda season, _: self.kept.lessons.get(season),
             where="",
         )
@@ -183,21 +195,22 @@ class _Rows:
             there = self.lessons.to_join(teacher_id, takes, season)
             return there or (self.kept.lessons.get(season) if stays else None)
 
-        def tells(season: SeasonYear, _: str | None) -> tuple[str, ...]:
+        def exposes(season: SeasonYear, _: str | None) -> Exposed:
             there = self.lessons.to_join(teacher_id, takes, season)
             if there is None or self.kept.is_in(there, teacher_id):
-                return ()
-            return self._told(there, anew=False)
+                return Exposed()
+            return self.lessons.exposes(there, anew=False)
 
         doing = Doing(
             activity=takes,
             teacher_id=None if stays else teacher_id,
+            may_last=teacher_id in self.lasting,
             lesson=lesson,
             where=found.place,
-            tells=tells,
+            exposes=exposes,
         )
         left = f"{found.places_left}{' ✘ full' if is_full else ''}"
-        key = _join_key(teacher_id)
+        key = self._key("join", teacher_id, takes.subjects[0])
         return _Row(
             subject=takes.subjects[0],
             entry=Entry(
@@ -215,7 +228,7 @@ class _Rows:
 
     def _to_plan(self, found: CouldTeach, gives: Activity, xp: int) -> _Row:
         subject, teacher_id = gives.subjects[0], found.teacher_id
-        key = _plan_key(teacher_id, subject)
+        key = self._key("plan", teacher_id, subject)
         # One of the rest of a run can't be planned with its teacher.
         is_open = found.is_open and len(self.began.changes) < 2
         return _Row(
@@ -236,23 +249,21 @@ class _Rows:
 
     def _planned(self, asking: Asking, teacher_id: str, gives: Activity) -> Doing:
         """They and the teacher planned at once."""
-        who, plans = self.lessons.teacher_to_plan(teacher_id, self.planner.viewer)
+        who, plans = self.lessons.other_to_plan(teacher_id, self.planner.viewer)
         if gives.name == "training":
             theirs = None
             if asks_whose_subject(who.context, gives.subjects[0]):
-                theirs = asking.yes(
-                    "their_subject",
-                    "In the subject they concentrate on",
-                    f"{who.character.name or UNNAMED} trains best in that.",
+                theirs = asked_whose_subject(
+                    asking, who.context, gives.subjects[0], now=False
                 )
             gives = replace(gives, in_their_subject=theirs)
 
         def lesson(season: SeasonYear, place_id: str | None) -> Lesson | None:
             return self.lessons.to_plan(teacher_id, gives, season, place_id)
 
-        def tells(season: SeasonYear, place_id: str | None) -> tuple[str, ...]:
+        def exposes(season: SeasonYear, place_id: str | None) -> Exposed:
             there = lesson(season, place_id)
-            return self._told(there, anew=True) if there else ()
+            return self.lessons.exposes(there, anew=True) if there else Exposed()
 
         return Doing(
             activity=as_taken(gives),
@@ -260,20 +271,8 @@ class _Rows:
             teaches=gives,
             lesson=lesson,
             partner=Partner(who=who, plans=plans, lesson=lesson),
-            tells=tells,
+            exposes=exposes,
         )
-
-    def _told(self, lesson: Lesson, *, anew: bool) -> tuple[str, ...]:
-        reveals = self.lessons.reveals(lesson, anew=anew)
-        return tuple(reveal_told(each, joining=True) for each in reveals)
-
-
-def _join_key(teacher_id: str) -> str:
-    return f"join {teacher_id}"
-
-
-def _plan_key(teacher_id: str, subject: PlanSubject) -> str:
-    return f"plan {teacher_id} {subject_key(subject)}"
 
 
 def _learning(name: ActivityName) -> Reads:
@@ -282,7 +281,10 @@ def _learning(name: ActivityName) -> Reads:
     def reads(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         lessons, kept = planner.lessons, _kept(saga, planner, began)
         assert lessons is not None
-        rows = _Rows(planner, lessons, began, kept, name)
+        teachers = {each.plan.character_id for each in lessons.given}
+        me = planner.found.character
+        lasting = frozenset(t for t in teachers if may_go_on_with(saga, me, t))
+        rows = _Rows(planner, lessons, began, kept, name, lasting)
         listed = cache(rows.listed)
 
         def asks(asking: Asking, season: SeasonYear) -> Doing:
@@ -369,6 +371,7 @@ def _table(
 
 
 LESSONS_OFFERED: Final[Mapping[ActivityName, Offered]] = {
+    **TEACHING_OFFERED,
     "taught": Offered(
         about="A season as a student of somebody who teaches an Art or an Ability "
         "they know better. It gives as much experience as the teacher's "

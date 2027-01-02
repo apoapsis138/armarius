@@ -16,9 +16,9 @@ from .themes import Palette
 from .widgets.ledgers import rows_model, rows_view
 
 #: How high a row with a button in it is, and the least its button is wide.
-_ROW, _BUTTON = 40, 150
+HIGH, _BUTTON = 40, 150
 #: The least each column but the last is wide, so lists one over another line up.
-_LEAST = 120
+LEAST = 120
 
 
 def act_rows(
@@ -38,10 +38,10 @@ def act_rows(
     last = len(listed.columns)
     rows = [(each.key, (*each.cells, "")) for each in listed.entries]
     model = rows_model((*listed.columns, ""), rows, ())
-    view = rows_view(model, p, choose, stretch=last - 1, high=_ROW)
+    view = rows_view(model, p, choose, stretch=last - 1, high=HIGH)
     view.setAccessibleName(listed.title)
     for column in range(last - 1):
-        view.setColumnWidth(column, max(_LEAST, view.columnWidth(column) + M))
+        view.setColumnWidth(column, max(LEAST, view.columnWidth(column) + M))
     wide = _BUTTON
     for place, entry in enumerate(listed.entries):
         for act in entry.acts[:1]:
@@ -54,7 +54,7 @@ def act_rows(
             view.setIndexWidget(model.index(place, last), cell)
             wide = max(wide, button.sizeHint().width())
     view.setColumnWidth(last, wide)
-    view.verticalHeader().setMinimumSectionSize(_ROW)
+    view.verticalHeader().setMinimumSectionSize(HIGH)
     view.horizontalHeader().sectionResized.connect(
         view.resizeRowsToContents, Qt.ConnectionType.QueuedConnection
     )

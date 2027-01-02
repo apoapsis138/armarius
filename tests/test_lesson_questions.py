@@ -1,11 +1,10 @@
 """Lessons on Plan Season: the tables a student picks a lesson or a teacher from,
-what a teacher is asked, and both planned at once (DE pp. 377-378)."""
+and both planned at once (DE pp. 377-378)."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 from conftest import writer_on
@@ -15,36 +14,38 @@ from lesson_kit import (
     JULIA,
     MARCUS,
     OTTO,
-    PLAYER,
     SG,
     STORYGUIDE,
     VEILED,
     a_saga,
     admit,
+    agreed,
     change,
     done,
     give,
     join,
     person,
+    planning_for,
+    request,
+    rows,
     scores,
+    table,
     trained,
     training,
 )
-from season_kit import SPRING, plans
+from season_kit import SPRING, planning, plans
 
 from armarius.calendarium import SeasonYear
-from armarius.catalog import load_definitive_edition
 from armarius.commands import SingleWriter
-from armarius.port import Asked, SectionView
-from armarius.port.forms import ActForm
-from armarius.port.plan_season import EditSeasonForm, PlanSeasonForm
-from armarius.seats import Viewer
+from armarius.port import Asked
+from armarius.port.plan_season import EditSeasonForm
 from armarius.store import SagaReader
 
-CATALOG = load_definitive_edition()
 SUMMER = SeasonYear("Summer", 1220)
 #: Whom Ana plays too.
 IDA = person("ida", "Ida", owner="ana")
+JOIN_OTTO = "join taught otto ab_awareness"
+PLAN_IDA = "plan taught ida ab_awareness"
 
 
 @pytest.fixture(name="path")
@@ -57,25 +58,6 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
     with writer_on(path) as single:
         admit(single)
         yield single
-
-
-def request(path: Path, form: ActForm, viewer: Viewer = PLAYER) -> Any:
-    with SagaReader.open(path) as saga:
-        found = form.request(saga, viewer, CATALOG)
-    assert found is not None
-    return found
-
-
-def planning_for(who: str = "marcus", **said: Any) -> PlanSeasonForm:
-    return PlanSeasonForm(character_id=who, **said)
-
-
-def table(asked: Asked, key: str) -> SectionView:
-    return next(each for each in asked.tables if each.key == key)
-
-
-def rows(asked: Asked, key: str) -> list[tuple[str, ...]]:
-    return [each.cells for each in table(asked, key).entries]
 
 
 @pytest.mark.parametrize("season", ["1220 Spring", "1220 Summer"])
@@ -112,13 +94,51 @@ def test_a_student_put_in_a_hidden_lesson_keeps_it_and_learns_only_a_name(
     said = repr(asked)
     for secret in ("veiled", "crypt", "Crypt"):
         assert secret not in said
+    # How long it lasts would tell how long a teacher they don't know of goes on.
+    (length,) = [each for each in asked.questions if each.key == "for"]
+    assert length.values == {"once", "several"}
 
 
-def agreed(form: Any, **said: Any) -> Any:
-    """The Command that the form's answers as they stand come to, but for `said`."""
+def test_a_run_that_goes_somewhere_hidden_later_is_told_of_as_one_that_is(
+    path: Path, writer: SingleWriter
+):
+    change(writer, path, "marcus", abilities=scores(awareness=1))
+    give(writer, path, place_id="library")
+    give(writer, path, season=SUMMER, place_id="crypt")
+    join(writer, path, actor=SG, until=3)
+    first, second = plans(path)
+    assert (first.place_id, second.place_id) == ("library", "crypt")
+    whole = request(
+        path,
+        planning_for(season=SPRING, changes=(first.id, second.id)),
+    )
+    asked = whole.asked({})
+    assert rows(asked, "lessons")[0] == ("Otto",)
+    assert "rypt" not in repr(asked)
+    # It keeps its goal, which the asker may not set anew.
+    (length,) = [each for each in asked.questions if each.key == "for"]
+    assert length.values == {"rest"}
+    done(writer, agreed(whole))
+    assert [each.goal for each in plans(path)] == [3, 3]
+
+
+def test_a_teacher_with_no_place_said_is_judged_where_they_would_be(
+    path: Path, writer: SingleWriter
+):
+    """Their covenant's Place, where a student is left from a lesson they gave
+    there before."""
+    change(writer, path, "veiled", covenant_id="home")
+    give(writer, path, "veiled", place_id="hall")
+    join(writer, path, "julia", SG, teacher_id="veiled")
+    done(writer, planning(path, SG, who="veiled", activity=None))
+    with SagaReader.open(path) as saga:
+        assert [x.player_id for x in saga.disclosures()] == ["ben"]
+    form = request(path, planning_for("ida"), STORYGUIDE)
+    said = {"activity": "taught", "lesson": "plan taught veiled ab_awareness"}
     asked = form.asked(said)
-    assert not asked.problem, asked.problem
-    return form.command({each.key: each.now for each in asked.questions} | said)
+    assert "(unsaid)" in {each.now for each in asked.questions}
+    assert "Ida's player will know Tytalus by name" in asked.advice
+    assert rows(asked, "could_teach")
 
 
 def test_a_student_joins_a_lesson_from_the_table(path: Path, writer: SingleWriter):
@@ -129,14 +149,14 @@ def test_a_student_joins_a_lesson_from_the_table(path: Path, writer: SingleWrite
         ("Otto", "Awareness", "+10 xp", "5", "A Library"),
     ]
     assert asked.problem == "Lesson: choose one."
-    done(writer, agreed(form, activity="taught", lesson="join otto"))
+    done(writer, agreed(form, activity="taught", lesson=JOIN_OTTO))
     plan = plans(path)[0]
     assert (plan.teacher_id, plan.place_id) == ("otto", "library")
 
     # Changing it opens on it, and the same again joins them to the next one.
     changed = request(path, EditSeasonForm(character_id="marcus", season=SPRING))
     opened = changed.asked({})
-    assert table(opened, "lessons").chosen == "join otto"
+    assert table(opened, "lessons").chosen == JOIN_OTTO
     assert not opened.problem and not opened.advice
     done(writer, agreed(changed))
     assert plans(path) == [plan]
@@ -171,8 +191,8 @@ def test_a_teacher_they_also_run_is_planned_with_them(path: Path, writer: Single
         ("Otto", "Awareness", "+10 xp", "Nothing planned"),
     ]
     (lesson,) = [each for each in asked.questions if each.key == "lesson"]
-    assert lesson.values == {"plan ida ab_awareness"}
-    said = {"activity": "taught", "lesson": "plan ida ab_awareness", "for": "several"}
+    assert lesson.values == {PLAN_IDA}
+    said = {"activity": "taught", "lesson": PLAN_IDA, "for": "several"}
     shown = form.asked(said)
     assert (shown.advice, shown.confirm) == ("", "")
     done(writer, agreed(form, **said))
@@ -182,6 +202,41 @@ def test_a_teacher_they_also_run_is_planned_with_them(path: Path, writer: Single
         ] * 2
 
 
+def test_a_hidden_student_is_warned_of_though_nobody_learns_their_name_yet(
+    path: Path, writer: SingleWriter
+):
+    """A player who joins later, or while the form is open, is told of them."""
+    change(writer, path, "veiled", abilities=scores())
+    give(writer, path)
+    form = request(path, planning_for("veiled"), STORYGUIDE)
+    said = {"activity": "taught", "lesson": JOIN_OTTO}
+    warned = form.asked(said)
+    assert warned.advice == (
+        "☞ The player of anyone who joins this lesson will know Tytalus by name. "
+        "Nothing else of theirs is shown."
+    )
+    assert warned.confirm == ""
+    join(writer, path, "julia", BEN)
+    done(writer, agreed(form, **said))
+    with SagaReader.open(path) as saga:
+        assert [(x.record_id, x.player_id) for x in saga.disclosures()] == [
+            ("veiled", "ben")
+        ]
+    kept = request(
+        path, EditSeasonForm(character_id="veiled", season=SPRING), STORYGUIDE
+    )
+    assert kept.asked({}).advice == ""
+    # Nobody else can come to a lesson with one place.
+    change(writer, path, "ida", abilities=scores(awareness=5), covenant_id="home")
+    give(writer, path, "ida", season=SUMMER, activity=training(AWARENESS))
+    alone = request(path, planning_for("veiled", season=SUMMER), STORYGUIDE)
+    picked = {"activity": "trained", "lesson": "join trained ida ab_awareness"}
+    assert "☞ Ida's player will know" in alone.asked(picked).advice
+    change(writer, path, "ida", owner="", known=True)
+    alone = request(path, planning_for("veiled", season=SUMMER), STORYGUIDE)
+    assert alone.asked(picked).advice == ""
+
+
 def test_a_lesson_warns_of_every_name_it_makes_known(path: Path, writer: SingleWriter):
     """What it then saves is what it warned of, and nobody is warned of somebody
     they can't read."""
@@ -189,7 +244,7 @@ def test_a_lesson_warns_of_every_name_it_makes_known(path: Path, writer: SingleW
     give(writer, path)
     join(writer, path, "julia", BEN)
     form = request(path, planning_for("veiled"), STORYGUIDE)
-    said = {"activity": "taught", "lesson": "join otto"}
+    said = {"activity": "taught", "lesson": JOIN_OTTO}
     warned = form.asked(said)
     assert warned.confirm == "Save and Reveal"
     assert warned.advice == (

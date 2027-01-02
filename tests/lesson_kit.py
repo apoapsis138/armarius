@@ -9,6 +9,7 @@ from typing import Any
 from conftest import MAY_CAST, new_saga
 from season_kit import planning
 
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
@@ -19,6 +20,9 @@ from armarius.commands import (
     Seat,
     SingleWriter,
 )
+from armarius.port import Asked, SectionView
+from armarius.port.forms import ActForm
+from armarius.port.plan_season import PlanSeasonForm
 from armarius.records import (
     AbilityXp,
     Activity,
@@ -31,6 +35,7 @@ from armarius.records import (
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
+CATALOG = load_definitive_edition()
 ANA, BEN, SG, OTHER = Seat("ana"), Seat("ben"), Seat("sg"), Seat("other")
 AWARENESS = PlanSubject(ability_id="ab_awareness")
 TEACHING_IT = PlanSubject(ability_id="ab_teaching")
@@ -144,3 +149,29 @@ def change(writer: SingleWriter, path: Path, who: str, **said: Any) -> None:
     read = RecordsRead({who: stored.version})
     record = replace(stored.record, **said)
     done(writer, Put(actor=SG, read=read, record=record, words="Changed."))
+
+
+def request(path: Path, form: ActForm, viewer: Viewer = PLAYER) -> Any:
+    with SagaReader.open(path) as saga:
+        found = form.request(saga, viewer, CATALOG)
+    assert found is not None
+    return found
+
+
+def planning_for(who: str = "marcus", **said: Any) -> PlanSeasonForm:
+    return PlanSeasonForm(character_id=who, **said)
+
+
+def table(asked: Asked, key: str) -> SectionView:
+    return next(each for each in asked.tables if each.key == key)
+
+
+def rows(asked: Asked, key: str) -> list[tuple[str, ...]]:
+    return [each.cells for each in table(asked, key).entries]
+
+
+def agreed(form: Any, **said: Any) -> Any:
+    """The Command that the form's answers as they stand come to, but for `said`."""
+    asked = form.asked(said)
+    assert not asked.problem, asked.problem
+    return form.command({each.key: each.now for each in asked.questions} | said)

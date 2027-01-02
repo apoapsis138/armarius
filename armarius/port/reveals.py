@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import dataclass
+
 from ..commands import Reveal
-from ..records import TROUPE, UNNAMED
+from ..records import TROUPE, UNNAMED, Character
 
 
 def reveal_told(told: Reveal, *, joining: bool = False) -> str:
@@ -18,3 +21,29 @@ def reveal_told(told: Reveal, *, joining: bool = False) -> str:
     return (
         f"☞ {whose} will know {name} by name{later}. Nothing else of theirs is shown."
     )
+
+
+@dataclass(frozen=True, slots=True)
+class Exposed:
+    """Hidden characters whose names a lesson tells."""
+
+    #: To those who are in it already.
+    now: tuple[Reveal, ...] = ()
+    #: To nobody who is in it, but to whoever joins it.
+    later: tuple[Character, ...] = ()
+
+
+def told_by_lessons(lessons: Iterable[Exposed]) -> tuple[str, ...]:
+    """The warnings of all those lessons, each once. One of somebody told of now
+    speaks of whoever joins too."""
+    every = tuple(lessons)
+    now = {each.hidden.id for one in every for each in one.now}
+    said = [reveal_told(each, joining=True) for one in every for each in one.now]
+    said += [
+        f"☞ The player of anyone who joins this lesson will know "
+        f"{who.name or UNNAMED} by name. Nothing else of theirs is shown."
+        for one in every
+        for who in one.later
+        if who.id not in now
+    ]
+    return tuple(dict.fromkeys(said))

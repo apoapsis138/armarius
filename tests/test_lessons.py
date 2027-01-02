@@ -443,6 +443,9 @@ def test_one_who_plans_for_both_plans_both_at_once_or_neither(
     assert_refused_unchanged(
         writer, path, both(ANA, teacher_ruling=away), reason="not permitted"
     )
+    # Nor do they learn by trying it what else is wrong.
+    alone = replace(both(ANA, teacher_ruling=away), teaches=None)
+    assert_refused_unchanged(writer, path, alone, reason="not permitted")
     # What stops the student leaves the teacher with no plan either.
     change(writer, path, "marcus", abilities=scores(awareness=5))
     assert_refused_unchanged(writer, path, both(ANA), match="a higher score")

@@ -372,11 +372,11 @@ def _is_covered(lesson: Lesson, context: RuleContext) -> bool:
         for each in _class(lesson, context)
         if (line := _felt(teacher, by=each)) and line.amount
     )
-    covered = bothered[: _people_covered(teacher)]
+    covered = bothered[: people_covered(teacher)]
     return any(each.id == context.character.id for each in covered)
 
 
-def _people_covered(teacher: RuleContext) -> int:
+def people_covered(teacher: RuleContext) -> int:
     """How many others their Parma Magica can protect: one for each point, if
     they can use it (DE p. 169)."""
     parma = usable_parma(teacher)

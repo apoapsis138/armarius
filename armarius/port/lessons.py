@@ -16,7 +16,6 @@ from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..commands import (
     RecordsRead,
-    Reveal,
     Students,
     known_to,
     lesson_among,
@@ -24,10 +23,12 @@ from ..commands import (
     revealed_among,
     students_by_teacher,
 )
+from ..commands.season_plans import home_place
 from ..commands.season_work import when
 from ..records import (
     ARTS,
     LESSONS,
+    TROUPE,
     UNNAMED,
     Activity,
     Character,
@@ -54,9 +55,10 @@ from ..rules import (
     time_lost,
     unexposed,
 )
-from ..seats import Viewer, seen
+from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads, Stored
 from .forms import actor_for
+from .reveals import Exposed
 from .sheet import SeenContext
 from .subject import Subject, character_read
 
@@ -125,12 +127,14 @@ class _ToGive:
 
 
 @dataclass(frozen=True, slots=True)
-class _Teacher:
-    """Somebody who may be able to teach, as the viewer reads them."""
+class Other:
+    """Anyone else alive, as the viewer reads them: whoever might teach, or learn."""
 
     viewed: SeenContext
     version: int
     plans: Mapping[SeasonYear, Stored[SeasonPlan]]
+    #: Where a new plan of theirs is if none is said.
+    home_place: str | None
 
     @property
     def context(self) -> RuleContext:
@@ -145,6 +149,9 @@ class _Teacher:
         plan = self.plans.get(season)
         return plan.record.days_away if plan else 0
 
+    def lost(self, season: SeasonYear) -> TimeLost:
+        return time_lost(self.context.character, season, self.days_away(season))
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Lessons:
@@ -158,7 +165,7 @@ class Lessons:
     #: How many days of each season they are away.
     days_away: Mapping[SeasonYear, int]
     given: tuple[_ToGive, ...]
-    teachers: Mapping[str, _Teacher]
+    others: Mapping[str, Other]
     #: Whoever has a teacher already, one who gives them no lesson now included.
     students: Mapping[str, Students]
     #: The Players who know each hidden character by name, by their id.
@@ -185,7 +192,7 @@ class Lessons:
     ) -> tuple[CouldTeach, ...]:
         found = [
             (teacher.context.character.covenant_id, row)
-            for teacher in self.teachers.values()
+            for teacher in self.others.values()
             if (row := self._able(teacher, season, subject))
         ]
         home = self.home.id if self.home else None
@@ -207,17 +214,32 @@ class Lessons:
                 return lesson
         return None
 
-    def reveals(self, lesson: Lesson, *, anew: bool) -> tuple[Reveal, ...]:
-        """Whom it would tell of whom by name that they come to it, or that it is
-        given `anew` with them in it, leaving out whoever the viewer can't read."""
+    def exposes(self, lesson: Lesson, *, anew: bool) -> Exposed:
+        """Whose names it would tell that they come to it, or that it is given
+        `anew` with them in it, leaving out whoever the viewer can't read."""
         me = self.context.character
-        others = [each.context.character for each in (lesson.teacher, *lesson.students)]
-        shown = {me.id, *self.teachers}
-        return tuple(
+        people = (each.context.character for each in (lesson.teacher, *lesson.students))
+        others = [each for each in people if each.id != me.id]
+        shown = {me.id, *self.others}
+        now = tuple(
             each
             for each in revealed_among(self.known_to, me, others, anew=anew)
             if each.hidden.id in shown and each.shared_with.id in shown
         )
+        students = {me.id, *(each.id for each in others)} - {
+            lesson.teacher.context.character.id
+        }
+        if len(students) >= places_in(lesson.teacher.context, lesson.activity):
+            return Exposed(now)
+        told = {each.hidden.id for each in now}
+        later = tuple(
+            each
+            for each in ((me, *others) if anew else (me,))
+            if each.id in shown - told
+            and not can_read(TABLE, each)
+            and TROUPE not in self.known_to.get(each.id, ())
+        )
+        return Exposed(now, later)
 
     def to_plan(
         self,
@@ -227,30 +249,55 @@ class Lessons:
         place_id: str | None,
     ) -> Lesson | None:
         """The lesson that teacher would give, were it planned, with whoever is
-        left of one they gave there before."""
-        teacher = self.teachers[teacher_id]
+        left of one they gave there before. None is where they are if it isn't
+        said."""
+        teacher = self.others[teacher_id]
         plan = SeasonPlan(
             id="",
             character_id=teacher_id,
             year=season.year,
             season=season.season,
             activity=gives,
-            place_id=place_id,
+            place_id=place_id or teacher.home_place,
         )
         there = InLesson(context=teacher.context, days_away=teacher.days_away(season))
         students = self.students.get(teacher_id, ())
         return lesson_among(plan, there, students, self.context.character.id)
 
-    def teacher_to_plan(
-        self, teacher_id: str, viewer: Viewer
+    def students_in(self, given: SeasonPlan) -> tuple[InLesson, ...]:
+        """Everyone in the lesson the character would give by `given`, saved or
+        not."""
+        me = InLesson(context=self.context, days_away=given.days_away)
+        students = self.students.get(given.character_id, ())
+        lesson = lesson_among(given, me, students, given.character_id)
+        return lesson.students if lesson else ()
+
+    def could_learn(self, lesson: Lesson, takes: Activity) -> tuple[Other, ...]:
+        """Whoever the viewer may plan for that has nothing planned then, and
+        could join it."""
+        season = lesson.season
+        found = [
+            each
+            for each in self.others.values()
+            if each.is_run
+            and not is_incapacitated(each.context.character)
+            and not ((held := each.plans.get(season)) and held.record.activity)
+            and not season_hindrance(
+                replace(each.context, lesson=lesson), takes, each.lost(season)
+            )
+        ]
+        return tuple(sorted(found, key=_by_their_name))
+
+    def other_to_plan(
+        self, who_id: str, viewer: Viewer
     ) -> tuple[Subject, tuple[SeasonPlan, ...]]:
         """Them and their plans, as `viewer`, who may plan for them, read them."""
-        teacher = self.teachers[teacher_id]
+        teacher = self.others[who_id]
         plans = teacher.plans.values()
         read = {each.record.id: each.version for each in plans}
         who = Subject(
             viewed=teacher.viewed,
-            read=RecordsRead({teacher_id: teacher.version} | read),
+            read=RecordsRead({who_id: teacher.version} | read),
             actor=actor_for(viewer),
         )
         return who, tuple(each.record for each in plans)
@@ -301,7 +348,7 @@ class Lessons:
         )
 
     def _able(
-        self, teacher: _Teacher, season: SeasonYear, subject: PlanSubject | None
+        self, teacher: Other, season: SeasonYear, subject: PlanSubject | None
     ) -> CouldTeach | None:
         """None for one who can teach them nothing, or gives a lesson then
         already."""
@@ -394,8 +441,10 @@ def read_lessons(
             home=home.record if home and isinstance(home.record, Covenant) else None,
             days_away={at: each.record.days_away for at, each in own.items()},
             given=tuple(each for each in given if each),
-            teachers={
-                who.id: _Teacher(*read, plans.get(who.id, {}))
+            others={
+                who.id: Other(
+                    *read, plans.get(who.id, {}), home_place(viewer, saga, who)
+                )
                 for who in (stored.record for stored in saga.find(Character))
                 if who.id != character_id
                 and has_days(who)
@@ -404,6 +453,11 @@ def read_lessons(
             students=students_by_teacher(saga, context),
             known_to=known_to(saga),
         )
+
+
+def _by_their_name(one: Other) -> tuple[str, str]:
+    who = one.context.character
+    return who.name.casefold(), who.id
 
 
 def _by_name(row: JoinableLesson | CouldTeach) -> tuple[str, str]:

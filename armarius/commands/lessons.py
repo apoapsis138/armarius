@@ -64,19 +64,7 @@ def students_of(saga: SagaReads, given: SeasonPlan) -> list[SeasonPlan]:
     found = saga.season_plans(
         teacher_id=given.character_id, in_season=(given.year, given.season)
     )
-    return [each.record for each in found if _is_in(given, each.record)]
-
-
-def _is_in(given: SeasonPlan, plan: SeasonPlan) -> bool:
-    """Whether `plan`, of a student of whoever gives `given`, is to be in it."""
-    return bool(
-        not plan.applied
-        and given.activity
-        and plan.activity
-        and given.activity.is_lesson_of(plan.activity)
-        and (plan.year, plan.season) == (given.year, given.season)
-        and plan.place_id == given.place_id
-    )
+    return [each.record for each in found if given.is_joined_by(each.record)]
 
 
 def students_by_teacher(
@@ -121,7 +109,7 @@ def lesson_among(
         students=tuple(
             who
             for plan, who in students
-            if _is_in(given, plan)
+            if given.is_joined_by(plan)
             and plan.character_id not in left_out
             and has_days(who.context.character)
         ),

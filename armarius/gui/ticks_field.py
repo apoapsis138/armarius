@@ -16,7 +16,7 @@ from .themes import Palette
 from .widgets.ledgers import rows_model, rows_view
 
 #: How many rows show before the table scrolls.
-_SHOWN = 8
+SHOWN = 8
 
 
 def ticks_field(
@@ -31,7 +31,7 @@ def ticks_field(
     numeric = {columns.index(each) for each in listed.numeric_columns}
     words = [place for place in range(len(columns)) if place not in numeric]
     model = rows_model(columns, [(e.key, e.cells) for e in entries], numeric)
-    view = rows_view(model, p, lambda _key: None, stretch=words[-1], shown=_SHOWN)
+    view = rows_view(model, p, lambda _key: None, stretch=words[-1], shown=SHOWN)
     view.setAccessibleName(listed.title)
     for column in range(1, len(columns)):
         view.setColumnWidth(column, view.columnWidth(column) + M)

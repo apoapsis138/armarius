@@ -59,6 +59,9 @@ LISTS: Final[Mapping[str, str]] = {
     "Social Status": "Social Statuses",
 }
 
+#: The value of picking no character from a list of them.
+NOBODY: Final = "nobody"
+
 #: The longest name of a choice that fits an empty blank.
 _NAME_FITS: Final = 40
 

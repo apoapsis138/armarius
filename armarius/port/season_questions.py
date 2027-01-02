@@ -47,6 +47,7 @@ from ..store import SagaReads
 from .entry_choices import Asking, listed_ability
 from .forms import Question
 from .lessons import Lessons
+from .reveals import Exposed
 from .sheet import Entry, Fact, Group, SeasonKind, SectionView, Summary, with_text
 from .subject import Subject
 
@@ -69,6 +70,8 @@ class Began:
     activity: Activity | None = None
     book_id: str | None = None
     teacher_id: str | None = None
+    #: Whether their Parma Magica covered their students.
+    covers: bool = True
     #: The plans being changed, whatever they are of: that season's, and those of
     #: its run if they change too. Empty for a season with nothing planned.
     changes: tuple[SeasonPlan, ...] = ()
@@ -120,15 +123,15 @@ class Partner:
             self.plans,
             lambda plan: replace(
                 self.who.context,
-                lesson=self.lesson(when(plan), plan.place_id or both.place_id),
+                lesson=self.lesson(when(plan), plan.place_id),
             ),
         )
         name = self.who.character.name or UNNAMED
         return Refusal(f"{name}: {refusal}") if refusal else None
 
 
-def _tells_nothing(_: SeasonYear, __: str | None) -> tuple[str, ...]:
-    return ()
+def _exposes_nobody(_: SeasonYear, __: str | None) -> Exposed:
+    return Exposed()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -143,6 +146,9 @@ class Doing:
     knows_source: bool = True
     #: Whom they join; None for somebody they are with already.
     teacher_id: str | None = None
+    #: Whether it may be planned until done, which for a teacher or a Place that
+    #: not everyone knows of would tell how long they go on.
+    may_last: bool = True
     #: What their teacher is to be planned to give; None if that is planned.
     teaches: Activity | None = None
     #: Whether their Parma Magica covers their students; None for no teacher.
@@ -151,9 +157,11 @@ class Doing:
     #: Where the lesson they join is; None if they may be anywhere.
     where: str | None = None
     partner: Partner | None = None
-    #: Whom it would make known by name to others, in sentences, if they were to
-    #: spend that season so at that Place.
-    tells: Callable[[SeasonYear, str | None], tuple[str, ...]] = _tells_nothing
+    #: Whose names it would tell, if they were to spend that season so at that
+    #: Place.
+    exposes: Callable[[SeasonYear, str | None], Exposed] = _exposes_nobody
+    #: Who would share that season with them at that Place.
+    people: Callable[[SeasonYear, str | None], tuple[SectionView, ...]] | None = None
     #: What to know before answering, shown whatever is answered.
     tables: tuple[SectionView, ...] = ()
 
@@ -260,44 +268,56 @@ def _exposure_to(
 ) -> Asks:
     """The one or two of `subjects` it is to, starting from those it
     `had`."""
-    with_none = replace(listed, entries=(_ONE_ONLY, *listed.entries))
-    first = subject_key(had[0]) if had else ""
-    second = subject_key(had[1]) if len(had) > 1 else _ALONE
 
     def asks(asking: Asking, _: SeasonYear) -> Doing:
-        one = asking.picked(
-            Question(
-                key="first",
-                label="Experience in",
-                kind="pick",
-                now=first,
-                listing=listed,
-                opens="Experience In",
-            )
+        made = asked_exposure(asking, had, subjects, listed, "Experience in")
+        return Doing(
+            activity=Activity(name="exposure", subjects=made) if made else None
         )
-        learnt = [which_subject(asking, "first", subjects.get(one))]
-        other = asking.picked(
-            Question(
-                key="second",
-                label="…and in",
-                kind="pick",
-                now=second,
-                listing=with_none,
-                opens="And In",
-                note="One subject gets 2, or two get 1 each.",
-            )
-        )
-        if other != _ALONE:
-            learnt.append(which_subject(asking, "second", subjects.get(other)))
-        made = tuple(each for each in learnt if each is not None)
-        if len(made) < len(learnt):
-            return Doing()
-        if len({each.key for each in made}) < len(made):
-            asking.wrong("Pick two different subjects.")
-            return Doing()
-        return Doing(activity=Activity(name="exposure", subjects=made))
 
     return asks
+
+
+def asked_exposure(
+    asking: Asking,
+    had: tuple[PlanSubject, ...],
+    subjects: Mapping[str, PlanSubject],
+    listed: SectionView,
+    label: str,
+) -> tuple[PlanSubject, ...] | None:
+    """The one or two of `subjects` a season exposes them to; None while either is
+    missing, or if they are the same."""
+    one = asking.picked(
+        Question(
+            key="first",
+            label=label,
+            kind="pick",
+            now=subject_key(had[0]) if had else "",
+            listing=listed,
+            opens=label.title(),
+        )
+    )
+    learnt = [which_subject(asking, "first", subjects.get(one))]
+    other = asking.picked(
+        Question(
+            key="second",
+            label="…and in",
+            kind="pick",
+            now=subject_key(had[1]) if len(had) > 1 else _ALONE,
+            listing=replace(listed, entries=(_ONE_ONLY, *listed.entries)),
+            opens="And In",
+            note="One subject gets 2, or two get 1 each.",
+        )
+    )
+    if other != _ALONE:
+        learnt.append(which_subject(asking, "second", subjects.get(other)))
+    made = tuple(each for each in learnt if each is not None)
+    if len(made) < len(learnt):
+        return None
+    if len({each.key for each in made}) < len(made):
+        asking.wrong("Pick two different subjects.")
+        return None
+    return made
 
 
 #: The value of the book they read or the lesson they are in already, which the

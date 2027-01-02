@@ -199,7 +199,9 @@ from .lessons import (
     TEACHING_CITATION,
     TRAINING_CITATION,
     asks_whose_subject,
+    people_covered,
     places_in,
+    teacher_hindrance,
     unattended,
 )
 from .magical_traditions import (
@@ -740,6 +742,7 @@ __all__ = [
     "passes_with_time",
     "past_most_reputations",
     "pawns_in_words",
+    "people_covered",
     "personality_roll",
     "picks_apart",
     "places_in",
@@ -815,6 +818,7 @@ __all__ = [
     "take_starting_spell",
     "take_with_gifts",
     "takes_no_year",
+    "teacher_hindrance",
     "teaching_use",
     "time_lost",
     "times",

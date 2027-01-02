@@ -253,6 +253,8 @@ def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool
     if asked.ruling is not None and not _runs_the_character(viewer, asked, saga):
         return False
     plans_both = asked.teaches is not None and asked.teacher_id is not None
+    if asked.teacher_ruling is not None and not plans_both:
+        return False
     if plans_both and not _may_plan_season(viewer, asked.teachers_half(), saga):
         return False
     return _may_act_for(viewer, asked, saga)
