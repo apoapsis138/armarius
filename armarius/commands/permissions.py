@@ -239,6 +239,11 @@ def _may_act_for(
     return viewer.standing(stored.record) != "anyone"
 
 
+def _may_advance_season(viewer: Viewer, asked: AdvanceSeason, _: SagaReads) -> bool:
+    """A storyguide, and the host desktop alone with the faces of its dice."""
+    return viewer.role == "storyguide" and (not asked.entered or viewer == DESKTOP)
+
+
 def _may_change_typed(
     viewer: Viewer,
     asked: EditDiaryEntry | PutBackDiaryEntry | RemoveDiaryEntry,
@@ -482,7 +487,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Delete: _runs_the_character,
     SetPortrait: _may_act_for,
     Advance: _a_storyguide,
-    AdvanceSeason: _a_storyguide,
+    AdvanceSeason: _may_advance_season,
     RunDowntime: _a_storyguide,
     SetDate: _a_storyguide,
     UndoAdvance: _a_storyguide,

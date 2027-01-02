@@ -32,6 +32,8 @@ A character spends a season where their covenant stands, unless their [Season pl
 
 A Place with no aura of its own has the auras of the Place it is inside. One with an aura of its own has only its own. Where there is no aura at all, the Place is mundane.
 
+An aura helps or hinders a season of [studying raw vis](help:ways-vis-study) there, and a Divine one is what [Worship](help:ways-worship) teaches by. Both use the usual ratings, whatever the day.
+
 ### How the day changes an aura
 <!-- help: places-days -->
 

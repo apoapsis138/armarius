@@ -10,15 +10,15 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Ability, BarredFrom, Citation, PondersUnreadBooks
+from ..catalog import DE_BOOK, Ability, Citation, PondersUnreadBooks
 from ..records import Activity, Book, PlanGain, PlanSubject
 from .abilities import ability_held
 from .breakdown import Breakdown, Line
-from .context import Reading, RuleContext, StudyPart
+from .context import Reading, RuleContext
 from .counted_xp import ability_score
 from .ledger import label_of
-from .modifiers import collect_modifiers, facts_in_force
-from .season_study import own_gain, studied
+from .modifiers import facts_in_force
+from .season_study import away_from_art, own_gain, studied
 from .study import STUDY_CITATION, Study, StudyGain
 from .subjects import closed, is_language, subject_score
 from .time_lost import TimeLost
@@ -59,7 +59,7 @@ def reader_hindrance(context: RuleContext, activity: Activity) -> Hindrance | No
     if stops := (
         closed(context, subject)
         or _unstarted(context, subject)
-        or _away_from_art(context, activity)
+        or away_from_art(context, activity)
     ):
         return stops
     if reading is None:
@@ -208,34 +208,6 @@ def _unstarted(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
         return None
     words = "A Supernatural Ability needs a score of 1 before a book can teach it."
     return Hindrance(words=words, citation=READING_CITATION)
-
-
-def asks_presence(context: RuleContext) -> tuple[tuple[str, Citation], ...]:
-    """Each thing they hold that turns on whether an Art they read of is present,
-    and where it is printed (DE pp. 110 and 145)."""
-    away, there = (
-        collect_modifiers(
-            replace(context, study=StudyPart("reading", "learner", present)),
-            "source_quality",
-        )[0]
-        for present in (False, True)
-    )
-    helps = ((e.label, e.citation) for e in there if e not in away)
-    needs = (
-        (context.catalog.label(taken), entry.citation)
-        for entry, taken, fact in facts_in_force(context, BarredFrom)
-        if fact.target == "studying_arts_alone"
-    )
-    return (*helps, *needs)
-
-
-def _away_from_art(context: RuleContext, activity: Activity) -> Hindrance | None:
-    """What keeps them from reading of an Art that isn't present (DE p. 145)."""
-    if not activity.studies_art or activity.in_presence_of_art:
-        return None
-    return barred(
-        context, "studying_arts_alone", "reading of an Art away from its presence"
-    )
 
 
 def _useless(book: Book) -> Hindrance | None:

@@ -1017,10 +1017,13 @@ _V46 = (
     "CREATE INDEX diary_typed ON diary (about, removed_at) WHERE typed_id IS NOT NULL",
 )
 
+#: A season's plan may be to study vis, from lots it names. An older plan says none.
+_V47: tuple[str, ...] = ()
+
 #: A character may have an age from which the seasons before play are planned, and
 #: a Season plan a typed teacher or book. One kept without them reads as having
 #: none, as with `_V29`.
-_V47: tuple[str, ...] = ()
+_V48: tuple[str, ...] = ()
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -1070,4 +1073,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V45),
     _statements(_V46),
     _statements(_V47),
+    _statements(_V48),
 )

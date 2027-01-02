@@ -181,15 +181,25 @@ def _subjects(context: RuleContext, activity: Activity) -> str:
 
 
 def gains_named(
-    context: RuleContext, gained: tuple[PlanGain, ...], *, named: bool = True
+    context: RuleContext,
+    gained: tuple[PlanGain, ...],
+    *,
+    named: bool = True,
+    by_die: bool = False,
 ) -> str:
-    """ "+1 xp, +1 xp", or "Latin +1 xp, Magic Theory +1 xp"."""
+    """ "+1 xp, +1 xp", or "Latin +1 xp, Magic Theory +1 xp". What is still to be
+    settled `by_die` is "Ignem about +6 xp"."""
+    about = "about " if by_die else ""
     return ", ".join(
-        f"{subject_label(context, each.subject)} +{each.xp} xp"
+        f"{subject_label(context, each.subject)} {about}+{each.xp} xp"
         if named
-        else f"+{each.xp} xp"
+        else f"{about}+{each.xp} xp"
         for each in gained
     )
+
+
+def _gives(context: RuleContext, spent: PlannedSeason, *, named: bool = True) -> str:
+    return gains_named(context, spent.gained, named=named, by_die=spent.is_by_die)
 
 
 def _called(season: _Season) -> str:
@@ -208,7 +218,7 @@ def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView
             facts = [("Activity", "No plan yet")]
         facts.append(("Waiting on", all_of.waiting_on))
     if spent := season.spent:
-        gained = gains_named(context, spent.gained, named=not season.default)
+        gained = _gives(context, spent, named=not season.default)
         after = len(facts) + 1
         gives = "Gave" if spent.applied else "Would give"
         about = _subjects(context, spent.activity)
@@ -303,9 +313,9 @@ def _seasons_ahead(all_of: _Seasons, _: Subject, view: SectionView) -> SectionVi
                 _called(season),
                 f"✘ {spent.problem}" if spent.problem else subjects,
                 # Who teaches or makes a book learns something else than that is on.
-                gains_named(
+                _gives(
                     context,
-                    spent.gained,
+                    spent,
                     named=bool(spent.activity.exposure) or spent.activity.makes_book,
                 ),
                 spent.place or _NOWHERE,
@@ -352,7 +362,7 @@ def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
         facts = (Fact(label="Days away", value=days),) if days else ()
         return Summary(title=str(season.at), subtitle=_UNPLANNED, facts=facts)
     said = _called(season)
-    gained = gains_named(context, spent.gained, named=True)
+    gained = _gives(context, spent)
     facts = (
         ("Subject", _subjects(context, spent.activity)),
         ("Book", spent.book),
@@ -393,6 +403,7 @@ def _calendar(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView:
 def _marked(context: RuleContext, plan: PlannedSeason, standing: str) -> Entry:
     label = activity_label(plan.activity.name)
     xp = sum(each.xp for each in plan.gained)
+    about = "about " if plan.is_by_die else ""
     return Entry(
         key=str(plan.season),
         cells=(
@@ -400,7 +411,7 @@ def _marked(context: RuleContext, plan: PlannedSeason, standing: str) -> Entry:
             f"✘ {label}" if plan.problem else label,
             _subjects(context, plan.activity)
             if plan.problem
-            else f"+{xp} xp"
+            else f"{about}+{xp} xp"
             if xp
             else "",
         ),

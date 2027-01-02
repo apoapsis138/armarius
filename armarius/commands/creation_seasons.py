@@ -55,12 +55,12 @@ from .season_plans import (
 )
 from .season_work import when
 
-#: What a season before play may go to. To teach, or to make a book, takes somebody
-#: or something in the saga that the season would change.
+#: What a season before play may go to. To teach, to make a book or to study vis
+#: takes somebody or something in the saga that the season would change.
 BEFORE_PLAY: Final[tuple[ActivityName, ...]] = tuple(
     each
     for each in get_args(ActivityName)
-    if each not in LESSONS and each not in ("writing", "copying")
+    if each not in LESSONS and each not in ("writing", "copying", "vis_study")
 )
 _NOT_BY_SEASONS = "Their years before play aren't planned season by season."
 

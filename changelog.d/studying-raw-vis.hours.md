@@ -1,0 +1,1 @@
+**Studying raw vis.** Plan a season for a magus to study an Art from raw vis, and choose how many pawns come from each lot. As the season ends Armarius uses up the vis, throws the stress die and adds the aura, or asks for the dice you throw yourself. Free Study, Study Bonus, Study Requirement, Secondary Insight and Waster of Vis all count (DE pp. 29, 378).

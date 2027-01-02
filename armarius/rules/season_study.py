@@ -8,10 +8,12 @@ from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear, season_of
 from ..catalog import (
+    BarredFrom,
     Citation,
     GivesInsight,
     ImprovesOnceAYear,
     StudiesTogether,
+    StudySource,
 )
 from ..records import (
     SEASONS,
@@ -24,9 +26,9 @@ from ..records import (
     SeasonPlan,
 )
 from .breakdown import Breakdown
-from .context import RuleContext
+from .context import RuleContext, StudyPart
 from .ledger import joined
-from .modifiers import facts_in_force
+from .modifiers import collect_modifiers, facts_in_force
 from .study import (
     STUDY_CITATION,
     Study,
@@ -38,7 +40,7 @@ from .study import (
 )
 from .subjects import closed, is_first_learned, subject_label
 from .time_lost import NO_TIME_LOST, TimeLost
-from .traditions import Hindrance
+from .traditions import Hindrance, barred
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -136,6 +138,36 @@ def insight_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
         return Hindrance(words=picks.asked, citation=picks.citation)
     words = "Nothing they hold lets them pick other Arts to learn of."
     return Hindrance(words=words, citation=STUDY_CITATION)
+
+
+def asks_presence(
+    context: RuleContext, source: StudySource
+) -> tuple[tuple[str, Citation], ...]:
+    """Each thing they hold that turns on whether an Art they study from `source`
+    is present, and where it is printed (DE pp. 110 and 145)."""
+    away, there = (
+        collect_modifiers(
+            replace(context, study=StudyPart(source, "learner", present)),
+            "source_quality",
+        )[0]
+        for present in (False, True)
+    )
+    helps = ((e.label, e.citation) for e in there if e not in away)
+    needs = (
+        (context.catalog.label(taken), entry.citation)
+        for entry, taken, fact in facts_in_force(context, BarredFrom)
+        if fact.target == "studying_arts_alone"
+    )
+    return (*helps, *needs)
+
+
+def away_from_art(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """What keeps them from studying an Art that isn't present from a book or vis
+    (DE p. 145)."""
+    if activity.in_presence_of_art or not activity.studies_art:
+        return None
+    does = "reading of an Art" if activity.is_reading else "studying vis of an Art"
+    return barred(context, "studying_arts_alone", f"{does} away from its presence")
 
 
 def improved_already(context: RuleContext, activity: Activity) -> Hindrance | None:

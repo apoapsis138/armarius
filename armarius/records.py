@@ -978,6 +978,7 @@ ActivityName = Literal[
     "reading",
     "writing",
     "copying",
+    "vis_study",
     "practice",
     "adventure",
     "worship",
@@ -1182,6 +1183,19 @@ class BookWork(Kept):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class VisPawns(Kept):
+    """How many pawns are to be used of one lot of raw vis its holder has. The lot
+    may since be gone."""
+
+    lot_id: str
+    pawns: int
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.lot_id, "A lot of vis's id")
+        _check_up_to(self.pawns, "The pawns used of a lot", 1, MOST_PAWNS)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Activity(Kept):
     """What a season is spent at, and what it is spent learning."""
 
@@ -1196,6 +1210,8 @@ class Activity(Kept):
     #: Whether what one who trains another trains them in is the subject they
     #: have an Academic Concentration in (DE p. 69); None if nobody said.
     in_their_subject: bool | None = None
+    #: The raw vis they study from, each lot once; empty while none is chosen.
+    vis: tuple[VisPawns, ...] = ()
     #: How many points of its Source Quality go to each of `subjects`, in their
     #: order. Empty where nothing is shared out, as in Practice of one subject,
     #: which has them all.
@@ -1205,8 +1221,8 @@ class Activity(Kept):
     #: The Arts of the other kind that Secondary Insight gives them one experience
     #: in each of, beside the Art they study (DE pp. 106-107).
     secondary_insight_arts: tuple[Art, ...] = ()
-    #: Whether they read of an Art where it is present (DE p. 110), as a fire is
-    #: for Ignem.
+    #: Whether they study an Art from a book or vis where it is present (DE p.
+    #: 110), as a fire is for Ignem.
     in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
@@ -1250,10 +1266,32 @@ class Activity(Kept):
                 raise ValueError(
                     "Only one who trains another says whose subject it is."
                 )
+        self._check_vis()
         self._check_insight()
         _check_flag(self.in_presence_of_art, "in_presence_of_art")
-        if self.in_presence_of_art and not (self.is_reading and self.studies_art):
-            raise ValueError("Only one who reads of an Art is in its presence.")
+        if self.in_presence_of_art and not (self.studies_art and not self.is_taken):
+            raise ValueError(
+                "Only one who studies an Art from a book or vis is in its presence."
+            )
+
+    def _check_vis(self) -> None:
+        if not self.studies_vis:
+            if self.vis:
+                raise ValueError("Only one who studies raw vis says which.")
+            return
+        if self.subjects[0].art is None:
+            raise ValueError("Raw vis teaches only an Art.")
+        if len(self.vis) > MOST_VIS_LOTS:
+            raise ValueError(f"A season uses at most {MOST_VIS_LOTS} lots of vis.")
+        _check_distinct([each.lot_id for each in self.vis], "vis")
+
+    @property
+    def studies_vis(self) -> bool:
+        return self.name == "vis_study"
+
+    @property
+    def pawns_of_vis(self) -> int:
+        return sum(each.pawns for each in self.vis)
 
     def _check_insight(self) -> None:
         picks = self.secondary_insight_arts
@@ -1270,8 +1308,9 @@ class Activity(Kept):
 
     @property
     def studies_art(self) -> bool:
-        """Whether it is learning an Art from a book or a teacher."""
-        return self.name in ("reading", "taught") and self.subjects[0].art is not None
+        """Whether it is learning an Art from a book, a teacher or raw vis."""
+        learns = self.name in ("reading", "taught", "vis_study")
+        return learns and self.subjects[0].art is not None
 
     @property
     def learnt(self) -> tuple[PlanSubject, ...]:
@@ -1322,7 +1361,8 @@ class Activity(Kept):
     def is_only_planned(self) -> bool:
         """Whether nobody does it by default, as it needs something said of the one
         season."""
-        return self.is_given or self.turns_on_others or self.name == "adventure"
+        says_more = self.studies_vis or self.name == "adventure"
+        return self.is_given or self.turns_on_others or says_more
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
