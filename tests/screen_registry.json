@@ -135,7 +135,7 @@
 {"screen": "tab/covenant/History", "help": "covenant", "moment": 8},
 {"screen": "tab/covenant/Inventory", "help": "covenant", "moment": 8},
 {"screen": "tab/covenant/Laboratories", "help": "covenant", "moment": 8},
-{"screen": "tab/covenant/Library", "help": "tab-cov-library", "moment": 3},
+{"screen": "tab/covenant/Library", "help": "tab-cov-library", "moment": 8},
 {"screen": "tab/covenant/Manage", "help": "covenant", "moment": 8},
 {"screen": "tab/covenant/Manors", "help": "tab-cov-manors", "left": "supplement only, waits for Lords of Men"},
 {"screen": "tab/covenant/Overview", "help": "tab-cov-overview", "moment": 8},

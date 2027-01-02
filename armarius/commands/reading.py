@@ -101,9 +101,16 @@ def _others(saga: SagaReads, who: Character, book: Book) -> Iterator[SeasonPlan]
         plan = each.record
         if plan.character_id == who.id or plan.missed:
             continue
-        # Nobody who is dead, or not in play, is to read anything.
-        if plan.applied or has_days(saga.get(Character, plan.character_id).record):
+        reader = saga.get(Character, plan.character_id).record
+        # Nobody is to read a book they no longer have, or while they are dead or
+        # not in play.
+        if plan.applied or (_has(reader, book) and has_days(reader)):
             yield plan
+
+
+def _has(who: Character, book: Book) -> bool:
+    """Whether it is theirs to read, as their own or their covenant's."""
+    return book.holder_id in (who.id, who.covenant_id)
 
 
 def with_their_book(

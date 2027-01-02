@@ -27,6 +27,7 @@ DiaryKind = Literal[
     "aside",
     "bound",
     "book",
+    "book given",
     "change",
     "change by storyguide",
     "condition",
@@ -73,6 +74,7 @@ DIARY_KINDS: Final[Mapping[DiaryKind, KindRow]] = MappingProxyType(
         # That it was rolled says that an aura fell short.
         "bound": _KEPT,
         "book": _TOLD_BOOKKEEPING,
+        "book given": _TOLD,
         # A change a player asked for, in words that they may have sent.
         "change": _TOLD_BOOKKEEPING,
         # What the writer makes of one that a storyguide asked for, whose words may
@@ -119,7 +121,8 @@ def row_of(kind: str | None) -> KindRow:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DiarySource:
     """The teacher or the books that a line names apart from whom it is about, so
-    that it outlives them: of a season, a plan for one, or a book's deletion."""
+    that it outlives them: of a season, a plan for one, or a book given away or
+    deleted."""
 
     #: At least one, with "" for one whose id another has taken.
     record_ids: frozenset[str]

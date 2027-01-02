@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from test_gui_saga_content import choose, entry_ids, house_rules, made, page
+from test_reading import LETTERED, SUMMA
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
@@ -368,7 +369,7 @@ def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: P
     titles = answers(window, add, mend, lambda box: press(_form(box), "Delete"))
     said = words(_shown(window))
     assert "Books (1)" in said and "✘ Corrupted" in said and "Unknown" in said
-    for label in ("Edit", "Delete"):
+    for label in OWN_ACTS:
         assert not button_of(_shown(window), label, "books").isEnabled()
     press_on(_shown(window), "Add Book", "books")
     assert "Books (2)" in words(_shown(window))
@@ -380,7 +381,7 @@ def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: P
     click_row(_shown(window), "The Burnt Codex")
     assert "✘ Corrupted, so nobody can learn from it." in _inspected(window)
     menu = _menu_at(_table_of(window, "Books"), "The Burnt Codex")
-    assert _items(menu) == ["Edit", "Delete", "---", "Add Book"]
+    assert _items(menu) == [*OWN_ACTS, "---", "Add Book"]
     menu.actions()[0].trigger()
     menu.close()
     QApplication.processEvents()
@@ -392,6 +393,48 @@ def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: P
     press_on(_shown(window), "Delete", "books")
     assert list(books()) == ["The Burnt Codex"]
     assert titles == ["Add a Book", "Edit The Burnt Codex", "Are you sure?"]
+
+
+@pytest.mark.shows("tab/character/Inventory | Inventory: Give (books)")
+@pytest.mark.shows(
+    "tab/character/Inventory | Inspector: books held and reading preview"
+)
+def test_a_book_says_how_what_it_gives_is_made_up_and_is_given(
+    window: MainWindow, sagas: Path
+):
+    learned = replace(GUNNAR, abilities=LETTERED)
+    book = replace(SUMMA, covenant_id=None, character_id=GUNNAR.id)
+    path = saga(sagas, records=(learned, WREN, book))
+    _inventory(window, path)
+
+    def cancel(box: QDialog) -> None:
+        _form(box).reject()
+
+    def give(box: QDialog) -> None:
+        form = _form(box)
+        pick(form, "To", WREN.id)
+        press(form, "Give")
+
+    titles = answers(window, cancel, give)
+    click_row(_shown(window), SUMMA.title)
+    assert "Book's Quality: +7 (DE p. 378)" in _inspected(window)
+
+    def by_menu() -> None:
+        menu = _menu_at(_table_of(window, "Books"), SUMMA.title)
+        menu.actions()[_items(menu).index("Give to…")].trigger()
+        menu.close()
+
+    def by_button() -> None:
+        press_on(_shown(window), "Give to…", "books")
+
+    for holder, ask in ((GUNNAR, by_menu), (WREN, by_button)):
+        ask()
+        QApplication.processEvents()
+        with SagaReader.open(path) as reader:
+            (book,) = (each.record for each in reader.find(Book))
+        assert book.character_id == holder.id
+    assert titles == [f"Give {SUMMA.title}"] * 2
+    assert SUMMA.title not in words(_shown(window))
 
 
 @pytest.mark.shows("tab/worksheet/Equipment")
