@@ -83,22 +83,6 @@ def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
     assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 45
 
 
-def test_an_entry_typed_in_an_older_saga_gets_an_id_to_be_changed_by(tmp_path: Path):
-    path = new_saga(tmp_path, Character(id="ch-1", name="Darius"))
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        today = saga.info().date
-        keep_line(tx, today, "ana", "Ana's.", {"ch-1"}, as_player=True, kind="typed")
-        keep_line(tx, today, "", "Studied.", {"ch-1"}, kind="season")
-    set_user_version(path, 44)
-    with SagaStore.open(path) as saga:
-        typed, season = saga.diary()
-        assert (season.words, season.typed, season.brief) == ("Studied.", None, None)
-        assert typed.typed and len(typed.typed.id) == 32
-        with saga.write() as tx:
-            tx.remove_entry("ch-1", typed.typed.id, "ana", as_player=True)
-        assert saga.typed_in_use("ch-1") == 0 and len(saga.diary()) == 2
-
-
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
     """Nothing else about the character changes, a spell included."""
     tough = TakenEntry(id="vf_tough")

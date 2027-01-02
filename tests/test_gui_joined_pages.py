@@ -273,7 +273,7 @@ def test_a_player_keeps_their_diary_through_the_host(
         if each.accessibleName() == "Search Diary"
     ]
     QTest.keyClicks(search, "lamp")
-    unread = "The Diary can't be read while the host is out of reach."
+    unread = "The Diary can't be read from the host now."
     assert wait_until(lambda: unread in words(window.page()))
     _reconnect(window, line)
     assert wait_until(

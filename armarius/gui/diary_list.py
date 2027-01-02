@@ -221,8 +221,9 @@ class DiaryList(QWidget):
             key = keys[was.index(key)] if key in was else key
         picks.clear_listed(KEY)
         picks.add({Pick(KEY, each.key): each for each in listed.entries})
-        if not listed.columns:
-            rows: QWidget = dim_line(listed.empty, self.p)
+        if not listed.entries:
+            rows: QWidget = (said := dim_line(listed.empty, self.p))
+            said.setWordWrap(True)
         else:
             rows = row_table(listed, self.p, picks, self.ask, stretch=2)
         if key and keys:

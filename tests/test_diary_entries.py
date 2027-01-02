@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -16,6 +17,7 @@ import pytest
 from conftest import assert_refused_unchanged, damage_saga, keep_line, new_saga
 from hypothesis import given
 from hypothesis import strategies as st
+from older_saga_kit import set_user_version
 from seat_permissions_kit import (
     ANA,
     ANAS,
@@ -42,7 +44,6 @@ from armarius.commands import (
     Put,
     PutBackDiaryEntry,
     RecordsRead,
-    Refused,
     RefusedFor,
     RemoveDiaryEntry,
     Seat,
@@ -287,10 +288,10 @@ def test_an_entry_sent_as_its_character_changes_hands_is_judged_by_who_has_them(
         )
         *refused, added = [writer.submit(each) for each in asked]
         assert isinstance(first.result(10), Applied)
-        for each in refused:
-            answer = each.result(10)
-            assert isinstance(answer, Refused) and answer.reason == "not permitted"
         assert isinstance(added.result(10), Applied)
+        for each in refused:
+            answered = partial(each.result, 10)
+            assert_refused_unchanged(writer, path, answered, reason="not permitted")
     assert [each.actor for each in held(path)] == ["ana", "ben"]
 
 
@@ -639,3 +640,19 @@ def test_an_entry_with_half_its_marks_is_damage(path: Path, marks: str):
     damage_saga(path, f"UPDATE diary SET {marks}")
     with pytest.raises(Exception, match="damaged"):
         held(path)
+
+
+def test_an_entry_typed_in_an_older_saga_gets_an_id_to_be_changed_by(tmp_path: Path):
+    path = new_saga(tmp_path, Character(id="ch-1", name="Darius"))
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        today = saga.info().date
+        keep_line(tx, today, "ana", "Ana's.", {"ch-1"}, as_player=True, kind="typed")
+        keep_line(tx, today, "", "Studied.", {"ch-1"}, kind="season")
+    set_user_version(path, 44)
+    with SagaStore.open(path) as saga:
+        typed, season = saga.diary()
+        assert (season.words, season.typed, season.brief) == ("Studied.", None, None)
+        assert typed.typed and len(typed.typed.id) == 32
+        with saga.write() as tx:
+            tx.remove_entry("ch-1", typed.typed.id, "ana", as_player=True)
+        assert saga.typed_in_use("ch-1") == 0 and len(saga.diary()) == 2
