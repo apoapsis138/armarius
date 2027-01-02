@@ -6,6 +6,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 
 from ..records import (
+    MAX_CHOICE_LENGTH,
+    RULED_QUALITY,
     AbilityKey,
     CharacterType,
     NonBlankText,
@@ -77,6 +79,13 @@ class Ability(CatalogEntry):
     copying_detail: str = ""
     #: Whether working at it is labor, which wounds stop (DE p. 405).
     is_craft: bool = False
+    #: The Source Qualities a storyguide may give its Practice beside the usual one
+    #: (DE p. 377).
+    practice_qualities: tuple[int, ...] = ()
+    #: Whether Worship teaches it, and what fills its blank then, such as the
+    #: "Church" of an Organization Lore (DE p. 378).
+    is_worship: bool = False
+    worship_detail: str = ""
     #: Whether using a Supernatural one may take getting through Magic
     #: Resistance, and whether being given such a one opens this to its holder
     #: (DE p. 158).
@@ -99,6 +108,19 @@ class Ability(CatalogEntry):
         with naming("tends"):
             if len({*self.tends}) != len(self.tends):
                 raise ValueError("must not name one cause twice")
+        with naming("practice_qualities"):
+            least, most = RULED_QUALITY["practice"]
+            for quality in self.practice_qualities:
+                if not least <= check_int(quality, "a Source Quality") <= most:
+                    raise ValueError(f"a Source Quality is from {least} to {most}")
+            if len({*self.practice_qualities}) != len(self.practice_qualities):
+                raise ValueError("must not name one twice")
+        with naming("worship_detail"):
+            check_trimmed(self.worship_detail, "worship_detail")
+            if len(self.worship_detail) > MAX_CHOICE_LENGTH:
+                raise ValueError(f"at most {MAX_CHOICE_LENGTH} characters")
+        if self.worship_detail and not self.is_worship:
+            raise ValueError("only what Worship teaches has a worship_detail")
         if self.house is not None:
             with naming("house"):
                 check_catalog_id(self.house, "House id")

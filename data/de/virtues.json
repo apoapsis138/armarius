@@ -2836,11 +2836,9 @@
           "words": "They are between 10 and 20 years old."
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Most of their time is spent as their master decides",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "name": "practices_their_craft"
         }
       ]
     },

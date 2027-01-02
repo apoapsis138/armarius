@@ -31,8 +31,8 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .entry_choices import Asking
 from .forms import Answer, Asked, FormRequest, actor_for
-from .plan_season import BY_RULE, BY_RULE_ENTRY, pick_activity
-from .season_questions import SOLITARY, Asks
+from .plan_season import BY_RULE, BY_RULE_ENTRY, OFFERED, pick_activity
+from .season_questions import Asks
 
 DEFAULT_PLANS: Final = "Default Plans"
 DEFAULT_PLANS_LEAD: Final = "For characters without a player."
@@ -107,7 +107,7 @@ class SagaDefaultForm:
         season = season_of(info.date)
         asks: dict[ActivityName, Asks] = {
             name: each.usual(context, was if was and was.name == name else None)
-            for name, each in SOLITARY.items()
+            for name, each in OFFERED.items()
             if each.usual
         }
 

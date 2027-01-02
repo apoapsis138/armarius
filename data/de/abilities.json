@@ -43,6 +43,11 @@
       "name": "Area Lore: {region}",
       "type": "general",
       "needs_experience": true,
+      "practice_qualities": [
+        5,
+        6,
+        7
+      ],
       "specialties": [
         "geography",
         "history",
@@ -297,6 +302,7 @@
       "name": "Concentration",
       "type": "general",
       "needs_experience": false,
+      "is_worship": true,
       "specialties": [
         "spell concentration",
         "reading",
@@ -339,6 +345,9 @@
       "name": "Craft: {type}",
       "type": "general",
       "needs_experience": false,
+      "practice_qualities": [
+        5
+      ],
       "is_craft": true,
       "text": "A general term for countless Abilities, all dealing with handiwork of some type. In general, Craft Abilities are distinguished by the material they work with, although you may also take a Craft Ability that allows the character to work with several materials in one specific way. You may purchase Craft more than once, choosing a different one each time. Skill in one Craft does not imply skill in any others. City and Guild contains more detailed information about Craft Abilities and their use, in Chapter 4.\n\n*Specialties:* as appropriate to the craft.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -864,6 +873,9 @@
       "name": "Living Language: {language}",
       "type": "general",
       "needs_experience": true,
+      "practice_qualities": [
+        8
+      ],
       "specialties": [
         "poetry",
         "prose",
@@ -972,6 +984,7 @@
       "name": "Music",
       "type": "general",
       "needs_experience": false,
+      "is_worship": true,
       "specialties": [
         "sing",
         "compose",
@@ -988,6 +1001,8 @@
       "name": "Organization Lore: {organization}",
       "type": "general",
       "needs_experience": true,
+      "is_worship": true,
+      "worship_detail": "Church",
       "specialties": [
         "personalities",
         "history",
@@ -1107,6 +1122,9 @@
       "name": "Profession: {type}",
       "type": "general",
       "needs_experience": false,
+      "practice_qualities": [
+        5
+      ],
       "copying_detail": "Scribe",
       "text": "The ability to do a job which does not involve making something. Examples include jongleur, marshal, reeve, sailor, steward, teamster, and washerwoman.\n\n*Specialties* depend on the profession.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",

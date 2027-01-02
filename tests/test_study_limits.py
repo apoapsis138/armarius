@@ -230,6 +230,29 @@ def test_magian_lineage_shares_with_its_other_abilities_but_none_they_cant_use(
 
 
 @pytest.mark.parametrize(
+    ("subjects", "shares", "gave"),
+    [
+        ((THEORY,), (), {"ab_magic_theory": 4, "ab_magic_lore": 2}),
+        ((THEORY, AWARENESS), (2, 2), {"ab_magic_theory": 2, "ab_awareness": 2}),
+    ],
+)
+def test_practice_of_one_thing_alone_is_dedicated_to_it(
+    tmp_path: Path,
+    subjects: tuple[PlanSubject, ...],
+    shares: tuple[int, ...],
+    gave: dict[str, int],
+):
+    lineage = taken(
+        "vf_major_magian_lineage",
+        first_ability="ab_magic_theory",
+        second_ability="ab_magic_lore",
+        third_ability="ab_magic_lore",
+    )
+    doing = Activity(name="practice", subjects=subjects, shares=shares)
+    assert spent(tmp_path, magus(lineage), {"activity": doing}) == gave
+
+
+@pytest.mark.parametrize(
     ("studied", "picks", "gave"),
     [
         ("creo", FOUR_FORMS, {"creo": 13} | the_same(FOUR_FORMS, 1)),

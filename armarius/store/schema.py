@@ -1003,8 +1003,12 @@ _V44 = (
     "CREATE INDEX teaching_request_teacher ON teaching_request (teacher_id)",
 )
 
+#: A Season plan may have a Source Quality its storyguide gave. One kept without it
+#: reads as having none, as with `_V29`.
+_V45: tuple[str, ...] = ()
+
 #: An entry somebody typed has an id of its own, which says nothing of the others.
-_V45 = (
+_V46 = (
     "ALTER TABLE diary ADD COLUMN typed_id TEXT",
     "ALTER TABLE diary ADD COLUMN brief TEXT CHECK (json_valid(brief))",
     "UPDATE diary SET typed_id = lower(hex(randomblob(16))), version = 1 "
@@ -1012,7 +1016,6 @@ _V45 = (
     "CREATE UNIQUE INDEX diary_typed_id ON diary (typed_id) WHERE typed_id IS NOT NULL",
     "CREATE INDEX diary_typed ON diary (about, removed_at) WHERE typed_id IS NOT NULL",
 )
-
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -1060,4 +1063,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V43),
     _statements(_V44),
     _statements(_V45),
+    _statements(_V46),
 )

@@ -24,6 +24,7 @@ from armarius.records import (
     SagaDate,
     SagaInfo,
     SagaSource,
+    SeasonPlan,
     Secret,
     SourceEntry,
     TeachingRequest,
@@ -63,6 +64,13 @@ def path_fixture(tmp_path: Path) -> Path:
             covenant_id="cov-1",
         ),
         replace(watching("ch-1"), place_id="place-1", book_id="book-1"),
+        SeasonPlan(
+            id="roof",
+            character_id="ch-1",
+            year=1221,
+            season="Winter",
+            activity=Activity(name="other", subjects=(HUNT,), what="mending the roof"),
+        ),
         Character(id="ch-2", name="Trianoma"),
         TeachingRequest(
             id="request-2",

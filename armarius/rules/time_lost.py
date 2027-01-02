@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Final, Literal
 
@@ -40,8 +40,20 @@ class TimeLost:
     halved: bool = False
     #: Whether wounds kept them from labor for a month of it.
     no_labor: bool = False
-    #: Whether wounds alone left them no month of it.
-    all_to_wounds: bool = False
+    #: How many months wounds alone took.
+    months_hurt: int = 0
+    #: Whether wounds would halve it, had they been away for none of it.
+    hurt_halves: bool = False
+
+    @property
+    def all_to_wounds(self) -> bool:
+        """Whether wounds alone left them no month of it."""
+        return self.months_hurt >= MONTHS_IN_SEASON
+
+    @property
+    def to_wounds_alone(self) -> TimeLost:
+        """It without the days they were away."""
+        return replace(self, months=self.months_hurt, halved=self.hurt_halves)
 
     @property
     def ratios(self) -> tuple[RatioLine, ...]:
@@ -90,12 +102,14 @@ def time_lost(character: Character, season: SeasonYear, days_away: int = 0) -> T
     are away."""
     hurt = days_hurt_in(character, season)
     moderate, severe = (hurt.moderate, hurt.severe) if hurt else (0, 0)
-    lost = min(severe + days_away, days_in(season))
+    whole = days_in(season)
+    lost = min(severe + days_away, whole)
     return TimeLost(
         months=min(lost // DAYS_IN_MONTH, MONTHS_IN_SEASON),
-        halved=min(moderate, days_in(season) - lost) >= DAYS_IN_MONTH,
+        halved=min(moderate, whole - lost) >= DAYS_IN_MONTH,
         no_labor=moderate + severe >= DAYS_IN_MONTH,
-        all_to_wounds=severe // DAYS_IN_MONTH >= MONTHS_IN_SEASON,
+        months_hurt=min(severe // DAYS_IN_MONTH, MONTHS_IN_SEASON),
+        hurt_halves=min(moderate, whole - min(severe, whole)) >= DAYS_IN_MONTH,
     )
 
 

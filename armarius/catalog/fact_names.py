@@ -8,7 +8,7 @@ from functools import partial
 from types import MappingProxyType
 from typing import Any, ClassVar, Final, Literal, cast
 
-from .shapes import Authored, BadField, check_trimmed
+from .shapes import Authored, BadField, check_trimmed, folded
 
 #: What a Virtue or Flaw may say is so of its holder, each a class in `conditions`.
 FactName = Literal[
@@ -41,6 +41,7 @@ FactName = Literal[
     "hungers_for_vis",
     "held_by_turns",
     "teaches_for_work",
+    "practices_their_craft",
     "ponders_unread_books",
     "bound_to_aura",
     "studies_together",
@@ -51,11 +52,28 @@ FactName = Literal[
 ]
 
 
+#: What says when a fact is so, and what says only how far it goes.
+_WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
+_HOW_FAR: Final = frozenset({"creation_only", "most_score", "share"})
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NamedFact(Authored):
     """A shape that is written with its `name`."""
 
     name: ClassVar[FactName]
+
+    def says_as(self, other: NamedFact, *, as_far: bool = False) -> bool:
+        """Whether the two say the same, whenever each is so, and if `as_far` go
+        equally far."""
+        return self._said(as_far) == other._said(as_far)
+
+    def _said(self, as_far: bool) -> tuple[object, ...]:
+        unsaid = _WHENEVER if as_far else _WHENEVER | _HOW_FAR
+        said = {each.name: getattr(self, each.name) for each in fields(self)}
+        if "detail" in said:
+            said["detail"] = folded(said["detail"])
+        return self.name, *(said[key] for key in said if key not in unsaid)
 
 
 def facts_by_name[Named: NamedFact](

@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from ..catalog import TeachesForWork
+from ..catalog import Ability, PracticesTheirCraft, TeachesForWork
 from ..diary_lines import Activity as DiaryActivity
 from ..diary_lines import Brief
 from ..records import (
@@ -30,6 +30,7 @@ from .lessons import (
     learner_hindrance,
     lesson_effort,
     teacher_hindrance,
+    unattended,
 )
 from .making import (
     copier_hindrance,
@@ -39,6 +40,16 @@ from .making import (
 from .modifiers import facts_in_force
 from .reading import reader_gains, reader_hindrance
 from .season_study import improved_already
+from .shared_out import (
+    adventure_gains,
+    adventure_hindrance,
+    practice_effort,
+    practice_gains,
+    practice_hindrance,
+    unready_adventure,
+    worship_gains,
+    worship_hindrance,
+)
 from .study import StudyStop, add_experience, stopped_at
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
@@ -79,6 +90,10 @@ def _work(_: RuleContext) -> SeasonUse:
 
 def _free(_: RuleContext) -> SeasonUse:
     return "free"
+
+
+def _worship(_: RuleContext) -> SeasonUse:
+    return "worship"
 
 
 def teaching_use(context: RuleContext) -> SeasonUse:
@@ -170,6 +185,45 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         effort=lambda context, doing: "study",
         diary="Teaching & Writing",
     ),
+    "practice": _Doing(
+        name="Practice",
+        label="Practice in {}",
+        use=_free,
+        hindrance=practice_hindrance,
+        gains=practice_gains,
+        effort=practice_effort,
+        diary="Study",
+    ),
+    "adventure": _Doing(
+        name="Adventure",
+        label="Adventure, learning {}",
+        use=_free,
+        hindrance=adventure_hindrance,
+        # Days away are those of the Adventure itself (DE p. 379).
+        gains=lambda context, doing, lost: adventure_gains(
+            context, doing, lost.to_wounds_alone
+        ),
+        effort=lambda context, doing: "none",
+        diary="Adventure",
+    ),
+    "worship": _Doing(
+        name="Worship",
+        label="Worship, learning {}",
+        use=_worship,
+        hindrance=worship_hindrance,
+        gains=worship_gains,
+        effort=lambda context, doing: "study",
+        diary="Other",
+    ),
+    "other": _Doing(
+        name="Other work",
+        label="Other work, with Exposure to {}",
+        use=_work,
+        hindrance=lambda context, doing: unexposed(context, doing.subjects),
+        gains=lambda context, doing, lost: exposure(context, doing.subjects, lost),
+        effort=lambda context, doing: "none",
+        diary="Work",
+    ),
 }
 
 
@@ -189,6 +243,19 @@ def season_hindrance(
         or doing.hindrance(context, activity)
         or kept_from(doing.effort(context, activity), lost)
     )
+
+
+def unsettled(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """What they still need before the season ends, though they can plan it without:
+    somebody in the lesson they give, or the whole of an Adventure shared out."""
+    return unattended(context, activity) or unready_adventure(context, activity)
+
+
+def words_of_lost(activity: Activity, lost: TimeLost) -> str:
+    """Why they learned less, as `TimeLost.words`. An Adventure takes nothing for
+    the days they were away on it."""
+    counts = lost.to_wounds_alone if activity.name == "adventure" else lost
+    return counts.words
 
 
 def season_gains(
@@ -239,9 +306,12 @@ def group_default(plans: DefaultPlans, group: DefaultGroup) -> Activity | None:
     return each[group]
 
 
-def chosen_default(context: RuleContext) -> Activity | None:
+def chosen_default(
+    context: RuleContext, lost: TimeLost = NO_TIME_LOST
+) -> Activity | None:
     """What a storyguide set for a season nobody planned, if they could spend one
-    so: for them, or for everyone like them who has no player and has the Ability."""
+    so with that much of it lost: for them, or for everyone like them who has no
+    player and has the Ability."""
     who = context.character
     saga_s = group_default(context.saga.default_plans, default_group(who))
     held = {each.key for each in who.abilities if each.xp}
@@ -251,38 +321,59 @@ def chosen_default(context: RuleContext) -> Activity | None:
     ):
         saga_s = None
     for chosen in (who.default_plan, saga_s):
-        if chosen and season_hindrance(context, chosen) is None:
+        if chosen and season_hindrance(context, chosen, lost) is None:
             return chosen
     return None
 
 
-def default_activity(context: RuleContext) -> Activity | None:
+def default_activity(
+    context: RuleContext, lost: TimeLost = NO_TIME_LOST
+) -> Activity | None:
     """What they do with a season nobody planned: what a storyguide set, or
     Exposure to Magic Theory for a magus and to their best Ability that is no
     language for anyone else, or for a magus whom that could teach no more this
-    year, the first by name of several as good. None if they have nothing they
-    could learn so."""
+    year, the first by name of several as good. One whose master has them at a
+    craft practices that. None if they have nothing they could learn so, with that
+    much of it lost."""
     character = context.character
-    if chosen := chosen_default(context):
+    if chosen := chosen_default(context, lost):
         return chosen
     theory = context.catalog.magus_default() if character.type == "magus" else None
-    likely = [PlanSubject(ability_id=theory.id)] if theory else []
-    if character.type != "magus" or any(
-        each.key in context.improved_this_year for each in likely
+    learns = PlanSubject(ability_id=theory.id) if theory else None
+    likely = [Activity(name="exposure", subjects=(learns,))] if learns else []
+    if character.type != "magus" or (
+        learns and learns.key in context.improved_this_year
     ):
+        best = _best_first(context)
+        practices = any(True for _ in facts_in_force(context, PracticesTheirCraft))
         likely = [
-            PlanSubject(ability_id=held.id, detail=held.detail)
-            for held in sorted(
-                (each for each in character.abilities if each.xp),
-                key=lambda each: (
-                    -ability_score(context, each),
-                    label_of(context, "abilities", each.id, each.detail).casefold(),
-                ),
-            )
-            if not is_language(context, held.id)
+            Activity(name="practice", subjects=(each,))
+            for each in best
+            if practices and _is_craft(context, each)
         ]
-    each_alone = (Activity(name="exposure", subjects=(one,)) for one in likely)
-    return next((a for a in each_alone if season_hindrance(context, a) is None), None)
+        likely += [Activity(name="exposure", subjects=(each,)) for each in best]
+    return next((a for a in likely if not season_hindrance(context, a, lost)), None)
+
+
+def _best_first(context: RuleContext) -> list[PlanSubject]:
+    """Each Ability they have experience in that is no language."""
+    held = sorted(
+        (each for each in context.character.abilities if each.xp),
+        key=lambda each: (
+            -ability_score(context, each),
+            label_of(context, "abilities", each.id, each.detail).casefold(),
+        ),
+    )
+    return [
+        PlanSubject(ability_id=each.id, detail=each.detail)
+        for each in held
+        if not is_language(context, each.id)
+    ]
+
+
+def _is_craft(context: RuleContext, subject: PlanSubject) -> bool:
+    ability = context.catalog.get(subject.ability_id) if subject.ability_id else None
+    return isinstance(ability, Ability) and ability.is_craft
 
 
 def has_reached(context: RuleContext, activity: Activity, goal: int) -> bool:
@@ -325,8 +416,13 @@ def activity_label(name: ActivityName) -> str:
 def season_label(context: RuleContext, activity: Activity) -> str:
     """What they do, in a sentence: "Exposure to Magic Theory and Awareness".
     Work on a book is only named, as not everyone who reads this may know of it."""
-    label = ACTIVITIES[activity.name].label
-    return label if activity.makes_book else label.format(_subjects(context, activity))
+    doing = ACTIVITIES[activity.name]
+    if activity.makes_book:
+        return doing.label
+    if not activity.subjects:
+        return doing.name
+    said = doing.label.format(_subjects(context, activity))
+    return f"{said} ({activity.what})" if activity.what else said
 
 
 def _subjects(context: RuleContext, activity: Activity) -> str:
