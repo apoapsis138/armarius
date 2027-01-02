@@ -275,6 +275,8 @@ def test_what_a_books_author_has_is_named_only_to_who_may_read_them(tmp_path: Pa
     quality = ("Book's Quality", 7)
     assert lines(ANA, "Night") == [quality, ("Hard to learn from", -4)]
     assert lines(RUNS, "Night") == [quality, ("Incomprehensible", -4)]
+    other = Viewer("other", "storyguide")
+    assert lines(other, "Night") == [quality, ("Hard to learn from", -4)]
     assert lines(ANA, "Owls") == [quality, ("Incomprehensible", -4)]
 
 

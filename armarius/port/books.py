@@ -147,7 +147,8 @@ def _made_up(
     context: RuleContext, made: Mapping[PlanSubject, Breakdown | None]
 ) -> Breakdown | None:
     """How what the book gives in any one of the subjects is made up. A line that
-    isn't the same for them all names its own."""
+    isn't the same for them all names its own, and then only the lines are to be
+    shown: their sum is what no one of them gives."""
     told = {each: found.lines for each, found in made.items() if found}
     if not told:
         return None

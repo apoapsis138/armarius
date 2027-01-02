@@ -750,7 +750,7 @@
 {"screen": "tab/character/Inventory", "part": "Inspector: carried weapons and armor", "kind": "inspector", "id": "gap 29", "on_screen": true, "test": "tests/test_gui_inventory.py::test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row"},
 {"screen": "tab/character/Inventory", "part": "Inspector: combat totals of carried weapons and armor", "kind": "inspector", "moment": 4},
 {"screen": "tab/character/Inventory", "part": "Inspector: enchanted devices and effects", "kind": "inspector", "id": "gap 30", "moment": 5},
-{"screen": "tab/character/Inventory", "part": "Inspector: books held and reading preview", "kind": "inspector", "id": "gap 31", "on_screen": true, "test": "tests/test_gui_inventory.py::test_books_are_listed_added_changed_and_deleted"},
+{"screen": "tab/character/Inventory", "part": "Inspector: books held and reading preview", "kind": "inspector", "id": "gap 31", "on_screen": true, "test": "tests/test_gui_inventory.py::test_a_book_says_how_what_it_gives_is_made_up_and_is_given"},
 {"screen": "tab/character/Inventory", "part": "Inspector: item Cost, Quantity, description and name", "kind": "inspector", "id": "gap 71", "on_screen": true, "test": "tests/test_gui_inventory.py::test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row"},
 {"screen": "tab/character/Inventory", "part": "Inspector: item Points", "kind": "inspector", "moment": 8},
 {"screen": "tab/character/Inventory", "part": "Inspector: items that are not weapons or armor", "kind": "inspector", "id": "gap 72", "on_screen": true, "test": "tests/test_gui_inventory.py::test_gear_is_listed_with_what_it_weighs_and_moved_in_its_row"},

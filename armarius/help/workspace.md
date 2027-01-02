@@ -711,7 +711,7 @@ The character's player and their storyguide make these changes. Right-click a ro
 
 A character who is In Play can [spend a season reading](help:ways-reading) any book they own, or one of their covenant's. Choose a book to see in the Inspector what a season with it **Would give** them, or **✘** and why it would give nothing. Plan the season in their **Planning** chapter.
 
-Below that is how the experience is made up: the book's Quality, then each thing that changes it, such as Book Learner. **Gain Limit** is what a summa's Level holds back, since it takes nobody past that score (DE p. 378). This covers only what the book is about, and not what Elemental Magic or the like adds in other subjects. **Hard to learn from** is something its author has, when they are someone you can't read about. A signature alone doesn't say what it is.
+The Inspector also lists how **Would give** is made up: the book's Quality, then each thing that changes it, such as Book Learner. **Gain Limit** is what a summa's Level holds back, since it takes nobody past that score (DE p. 378). This covers only what the book is about, and not what Elemental Magic or the like adds in other subjects. **Hard to learn from** is something its author has, when they are someone you can't read about. A signature alone doesn't say what it is.
 
 ### Writing and copying a book
 <!-- help: making-books -->

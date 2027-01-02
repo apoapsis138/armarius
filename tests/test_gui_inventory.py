@@ -7,7 +7,6 @@ import re
 from dataclasses import replace
 from html import unescape
 from pathlib import Path
-from typing import Any
 
 import pytest
 from conftest import saga_snapshot
@@ -83,8 +82,6 @@ KNIGHT = replace(
 )
 LEATHER = "Metal Reinforced Leather, full"
 OWN_ACTS = ["Edit", "Delete", "Give to…"]
-#: What makes the covenant's book Gunnar's.
-HIS: dict[str, Any] = {"covenant_id": None, "character_id": GUNNAR.id}
 LEFT = Qt.MouseButton.LeftButton
 
 
@@ -399,11 +396,15 @@ def test_books_are_listed_added_changed_and_deleted(window: MainWindow, sagas: P
 
 
 @pytest.mark.shows("tab/character/Inventory | Inventory: Give (books)")
+@pytest.mark.shows(
+    "tab/character/Inventory | Inspector: books held and reading preview"
+)
 def test_a_book_says_how_what_it_gives_is_made_up_and_is_given(
     window: MainWindow, sagas: Path
 ):
     learned = replace(GUNNAR, abilities=LETTERED)
-    path = saga(sagas, records=(learned, WREN, replace(SUMMA, **HIS)))
+    book = replace(SUMMA, covenant_id=None, character_id=GUNNAR.id)
+    path = saga(sagas, records=(learned, WREN, book))
     _inventory(window, path)
 
     def cancel(box: QDialog) -> None:
@@ -417,10 +418,17 @@ def test_a_book_says_how_what_it_gives_is_made_up_and_is_given(
     titles = answers(window, cancel, give)
     click_row(_shown(window), SUMMA.title)
     assert "Book's Quality: +7 (DE p. 378)" in _inspected(window)
-    for holder in (GUNNAR, WREN):
+
+    def by_menu() -> None:
         menu = _menu_at(_table_of(window, "Books"), SUMMA.title)
         menu.actions()[_items(menu).index("Give to…")].trigger()
         menu.close()
+
+    def by_button() -> None:
+        press_on(_shown(window), "Give to…", "books")
+
+    for holder, ask in ((GUNNAR, by_menu), (WREN, by_button)):
+        ask()
         QApplication.processEvents()
         with SagaReader.open(path) as reader:
             (book,) = (each.record for each in reader.find(Book))
