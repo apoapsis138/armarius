@@ -58,6 +58,7 @@ from ..records import (
     TakenEntry,
     VisHunger,
     VisLot,
+    VisPawns,
     Wound,
 )
 from .viewer import Standing, Viewer
@@ -315,8 +316,9 @@ FIELDS: Table = {
     ),
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open(
-        "name", "subjects", "exposure", "with_specialty", "in_their_subject"
+        "name", "subjects", "exposure", "with_specialty", "in_their_subject", "vis"
     ),
+    VisPawns: _open("lot_id", "pawns"),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
     DefaultPlans: _open("magi", "companions", "grogs"),

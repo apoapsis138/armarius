@@ -2767,6 +2767,15 @@
       "verified": true,
       "text": "When you use raw vis you waste one quarter (rounded up) of the pawns you apply. The lost raw vis does not apply to the magical effect being enacted but does count toward the total number of botch dice you must roll if you roll a zero. You must use a third again as many pawns as usual when casting a ritual spell, and if you want to improve an Art score by studying raw vis, you must use a third again as many pawns as usual. This Flaw applies to all occasions on which you use vis, including certamen, laboratory work, and boosting penetration. Wasted pawns count toward the maximum number you can use at one time. For example, if you would normally use 12 pawns, you must use 16, and 4, one quarter of those you use, are wasted. If you would normally need 10 pawns, you must use 14, because 4 pawns are wasted.",
       "summary": "A quarter (rounded up) of vis used is wasted, so a third more pawns needed for everything; wasted pawns count against limits.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "vis_to_study",
+          "change": "increase",
+          "numerator": 1,
+          "denominator": 3
+        }
+      ],
       "not_applied": [
         {
           "effect": "Waste one quarter (rounded up) of raw vis used in spells, certamen, and boosting Penetration; wasted pawns add botch dice and count against limits",
@@ -2777,11 +2786,6 @@
           "effect": "Waste one quarter (rounded up) of raw vis used in laboratory work (requiring a third more pawns; wasted pawns count against limits)",
           "moment": "A laboratory season",
           "rules": "Laboratory work"
-        },
-        {
-          "effect": "Waste one quarter (rounded up) of raw vis used when studying raw vis (requiring a third more pawns)",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },

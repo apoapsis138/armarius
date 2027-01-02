@@ -64,6 +64,7 @@ from .context import (
     OtherPerson,
     Reading,
     RuleContext,
+    ThrownForVis,
     check_claimed,
 )
 from .counted_xp import (
@@ -452,6 +453,7 @@ from .vis_hunger import (
     vis_for_hunger,
     without_ended_hungers,
 )
+from .vis_study import pawns_to_study, vis_study_total
 from .wounds import (
     WOUND_CITATION,
     aggravated,
@@ -557,6 +559,7 @@ __all__ = [
     "StartsReputation",
     "Sway",
     "SystemDice",
+    "ThrownForVis",
     "TimeLost",
     "TimeOfLife",
     "Today",
@@ -782,6 +785,7 @@ __all__ = [
     "passes_with_time",
     "past_most_reputations",
     "pawns_in_words",
+    "pawns_to_study",
     "people_covered",
     "personality_roll",
     "picks_apart",
@@ -877,6 +881,7 @@ __all__ = [
     "vis_for_hunger",
     "vis_handed_over",
     "vis_in_order",
+    "vis_study_total",
     "vis_words",
     "with_copy_ids",
     "with_every_roll",

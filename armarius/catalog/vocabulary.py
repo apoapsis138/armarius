@@ -48,6 +48,7 @@ TotalKind = Literal[
     "source_quality",
     "advancement_total",
     "experience_gained",
+    "vis_to_study",
 ]
 
 
@@ -103,7 +104,7 @@ SCORED_TOTALS: Final[frozenset[TotalKind]] = frozenset({"formulaic_casting"})
 #: The totals whose rule works a ratio. Another joins once its rule does, so no
 #: entry can ask for one that would go unheeded.
 RATIO_TOTALS: Final[frozenset[TotalKind]] = frozenset(
-    {"soak", "formulaic_casting", "lab_total", *STUDY_TOTALS}
+    {"soak", "formulaic_casting", "lab_total", "vis_to_study", *STUDY_TOTALS}
 )
 
 
@@ -112,7 +113,7 @@ ART_TOTALS: Final[frozenset[TotalKind]] = frozenset({"formulaic_casting", "lab_t
 
 
 #: Those no amount is added to by what a character holds.
-RATIO_ONLY: Final[frozenset[TotalKind]] = frozenset({"lab_total"})
+RATIO_ONLY: Final[frozenset[TotalKind]] = frozenset({"lab_total", "vis_to_study"})
 
 
 #: The most either number of a ratio may be. The books print none past 10.

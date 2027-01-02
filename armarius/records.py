@@ -978,6 +978,7 @@ ActivityName = Literal[
     "reading",
     "writing",
     "copying",
+    "vis_study",
 ]
 
 #: Each way of giving a lesson, and what its students do (DE pp. 377-378).
@@ -1161,6 +1162,19 @@ class BookWork(Kept):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class VisPawns(Kept):
+    """How many pawns are to be used of one lot of raw vis its holder has. The lot
+    may since be gone."""
+
+    lot_id: str
+    pawns: int
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.lot_id, "A lot of vis's id")
+        _check_up_to(self.pawns, "The pawns used of a lot", 1, MOST_PAWNS)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Activity(Kept):
     """What a season is spent at, and what it is spent learning."""
 
@@ -1175,6 +1189,8 @@ class Activity(Kept):
     #: Whether what one who trains another trains them in is the subject they
     #: have an Academic Concentration in (DE p. 69); None if nobody said.
     in_their_subject: bool | None = None
+    #: The raw vis they study from, each lot once; empty while none is chosen.
+    vis: tuple[VisPawns, ...] = ()
 
     def __post_init__(self) -> None:
         if self.makes_book:
@@ -1203,6 +1219,26 @@ class Activity(Kept):
                 raise ValueError(
                     "Only one who trains another says whose subject it is."
                 )
+        self._check_vis()
+
+    def _check_vis(self) -> None:
+        if not self.studies_vis:
+            if self.vis:
+                raise ValueError("Only one who studies raw vis says which.")
+            return
+        if self.subjects[0].art is None:
+            raise ValueError("Raw vis teaches only an Art.")
+        if len(self.vis) > MOST_VIS_LOTS:
+            raise ValueError(f"A season uses at most {MOST_VIS_LOTS} lots of vis.")
+        _check_distinct([each.lot_id for each in self.vis], "vis")
+
+    @property
+    def studies_vis(self) -> bool:
+        return self.name == "vis_study"
+
+    @property
+    def pawns_of_vis(self) -> int:
+        return sum(each.pawns for each in self.vis)
 
     @property
     def is_given(self) -> bool:
@@ -1249,6 +1285,8 @@ def is_same_activity(one: Activity | None, other: Activity | None) -> bool:
 def _check_default(activity: Activity | None) -> None:
     if activity and (activity.is_given or activity.turns_on_others):
         raise ValueError("A lesson or a book is planned for one season or run.")
+    if activity and activity.studies_vis:
+        raise ValueError("Raw vis is chosen for the one season that uses it.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

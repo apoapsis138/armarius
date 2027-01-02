@@ -171,7 +171,7 @@ from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
 from .season_plans import DaysAway, PlanSeason, SeasonRuling, SetDefaultPlan, Went
-from .season_work import LacksPlan, lacking_plans
+from .season_work import LacksPlan, lacking_plans, vis_throws
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
@@ -478,5 +478,6 @@ __all__ = [
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
     "untaken",
+    "vis_throws",
     "why_no_run",
 ]

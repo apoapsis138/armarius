@@ -38,7 +38,15 @@ from ..records import (
     SagaInfo,
     SeasonPlan,
 )
-from ..rules import NO_AURA, RuleContext, days_hurt_after, days_hurt_words
+from ..rules import (
+    NO_AURA,
+    DieSource,
+    EnteredDice,
+    NeedDie,
+    RuleContext,
+    days_hurt_after,
+    days_hurt_words,
+)
 from ..seats import DESKTOP, Viewer, names_known, runs_all
 from .bound import bound_due, waiting_to_stay_well
 from .command import (
@@ -59,10 +67,11 @@ from .due import Due, DueSource, Offered, SeasonStep, SeasonWorking
 from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
-from .season_work import order_of, spend_season, unready
+from .season_work import order_of, spend_season, unready, vis_throws
 from .vis_hunger import vis_hunger_due
 
 _CALENDAR_ENDS: Final = f"The calendar ends with the year {LAST_YEAR}."
+_WAITS_FOR_DICE: Final = "A roll already waits for its dice, so the date rests here."
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record. What passes with time comes after all that can stop the move
@@ -92,6 +101,7 @@ class _Mover:
         *,
         own_dice: bool = False,
         request_id: str = "",
+        entered: tuple[int, ...] = (),
     ) -> None:
         self._change = change
         self._actor = actor
@@ -99,6 +109,7 @@ class _Mover:
         self._rolled_for: str | None = None
         #: Whether each die that falls due is left for the host to throw.
         self._own_dice = own_dice
+        self._entered = _entered(change, entered) if entered else None
         self._working = SeasonWorking(
             change.saga,
             self._put,
@@ -108,6 +119,7 @@ class _Mover:
             drop=self._drop,
             add=self._add,
             tell=self._enter,
+            dice_for=self._dice_for,
         )
         #: Whether anything was put since the last Diary entry.
         self._untold = False
@@ -185,6 +197,18 @@ class _Mover:
         found = self._change.saga.look_up(record_id)
         return found is not None and self._change.viewer.runs(found.record)
 
+    def _dice_for(self, record_id: str) -> DieSource:
+        if self._entered is not None and self._host_throws_for(record_id):
+            return self._entered
+        return self._change.dice
+
+    def waits_for_season_dice(self) -> bool:
+        """Whether the season's work throws a die the host is still to enter."""
+        return self._entered is None and any(
+            self._host_throws_for(each.who.id)
+            for each in vis_throws(self._change.saga, self._change.catalog)
+        )
+
     def _offers(self, offered: Offered) -> bool:
         """Give the roll to whoever asked for the move, as one they made. Not
         for a character they don't run: they may not spend for them, nor know
@@ -210,7 +234,7 @@ class _Mover:
         saga, catalog = self._change.saga, self._change.catalog
         waiting = chain(waiting_to_recover(saga), waiting_to_stay_well(saga, catalog))
         if any(self._host_throws_for(each) for each in waiting):
-            raise Refusal("A roll already waits for its dice, so the date rests here.")
+            raise Refusal(_WAITS_FOR_DICE)
 
     def pass_until(
         self, last: SagaDate, sources: tuple[DueSource, ...]
@@ -264,13 +288,21 @@ class _Mover:
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:
-            if (work := step(self._working)) is not None:
+            try:
+                work = step(self._working)
+            except NeedDie as need:
+                raise Refusal(
+                    "The season needed more dice than were entered."
+                ) from need
+            if work is not None:
                 self._enter(work.line, work.about)
             elif self._untold:
                 # The next entry would be about its records.
                 raise RuntimeError(
                     "A season's work changed something and told nothing."
                 )
+        if self._entered is not None and self._entered.unused:
+            raise Refusal("More dice were entered than the season needed.")
 
     def unready(self) -> str:
         """Why the season can't end as things stand; empty if it can."""
@@ -321,6 +353,22 @@ def _own_dice(change: Change, asked: bool) -> bool:
     if asked and change.viewer == DESKTOP:
         require_entered_allowed(info)
     return enters_dice_for(change.viewer, info, asked=asked)
+
+
+def _entered(change: Change, faces: tuple[int, ...]) -> EnteredDice:
+    """The faces the host read off their own dice for the season's work, one
+    character's after another's. They are taken only where that work waits for
+    them."""
+    if change.viewer != DESKTOP:
+        raise Refusal("Only the host desktop may enter dice.")
+    info = change.saga.info()
+    require_entered_allowed(info)
+    if info.date != last_night(season_of(info.date)):
+        raise Refusal("Dice are entered on the last night of the season.")
+    try:
+        return EnteredDice(faces)
+    except ValueError as error:
+        raise Refusal(str(error)) from error
 
 
 def enters_dice_for(viewer: Viewer, info: SagaInfo, *, asked: bool) -> bool:
@@ -378,12 +426,17 @@ class AdvanceSeason(Command):
     begin the next, working out what falls due by its first morning. It is
     refused while a player's magus or companion has no plan they can carry out.
     What stops the move before the season's work ends it there, with none of that
-    work done; what stops it after leaves the date on that morning."""
+    work done; what stops it after leaves the date on that morning. With `own_dice`
+    it rests on the last night if that work throws a die for anyone the host runs,
+    and goes on from there once it is asked again with the faces `entered`."""
 
     takes_snapshot: ClassVar[bool] = True
     line_kind: ClassVar[DiaryKind] = "date"
     read: WholeSaga
     own_dice: bool = False
+    #: What the host's dice fell for the season's work, in the order of
+    #: `vis_throws`. No seat's message carries it.
+    entered: tuple[int, ...] = ()
     #: As its asker's app named it, to read again the roll the move rests at.
     request_id: str = ""
     sources: tuple[DueSource, ...] = DUE_SOURCES
@@ -393,8 +446,9 @@ class AdvanceSeason(Command):
         mover = _Mover(
             change,
             self.actor,
-            own_dice=_own_dice(change, self.own_dice),
+            own_dice=_own_dice(change, self.own_dice or bool(self.entered)),
             request_id=self.request_id,
+            entered=self.entered,
         )
         _begin_to_end(mover)
         season = next_season(season_of(mover.now))
@@ -474,6 +528,9 @@ def _begin_to_end(mover: _Mover) -> None:
     mover.refuse_waiting()
     if why := mover.unready():
         raise Refusal(why)
+    rests = mover.now == last_night(season_of(mover.now))
+    if rests and mover.waits_for_season_dice():
+        raise Refusal(_WAITS_FOR_DICE)
 
 
 def _end_season(
@@ -486,6 +543,8 @@ def _end_season(
         return stopped, _WHY[stopped]
     if why := mover.unready():
         return "plans", why
+    if mover.waits_for_season_dice():
+        return "dice due", _WHY["dice due"]
     mover.work_season(steps)
     # The new season has begun before anything due by its first morning is
     # worked out, so a stop there never leaves the last one's work to be done

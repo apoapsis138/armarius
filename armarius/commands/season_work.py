@@ -25,6 +25,7 @@ from ..records import (
 )
 from ..rules import (
     NO_AURA,
+    Roll,
     RuleContext,
     TimeLost,
     activity_label,
@@ -51,6 +52,8 @@ from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import lesson_given
 from .making import in_their_season
+from .place_auras import season_aura
+from .vis_study import VisThrow
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -132,6 +135,8 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
             )
             if plan is not None:
                 context = in_their_season(saga, context, plan)
+                if plan.activity and plan.activity.studies_vis:
+                    context = replace(context, aura=season_aura(plan.place_id, saga))
             lost = time_lost(who, now, plan.days_away if plan else 0)
             hurt = days_hurt_after(context, last_night(now))
             gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
@@ -201,14 +206,32 @@ def unready(saga: SagaReads, catalog: Catalog) -> str:
     return " ".join((f"{ending} can't end yet.", *(each.words for each in lacking)))
 
 
+def vis_throws(saga: SagaReads, catalog: Catalog) -> tuple[VisThrow, ...]:
+    """Each die that the season now ending throws, in the order it throws them."""
+    return _vis_throws(_spending(saga, catalog))
+
+
+def _vis_throws(spending: list[_Spending]) -> tuple[VisThrow, ...]:
+    return tuple(
+        VisThrow(each.context, each.planned)
+        for each in sorted(spending, key=lambda one: one.who.id)
+        if each.planned and each.planned.studies_vis and not each.problem
+    )
+
+
 def spend_season(working: SeasonWorking) -> None:
     """Give everyone what their season gave them. What each did is worked out
     from the saga as it stood before any of it is saved, so their order changes
-    nothing. Whoever has no plan they can carry out does as they do by default,
-    unless they can do nothing. Any plan for the season is over either way. Every
-    student is saved after every teacher, whose run theirs goes on with."""
+    nothing but whose die is thrown first. Whoever has no plan they can carry out
+    does as they do by default, unless they can do nothing. Any plan for the season
+    is over either way. Every student is saved after every teacher, whose run theirs
+    goes on with."""
     done: list[Callable[[], None]] = []
     spending = _spending(working.saga, working.catalog)
+    studied: dict[str, tuple[VisThrow, Roll]] = {}
+    for throw in _vis_throws(spending):
+        made = throw.made(working.dice_for(throw.who.id))
+        studied[throw.who.id] = throw, made
     for each in sorted(
         spending, key=lambda one: bool(one.planned and one.planned.is_taken)
     ):
@@ -216,7 +239,7 @@ def spend_season(working: SeasonWorking) -> None:
         if activity is None and not is_incapacitated(each.who):
             activity = default_activity(each.context)
         if activity is not None or each.planned is not None:
-            done.append(_outcome(working, each, activity))
+            done.append(_outcome(working, each, activity, studied.get(each.who.id)))
         elif each.plan is not None:
             done.append(partial(_idle, working, each.who, each.plan))
     for save in done:
@@ -232,14 +255,23 @@ def _idle(working: SeasonWorking, who: Character, away: SeasonPlan) -> None:
 
 
 def _outcome(
-    working: SeasonWorking, spending: _Spending, activity: Activity | None
+    working: SeasonWorking,
+    spending: _Spending,
+    activity: Activity | None,
+    studied: tuple[VisThrow, Roll] | None,
 ) -> Callable[[], None]:
     """What saves the season and tells of it, all of it worked out. `activity` is
-    None for one who did nothing of what was planned, nor anything else."""
+    None for one who did nothing of what was planned, nor anything else, and
+    `studied` is the die thrown for one who studied raw vis."""
     context, who = spending.context, spending.who
+    asides: tuple[str, ...] = ()
+    if studied:
+        throw, made_for_vis = studied
+        context = throw.after(made_for_vis)
+        asides = throw.asides(made_for_vis)
     now = season_of(context.saga.date)
     gains = season_gains(context, activity, spending.lost) if activity else ()
-    after = with_gains(who, gains)
+    after = with_gains(context.character, gains)
     spent = spending.plan
     if spent is None or spending.planned is None or spending.problem:
         doing = activity or spending.planned
@@ -288,6 +320,8 @@ def _outcome(
         )
         line = replace(line, words=f"{line.words}{more}", source=source)
         working.tell(line, (who.id,))
+        for aside in asides:
+            working.tell(DiaryLine(aside, "aside"), (who.id,))
 
     return save
 

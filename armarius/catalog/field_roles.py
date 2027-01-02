@@ -195,8 +195,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.PlanSubject: _f("ability_id", plain="art detail"),
             records.Activity: _f(
-                nested="subjects exposure", plain="name with_specialty in_their_subject"
+                nested="subjects exposure vis",
+                plain="name with_specialty in_their_subject",
             ),
+            records.VisPawns: _f(plain="lot_id pawns"),
             records.DefaultPlans: _f(nested="magi companions grogs"),
             records.PlanGain: _f(nested="subject", plain="xp"),
             records.Book: _f(

@@ -157,6 +157,14 @@ class StudyPart:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ThrownForVis:
+    """What the die thrown for a season's study of raw vis came to."""
+
+    result: int
+    botched: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class InLesson:
     """Somebody in a lesson."""
 
@@ -239,6 +247,8 @@ class RuleContext:
     reading: Reading | None = None
     #: The book they are to write or copy, if anyone said.
     making: Making | None = None
+    #: The die thrown for the raw vis they study; None until it is.
+    vis_die: ThrownForVis | None = None
 
     @property
     def year(self) -> int:

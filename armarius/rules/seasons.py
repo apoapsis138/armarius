@@ -36,11 +36,13 @@ from .making import (
     writer_hindrance,
 )
 from .modifiers import facts_in_force
+from .raw_vis import pawns_in_words
 from .reading import reader_gains, reader_hindrance
 from .study import add_experience
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import Hindrance
+from .vis_study import vis_gains, vis_hindrance
 
 #: What a season goes to: the work they owe, the worship they owe, or what they
 #: please.
@@ -63,8 +65,8 @@ class _Doing:
     effort: Callable[[RuleContext, Activity], Effort]
     #: Which of the Diary's Activities a season of it is found under.
     diary: DiaryActivity
-    #: What the Diary says they did, if they learned from a book or a teacher, and
-    #: what it calls that one for whoever doesn't know which.
+    #: What the Diary says they did, if its label won't do, and what it calls the
+    #: book or teacher they learned from for whoever doesn't know which.
     learned: str = ""
     unnamed: str = ""
 
@@ -144,6 +146,16 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         diary="Study",
         learned="reading {source}",
         unnamed="a book",
+    ),
+    "vis_study": _Doing(
+        name="Vis study",
+        label="Vis study of {}",
+        use=_free,
+        hindrance=vis_hindrance,
+        gains=vis_gains,
+        effort=lambda context, doing: "study",
+        diary="Study",
+        learned="studying {subjects} from {pawns} of raw vis",
     ),
     "writing": _Doing(
         name="Writing",
@@ -312,7 +324,9 @@ def season_told(context: RuleContext, activity: Activity, source: str | None) ->
     if not doing.learned:
         return f"in {season_label(context, activity)}"
     return doing.learned.format(
-        subjects=_subjects(context, activity), source=source or doing.unnamed
+        subjects=_subjects(context, activity),
+        source=source or doing.unnamed,
+        pawns=pawns_in_words(activity.pawns_of_vis),
     )
 
 
