@@ -57,6 +57,13 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
+from .creation_replay import plans_before, replay, sources_for, with_seasons
+from .creation_seasons import (
+    BEFORE_PLAY,
+    PlanSeasonBefore,
+    SetSeasonsStartAge,
+    spent_on_stages,
+)
 from .dates import (
     Advance,
     AdvanceSeason,
@@ -273,6 +280,7 @@ __all__ = [
     "ABILITY_FIELDS",
     "ARMOR_FIELDS",
     "AUTHORED_BLANK_KINDS",
+    "BEFORE_PLAY",
     "CHARACTER_TYPES",
     "DEFAULT_ABBREVIATION",
     "DEFAULT_TITLE",
@@ -393,6 +401,7 @@ __all__ = [
     "OwnCondition",
     "Parens",
     "PlanSeason",
+    "PlanSeasonBefore",
     "Put",
     "PutBackDiaryEntry",
     "RaiseConfidenceScore",
@@ -445,6 +454,7 @@ __all__ = [
     "SetMedics",
     "SetPortrait",
     "SetSagaDefault",
+    "SetSeasonsStartAge",
     "SetTaintedVisUsed",
     "SetWhoRolls",
     "ShownStatus",
@@ -508,7 +518,9 @@ __all__ = [
     "may_fall_short",
     "opened",
     "place_held",
+    "plans_before",
     "player_called",
+    "replay",
     "revealed_among",
     "revealed_by_accepting",
     "revealed_by_lesson",
@@ -516,6 +528,8 @@ __all__ = [
     "saga_details_problem",
     "seasons_between",
     "sigils_held",
+    "sources_for",
+    "spent_on_stages",
     "status_between",
     "status_now",
     "store_error_refusal",
@@ -526,4 +540,5 @@ __all__ = [
     "unexposed_virtue_parts",
     "untaken",
     "why_no_run",
+    "with_seasons",
 ]

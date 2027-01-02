@@ -87,6 +87,7 @@ from .command import (
     actor_name,
 )
 from .creation import FinishCreation
+from .creation_seasons import PlanSeasonBefore, SetSeasonsStartAge
 from .dates import UndoAdvance
 from .diary_entries import DiaryEntryCommand
 from .edits import Create, Put
@@ -882,7 +883,7 @@ def _found(command: Command) -> set[str]:
     if isinstance(command, RequestCommand):
         # The request it read is its student's, whom the entry is about already.
         return set()
-    if isinstance(command, AskForLesson):
+    if isinstance(command, AskForLesson | PlanSeasonBefore | SetSeasonsStartAge):
         return {command.character_id}
     if isinstance(command, PlanSeason):
         # Each line is about whose plans it tells of (`_told_of`), and the one for

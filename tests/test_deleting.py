@@ -285,7 +285,7 @@ SAID = {
     "last_bound_check "
     "wounds days_hurt chirurgeon physician magical_aid incapacitated_penalty dead_on death_cause death_past_soak epitaph death_prophecy_met",
     "description": "concept house tradition_id tradition_name mythic_kind "
-    "parens_id parens_name parens_house year_of_birth apprenticed_at abandoned_at player_name birth_name "
+    "parens_id parens_name parens_house year_of_birth apprenticed_at abandoned_at seasons_start_age player_name birth_name "
     "race_nationality place_of_origin religion title_profession height weight "
     "hair eyes handedness appearance biography",
     "Abilities": "abilities",

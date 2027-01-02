@@ -215,6 +215,14 @@ class Making:
     copied: tuple[Book, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class BrokenSeason:
+    """A season that can't be spent as it was planned, and why."""
+
+    season: SeasonYear
+    words: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
@@ -253,6 +261,9 @@ class RuleContext:
     #: storyguide gave an Adventure or Practice, or the Divine aura where they
     #: worship. None if there is none.
     season_quality: int | None = None
+    #: What stands in the way of the seasons planned for them before play, for a
+    #: check of their creation.
+    broken_seasons: tuple[BrokenSeason, ...] = ()
 
     @property
     def year(self) -> int:

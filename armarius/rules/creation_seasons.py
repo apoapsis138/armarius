@@ -17,11 +17,10 @@ from ..calendarium import (
     order_of,
     season_of,
 )
-from ..catalog import DE_BOOK, Citation
+from ..catalog import DE_BOOK, Citation, CreationStage
 from ..records import (
     FIRST_YEAR,
     MOST_CHARACTERISTIC,
-    SEASONS,
     AbilityKey,
     AbilityXp,
     Activity,
@@ -36,8 +35,10 @@ from ..records import (
     TypedTeacher,
 )
 from .abilities import ABILITY_STEP
-from .context import NO_AURA, InLesson, Lesson, Reading, RuleContext
+from .context import NO_AURA, BrokenSeason, InLesson, Lesson, Reading, RuleContext
 from .counted_xp import ability_score
+from .creation import Check
+from .ledger import count
 from .reading import FLUENT, READING_CITATION, is_same_text, latin_hindrance
 from .reading import unread_subjects as taught_unread
 from .scores import ART_STEP, xp_for_score
@@ -49,7 +50,8 @@ from .seasons import (
     unsettled,
     with_gains,
 )
-from .seasons_of_work import too_little_work
+from .seasons_of_work import WorkShort, too_little_work
+from .stage_years import start_ages, step_at
 from .subjects import closed, is_language, subject_label
 from .time_lost import time_lost
 from .traditions import Hindrance
@@ -58,10 +60,14 @@ SEASON_BY_SEASON_CITATION: Final = Citation(book=DE_BOOK, page=55, verified=True
 #: The most years that are planned season by season. The book has no limit; this
 #: bounds how long working them out takes, and what one seat can have saved.
 MOST_YEARS_BEFORE: Final = 150
+#: The most seasons a checklist names one by one.
+MOST_TOLD: Final = 12
 
 #: Puts a character in the lesson, or gives them the book, that a plan of theirs
 #: takes from the saga.
 type Placing = Callable[[RuleContext, SeasonPlan], RuleContext]
+#: What a character has read, by `_work_of` each.
+type _Read = dict[tuple[object, ...], list[Book]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -76,8 +82,76 @@ class SeasonBefore:
     #: What they did or were to do; None if they could do nothing at all.
     activity: Activity | None
     gains: tuple[PlanGain, ...] = ()
-    #: Why they couldn't do as planned, which then gave them nothing.
-    problem: str = ""
+    #: What keeps them from doing as planned, which then gives them nothing.
+    stops: Hindrance | WorkShort | None = None
+    #: What their storyguide is still to say of it, and so far gives them nothing.
+    awaits: Hindrance | None = None
+
+    @property
+    def is_typed(self) -> bool:
+        """Whether whoever reads the plan reads all they learnt from."""
+        return self.plan is not None and bool(
+            self.plan.typed_teacher or self.plan.typed_book
+        )
+
+    @property
+    def problem(self) -> str:
+        """Why it gave them nothing of what was planned, for whoever may read the
+        teacher or the book they learn from; empty if it did."""
+        found = self.stops or self.awaits
+        return found.words if found else ""
+
+    def told(self, *, knows_source: bool) -> str:
+        """`problem` for somebody who may, or may not, read those."""
+        found = self.stops or self.awaits
+        if isinstance(found, Hindrance):
+            return found.told(knows_source=knows_source)
+        return self.problem
+
+
+def broken_seasons(seasons: Iterable[SeasonBefore]) -> tuple[BrokenSeason, ...]:
+    """Each that gives nothing of what was planned, in words for anyone who reads
+    the character, whether or not they read the teacher or the book."""
+    return tuple(
+        BrokenSeason(each.season, each.told(knows_source=each.is_typed))
+        for each in seasons
+        if each.problem
+    )
+
+
+def check_seasons(context: RuleContext) -> tuple[Check, ...]:
+    """What stands in the way of the seasons they spend before play; nothing if they
+    are all spent as planned, or none is planned one by one."""
+    start, born = context.character.seasons_start_age, context.character.year_of_birth
+    if start is None:
+        return ()
+    if context.character.type == "magus":
+        return (_wrong("A magus's life isn't planned season by season."),)
+    if born is None:
+        return (_wrong("Their year of birth says which seasons they have."),)
+    if too_long := too_long_before(context):
+        return (_wrong(too_long),)
+    checks: list[Check] = []
+    if start not in start_ages(context):
+        checks.append(_wrong(f"No step of their life begins at age {start} now."))
+    for each in context.broken_seasons[:MOST_TOLD]:
+        when = f"{each.season.year} {each.season.season}"
+        stage = step_at(context, each.season.year - born)
+        checks.append(_wrong(f"{when}: {each.words}", stage))
+    more = len(context.broken_seasons[MOST_TOLD:])
+    if more:
+        checks.append(_wrong(f"{count(more, 'more season')} can't be spent so."))
+    return tuple(checks)
+
+
+def _wrong(words: str, stage: CreationStage | None = None) -> Check:
+    return Check(
+        step=stage.label() if stage else "Season by season",
+        mark="✘",
+        words=words,
+        citation=SEASON_BY_SEASON_CITATION,
+        stage=stage.id if stage else "",
+    )
 
 
 def seasons_begin(context: RuleContext) -> SeasonYear | None:
@@ -86,7 +160,7 @@ def seasons_begin(context: RuleContext) -> SeasonYear | None:
     who = context.character
     if who.seasons_start_age is None or who.year_of_birth is None:
         return None
-    return SeasonYear(SEASONS[0], who.year_of_birth + who.seasons_start_age)
+    return SeasonYear("Spring", who.year_of_birth + who.seasons_start_age)
 
 
 def too_long_before(context: RuleContext) -> str:
@@ -112,7 +186,7 @@ def seasons_before(
     planned = {SeasonYear(each.season, each.year): each for each in plans}
     character = replace(context.character, play_state="In Play")
     spent: list[SeasonPlan] = []
-    read: list[Book] = []
+    read: _Read = {}
     while order_of(season) < order_of(now):
         if spent and spent[0].year != season.year:
             spent = []
@@ -128,7 +202,7 @@ def seasons_before(
         yield done
         book = done.context.reading.book if done.context.reading else None
         if book and not done.problem:
-            read.append(book)
+            read.setdefault(_work_of(book), []).append(book)
         if done.activity:
             spent.append(as_history(done, character.id))
         character = with_gains(character, done.gains)
@@ -157,7 +231,7 @@ def _spent(
     plan: SeasonPlan | None,
     placing: Placing,
     spent: list[SeasonPlan],
-    read: list[Book],
+    read: _Read,
 ) -> SeasonBefore:
     doing = plan.activity if plan else None
     if plan is None or doing is None:
@@ -166,36 +240,34 @@ def _spent(
         return SeasonBefore(
             season=season, context=context, plan=None, activity=doing, gains=gains
         )
-    context = with_source(context, plan, placing, read)
+    context = _with_source(context, plan, placing, read)
     lost = time_lost(context.character, season, plan.days_away)
     stops = (
         typed_book_hindrance(context, plan)
         or insight_hindrance(context, doing)
         or season_hindrance(context, doing, lost)
-        or unsettled(context, doing)
     )
-    # Whoever reads them may read the teacher or the book that `placing` gives.
-    problem = stops.words if stops else ""
-    if not problem and not plan.work_excused:
+    if stops is None and not plan.work_excused:
         others = [
             each.activity
             for each in spent
             if each.activity and not each.missed and not each.work_excused
         ]
-        short = too_little_work(context, season.year, doing, others=others)
-        problem = short.words if short else ""
+        stops = too_little_work(context, season.year, doing, others=others)
+    awaits = None if stops else unsettled(context, doing)
     return SeasonBefore(
         season=season,
         context=context,
         plan=plan,
         activity=doing,
-        gains=() if problem else season_gains(context, doing, lost),
-        problem=problem,
+        gains=() if stops or awaits else season_gains(context, doing, lost),
+        stops=stops,
+        awaits=awaits,
     )
 
 
-def with_source(
-    context: RuleContext, plan: SeasonPlan, placing: Placing, read: Iterable[Book] = ()
+def _with_source(
+    context: RuleContext, plan: SeasonPlan, placing: Placing, read: _Read
 ) -> RuleContext:
     """`context` with whatever its character learns from by `plan`, typed or of the
     saga's, after they `read` those books."""
@@ -214,7 +286,8 @@ def with_source(
         context = placing(context, plan)
     if (reading := context.reading) is None:
         return context
-    before = any(is_same_work(each, reading.book) for each in read)
+    alike = read.get(_work_of(reading.book), ())
+    before = any(is_same_work(each, reading.book) for each in alike)
     return replace(context, reading=replace(reading, read_before=before))
 
 
@@ -223,11 +296,12 @@ def is_same_work(one: Book, other: Book) -> bool:
     title alone: nobody says who wrote it."""
     if one.id and other.id:
         return is_same_text(one, other)
-    return (
-        one.kind == other.kind
-        and one.subject.key == other.subject.key
-        and one.title.casefold() == other.title.casefold()
-    )
+    return _work_of(one) == _work_of(other)
+
+
+def _work_of(book: Book) -> tuple[object, ...]:
+    """What every copy of one work has the same."""
+    return book.kind, book.subject.key, book.title.casefold()
 
 
 def typed_as_book(context: RuleContext, subject: PlanSubject, typed: TypedBook) -> Book:

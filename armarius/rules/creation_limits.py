@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from fractions import Fraction
+from typing import Final
 
 from ..catalog import (
     AbilityCap,
@@ -29,6 +30,10 @@ from .ledger import spends_from
 from .modifiers import collect_modifiers, held_entries
 from .scores import multiplied, round_up
 from .taking import as_created
+
+#: The age the usual guidelines go to for everyone, however the rest of their life
+#: is planned (DE p. 55).
+END_OF_CHILDHOOD: Final = 5
 
 type _Change = tuple[VirtueOrFlaw, TakenEntry, AbilityCap]
 
@@ -147,7 +152,16 @@ def _cap(
 
 def is_limited_by_age(context: RuleContext) -> bool:
     """Whether their age limits the Abilities that nothing they hold names."""
-    return not any(cap.lifted for *_, cap in _changes(as_created(context), None))
+    return not _has_no_early_limit(context) and not any(
+        cap.lifted for *_, cap in _changes(as_created(context), None)
+    )
+
+
+def _has_no_early_limit(context: RuleContext) -> bool:
+    """Whether every year an age limits Abilities in is planned season by season,
+    which lifts the limit (DE p. 55)."""
+    start = context.character.seasons_start_age
+    return start is not None and start <= END_OF_CHILDHOOD
 
 
 def halvings(
@@ -191,8 +205,14 @@ def _was_from(context: RuleContext, stage: str | None, key: AbilityKey) -> bool:
 
 
 def _by_age(context: RuleContext) -> Line | None:
+    """The limit at their age, or at the one they begin to be planned season by
+    season at, as it is only on what came before (DE p. 55)."""
     table = context.catalog.table_for("creation_ability_cap")
-    reached = age(context)
+    reached, start = age(context), context.character.seasons_start_age
+    if _has_no_early_limit(context):
+        return None
+    if reached is not None and start is not None:
+        reached = min(reached, start)
     row = None if table is None or reached is None else table.lookup(reached)
     if table is None or row is None:
         return None
