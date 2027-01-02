@@ -102,8 +102,8 @@ SHELVED = replace(
     LENT, id="shelved", title="Smoke", character_id=None, covenant_id="home"
 )
 LOCKED = replace(SHELVED, id="locked", title="Cinders", covenant_id="closed")
-#: Ben's magus is writing it, and it is Ana's to have.
-DRAFT = replace(HELD, id="draft", title="Sparks", author_id="bens", points=4)
+#: Ben's magus is copying it, and it is Ana's to have.
+DRAFT = replace(HELD, id="draft", title="Sparks", maker_id="bens", points=4)
 BOOKS = (HELD, LENT, TRACT, SHELVED, LOCKED, DRAFT)
 #: What Ben's magus is to read.
 READING = SeasonPlan(
@@ -181,7 +181,7 @@ def _diary(path: Path, viewer: Viewer) -> list[str]:
         (LOCKED, {"sg"}),
         # Still being written: not for its holder's player.
         (DRAFT, {"sg", "other", "ben"}),
-        (replace(DRAFT, author_id=None), {"sg", "other"}),
+        (replace(DRAFT, maker_id=None), {"sg", "other"}),
     ],
     ids=lambda each: each.id if isinstance(each, Book) else "",
 )
@@ -198,7 +198,8 @@ def test_a_book_is_read_by_who_reads_its_holder(
             assert bool(seen(viewer, saga, book.id)) is may
             assert bool(readable(saga, Book, viewer)) is may
             # Not even whoever knows the author is told that it is linked.
-            assert not any("author_id" in each.fields for each in shown)
+            told = {name for each in shown for name in each.fields}
+            assert not told & {"author_id", "maker_id"}
 
 
 @pytest.mark.parametrize(
@@ -320,7 +321,8 @@ def test_a_books_line_is_read_only_by_who_may_read_the_book(
 def test_a_player_is_told_that_a_book_their_character_was_writing_was_deleted(
     tmp_path: Path,
 ):
-    path = new_saga(tmp_path, HOME, ANAS, replace(DRAFT, author_id="anas"))
+    sparks = replace(DRAFT, author_id=None, maker_id="anas")
+    path = new_saga(tmp_path, HOME, ANAS, sparks)
     with writer_on(path) as writer:
         _apply(writer, _delete(Desk(), "draft"))
     assert _diary(path, ANA) == ["Tytalus's book Sparks was deleted."]
@@ -420,6 +422,12 @@ def test_a_book_still_being_written_keeps_its_author(seated: SingleWriter, path:
         assert_refused_unchanged(
             seated, path, asked, reason="invalid", match="keeps its author"
         )
+    for said, why in (
+        ({"holder_id": "bens"}, "stays with whoever has it"),
+        ({"language": "Greek"}, "Level and language"),
+    ):
+        asked = _edit(SG_SEAT, DRAFT, **said)
+        assert_refused_unchanged(seated, path, asked, reason="invalid", match=why)
     _apply(seated, _edit(SG_SEAT, DRAFT, quality=4))
     assert _books(path)["draft"] == replace(DRAFT, quality=4)
 

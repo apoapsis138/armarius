@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from ..catalog import Catalog
 from ..diary_lines import DiaryLine
-from ..records import Character, Record, SagaDate, SeasonPlan
+from ..records import Book, Character, Record, SagaDate, SeasonPlan
 from ..rules import DieSource, Roll
 from ..store import SagaReads
 from .command import Actor
@@ -32,10 +32,13 @@ class Working:
 @dataclass(frozen=True, slots=True)
 class SeasonWorking(Working):
     """What a season's work has, which besides changing records makes and drops
-    Season plans. It makes no other record."""
+    Season plans, and adds the books written and copied in it. It makes no other
+    record."""
 
     plan: Callable[[SeasonPlan], str]
     drop: Callable[[SeasonPlan], None]
+    #: Gives the id of the book it adds.
+    add: Callable[[Book], str]
     #: Writes a Diary entry of its own for what was changed since the last one,
     #: about that and the records with these ids.
     tell: Callable[[DiaryLine, Collection[str]], None]

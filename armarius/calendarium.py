@@ -333,6 +333,11 @@ def next_season(now: SeasonYear) -> SeasonYear:
     return SeasonYear(SEASONS[at], now.year + turned)
 
 
+def order_of(season: SeasonYear) -> tuple[int, int]:
+    """What puts seasons in the order they come in."""
+    return season.year, SEASONS.index(season.season)
+
+
 def season_before(now: SeasonYear) -> SeasonYear:
     back, at = divmod(SEASONS.index(now.season) - 1, len(SEASONS))
     return SeasonYear(SEASONS[at], now.year + back)

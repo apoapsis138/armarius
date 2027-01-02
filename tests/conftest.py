@@ -125,6 +125,15 @@ def without_diary_kinds(raw: sqlite3.Connection) -> None:
     raw.commit()
 
 
+def without_making(raw: sqlite3.Connection) -> None:
+    """Take away who is at work on a book, as an older saga lacks it."""
+    raw.executescript(
+        "DROP INDEX book_maker; ALTER TABLE book DROP COLUMN maker_id; "
+        "DROP INDEX season_plan_making; "
+        "ALTER TABLE season_plan DROP COLUMN making_id;"
+    )
+
+
 def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
     """Change the saga at `path` by `sql`, to hold what only a damaged file could."""
     with closing(sqlite3.connect(path)) as raw, raw:
@@ -134,6 +143,7 @@ def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
 
 def drop_books(raw: sqlite3.Connection) -> None:
     """Take away books and who was told of what, as an older saga lacks them."""
+    without_making(raw)
     raw.executescript(
         "DROP TABLE disclosure; DROP INDEX season_plan_book; DROP TABLE book; "
         "DELETE FROM record WHERE kind = 'book';"

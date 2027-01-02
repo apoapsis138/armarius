@@ -970,7 +970,14 @@ class CalendarEntry(Record):
 
 #: What a character can spend a season at.
 ActivityName = Literal[
-    "exposure", "teaching", "taught", "training", "trained", "reading"
+    "exposure",
+    "teaching",
+    "taught",
+    "training",
+    "trained",
+    "reading",
+    "writing",
+    "copying",
 ]
 
 #: Each way of giving a lesson, and what its students do (DE pp. 377-378).
@@ -987,6 +994,9 @@ MOST_GOAL = 100
 
 #: The Abilities and Arts one season's Exposure can be split between (DE p. 376).
 MOST_SUBJECTS = 2
+
+#: The tractatus one season of quick copying makes copies of (DE p. 380).
+MOST_COPIES = 3
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1053,6 +1063,11 @@ class Book(Record):
     #: What has been put toward a summa still being written or copied; None once
     #: it is finished.
     points: int | None = None
+    #: Who is writing or copying it until then, who needn't be its author; None for
+    #: a finished book, or for a reader who may not know of them.
+    maker_id: str | None = None
+    #: Whether the work on it until then is copying, which takes a book to copy.
+    is_copy: bool = False
     #: A book has neither of its own: its holder's are what count.
     known: bool = False
     storyguide_id: str = ""
@@ -1071,8 +1086,11 @@ class Book(Record):
         if (self.character_id is None) == (self.covenant_id is None):
             raise ValueError("A book is held by a character or a covenant.")
         _check_flag(self.corrupted, "corrupted")
+        _check_flag(self.is_copy, "is_copy")
         if self.points is not None:
             _check_up_to(self.points, "A book's points", 0, MOST_BOOK_POINTS)
+        elif self.maker_id is not None or self.is_copy:
+            raise ValueError("Nobody is still writing a finished book.")
         if self.known or self.storyguide_id:
             raise ValueError("A book is read as its holder is.")
 
@@ -1084,11 +1102,71 @@ class Book(Record):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class NewBook(Kept):
+    """A book somebody is to begin writing (DE p. 379)."""
+
+    title: str
+    kind: BookKind
+    subject: PlanSubject
+    #: How far a summa is to take its reader; None for a tractatus.
+    level: int | None = None
+    #: What a language Ability has in its blank, such as "Latin".
+    language: str
+    #: Whether it is on the part of its subject that its author has an Academic
+    #: Concentration in (DE p. 69); None if nobody said.
+    in_their_subject: bool | None = None
+
+    def __post_init__(self) -> None:
+        _check_words(self.title, "A book's title")
+        _check_words(self.language, "A book's language")
+        if max(len(self.title), len(self.language)) > MOST_BOOK_WORDS:
+            raise ValueError("A book's title or language is too long.")
+        if self.kind == "summa":
+            _check_up_to(self.level, "A summa's Level", 1, MOST_BOOK_FIGURE)
+        elif self.level is not None:
+            raise ValueError("Only a summa has a Level.")
+        if self.in_their_subject is not None:
+            _check_flag(self.in_their_subject, "in_their_subject")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BookWork(Kept):
+    """What one who writes or copies a book is to do in a season. An `Activity`
+    says only which of the two it is, as everyone who reads the plan reads that,
+    and a book that isn't finished is for its maker alone."""
+
+    #: What the work exposes them to (DE p. 376).
+    exposure: tuple[PlanSubject, ...]
+    #: What they begin to write; None to go on with a book, or to copy one.
+    begins: NewBook | None = None
+    #: Whether they go on with a book they have begun. If that is gone they have
+    #: nothing to do, and never begin it again by themselves.
+    goes_on: bool = False
+    #: Whether they copy three times as fast, and a little worse (DE p. 380).
+    quickly: bool = False
+    #: Whether its run of seasons lasts until the book is finished.
+    until_done: bool = False
+
+    def __post_init__(self) -> None:
+        if not 1 <= len(self.exposure) <= MOST_SUBJECTS:
+            raise ValueError(
+                f"Work on a book gives Exposure to 1 to {MOST_SUBJECTS} subjects."
+            )
+        _check_distinct([each.key for each in self.exposure], "exposure")
+        _check_flag(self.goes_on, "goes_on")
+        _check_flag(self.quickly, "quickly")
+        _check_flag(self.until_done, "until_done")
+        if self.begins is not None and (self.goes_on or self.quickly):
+            raise ValueError("A book is either begun, gone on with or copied.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Activity(Kept):
     """What a season is spent at, and what it is spent learning."""
 
     name: ActivityName
-    subjects: tuple[PlanSubject, ...]
+    #: Empty for work on a book, which its plan's `BookWork` tells of.
+    subjects: tuple[PlanSubject, ...] = ()
     #: What one who teaches is exposed to themself meanwhile: Teaching, the
     #: language they teach in, or both (DE p. 378).
     exposure: tuple[PlanSubject, ...] = ()
@@ -1099,7 +1177,10 @@ class Activity(Kept):
     in_their_subject: bool | None = None
 
     def __post_init__(self) -> None:
-        if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
+        if self.makes_book:
+            if self.subjects:
+                raise ValueError("Work on a book has its subjects in its plan.")
+        elif not 1 <= len(self.subjects) <= MOST_SUBJECTS:
             raise ValueError(f"A season is spent on 1 to {MOST_SUBJECTS} subjects.")
         _check_distinct([each.key for each in self.subjects], "subjects")
         if self.name != "exposure" and len(self.subjects) > 1:
@@ -1138,10 +1219,15 @@ class Activity(Kept):
         return self.name == "reading"
 
     @property
+    def makes_book(self) -> bool:
+        """Whether it gives them or their covenant a book, `BookWork` saying which."""
+        return self.name in ("writing", "copying")
+
+    @property
     def turns_on_others(self) -> bool:
-        """Whether what others do with a season can keep them from it: nobody
-        gives the lesson then, or somebody else has the book."""
-        return self.is_taken or self.is_reading
+        """Whether more than their own record can keep them from it: nobody gives
+        the lesson then, or the book they read or work on isn't theirs to use."""
+        return self.is_taken or self.is_reading or self.makes_book
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
@@ -1206,7 +1292,17 @@ class SeasonPlan(Record):
     #: may not know of it, as for the two links below.
     place_id: str | None = None
     teacher_id: str | None = None
+    #: What they read.
     book_id: str | None = None
+    #: The book they write or the copy they make, once it is begun. A season that
+    #: made several names the first.
+    making_id: str | None = None
+    #: What they copy: one book, or up to three tractatus copied quickly. A book
+    #: named twice is copied twice. One of a book since deleted is left as it was.
+    source_ids: tuple[str, ...] = ()
+    #: What they do to the book they write or copy; None for any other activity,
+    #: or for a reader who may not know of the book.
+    work: BookWork | None = None
     #: What the plans made together as one run share; empty for one on its own.
     run_id: str = ""
     #: The score that ends a run made "until done", in each subject.
@@ -1269,10 +1365,18 @@ class SeasonPlan(Record):
             or self.book_id
             or self.book_shared
             or self.work_excused
+            or self.work
         ):
             raise ValueError(
                 "Only a season to come that they are away for has no activity."
             )
+        makes_book = self.activity is not None and self.activity.makes_book
+        if not makes_book and (self.work or self.making_id or self.source_ids):
+            raise ValueError("Only one who writes or copies a book has one to make.")
+        if len(self.source_ids) > MOST_COPIES:
+            raise ValueError(f"A season makes at most {MOST_COPIES} copies.")
+        for each in self.source_ids:
+            check_plain_id(each, "source id")
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")

@@ -462,7 +462,8 @@ class SingleWriter:
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
-                created_id = tx.created_id
+                # Whoever moves the date may not know of a book finished by it.
+                created_id = None if command.takes_snapshot else tx.created_id
                 removed = frozenset(tx.removed)
                 self._play_by(catalog, tx.change_counter)
                 stands = self._as_rolls_left(store)

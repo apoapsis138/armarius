@@ -30,6 +30,11 @@ from .lessons import (
     lesson_effort,
     teacher_hindrance,
 )
+from .making import (
+    copier_hindrance,
+    maker_gains,
+    writer_hindrance,
+)
 from .modifiers import facts_in_force
 from .reading import reader_gains, reader_hindrance
 from .study import add_experience
@@ -139,6 +144,24 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         diary="Study",
         learned="reading {source}",
         unnamed="a book",
+    ),
+    "writing": _Doing(
+        name="Writing",
+        label="Writing",
+        use=_free,
+        hindrance=lambda context, doing: writer_hindrance(context),
+        gains=lambda context, doing, lost: maker_gains(context, lost),
+        effort=lambda context, doing: "study",
+        diary="Teaching & Writing",
+    ),
+    "copying": _Doing(
+        name="Copying",
+        label="Copying",
+        use=_free,
+        hindrance=lambda context, doing: copier_hindrance(context),
+        gains=lambda context, doing, lost: maker_gains(context, lost),
+        effort=lambda context, doing: "study",
+        diary="Teaching & Writing",
     ),
 }
 
@@ -267,8 +290,10 @@ def activity_label(name: ActivityName) -> str:
 
 
 def season_label(context: RuleContext, activity: Activity) -> str:
-    """What they do, in a sentence: "Exposure to Magic Theory and Awareness"."""
-    return ACTIVITIES[activity.name].label.format(_subjects(context, activity))
+    """What they do, in a sentence: "Exposure to Magic Theory and Awareness".
+    Work on a book is only named, as not everyone who reads this may know of it."""
+    label = ACTIVITIES[activity.name].label
+    return label if activity.makes_book else label.format(_subjects(context, activity))
 
 
 def _subjects(context: RuleContext, activity: Activity) -> str:

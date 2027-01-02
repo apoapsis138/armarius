@@ -46,9 +46,17 @@ KINDS: tuple[Kind[Record], ...] = (
     Kind(
         "season_plan",
         SeasonPlan,
-        ("character_id", "year", "season", "place_id", "teacher_id", "book_id"),
+        (
+            "character_id",
+            "year",
+            "season",
+            "place_id",
+            "teacher_id",
+            "book_id",
+            "making_id",
+        ),
     ),
-    Kind("book", Book, ("character_id", "covenant_id", "author_id")),
+    Kind("book", Book, ("character_id", "covenant_id", "author_id", "maker_id")),
 )
 
 #: The saga's own row, kept apart from the records. Its date is a column for

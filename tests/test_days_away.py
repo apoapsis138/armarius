@@ -19,6 +19,7 @@ from conftest import (
     diary_read,
     new_saga,
     without_diary_kinds,
+    without_making,
     writer_on,
 )
 from season_kit import SPRING, STUDY, advance, planning, plans
@@ -338,6 +339,7 @@ def test_days_away_of_an_older_saga_open_as_settled(tmp_path: Path):
     home = replace(PLANNED, id="q", character_id="jocosa", days_away=0)
     path = new_saga(tmp_path, MARCUS, JOCOSA, PLANNED, home)
     with closing(sqlite3.connect(path)) as raw, raw:
+        without_making(raw)
         # Their fields are as that version had them.
         raw.execute("UPDATE season_plan SET body = json_remove(body, ?)", SETTLED)
         raw.execute("UPDATE saga SET body = json_remove(body, '$.default_plans')")
@@ -354,6 +356,7 @@ def test_days_already_told_apart_are_left_as_they_were(tmp_path: Path):
     path = new_saga(tmp_path, MARCUS, replace(PLANNED, days_away_settled=20))
     with closing(sqlite3.connect(path)) as raw:
         without_diary_kinds(raw)
+        without_making(raw)
         raw.executescript("DROP TABLE disclosure; PRAGMA user_version = 36")
     with SagaStore.open(path) as saga:
         assert saga.get(SeasonPlan, "p").record.days_away_settled == 20
